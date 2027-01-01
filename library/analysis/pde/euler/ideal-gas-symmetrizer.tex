@@ -1,0 +1,1142 @@
+\import{set/finite-sequence-bounded.tex}
+\import{analysis/pde/euler/entropy-reconstruction.tex}
+\import{analysis/pde/euler/compact-state-ranges.tex}
+\import{analysis/multivariable/fields/smooth-difference.tex}
+\import{analysis/elementary/smooth-logarithm.tex}
+\import{analysis/elementary/smooth-positive-reciprocal.tex}
+\import{analysis/functional-analysis/smooth-function-compact-seminorm.tex}
+\import{analysis/functional-analysis/smooth-functions-product.tex}
+\import{analysis/functional-analysis/smooth-functions-finite-product.tex}
+\import{algebra/ring/finite.tex}
+\import{analysis/functional-analysis/smooth-coordinate-functions.tex}
+\import{algebra/ordered/finite-family-bound.tex}
+
+\section{Symmetric hyperbolic formulation of three-dimensional compressible Euler}
+
+Fix a constant positive ideal-gas background state with pressure $p_0>0$,
+velocity $u_0\in ℝ^3$, entropy $S_0\in ℝ$, and adiabatic index $γ = 1+k > 1$
+($k>0$). Writing primitive perturbations $U = (q, v_0, v_1, v_2, s) \in ℝ^5$
+with $p = p_0+q$, $u_l = u_{0,l}+v_l$, $S = S_0+s$, and reconstructed density
+$ρ(U) = \exp((\log p - S)/γ) > 0$ on the open half-space
+$G = \{U\in ℝ^5 \mid p_0 + U(0) > 0\}$, the three-dimensional compressible
+Euler equations take the quasilinear symmetric hyperbolic form
+\[
+    A_0(U)\,\partial_t U + \sum_{l=0}^{2} A_l(U)\,\partial_l U = 0,
+\]
+with diagonal positive-definite symmetrizer
+$A_0(U) = \mathrm{diag}((γ p(U))^{-1},\, ρ(U),\, ρ(U),\, ρ(U),\, 1)$ and
+symmetric flux matrices $A_l(U) = u_l(U) A_0(U) + E_{0,l+1} + E_{l+1,0}$.
+
+\subsection{Primitive state domain and coefficient matrices}
+
+\begin{definition}[Admissible primitive perturbation states]\label{sh_euler_admissible_states}
+    % @doc Open state domain $G_{\mathrm{Euler}}(p_0) = \{U\in ℝ^5\mid p_0+U(0)>0\}$ of positive-pressure perturbations around $p_0$.
+    % @render G_{\mathrm{Euler}}(#1)
+    $\EulerAdmissibleStates{p_0}=\{U\in\realVectors{5}\mid \realAdd{p_0}{U(0)}\realGt 0\}$.
+\end{definition}
+
+\begin{definition}[Euler pressure state map]\label{sh_euler_pressure_map}
+    % @doc Pressure $p(U) = p_0 + U(0)$ as a smooth real-valued function on $G_{\mathrm{Euler}}(p_0)$.
+    % @render p_{\mathrm{Euler},#1}
+    $\eulerPressureMap{p_0}=\graphOnDomainOp{\EulerAdmissibleStates{p_0}}{U}{\realAdd{p_0}{U(0)}}$.
+\end{definition}
+
+\begin{definition}[Euler velocity component state map]\label{sh_euler_velocity_map}
+    % @doc Velocity component $u_l(U) = u_0(l) + U(\suc{l})$ on $G_{\mathrm{Euler}}(p_0)$ for $l\in 3$.
+    % @render u_{\mathrm{Euler},#1,#2,#3}
+    $\eulerVelocityMap{p_0}{u_0}{l}=\graphOnDomainOp{\EulerAdmissibleStates{p_0}}{U}{\realAdd{u_0(l)}{U(\suc{l})}}$.
+\end{definition}
+
+\begin{definition}[Euler entropy state map]\label{sh_euler_entropy_map}
+    % @doc Logarithmic entropy $S(U) = S_0 + U(4)$ as a smooth real-valued function on $G_{\mathrm{Euler}}(p_0)$.
+    % @render S_{\mathrm{Euler},#1,#2}
+    $\eulerEntropyMap{p_0}{S_0}=\graphOnDomainOp{\EulerAdmissibleStates{p_0}}{U}{\realAdd{S_0}{U(4)}}$.
+\end{definition}
+
+\begin{definition}[Euler density state map]\label{sh_euler_density_map}
+    % @doc Reconstructed density $ρ(U) = \exp((\log p(U) - S(U))/(1+k))$ on $G_{\mathrm{Euler}}(p_0)$.
+    % @render ρ_{\mathrm{Euler},#1,#2,#3}
+    $\eulerDensityMap{k}{p_0}{S_0}=\realExponential\circ
+        \realMapScale{\EulerAdmissibleStates{p_0}}{\realReciprocal{\realAdd{1}{k}}}{
+            \realMapSub{\EulerAdmissibleStates{p_0}}{\realNaturalLogarithm\circ\eulerPressureMap{p_0}}{\eulerEntropyMap{p_0}{S_0}}}$.
+\end{definition}
+
+\begin{definition}[Diagonal entries of the Euler symmetrizer]\label{sh_euler_symmetrizer_diag}
+    % @doc Diagonal weight $d_a(U)$ of $A_0(U)$: $((1+k)p(U))^{-1}$ for $a=0$, $ρ(U)$ for $a\in\{1,2,3\}$, and $1$ for $a=4$.
+    % @render d_{\mathrm{Euler},#1,#2,#3,#4}
+    $\eulerSymmetrizerDiag{k}{p_0}{S_0}{a}=
+        \realMapAdd{\EulerAdmissibleStates{p_0}}{
+            \realMapScale{\EulerAdmissibleStates{p_0}}{\apply{\freeBasisVector{\RealField}{5}{0}}{a}}{
+                \realMapReciprocal{\EulerAdmissibleStates{p_0}}{\realMapScale{\EulerAdmissibleStates{p_0}}{\realAdd{1}{k}}{\eulerPressureMap{p_0}}}}}{
+            \realMapAdd{\EulerAdmissibleStates{p_0}}{
+                \realMapScale{\EulerAdmissibleStates{p_0}}{
+                    \realAdd{\apply{\freeBasisVector{\RealField}{5}{1}}{a}}{
+                        \realAdd{\apply{\freeBasisVector{\RealField}{5}{2}}{a}}{\apply{\freeBasisVector{\RealField}{5}{3}}{a}}}}{
+                    \eulerDensityMap{k}{p_0}{S_0}}}{
+                \realMapScale{\EulerAdmissibleStates{p_0}}{\apply{\freeBasisVector{\RealField}{5}{4}}{a}}{
+                    \EulerAdmissibleStates{p_0}\times\{1\}}}}$.
+\end{definition}
+
+\begin{definition}[Euler symmetrizer matrix]\label{sh_euler_symmetrizer_matrix}
+    % @doc Diagonal $5\times 5$ symmetrizer $A_0(U)$ on $G_{\mathrm{Euler}}(p_0)$, curried as $a\mapsto b\mapsto A_0(a)(b)\in C^\infty(G_{\mathrm{Euler}}(p_0))$.
+    % @render A_{0,\mathrm{Euler},#1,#2,#3}
+    $\eulerSymmetrizerMatrix{k}{p_0}{S_0}=\graphOnDomainOp{\Fin{5}}{a}{
+        \graphOnDomainOp{\Fin{5}}{b}{
+            \realMapScale{\EulerAdmissibleStates{p_0}}{\apply{\freeBasisVector{\RealField}{5}{a}}{b}}{
+                \eulerSymmetrizerDiag{k}{p_0}{S_0}{a}}}}$.
+\end{definition}
+
+\begin{definition}[Euler symmetric flux matrix]\label{sh_euler_flux_matrix}
+    % @doc Symmetric $5\times 5$ spatial flux matrix $A_l(U) = u_l(U)A_0(U) + E_{0,\suc{l}} + E_{\suc{l},0}$ on $G_{\mathrm{Euler}}(p_0)$ for $l\in 3$.
+    % @render A_{\mathrm{Euler},#1,#2,#3,#4,#5}
+    $\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}=\graphOnDomainOp{\Fin{5}}{a}{
+        \graphOnDomainOp{\Fin{5}}{b}{
+            \realMapAdd{\EulerAdmissibleStates{p_0}}{
+                \realMapMul{\EulerAdmissibleStates{p_0}}{\eulerVelocityMap{p_0}{u_0}{l}}{
+                    \apply{\apply{\eulerSymmetrizerMatrix{k}{p_0}{S_0}}{a}}{b}}}{
+                \EulerAdmissibleStates{p_0}\times\{
+                    \realAdd{\realMul{\apply{\freeBasisVector{\RealField}{5}{0}}{a}}{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{b}}}{
+                        \realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{a}}{\apply{\freeBasisVector{\RealField}{5}{0}}{b}}}\}}}}$.
+\end{definition}
+
+\subsection{Distinctness of five-state indices and openness of the state domain}
+
+\begin{lemma}[Indices of the five-component Euler state]\label{sh_euler_five_indices}
+    \begin{enumerate}
+        \item $\Fin{5}$ is finite
+        \item $\Fin{3}$ is finite
+        \item $0,1,2,3,4\in\Fin{5}$
+        \item for every $a\in\Fin{5}$ we have $a=0$ or $a=1$ or $a=2$ or $a=3$ or $a=4$
+        \item for every $l\in\Fin{3}$ we have $l=0$ or $l=1$ or $l=2$
+        \item for every $l\in\Fin{3}$ we have $\suc{l}\in\Fin{5}$ and $\suc{l}\neq 0$ and $\suc{l}\neq 4$
+        \item $0\neq 1$
+        \item $0\neq 2$
+        \item $0\neq 3$
+        \item $0\neq 4$
+        \item $1\neq 2$
+        \item $1\neq 3$
+        \item $1\neq 4$
+        \item $2\neq 3$
+        \item $2\neq 4$ and $3\neq 4$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $0,1,2,3,4,5\in\naturals$ by notion.
+    $\Fin{5}$ is finite and $\Fin{3}$ is finite by \obv{natural_number_is_finite}.
+    For every $l\in\Fin{3}$ we have $l=0$ or $l=1$ or $l=2$ by \auto{suc_iff,emptyset}.
+    For every $a\in\Fin{5}$ we have $a=0$ or $a=1$ or $a=2$ or $a=3$ or $a=4$ by \auto{suc_iff,emptyset}.
+    $0,1,2,3,4\in\Fin{5}$ by \auto{suc_iff}.
+    $0\notin 0$ and $1\notin\Fin{1}$ and $2\notin\Fin{2}$ and $3\notin\Fin{3}$ and $4\notin\Fin{4}$ by \obv{in_irrefl}.
+    $0\in\Fin{1}$ and $0,1\in\Fin{2}$ and $0,1,2\in\Fin{3}$ and $0,1,2,3\in\Fin{4}$ by \auto{suc_iff}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Restriction of coordinate evaluation to an open subset]\label{sh_open_coordinate_evaluation_smooth}
+    Suppose $I$ is finite and $G\in\opens[\RealCoordinateSpace{I}]$ and $a\in I$.
+    Let $e=\graphOnDomainOp{G}{U}{U(a)}$.
+    Then $e\in\carrier[\SmoothFunctionSpace{I}{G}]$ and $e\in\funs{G}{\reals}$ and
+        for every $U\in G$ we have $e(U)=U(a)$.
+\end{lemma}
+\begin{proof}
+    Let $D=\funs{I}{\reals}$.
+    $D\in\opens[\RealCoordinateSpace{I}]$ by \obv{real_coordinate_full_open}.
+    Let $E=\functionEvaluation{I}{\reals}{a}$.
+    $E\in\carrier[\SmoothFunctionSpace{I}{D}]$ and $E\in\funs{D}{\reals}$ and
+        for every $U\in D$ we have $E(U)=U(a)$ by
+        \auto{coordinate_evaluation_smooth,function_evaluation_type,function_evaluation_apply}.
+    Let $M=\CoordinateModule{\RealField}{I}$, $p=\realCoordinateMaxNorm{I}$, $N=\LeftRegularModule{\RealField}$, and $q=\realMapAbs{\reals}{\identity{\reals}}$.
+    $E$ is smooth from $M$ with norm $p$ to $N$ with norm $q$ and $\dom{E}=D$ by
+        \auto{smooth_function_space_carrier_iff,smooth_real_coordinate_function_on,funs}.
+    $G\subseteq D$ by \auto{real_coordinate_space_is_topological_space,real_coordinate_space_carrier,is_open,open_subset_carrier}.
+    $\metricTopology{\realNormMetric{M}{p}}=\RealCoordinateSpace{I}$ by \obv{real_coordinate_max_norm_metric_topology_space}.
+    $\restrl{E}{G}$ is smooth from $M$ with norm $p$ to $N$ with norm $q$ by \obv{smooth_map_restrict}.
+    $\restrl{E}{G}\in\funs{G}{\reals}$ by \obv{funs_restrl}.
+    For every $U\in G$ we have $U(a)\in\reals$ and $\apply{\restrl{E}{G}}{U}=U(a)$ by
+        \auto{subseteq,funs_type_apply,restrl_of_function_apply,funs_is_function,funs}.
+    $e\in\funs{G}{\reals}$ and for every $U\in G$ we have $e(U)=U(a)$ by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    $e=\restrl{E}{G}$ by \obv{typed_functions_equal_from_agreement}.
+    Follows by \auto{smooth_function_space_carrier_iff,smooth_real_coordinate_function_on}.
+\end{proof}
+
+\begin{lemma}[Pointwise algebra on smooth functions over an open set]\label{sh_smooth_space_algebra}
+    Suppose $I$ is finite and $G\in\opens[\RealCoordinateSpace{I}]$.
+    Let $f,g\in\carrier[\SmoothFunctionSpace{I}{G}]$ and $c\in\reals$.
+    Then
+    \begin{enumerate}
+        \item $\realMapAdd{G}{f}{g}\in\carrier[\SmoothFunctionSpace{I}{G}]$
+        \item $\realMapSub{G}{f}{g}\in\carrier[\SmoothFunctionSpace{I}{G}]$
+        \item $\realMapScale{G}{c}{f}\in\carrier[\SmoothFunctionSpace{I}{G}]$
+        \item $\realMapMul{G}{f}{g}\in\carrier[\SmoothFunctionSpace{I}{G}]$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $S=\SmoothFunctionSpace{I}{G}$.
+    $f$ is a smooth real-valued function on $G$ in coordinates $I$ and
+        $g$ is a smooth real-valued function on $G$ in coordinates $I$ by \obv{smooth_function_space_carrier_iff}.
+    $f,g\in\funs{G}{\reals}$ by \obv{smooth_function_space_function_type}.
+    $S$ is a left module over $\RealField$ by \obv{smooth_function_space_is_module}.
+    $\realMapAdd{G}{f}{g}=\vectorAdd[S](f,g)$ by
+        \auto{smooth_function_space_add,real_scalar_module_map_add_eq,funs_type_apply}.
+    $\realMapAdd{G}{f}{g}\in\carrier[S]$ by \auto{vector_add_type}.
+    $\realMapSub{G}{f}{g}\in\carrier[S]$ and $\realMapScale{G}{c}{f}\in\carrier[S]$ and $\realMapMul{G}{f}{g}\in\carrier[S]$ by
+        \auto{smooth_real_coordinate_sub,smooth_real_coordinate_scale,smooth_real_coordinate_product,smooth_function_space_carrier_iff}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Openness and smoothness of the Euler primitive state maps]\label{sh_euler_state_maps_smooth}
+    Let $k,p_0,S_0\in\reals$ and $u_0\in\realVectors{3}$.
+    Suppose $k\realGt 0$ and $p_0\realGt 0$.
+    Let $G=\EulerAdmissibleStates{p_0}$, $\gamma=\realAdd{1}{k}$,
+        $P=\eulerPressureMap{p_0}$, $S=\eulerEntropyMap{p_0}{S_0}$,
+        $R=\eulerDensityMap{k}{p_0}{S_0}$, and
+        $Q=\realMapReciprocal{G}{\realMapScale{G}{\gamma}{P}}$.
+    Then
+    \begin{enumerate}
+        \item $G\in\opens[\RealCoordinateSpace{5}]$
+        \item $5\times\{0\}\in G$
+        \item $P,S,R,Q\in\carrier[\SmoothFunctionSpace{5}{G}]$
+        \item for every $l\in\Fin{3}$ we have $\eulerVelocityMap{p_0}{u_0}{l}\in\carrier[\SmoothFunctionSpace{5}{G}]$ and
+            for every $U\in G$ we have $\apply{\eulerVelocityMap{p_0}{u_0}{l}}{U}=\realAdd{u_0(l)}{U(\suc{l})}$
+        \item for every $U\in G$ we have
+            \begin{itemize}
+                \item $P(U)=\realAdd{p_0}{U(0)}$
+                \item $P(U)\realGt 0$
+                \item $S(U)=\realAdd{S_0}{U(4)}$
+                \item $R(U)=\expValue{\realDiv{\realSub{\apply{\realNaturalLogarithm}{P(U)}}{S(U)}}{\gamma}}$
+                \item $R(U)\realGt 0$
+                \item $Q(U)=\realReciprocal{\realMul{\gamma}{P(U)}}$
+                \item $Q(U)\realGt 0$
+            \end{itemize}
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\Fin{5}$ is finite and $\Fin{3}$ is finite and $0,1,2,3,4\in\Fin{5}$ by \obv{sh_euler_five_indices}.
+    $0,1,\gamma\in\reals$ and $0\realLt 1$ and $\gamma\realGt 0$ by
+        \auto{real_zero_is_real,real_one_is_real,real_zero_lt_one,real_add_closed,real_add_pos}.
+    Let $D=\realVectors{5}$ and $X=\RealCoordinateSpace{5}$.
+    $D\in\opens[X]$ and $X$ is a topological space and $\carrier[X]=D$ by
+        \obv{real_coordinate_full_open,real_coordinate_space_is_topological_space,real_coordinate_space_carrier}.
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ by
+        \obv{real_topology_is_topological_space,real_topology_carrier}.
+    Let $M=\CoordinateModule{\RealField}{5}$, $p=\realCoordinateMaxNorm{5}$, $N=\LeftRegularModule{\RealField}$, and $q=\realMapAbs{\reals}{\identity{\reals}}$.
+    % Openness of G as preimage of (0, inf) under U |-> p_0 + U(0)
+    Let $e_0=\functionEvaluation{5}{\reals}{0}$ and $h=\realMapAdd{D}{D\times\{p_0\}}{e_0}$.
+    $e_0\in\carrier[\SmoothFunctionSpace{5}{D}]$ and $e_0\in\funs{D}{\reals}$ and
+        for every $U\in D$ we have $e_0(U)=U(0)$ by
+        \auto{coordinate_evaluation_smooth,function_evaluation_type,function_evaluation_apply}.
+    $e_0$ is continuous from $X$ to $\RealTopology$ by
+        \auto{smooth_function_space_carrier_iff,smooth_real_coordinate_function_on,smooth_map_continuous,
+            real_coordinate_max_norm_metric_topology_space,real_scalar_norm_metric_topology,
+            real_coordinate_space_is_exact,full_subspace_of_exact,funs}.
+    $D\times\{p_0\}\in\funs{D}{\reals}$ and $D\times\{p_0\}$ is continuous from $X$ to $\RealTopology$ by
+        \auto{constant_graph_type,singleton_iff,subseteq,funs_weaken_codom,constant_graph_continuous}.
+    $h\in\funs{D}{\reals}$ and $h$ is continuous from $X$ to $\RealTopology$ and
+        for every $U\in D$ we have $h(U)=\realAdd{p_0}{U(0)}$ by
+        \auto{real_map_add_type,real_map_add_continuous,real_map_add_apply,constant_graph_application}.
+    $\realOpenUpperRay{0}\in\opens[\RealTopology]$ by \obv{real_open_upper_ray_is_open}.
+    Show that for every $U$ we have $U\in G$ iff $U\in\preimg{h}{\realOpenUpperRay{0}}$.
+    \begin{subproof}
+        Fix $U$.
+        $h$ is a function and $\dom{h}=D$ by \obv{funs_is_function,funs}.
+        $U\in\preimg{h}{\realOpenUpperRay{0}}$ iff $U\in D$ and $h(U)\in\realOpenUpperRay{0}$ by
+            \auto{preimg,preimg_iff,function_apply_iff,funs_is_function,funs}.
+        Follows by \auto{sh_euler_admissible_states,logical_separation_iff,real_open_upper_ray_member_iff,funs_type_apply,real_add_closed}.
+    \end{subproof}
+    $G=\preimg{h}{\realOpenUpperRay{0}}$ by \obv{setext}.
+    $G\in\opens[X]$ by \auto{continuous_map}.
+    $5\times\{0\}\in D$ and $\apply{5\times\{0\}}{0}=0$ by
+        \auto{constant_graph_type,singleton_iff,subseteq,funs_weaken_codom,constant_graph_application}.
+    $5\times\{0\}\in G$ by \auto{sh_euler_admissible_states,logical_separation_iff,real_add_zero_right}.
+
+    % Smoothness and values of P, S, u_l on G
+    Let $x_0=\graphOnDomainOp{G}{U}{U(0)}$ and $x_4=\graphOnDomainOp{G}{U}{U(4)}$.
+    $x_0,x_4\in\carrier[\SmoothFunctionSpace{5}{G}]$ and $x_0,x_4\in\funs{G}{\reals}$ and
+        for every $U\in G$ we have $x_0(U)=U(0)$ and $x_4(U)=U(4)$ by \obv{sh_open_coordinate_evaluation_smooth}.
+    $G\times\{p_0\}\in\carrier[\SmoothFunctionSpace{5}{G}]$ and $G\times\{S_0\}\in\carrier[\SmoothFunctionSpace{5}{G}]$ by
+        \auto{smooth_real_coordinate_constant_function,smooth_function_space_carrier_iff}.
+    $G\times\{p_0\}\in\funs{G}{\reals}$ and $G\times\{S_0\}\in\funs{G}{\reals}$ by \obv{smooth_function_space_function_type}.
+    For every $U\in G$ we have $U(0),U(4)\in\reals$ by
+        \auto{funs_type_apply}.
+    For every $U\in G$ we have $\realAdd{p_0}{U(0)},\realAdd{S_0}{U(4)}\in\reals$ by
+        \auto{real_add_closed}.
+    $P\in\funs{G}{\reals}$ and $S\in\funs{G}{\reals}$ by
+        \auto{sh_euler_pressure_map,sh_euler_entropy_map,logical_graph_on_domain_type}.
+    For every $U\in G$ we have $P(U)=\realAdd{p_0}{U(0)}$ and $P(U)\realGt 0$ and $S(U)=\realAdd{S_0}{U(4)}$ by
+        \auto{sh_euler_pressure_map,sh_euler_entropy_map,logical_graph_on_domain_apply,sh_euler_admissible_states,logical_separation_iff}.
+    Let $P_1=\realMapAdd{G}{G\times\{p_0\}}{x_0}$ and $S_1=\realMapAdd{G}{G\times\{S_0\}}{x_4}$.
+    $P_1,S_1\in\funs{G}{\reals}$ by \obv{real_map_add_type}.
+    For every $U\in G$ we have $P_1(U)=P(U)$ and $S_1(U)=S(U)$ by
+        \auto{real_map_add_apply,constant_graph_application}.
+    $P=P_1$ and $S=S_1$ by \obv{typed_functions_equal_from_agreement}.
+    $P\in\carrier[\SmoothFunctionSpace{5}{G}]$ and $S\in\carrier[\SmoothFunctionSpace{5}{G}]$ by
+        \obv{sh_smooth_space_algebra}.
+    Show that for every $l\in\Fin{3}$ we have $\eulerVelocityMap{p_0}{u_0}{l}\in\carrier[\SmoothFunctionSpace{5}{G}]$ and
+        for every $U\in G$ we have $\apply{\eulerVelocityMap{p_0}{u_0}{l}}{U}=\realAdd{u_0(l)}{U(\suc{l})}$.
+    \begin{subproof}
+        Fix $l\in\Fin{3}$.
+        $\suc{l}\in\Fin{5}$ and $u_0(l)\in\reals$ by \obv{sh_euler_five_indices,funs_type_apply}.
+        Let $x_l=\graphOnDomainOp{G}{U}{U(\suc{l})}$.
+        $x_l\in\carrier[\SmoothFunctionSpace{5}{G}]$ and $x_l\in\funs{G}{\reals}$ and
+            for every $U\in G$ we have $x_l(U)=U(\suc{l})$ by \obv{sh_open_coordinate_evaluation_smooth}.
+        $G\times\{u_0(l)\}\in\carrier[\SmoothFunctionSpace{5}{G}]$ and $G\times\{u_0(l)\}\in\funs{G}{\reals}$ by
+            \auto{smooth_real_coordinate_constant_function,smooth_function_space_carrier_iff,smooth_function_space_function_type}.
+        For every $U\in G$ we have $U(\suc{l})\in\reals$ and $\realAdd{u_0(l)}{U(\suc{l})}\in\reals$ by
+            \auto{funs_type_apply,real_add_closed}.
+        $\eulerVelocityMap{p_0}{u_0}{l}\in\funs{G}{\reals}$ and
+            for every $U\in G$ we have $\apply{\eulerVelocityMap{p_0}{u_0}{l}}{U}=\realAdd{u_0(l)}{U(\suc{l})}$ by
+            \auto{sh_euler_velocity_map,logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        $\eulerVelocityMap{p_0}{u_0}{l}=\realMapAdd{G}{G\times\{u_0(l)\}}{x_l}$ by
+            \auto{real_map_add_type,real_map_add_apply,constant_graph_application,typed_functions_equal_from_agreement}.
+        Follows by \auto{sh_smooth_space_algebra}.
+    \end{subproof}
+
+    % Smoothness and values of R = exp((ln o P - S) / gamma) and Q = 1 / (gamma * P)
+    $P,S\in\funs{G}{\reals}$ and $P$ is smooth from $M$ with norm $p$ to $N$ with norm $q$ by
+        \auto{smooth_function_space_carrier_iff,smooth_real_coordinate_function_on}.
+    $\realNaturalLogarithm$ is smooth from $N$ with norm $q$ to $N$ with norm $q$ and
+        $\realExponential$ is smooth from $N$ with norm $q$ to $N$ with norm $q$ by
+        \obv{real_natural_logarithm_smooth,real_exponential_smooth}.
+    Let $L_P=\realNaturalLogarithm\circ P$, $Z=\realMapSub{G}{L_P}{S}$, and $W=\realMapScale{G}{\realReciprocal{\gamma}}{Z}$.
+    $L_P$ is smooth from $M$ with norm $p$ to $N$ with norm $q$ by \obv{smooth_map_chain}.
+    For every $U\in G$ we have $P(U)\in\realOpenUpperRay{0}$ by
+        \auto{real_open_upper_ray_member_iff,funs_type_apply}.
+    $P\in\funs{G}{\realOpenUpperRay{0}}$ by \auto{funs_is_function,funs,funs_intro}.
+    $L_P\in\funs{G}{\reals}$ and for every $U\in G$ we have $L_P(U)=\apply{\realNaturalLogarithm}{P(U)}$ by
+        \auto{real_natural_logarithm_type,funs_circ,circ_apply,funs_is_function,funs,funs_ran}.
+    $L_P\in\carrier[\SmoothFunctionSpace{5}{G}]$ by
+        \auto{smooth_function_space_carrier_iff,smooth_real_coordinate_function_on}.
+    $Z\in\carrier[\SmoothFunctionSpace{5}{G}]$ and $W\in\carrier[\SmoothFunctionSpace{5}{G}]$ and $Z\in\funs{G}{\reals}$ by
+        \auto{real_reciprocal_closed,sh_smooth_space_algebra,smooth_function_space_function_type}.
+    $W\in\funs{G}{\reals}$ and $W$ is smooth from $M$ with norm $p$ to $N$ with norm $q$ by
+        \auto{smooth_function_space_carrier_iff,smooth_real_coordinate_function_on}.
+    $R=\realExponential\circ W$ by \obv{sh_euler_density_map}.
+    $R$ is smooth from $M$ with norm $p$ to $N$ with norm $q$ by \obv{smooth_map_chain}.
+    $R\in\funs{G}{\reals}$ and $R\in\carrier[\SmoothFunctionSpace{5}{G}]$ by
+        \auto{real_exponential_type,funs_circ,smooth_function_space_carrier_iff,smooth_real_coordinate_function_on}.
+    Show that for every $U\in G$ we have
+        $R(U)=\expValue{\realDiv{\realSub{\apply{\realNaturalLogarithm}{P(U)}}{S(U)}}{\gamma}}$ and $R(U)\realGt 0$.
+    \begin{subproof}
+        Fix $U\in G$.
+        $L_P(U),S(U),Z(U),W(U)\in\reals$ by \auto{funs_type_apply}.
+        $Z(U)=\realSub{L_P(U)}{S(U)}$ and $W(U)=\realMul{\realReciprocal{\gamma}}{Z(U)}$ by
+            \auto{real_map_sub_apply,real_map_scale_apply,real_reciprocal_closed}.
+        $W(U)=\realDiv{Z(U)}{\gamma}$ by \auto{real_div_def,real_mul_commutative,real_reciprocal_closed}.
+        $R(U)=\apply{\realExponential}{W(U)}$ by \auto{circ_apply,funs_is_function,funs,funs_ran,real_exponential_type}.
+        Follows by \auto{real_exponential_apply,exp_value_positive}.
+    \end{subproof}
+    Let $P_g=\realMapScale{G}{\gamma}{P}$.
+    $P_g\in\carrier[\SmoothFunctionSpace{5}{G}]$ and $P_g\in\funs{G}{\reals}$ and
+        $P_g$ is smooth from $M$ with norm $p$ to $N$ with norm $q$ and $\dom{P_g}=G$ by
+        \auto{sh_smooth_space_algebra,smooth_function_space_carrier_iff,smooth_real_coordinate_function_on,funs}.
+    For every $U\in G$ we have $P_g(U)=\realMul{\gamma}{P(U)}$ and $P_g(U)\realGt 0$ by
+        \auto{real_map_scale_apply,real_mul_pos_pos,funs_type_apply}.
+    $Q$ is smooth from $M$ with norm $p$ to $N$ with norm $q$ and $Q\in\funs{G}{\reals}$ by
+        \auto{smooth_positive_reciprocal,real_map_reciprocal_type}.
+    $Q\in\carrier[\SmoothFunctionSpace{5}{G}]$ by
+        \auto{smooth_function_space_carrier_iff,smooth_real_coordinate_function_on}.
+    For every $U\in G$ we have $Q(U)=\realReciprocal{\realMul{\gamma}{P(U)}}$ and $Q(U)\realGt 0$ by
+        \auto{real_map_reciprocal_apply,real_reciprocal_positive,real_mul_closed,funs_type_apply}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Smoothness, symmetry, and compact coercivity of the Euler matrices}
+
+\begin{lemma}[Evaluation of an advective flux with constant coupling]
+\label{sh_euler_affine_flux_entry}
+    Let $u,f\in\funs{G}{\reals}$ and $c\in\reals$.
+    Let $x\in G$.
+    Then $\apply{\realMapAdd{G}{\realMapMul{G}{u}{f}}{G\times\{c\}}}{x}=\realAdd{\realMul{u(x)}{f(x)}}{c}$.
+\end{lemma}
+\begin{proof}
+    $G\times\{c\}\in\funs{G}{\reals}$ and $\realMapMul{G}{u}{f}\in\funs{G}{\reals}$ by
+        \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom,real_map_mul_type}.
+    Follows by \auto{real_map_add_apply,real_map_mul_apply,constant_graph_application}.
+\end{proof}
+
+\begin{theorem}[Smoothness, entries, and symmetry of the Euler coefficient matrices]\label{sh_euler_matrices_smooth_and_symmetric}
+    Let $k,p_0,S_0\in\reals$ and $u_0\in\realVectors{3}$.
+    Suppose $k\realGt 0$ and $p_0\realGt 0$.
+    Let $G=\EulerAdmissibleStates{p_0}$, $\gamma=\realAdd{1}{k}$,
+        $P=\eulerPressureMap{p_0}$, $R=\eulerDensityMap{k}{p_0}{S_0}$,
+        $A_0=\eulerSymmetrizerMatrix{k}{p_0}{S_0}$, and
+        $Q=\realMapReciprocal{G}{\realMapScale{G}{\gamma}{P}}$.
+    Then
+    \begin{enumerate}
+        \item $A_0\in\funs{\Fin{5}}{\tuples{\carrier[\SmoothFunctionSpace{5}{G}]}{5}}$
+        \item for all $a,b\in\Fin{5}$ we have for every $U\in G$ we have
+            $\apply{\apply{A_0(a)}{b}}{U}=\apply{\apply{A_0(b)}{a}}{U}$ and
+            (if $a\neq b$ then $\apply{\apply{A_0(a)}{b}}{U}=0$) and
+            $\apply{\apply{A_0(0)}{0}}{U}=Q(U)$ and
+            $\apply{\apply{A_0(4)}{4}}{U}=1$ and
+            for every $i\in\Fin{3}$ we have $\apply{\apply{A_0(\suc{i})}{\suc{i}}}{U}=R(U)$
+        \item for every $l\in\Fin{3}$ we have
+            \begin{itemize}
+                \item $\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}\in\funs{\Fin{5}}{\tuples{\carrier[\SmoothFunctionSpace{5}{G}]}{5}}$
+                \item for all $a,b\in\Fin{5}$ we have for every $U\in G$ we have
+                    $\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{a}}{b}}{U}
+                        =\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{b}}{a}}{U}$ and
+                    $\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{a}}{b}}{U}
+                        =\realAdd{\realMul{\apply{\eulerVelocityMap{p_0}{u_0}{l}}{U}}{\apply{\apply{A_0(a)}{b}}{U}}}{
+                            \realAdd{\realMul{\apply{\freeBasisVector{\RealField}{5}{0}}{a}}{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{b}}}{
+                                \realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{a}}{\apply{\freeBasisVector{\RealField}{5}{0}}{b}}}}$
+            \end{itemize}
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\Fin{5}$ is finite and $\Fin{3}$ is finite and $0,1,2,3,4\in\Fin{5}$ by \obv{sh_euler_five_indices}.
+    $G\in\opens[\RealCoordinateSpace{5}]$ and $P,R,Q\in\carrier[\SmoothFunctionSpace{5}{G}]$ by
+        \obv{sh_euler_state_maps_smooth}.
+    $0,1\in\reals$ and $\RealField$ is a ring by
+        \obv{real_zero_is_real,real_one_is_real,real_field_is_ring}.
+    $G\times\{1\}\in\carrier[\SmoothFunctionSpace{5}{G}]$ by
+        \auto{smooth_real_coordinate_constant_function,smooth_function_space_carrier_iff}.
+    For all $a,b\in\Fin{5}$ we have $\apply{\freeBasisVector{\RealField}{5}{a}}{b}\in\reals$ by
+        \auto{coordinate_basis_vector_type,real_coordinate_module_carrier,funs_type_apply}.
+    For every $a\in\Fin{5}$ we have $\eulerSymmetrizerDiag{k}{p_0}{S_0}{a}\in\carrier[\SmoothFunctionSpace{5}{G}]$ by
+        \auto{sh_euler_symmetrizer_diag,sh_smooth_space_algebra,real_add_closed}.
+    For all $a,b\in\Fin{5}$ we have $\apply{A_0(a)}{b}\in\carrier[\SmoothFunctionSpace{5}{G}]$ by
+        \auto{sh_euler_symmetrizer_matrix,logical_graph_on_domain_apply,sh_smooth_space_algebra}.
+    Show that $A_0\in\funs{\Fin{5}}{\tuples{\carrier[\SmoothFunctionSpace{5}{G}]}{5}}$ and
+        for all $a,b\in\Fin{5}$ we have $\apply{A_0(a)}{b}=\realMapScale{G}{\apply{\freeBasisVector{\RealField}{5}{a}}{b}}{\eulerSymmetrizerDiag{k}{p_0}{S_0}{a}}$.
+    \begin{subproof}
+        For every $a\in\Fin{5}$ we have
+            $\graphOnDomainOp{\Fin{5}}{b}{\realMapScale{G}{\apply{\freeBasisVector{\RealField}{5}{a}}{b}}{\eulerSymmetrizerDiag{k}{p_0}{S_0}{a}}}
+                \in\tuples{\carrier[\SmoothFunctionSpace{5}{G}]}{5}$ by
+            \auto{logical_graph_on_domain_type,sh_smooth_space_algebra}.
+        Follows by \auto{sh_euler_symmetrizer_matrix,logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    \end{subproof}
+    $Q,R,G\times\{1\}\in\funs{G}{\reals}$ by \auto{smooth_function_space_function_type}.
+    Show that for every $U\in G$ we have
+        $\apply{\eulerSymmetrizerDiag{k}{p_0}{S_0}{0}}{U}=Q(U)$ and
+        $\apply{\eulerSymmetrizerDiag{k}{p_0}{S_0}{4}}{U}=1$ and
+        for every $i\in\Fin{3}$ we have $\apply{\eulerSymmetrizerDiag{k}{p_0}{S_0}{\suc{i}}}{U}=R(U)$.
+    \begin{subproof}
+        Fix $U\in G$.
+        $Q(U),R(U)\in\reals$ by \obv{funs_type_apply}.
+        For every $a\in\Fin{5}$ we have
+            $\apply{\eulerSymmetrizerDiag{k}{p_0}{S_0}{a}}{U}=
+                \realAdd{\realMul{\apply{\freeBasisVector{\RealField}{5}{0}}{a}}{Q(U)}}{
+                    \realAdd{\realMul{\realAdd{\apply{\freeBasisVector{\RealField}{5}{1}}{a}}{
+                        \realAdd{\apply{\freeBasisVector{\RealField}{5}{2}}{a}}{\apply{\freeBasisVector{\RealField}{5}{3}}{a}}}}{R(U)}}{
+                        \realMul{\apply{\freeBasisVector{\RealField}{5}{4}}{a}}{1}}}$ by
+            \auto{sh_euler_symmetrizer_diag,real_map_add_apply,real_map_scale_apply,
+                real_map_add_type,real_map_scale_type,constant_graph_application,real_add_closed}.
+        $\apply{\freeBasisVector{\RealField}{5}{0}}{0}=1$ and
+            $\apply{\freeBasisVector{\RealField}{5}{1}}{0}=0$ and
+            $\apply{\freeBasisVector{\RealField}{5}{2}}{0}=0$ and
+            $\apply{\freeBasisVector{\RealField}{5}{3}}{0}=0$ and
+            $\apply{\freeBasisVector{\RealField}{5}{4}}{0}=0$ by
+            \auto{sh_euler_five_indices,free_basis_vector_selected_coordinate,free_basis_vector_other_coordinate,
+                real_field_one,real_field_zero}.
+        $\apply{\eulerSymmetrizerDiag{k}{p_0}{S_0}{0}}{U}=Q(U)$ by
+            \auto{real_mul_one_left,real_mul_zero_left,real_add_zero_left,real_add_zero_right}.
+        $\apply{\freeBasisVector{\RealField}{5}{0}}{4}=0$ and
+            $\apply{\freeBasisVector{\RealField}{5}{1}}{4}=0$ and
+            $\apply{\freeBasisVector{\RealField}{5}{2}}{4}=0$ and
+            $\apply{\freeBasisVector{\RealField}{5}{3}}{4}=0$ and
+            $\apply{\freeBasisVector{\RealField}{5}{4}}{4}=1$ by
+            \auto{sh_euler_five_indices,free_basis_vector_selected_coordinate,free_basis_vector_other_coordinate,
+                real_field_one,real_field_zero}.
+        $\apply{\eulerSymmetrizerDiag{k}{p_0}{S_0}{4}}{U}=1$ by
+            \auto{real_mul_one_left,real_mul_zero_left,real_add_zero_left,real_add_zero_right}.
+        Show that for every $i\in\Fin{3}$ we have $\apply{\eulerSymmetrizerDiag{k}{p_0}{S_0}{\suc{i}}}{U}=R(U)$.
+        \begin{subproof}
+            Fix $i\in\Fin{3}$.
+            $i=0$ or $i=1$ or $i=2$ by \obv{sh_euler_five_indices}.
+            \begin{byCase}
+            \caseOf{$i=0$.}
+                $\suc{i}=1$ by \auto.
+                $\apply{\freeBasisVector{\RealField}{5}{0}}{1}=0$ and
+                    $\apply{\freeBasisVector{\RealField}{5}{1}}{1}=1$ and
+                    $\apply{\freeBasisVector{\RealField}{5}{2}}{1}=0$ and
+                    $\apply{\freeBasisVector{\RealField}{5}{3}}{1}=0$ and
+                    $\apply{\freeBasisVector{\RealField}{5}{4}}{1}=0$ by
+                    \auto{sh_euler_five_indices,free_basis_vector_selected_coordinate,free_basis_vector_other_coordinate,
+                        real_field_one,real_field_zero}.
+                Follows by \auto{real_mul_one_left,real_mul_zero_left,real_add_zero_left,real_add_zero_right}.
+            \caseOf{$i=1$.}
+                $\suc{i}=2$ by \auto.
+                $\apply{\freeBasisVector{\RealField}{5}{0}}{2}=0$ and
+                    $\apply{\freeBasisVector{\RealField}{5}{1}}{2}=0$ and
+                    $\apply{\freeBasisVector{\RealField}{5}{2}}{2}=1$ and
+                    $\apply{\freeBasisVector{\RealField}{5}{3}}{2}=0$ and
+                    $\apply{\freeBasisVector{\RealField}{5}{4}}{2}=0$ by
+                    \auto{sh_euler_five_indices,free_basis_vector_selected_coordinate,free_basis_vector_other_coordinate,
+                        real_field_one,real_field_zero}.
+                Follows by \auto{real_mul_one_left,real_mul_zero_left,real_add_zero_left,real_add_zero_right}.
+            \caseOf{$i=2$.}
+                $\suc{i}=3$ by \auto.
+                $\apply{\freeBasisVector{\RealField}{5}{0}}{3}=0$ and
+                    $\apply{\freeBasisVector{\RealField}{5}{1}}{3}=0$ and
+                    $\apply{\freeBasisVector{\RealField}{5}{2}}{3}=0$ and
+                    $\apply{\freeBasisVector{\RealField}{5}{3}}{3}=1$ and
+                    $\apply{\freeBasisVector{\RealField}{5}{4}}{3}=0$ by
+                    \auto{sh_euler_five_indices,free_basis_vector_selected_coordinate,free_basis_vector_other_coordinate,
+                        real_field_one,real_field_zero}.
+                Follows by \auto{real_mul_one_left,real_mul_zero_left,real_add_zero_left,real_add_zero_right}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $a,b\in\Fin{5}$ we have for every $U\in G$ we have
+        $\apply{\apply{A_0(a)}{b}}{U}=\apply{\apply{A_0(b)}{a}}{U}$ and
+        (if $a\neq b$ then $\apply{\apply{A_0(a)}{b}}{U}=0$) and
+        $\apply{\apply{A_0(0)}{0}}{U}=Q(U)$ and
+        $\apply{\apply{A_0(4)}{4}}{U}=1$ and
+        for every $i\in\Fin{3}$ we have $\apply{\apply{A_0(\suc{i})}{\suc{i}}}{U}=R(U)$.
+    \begin{subproof}
+        Fix $a,b\in\Fin{5}$.
+        Fix $U\in G$.
+        For all $x,y\in\Fin{5}$ we have
+            $\apply{\apply{A_0(x)}{y}}{U}=\realMul{\apply{\freeBasisVector{\RealField}{5}{x}}{y}}{\apply{\eulerSymmetrizerDiag{k}{p_0}{S_0}{x}}{U}}$ by
+            \auto{real_map_scale_apply,smooth_function_space_function_type}.
+        For every $x\in\Fin{5}$ we have $\apply{\eulerSymmetrizerDiag{k}{p_0}{S_0}{x}}{U}\in\reals$ by
+            \auto{smooth_function_space_function_type,funs_type_apply}.
+        If $a\neq b$ then $\apply{\apply{A_0(a)}{b}}{U}=0$ and $\apply{\apply{A_0(b)}{a}}{U}=0$ by
+            \auto{free_basis_vector_other_coordinate,real_field_zero,real_mul_zero_left}.
+        $\apply{\apply{A_0(a)}{b}}{U}=\apply{\apply{A_0(b)}{a}}{U}$ by \auto.
+        $\apply{\apply{A_0(0)}{0}}{U}=Q(U)$ and $\apply{\apply{A_0(4)}{4}}{U}=1$ and
+            for every $i\in\Fin{3}$ we have $\apply{\apply{A_0(\suc{i})}{\suc{i}}}{U}=R(U)$ by
+            \auto{sh_euler_five_indices,free_basis_vector_selected_coordinate,real_field_one,real_mul_one_left}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $l\in\Fin{3}$ we have
+        $\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}\in\funs{\Fin{5}}{\tuples{\carrier[\SmoothFunctionSpace{5}{G}]}{5}}$ and
+        for all $a,b\in\Fin{5}$ we have for every $U\in G$ we have
+            $\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{a}}{b}}{U}
+                =\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{b}}{a}}{U}$ and
+            $\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{a}}{b}}{U}
+                =\realAdd{\realMul{\apply{\eulerVelocityMap{p_0}{u_0}{l}}{U}}{\apply{\apply{A_0(a)}{b}}{U}}}{
+                    \realAdd{\realMul{\apply{\freeBasisVector{\RealField}{5}{0}}{a}}{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{b}}}{
+                        \realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{a}}{\apply{\freeBasisVector{\RealField}{5}{0}}{b}}}}$.
+    \begin{subproof}
+        Fix $l\in\Fin{3}$.
+        Let $A_l=\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}$ and $u_l=\eulerVelocityMap{p_0}{u_0}{l}$.
+        $\suc{l}\in\Fin{5}$ and $u_l\in\carrier[\SmoothFunctionSpace{5}{G}]$ and $u_l\in\funs{G}{\reals}$ by
+            \auto{sh_euler_five_indices,sh_euler_state_maps_smooth,smooth_function_space_function_type}.
+        For all $a,b\in\Fin{5}$ we have
+            $\realAdd{\realMul{\apply{\freeBasisVector{\RealField}{5}{0}}{a}}{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{b}}}{
+                \realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{a}}{\apply{\freeBasisVector{\RealField}{5}{0}}{b}}}\in\reals$ by
+            \auto{real_mul_closed,real_add_closed}.
+        For all $a,b\in\Fin{5}$ we have
+            $\realMapAdd{G}{\realMapMul{G}{u_l}{\apply{A_0(a)}{b}}}{G\times\{
+                \realAdd{\realMul{\apply{\freeBasisVector{\RealField}{5}{0}}{a}}{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{b}}}{
+                    \realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{a}}{\apply{\freeBasisVector{\RealField}{5}{0}}{b}}}\}}
+                \in\carrier[\SmoothFunctionSpace{5}{G}]$ by
+            \auto{smooth_function_space_carrier_iff,smooth_real_coordinate_constant_function,sh_smooth_space_algebra}.
+        $A_l\in\funs{\Fin{5}}{\tuples{\carrier[\SmoothFunctionSpace{5}{G}]}{5}}$ by
+            \auto{sh_euler_flux_matrix,logical_graph_on_domain_type}.
+        Show that for all $a,b\in\Fin{5}$ we have for every $U\in G$ we have
+            $\apply{\apply{A_l(a)}{b}}{U}=\apply{\apply{A_l(b)}{a}}{U}$ and
+            $\apply{\apply{A_l(a)}{b}}{U}=\realAdd{\realMul{u_l(U)}{\apply{\apply{A_0(a)}{b}}{U}}}{
+                \realAdd{\realMul{\apply{\freeBasisVector{\RealField}{5}{0}}{a}}{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{b}}}{
+                    \realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{a}}{\apply{\freeBasisVector{\RealField}{5}{0}}{b}}}}$.
+        \begin{subproof}
+            Fix $a,b\in\Fin{5}$.
+            Fix $U\in G$.
+            $\apply{A_0(a)}{b},\apply{A_0(b)}{a}\in\funs{G}{\reals}$ by
+                \auto{smooth_function_space_function_type}.
+            $\apply{A_l(a)}{b}=\realMapAdd{G}{\realMapMul{G}{u_l}{\apply{A_0(a)}{b}}}{G\times\{
+                \realAdd{\realMul{\apply{\freeBasisVector{\RealField}{5}{0}}{a}}{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{b}}}{
+                    \realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{a}}{\apply{\freeBasisVector{\RealField}{5}{0}}{b}}}\}}$ by
+                \auto{sh_euler_flux_matrix,logical_graph_on_domain_apply}.
+            $\apply{\apply{A_l(a)}{b}}{U}=
+                \realAdd{\realMul{u_l(U)}{\apply{\apply{A_0(a)}{b}}{U}}}{
+                    \realAdd{\realMul{\apply{\freeBasisVector{\RealField}{5}{0}}{a}}{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{b}}}{
+                        \realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{a}}{\apply{\freeBasisVector{\RealField}{5}{0}}{b}}}}$ by
+                \auto{sh_euler_affine_flux_entry}.
+            $\apply{A_l(b)}{a}=\realMapAdd{G}{\realMapMul{G}{u_l}{\apply{A_0(b)}{a}}}{G\times\{
+                \realAdd{\realMul{\apply{\freeBasisVector{\RealField}{5}{0}}{b}}{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{a}}}{
+                    \realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{b}}{\apply{\freeBasisVector{\RealField}{5}{0}}{a}}}\}}$ by
+                \auto{sh_euler_flux_matrix,logical_graph_on_domain_apply}.
+            $\apply{\apply{A_l(b)}{a}}{U}=
+                \realAdd{\realMul{u_l(U)}{\apply{\apply{A_0(b)}{a}}{U}}}{
+                    \realAdd{\realMul{\apply{\freeBasisVector{\RealField}{5}{0}}{b}}{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{a}}}{
+                        \realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{b}}{\apply{\freeBasisVector{\RealField}{5}{0}}{a}}}}$ by
+                \auto{sh_euler_affine_flux_entry}.
+            Follows by \auto{real_mul_commutative,real_add_commutative,real_mul_closed}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Uniform coercivity and derivative bounds on compact state sets]\label{sh_euler_compact_coercivity_and_bounds}
+    Let $k,p_0,S_0\in\reals$ and $u_0\in\realVectors{3}$.
+    Suppose $k\realGt 0$ and $p_0\realGt 0$.
+    Let $G=\EulerAdmissibleStates{p_0}$ and $A_0=\eulerSymmetrizerMatrix{k}{p_0}{S_0}$.
+    Suppose $K\subseteq G$ and $K$ is compact in $\RealCoordinateSpace{5}$.
+    Then there exist $c_0,c_1\in\reals$ such that
+        \begin{enumerate}
+            \item $c_0\realGt 0$
+            \item $c_0\realLe c_1$
+            \item for every $U\in K$ we have for all $\xi,v\in\realVectors{5}$ such that
+                    for every $a\in\Fin{5}$ we have
+                        $v(a)=\finiteSum{\AdditiveGroup{\RealField}}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(a)}{b}}{U}}{\xi(b)}}}$
+                we have
+                    $\realMul{c_0}{\realCoordinateDot{5}{\xi}{\xi}}\realLe\realCoordinateDot{5}{v}{\xi}$ and
+                    $\realCoordinateDot{5}{v}{\xi}\realLe\realMul{c_1}{\realCoordinateDot{5}{\xi}{\xi}}$
+            \item for every $m\in\naturals$ there exists $M\in\reals$ such that $M\realGe 0$ and
+                for all $a,b\in\Fin{5}$ we have for every $w\in\finiteSequencesAtMost{5}{m}$ we have for every $U\in K$ we have
+                    $\abs{\apply{\apply{\SmoothIteratedPartialOperator{5}{G}{w}}{\apply{A_0(a)}{b}}}{U}}\realLe M$ and
+                    for every $l\in\Fin{3}$ we have
+                        $\abs{\apply{\apply{\SmoothIteratedPartialOperator{5}{G}{w}}{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{a}}{b}}}{U}}\realLe M$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\Fin{5}$ is finite and $\Fin{3}$ is finite and $0,1,2,3,4\in\Fin{5}$ by \obv{sh_euler_five_indices}.
+    Let $X=\RealCoordinateSpace{5}$, $\gamma=\realAdd{1}{k}$, $P=\eulerPressureMap{p_0}$, $R=\eulerDensityMap{k}{p_0}{S_0}$, and $Q=\realMapReciprocal{G}{\realMapScale{G}{\gamma}{P}}$.
+    $G\in\opens[X]$ and $R,Q\in\carrier[\SmoothFunctionSpace{5}{G}]$ and
+        for every $U\in G$ we have $R(U)\realGt 0$ and $Q(U)\realGt 0$ by
+        \obv{sh_euler_state_maps_smooth}.
+    Let $Y=\subspaceTopology{X}{G}$.
+    $X$ is a topological space and $Y$ is a topological space and $G\subseteq\carrier[X]$ and $\carrier[Y]=G$ by
+        \auto{real_coordinate_space_is_topological_space,real_coordinate_space_carrier,
+            is_open,open_subset_carrier,subspace_topology_is_topological_space,subspace_topology_carrier_of_subset}.
+    $K$ is compact in $Y$ by \auto{compact_in_subspace_iff}.
+    $Q$ is continuous from $Y$ to $\RealTopology$ and $R$ is continuous from $Y$ to $\RealTopology$ by
+        \auto{smooth_function_space_carrier_iff,smooth_real_coordinate_function_on,smooth_map_continuous,
+            real_coordinate_max_norm_metric_topology_space,real_scalar_norm_metric_topology,funs}.
+    Take $a_0,H_0\in\reals$ such that $a_0\realGt 0$ and $a_0\realLe H_0$ and $H_0\realGt 0$ and
+        for every $U\in K$ we have $a_0\realLe Q(U)$ and $Q(U)\realLe H_0$ and $a_0\realLe R(U)$ and $R(U)\realLe H_0$ by
+        \auto{continuous_positive_pair_compact_range,subseteq}.
+    $0,1\in\reals$ and $0\realLt 1$ by \obv{real_zero_is_real,real_one_is_real,real_zero_lt_one}.
+    Take $c_0\in\reals$ such that $c_0\realGt 0$ and $c_0\realLe a_0$ and $c_0\realLe 1$ by
+        \auto{real_le_total,real_le_reflexive}.
+    Take $c_1\in\reals$ such that $H_0\realLe c_1$ and $c_1\realGe 1$ by
+        \auto{real_le_total,real_le_reflexive}.
+    $c_0\realLe c_1$ by \auto{real_le_transitive}.
+    Show that for every $U\in K$ we have for all $\xi,v\in\realVectors{5}$ such that
+            for every $a\in\Fin{5}$ we have
+                $v(a)=\finiteSum{\AdditiveGroup{\RealField}}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(a)}{b}}{U}}{\xi(b)}}}$
+        we have $\realMul{c_0}{\realCoordinateDot{5}{\xi}{\xi}}\realLe\realCoordinateDot{5}{v}{\xi}$ and
+            $\realCoordinateDot{5}{v}{\xi}\realLe\realMul{c_1}{\realCoordinateDot{5}{\xi}{\xi}}$.
+    \begin{subproof}
+        Fix $U\in K$.
+        Fix $\xi,v\in\realVectors{5}$.
+        Assume for every $a\in\Fin{5}$ we have
+            $v(a)=\finiteSum{\AdditiveGroup{\RealField}}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(a)}{b}}{U}}{\xi(b)}}}$.
+        $U\in G$ by \obv{subseteq}.
+        Show that for every $a\in\Fin{5}$ we have
+            $v(a)=\realMul{\apply{\apply{A_0(a)}{a}}{U}}{\xi(a)}$ and
+            $c_0\realLe\apply{\apply{A_0(a)}{a}}{U}$ and $\apply{\apply{A_0(a)}{a}}{U}\realLe c_1$.
+        \begin{subproof}
+            Fix $a\in\Fin{5}$.
+            Let $h_a=\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(a)}{b}}{U}}{\xi(b)}}$.
+            For every $b\in\Fin{5}$ we have $\apply{\apply{A_0(a)}{b}}{U}\in\reals$ and $\xi(b)\in\reals$ by
+                \auto{sh_euler_matrices_smooth_and_symmetric,funs_type_apply,smooth_function_space_function_type}.
+            $h_a\in\realVectors{5}$ and for every $b\in\Fin{5}$ we have $h_a(b)=\realMul{\apply{\apply{A_0(a)}{b}}{U}}{\xi(b)}$ by
+                \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,real_mul_closed}.
+            For every $b\in\Fin{5}$ such that $b\neq a$ we have $h_a(b)=0$ by
+                \auto{sh_euler_matrices_smooth_and_symmetric,real_mul_zero_left}.
+            $v(a)=h_a(a)$ by \auto{ring_finite_sum_single,real_field_is_ring,real_field_carrier,real_field_zero,setminus,singleton_iff}.
+            $a=0$ or $a=1$ or $a=2$ or $a=3$ or $a=4$ by \obv{sh_euler_five_indices}.
+            $a_0\realLe Q(U)$ and $Q(U)\realLe H_0$ and $a_0\realLe R(U)$ and $R(U)\realLe H_0$ by \auto.
+            \begin{byCase}
+            \caseOf{$a=0$.}
+                $\apply{\apply{A_0(a)}{a}}{U}=Q(U)$ by \auto{sh_euler_matrices_smooth_and_symmetric}.
+                Follows by \auto{real_le_transitive}.
+            \caseOf{$a=1$.}
+                $0\in\Fin{3}$ by \auto{sh_euler_five_indices,suc_iff}.
+                $\apply{\apply{A_0(a)}{a}}{U}=R(U)$ by \auto{sh_euler_matrices_smooth_and_symmetric}.
+                Follows by \auto{real_le_transitive}.
+            \caseOf{$a=2$.}
+                $1\in\Fin{3}$ by \auto{sh_euler_five_indices,suc_iff}.
+                $\apply{\apply{A_0(a)}{a}}{U}=R(U)$ by \auto{sh_euler_matrices_smooth_and_symmetric}.
+                Follows by \auto{real_le_transitive}.
+            \caseOf{$a=3$.}
+                $2\in\Fin{3}$ by \auto{sh_euler_five_indices,suc_iff}.
+                $\apply{\apply{A_0(a)}{a}}{U}=R(U)$ by \auto{sh_euler_matrices_smooth_and_symmetric}.
+                Follows by \auto{real_le_transitive}.
+            \caseOf{$a=4$.}
+                $\apply{\apply{A_0(a)}{a}}{U}=1$ by \auto{sh_euler_matrices_smooth_and_symmetric}.
+                Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Let $G_R=\AdditiveGroup{\RealField}$, $s_1=\realMapMul{5}{\xi}{\xi}$, $s_2=\realMapMul{5}{v}{\xi}$,
+            $s_L=\realMapScale{5}{c_0}{s_1}$, and $s_U=\realMapScale{5}{c_1}{s_1}$.
+        $s_1,s_2,s_L,s_U\in\realVectors{5}$ by \obv{real_map_mul_type,real_map_scale_type}.
+        $c_0\realGe 0$ and $c_1\realGe 0$ by \auto{real_lt_implies_le,real_le_transitive}.
+        Show that for every $a\in\Fin{5}$ we have
+            $s_L(a)\realGe 0$ and $s_L(a)\realLe s_2(a)$ and $s_2(a)\realGe 0$ and
+            $s_2(a)\realLe s_U(a)$ and $s_U(a)\realGe 0$.
+        \begin{subproof}
+            Fix $a\in\Fin{5}$.
+            $\apply{\apply{A_0(a)}{a}}{U}\in\reals$ and $\xi(a)\in\reals$ and $s_1(a)\in\reals$ by
+                \auto{sh_euler_matrices_smooth_and_symmetric,smooth_function_space_function_type,funs_type_apply}.
+            $s_1(a)=\realMul{\xi(a)}{\xi(a)}$ and $s_1(a)\realGe 0$ by
+                \auto{real_map_mul_apply,real_square_nonnegative}.
+            $s_L(a)=\realMul{c_0}{s_1(a)}$ and $s_U(a)=\realMul{c_1}{s_1(a)}$ and
+                $s_2(a)=\realMul{\apply{\apply{A_0(a)}{a}}{U}}{s_1(a)}$ by
+                \auto{real_map_mul_apply,real_map_scale_apply,real_mul_associative,real_mul_closed}.
+            $s_L(a)\realGe 0$ and $s_L(a)\realLe s_2(a)$ and $s_2(a)\realLe s_U(a)$ by
+                \auto{real_mul_nonneg_nonneg,real_nonneg_mul_le_right}.
+            Follows by \auto{real_le_transitive,funs_type_apply}.
+        \end{subproof}
+        $\finiteSum{G_R}{\Fin{5}}{s_L}=\realMul{c_0}{\realCoordinateDot{5}{\xi}{\xi}}$ and
+            $\finiteSum{G_R}{\Fin{5}}{s_U}=\realMul{c_1}{\realCoordinateDot{5}{\xi}{\xi}}$ by
+            \auto{real_coordinate_dot,real_finite_sum_scaled_values,real_map_scale_apply}.
+        $\realCoordinateDot{5}{v}{\xi}=\finiteSum{G_R}{\Fin{5}}{s_2}$ by \obv{real_coordinate_dot}.
+        Follows by \auto{real_finite_sum_pointwise_le}.
+    \end{subproof}
+
+    % Uniform compact bounds for all iterated partials of all entries of A_0, A_l
+    Show that for every $m\in\naturals$ there exists $M\in\reals$ such that $M\realGe 0$ and
+        for all $a,b\in\Fin{5}$ we have for every $w\in\finiteSequencesAtMost{5}{m}$ we have for every $U\in K$ we have
+            $\abs{\apply{\apply{\SmoothIteratedPartialOperator{5}{G}{w}}{\apply{A_0(a)}{b}}}{U}}\realLe M$ and
+            for every $l\in\Fin{3}$ we have
+                $\abs{\apply{\apply{\SmoothIteratedPartialOperator{5}{G}{w}}{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{a}}{b}}}{U}}\realLe M$.
+    \begin{subproof}
+        Fix $m\in\naturals$.
+        Let $W=\finiteSequencesAtMost{5}{m}$, $p_K=\SmoothCompactSeminorm{5}{G}{K}$,
+            $I_0=(5\times 5)\times W$, and $I_1=(3\times(5\times 5))\times W$.
+        $W$ is finite by \obv{finite_sequences_at_most_finite}.
+        $I_0$ is finite and $I_1$ is finite by \auto{finite_times}.
+        $p_K\in\funs{\carrier[\SmoothFunctionSpace{5}{G}]}{\reals}$ by \obv{smooth_compact_seminorm_graph}.
+        Let $P_0=\graphOnDomainOp{I_0\times K}{q}{\abs{\apply{\apply{\SmoothIteratedPartialOperator{5}{G}{\snd{\fst{q}}}}{\apply{A_0(\fst{\fst{\fst{q}}})}{\snd{\fst{\fst{q}}}}}}{\snd{q}}}}$ and
+            $P_1=\graphOnDomainOp{I_1\times K}{q}{\abs{\apply{\apply{\SmoothIteratedPartialOperator{5}{G}{\snd{\fst{q}}}}{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{\fst{\fst{\fst{q}}}}}{\fst{\snd{\fst{\fst{q}}}}}}{\snd{\snd{\fst{\fst{q}}}}}}}{\snd{q}}}}$.
+        Show that $P_0\in\funs{I_0\times K}{\reals}$ and $P_1\in\funs{I_1\times K}{\reals}$ and
+            (for every $z\in I_0$ there exists $C\in\reals$ such that $C\realGe 0$ and for every $U\in K$ we have $P_0((z,U))\realLe C$) and
+            for every $z\in I_1$ there exists $C\in\reals$ such that $C\realGe 0$ and for every $U\in K$ we have $P_1((z,U))\realLe C$.
+        \begin{subproof}
+            Show that for every $z\in I_0$ we have
+                $\apply{\SmoothIteratedPartialOperator{5}{G}{\snd{z}}}{\apply{A_0(\fst{\fst{z}})}{\snd{\fst{z}}}}\in\carrier[\SmoothFunctionSpace{5}{G}]$.
+            \begin{subproof}
+                Fix $z\in I_0$.
+                $\fst{\fst{z}}\in\Fin{5}$ and $\snd{\fst{z}}\in\Fin{5}$ and $\snd{z}\in W$ by \auto{times,fst_eq,snd_eq}.
+                $\snd{z}$ is a finite sequence in $5$ by \auto{finite_sequences_at_most_iff,finite_sequences_iff}.
+                Follows by \auto{sh_euler_matrices_smooth_and_symmetric,funs_type_apply,smooth_iterated_partial_operator_type}.
+            \end{subproof}
+            Show that for every $z\in I_1$ we have
+                $\apply{\SmoothIteratedPartialOperator{5}{G}{\snd{z}}}{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{\fst{\fst{z}}}}{\fst{\snd{\fst{z}}}}}{\snd{\snd{\fst{z}}}}}\in\carrier[\SmoothFunctionSpace{5}{G}]$.
+            \begin{subproof}
+                Fix $z\in I_1$.
+                $\fst{\fst{z}}\in\Fin{3}$ and $\fst{\snd{\fst{z}}}\in\Fin{5}$ and $\snd{\snd{\fst{z}}}\in\Fin{5}$ and $\snd{z}\in W$ by \auto{times,fst_eq,snd_eq}.
+                $\snd{z}$ is a finite sequence in $5$ by \auto{finite_sequences_at_most_iff,finite_sequences_iff}.
+                Follows by \auto{sh_euler_matrices_smooth_and_symmetric,funs_type_apply,smooth_iterated_partial_operator_type}.
+            \end{subproof}
+            Show that for every $q\in I_0\times K$ we have
+                $\abs{\apply{\apply{\SmoothIteratedPartialOperator{5}{G}{\snd{\fst{q}}}}{\apply{A_0(\fst{\fst{\fst{q}}})}{\snd{\fst{\fst{q}}}}}}{\snd{q}}}\in\reals$.
+            \begin{subproof}
+                Fix $q\in I_0\times K$.
+                Take $z,U$ such that $z\in I_0$ and $U\in K$ and $q=(z,U)$ by \auto{times_elem_is_tuple}.
+                $\fst{q}=z$ and $\snd{q}=U$ by \auto{fst_eq,snd_eq}.
+                $\apply{\SmoothIteratedPartialOperator{5}{G}{\snd{z}}}{\apply{A_0(\fst{\fst{z}})}{\snd{\fst{z}}}}\in\funs{G}{\reals}$ by
+                    \auto{smooth_function_space_function_type}.
+                $U\in G$ by \obv{subseteq}.
+                Follows by \auto{funs_type_apply,real_abs_closed}.
+            \end{subproof}
+            Show that for every $q\in I_1\times K$ we have
+                $\abs{\apply{\apply{\SmoothIteratedPartialOperator{5}{G}{\snd{\fst{q}}}}{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{\fst{\fst{\fst{q}}}}}{\fst{\snd{\fst{\fst{q}}}}}}{\snd{\snd{\fst{\fst{q}}}}}}}{\snd{q}}}\in\reals$.
+            \begin{subproof}
+                Fix $q\in I_1\times K$.
+                Take $z,U$ such that $z\in I_1$ and $U\in K$ and $q=(z,U)$ by \auto{times_elem_is_tuple}.
+                $\fst{q}=z$ and $\snd{q}=U$ by \auto{fst_eq,snd_eq}.
+                $\apply{\SmoothIteratedPartialOperator{5}{G}{\snd{z}}}{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{\fst{\fst{z}}}}{\fst{\snd{\fst{z}}}}}{\snd{\snd{\fst{z}}}}}\in\funs{G}{\reals}$ by
+                    \auto{smooth_function_space_function_type}.
+                $U\in G$ by \obv{subseteq}.
+                Follows by \auto{funs_type_apply,real_abs_closed}.
+            \end{subproof}
+            $P_0\in\funs{I_0\times K}{\reals}$ and $P_1\in\funs{I_1\times K}{\reals}$ by
+                \auto{logical_graph_on_domain_type}.
+            Show that for every $z\in I_0$ there exists $C\in\reals$ such that $C\realGe 0$ and
+                for every $U\in K$ we have $P_0((z,U))\realLe C$.
+            \begin{subproof}
+                Fix $z\in I_0$.
+                Let $f_0=\apply{\SmoothIteratedPartialOperator{5}{G}{\snd{z}}}{\apply{A_0(\fst{\fst{z}})}{\snd{\fst{z}}}}$.
+                $p_K(f_0)\in\reals$ and $p_K(f_0)\realGe 0$ and
+                    for every $U\in K$ we have $\abs{f_0(U)}\realLe p_K(f_0)$ by \auto{funs_type_apply,smooth_compact_seminorm_bounds}.
+                For every $U\in K$ we have $P_0((z,U))=\abs{f_0(U)}$ by \auto{times_tuple_intro,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+                Follows with witness $p_K(f_0)$ by \auto.
+            \end{subproof}
+            Show that for every $z\in I_1$ there exists $C\in\reals$ such that $C\realGe 0$ and
+                for every $U\in K$ we have $P_1((z,U))\realLe C$.
+            \begin{subproof}
+                Fix $z\in I_1$.
+                Let $f_1=\apply{\SmoothIteratedPartialOperator{5}{G}{\snd{z}}}{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{\fst{\fst{z}}}}{\fst{\snd{\fst{z}}}}}{\snd{\snd{\fst{z}}}}}$.
+                $p_K(f_1)\in\reals$ and $p_K(f_1)\realGe 0$ and
+                    for every $U\in K$ we have $\abs{f_1(U)}\realLe p_K(f_1)$ by \auto{funs_type_apply,smooth_compact_seminorm_bounds}.
+                For every $U\in K$ we have $P_1((z,U))=\abs{f_1(U)}$ by \auto{times_tuple_intro,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+                Follows with witness $p_K(f_1)$ by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Take $M_0\in\reals$ such that $M_0\realGe 0$ and for every $z\in I_0$ we have for every $U\in K$ we have $P_0((z,U))\realLe M_0$ by
+            \auto{real_finite_family_uniform_bound}.
+        Take $M_1\in\reals$ such that $M_1\realGe 0$ and for every $z\in I_1$ we have for every $U\in K$ we have $P_1((z,U))\realLe M_1$ by
+            \auto{real_finite_family_uniform_bound}.
+        Take $M\in\reals$ such that $M_0\realLe M$ and $M_1\realLe M$ by \auto{real_le_total,real_le_reflexive}.
+        $M\realGe 0$ by \obv{real_le_transitive}.
+        Show that for all $a,b\in\Fin{5}$ we have for every $w\in W$ we have for every $U\in K$ we have
+            $\abs{\apply{\apply{\SmoothIteratedPartialOperator{5}{G}{w}}{\apply{A_0(a)}{b}}}{U}}\realLe M$ and
+            for every $l\in\Fin{3}$ we have
+                $\abs{\apply{\apply{\SmoothIteratedPartialOperator{5}{G}{w}}{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{a}}{b}}}{U}}\realLe M$.
+        \begin{subproof}
+            Fix $a,b\in\Fin{5}$.
+            Fix $w\in W$.
+            Fix $U\in K$.
+            $w$ is a finite sequence in $5$ by \auto{finite_sequences_at_most_iff,finite_sequences_iff}.
+            Let $z_0=((a,b),w)$.
+            $z_0\in I_0$ and $\fst{\fst{z_0}}=a$ and $\snd{\fst{z_0}}=b$ and $\snd{z_0}=w$ by
+                \auto{times_tuple_intro,fst_eq,snd_eq}.
+            Let $f_0=\apply{\SmoothIteratedPartialOperator{5}{G}{w}}{\apply{A_0(a)}{b}}$.
+            $f_0\in\carrier[\SmoothFunctionSpace{5}{G}]$ by
+                \auto{sh_euler_matrices_smooth_and_symmetric,funs_type_apply,smooth_iterated_partial_operator_type}.
+            $P_0((z_0,U))=\abs{f_0(U)}$ by \auto{times_tuple_intro,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+            $\abs{f_0(U)}\realLe M$ by \auto{real_le_transitive,real_abs_closed,smooth_function_space_function_type,funs_type_apply,subseteq}.
+            Show that for every $l\in\Fin{3}$ we have
+                $\abs{\apply{\apply{\SmoothIteratedPartialOperator{5}{G}{w}}{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{a}}{b}}}{U}}\realLe M$.
+            \begin{subproof}
+                Fix $l\in\Fin{3}$.
+                Let $z_1=((l,(a,b)),w)$ and
+                    $f_1=\apply{\SmoothIteratedPartialOperator{5}{G}{w}}{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{a}}{b}}$.
+                $z_1\in I_1$ and $\fst{\fst{z_1}}=l$ and $\fst{\snd{\fst{z_1}}}=a$ and
+                    $\snd{\snd{\fst{z_1}}}=b$ and $\snd{z_1}=w$ by
+                    \auto{times_tuple_intro,fst_eq,snd_eq}.
+                $f_1\in\carrier[\SmoothFunctionSpace{5}{G}]$ by
+                    \auto{sh_euler_matrices_smooth_and_symmetric,funs_type_apply,smooth_iterated_partial_operator_type}.
+                $P_1((z_1,U))=\abs{f_1(U)}$ by \auto{times_tuple_intro,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+                Follows by \auto{real_le_transitive,real_abs_closed,smooth_function_space_function_type,funs_type_apply,subseteq}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows with witness $M$ by \auto.
+    \end{subproof}
+    Follows with witnesses $c_0,c_1$ by \auto.
+\end{proof}
+
+\subsection{Coordinate identities for the five primitive equations}
+
+\begin{lemma}[Shifting a continuously differentiable field by a constant]\label{sh_c1_shift_by_constant}
+    Suppose $f$ is a continuously differentiable scalar field on $\Omega$ in coordinates $I$.
+    Let $c\in\reals$ and $g=\realMapAdd{\Omega}{\Omega\times\{c\}}{f}$.
+    Then
+    \begin{enumerate}
+        \item $g$ is a continuously differentiable scalar field on $\Omega$ in coordinates $I$
+        \item for every $x\in\Omega$ we have $g(x)=\realAdd{c}{f(x)}$
+        \item for every $j\in I$ we have for every $x\in\Omega$ we have
+            $\apply{\realCoordinatePartial{I}{g}{j}}{x}=\apply{\realCoordinatePartial{I}{f}{j}}{x}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $I$ is finite and $\Omega\in\opens[\RealCoordinateSpace{I}]$ and $f\in\funs{\Omega}{\reals}$ by
+        \obv{real_c1_scalar_field}.
+    $\Omega\times\{c\}$ is a continuously differentiable scalar field on $\Omega$ in coordinates $I$ and
+        for every $j\in I$ we have for every $x\in\Omega$ we have $\apply{\realCoordinatePartial{I}{\Omega\times\{c\}}{j}}{x}=0$ by
+        \auto{real_constant_field_c1,constant_graph_type,constant_graph_application,singleton_iff,subseteq,funs_weaken_codom}.
+    $g$ is a continuously differentiable scalar field on $\Omega$ in coordinates $I$ by
+        \obv{real_c1_scalar_field_add_mul}.
+    $\Omega\times\{c\}\in\funs{\Omega}{\reals}$ by \auto{constant_graph_type,singleton_iff,subseteq,funs_weaken_codom}.
+    For every $x\in\Omega$ we have $g(x)=\realAdd{c}{f(x)}$ by \auto{real_map_add_apply,constant_graph_application}.
+    For every $j\in I$ we have for every $x\in\Omega$ we have
+        $\apply{\realCoordinatePartial{I}{g}{j}}{x}=\realAdd{0}{\apply{\realCoordinatePartial{I}{f}{j}}{x}}$ by
+        \auto{real_c1_partial_add}.
+    Follows by \auto{real_add_zero_left,real_c1_scalar_field_partial,funs_type_apply}.
+\end{proof}
+
+\begin{lemma}[Explicit sum formula for the material derivative]\label{sh_euler_material_derivative_sum}
+    Suppose $f$ is a continuously differentiable scalar field on $\Omega$ in coordinates $4$.
+    Let $v\in\realVectors{3}$ and $x\in\Omega$.
+    Then $\realMaterialDerivative{4}{3}{3}{v}{f}{x}\in\reals$ and
+        $\realMaterialDerivative{4}{3}{3}{v}{f}{x}=
+            \realAdd{\apply{\realCoordinatePartial{4}{f}{3}}{x}}{
+                \finiteSum{\AdditiveGroup{\RealField}}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{
+                    \realMul{v(l)}{\apply{\realCoordinatePartial{4}{f}{l}}{x}}}}}$.
+\end{lemma}
+\begin{proof}
+    $\Fin{4}$ has time coordinate $3$ and spatial indices $\Fin{3}$ and $\Fin{3}\subseteq\Fin{4}$ by
+        \obv{three_dimensional_spacetime_coordinates}.
+    Let $F=\realTransportFlux{3}{v}{f}$.
+    For every $l\in\Fin{3}$ we have $l\in\Fin{4}$ and $F(l)$ is a continuously differentiable scalar field on $\Omega$ in coordinates $4$ and
+        $\apply{\realCoordinatePartial{4}{F(l)}{l}}{x}=\realMul{v(l)}{\apply{\realCoordinatePartial{4}{f}{l}}{x}}$ by
+        \auto{subseteq,real_transport_flux_partials}.
+    Let $g_1=\graphOnDomainOp{\Fin{3}}{l}{\apply{\realCoordinatePartial{4}{F(l)}{l}}{x}}$ and
+        $g_2=\graphOnDomainOp{\Fin{3}}{l}{\realMul{v(l)}{\apply{\realCoordinatePartial{4}{f}{l}}{x}}}$.
+    $g_1\in\realVectors{3}$ and $g_2\in\realVectors{3}$ by
+        \auto{logical_graph_on_domain_type,real_c1_scalar_field_partial,funs_type_apply,real_mul_closed,subseteq}.
+    $g_1=g_2$ by \auto{typed_functions_equal_from_agreement,logical_graph_on_domain_apply}.
+    $\realCoordinateDivergence{4}{3}{F}{x}=\finiteSum{\AdditiveGroup{\RealField}}{\Fin{3}}{g_2}$ by
+        \auto{real_coordinate_divergence}.
+    Follows by \auto{real_material_derivative_value}.
+\end{proof}
+
+\begin{lemma}[Pointwise algebraic evaluation of the five Euler rows]\label{sh_euler_row_identities}
+    Let $k,p_0,S_0\in\reals$ and $u_0\in\realVectors{3}$.
+    Suppose $k\realGt 0$ and $p_0\realGt 0$.
+    Let $G=\EulerAdmissibleStates{p_0}$, $\gamma=\realAdd{1}{k}$, $A_0=\eulerSymmetrizerMatrix{k}{p_0}{S_0}$,
+        and $G_R=\AdditiveGroup{\RealField}$.
+    Let $y\in G$, $d_t\in\realVectors{5}$, and $d_x\in\funs{\Fin{3}}{\realVectors{5}}$.
+    Let $c_q=\realReciprocal{\realMul{\gamma}{\apply{\eulerPressureMap{p_0}}{y}}}$,
+        $r_y=\apply{\eulerDensityMap{k}{p_0}{S_0}}{y}$, and
+        $w_y=\graphOnDomainOp{\Fin{3}}{l}{\apply{\eulerVelocityMap{p_0}{u_0}{l}}{y}}$.
+    Then
+    \begin{enumerate}
+        \item $w_y\in\realVectors{3}$
+        \item $\realAdd{
+                \finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(0)}{b}}{y}}{d_t(b)}}}}{
+                \finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{
+                    \finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{
+                        \realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{0}}{b}}{y}}{\apply{d_x(l)}{b}}}}}}}
+            =\realAdd{
+                \realMul{c_q}{\realAdd{d_t(0)}{\finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{\realMul{w_y(l)}{\apply{d_x(l)}{0}}}}}}}{
+                \finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{\apply{d_x(l)}{\suc{l}}}}}$
+        \item for every $i\in\Fin{3}$ we have
+            $\realAdd{
+                \finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(\suc{i})}{b}}{y}}{d_t(b)}}}}{
+                \finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{
+                    \finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{
+                        \realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{\suc{i}}}{b}}{y}}{\apply{d_x(l)}{b}}}}}}}
+            =\realAdd{
+                \realMul{r_y}{\realAdd{d_t(\suc{i})}{\finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{\realMul{w_y(l)}{\apply{d_x(l)}{\suc{i}}}}}}}}{
+                \apply{d_x(i)}{0}}$
+        \item $\realAdd{
+                \finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(4)}{b}}{y}}{d_t(b)}}}}{
+                \finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{
+                    \finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{
+                        \realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{4}}{b}}{y}}{\apply{d_x(l)}{b}}}}}}}
+            =\realAdd{d_t(4)}{\finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{\realMul{w_y(l)}{\apply{d_x(l)}{4}}}}}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $\Fin{5}$ is finite and $\Fin{3}$ is finite and $0,1,2,3,4\in\Fin{5}$ by \obv{sh_euler_five_indices}.
+    $\RealField$ is a ring and $1\in\reals$ and $0\in\reals$ and $0\realLt 1$ by
+        \obv{real_field_is_ring,real_one_is_real,real_zero_is_real,real_zero_lt_one}.
+    $\gamma\in\reals$ and $\gamma\realGt 0$ by \auto{real_add_closed,real_add_pos}.
+    For all $a,b\in\Fin{5}$ we have $\apply{\freeBasisVector{\RealField}{5}{a}}{b}\in\reals$ by
+        \auto{coordinate_basis_vector_type,real_coordinate_module_carrier,funs_type_apply}.
+    Let $P=\eulerPressureMap{p_0}$, $R=\eulerDensityMap{k}{p_0}{S_0}$,
+        $s_P=\realMapScale{G}{\gamma}{P}$, and
+        $Q=\realMapReciprocal{G}{s_P}$.
+    $G\in\opens[\RealCoordinateSpace{5}]$ and $P,R,Q\in\carrier[\SmoothFunctionSpace{5}{G}]$ and $P(y)\realGt 0$ by
+        \auto{sh_euler_state_maps_smooth}.
+    $P,R,Q\in\funs{G}{\reals}$ and $P(y)\in\reals$ and $r_y\in\reals$ by
+        \auto{smooth_function_space_function_type,funs_type_apply}.
+    $s_P\in\funs{G}{\reals}$ and $s_P(y)=\realMul{\gamma}{P(y)}$ by \obv{real_map_scale_type,real_map_scale_apply}.
+    $\realMul{\gamma}{P(y)}\in\reals$ and $\realMul{\gamma}{P(y)}\realGt 0$ and $s_P(y)\neq 0$ by
+        \auto{real_mul_closed,real_mul_pos_pos,real_lt_irreflexive}.
+    $c_q\in\reals$ and $Q(y)=c_q$ by \auto{real_reciprocal_closed,real_map_reciprocal_apply}.
+    $A_0\in\funs{\Fin{5}}{\tuples{\carrier[\SmoothFunctionSpace{5}{G}]}{5}}$ and
+        (for every $l\in\Fin{3}$ we have $\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}\in\funs{\Fin{5}}{\tuples{\carrier[\SmoothFunctionSpace{5}{G}]}{5}}$) and
+        (for all $a,b\in\Fin{5}$ we have
+            (if $a\neq b$ then $\apply{\apply{A_0(a)}{b}}{y}=0$) and
+            $\apply{\apply{A_0(0)}{0}}{y}=Q(y)$ and $\apply{\apply{A_0(4)}{4}}{y}=1$ and
+            (for every $i\in\Fin{3}$ we have $\apply{\apply{A_0(\suc{i})}{\suc{i}}}{y}=R(y)$) and
+            for every $l\in\Fin{3}$ we have
+                $\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{a}}{b}}{y}=
+                    \realAdd{\realMul{\apply{\eulerVelocityMap{p_0}{u_0}{l}}{y}}{\apply{\apply{A_0(a)}{b}}{y}}}{
+                        \realAdd{\realMul{\apply{\freeBasisVector{\RealField}{5}{0}}{a}}{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{b}}}{
+                            \realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{a}}{\apply{\freeBasisVector{\RealField}{5}{0}}{b}}}}$) by
+        \obv{sh_euler_matrices_smooth_and_symmetric}.
+    $\apply{\apply{A_0(0)}{0}}{y}=c_q$ and for every $i\in\Fin{3}$ we have $\apply{\apply{A_0(\suc{i})}{\suc{i}}}{y}=r_y$ by \auto.
+    For every $l\in\Fin{3}$ we have $\eulerVelocityMap{p_0}{u_0}{l}\in\carrier[\SmoothFunctionSpace{5}{G}]$ by
+        \auto{sh_euler_state_maps_smooth}.
+    For every $l\in\Fin{3}$ we have $\apply{\eulerVelocityMap{p_0}{u_0}{l}}{y}\in\reals$ by
+        \auto{smooth_function_space_function_type,funs_type_apply}.
+    For every $a\in\Fin{5}$ we have $A_0(a)\in\tuples{\carrier[\SmoothFunctionSpace{5}{G}]}{5}$ and
+        for every $l\in\Fin{3}$ we have $\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{a}\in\tuples{\carrier[\SmoothFunctionSpace{5}{G}]}{5}$ by
+        \auto{funs_type_apply}.
+    For all $a,b\in\Fin{5}$ we have $\apply{A_0(a)}{b}\in\funs{G}{\reals}$ and $\apply{\apply{A_0(a)}{b}}{y}\in\reals$ and
+        for every $l\in\Fin{3}$ we have
+            $\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{a}}{b}\in\funs{G}{\reals}$ and
+            $\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{a}}{b}}{y}\in\reals$ by
+        \auto{funs_type_apply,smooth_function_space_function_type}.
+    $w_y\in\realVectors{3}$ and for every $l\in\Fin{3}$ we have $w_y(l)=\apply{\eulerVelocityMap{p_0}{u_0}{l}}{y}$ by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    For every $l\in\Fin{3}$ we have $d_x(l)\in\realVectors{5}$ and
+        for every $b\in\Fin{5}$ we have $\apply{d_x(l)}{b}\in\reals$ by \auto{funs_type_apply}.
+    Show that for every $a\in\Fin{5}$ we have
+        $\finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(a)}{b}}{y}}{d_t(b)}}}
+            =\realMul{\apply{\apply{A_0(a)}{a}}{y}}{d_t(a)}$.
+    \begin{subproof}
+        Fix $a\in\Fin{5}$.
+        Let $h=\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(a)}{b}}{y}}{d_t(b)}}$.
+        $h\in\realVectors{5}$ and for every $b\in\Fin{5}$ we have $h(b)=\realMul{\apply{\apply{A_0(a)}{b}}{y}}{d_t(b)}$ by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,funs_type_apply,real_mul_closed}.
+        For every $b\in\Fin{5}$ such that $b\neq a$ we have $h(b)=0$ by \auto{real_mul_zero_left,funs_type_apply}.
+        Follows by \auto{ring_finite_sum_single,real_field_is_ring,real_field_carrier,real_field_zero,setminus,singleton_iff}.
+    \end{subproof}
+    Show that
+        $\realAdd{
+            \finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(0)}{b}}{y}}{d_t(b)}}}}{
+            \finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{
+                \finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{
+                    \realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{0}}{b}}{y}}{\apply{d_x(l)}{b}}}}}}}
+        =\realAdd{
+            \realMul{c_q}{\realAdd{d_t(0)}{\finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{\realMul{w_y(l)}{\apply{d_x(l)}{0}}}}}}}{
+            \finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{\apply{d_x(l)}{\suc{l}}}}}$.
+    \begin{subproof}
+        Show that for every $l\in\Fin{3}$ we have
+            $\finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{
+                \realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{0}}{b}}{y}}{\apply{d_x(l)}{b}}}}
+            =\realAdd{\realMul{c_q}{\realMul{w_y(l)}{\apply{d_x(l)}{0}}}}{\apply{d_x(l)}{\suc{l}}}$.
+        \begin{subproof}
+            Fix $l\in\Fin{3}$.
+            $\suc{l}\in\Fin{5}$ and $\suc{l}\neq 0$ by \obv{sh_euler_five_indices}.
+            Let $t_1=\graphOnDomainOp{\Fin{5}}{b}{\realMul{\realMul{w_y(l)}{\apply{\apply{A_0(0)}{b}}{y}}}{\apply{d_x(l)}{b}}}$,
+                $t_2=\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{b}}{\apply{d_x(l)}{b}}}$, and
+                $t_s=\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{0}}{b}}{y}}{\apply{d_x(l)}{b}}}$.
+            $t_1,t_2,t_s\in\realVectors{5}$ by
+                \auto{logical_graph_on_domain_type,coordinate_basis_vector_type,real_coordinate_module_carrier,funs_type_apply,real_mul_closed}.
+            $\apply{\freeBasisVector{\RealField}{5}{0}}{0}=1$ and $\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{0}=0$ by
+                \auto{free_basis_vector_selected_coordinate,free_basis_vector_other_coordinate,real_field_one,real_field_zero,real_field_is_ring}.
+            For every $b\in\Fin{5}$ we have $t_s(b)=\realAdd{t_1(b)}{t_2(b)}$ by
+                \auto{logical_graph_on_domain_apply,coordinate_basis_vector_type,real_coordinate_module_carrier,funs_type_apply,
+                    real_mul_one_left,real_mul_zero_left,real_add_zero_right,real_mul_distributive_right,real_mul_closed}.
+            $\finiteSum{G_R}{\Fin{5}}{t_s}=\realAdd{\finiteSum{G_R}{\Fin{5}}{t_1}}{\finiteSum{G_R}{\Fin{5}}{t_2}}$ by \obv{real_finite_sum_added_values}.
+            For every $b\in\Fin{5}$ such that $b\neq 0$ we have $t_1(b)=0$ by
+                \auto{logical_graph_on_domain_apply,real_mul_zero_right,real_mul_zero_left,funs_type_apply}.
+            $\finiteSum{G_R}{\Fin{5}}{t_1}=t_1(0)$ by
+                \auto{ring_finite_sum_single,real_field_is_ring,real_field_carrier,real_field_zero,setminus,singleton_iff}.
+            $\finiteSum{G_R}{\Fin{5}}{t_1}=\realMul{c_q}{\realMul{w_y(l)}{\apply{d_x(l)}{0}}}$ by
+                \auto{logical_graph_on_domain_apply,real_mul_associative,real_mul_commutative,real_mul_closed,funs_type_apply}.
+            For every $b\in\Fin{5}$ such that $b\neq\suc{l}$ we have $t_2(b)=0$ by
+                \auto{logical_graph_on_domain_apply,free_basis_vector_other_coordinate,real_field_zero,real_field_is_ring,real_mul_zero_left,funs_type_apply}.
+            $\finiteSum{G_R}{\Fin{5}}{t_2}=t_2(\suc{l})$ by
+                \auto{ring_finite_sum_single,real_field_is_ring,real_field_carrier,real_field_zero,setminus,singleton_iff}.
+            $\finiteSum{G_R}{\Fin{5}}{t_2}=\apply{d_x(l)}{\suc{l}}$ by
+                \auto{logical_graph_on_domain_apply,free_basis_vector_selected_coordinate,real_field_one,real_mul_one_left,funs_type_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Let $s_0=\graphOnDomainOp{\Fin{3}}{l}{\realMul{w_y(l)}{\apply{d_x(l)}{0}}}$,
+            $s_A=\graphOnDomainOp{\Fin{3}}{l}{\realMul{c_q}{\realMul{w_y(l)}{\apply{d_x(l)}{0}}}}$,
+            $s_B=\graphOnDomainOp{\Fin{3}}{l}{\apply{d_x(l)}{\suc{l}}}$, and
+            $s_C=\graphOnDomainOp{\Fin{3}}{l}{\finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{
+                \realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{0}}{b}}{y}}{\apply{d_x(l)}{b}}}}}$.
+        $s_0,s_A,s_B,s_C\in\realVectors{3}$ and for every $l\in\Fin{3}$ we have $s_C(l)=\realAdd{s_A(l)}{s_B(l)}$ and
+            $s_A(l)=\realMul{c_q}{s_0(l)}$ by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,sh_euler_five_indices,funs_type_apply,real_mul_closed,real_add_closed}.
+        $\finiteSum{G_R}{\Fin{3}}{s_C}=\realAdd{\finiteSum{G_R}{\Fin{3}}{s_A}}{\finiteSum{G_R}{\Fin{3}}{s_B}}$ by \obv{real_finite_sum_added_values}.
+        $\finiteSum{G_R}{\Fin{3}}{s_A}=\realMul{c_q}{\finiteSum{G_R}{\Fin{3}}{s_0}}$ by \obv{real_finite_sum_scaled_values}.
+        $\finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(0)}{b}}{y}}{d_t(b)}}}=\realMul{c_q}{d_t(0)}$ by \auto.
+        $\finiteSum{G_R}{\Fin{3}}{s_0}\in\reals$ and $\finiteSum{G_R}{\Fin{3}}{s_B}\in\reals$ and $d_t(0)\in\reals$ by
+            \auto{real_additive_group_finite_sum_type,funs_type_apply}.
+        Follows by \auto{real_mul_distributive_left,real_add_associative,real_mul_closed}.
+    \end{subproof}
+    Show that for every $i\in\Fin{3}$ we have
+        $\realAdd{
+            \finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(\suc{i})}{b}}{y}}{d_t(b)}}}}{
+            \finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{
+                \finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{
+                    \realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{\suc{i}}}{b}}{y}}{\apply{d_x(l)}{b}}}}}}}
+        =\realAdd{
+            \realMul{r_y}{\realAdd{d_t(\suc{i})}{\finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{\realMul{w_y(l)}{\apply{d_x(l)}{\suc{i}}}}}}}}{
+            \apply{d_x(i)}{0}}$.
+    \begin{subproof}
+        Fix $i\in\Fin{3}$.
+        $\suc{i}\in\Fin{5}$ and $\suc{i}\neq 0$ by \obv{sh_euler_five_indices}.
+        Show that for every $l\in\Fin{3}$ we have
+            $\finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{
+                \realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{\suc{i}}}{b}}{y}}{\apply{d_x(l)}{b}}}}
+            =\realAdd{\realMul{r_y}{\realMul{w_y(l)}{\apply{d_x(l)}{\suc{i}}}}}{
+                \realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{\suc{i}}}{\apply{d_x(l)}{0}}}$.
+        \begin{subproof}
+            Fix $l\in\Fin{3}$.
+            $\suc{l}\in\Fin{5}$ by \obv{sh_euler_five_indices}.
+            Let $t_1=\graphOnDomainOp{\Fin{5}}{b}{\realMul{\realMul{w_y(l)}{\apply{\apply{A_0(\suc{i})}{b}}{y}}}{\apply{d_x(l)}{b}}}$,
+                $t_2=\graphOnDomainOp{\Fin{5}}{b}{\realMul{\realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{\suc{i}}}{\apply{\freeBasisVector{\RealField}{5}{0}}{b}}}{\apply{d_x(l)}{b}}}$, and
+                $t_s=\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{\suc{i}}}{b}}{y}}{\apply{d_x(l)}{b}}}$.
+            $t_1,t_2,t_s\in\realVectors{5}$ by
+                \auto{logical_graph_on_domain_type,coordinate_basis_vector_type,real_coordinate_module_carrier,funs_type_apply,real_mul_closed}.
+            $\apply{\freeBasisVector{\RealField}{5}{0}}{\suc{i}}=0$ by
+                \auto{free_basis_vector_other_coordinate,real_field_zero,real_field_is_ring}.
+            Show that for every $b\in\Fin{5}$ we have $t_s(b)=\realAdd{t_1(b)}{t_2(b)}$.
+            \begin{subproof}
+                Fix $b\in\Fin{5}$.
+                $\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{\suc{i}}}{b}}{y}
+                    =\realAdd{\realMul{w_y(l)}{\apply{\apply{A_0(\suc{i})}{b}}{y}}}{
+                        \realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{\suc{i}}}{\apply{\freeBasisVector{\RealField}{5}{0}}{b}}}$ by
+                    \auto{real_mul_zero_left,real_add_zero_left,real_mul_closed}.
+                Follows by \auto{logical_graph_on_domain_apply,real_mul_distributive_right,real_mul_closed}.
+            \end{subproof}
+            $\finiteSum{G_R}{\Fin{5}}{t_s}=\realAdd{\finiteSum{G_R}{\Fin{5}}{t_1}}{\finiteSum{G_R}{\Fin{5}}{t_2}}$ by \obv{real_finite_sum_added_values}.
+            For every $b\in\Fin{5}$ such that $b\neq\suc{i}$ we have $t_1(b)=0$ by
+                \auto{logical_graph_on_domain_apply,real_mul_zero_right,real_mul_zero_left,funs_type_apply}.
+            $\finiteSum{G_R}{\Fin{5}}{t_1}=t_1(\suc{i})$ by
+                \auto{ring_finite_sum_single,real_field_is_ring,real_field_carrier,real_field_zero,setminus,singleton_iff}.
+            $\finiteSum{G_R}{\Fin{5}}{t_1}=\realMul{r_y}{\realMul{w_y(l)}{\apply{d_x(l)}{\suc{i}}}}$ by
+                \auto{logical_graph_on_domain_apply,real_mul_associative,real_mul_commutative,real_mul_closed,funs_type_apply}.
+            For every $b\in\Fin{5}$ such that $b\neq 0$ we have $t_2(b)=0$ by
+                \auto{logical_graph_on_domain_apply,free_basis_vector_other_coordinate,real_field_zero,real_field_is_ring,real_mul_zero_right,real_mul_zero_left,funs_type_apply}.
+            $\finiteSum{G_R}{\Fin{5}}{t_2}=t_2(0)$ by
+                \auto{ring_finite_sum_single,real_field_is_ring,real_field_carrier,real_field_zero,setminus,singleton_iff}.
+            $\finiteSum{G_R}{\Fin{5}}{t_2}=\realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{\suc{i}}}{\apply{d_x(l)}{0}}$ by
+                \auto{logical_graph_on_domain_apply,free_basis_vector_selected_coordinate,real_field_one,real_mul_one_right,funs_type_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Let $s_0=\graphOnDomainOp{\Fin{3}}{l}{\realMul{w_y(l)}{\apply{d_x(l)}{\suc{i}}}}$,
+            $s_A=\graphOnDomainOp{\Fin{3}}{l}{\realMul{r_y}{\realMul{w_y(l)}{\apply{d_x(l)}{\suc{i}}}}}$,
+            $s_B=\graphOnDomainOp{\Fin{3}}{l}{\realMul{\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{\suc{i}}}{\apply{d_x(l)}{0}}}$, and
+            $s_C=\graphOnDomainOp{\Fin{3}}{l}{\finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{
+                \realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{\suc{i}}}{b}}{y}}{\apply{d_x(l)}{b}}}}}$.
+        For every $l\in\Fin{3}$ we have $w_y(l),\apply{d_x(l)}{\suc{i}},\apply{d_x(l)}{0}\in\reals$ and
+            $\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{\suc{i}}\in\reals$ by
+            \auto{sh_euler_five_indices,funs_type_apply}.
+        $s_0,s_A,s_B\in\realVectors{3}$ by
+            \auto{logical_graph_on_domain_type,real_mul_closed}.
+        For every $l\in\Fin{3}$ we have $s_C(l)=\realAdd{s_A(l)}{s_B(l)}$ and $s_A(l)=\realMul{r_y}{s_0(l)}$ by
+            \auto{logical_graph_on_domain_apply}.
+        For every $l\in\Fin{3}$ we have $s_C(l)\in\reals$ by \auto{funs_type_apply,real_add_closed}.
+        $s_C\in\realVectors{3}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        $\finiteSum{G_R}{\Fin{3}}{s_C}=\realAdd{\finiteSum{G_R}{\Fin{3}}{s_A}}{\finiteSum{G_R}{\Fin{3}}{s_B}}$ by \obv{real_finite_sum_added_values}.
+        $\finiteSum{G_R}{\Fin{3}}{s_A}=\realMul{r_y}{\finiteSum{G_R}{\Fin{3}}{s_0}}$ by \obv{real_finite_sum_scaled_values}.
+        For every $l\in\Fin{3}$ such that $l\neq i$ we have $\suc{l}\neq\suc{i}$ and $s_B(l)=0$ by
+            \auto{sh_euler_five_indices,suc_injective,logical_graph_on_domain_apply,free_basis_vector_other_coordinate,
+                real_field_zero,real_field_is_ring,real_mul_zero_left,funs_type_apply}.
+        $\finiteSum{G_R}{\Fin{3}}{s_B}=s_B(i)$ by
+            \auto{ring_finite_sum_single,real_field_is_ring,real_field_carrier,real_field_zero,setminus,singleton_iff}.
+        $\finiteSum{G_R}{\Fin{3}}{s_B}=\apply{d_x(i)}{0}$ by
+            \auto{logical_graph_on_domain_apply,free_basis_vector_selected_coordinate,real_field_one,real_mul_one_left,funs_type_apply}.
+        $\finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(\suc{i})}{b}}{y}}{d_t(b)}}}=\realMul{r_y}{d_t(\suc{i})}$ by \auto.
+        $\finiteSum{G_R}{\Fin{3}}{s_0}\in\reals$ and $d_t(\suc{i})\in\reals$ by \auto{real_additive_group_finite_sum_type,funs_type_apply}.
+        Follows by \auto{real_mul_distributive_left,real_add_associative,real_mul_closed}.
+    \end{subproof}
+    Show that
+        $\realAdd{
+            \finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{A_0(4)}{b}}{y}}{d_t(b)}}}}{
+            \finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{
+                \finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{
+                    \realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{4}}{b}}{y}}{\apply{d_x(l)}{b}}}}}}}
+        =\realAdd{d_t(4)}{\finiteSum{G_R}{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{l}{\realMul{w_y(l)}{\apply{d_x(l)}{4}}}}}$.
+    \begin{subproof}
+        Show that for every $l\in\Fin{3}$ we have
+            $\finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{
+                \realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{4}}{b}}{y}}{\apply{d_x(l)}{b}}}}
+            =\realMul{w_y(l)}{\apply{d_x(l)}{4}}$.
+        \begin{subproof}
+            Fix $l\in\Fin{3}$.
+            $\suc{l}\in\Fin{5}$ and $\suc{l}\neq 4$ by \obv{sh_euler_five_indices}.
+            Let $t_s=\graphOnDomainOp{\Fin{5}}{b}{\realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{4}}{b}}{y}}{\apply{d_x(l)}{b}}}$.
+            $t_s\in\realVectors{5}$ by \auto{logical_graph_on_domain_type,funs_type_apply,real_mul_closed}.
+            $\apply{\freeBasisVector{\RealField}{5}{0}}{4}=0$ and $\apply{\freeBasisVector{\RealField}{5}{\suc{l}}}{4}=0$ by
+                \auto{sh_euler_five_indices,free_basis_vector_other_coordinate,real_field_zero,real_field_is_ring}.
+            For every $b\in\Fin{5}$ we have
+                $\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{4}}{b}}{y}=\realMul{w_y(l)}{\apply{\apply{A_0(4)}{b}}{y}}$ by
+                \auto{coordinate_basis_vector_type,real_coordinate_module_carrier,funs_type_apply,real_mul_zero_left,real_add_zero_right,real_mul_closed}.
+            For every $b\in\Fin{5}$ such that $b\neq 4$ we have $t_s(b)=0$ by
+                \auto{logical_graph_on_domain_apply,real_mul_zero_right,real_mul_zero_left,funs_type_apply}.
+            $\finiteSum{G_R}{\Fin{5}}{t_s}=t_s(4)$ by
+                \auto{ring_finite_sum_single,real_field_is_ring,real_field_carrier,real_field_zero,setminus,singleton_iff}.
+            Follows by \auto{logical_graph_on_domain_apply,real_mul_one_right,funs_type_apply}.
+        \end{subproof}
+        Let $u_1=\graphOnDomainOp{\Fin{3}}{l}{\finiteSum{G_R}{\Fin{5}}{\graphOnDomainOp{\Fin{5}}{b}{
+            \realMul{\apply{\apply{\apply{\eulerFluxMatrix{k}{p_0}{u_0}{S_0}{l}}{4}}{b}}{y}}{\apply{d_x(l)}{b}}}}}$ and
+            $u_2=\graphOnDomainOp{\Fin{3}}{l}{\realMul{w_y(l)}{\apply{d_x(l)}{4}}}$.
+        $u_1,u_2\in\realVectors{3}$ and for every $l\in\Fin{3}$ we have $u_1(l)=u_2(l)$ by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,funs_type_apply,real_mul_closed}.
+        $u_1=u_2$ by \obv{typed_functions_equal_from_agreement}.
+        Follows by \auto{real_mul_one_left,funs_type_apply}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Separating pressure, entropy and velocity rows]\label{sh_euler_five_rows_zero}
+    (For every $a\in\Fin{5}$ we have $H(a)=0$) iff
+        $H(0)=0$ and $H(4)=0$ and for every $i\in\Fin{3}$ we have $H(\suc{i})=0$.
+\end{lemma}
+\begin{proof}
+    $0,1,2\in\Fin{3}$ and $0,4\in\Fin{5}$ by \auto{suc_iff}.
+    For every $a\in\Fin{5}$ we have $a=0$ or $a=4$ or there exists $i\in\Fin{3}$ such that $a=\suc{i}$ by
+        \auto{sh_euler_five_indices}.
+    Follows by \auto{sh_euler_five_indices}.
+\end{proof}

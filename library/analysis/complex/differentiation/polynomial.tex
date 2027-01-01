@@ -1,0 +1,1163 @@
+\import{analysis/complex/differentiation/derivative-finite-sum.tex}
+\import{analysis/complex/differentiation/derivative-power.tex}
+\import{analysis/complex/differentiation/derivative-scalar.tex}
+\import{analysis/complex/differentiation/elementary-derivatives.tex}
+\import{algebra/polynomial/polynomial-eval.tex}
+\import{algebra/ring/natural.tex}
+\import{algebra/ring/power.tex}
+\import{set/finite-ordinal.tex}
+\import{set/logical-graph.tex}
+\import{algebra/polynomial/formal-derivative.tex}
+\import{analysis/complex/differentiation/derivative-addition.tex}
+\import{algebra/complex/real-module.tex}
+\import{algebra/module/basic/map-operations.tex}
+\import{algebra/polynomial/polynomial-add.tex}
+\import{algebra/polynomial/polynomial-neg.tex}
+\import{algebra/polynomial/polynomial-scale.tex}
+\import{algebra/polynomial/polynomial-eval-properties.tex}
+\import{algebra/ring.tex}
+\import{set/function-space.tex}
+\import{set/finitely-supported-function.tex}
+\import{set/support.tex}
+\import{analysis/complex/differentiation/derivative-product.tex}
+\import{algebra/monoid/finite-fold.tex}
+\import{algebra/polynomial/polynomial-mul.tex}
+\import{algebra/polynomial/polynomial-eval-mul.tex}
+\import{algebra/polynomial/formal-derivative-add.tex}
+\import{algebra/polynomial/formal-derivative-properties.tex}
+\import{analysis/complex/differentiation/derivative-composition.tex}
+
+\section{Derivatives of complex polynomial evaluation}
+
+The polynomial itself remains the original finite-support coefficient graph.
+Its evaluation graph is obtained by applying the existing `polynomialEval` at
+each complex point.  The derivative is the finite sum of the monomial
+derivatives over the support.  The zero coefficient receives the zero
+contribution; a successor exponent uses the existing successor power rule.
+
+\begin{definition}\label{complex_polynomial_graph}
+    % @doc The graph on ComplexNumbers obtained by evaluating the original finite-support coefficient graph f with `polynomialEval`. The display Poly(f) is a graph, not a new polynomial record. Its derivative theorem retains f's natural-number type and finite-support hypothesis.
+    % @render \mathrm{ev}_{ℂ}(#1)
+    $\complexPolynomialGraph{f}=
+        \graphOnDomainOp{\ComplexNumbers}{x}{
+                \polynomialEval{\ComplexRing}{f}{x}}$.
+\end{definition}
+
+\begin{proposition}\label{complex_polynomial_graph_apply}
+    Let $x\in\ComplexNumbers$.
+    Then $\apply{\complexPolynomialGraph{f}}{x}
+        =\polynomialEval{\ComplexRing}{f}{x}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{complex_polynomial_graph,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{complex_polynomial_graph_domain}
+    $\dom{\complexPolynomialGraph{f}}=\ComplexNumbers$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{complex_polynomial_graph,logical_graph_on_domain_dom}.
+\end{proof}
+
+\begin{proposition}\label{complex_polynomial_graph_type}
+    Let $f\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ is finite.
+    Then $\complexPolynomialGraph{f}\in\funs{\ComplexNumbers}{\ComplexNumbers}$.
+\end{proposition}
+\begin{proof}
+    $\ComplexRing$ is a ring by
+        \obv{complex_ring_is_commutative,commutative_ring_is_ring}.
+    For every $x\in\ComplexNumbers$ we have
+        $\polynomialEval{\ComplexRing}{f}{x}\in\ComplexNumbers$ by
+        \auto{polynomial_eval_type,complex_ring_fields}.
+    Follows by \auto{complex_polynomial_graph,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{definition}\label{complex_polynomial_derivative_value}
+    % @doc The support-indexed finite sum f(i)(i·a^(i−1)); the exponent is natural subtraction, and the zero-index term vanishes. This value is the proved complex derivative of Poly(f) at a.
+    % @render #1^{′}(#2)
+    $\complexPolynomialDerivativeValue{f}{a}=
+        \finiteSum{\AdditiveGroup{\ComplexRing}}{
+            \supportOn{\naturals}{f}{\ringZero[\ComplexRing]}}{
+            \graphOnDomainOp{
+                \supportOn{\naturals}{f}{\ringZero[\ComplexRing]}}{i}{
+                    \ringMul[\ComplexRing](\apply{f}{i},
+                        \ringMul[\ComplexRing](
+                            \ringNatural{\ComplexRing}{i},
+                            \ringPower{\ComplexRing}{a}{
+                                \naturalDifference{i}{1}}))}}$.
+\end{definition}
+
+\begin{lemma}\label{complex_polynomial_successor_monomial_has_derivative}
+    Let $f\in\funs{\naturals}{\ComplexNumbers}$ and $n\in\naturals$.
+    Let $i=\suc{n}$ and $P=\graphOnDomainOp{\ComplexNumbers}{x}{
+                \complexMul{\apply{f}{i}}{\ringPower{\ComplexRing}{x}{i}}}$.
+    Then for every $a\in\ComplexNumbers$ we have
+        $P$ has complex derivative
+        $\complexMul{\apply{f}{i}}{\complexMul{\ringNatural{\ComplexRing}{i}}{\ringPower{\ComplexRing}{a}{n}}}$
+        at $a$ within $\ComplexNumbers$.
+\end{lemma}
+\begin{proof}
+    Fix $a\in\ComplexNumbers$.
+    Let $C=\ComplexRing$ and $M=\MultiplicativeMonoid{C}$.
+    $C$ is a ring by
+        \obv{complex_ring_is_commutative,commutative_ring_is_ring}.
+    $M$ is a monoid by \obv{multiplicative_monoid_is_monoid}.
+    $\carrier[M]=\carrier[C]$ and
+        $\mul[M]=\ringMul[C]$ by
+        \auto{multiplicative_monoid_fields}.
+    $\apply{f}{i}\in\ComplexNumbers$ by \auto{funs_type_apply,omega_successor}.
+    Let
+        $G=\graphOnDomainOp{\ComplexNumbers}{x}{\monoidPower{M}{x}{i}}$ and
+        $H=\monoidPointwiseMul{M}{\ComplexNumbers}{
+            \ComplexNumbers\times\{\apply{f}{i}\}}{G}$.
+    $M$ is a magma by \obv{monoid_is_magma}.
+    $\ComplexNumbers\times\{\apply{f}{i}\}\in
+        \funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{constant_graph_type,funs_weaken_codom,singleton_subset_intro}.
+    $G\in\funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{logical_graph_on_domain_type,monoid_power_type,
+            complex_ring_fields,omega_successor}.
+    $G$ has complex derivative
+        $\ringMul[C](\ringNatural{C}{i},
+            \monoidPower{M}{a}{n})$ at $a$ within
+        $\ComplexNumbers$ by
+        \auto{complex_successor_power_has_derivative}.
+    $\dom{G}=\ComplexNumbers$ by
+        \auto{logical_graph_on_domain_dom}.
+    $H$ has complex derivative
+        $\ringMul[C](\apply{f}{i},
+            \ringMul[C](\ringNatural{C}{i},
+                \monoidPower{M}{a}{n}))$ at $a$ within
+        $\ComplexNumbers$ by \auto{complex_derivative_scalar_mul}.
+    Show that for every $x\in\ComplexNumbers$ we have
+        $\apply{H}{x}=\ringMul[C](\apply{f}{i},
+            \ringPower{C}{x}{i})$.
+    \begin{subproof}
+        Fix $x\in\ComplexNumbers$.
+        $\apply{G}{x}=\monoidPower{M}{x}{i}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\apply{\ComplexNumbers\times\{\apply{f}{i}\}}{x}
+            =\apply{f}{i}$ by \obv{constant_graph_application}.
+        $\apply{H}{x}
+            =\mul[M](\apply{f}{i},\apply{G}{x})$ by
+            \auto{monoid_pointwise_mul_apply,multiplicative_monoid_fields,
+                complex_ring_fields}.
+        $\monoidPower{M}{x}{i}=\ringPower{C}{x}{i}$ by
+            \obv{ring_power}.
+        Follows by \auto{multiplicative_monoid_fields,complex_ring_fields}.
+    \end{subproof}
+    $P\in\funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{logical_graph_on_domain_type,ring_mul_type,ring_power_type,
+            complex_ring_fields,omega_successor}.
+    $\dom{P}=\ComplexNumbers$ by \auto{logical_graph_on_domain_dom}.
+    For every $x\in\ComplexNumbers$ we have $\apply{H}{x}=\apply{P}{x}$ by
+        \auto{logical_graph_on_domain_apply}.
+    Hence $P$ has complex derivative
+        $\ringMul[C](\apply{f}{i},
+            \ringMul[C](\ringNatural{C}{i},
+                \monoidPower{M}{a}{n}))$ at $a$ within
+        $\ComplexNumbers$ by \obv{complex_derivative_within_agree}.
+    $\monoidPower{M}{a}{n}
+        =\ringPower{C}{a}{n}$ by \obv{ring_power}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{complex_polynomial_monomial_has_derivative}
+    Let $f\in\funs{\naturals}{\ComplexNumbers}$ and $i\in\naturals$.
+    Let $a\in\ComplexNumbers$.
+    Let $P=\graphOnDomainOp{\ComplexNumbers}{x}{
+                \complexMul{\apply{f}{i}}{\ringPower{\ComplexRing}{x}{i}}}$.
+    Then $P$ has complex derivative
+        $\complexMul{\apply{f}{i}}{\complexMul{\ringNatural{\ComplexRing}{i}}{\ringPower{\ComplexRing}{a}{\naturalDifference{i}{1}}}}$
+        at $a$ within $\ComplexNumbers$.
+\end{lemma}
+\begin{proof}
+    Let $C=\ComplexRing$.
+    $C$ is a ring by
+        \obv{complex_ring_is_commutative,commutative_ring_is_ring}.
+    $\apply{f}{i}\in\ComplexNumbers$ by
+        \auto{funs_type_apply}.
+    $\apply{f}{i}\in\carrier[C]$ by \auto{complex_ring_fields}.
+    $\ringNatural{C}{i}\in\carrier[C]$ by
+        \auto{ring_natural_type}.
+    $P\in\funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{logical_graph_on_domain_type,ring_mul_type,ring_power_type,
+            complex_ring_fields}.
+    $\dom{P}=\ComplexNumbers$ by \auto{logical_graph_on_domain_dom}.
+    $i=\emptyset$ or there exists $n\in\naturals$ such that $i=\suc{n}$ by
+        \auto{natural_zero_or_successor}.
+    \begin{byCase}
+        \caseOf{$i=\emptyset$.}
+            For every $x\in\ComplexNumbers$ we have
+                $\ringPower{C}{x}{0}=\ringOne[C]$ by \obv{ring_power_zero}.
+            For every $x\in\ComplexNumbers$ we have
+                $\apply{P}{x}=\apply{f}{i}$ by
+                \auto{logical_graph_on_domain_apply,ring_mul_one_right}.
+            $\ComplexNumbers\times\{\apply{f}{i}\}$ has complex derivative
+                $\ringZero[C]$ at $a$ within $\ComplexNumbers$ by
+                \auto{complex_constant_has_derivative}.
+            For every $x\in\ComplexNumbers$ we have
+                $\apply{P}{x}=
+                    \apply{\ComplexNumbers\times\{\apply{f}{i}\}}{x}$ by
+                \auto{constant_graph_application}.
+            Hence $P$ has complex derivative $\ringZero[C]$ at $a$
+                within $\ComplexNumbers$ by
+                \obv{complex_derivative_within_agree}.
+            $\ringNatural{C}{i}=\ringZero[C]$ by
+                \auto{ring_natural_zero}.
+            $\naturalDifference{i}{1}=0$ by
+                \auto{natural_difference_zero_one}.
+            $\ringPower{C}{a}{\naturalDifference{i}{1}}
+                \in\carrier[C]$ by
+                \auto{ring_power_type,omega_empty,complex_ring_fields}.
+            Hence
+                $\ringMul[C](\apply{f}{i},
+                    \ringMul[C](\ringNatural{C}{i},
+                        \ringPower{C}{a}{\naturalDifference{i}{1}}))
+                =\ringZero[C]$ by
+                \auto{ring_mul_zero_right,ring_mul_zero_left}.
+            Follows by \auto.
+        \caseOf{there exists $n\in\naturals$ such that $i=\suc{n}$.}
+            Take $n\in\naturals$ such that $i=\suc{n}$.
+            $P$ has complex derivative
+                $\ringMul[C](\apply{f}{i},
+                    \ringMul[C](\ringNatural{C}{i},
+                        \ringPower{C}{a}{n}))$ at $a$ within
+                $\ComplexNumbers$ by
+                \auto{complex_polynomial_successor_monomial_has_derivative}.
+            $\naturalDifference{\suc{n}}{1}
+                =\naturalDifference{n}{0}$ by
+                \obv{natural_difference_successors,omega_empty,emptyset_subseteq}.
+            Hence $\naturalDifference{i}{1}
+                =\naturalDifference{n}{0}$ by \auto.
+            $\naturalDifference{n}{0}=n$ by \obv{natural_difference_zero}.
+            $\naturalDifference{i}{1}=n$ by \auto.
+            $\naturalDifference{i}{1}\in\naturals$ by \auto.
+            $\ringPower{C}{a}{\naturalDifference{i}{1}}
+                \in\carrier[C]$ by
+                \obv{ring_power_type,complex_ring_fields}.
+            $\ringPower{C}{a}{n}
+                =\ringPower{C}{a}{\naturalDifference{i}{1}}$ by
+                \auto.
+            Hence $P$ has complex derivative
+                $\ringMul[C](\apply{f}{i},
+                    \ringMul[C](\ringNatural{C}{i},
+                        \ringPower{C}{a}{\naturalDifference{i}{1}}))$
+                at $a$ within $\ComplexNumbers$ by \auto.
+    \end{byCase}
+\end{proof}
+
+\begin{lemma}\label{complex_polynomial_eval_support_sum}
+    Let $f\in\funs{\naturals}{\ComplexNumbers}$ and $x\in\ComplexNumbers$.
+    Suppose $S\subseteq\naturals$.
+    Suppose $S$ is finite and
+        $\supportOn{\naturals}{f}{\complexZero}\subseteq S$.
+    Then
+        $\polynomialEval{\ComplexRing}{f}{x}
+            =\finiteSum{\AdditiveGroup{\ComplexRing}}{S}{
+                \graphOnDomainOp{S}{i}{\complexMul{\apply{f}{i}}{\ringPower{\ComplexRing}{x}{i}}}}$.
+\end{lemma}
+\begin{proof}
+    $\ComplexRing$ is a ring by
+        \obv{complex_ring_is_commutative,commutative_ring_is_ring}.
+    Follows by \auto{polynomial_eval_on_finite_superset,complex_ring_fields}.
+\end{proof}
+
+\begin{lemma}\label{complex_polynomial_finite_sum_graph_eq}
+    Let $f\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $S\subseteq\naturals$.
+    Suppose $S$ is finite and
+        $\supportOn{\naturals}{f}{\complexZero}\subseteq S$.
+    Let $F=\graphOnDomainOp{S}{i}{\graphOnDomainOp{\ComplexNumbers}{y}{\complexMul{\apply{f}{i}}{\ringPower{\ComplexRing}{y}{i}}}}$.
+    Then
+        $\complexFunctionFiniteSum{S}{\ComplexNumbers}{F}
+            =\complexPolynomialGraph{f}$.
+\end{lemma}
+\begin{proof}
+    Let $C=\ComplexRing$.
+    Let $H:\Set\to\Set=\fun{x:\Set}{
+        \finiteSum{\AdditiveGroup{C}}{S}{
+            \graphOnDomainOp{S}{i}{\apply{\apply{F}{i}}{x}}}}$.
+    Let $K:\Set\to\Set=\fun{x:\Set}{\polynomialEval{C}{f}{x}}$.
+    $\complexFunctionFiniteSum{S}{\ComplexNumbers}{F}
+        =\Apply{\graphOnDomainOp}{\ComplexNumbers,H}$ by
+        \auto{complex_function_finite_sum}.
+    $\complexPolynomialGraph{f}
+        =\Apply{\graphOnDomainOp}{\ComplexNumbers,K}$ by
+        \auto{complex_polynomial_graph}.
+    Show that for every $x\in\ComplexNumbers$ we have
+        $\Apply{H}{x}=\Apply{K}{x}$.
+    \begin{subproof}
+        Fix $x\in\ComplexNumbers$.
+        $\Apply{H}{x}=\finiteSum{\AdditiveGroup{C}}{S}{
+            \graphOnDomainOp{S}{i}{\apply{\apply{F}{i}}{x}}}$ by \auto.
+        $\Apply{K}{x}=\polynomialEval{C}{f}{x}$ by \auto.
+        $\polynomialEval{\ComplexRing}{f}{x}
+            =\finiteSum{\AdditiveGroup{\ComplexRing}}{S}{
+                \graphOnDomainOp{S}{i}{\ringMul[\ComplexRing](\apply{f}{i},
+                        \ringPower{\ComplexRing}{x}{i})}}$ by
+            \obv{complex_polynomial_eval_support_sum}.
+        Hence $\polynomialEval{C}{f}{x}
+            =\finiteSum{\AdditiveGroup{C}}{S}{
+                \graphOnDomainOp{S}{i}{\ringMul[C](\apply{f}{i},
+                        \ringPower{C}{x}{i})}}$ by \auto.
+        For every $i\in S$ we have
+            $\apply{\apply{F}{i}}{x}
+                =\ringMul[C](\apply{f}{i},\ringPower{C}{x}{i})$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\graphOnDomainOp{S}{i}{\apply{\apply{F}{i}}{x}}
+            =\graphOnDomainOp{S}{i}{\ringMul[C](\apply{f}{i},
+                    \ringPower{C}{x}{i})}$ by
+            \obv{logical_graph_on_domain_extensional}.
+        Follows by \auto.
+    \end{subproof}
+    Hence $\Apply{\graphOnDomainOp}{\ComplexNumbers,H}
+        =\Apply{\graphOnDomainOp}{\ComplexNumbers,K}$ by
+        \obv{logical_graph_on_domain_extensional}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{complex_polynomial_has_derivative}
+    Let $f\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ is finite.
+    Let $a\in\ComplexNumbers$ and $S=\supportOn{\naturals}{f}{\complexZero}$.
+    Then $\complexPolynomialGraph{f}$ has complex derivative
+        $\finiteSum{\AdditiveGroup{\ComplexRing}}{S}{
+            \graphOnDomainOp{S}{i}{
+                    \complexMul{\apply{f}{i}}{\complexMul{\ringNatural{\ComplexRing}{i}}{\ringPower{\ComplexRing}{a}{
+                                \naturalDifference{i}{1}}}}}}$
+        at $a$ within $\ComplexNumbers$.
+\end{theorem}
+\begin{proof}
+    Let $C=\ComplexRing$.
+    $C$ is a ring by
+        \obv{complex_ring_is_commutative,commutative_ring_is_ring}.
+    $S\subseteq\naturals$ and $S$ is finite by
+        \auto{support_on_subseteq}.
+    Let
+        $F=\graphOnDomainOp{S}{i}{\graphOnDomainOp{\ComplexNumbers}{x}{
+                    \ringMul[C](\apply{f}{i},
+                        \ringPower{C}{x}{i})}}$ and
+        $L=\graphOnDomainOp{S}{i}{
+                \ringMul[C](\apply{f}{i},
+                    \ringMul[C](\ringNatural{C}{i},
+                        \ringPower{C}{a}{\naturalDifference{i}
+                            {1}}))}$.
+    Show that for every $i\in S$ we have
+        $\apply{F}{i}$ has complex derivative $\apply{L}{i}$ at $a$
+            within $\ComplexNumbers$.
+    \begin{subproof}
+        Fix $i\in S$.
+        $i\in\naturals$ by \auto{subseteq}.
+        $\apply{F}{i}=\graphOnDomainOp{\ComplexNumbers}{x}{\ringMul[C](\apply{f}{i},\ringPower{C}{x}{i})}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\apply{L}{i}=\ringMul[C](\apply{f}{i},
+            \ringMul[C](\ringNatural{C}{i},
+                \ringPower{C}{a}{\naturalDifference{i}{1}}))$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{complex_polynomial_monomial_has_derivative}.
+    \end{subproof}
+    $\complexFunctionFiniteSum{S}{\ComplexNumbers}{F}$ has complex
+        derivative
+        $\finiteSum{\AdditiveGroup{C}}{S}{
+            \graphOnDomainOp{S}{i}{\apply{L}{i}}}$ at $a$ within
+        $\ComplexNumbers$ by \obv{complex_derivative_within_finite_sum}.
+    $\complexFunctionFiniteSum{S}{\ComplexNumbers}{F}
+        =\complexPolynomialGraph{f}$ by
+        \obv{complex_polynomial_finite_sum_graph_eq}.
+    Hence $\complexPolynomialGraph{f}$ has complex derivative
+        $\finiteSum{\AdditiveGroup{C}}{S}{
+            \graphOnDomainOp{S}{i}{\apply{L}{i}}}$ at $a$ within
+        $\ComplexNumbers$ by \auto.
+    For every $i\in S$ we have
+        $\apply{L}{i}=\ringMul[C](\apply{f}{i},
+            \ringMul[C](\ringNatural{C}{i},
+                \ringPower{C}{a}{\naturalDifference{i}{1}}))$ by
+        \auto{logical_graph_on_domain_apply}.
+    $\graphOnDomainOp{S}{i}{\apply{L}{i}}
+        =\graphOnDomainOp{S}{i}{\ringMul[C](\apply{f}{i},
+                \ringMul[C](\ringNatural{C}{i},
+                    \ringPower{C}{a}{\naturalDifference{i}{1}}))}$ by
+        \obv{logical_graph_on_domain_extensional}.
+    Hence $\complexPolynomialGraph{f}$ has complex derivative
+        $\finiteSum{\AdditiveGroup{\ComplexRing}}{S}{
+            \graphOnDomainOp{S}{i}{
+                    \ringMul[\ComplexRing](\apply{f}{i},
+                        \ringMul[\ComplexRing](\ringNatural{\ComplexRing}{i},
+                            \ringPower{\ComplexRing}{a}{
+                                \naturalDifference{i}{1}}))}}$
+        at $a$ within $\ComplexNumbers$ by \auto.
+    Follows.
+\end{proof}
+
+\begin{corollary}\label{complex_polynomial_has_derivative_value}
+    Let $f\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ is finite.
+    Let $a\in\ComplexNumbers$.
+    Then $\complexPolynomialGraph{f}$ has complex derivative
+        $\complexPolynomialDerivativeValue{f}{a}$ at $a$ within
+        $\ComplexNumbers$.
+\end{corollary}
+\begin{proof}
+    Follows by \auto{complex_polynomial_has_derivative,
+        complex_polynomial_derivative_value}.
+\end{proof}
+
+\section{The formal derivative value of a complex polynomial}
+
+The support-indexed derivative theorem for complex polynomial graphs
+multiplies each coefficient by its index and the corresponding
+natural-difference power of the evaluation point.  The formal derivative graph
+shifts the coefficient graph and multiplies by the successor index; the
+zero-index term vanishes, so no negative exponent is needed.  Its evaluation is
+the same finite sum with the scalar index on the left.  Commutativity of the
+complex ring identifies the two orderings.  The original graph and the
+support-indexed theorem are unchanged; this is only a bridge to the formal
+coefficient graph.
+
+\begin{theorem}\label{complex_polynomial_derivative_value_formal_derivative}
+    Let $f\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ is finite.
+    Let $a\in\ComplexNumbers$ and $S=\supportOn{\naturals}{f}{\complexZero}$.
+    Then
+        $\finiteSum{\AdditiveGroup{\ComplexRing}}{S}{
+            \graphOnDomainOp{S}{i}{
+                    \complexMul{\apply{f}{i}}{\complexMul{\ringNatural{\ComplexRing}{i}}{\ringPower{\ComplexRing}{a}{
+                                \naturalDifference{i}{1}}}}}}
+        =\polynomialEval{\ComplexRing}{
+            \polynomialFormalDerivative{\ComplexRing}{f}}{a}$.
+\end{theorem}
+\begin{proof}
+    Let $C=\ComplexRing$ and $A=\carrier[C]$.
+    $C$ is a commutative ring by \auto{complex_ring_is_commutative}.
+    $C$ is a ring by \auto{commutative_ring_is_ring}.
+    $\carrier[C]=\ComplexNumbers$ by \auto{complex_ring_fields}.
+    $S\subseteq\naturals$ and $S$ is finite by
+        \auto{support_on_subseteq}.
+    Let
+        $H=\graphOnDomainOp{S}{i}{
+                \ringMul[C](\apply{f}{i},
+                    \ringMul[C](\ringNatural{C}{i},
+                        \ringPower{C}{a}{
+                            \naturalDifference{i}{1}}))}$
+        and
+        $G=\graphOnDomainOp{S}{i}{
+                \ringMul[C](\ringNatural{C}{i},
+                    \ringMul[C](\apply{f}{i},
+                        \ringPower{C}{a}{
+                            \naturalDifference{i}{1}}))}$.
+    For every $i\in S$ we have $\apply{f}{i}\in A$ by
+        \auto{funs_type_apply,subseteq}.
+    For every $i\in S$ we have $\ringNatural{C}{i}\in A$ by
+        \auto{ring_natural_type,subseteq}.
+    For every $i\in S$ we have
+        $\ringPower{C}{a}{\naturalDifference{i}{1}}\in A$ by
+        \auto{ring_power_type,natural_difference_closed,omega_successor,omega_empty,subseteq}.
+    For every $i\in S$ we have
+        $\ringMul[C](\apply{f}{i},
+            \ringMul[C](\ringNatural{C}{i},
+                \ringPower{C}{a}{
+                    \naturalDifference{i}{1}}))\in A$ and
+        $\ringMul[C](\ringNatural{C}{i},
+            \ringMul[C](\apply{f}{i},
+                \ringPower{C}{a}{
+                    \naturalDifference{i}{1}}))\in A$ by
+        \auto{ring_mul_type}.
+    Hence $H,G\in\funs{S}{A}$ by
+        \auto{logical_graph_on_domain_type}.
+    For every $i\in S$ we have
+        $\apply{H}{i}
+            =\ringMul[C](\apply{f}{i},
+                \ringMul[C](\ringNatural{C}{i},
+                    \ringPower{C}{a}{
+                        \naturalDifference{i}{1}}))$ and
+        $\apply{G}{i}
+            =\ringMul[C](\ringNatural{C}{i},
+                \ringMul[C](\apply{f}{i},
+                    \ringPower{C}{a}{
+                        \naturalDifference{i}{1}}))$ by
+        \auto{logical_graph_on_domain_apply}.
+    For every $i\in S$ we have
+        $\ringMul[C](\apply{f}{i},
+            \ringMul[C](\ringNatural{C}{i},
+                \ringPower{C}{a}{
+                    \naturalDifference{i}{1}}))
+        =\ringMul[C](\ringNatural{C}{i},
+            \ringMul[C](\apply{f}{i},
+                \ringPower{C}{a}{
+                    \naturalDifference{i}{1}}))$ by
+        \auto{ring_mul_associative,commutative_ring_mul_commutative,
+            complex_ring_is_commutative,ring_mul_type}.
+    Hence for every $i\in S$ we have
+        $\apply{H}{i}=\apply{G}{i}$ by \auto.
+    Hence $H=G$ by \auto{typed_functions_equal_from_agreement}.
+    Hence
+        $\finiteSum{\AdditiveGroup{C}}{S}{H}
+            =\finiteSum{\AdditiveGroup{C}}{S}{G}$ by \auto.
+    $\polynomialEval{C}{\polynomialFormalDerivative{C}{f}}{a}
+        =\finiteSum{\AdditiveGroup{C}}{S}{G}$ by
+        \auto{polynomial_formal_derivative_eval}.
+    Hence
+        $\finiteSum{\AdditiveGroup{C}}{S}{H}
+            =\polynomialEval{C}{
+                \polynomialFormalDerivative{C}{f}}{a}$ by \auto.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}\label{complex_polynomial_has_derivative_formal_derivative}
+    Let $f\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ is finite.
+    Let $a\in\ComplexNumbers$.
+    Then $\complexPolynomialGraph{f}$ has complex derivative
+        $\polynomialEval{\ComplexRing}{
+            \polynomialFormalDerivative{\ComplexRing}{f}}{a}$
+        at $a$ within $\ComplexNumbers$.
+\end{corollary}
+\begin{proof}
+    $\complexPolynomialGraph{f}$ has complex derivative
+        $\complexPolynomialDerivativeValue{f}{a}$ at $a$ within
+        $\ComplexNumbers$ by
+        \auto{complex_polynomial_has_derivative_value}.
+    $\complexPolynomialDerivativeValue{f}{a}
+        =\polynomialEval{\ComplexRing}{
+            \polynomialFormalDerivative{\ComplexRing}{f}}{a}$ by
+        \auto{complex_polynomial_derivative_value,
+            complex_polynomial_derivative_value_formal_derivative}.
+    Follows by \auto.
+\end{proof}
+
+\section{Term-by-term differentiation of complex polynomials}
+
+A complex polynomial remains the original finite-support coefficient graph.
+Its evaluation graph is the existing `complexPolynomialGraph`, defined on
+the whole plane.  Evaluation is additive, respects negation through the
+additive-group inverse, and is left homogeneous for constant complex scalars.
+Consequently the graph of a pointwise sum, negative, or constant multiple of
+coefficient graphs is the corresponding pointwise complex graph of the
+original evaluation graphs.  The complex derivative laws for addition,
+negation, and left scalar multiplication then differentiate these graphs on
+the whole plane.  Finite support is used only to type the polynomial
+evaluation graphs; no new polynomial representation or totalization convention
+is introduced.
+
+\begin{lemma}\label{complex_polynomial_graph_add}
+    Let $f,g\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ and
+        $\supportOn{\naturals}{g}{\complexZero}$ are finite.
+    Let $h=\supportPointwiseBinary{\naturals}{\ringAdd[\ComplexRing]}{f}{g}$, $F=\complexPolynomialGraph{f}$, and $G=\complexPolynomialGraph{g}$.
+    Then
+        $\complexPolynomialGraph{h}
+            =\moduleMapAdd{\ComplexRealModule}{\ComplexNumbers}{F}{G}$.
+\end{lemma}
+\begin{proof}
+    Let $C=\ComplexRing$ and $M=\ComplexRealModule$.
+    $C$ is a ring by \obv{complex_ring_is_exact}.
+    $\carrier[C]=\ComplexNumbers$ by \obv{complex_ring_fields}.
+    $h\in\funs{\naturals}{\ComplexNumbers}$ and
+        $\supportOn{\naturals}{h}{\ringZero[C]}$ is finite by
+        \auto{polynomial_add_finitely_supported,
+            finitely_supported_functions_iff}.
+    $F,G\in\funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_polynomial_graph_type}.
+    $M$ is a left module over $\RealField$ by
+        \auto{complex_real_module_is_module}.
+    $\carrier[M]=\ComplexNumbers$ by
+        \auto{complex_real_module_complex_fields}.
+    $\complexPolynomialGraph{h}\in
+        \funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_polynomial_graph_type}.
+    $\moduleMapAdd{M}{\ComplexNumbers}{F}{G}\in
+        \funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{module_map_add_type,funs_type_apply}.
+    Show that for every $x\in\ComplexNumbers$ we have
+        $\apply{\complexPolynomialGraph{h}}{x}
+            =\apply{\moduleMapAdd{M}{\ComplexNumbers}{F}{G}}{x}$.
+    \begin{subproof}
+        Fix $x\in\ComplexNumbers$.
+        $\apply{\complexPolynomialGraph{h}}{x}
+            =\polynomialEval{C}{h}{x}$ by
+            \auto{complex_polynomial_graph_apply}.
+        $\polynomialEval{C}{h}{x}
+            =\ringAdd[C](\polynomialEval{C}{f}{x},
+                \polynomialEval{C}{g}{x})$ by
+            \auto{polynomial_eval_add}.
+        $\apply{F}{x}=\polynomialEval{C}{f}{x}$ and
+            $\apply{G}{x}=\polynomialEval{C}{g}{x}$ by
+            \auto{complex_polynomial_graph_apply}.
+        $\apply{\moduleMapAdd{M}{\ComplexNumbers}{F}{G}}{x}
+            =\vectorAdd[M](\apply{F}{x},\apply{G}{x})$ by
+            \auto{module_map_add_apply}.
+        $\vectorAdd[M](\apply{F}{x},\apply{G}{x})
+            =\ringAdd[C](\polynomialEval{C}{f}{x},
+                \polynomialEval{C}{g}{x})$ by
+            \auto{complex_real_module_complex_fields,complex_ring_fields}.
+        Follows.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{lemma}\label{complex_polynomial_graph_neg}
+    Let $f\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ is finite.
+    Let $h=\ringNeg[\ComplexRing]\circ f$ and $F=\complexPolynomialGraph{f}$.
+    Then
+        $\complexPolynomialGraph{h}
+            =\complexFunctionNegationGraph{F}$.
+\end{lemma}
+\begin{proof}
+    Let $C=\ComplexRing$.
+    $C$ is a ring by \obv{complex_ring_is_exact}.
+    $\carrier[C]=\ComplexNumbers$ by \obv{complex_ring_fields}.
+    $h\in\funs{\naturals}{\ComplexNumbers}$ and
+        $\supportOn{\naturals}{h}{\ringZero[C]}$ is finite by
+        \auto{polynomial_neg_finitely_supported,
+            finitely_supported_functions_iff}.
+    $F\in\funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_polynomial_graph_type}.
+    $\dom{F}=\ComplexNumbers$ by
+        \auto{complex_polynomial_graph_domain}.
+    $\complexPolynomialGraph{h}\in
+        \funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_polynomial_graph_type}.
+    $\complexFunctionNegationGraph{F}\in
+        \funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_function_negation_graph_type,subseteq_refl}.
+    Show that for every $x\in\ComplexNumbers$ we have
+        $\apply{\complexPolynomialGraph{h}}{x}
+            =\apply{\complexFunctionNegationGraph{F}}{x}$.
+    \begin{subproof}
+        Fix $x\in\ComplexNumbers$.
+        $x\in\dom{F}$ by \auto.
+        $\apply{\complexPolynomialGraph{h}}{x}
+            =\polynomialEval{C}{h}{x}$ by
+            \auto{complex_polynomial_graph_apply}.
+        $\polynomialEval{C}{h}{x}
+            =\ringNeg[C](\polynomialEval{C}{f}{x})$ by
+            \auto{polynomial_eval_neg}.
+        $\apply{F}{x}=\polynomialEval{C}{f}{x}$ by
+            \auto{complex_polynomial_graph_apply}.
+        $\apply{\complexFunctionNegationGraph{F}}{x}
+            =\ringNeg[C](\apply{F}{x})$ by
+            \auto{complex_function_negation_graph_apply}.
+        Follows.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{lemma}\label{complex_polynomial_graph_scale}
+    Let $c\in\ComplexNumbers$ and $f\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ is finite.
+    Let $h=\supportPointwiseBinary{\naturals}{\ringMul[\ComplexRing]}{
+            \naturals\times\{c\}}{f}$, $F=\complexPolynomialGraph{f}$, and $M=\MultiplicativeMonoid{\ComplexRing}$.
+    Then
+        $\complexPolynomialGraph{h}
+            =\monoidPointwiseMul{M}{\ComplexNumbers}{
+                \ComplexNumbers\times\{c\}}{F}$.
+\end{lemma}
+\begin{proof}
+    Let $C=\ComplexRing$.
+    $C$ is a ring by \obv{complex_ring_is_exact}.
+    $\carrier[C]=\ComplexNumbers$ by \obv{complex_ring_fields}.
+    $h\in\funs{\naturals}{\ComplexNumbers}$ and
+        $\supportOn{\naturals}{h}{\ringZero[C]}$ is finite by
+        \auto{polynomial_scale_finitely_supported,
+            finitely_supported_functions_iff}.
+    $F\in\funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_polynomial_graph_type}.
+    $M$ is a monoid by \auto{multiplicative_monoid_is_exact_monoid}.
+    Hence $M$ is a magma by \auto{monoid_is_magma}.
+    $\ComplexNumbers\times\{c\}\in
+        \funs{\ComplexNumbers}{\{c\}}$ by \auto{constant_graph_type}.
+    $\{c\}\subseteq\ComplexNumbers$ by \auto{singleton_subset_intro}.
+    Hence $\ComplexNumbers\times\{c\}\in
+        \funs{\ComplexNumbers}{\ComplexNumbers}$ by \auto{funs_weaken_codom}.
+    $\carrier[M]=\ComplexNumbers$ by
+        \auto{multiplicative_monoid_fields,complex_ring_fields}.
+    $\complexPolynomialGraph{h}\in
+        \funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_polynomial_graph_type}.
+    $\monoidPointwiseMul{M}{\ComplexNumbers}{
+        \ComplexNumbers\times\{c\}}{F}\in
+        \funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{monoid_pointwise_mul_type}.
+    Show that for every $x\in\ComplexNumbers$ we have
+        $\apply{\complexPolynomialGraph{h}}{x}
+            =\apply{\monoidPointwiseMul{M}{\ComplexNumbers}{
+                \ComplexNumbers\times\{c\}}{F}}{x}$.
+    \begin{subproof}
+        Fix $x\in\ComplexNumbers$.
+        $\apply{\complexPolynomialGraph{h}}{x}
+            =\polynomialEval{C}{h}{x}$ by
+            \auto{complex_polynomial_graph_apply}.
+        $\polynomialEval{C}{h}{x}
+            =\ringMul[C](c,\polynomialEval{C}{f}{x})$ by
+            \auto{polynomial_eval_scale}.
+        $\apply{F}{x}=\polynomialEval{C}{f}{x}$ by
+            \auto{complex_polynomial_graph_apply}.
+        $\apply{\ComplexNumbers\times\{c\}}{x}=c$ by
+            \auto{constant_graph_application}.
+        $\apply{\monoidPointwiseMul{M}{\ComplexNumbers}{
+                \ComplexNumbers\times\{c\}}{F}}{x}
+            =\ringMul[C](c,\polynomialEval{C}{f}{x})$ by
+            \auto{monoid_pointwise_mul_apply,multiplicative_monoid_fields,
+                complex_ring_fields}.
+        Follows.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{theorem}\label{complex_polynomial_has_derivative_add}
+    Let $f,g\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ and
+        $\supportOn{\naturals}{g}{\complexZero}$ are finite.
+    Let $a\in\ComplexNumbers$ and $h=\supportPointwiseBinary{\naturals}{\ringAdd[\ComplexRing]}{f}{g}$.
+    Let $D_f=\polynomialFormalDerivative{\ComplexRing}{f}$ and $D_g=\polynomialFormalDerivative{\ComplexRing}{g}$.
+    Then $\complexPolynomialGraph{h}$ has complex derivative
+        $\complexAdd{\polynomialEval{\ComplexRing}{D_f}{a}}{\polynomialEval{\ComplexRing}{D_g}{a}}$
+        at $a$ within $\ComplexNumbers$.
+\end{theorem}
+\begin{proof}
+    Let $C=\ComplexRing$, $F=\complexPolynomialGraph{f}$, $G=\complexPolynomialGraph{g}$, and $M=\ComplexRealModule$.
+    $C$ is a ring by \obv{complex_ring_is_exact}.
+    $\carrier[C]=\ComplexNumbers$ by \obv{complex_ring_fields}.
+    $F,G\in\funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_polynomial_graph_type}.
+    $\dom{F}=\ComplexNumbers$ and $\dom{G}=\ComplexNumbers$ by
+        \auto{complex_polynomial_graph_domain}.
+    $F$ has complex derivative
+        $\polynomialEval{C}{D_f}{a}$ at $a$ within $\ComplexNumbers$ and
+        $G$ has complex derivative
+        $\polynomialEval{C}{D_g}{a}$ at $a$ within $\ComplexNumbers$ by
+        \auto{complex_polynomial_has_derivative_formal_derivative}.
+    $M$ is a left module over $\RealField$ by
+        \auto{complex_real_module_is_module}.
+    $\carrier[M]=\ComplexNumbers$ by
+        \auto{complex_real_module_complex_fields}.
+    Let $s=\moduleMapAdd{M}{\ComplexNumbers}{F}{G}$.
+    $s$ has complex derivative
+        $\ringAdd[C](
+            \polynomialEval{C}{D_f}{a},
+            \polynomialEval{C}{D_g}{a})$
+        at $a$ within $\ComplexNumbers$ by
+        \auto{complex_derivative_within_add,inter_self}.
+    $\complexPolynomialGraph{h}=s$ by
+        \auto{complex_polynomial_graph_add}.
+    Hence $\complexPolynomialGraph{h}$ has complex derivative
+        $\ringAdd[C](
+            \polynomialEval{C}{D_f}{a},
+            \polynomialEval{C}{D_g}{a})$
+        at $a$ within $\ComplexNumbers$ by \auto.
+    Follows.
+\end{proof}
+
+\begin{theorem}\label{complex_polynomial_has_derivative_neg}
+    Let $f\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ is finite.
+    Let $a\in\ComplexNumbers$, $h=\ringNeg[\ComplexRing]\circ f$, and $D_f=\polynomialFormalDerivative{\ComplexRing}{f}$.
+    Then $\complexPolynomialGraph{h}$ has complex derivative
+        $\complexNeg{\polynomialEval{\ComplexRing}{D_f}{a}}$
+        at $a$ within $\ComplexNumbers$.
+\end{theorem}
+\begin{proof}
+    Let $C=\ComplexRing$ and $F=\complexPolynomialGraph{f}$.
+    $C$ is a ring by \obv{complex_ring_is_exact}.
+    $\carrier[C]=\ComplexNumbers$ by \obv{complex_ring_fields}.
+    $F\in\funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_polynomial_graph_type}.
+    $F$ has complex derivative
+        $\polynomialEval{C}{D_f}{a}$ at $a$ within $\ComplexNumbers$ by
+        \auto{complex_polynomial_has_derivative_formal_derivative}.
+    Let $n=\complexFunctionNegationGraph{F}$.
+    $n$ has complex derivative
+        $\ringNeg[C](\polynomialEval{C}{D_f}{a})$
+        at $a$ within $\ComplexNumbers$ by
+        \auto{complex_derivative_within_neg}.
+    $\complexPolynomialGraph{h}=n$ by
+        \auto{complex_polynomial_graph_neg}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{complex_polynomial_has_derivative_scale}
+    Let $c\in\ComplexNumbers$ and $f\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ is finite.
+    Let $a\in\ComplexNumbers$, $h=\supportPointwiseBinary{\naturals}{\ringMul[\ComplexRing]}{
+            \naturals\times\{c\}}{f}$, and $D_f=\polynomialFormalDerivative{\ComplexRing}{f}$.
+    Then $\complexPolynomialGraph{h}$ has complex derivative
+        $\complexMul{c}{\polynomialEval{\ComplexRing}{D_f}{a}}$
+        at $a$ within $\ComplexNumbers$.
+\end{theorem}
+\begin{proof}
+    Let $C=\ComplexRing$, $F=\complexPolynomialGraph{f}$, and $M=\MultiplicativeMonoid{C}$.
+    $C$ is a ring by \obv{complex_ring_is_exact}.
+    $\carrier[C]=\ComplexNumbers$ by \obv{complex_ring_fields}.
+    $F\in\funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_polynomial_graph_type}.
+    $\dom{F}=\ComplexNumbers$ by
+        \auto{complex_polynomial_graph_domain}.
+    $F$ has complex derivative
+        $\polynomialEval{C}{D_f}{a}$ at $a$ within $\ComplexNumbers$ by
+        \auto{complex_polynomial_has_derivative_formal_derivative}.
+    Let
+        $s=\monoidPointwiseMul{M}{\ComplexNumbers}{
+            \ComplexNumbers\times\{c\}}{F}$.
+    $s$ has complex derivative
+        $\ringMul[C](c,\polynomialEval{C}{D_f}{a})$
+        at $a$ within $\ComplexNumbers$ by
+        \auto{complex_derivative_scalar_mul}.
+    $\complexPolynomialGraph{h}=s$ by
+        \auto{complex_polynomial_graph_scale}.
+    Follows by \auto.
+\end{proof}
+
+\section{The product rule for complex polynomial graphs}
+
+A complex polynomial remains the original finite-support coefficient graph.
+The evaluation graph of the coefficient convolution is the pointwise product
+of the two original evaluation graphs, by multiplicativity of polynomial
+evaluation.  Since the complex ring is commutative, the product rule then
+gives the usual two-term derivative.  The formal derivative of the convolution
+has the same value after evaluation: one term differentiates the first factor
+and the other differentiates the second.  The whole plane is retained
+throughout, and finite support is used only for the evaluation and graph typing
+interfaces.
+
+\begin{lemma}\label{complex_polynomial_graph_mul}
+    Let $f,g\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ and
+        $\supportOn{\naturals}{g}{\complexZero}$ are finite.
+    Let $h=\polynomialMul{\ComplexRing}{f}{g}$, $F=\complexPolynomialGraph{f}$, $G=\complexPolynomialGraph{g}$, and $M=\MultiplicativeMonoid{\ComplexRing}$.
+    Then
+        $\complexPolynomialGraph{h}
+            =\monoidPointwiseMul{M}{\ComplexNumbers}{F}{G}$.
+\end{lemma}
+\begin{proof}
+    Let $C=\ComplexRing$.
+    $C$ is a ring by \obv{complex_ring_is_exact}.
+    $C$ is a commutative ring by \obv{complex_ring_is_commutative}.
+    $\carrier[C]=\ComplexNumbers$ by \obv{complex_ring_fields}.
+    $h\in\funs{\naturals}{\ComplexNumbers}$ and
+        $\supportOn{\naturals}{h}{\ringZero[C]}$ is finite by
+        \auto{polynomial_mul_finitely_supported,
+            finitely_supported_functions_iff}.
+    $F,G\in\funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_polynomial_graph_type}.
+    $M$ is an exact monoid by
+        \auto{multiplicative_monoid_is_exact_monoid}.
+    Hence $M$ is a magma by \auto{monoid_is_magma}.
+    $\carrier[M]=\ComplexNumbers$ by
+        \auto{multiplicative_monoid_fields,complex_ring_fields}.
+    $\complexPolynomialGraph{h}\in
+        \funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_polynomial_graph_type}.
+    $\monoidPointwiseMul{M}{\ComplexNumbers}{F}{G}\in
+        \funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{monoid_pointwise_mul_type}.
+    Show that for every $x\in\ComplexNumbers$ we have
+        $\apply{\complexPolynomialGraph{h}}{x}
+            =\apply{\monoidPointwiseMul{M}{\ComplexNumbers}{F}{G}}{x}$.
+    \begin{subproof}
+        Fix $x\in\ComplexNumbers$.
+        $\apply{\complexPolynomialGraph{h}}{x}
+            =\polynomialEval{C}{h}{x}$ by
+            \auto{complex_polynomial_graph_apply}.
+        $\polynomialEval{C}{h}{x}
+            =\ringMul[C](\polynomialEval{C}{f}{x},
+                \polynomialEval{C}{g}{x})$ by
+            \auto{polynomial_eval_mul}.
+        $\apply{F}{x}=\polynomialEval{C}{f}{x}$ and
+            $\apply{G}{x}=\polynomialEval{C}{g}{x}$ by
+            \auto{complex_polynomial_graph_apply}.
+        $\apply{\monoidPointwiseMul{M}{\ComplexNumbers}{F}{G}}{x}
+            =\ringMul[C](\polynomialEval{C}{f}{x},
+                \polynomialEval{C}{g}{x})$ by
+            \auto{monoid_pointwise_mul_apply,multiplicative_monoid_fields,
+                complex_ring_fields}.
+        Follows.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{theorem}\label{complex_polynomial_has_derivative_mul}
+    Let $f,g\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ and
+        $\supportOn{\naturals}{g}{\complexZero}$ are finite.
+    Let $a\in\ComplexNumbers$ and $h=\polynomialMul{\ComplexRing}{f}{g}$.
+    Let $D_f=\polynomialFormalDerivative{\ComplexRing}{f}$ and $D_g=\polynomialFormalDerivative{\ComplexRing}{g}$.
+    Then $\complexPolynomialGraph{h}$ has complex derivative
+        $\complexAdd{\complexMul{\polynomialEval{\ComplexRing}{D_f}{a}}{\polynomialEval{\ComplexRing}{g}{a}}}{\complexMul{\polynomialEval{\ComplexRing}{f}{a}}{\polynomialEval{\ComplexRing}{D_g}{a}}}$
+        at $a$ within $\ComplexNumbers$.
+\end{theorem}
+\begin{proof}
+    Let $C=\ComplexRing$, $F=\complexPolynomialGraph{f}$, $G=\complexPolynomialGraph{g}$, and $M=\MultiplicativeMonoid{C}$.
+    $C$ is a ring by \obv{complex_ring_is_exact}.
+    $C$ is a commutative ring by \obv{complex_ring_is_commutative}.
+    $\carrier[C]=\ComplexNumbers$ by \obv{complex_ring_fields}.
+    $F,G\in\funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_polynomial_graph_type}.
+    $\dom{F}=\ComplexNumbers$ and $\dom{G}=\ComplexNumbers$ by
+        \auto{complex_polynomial_graph_domain}.
+    $F$ has complex derivative
+        $\polynomialEval{C}{D_f}{a}$ at $a$ within $\ComplexNumbers$ by
+        \auto{complex_polynomial_has_derivative_formal_derivative}.
+    $G$ has complex derivative
+        $\polynomialEval{C}{D_g}{a}$ at $a$ within $\ComplexNumbers$ by
+        \auto{complex_polynomial_has_derivative_formal_derivative}.
+    $\apply{F}{a}=\polynomialEval{C}{f}{a}$ and
+        $\apply{G}{a}=\polynomialEval{C}{g}{a}$ by
+        \auto{complex_polynomial_graph_apply}.
+    $D_f,D_g\in\funs{\naturals}{\ComplexNumbers}$ and
+        $\supportOn{\naturals}{D_f}{\ringZero[C]}$ and
+        $\supportOn{\naturals}{D_g}{\ringZero[C]}$ are finite by
+        \auto{polynomial_formal_derivative_type,
+            polynomial_formal_derivative_finite_support}.
+    $\polynomialEval{C}{f}{a},\polynomialEval{C}{g}{a},
+        \polynomialEval{C}{D_f}{a},\polynomialEval{C}{D_g}{a}
+        \in\ComplexNumbers$ by \auto{polynomial_eval_type}.
+    $M$ is an exact monoid by
+        \auto{multiplicative_monoid_is_exact_monoid}.
+    Hence $M$ is a magma by \auto{monoid_is_magma}.
+    Let $p=\monoidPointwiseMul{M}{\ComplexNumbers}{F}{G}$.
+    $p$ has complex derivative
+        $\ringAdd[C](
+            \ringMul[C](
+                \polynomialEval{C}{f}{a},
+                \polynomialEval{C}{D_g}{a}),
+            \ringMul[C](
+                \polynomialEval{C}{g}{a},
+                \polynomialEval{C}{D_f}{a}))$
+        at $a$ within $\ComplexNumbers$ by
+        \auto{complex_derivative_within_product,inter_self}.
+    $\complexPolynomialGraph{h}=p$ by
+        \auto{complex_polynomial_graph_mul}.
+    Hence $\complexPolynomialGraph{h}$ has complex derivative
+        $\ringAdd[C](
+            \ringMul[C](
+                \polynomialEval{C}{f}{a},
+                \polynomialEval{C}{D_g}{a}),
+            \ringMul[C](
+                \polynomialEval{C}{g}{a},
+                \polynomialEval{C}{D_f}{a}))$
+        at $a$ within $\ComplexNumbers$ by \auto.
+    $\ringMul[C](\polynomialEval{C}{g}{a},
+        \polynomialEval{C}{D_f}{a})
+        =\ringMul[C](\polynomialEval{C}{D_f}{a},
+            \polynomialEval{C}{g}{a})$ by
+        \auto{commutative_ring_mul_commutative}.
+    Hence
+        $\ringAdd[C](
+            \ringMul[C](
+                \polynomialEval{C}{f}{a},
+                \polynomialEval{C}{D_g}{a}),
+            \ringMul[C](
+                \polynomialEval{C}{g}{a},
+                \polynomialEval{C}{D_f}{a}))
+        =\ringAdd[C](
+            \ringMul[C](
+                \polynomialEval{C}{f}{a},
+                \polynomialEval{C}{D_g}{a}),
+            \ringMul[C](
+                \polynomialEval{C}{D_f}{a},
+                \polynomialEval{C}{g}{a}))$ by \auto.
+    $\ringAdd[C](
+            \ringMul[C](
+                \polynomialEval{C}{f}{a},
+                \polynomialEval{C}{D_g}{a}),
+            \ringMul[C](
+                \polynomialEval{C}{D_f}{a},
+                \polynomialEval{C}{g}{a}))
+        =\ringAdd[C](
+            \ringMul[C](
+                \polynomialEval{C}{D_f}{a},
+                \polynomialEval{C}{g}{a}),
+            \ringMul[C](
+                \polynomialEval{C}{f}{a},
+                \polynomialEval{C}{D_g}{a}))$ by
+        \auto{ring_add_commutative,ring_mul_type}.
+    Hence $\complexPolynomialGraph{h}$ has complex derivative
+        $\ringAdd[C](
+            \ringMul[C](
+                \polynomialEval{C}{D_f}{a},
+                \polynomialEval{C}{g}{a}),
+            \ringMul[C](
+                \polynomialEval{C}{f}{a},
+                \polynomialEval{C}{D_g}{a}))$
+        at $a$ within $\ComplexNumbers$ by \auto.
+\end{proof}
+
+\section{Canonical formal-derivative outputs for polynomial operations}
+
+These corollaries present the derivative of the polynomial graph obtained by
+addition, negation, constant scaling, or convolution directly as the value of
+the formal derivative of the resulting coefficient graph.  Thus a downstream
+argument can continue by differentiating the transformed polynomial instead of
+carrying the expanded two-term expression.  The original coefficient graphs,
+their finite supports, and the whole-plane evaluation domain are retained.
+
+\begin{corollary}\label{complex_polynomial_has_derivative_formal_add}
+    Let $f,g\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ and
+        $\supportOn{\naturals}{g}{\complexZero}$ are finite.
+    Let $a\in\ComplexNumbers$, $h=\supportPointwiseBinary{\naturals}{\ringAdd[\ComplexRing]}{f}{g}$, and $D_h=\polynomialFormalDerivative{\ComplexRing}{h}$.
+    Then $\complexPolynomialGraph{h}$ has complex derivative
+        $\polynomialEval{\ComplexRing}{D_h}{a}$ at $a$ within $\ComplexNumbers$.
+\end{corollary}
+\begin{proof}
+    Let $C=\ComplexRing$, $D_f=\polynomialFormalDerivative{C}{f}$, and $D_g=\polynomialFormalDerivative{C}{g}$.
+    $C$ is a ring by \obv{complex_ring_is_exact}.
+    $\carrier[C]=\ComplexNumbers$ by \obv{complex_ring_fields}.
+    $D_f,D_g\in\funs{\naturals}{\ComplexNumbers}$ and
+        $\supportOn{\naturals}{D_f}{\ringZero[C]}$ and
+        $\supportOn{\naturals}{D_g}{\ringZero[C]}$ are finite by
+        \auto{polynomial_formal_derivative_type,
+            polynomial_formal_derivative_finite_support}.
+    $D_h=\supportPointwiseBinary{\naturals}{\ringAdd[C]}{D_f}{D_g}$ by
+        \auto{polynomial_formal_derivative_add}.
+    Hence $\polynomialEval{C}{D_h}{a}
+        =\ringAdd[C](\polynomialEval{C}{D_f}{a},
+            \polynomialEval{C}{D_g}{a})$ by
+        \auto{polynomial_eval_add}.
+    $\complexPolynomialGraph{h}$ has complex derivative
+        $\ringAdd[C](\polynomialEval{C}{D_f}{a},
+            \polynomialEval{C}{D_g}{a})$ at $a$ within
+        $\ComplexNumbers$ by
+        \auto{complex_polynomial_has_derivative_add}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}\label{complex_polynomial_has_derivative_formal_neg}
+    Let $f\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ is finite.
+    Let $a\in\ComplexNumbers$, $h=\ringNeg[\ComplexRing]\circ f$, and $D_h=\polynomialFormalDerivative{\ComplexRing}{h}$.
+    Then $\complexPolynomialGraph{h}$ has complex derivative
+        $\polynomialEval{\ComplexRing}{D_h}{a}$ at $a$ within $\ComplexNumbers$.
+\end{corollary}
+\begin{proof}
+    Let $C=\ComplexRing$ and $D_f=\polynomialFormalDerivative{C}{f}$.
+    $C$ is a ring by \obv{complex_ring_is_exact}.
+    $\carrier[C]=\ComplexNumbers$ by \obv{complex_ring_fields}.
+    $D_f\in\funs{\naturals}{\ComplexNumbers}$ and
+        $\supportOn{\naturals}{D_f}{\ringZero[C]}$ is finite by
+        \auto{polynomial_formal_derivative_type,
+            polynomial_formal_derivative_finite_support}.
+    $D_h=\ringNeg[C]\circ D_f$ by
+        \auto{polynomial_formal_derivative_neg}.
+    Hence $\polynomialEval{C}{D_h}{a}
+        =\ringNeg[C](\polynomialEval{C}{D_f}{a})$ by
+        \auto{polynomial_eval_neg}.
+    $\complexPolynomialGraph{h}$ has complex derivative
+        $\ringNeg[C](\polynomialEval{C}{D_f}{a})$
+        at $a$ within $\ComplexNumbers$ by
+        \auto{complex_polynomial_has_derivative_neg}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}\label{complex_polynomial_has_derivative_formal_scale}
+    Let $c\in\ComplexNumbers$ and $f\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ is finite.
+    Let $a\in\ComplexNumbers$, $h=\supportPointwiseBinary{\naturals}{\ringMul[\ComplexRing]}{
+            \naturals\times\{c\}}{f}$, and $D_h=\polynomialFormalDerivative{\ComplexRing}{h}$.
+    Then $\complexPolynomialGraph{h}$ has complex derivative
+        $\polynomialEval{\ComplexRing}{D_h}{a}$ at $a$ within $\ComplexNumbers$.
+\end{corollary}
+\begin{proof}
+    Let $C=\ComplexRing$ and $D_f=\polynomialFormalDerivative{C}{f}$.
+    $C$ is a ring by \obv{complex_ring_is_exact}.
+    $\carrier[C]=\ComplexNumbers$ by \obv{complex_ring_fields}.
+    $D_f\in\funs{\naturals}{\ComplexNumbers}$ and
+        $\supportOn{\naturals}{D_f}{\ringZero[C]}$ is finite by
+        \auto{polynomial_formal_derivative_type,
+            polynomial_formal_derivative_finite_support}.
+    $D_h=\supportPointwiseBinary{\naturals}{\ringMul[C]}{
+        \naturals\times\{c\}}{D_f}$ by
+        \auto{polynomial_formal_derivative_scale}.
+    Hence $\polynomialEval{C}{D_h}{a}
+        =\ringMul[C](c,\polynomialEval{C}{D_f}{a})$ by
+        \auto{polynomial_eval_scale}.
+    $\complexPolynomialGraph{h}$ has complex derivative
+        $\ringMul[C](c,\polynomialEval{C}{D_f}{a})$
+        at $a$ within $\ComplexNumbers$ by
+        \auto{complex_polynomial_has_derivative_scale}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}\label{complex_polynomial_has_derivative_formal_mul}
+    Let $f,g\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ and
+        $\supportOn{\naturals}{g}{\complexZero}$ are finite.
+    Let $a\in\ComplexNumbers$, $h=\polynomialMul{\ComplexRing}{f}{g}$, and $D_h=\polynomialFormalDerivative{\ComplexRing}{h}$.
+    Then $\complexPolynomialGraph{h}$ has complex derivative
+        $\polynomialEval{\ComplexRing}{D_h}{a}$ at $a$ within $\ComplexNumbers$.
+\end{corollary}
+\begin{proof}
+    Let $C=\ComplexRing$, $D_f=\polynomialFormalDerivative{C}{f}$, and $D_g=\polynomialFormalDerivative{C}{g}$.
+    $C$ is a commutative ring by \obv{complex_ring_is_commutative}.
+    $\carrier[C]=\ComplexNumbers$ by \obv{complex_ring_fields}.
+    $\polynomialEval{C}{D_h}{a}
+        =\ringAdd[C](
+            \ringMul[C](\polynomialEval{C}{D_f}{a},
+                \polynomialEval{C}{g}{a}),
+            \ringMul[C](\polynomialEval{C}{f}{a},
+                \polynomialEval{C}{D_g}{a}))$ by
+        \auto{polynomial_formal_derivative_mul_eval}.
+    $\complexPolynomialGraph{h}$ has complex derivative
+        $\ringAdd[C](
+            \ringMul[C](\polynomialEval{C}{D_f}{a},
+                \polynomialEval{C}{g}{a}),
+            \ringMul[C](\polynomialEval{C}{f}{a},
+                \polynomialEval{C}{D_g}{a}))$ at $a$ within
+        $\ComplexNumbers$ by
+        \auto{complex_polynomial_has_derivative_mul}.
+    Follows by \auto.
+\end{proof}
+
+\section{Composition of complex polynomial evaluation graphs}
+
+For finite-support coefficient graphs $f$ and $g$, the composite
+$\complexPolynomialGraph{g}\circ\complexPolynomialGraph{f}$ is again a graph on
+the whole plane.  Write $f(a)$ for the polynomial evaluation
+$\polynomialEval{\ComplexRing}{f}{a}$, which is the value of the inner graph at
+$a$.  The inner graph maps $\ComplexNumbers$ into itself, so the image
+inclusion required by the chain rule holds with both relative domains equal to
+the whole plane.  The derivative is the product of the outer
+formal-derivative evaluation at $f(a)$ and the inner formal-derivative
+evaluation at $a$; the outer factor is on the left.
+
+\begin{theorem}\label{complex_polynomial_composition_has_derivative}
+    Let $f,g\in\funs{\naturals}{\ComplexNumbers}$.
+    Suppose $\supportOn{\naturals}{f}{\complexZero}$ and
+        $\supportOn{\naturals}{g}{\complexZero}$ are finite.
+    Let $a\in\ComplexNumbers$.
+    Let $F=\complexPolynomialGraph{f}$ and $G=\complexPolynomialGraph{g}$.
+    Then $G\circ F$ has complex derivative
+        $\complexMul{\polynomialEval{\ComplexRing}{\polynomialFormalDerivative{\ComplexRing}{g}}{
+                \polynomialEval{\ComplexRing}{f}{a}}}{\polynomialEval{\ComplexRing}{\polynomialFormalDerivative{\ComplexRing}{f}}{a}}$
+        at $a$ within $\ComplexNumbers$.
+\end{theorem}
+\begin{proof}
+    Let $C=\ComplexRing$.
+    $F\in\funs{\ComplexNumbers}{\ComplexNumbers}$ by
+        \auto{complex_polynomial_graph_type}.
+    $\apply{F}{a}\in\ComplexNumbers$ by \auto{funs_type_apply}.
+    $\img{F}{\ComplexNumbers}\subseteq\ComplexNumbers$ by
+        \auto{img_subseteq_ran,funs_ran,subseteq_transitive}.
+    $F$ has complex derivative
+        $\polynomialEval{C}{\polynomialFormalDerivative{C}{f}}{a}$
+        at $a$ within $\ComplexNumbers$ by
+        \auto{complex_polynomial_has_derivative_formal_derivative}.
+    $G$ has complex derivative
+        $\polynomialEval{C}{\polynomialFormalDerivative{C}{g}}{
+            \apply{F}{a}}$
+        at $\apply{F}{a}$ within $\ComplexNumbers$ by
+        \auto{complex_polynomial_has_derivative_formal_derivative}.
+    Hence $G\circ F$ has complex derivative
+        $\ringMul[C](
+            \polynomialEval{C}{\polynomialFormalDerivative{C}{g}}{
+                \apply{F}{a}},
+            \polynomialEval{C}{\polynomialFormalDerivative{C}{f}}{a})$
+        at $a$ within $\ComplexNumbers$ by
+        \auto{complex_derivative_within_composition}.
+    $\apply{F}{a}=\polynomialEval{C}{f}{a}$ by
+        \auto{complex_polynomial_graph_apply}.
+    Follows by \auto.
+\end{proof}

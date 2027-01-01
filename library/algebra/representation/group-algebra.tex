@@ -1,0 +1,1318 @@
+\import{algebra/ring/r-algebra.tex}
+\import{algebra/ring/finite-add.tex}
+\import{algebra/ring/finite-mul.tex}
+\import{algebra/ring/finite-reindex.tex}
+\import{algebra/ring/finite-fubini.tex}
+\import{algebra/ring/finite-congr.tex}
+\import{algebra/ring/multiplication-notation.tex}
+\import{algebra/module/basic/scalar-cancellation.tex}
+\import{algebra/module/span/coordinate.tex}
+\import{algebra/module/span/canonical-basis.tex}
+\import{algebra/module/dimension/dimension.tex}
+\import{algebra/group/conjugation.tex}
+\import{algebra/group/maps.tex}
+\import{algebra/group/finite.tex}
+\import{set/logical-graph.tex}
+
+\section{Finite group algebras}
+
+For a commutative ring $K$ and a finite group $G$, the group algebra $K[G]$ has
+carrier $K^G$, inheriting its additive group
+structure directly from the coordinate module $K^G$.
+Multiplication is convolution:
+$$(a * b)(g) = \sum_{h \in G} a(h) \cdot_K b(h^{-1} g).$$
+The canonical basis vectors $\delta_g$ ($g \in G$)
+multiply according to the group law $\delta_g * \delta_h = \delta_{gh}$, the
+identity element is $\delta_{1_G}$, and the scalar embedding sends $c \in K$ to
+$c \cdot \delta_{1_G}$.  Consequently the underlying $K$-module
+of $K[G]$ is literally equal to
+the coordinate module $K^G$, and the centre of $K[G]$ consists
+precisely of the class functions on $G$.
+
+\subsection{Convolution and canonical basis elements}
+
+\begin{classification}\label{rep_field_is_commutative_ring}
+    Let $K$ be a field.
+    Then $K$ is a commutative ring.
+\end{classification}
+\begin{proof}
+    Follows by \obv{field_is_commutative_ring}.
+\end{proof}
+
+\begin{definition}[Group algebra basis element]\label{group_algebra_basis}
+    % @doc canonical basis element `\delta_g` of the group algebra `K[G]` · point mass with value `1_K` at `g` and `0_K` elsewhere
+    % @render \delta_{#3}
+    % @hide K G
+    $\groupAlgebraBasis{K}{G}{g}=\freeBasisVector{K}{\carrier[G]}{g}$.
+\end{definition}
+
+\begin{proposition}\label{group_algebra_basis_type}
+    Let $K$ be a ring and $G$ be a group.
+    Let $g\in\carrier[G]$.
+    Then $\groupAlgebraBasis{K}{G}{g}\in\funs{\carrier[G]}{\carrier[K]}$.
+\end{proposition}
+\begin{proof}
+    $\groupAlgebraBasis{K}{G}{g}=\freeBasisVector{K}{\carrier[G]}{g}$ by
+        \obv{group_algebra_basis}.
+    $\freeBasisVector{K}{\carrier[G]}{g}\in\carrier[\CoordinateModule{K}{\carrier[G]}]$ by
+        \obv{coordinate_basis_vector_type}.
+    Follows by \auto{coordinate_module_carrier}.
+\end{proof}
+
+\begin{proposition}\label{group_algebra_basis_apply_same}
+    Let $K$ be a ring and $G$ be a group.
+    Let $g\in\carrier[G]$.
+    Then $\apply{\groupAlgebraBasis{K}{G}{g}}{g}=\ringOne[K]$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{group_algebra_basis,free_basis_vector_selected_coordinate}.
+\end{proof}
+
+\begin{proposition}\label{group_algebra_basis_apply_other}
+    Let $K$ be a ring and $G$ be a group.
+    Let $g,h\in\carrier[G]$.
+    Suppose $h\neq g$.
+    Then $\apply{\groupAlgebraBasis{K}{G}{g}}{h}=\ringZero[K]$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{group_algebra_basis,free_basis_vector_other_coordinate}.
+\end{proof}
+
+\begin{definition}[Group algebra convolution]\label{group_algebra_mul}
+    % @doc convolution product of two elements of `K[G]` · function `g |-> sum_{h in G} a(h) * b(h^{-1} g)`
+    % @render (#3 *_{\row{#1[#2]}} #4)
+    $\groupAlgebraMul{K}{G}{a}{b}
+        =\graphOnDomainOp{\carrier[G]}{g}{
+            \finiteSum{\AdditiveGroup{K}}{\carrier[G]}{
+                \graphOnDomainOp{\carrier[G]}{h}{
+                    a(h)*_{K}b(\mul[G](\groupInv[G](h),g))}}}$.
+\end{definition}
+
+\begin{proposition}\label{group_algebra_mul_apply}
+    Let $K$ be a ring and $G$ be a group.
+    Let $a,b\in\funs{\carrier[G]}{\carrier[K]}$ and $g\in\carrier[G]$.
+    Let $w=\graphOnDomainOp{\carrier[G]}{h}{
+        a(h)*_{K}b(\mul[G](\groupInv[G](h),g))}$.
+    Then $\apply{\groupAlgebraMul{K}{G}{a}{b}}{g}=\finiteSum{\AdditiveGroup{K}}{\carrier[G]}{w}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{group_algebra_mul,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{group_algebra_mul_type}
+    Let $K$ be a ring and $G$ be a group.
+    Suppose $\carrier[G]$ is finite.
+    Let $a,b\in\funs{\carrier[G]}{\carrier[K]}$.
+    Then $\groupAlgebraMul{K}{G}{a}{b}\in\funs{\carrier[G]}{\carrier[K]}$.
+\end{proposition}
+\begin{proof}
+    Show that for every $g\in\carrier[G]$ we have
+        $\finiteSum{\AdditiveGroup{K}}{\carrier[G]}{
+            \graphOnDomainOp{\carrier[G]}{h}{
+                a(h)*_{K}b(\mul[G](\groupInv[G](h),g))}}\in\carrier[K]$.
+    \begin{subproof}
+        Fix $g\in\carrier[G]$.
+        Let $w=\graphOnDomainOp{\carrier[G]}{h}{
+            a(h)*_{K}b(\mul[G](\groupInv[G](h),g))}$.
+        Show that for every $h\in\carrier[G]$ we have
+            $a(h)*_{K}b(\mul[G](\groupInv[G](h),g))\in\carrier[K]$.
+        \begin{subproof}
+            Fix $h\in\carrier[G]$.
+            $\groupInv[G](h)\in\carrier[G]$ by \obv{group_inverse_type}.
+            $\mul[G](\groupInv[G](h),g)\in\carrier[G]$ by
+                \obv{group_is_monoid,monoid_is_magma,magma_welldef}.
+            $a(h),b(\mul[G](\groupInv[G](h),g))\in\carrier[K]$ by \auto{funs_type_apply}.
+            Follows by \obv{ring_mul_type}.
+        \end{subproof}
+        $w\in\funs{\carrier[G]}{\carrier[K]}$ by \auto{logical_graph_on_domain_type}.
+        Follows by \obv{ring_finite_sum_type}.
+    \end{subproof}
+    Follows by \auto{group_algebra_mul,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{definition}[Group algebra multiplication graph]\label{group_algebra_mul_graph}
+    % @doc binary multiplication graph of `K[G]` on `funs(carrier[G], carrier[K])`
+    % @render \mathrm{conv}_{\row{#1,#2}}
+    $\groupAlgebraMulGraph{K}{G}
+        =\Apply{\heteroBinaryGraphOnOp}{
+            \funs{\carrier[G]}{\carrier[K]},
+            \funs{\carrier[G]}{\carrier[K]},
+            \fun{a,b:\Set}{\groupAlgebraMul{K}{G}{a}{b}}}$.
+\end{definition}
+
+\begin{proposition}\label{group_algebra_mul_graph_type}
+    Let $K$ be a ring and $G$ be a group.
+    Suppose $\carrier[G]$ is finite.
+    Then $\groupAlgebraMulGraph{K}{G}\in
+        \funs{\funs{\carrier[G]}{\carrier[K]}\times\funs{\carrier[G]}{\carrier[K]}}
+            {\funs{\carrier[G]}{\carrier[K]}}$.
+\end{proposition}
+\begin{proof}
+    For all $a,b\in\funs{\carrier[G]}{\carrier[K]}$ we have
+        $\groupAlgebraMul{K}{G}{a}{b}\in\funs{\carrier[G]}{\carrier[K]}$ by
+        \obv{group_algebra_mul_type}.
+    Follows by \auto{group_algebra_mul_graph,logical_heterogeneous_binary_graph_on_type}.
+\end{proof}
+
+\begin{proposition}\label{group_algebra_mul_graph_apply}
+    Let $K$ be a ring and $G$ be a group.
+    Let $a,b\in\funs{\carrier[G]}{\carrier[K]}$.
+    Then $\apply{\groupAlgebraMulGraph{K}{G}}{(a,b)}=\groupAlgebraMul{K}{G}{a}{b}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{group_algebra_mul_graph,logical_heterogeneous_binary_graph_on_apply}.
+\end{proof}
+
+\begin{definition}[Group algebra structure map]\label{group_algebra_struct_map}
+    % @doc scalar embedding `K -> K[G]` sending `c` to `c \cdot \delta_{1_G}`
+    % @render \iota_{\row{#1[#2]}}
+    $\groupAlgebraStructMap{K}{G}
+        =\graphOnDomainOp{\carrier[K]}{c}{
+            c\bullet_{\CoordinateModule{K}{\carrier[G]}}
+                \groupAlgebraBasis{K}{G}{\neutral[G]}}$.
+\end{definition}
+
+\begin{proposition}\label{group_algebra_struct_map_type}
+    Let $K$ be a ring and $G$ be a group.
+    Then $\groupAlgebraStructMap{K}{G}\in
+        \funs{\carrier[K]}{\funs{\carrier[G]}{\carrier[K]}}$.
+\end{proposition}
+\begin{proof}
+    Let $M=\CoordinateModule{K}{\carrier[G]}$.
+    $M$ is a left module over $K$ and $\carrier[M]=\funs{\carrier[G]}{\carrier[K]}$ by
+        \auto{coordinate_module_is_exact,coordinate_module_carrier}.
+    $\neutral[G]\in\carrier[G]$ by
+        \obv{group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+    $\groupAlgebraBasis{K}{G}{\neutral[G]}\in\carrier[M]$ by
+        \auto{group_algebra_basis_type}.
+    For every $c\in\carrier[K]$ we have
+        $c\bullet_{M}\groupAlgebraBasis{K}{G}{\neutral[G]}\in\carrier[M]$ by
+        \auto{module_scalar_type}.
+    Follows by \auto{group_algebra_struct_map,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{proposition}\label{group_algebra_struct_map_apply_coord}
+    Let $K$ be a ring and $G$ be a group.
+    Let $c\in\carrier[K]$ and $g\in\carrier[G]$.
+    Then $(g=\neutral[G]\implies\apply{\apply{\groupAlgebraStructMap{K}{G}}{c}}{g}=c)$ and
+        $(g\neq\neutral[G]\implies\apply{\apply{\groupAlgebraStructMap{K}{G}}{c}}{g}=\ringZero[K])$.
+\end{proposition}
+\begin{proof}
+    Let $M=\CoordinateModule{K}{\carrier[G]}$.
+    $M$ is a left module over $K$ and $\carrier[M]=\funs{\carrier[G]}{\carrier[K]}$ by
+        \auto{coordinate_module_is_exact,coordinate_module_carrier}.
+    $\neutral[G]\in\carrier[G]$ by
+        \obv{group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+    Let $e=\groupAlgebraBasis{K}{G}{\neutral[G]}$.
+    $e\in\carrier[M]$ by \auto{group_algebra_basis_type}.
+    $\apply{\groupAlgebraStructMap{K}{G}}{c}=c\bullet_{M}e$ by
+        \auto{group_algebra_struct_map,logical_graph_on_domain_apply}.
+    $\apply{c\bullet_{M}e}{g}=c*_{K}e(g)$ by
+        \auto{coordinate_module_scalar_coordinate}.
+    Show that if $g=\neutral[G]$, then $\apply{\apply{\groupAlgebraStructMap{K}{G}}{c}}{g}=c$.
+    \begin{subproof}
+        Assume $g=\neutral[G]$.
+        $e(g)=\ringOne[K]$ by \auto{group_algebra_basis_apply_same}.
+        Follows by \auto{ring_mul_one_right}.
+    \end{subproof}
+    Show that if $g\neq\neutral[G]$, then $\apply{\apply{\groupAlgebraStructMap{K}{G}}{c}}{g}=\ringZero[K]$.
+    \begin{subproof}
+        Assume $g\neq\neutral[G]$.
+        $e(g)=\ringZero[K]$ by \auto{group_algebra_basis_apply_other}.
+        Follows by \auto{ring_mul_zero_right}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{The group algebra record and algebra axioms}
+
+\begin{definition}[Group algebra]\label{group_algebra}
+    % @doc finite group algebra `K[G]` · exact `K`-algebra on `funs(carrier[G], carrier[K])` with pointwise addition from `CoordinateModule(K, carrier[G])`, convolution multiplication, unit `\delta_{1_G}`, and scalar embedding `c |-> c \cdot \delta_{1_G}`
+    % @render #1[#2]
+    Let $K$ be a commutative ring.
+    $\GroupAlgebra{K}{G}=\structure[algebra over K]{
+        \carrier=\carrier[\CoordinateModule{K}{\carrier[G]}],
+        \ringAdd=\mul[\CoordinateModule{K}{\carrier[G]}],
+        \ringZero=\neutral[\CoordinateModule{K}{\carrier[G]}],
+        \ringNeg=\groupInv[\CoordinateModule{K}{\carrier[G]}],
+        \ringMul=\groupAlgebraMulGraph{K}{G},
+        \ringOne=\groupAlgebraBasis{K}{G}{\neutral[G]},
+        \algStructMap=\groupAlgebraStructMap{K}{G}
+    }$.
+\end{definition}
+
+\begin{proposition}\label{group_algebra_fields}
+    Let $K$ be a commutative ring and $A=\GroupAlgebra{K}{G}$.
+    Let $M=\CoordinateModule{K}{\carrier[G]}$.
+    Then
+    \begin{enumerate}
+        \item $\carrier[A]=\carrier[M]$
+        \item $\ringAdd[A]=\mul[M]$
+        \item $\ringZero[A]=\neutral[M]$
+        \item $\ringNeg[A]=\groupInv[M]$
+        \item $\ringMul[A]=\groupAlgebraMulGraph{K}{G}$
+        \item $\ringOne[A]=\groupAlgebraBasis{K}{G}{\neutral[G]}$
+        \item $\algStructMap[A]=\groupAlgebraStructMap{K}{G}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{group_algebra,
+            r_algebraaggregateprojection_carrier,
+            r_algebraaggregateprojection_ringAdd,
+            r_algebraaggregateprojection_ringZero,
+            r_algebraaggregateprojection_ringNeg,
+            r_algebraaggregateprojection_ringMul,
+            r_algebraaggregateprojection_ringOne,
+            r_algebraaggregateprojection_algStructMap}.
+\end{proof}
+
+\begin{lemma}[Reindexing convolution by right translation]\label{group_algebra_mul_reindex_right}
+    Let $K$ be a ring and $G$ be a group.
+    Suppose $\carrier[G]$ is finite.
+    Let $a,b\in\funs{\carrier[G]}{\carrier[K]}$ and $g\in\carrier[G]$.
+    Let $u=\graphOnDomainOp{\carrier[G]}{k}{
+        a(\mul[G](g,\groupInv[G](k)))*_{K}b(k)}$.
+    Then $\apply{\groupAlgebraMul{K}{G}{a}{b}}{g}=\finiteSum{\AdditiveGroup{K}}{\carrier[G]}{u}$.
+\end{lemma}
+\begin{proof}
+    Let $X=\carrier[G]$.
+    Let $w=\graphOnDomainOp{X}{h}{
+        a(h)*_{K}b(\mul[G](\groupInv[G](h),g))}$.
+    Show that $w\in\funs{X}{\carrier[K]}$ and $u\in\funs{X}{\carrier[K]}$.
+    \begin{subproof}
+        Show that for every $h\in X$ we have
+            $a(h)*_{K}b(\mul[G](\groupInv[G](h),g))\in\carrier[K]$ and
+            $a(\mul[G](g,\groupInv[G](h)))*_{K}b(h)\in\carrier[K]$.
+        \begin{subproof}
+            Fix $h\in X$.
+            $\groupInv[G](h)\in X$ by \obv{group_inverse_type}.
+            $\mul[G](\groupInv[G](h),g)\in X$ and $\mul[G](g,\groupInv[G](h))\in X$ by
+                \obv{group_is_monoid,monoid_is_magma,magma_welldef}.
+            Follows by \auto{funs_type_apply,ring_mul_type}.
+        \end{subproof}
+        Follows by \auto{logical_graph_on_domain_type}.
+    \end{subproof}
+    Let $e=\LeftTranslation{G}{g}\circ\InverseMap{G}$.
+    $\InverseMap{G}\in\bijections{X}{X}$ and $\LeftTranslation{G}{g}\in\bijections{X}{X}$ by
+        \auto{inverse_map_bijection,left_translation_bijection}.
+    $e\in\bijections{X}{X}$ by \auto{bijection_circ}.
+    $e\in\funs{X}{X}$ by \obv{bijections_to_funs}.
+    $w\circ e\in\funs{X}{\carrier[K]}$ by \auto{funs_circ}.
+    Show that $w\circ e=u$.
+    \begin{subproof}
+        Show that for every $k\in X$ we have $\apply{w\circ e}{k}=u(k)$.
+        \begin{subproof}
+            Fix $k\in X$.
+            $\groupInv[G](k)\in X$ by \obv{group_inverse_type}.
+            Let $h=\mul[G](g,\groupInv[G](k))$.
+            $h\in X$ by \obv{group_is_monoid,monoid_is_magma,magma_welldef}.
+            $\apply{\InverseMap{G}}{k}=\groupInv[G](k)$ by \obv{inverse_map_apply}.
+            $\apply{\LeftTranslation{G}{g}}{\groupInv[G](k)}=h$ by \obv{left_translation_apply}.
+            $e(k)=h$ by
+                \auto{circ_apply,bijections_to_funs,funs_elim,funs_ran}.
+            $\apply{w\circ e}{k}=w(h)$ by
+                \auto{circ_apply,funs_elim,funs_ran}.
+            $w(h)=a(h)*_{K}b(\mul[G](\groupInv[G](h),g))$ by
+                \auto{logical_graph_on_domain_apply}.
+            Show that $\mul[G](\groupInv[G](h),g)=k$.
+            \begin{subproof}
+                $\groupInv[G](h)=\mul[G](\groupInv[G](\groupInv[G](k)),\groupInv[G](g))$ by
+                    \auto{group_inverse_product}.
+                $\groupInv[G](\groupInv[G](k))=k$ by \obv{group_inverse_involutive}.
+                $\groupInv[G](g)\in X$ by \obv{group_inverse_type}.
+                $\mul[G](\groupInv[G](g),g)=\neutral[G]$ by \obv{group_inverse_left}.
+                Follows by
+                    \auto{group_is_monoid,monoid_assoc,monoid_is_unital_magma,unitalmagma_right}.
+            \end{subproof}
+            $u(k)=a(h)*_{K}b(k)$ by \auto{logical_graph_on_domain_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $\finiteSum{\AdditiveGroup{K}}{X}{w\circ e}=\finiteSum{\AdditiveGroup{K}}{X}{w}$ by
+        \auto{ring_finite_sum_reindex}.
+    Follows by \auto{group_algebra_mul_apply}.
+\end{proof}
+
+\begin{lemma}[Associativity of group algebra convolution]\label{group_algebra_mul_assoc}
+    Let $K$ be a ring and $G$ be a group.
+    Suppose $\carrier[G]$ is finite.
+    Let $a,b,c\in\funs{\carrier[G]}{\carrier[K]}$.
+    Then $\groupAlgebraMul{K}{G}{\groupAlgebraMul{K}{G}{a}{b}}{c}
+        =\groupAlgebraMul{K}{G}{a}{\groupAlgebraMul{K}{G}{b}{c}}$.
+\end{lemma}
+\begin{proof}
+    Let $X=\carrier[G]$.
+    Let $L=\groupAlgebraMul{K}{G}{\groupAlgebraMul{K}{G}{a}{b}}{c}$ and
+        $R=\groupAlgebraMul{K}{G}{a}{\groupAlgebraMul{K}{G}{b}{c}}$.
+    $\groupAlgebraMul{K}{G}{a}{b}, \groupAlgebraMul{K}{G}{b}{c}, L, R\in\funs{X}{\carrier[K]}$ by
+        \auto{group_algebra_mul_type}.
+    Show that for every $g\in X$ we have $L(g)=R(g)$.
+    \begin{subproof}
+        Fix $g\in X$.
+        Let $F=\Apply{\heteroBinaryGraphOnOp}{X,X,\fun{x,y:\Set}{
+            (a(x)*_{K}b(\mul[G](\groupInv[G](x),y)))*_{K}c(\mul[G](\groupInv[G](y),g))}}$.
+        Show that $F\in\funs{X\times X}{\carrier[K]}$.
+        \begin{subproof}
+            Show that for all $x,y\in X$ we have
+                $(a(x)*_{K}b(\mul[G](\groupInv[G](x),y)))*_{K}c(\mul[G](\groupInv[G](y),g))\in\carrier[K]$.
+            \begin{subproof}
+                Fix $x,y\in X$.
+                $\groupInv[G](x),\groupInv[G](y)\in X$ by \obv{group_inverse_type}.
+                $\mul[G](\groupInv[G](x),y),\mul[G](\groupInv[G](y),g)\in X$ by
+                    \obv{group_is_monoid,monoid_is_magma,magma_welldef}.
+                Follows by \auto{funs_type_apply,ring_mul_type}.
+            \end{subproof}
+            Follows by \auto{logical_heterogeneous_binary_graph_on_type}.
+        \end{subproof}
+        Let $S=\Apply{\heteroBinaryGraphOnOp}{X,X,\fun{y,x:\Set}{F(x,y)}}$.
+        $S\in\funs{X\times X}{\carrier[K]}$ by
+            \auto{logical_heterogeneous_binary_graph_on_type,times_tuple_intro,funs_type_apply}.
+        Let $\tau=\Apply{\heteroBinaryGraphOnOp}{X,X,\fun{y,x:\Set}{(x,y)}}$.
+        Show that $\tau\in\bijections{X\times X}{X\times X}$ and $F\circ\tau=S$.
+        \begin{subproof}
+            $\tau\in\funs{X\times X}{X\times X}$ by
+                \auto{logical_heterogeneous_binary_graph_on_type,times_tuple_intro}.
+            For all $y,x\in X$ we have $\tau(y,x)=(x,y)$ by
+                \auto{logical_heterogeneous_binary_graph_on_apply}.
+            For every $p\in X\times X$ we have $\tau(\tau(p))=p$ by
+                \auto{times_proj_elim,times_elem_is_tuple,pair_eq_pair_of_proj}.
+            $\tau$ is a left inverse of $\tau$ and $\tau$ is a right inverse of $\tau$ by
+                \auto{leftinverse_from_to_iff,rightinverse_from_to_iff}.
+            $\tau\in\bijections{X\times X}{X\times X}$ by
+                \auto{leftinverse_implies_injection,rightinverse_implies_surjection,injective_function,bijections}.
+            $F\circ\tau\in\funs{X\times X}{\carrier[K]}$ by \auto{funs_circ}.
+            Show that for every $p\in X\times X$ we have $\apply{F\circ\tau}{p}=S(p)$.
+            \begin{subproof}
+                Fix $p\in X\times X$.
+                Take $y,x\in X$ such that $p=(y,x)$ by
+                    \auto{times_proj_elim,times_elem_is_tuple,pair_eq_pair_of_proj}.
+                $\tau(p)=(x,y)$ by \auto.
+                $\apply{F\circ\tau}{p}=F(x,y)$ by \auto{circ_apply,funs_elim,funs_ran}.
+                $S(p)=F(x,y)$ by \auto{logical_heterogeneous_binary_graph_on_apply}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        $X\times X$ is finite by \auto{finite_times}.
+        $\finiteSum{\AdditiveGroup{K}}{X\times X}{S}=\finiteSum{\AdditiveGroup{K}}{X\times X}{F}$ by
+            \auto{ring_finite_sum_reindex}.
+
+        Show that $L(g)=\finiteSum{\AdditiveGroup{K}}{X\times X}{S}$.
+        \begin{subproof}
+            Let $w_L=\graphOnDomainOp{X}{y}{
+                \apply{\groupAlgebraMul{K}{G}{a}{b}}{y}*_{K}c(\mul[G](\groupInv[G](y),g))}$.
+            Let $r_S=\monoidFiniteFoldRows{\AdditiveGroup{K}}{X}{X}{S}$.
+            $L(g)=\finiteSum{\AdditiveGroup{K}}{X}{w_L}$ by \auto{group_algebra_mul_apply}.
+            $\finiteSum{\AdditiveGroup{K}}{X\times X}{S}=\finiteSum{\AdditiveGroup{K}}{X}{r_S}$ by
+                \auto{ring_finite_sum_fubini}.
+            Show that $w_L\in\funs{X}{\carrier[K]}$ and $r_S\in\funs{X}{\carrier[K]}$ and $w_L=r_S$.
+            \begin{subproof}
+                $\AdditiveGroup{K}$ is a commutative group by
+                    \obv{additive_group_is_exact_commutative_group}.
+                $\AdditiveGroup{K}$ is a monoid and
+                    (for all $p,q\in\carrier[\AdditiveGroup{K}]$ we have
+                        $\mul[\AdditiveGroup{K}](p,q)=\mul[\AdditiveGroup{K}](q,p)$) and
+                    $\carrier[\AdditiveGroup{K}]=\carrier[K]$ by
+                    \auto{commutative_group_is_group,group_is_monoid,
+                        commutative_group_commutative,additive_group_fields}.
+                $r_S\in\funs{X}{\carrier[K]}$ by
+                    \auto{monoid_finite_fold_rows_type}.
+                Show that for every $y\in X$ we have
+                    $\apply{\groupAlgebraMul{K}{G}{a}{b}}{y}*_{K}c(\mul[G](\groupInv[G](y),g))\in\carrier[K]$.
+                \begin{subproof}
+                    Fix $y\in X$.
+                    $\groupInv[G](y)\in X$ and $\mul[G](\groupInv[G](y),g)\in X$ by
+                        \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                    Follows by \auto{funs_type_apply,ring_mul_type}.
+                \end{subproof}
+                $w_L\in\funs{X}{\carrier[K]}$ by \auto{logical_graph_on_domain_type}.
+                Show that for every $y\in X$ we have $w_L(y)=r_S(y)$.
+                \begin{subproof}
+                    Fix $y\in X$.
+                    $\groupInv[G](y)\in X$ and $\mul[G](\groupInv[G](y),g)\in X$ by
+                        \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                    Let $v_1=\graphOnDomainOp{X}{x}{
+                        a(x)*_{K}b(\mul[G](\groupInv[G](x),y))}$.
+                    Let $v_2=\monoidFiniteFoldRow{X}{S}{y}$.
+                    Show that $v_1\in\funs{X}{\carrier[K]}$ and $v_2\in\funs{X}{\carrier[K]}$.
+                    \begin{subproof}
+                        Show that for every $x\in X$ we have
+                            $a(x)*_{K}b(\mul[G](\groupInv[G](x),y))\in\carrier[K]$.
+                        \begin{subproof}
+                            Fix $x\in X$.
+                            $\groupInv[G](x)\in X$ and $\mul[G](\groupInv[G](x),y)\in X$ by
+                                \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                            Follows by \auto{funs_type_apply,ring_mul_type}.
+                        \end{subproof}
+                        Follows by \auto{logical_graph_on_domain_type,monoid_finite_fold_row_type}.
+                    \end{subproof}
+                    $r_S(y)=\finiteSum{\AdditiveGroup{K}}{X}{v_2}$ by
+                        \auto{monoid_finite_fold_rows_apply,finite_sum_is_finite_fold}.
+                    $w_L(y)=\apply{\groupAlgebraMul{K}{G}{a}{b}}{y}*_{K}c(\mul[G](\groupInv[G](y),g))$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    $\apply{\groupAlgebraMul{K}{G}{a}{b}}{y}=\finiteSum{\AdditiveGroup{K}}{X}{v_1}$ by
+                        \auto{group_algebra_mul_apply}.
+                    Show that for every $x\in X$ we have
+                        $v_2(x)=v_1(x)*_{K}c(\mul[G](\groupInv[G](y),g))$.
+                    \begin{subproof}
+                        Fix $x\in X$.
+                        $v_1(x)=a(x)*_{K}b(\mul[G](\groupInv[G](x),y))$ by
+                            \auto{logical_graph_on_domain_apply}.
+                        $v_2(x)=S(y,x)$ by \auto{monoid_finite_fold_row_apply}.
+                        $S(y,x)=F(x,y)$ by \auto{logical_heterogeneous_binary_graph_on_apply}.
+                        $F(x,y)=(a(x)*_{K}b(\mul[G](\groupInv[G](x),y)))*_{K}c(\mul[G](\groupInv[G](y),g))$ by
+                            \auto{logical_heterogeneous_binary_graph_on_apply}.
+                        Follows by \auto.
+                    \end{subproof}
+                    $c(\mul[G](\groupInv[G](y),g))\in\carrier[K]$ by \auto{funs_type_apply}.
+                    $\finiteSum{\AdditiveGroup{K}}{X}{v_1}*_{K}c(\mul[G](\groupInv[G](y),g))
+                        =\finiteSum{\AdditiveGroup{K}}{X}{v_2}$ by
+                        \auto{ring_finite_sum_multiply_right_explicit}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+
+        Show that $R(g)=\finiteSum{\AdditiveGroup{K}}{X\times X}{F}$.
+        \begin{subproof}
+            Let $w_R=\graphOnDomainOp{X}{x}{
+                a(x)*_{K}\apply{\groupAlgebraMul{K}{G}{b}{c}}{\mul[G](\groupInv[G](x),g)}}$.
+            Let $r_F=\monoidFiniteFoldRows{\AdditiveGroup{K}}{X}{X}{F}$.
+            $R(g)=\finiteSum{\AdditiveGroup{K}}{X}{w_R}$ by \auto{group_algebra_mul_apply}.
+            $\finiteSum{\AdditiveGroup{K}}{X\times X}{F}=\finiteSum{\AdditiveGroup{K}}{X}{r_F}$ by
+                \auto{ring_finite_sum_fubini}.
+            Show that $w_R\in\funs{X}{\carrier[K]}$ and $r_F\in\funs{X}{\carrier[K]}$ and $w_R=r_F$.
+            \begin{subproof}
+                $\AdditiveGroup{K}$ is a commutative group by
+                    \obv{additive_group_is_exact_commutative_group}.
+                $\AdditiveGroup{K}$ is a monoid and
+                    (for all $p,q\in\carrier[\AdditiveGroup{K}]$ we have
+                        $\mul[\AdditiveGroup{K}](p,q)=\mul[\AdditiveGroup{K}](q,p)$) and
+                    $\carrier[\AdditiveGroup{K}]=\carrier[K]$ by
+                    \auto{commutative_group_is_group,group_is_monoid,
+                        commutative_group_commutative,additive_group_fields}.
+                $r_F\in\funs{X}{\carrier[K]}$ by
+                    \auto{monoid_finite_fold_rows_type}.
+                Show that for every $x\in X$ we have
+                    $a(x)*_{K}\apply{\groupAlgebraMul{K}{G}{b}{c}}{\mul[G](\groupInv[G](x),g)}\in\carrier[K]$.
+                \begin{subproof}
+                    Fix $x\in X$.
+                    $\groupInv[G](x)\in X$ and $\mul[G](\groupInv[G](x),g)\in X$ by
+                        \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                    Follows by \auto{funs_type_apply,ring_mul_type}.
+                \end{subproof}
+                $w_R\in\funs{X}{\carrier[K]}$ by \auto{logical_graph_on_domain_type}.
+                Show that for every $x\in X$ we have $w_R(x)=r_F(x)$.
+                \begin{subproof}
+                    Fix $x\in X$.
+                    $\groupInv[G](x)\in X$ and $\mul[G](\groupInv[G](x),g)\in X$ by
+                        \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                    Let $u_1=\graphOnDomainOp{X}{z}{
+                        b(z)*_{K}c(\mul[G](\groupInv[G](z),\mul[G](\groupInv[G](x),g)))} $.
+                    Let $u_2=\monoidFiniteFoldRow{X}{F}{x}$.
+                    Show that $u_1\in\funs{X}{\carrier[K]}$ and $u_2\in\funs{X}{\carrier[K]}$.
+                    \begin{subproof}
+                        Show that for every $y\in X$ we have
+                            $b(y)*_{K}c(\mul[G](\groupInv[G](y),\mul[G](\groupInv[G](x),g)))\in\carrier[K]$.
+                        \begin{subproof}
+                            Fix $y\in X$.
+                            $\groupInv[G](y)\in X$ and $\mul[G](\groupInv[G](y),\mul[G](\groupInv[G](x),g))\in X$ by
+                                \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                            Follows by \auto{funs_type_apply,ring_mul_type}.
+                        \end{subproof}
+                        Follows by \auto{logical_graph_on_domain_type,monoid_finite_fold_row_type}.
+                    \end{subproof}
+                    $r_F(x)=\finiteSum{\AdditiveGroup{K}}{X}{u_2}$ by
+                        \auto{monoid_finite_fold_rows_apply,finite_sum_is_finite_fold}.
+                    $w_R(x)=a(x)*_{K}\apply{\groupAlgebraMul{K}{G}{b}{c}}{\mul[G](\groupInv[G](x),g)}$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    $\apply{\groupAlgebraMul{K}{G}{b}{c}}{\mul[G](\groupInv[G](x),g)}
+                        =\finiteSum{\AdditiveGroup{K}}{X}{u_1}$ by
+                        \auto{group_algebra_mul_apply}.
+                    Let $l=\LeftTranslation{G}{x}$.
+                    $l\in\bijections{X}{X}$ and $l\in\funs{X}{X}$ by
+                        \auto{left_translation_bijection,bijections_to_funs}.
+                    $u_2\circ l\in\funs{X}{\carrier[K]}$ by \auto{funs_circ}.
+                    $\finiteSum{\AdditiveGroup{K}}{X}{u_2\circ l}
+                        =\finiteSum{\AdditiveGroup{K}}{X}{u_2}$ by
+                        \auto{ring_finite_sum_reindex}.
+                    Show that for every $z\in X$ we have
+                        $\apply{u_2\circ l}{z}=a(x)*_{K}u_1(z)$.
+                    \begin{subproof}
+                        Fix $z\in X$.
+                        Let $y=\mul[G](x,z)$.
+                        $y\in X$ by \obv{group_is_monoid,monoid_is_magma,magma_welldef}.
+                        $l(z)=y$ by \obv{left_translation_apply}.
+                        $\apply{u_2\circ l}{z}=u_2(y)$ by
+                            \auto{circ_apply,funs_elim,funs_ran}.
+                        $u_2(y)=F(x,y)$ by \auto{monoid_finite_fold_row_apply}.
+                        $F(x,y)=(a(x)*_{K}b(\mul[G](\groupInv[G](x),y)))*_{K}c(\mul[G](\groupInv[G](y),g))$ by
+                            \auto{logical_heterogeneous_binary_graph_on_apply}.
+                        Show that $\mul[G](\groupInv[G](x),y)=z$.
+                        \begin{subproof}
+                            $\mul[G](\groupInv[G](x),x)=\neutral[G]$ by \obv{group_inverse_left}.
+                            Follows by
+                                \auto{group_is_monoid,monoid_assoc,monoid_is_unital_magma,unitalmagma_left}.
+                        \end{subproof}
+                        Show that $\mul[G](\groupInv[G](y),g)
+                            =\mul[G](\groupInv[G](z),\mul[G](\groupInv[G](x),g))$.
+                        \begin{subproof}
+                            $\groupInv[G](y)=\mul[G](\groupInv[G](z),\groupInv[G](x))$ by
+                                \obv{group_inverse_product}.
+                            $\groupInv[G](z)\in X$ by \obv{group_inverse_type}.
+                            Follows by \auto{group_is_monoid,monoid_assoc}.
+                        \end{subproof}
+                        $u_1(z)=b(z)*_{K}c(\mul[G](\groupInv[G](z),\mul[G](\groupInv[G](x),g)))$ by
+                            \auto{logical_graph_on_domain_apply}.
+                        $a(x),b(z),c(\mul[G](\groupInv[G](y),g))\in\carrier[K]$ by
+                            \auto{funs_type_apply,group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                        Follows by \auto{ring_mul_associative}.
+                    \end{subproof}
+                    $a(x)\in\carrier[K]$ by \auto{funs_type_apply}.
+                    $a(x)*_{K}\finiteSum{\AdditiveGroup{K}}{X}{u_1}
+                        =\finiteSum{\AdditiveGroup{K}}{X}{u_2\circ l}$ by
+                        \auto{ring_finite_sum_multiply_left_explicit}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{lemma}[Distributivity of group algebra convolution]\label{group_algebra_mul_distributive}
+    Let $K$ be a ring and $G$ be a group.
+    Suppose $\carrier[G]$ is finite.
+    Let $M=\CoordinateModule{K}{\carrier[G]}$.
+    Let $a,b,c\in\carrier[M]$.
+    Then $\groupAlgebraMul{K}{G}{a}{\vectorAdd[M](b,c)}
+            =\vectorAdd[M](\groupAlgebraMul{K}{G}{a}{b},\groupAlgebraMul{K}{G}{a}{c})$ and
+        $\groupAlgebraMul{K}{G}{\vectorAdd[M](a,b)}{c}
+            =\vectorAdd[M](\groupAlgebraMul{K}{G}{a}{c},\groupAlgebraMul{K}{G}{b}{c})$.
+\end{lemma}
+\begin{proof}
+    Let $X=\carrier[G]$.
+    $M$ is a left module over $K$ and $\carrier[M]=\funs{X}{\carrier[K]}$ by
+        \auto{coordinate_module_is_exact,coordinate_module_carrier}.
+    $a,b,c\in\funs{X}{\carrier[K]}$ by \auto.
+    $\vectorAdd[M](b,c),\vectorAdd[M](a,b)\in\carrier[M]$ by
+        \obv{module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+    Let $p_1=\groupAlgebraMul{K}{G}{a}{b}$, $p_2=\groupAlgebraMul{K}{G}{a}{c}$,
+        $p_3=\groupAlgebraMul{K}{G}{b}{c}$.
+    $p_1,p_2,p_3\in\carrier[M]$ by \auto{group_algebra_mul_type}.
+    Show that $\groupAlgebraMul{K}{G}{a}{\vectorAdd[M](b,c)}=\vectorAdd[M](p_1,p_2)$.
+    \begin{subproof}
+        $\groupAlgebraMul{K}{G}{a}{\vectorAdd[M](b,c)},\vectorAdd[M](p_1,p_2)\in\funs{X}{\carrier[K]}$ by
+            \auto{group_algebra_mul_type,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+        Show that for every $g\in X$ we have
+            $\apply{\groupAlgebraMul{K}{G}{a}{\vectorAdd[M](b,c)}}{g}
+                =\apply{\vectorAdd[M](p_1,p_2)}{g}$.
+        \begin{subproof}
+            Fix $g\in X$.
+            Let $f_1=\graphOnDomainOp{X}{h}{a(h)*_{K}b(\mul[G](\groupInv[G](h),g))}$.
+            Let $f_2=\graphOnDomainOp{X}{h}{a(h)*_{K}c(\mul[G](\groupInv[G](h),g))}$.
+            Let $f_3=\graphOnDomainOp{X}{h}{a(h)*_{K}\apply{\vectorAdd[M](b,c)}{\mul[G](\groupInv[G](h),g)}}$.
+            Show that $f_1,f_2,f_3\in\funs{X}{\carrier[K]}$ and
+                for every $h\in X$ we have $f_3(h)=f_1(h)+_{K}f_2(h)$.
+            \begin{subproof}
+                Show that for every $h\in X$ we have
+                    $a(h)*_{K}b(\mul[G](\groupInv[G](h),g))\in\carrier[K]$ and
+                    $a(h)*_{K}c(\mul[G](\groupInv[G](h),g))\in\carrier[K]$ and
+                    $a(h)*_{K}\apply{\vectorAdd[M](b,c)}{\mul[G](\groupInv[G](h),g)}\in\carrier[K]$.
+                \begin{subproof}
+                    Fix $h\in X$.
+                    $\groupInv[G](h)\in X$ and $\mul[G](\groupInv[G](h),g)\in X$ by
+                        \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                    Follows by \auto{funs_type_apply,ring_mul_type}.
+                \end{subproof}
+                $f_1,f_2,f_3\in\funs{X}{\carrier[K]}$ by \auto{logical_graph_on_domain_type}.
+                Show that for every $h\in X$ we have $f_3(h)=f_1(h)+_{K}f_2(h)$.
+                \begin{subproof}
+                    Fix $h\in X$.
+                    Let $k=\mul[G](\groupInv[G](h),g)$.
+                    $k\in X$ by \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                    $\apply{\vectorAdd[M](b,c)}{k}=b(k)+_{K}c(k)$ by
+                        \auto{coordinate_module_add_coordinate}.
+                    $a(h),b(k),c(k)\in\carrier[K]$ by \auto{funs_type_apply}.
+                    $f_1(h)=a(h)*_{K}b(k)$ and $f_2(h)=a(h)*_{K}c(k)$ and
+                        $f_3(h)=a(h)*_{K}(b(k)+_{K}c(k))$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    Follows by \auto{ring_distributive_left}.
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            $\apply{\groupAlgebraMul{K}{G}{a}{\vectorAdd[M](b,c)}}{g}
+                =\finiteSum{\AdditiveGroup{K}}{X}{f_3}$ and
+                $p_1(g)=\finiteSum{\AdditiveGroup{K}}{X}{f_1}$ and
+                $p_2(g)=\finiteSum{\AdditiveGroup{K}}{X}{f_2}$ by
+                \auto{group_algebra_mul_apply}.
+            $\finiteSum{\AdditiveGroup{K}}{X}{f_3}
+                =\finiteSum{\AdditiveGroup{K}}{X}{f_1}+_{K}\finiteSum{\AdditiveGroup{K}}{X}{f_2}$ by
+                \auto{ring_finite_sum_add_values}.
+            Follows by \auto{coordinate_module_add_coordinate}.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that $\groupAlgebraMul{K}{G}{\vectorAdd[M](a,b)}{c}=\vectorAdd[M](p_2,p_3)$.
+    \begin{subproof}
+        $\groupAlgebraMul{K}{G}{\vectorAdd[M](a,b)}{c},\vectorAdd[M](p_2,p_3)\in\funs{X}{\carrier[K]}$ by
+            \auto{group_algebra_mul_type,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+        Show that for every $g\in X$ we have
+            $\apply{\groupAlgebraMul{K}{G}{\vectorAdd[M](a,b)}{c}}{g}
+                =\apply{\vectorAdd[M](p_2,p_3)}{g}$.
+        \begin{subproof}
+            Fix $g\in X$.
+            Let $f_1=\graphOnDomainOp{X}{h}{a(h)*_{K}c(\mul[G](\groupInv[G](h),g))}$.
+            Let $f_2=\graphOnDomainOp{X}{h}{b(h)*_{K}c(\mul[G](\groupInv[G](h),g))}$.
+            Let $f_3=\graphOnDomainOp{X}{h}{\apply{\vectorAdd[M](a,b)}{h}*_{K}c(\mul[G](\groupInv[G](h),g))}$.
+            Show that $f_1,f_2,f_3\in\funs{X}{\carrier[K]}$ and
+                for every $h\in X$ we have $f_3(h)=f_1(h)+_{K}f_2(h)$.
+            \begin{subproof}
+                Show that for every $h\in X$ we have
+                    $a(h)*_{K}c(\mul[G](\groupInv[G](h),g))\in\carrier[K]$ and
+                    $b(h)*_{K}c(\mul[G](\groupInv[G](h),g))\in\carrier[K]$ and
+                    $\apply{\vectorAdd[M](a,b)}{h}*_{K}c(\mul[G](\groupInv[G](h),g))\in\carrier[K]$.
+                \begin{subproof}
+                    Fix $h\in X$.
+                    $\groupInv[G](h)\in X$ and $\mul[G](\groupInv[G](h),g)\in X$ by
+                        \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                    Follows by \auto{funs_type_apply,ring_mul_type}.
+                \end{subproof}
+                $f_1,f_2,f_3\in\funs{X}{\carrier[K]}$ by \auto{logical_graph_on_domain_type}.
+                Show that for every $h\in X$ we have $f_3(h)=f_1(h)+_{K}f_2(h)$.
+                \begin{subproof}
+                    Fix $h\in X$.
+                    Let $k=\mul[G](\groupInv[G](h),g)$.
+                    $k\in X$ by \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                    $\apply{\vectorAdd[M](a,b)}{h}=a(h)+_{K}b(h)$ by
+                        \auto{coordinate_module_add_coordinate}.
+                    $a(h),b(h),c(k)\in\carrier[K]$ by \auto{funs_type_apply}.
+                    $f_1(h)=a(h)*_{K}c(k)$ and $f_2(h)=b(h)*_{K}c(k)$ and
+                        $f_3(h)=(a(h)+_{K}b(h))*_{K}c(k)$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    Follows by \auto{ring_distributive_right}.
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            $\apply{\groupAlgebraMul{K}{G}{\vectorAdd[M](a,b)}{c}}{g}
+                =\finiteSum{\AdditiveGroup{K}}{X}{f_3}$ and
+                $p_2(g)=\finiteSum{\AdditiveGroup{K}}{X}{f_1}$ and
+                $p_3(g)=\finiteSum{\AdditiveGroup{K}}{X}{f_2}$ by
+                \auto{group_algebra_mul_apply}.
+            $\finiteSum{\AdditiveGroup{K}}{X}{f_3}
+                =\finiteSum{\AdditiveGroup{K}}{X}{f_1}+_{K}\finiteSum{\AdditiveGroup{K}}{X}{f_2}$ by
+                \auto{ring_finite_sum_add_values}.
+            Follows by \auto{coordinate_module_add_coordinate}.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Left and right convolution by a basis element]\label{group_algebra_basis_conv}
+    Let $K$ be a ring and $G$ be a group.
+    Suppose $\carrier[G]$ is finite.
+    Let $g,x\in\carrier[G]$ and $a\in\funs{\carrier[G]}{\carrier[K]}$.
+    Then $\apply{\groupAlgebraMul{K}{G}{\groupAlgebraBasis{K}{G}{g}}{a}}{x}
+            =a(\mul[G](\groupInv[G](g),x))$ and
+        $\apply{\groupAlgebraMul{K}{G}{a}{\groupAlgebraBasis{K}{G}{g}}}{x}
+            =a(\mul[G](x,\groupInv[G](g)))$.
+\end{lemma}
+\begin{proof}
+    Let $X=\carrier[G]$ and $e=\groupAlgebraBasis{K}{G}{g}$.
+    $e\in\funs{X}{\carrier[K]}$ by \obv{group_algebra_basis_type}.
+    $\groupInv[G](g)\in X$ by \obv{group_inverse_type}.
+    $\mul[G](\groupInv[G](g),x),\mul[G](x,\groupInv[G](g))\in X$ by
+        \obv{group_is_monoid,monoid_is_magma,magma_welldef}.
+    Show that $\apply{\groupAlgebraMul{K}{G}{e}{a}}{x}=a(\mul[G](\groupInv[G](g),x))$.
+    \begin{subproof}
+        Let $w=\graphOnDomainOp{X}{h}{e(h)*_{K}a(\mul[G](\groupInv[G](h),x))}$.
+        Show that $w\in\funs{X}{\carrier[K]}$.
+        \begin{subproof}
+            Show that for every $h\in X$ we have
+                $e(h)*_{K}a(\mul[G](\groupInv[G](h),x))\in\carrier[K]$.
+            \begin{subproof}
+                Fix $h\in X$.
+                $\groupInv[G](h)\in X$ and $\mul[G](\groupInv[G](h),x)\in X$ by
+                    \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                Follows by \auto{funs_type_apply,ring_mul_type}.
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type}.
+        \end{subproof}
+        Show that for every $h\in X\setminus\{g\}$ we have $w(h)=\ringZero[K]$.
+        \begin{subproof}
+            Fix $h\in X\setminus\{g\}$.
+            $h\in X$ and $h\neq g$ by \auto{setminus,singleton_iff}.
+            $e(h)=\ringZero[K]$ by \auto{group_algebra_basis_apply_other}.
+            $\mul[G](\groupInv[G](h),x)\in X$ by
+                \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+            $a(\mul[G](\groupInv[G](h),x))\in\carrier[K]$ by \auto{funs_type_apply}.
+            $w(h)=e(h)*_{K}a(\mul[G](\groupInv[G](h),x))$ by
+                \auto{logical_graph_on_domain_apply}.
+            Follows by \auto{ring_mul_zero_left}.
+        \end{subproof}
+        $\finiteSum{\AdditiveGroup{K}}{X}{w}=w(g)$ by \auto{ring_finite_sum_single}.
+        $e(g)=\ringOne[K]$ by \obv{group_algebra_basis_apply_same}.
+        $w(g)=e(g)*_{K}a(\mul[G](\groupInv[G](g),x))$ by
+            \auto{logical_graph_on_domain_apply}.
+        $a(\mul[G](\groupInv[G](g),x))\in\carrier[K]$ by \auto{funs_type_apply}.
+        $w(g)=a(\mul[G](\groupInv[G](g),x))$ by \auto{ring_mul_one_left}.
+        Follows by \auto{group_algebra_mul_apply}.
+    \end{subproof}
+    Show that $\apply{\groupAlgebraMul{K}{G}{a}{e}}{x}=a(\mul[G](x,\groupInv[G](g)))$.
+    \begin{subproof}
+        Let $u=\graphOnDomainOp{X}{k}{a(\mul[G](x,\groupInv[G](k)))*_{K}e(k)}$.
+        Show that $u\in\funs{X}{\carrier[K]}$.
+        \begin{subproof}
+            Show that for every $k\in X$ we have
+                $a(\mul[G](x,\groupInv[G](k)))*_{K}e(k)\in\carrier[K]$.
+            \begin{subproof}
+                Fix $k\in X$.
+                $\groupInv[G](k)\in X$ and $\mul[G](x,\groupInv[G](k))\in X$ by
+                    \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                Follows by \auto{funs_type_apply,ring_mul_type}.
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type}.
+        \end{subproof}
+        Show that for every $k\in X\setminus\{g\}$ we have $u(k)=\ringZero[K]$.
+        \begin{subproof}
+            Fix $k\in X\setminus\{g\}$.
+            $k\in X$ and $k\neq g$ by \auto{setminus,singleton_iff}.
+            $e(k)=\ringZero[K]$ by \auto{group_algebra_basis_apply_other}.
+            $\mul[G](x,\groupInv[G](k))\in X$ by
+                \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+            $a(\mul[G](x,\groupInv[G](k)))\in\carrier[K]$ by \auto{funs_type_apply}.
+            $u(k)=a(\mul[G](x,\groupInv[G](k)))*_{K}e(k)$ by
+                \auto{logical_graph_on_domain_apply}.
+            Follows by \auto{ring_mul_zero_right}.
+        \end{subproof}
+        $\finiteSum{\AdditiveGroup{K}}{X}{u}=u(g)$ by \auto{ring_finite_sum_single}.
+        $e(g)=\ringOne[K]$ by \obv{group_algebra_basis_apply_same}.
+        $u(g)=a(\mul[G](x,\groupInv[G](g)))*_{K}e(g)$ by
+            \auto{logical_graph_on_domain_apply}.
+        $a(\mul[G](x,\groupInv[G](g)))\in\carrier[K]$ by \auto{funs_type_apply}.
+        $u(g)=a(\mul[G](x,\groupInv[G](g)))$ by \auto{ring_mul_one_right}.
+        Follows by \auto{group_algebra_mul_reindex_right}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Convolution by scalar multiples of the identity]\label{group_algebra_struct_map_conv}
+    Let $K$ be a commutative ring and $G$ be a group.
+    Suppose $\carrier[G]$ is finite.
+    Let $M=\CoordinateModule{K}{\carrier[G]}$.
+    Let $c\in\carrier[K]$ and $a\in\funs{\carrier[G]}{\carrier[K]}$.
+    Then $\groupAlgebraMul{K}{G}{\apply{\groupAlgebraStructMap{K}{G}}{c}}{a}=c\bullet_{M}a$ and
+        $\groupAlgebraMul{K}{G}{a}{\apply{\groupAlgebraStructMap{K}{G}}{c}}=c\bullet_{M}a$.
+\end{lemma}
+\begin{proof}
+    Let $X=\carrier[G]$ and $s=\apply{\groupAlgebraStructMap{K}{G}}{c}$.
+    $K$ is a ring by \obv{commutative_ring_is_ring}.
+    $M$ is a left module over $K$ and $\carrier[M]=\funs{X}{\carrier[K]}$ by
+        \auto{coordinate_module_is_exact,coordinate_module_carrier}.
+    $s\in\funs{X}{\carrier[K]}$ by \auto{group_algebra_struct_map_type,funs_type_apply}.
+    $c\bullet_{M}a\in\funs{X}{\carrier[K]}$ by \auto{module_scalar_type}.
+    $\groupAlgebraMul{K}{G}{s}{a},\groupAlgebraMul{K}{G}{a}{s}\in\funs{X}{\carrier[K]}$ by
+        \auto{group_algebra_mul_type}.
+    $\neutral[G]\in X$ and $\groupInv[G](\neutral[G])=\neutral[G]$ by
+        \obv{group_is_monoid,monoid_is_unital_magma,unitalmagma_type,group_inverse_neutral}.
+    Show that for every $g\in X$ we have
+        $\apply{\groupAlgebraMul{K}{G}{s}{a}}{g}=\apply{c\bullet_{M}a}{g}$ and
+        $\apply{\groupAlgebraMul{K}{G}{a}{s}}{g}=\apply{c\bullet_{M}a}{g}$.
+    \begin{subproof}
+        Fix $g\in X$.
+        $\apply{c\bullet_{M}a}{g}=c*_{K}a(g)$ by \auto{coordinate_module_scalar_coordinate}.
+        $a(g)\in\carrier[K]$ by \auto{funs_type_apply}.
+        Show that $\apply{\groupAlgebraMul{K}{G}{s}{a}}{g}=c*_{K}a(g)$.
+        \begin{subproof}
+            Let $w=\graphOnDomainOp{X}{h}{s(h)*_{K}a(\mul[G](\groupInv[G](h),g))}$.
+            Show that $w\in\funs{X}{\carrier[K]}$.
+            \begin{subproof}
+                Show that for every $h\in X$ we have
+                    $s(h)*_{K}a(\mul[G](\groupInv[G](h),g))\in\carrier[K]$.
+                \begin{subproof}
+                    Fix $h\in X$.
+                    $\groupInv[G](h)\in X$ and $\mul[G](\groupInv[G](h),g)\in X$ by
+                        \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                    Follows by \auto{funs_type_apply,ring_mul_type}.
+                \end{subproof}
+                Follows by \auto{logical_graph_on_domain_type}.
+            \end{subproof}
+            Show that for every $h\in X\setminus\{\neutral[G]\}$ we have $w(h)=\ringZero[K]$.
+            \begin{subproof}
+                Fix $h\in X\setminus\{\neutral[G]\}$.
+                $h\in X$ and $h\neq\neutral[G]$ by \auto{setminus,singleton_iff}.
+                $s(h)=\ringZero[K]$ by \auto{group_algebra_struct_map_apply_coord}.
+                $\mul[G](\groupInv[G](h),g)\in X$ by
+                    \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                $a(\mul[G](\groupInv[G](h),g))\in\carrier[K]$ by \auto{funs_type_apply}.
+                $w(h)=s(h)*_{K}a(\mul[G](\groupInv[G](h),g))$ by
+                    \auto{logical_graph_on_domain_apply}.
+                Follows by \auto{ring_mul_zero_left}.
+            \end{subproof}
+            $\finiteSum{\AdditiveGroup{K}}{X}{w}=w(\neutral[G])$ by \auto{ring_finite_sum_single}.
+            $s(\neutral[G])=c$ by \auto{group_algebra_struct_map_apply_coord}.
+            $\mul[G](\groupInv[G](\neutral[G]),g)=g$ by
+                \auto{group_is_monoid,monoid_is_unital_magma,unitalmagma_left}.
+            $w(\neutral[G])=s(\neutral[G])*_{K}a(\mul[G](\groupInv[G](\neutral[G]),g))$ by
+                \auto{logical_graph_on_domain_apply}.
+            Follows by \auto{group_algebra_mul_apply}.
+        \end{subproof}
+        Show that $\apply{\groupAlgebraMul{K}{G}{a}{s}}{g}=c*_{K}a(g)$.
+        \begin{subproof}
+            Let $u=\graphOnDomainOp{X}{k}{a(\mul[G](g,\groupInv[G](k)))*_{K}s(k)}$.
+            Show that $u\in\funs{X}{\carrier[K]}$.
+            \begin{subproof}
+                Show that for every $k\in X$ we have
+                    $a(\mul[G](g,\groupInv[G](k)))*_{K}s(k)\in\carrier[K]$.
+                \begin{subproof}
+                    Fix $k\in X$.
+                    $\groupInv[G](k)\in X$ and $\mul[G](g,\groupInv[G](k))\in X$ by
+                        \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                    Follows by \auto{funs_type_apply,ring_mul_type}.
+                \end{subproof}
+                Follows by \auto{logical_graph_on_domain_type}.
+            \end{subproof}
+            Show that for every $k\in X\setminus\{\neutral[G]\}$ we have $u(k)=\ringZero[K]$.
+            \begin{subproof}
+                Fix $k\in X\setminus\{\neutral[G]\}$.
+                $k\in X$ and $k\neq\neutral[G]$ by \auto{setminus,singleton_iff}.
+                $s(k)=\ringZero[K]$ by \auto{group_algebra_struct_map_apply_coord}.
+                $\mul[G](g,\groupInv[G](k))\in X$ by
+                    \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+                $a(\mul[G](g,\groupInv[G](k)))\in\carrier[K]$ by \auto{funs_type_apply}.
+                $u(k)=a(\mul[G](g,\groupInv[G](k)))*_{K}s(k)$ by
+                    \auto{logical_graph_on_domain_apply}.
+                Follows by \auto{ring_mul_zero_right}.
+            \end{subproof}
+            $\finiteSum{\AdditiveGroup{K}}{X}{u}=u(\neutral[G])$ by \auto{ring_finite_sum_single}.
+            $s(\neutral[G])=c$ by \auto{group_algebra_struct_map_apply_coord}.
+            $\mul[G](g,\groupInv[G](\neutral[G]))=g$ by
+                \auto{group_is_monoid,monoid_is_unital_magma,unitalmagma_right}.
+            $u(\neutral[G])=a(\mul[G](g,\groupInv[G](\neutral[G])))*_{K}s(\neutral[G])$ by
+                \auto{logical_graph_on_domain_apply}.
+            $a(g)*_{K}c=c*_{K}a(g)$ by \auto{commutative_ring_mul_commutative}.
+            Follows by \auto{group_algebra_mul_reindex_right}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{theorem}[The finite group algebra is an exact associative algebra]\label{group_algebra_is_exact_algebra}
+    Let $K$ be a commutative ring and $G$ be a group.
+    Suppose $\carrier[G]$ is finite.
+    Then $\GroupAlgebra{K}{G}$ is an exact algebra over $K$.
+\end{theorem}
+\begin{proof}
+    Let $A=\GroupAlgebra{K}{G}$ and $M=\CoordinateModule{K}{\carrier[G]}$.
+    Let $X=\carrier[G]$.
+    $K$ is a ring by \obv{commutative_ring_is_ring}.
+    $M$ is a left module over $K$ and $\carrier[M]=\funs{X}{\carrier[K]}$ by
+        \auto{coordinate_module_is_exact,coordinate_module_carrier}.
+    $M$ is a commutative group and $M$ is a group and $M$ is a monoid and
+        $M$ is a unital magma and $M$ is a magma by
+        \auto{module_is_commutative_group,commutative_group_is_group,
+            group_is_monoid,monoid_is_unital_magma,monoid_is_magma}.
+    $\carrier[A]=\carrier[M]$ and $\ringAdd[A]=\mul[M]$ and
+        $\ringZero[A]=\neutral[M]$ and $\ringNeg[A]=\groupInv[M]$ and
+        $\ringMul[A]=\groupAlgebraMulGraph{K}{G}$ and
+        $\ringOne[A]=\groupAlgebraBasis{K}{G}{\neutral[G]}$ and
+        $\algStructMap[A]=\groupAlgebraStructMap{K}{G}$ by
+        \obv{group_algebra_fields}.
+    $\neutral[G]\in X$ and $\groupInv[G](\neutral[G])=\neutral[G]$ by
+        \obv{group_is_monoid,monoid_is_unital_magma,unitalmagma_type,group_inverse_neutral}.
+    $\ringAdd[A]\in\funs{\carrier[A]\times\carrier[A]}{\carrier[A]}$ by \obv{magma_mul_graph}.
+    $\ringZero[A]\in\carrier[A]$ by \obv{unitalmagma_type}.
+    $\ringNeg[A]\in\funs{\carrier[A]}{\carrier[A]}$ by \obv{group_inverse_graph}.
+    $\ringMul[A]\in\funs{\carrier[A]\times\carrier[A]}{\carrier[A]}$ by
+        \auto{group_algebra_mul_graph_type}.
+    $\ringOne[A]\in\carrier[A]$ by \auto{group_algebra_basis_type}.
+    $\algStructMap[A]\in\funs{\carrier[K]}{\carrier[A]}$ by
+        \auto{group_algebra_struct_map_type}.
+    For all $a,b,c\in\carrier[A]$ we have
+        $a+_{A}(b+_{A}c)=(a+_{A}b)+_{A}c$ and $a+_{A}b=b+_{A}a$ by
+        \auto{monoid_assoc,commutative_group_commutative}.
+    For every $a\in\carrier[A]$ we have
+        $\ringZero[A]+_{A}a=a$ and $(-_{A}a)+_{A}a=\ringZero[A]$ by
+        \auto{unitalmagma_left,group_inverse_left}.
+    Show that for all $a,b,c\in\carrier[A]$ we have
+        $a*_{A}(b*_{A}c)=(a*_{A}b)*_{A}c$.
+    \begin{subproof}
+        Fix $a,b,c\in\carrier[A]$.
+        $b*_{A}c=\groupAlgebraMul{K}{G}{b}{c}$ and
+            $a*_{A}b=\groupAlgebraMul{K}{G}{a}{b}$ by
+            \auto{group_algebra_mul_graph_apply}.
+        $b*_{A}c,a*_{A}b\in\funs{X}{\carrier[K]}$ by \auto{group_algebra_mul_type}.
+        $a*_{A}(b*_{A}c)=\groupAlgebraMul{K}{G}{a}{\groupAlgebraMul{K}{G}{b}{c}}$ and
+            $(a*_{A}b)*_{A}c=\groupAlgebraMul{K}{G}{\groupAlgebraMul{K}{G}{a}{b}}{c}$ by
+            \auto{group_algebra_mul_graph_apply}.
+        Follows by \auto{group_algebra_mul_assoc}.
+    \end{subproof}
+    Show that for every $a\in\carrier[A]$ we have
+        $\ringOne[A]*_{A}a=a$ and $a*_{A}\ringOne[A]=a$.
+    \begin{subproof}
+        Fix $a\in\carrier[A]$.
+        $\ringOne[A]*_{A}a=\groupAlgebraMul{K}{G}{\ringOne[A]}{a}$ and
+            $a*_{A}\ringOne[A]=\groupAlgebraMul{K}{G}{a}{\ringOne[A]}$ by
+            \auto{group_algebra_mul_graph_apply}.
+        $\ringOne[A]*_{A}a,a*_{A}\ringOne[A]\in\funs{X}{\carrier[K]}$ by
+            \auto{group_algebra_mul_type}.
+        Show that for every $x\in X$ we have
+            $\apply{\ringOne[A]*_{A}a}{x}=a(x)$ and
+            $\apply{a*_{A}\ringOne[A]}{x}=a(x)$.
+        \begin{subproof}
+            Fix $x\in X$.
+            $\apply{\groupAlgebraMul{K}{G}{\ringOne[A]}{a}}{x}
+                =a(\mul[G](\groupInv[G](\neutral[G]),x))$ and
+                $\apply{\groupAlgebraMul{K}{G}{a}{\ringOne[A]}}{x}
+                =a(\mul[G](x,\groupInv[G](\neutral[G])))$ by
+                \auto{group_algebra_basis_conv}.
+            $\mul[G](\neutral[G],x)=x$ and $\mul[G](x,\neutral[G])=x$ by
+                \obv{group_is_monoid,monoid_is_unital_magma,unitalmagma_left,unitalmagma_right}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that for all $a,b,c\in\carrier[A]$ we have
+        $a*_{A}(b+_{A}c)=(a*_{A}b)+_{A}(a*_{A}c)$ and
+        $(a+_{A}b)*_{A}c=(a*_{A}c)+_{A}(b*_{A}c)$.
+    \begin{subproof}
+        Fix $a,b,c\in\carrier[A]$.
+        $b+_{A}c,a+_{A}b\in\funs{X}{\carrier[K]}$ by \obv{magma_welldef}.
+        $a*_{A}(b+_{A}c)=\groupAlgebraMul{K}{G}{a}{b+_{A}c}$ and
+            $a*_{A}b=\groupAlgebraMul{K}{G}{a}{b}$ and
+            $a*_{A}c=\groupAlgebraMul{K}{G}{a}{c}$ and
+            $(a+_{A}b)*_{A}c=\groupAlgebraMul{K}{G}{a+_{A}b}{c}$ and
+            $b*_{A}c=\groupAlgebraMul{K}{G}{b}{c}$ by
+            \auto{group_algebra_mul_graph_apply}.
+        Follows by \auto{group_algebra_mul_distributive}.
+    \end{subproof}
+    $A$ is a ring by \auto{group_algebra,r_algebraaggregateexact,ring}.
+    Show that $\algStructMap[A]$ is a ring homomorphism from $K$ to $A$.
+    \begin{subproof}
+        Show that for all $c,d\in\carrier[K]$ we have
+            $\algStructMap[A](c+_{K}d)=\algStructMap[A](c)+_{A}\algStructMap[A](d)$ and
+            $\algStructMap[A](c*_{K}d)=\algStructMap[A](c)*_{A}\algStructMap[A](d)$.
+        \begin{subproof}
+            Fix $c,d\in\carrier[K]$.
+            $c+_{K}d,c*_{K}d\in\carrier[K]$ by \obv{ring_add_type,ring_mul_type}.
+            $\algStructMap[A](c)=c\bullet_{M}\ringOne[A]$ and
+                $\algStructMap[A](d)=d\bullet_{M}\ringOne[A]$ and
+                $\algStructMap[A](c+_{K}d)=(c+_{K}d)\bullet_{M}\ringOne[A]$ and
+                $\algStructMap[A](c*_{K}d)=(c*_{K}d)\bullet_{M}\ringOne[A]$ by
+                \auto{group_algebra_struct_map,logical_graph_on_domain_apply}.
+            $(c+_{K}d)\bullet_{M}\ringOne[A]=(c\bullet_{M}\ringOne[A])+_{A}(d\bullet_{M}\ringOne[A])$ by
+                \auto{module_scalar_add_distributive}.
+            $\algStructMap[A](c),\algStructMap[A](d)\in\funs{X}{\carrier[K]}$ by
+                \auto{group_algebra_struct_map_type,funs_type_apply}.
+            $\algStructMap[A](c)*_{A}\algStructMap[A](d)=
+                \groupAlgebraMul{K}{G}{\apply{\groupAlgebraStructMap{K}{G}}{c}}{\algStructMap[A](d)}$ by
+                \auto{group_algebra_mul_graph_apply}.
+            $\algStructMap[A](c)*_{A}\algStructMap[A](d)=c\bullet_{M}\algStructMap[A](d)$ by
+                \auto{group_algebra_struct_map_conv}.
+            $c\bullet_{M}(d\bullet_{M}\ringOne[A])=(c*_{K}d)\bullet_{M}\ringOne[A]$ by
+                \auto{module_scalar_associative}.
+            Follows by \auto.
+        \end{subproof}
+        $\ringOne[K]\in\carrier[K]$ by \obv{ring_one_type}.
+        $\algStructMap[A](\ringOne[K])=\ringOne[K]\bullet_{M}\ringOne[A]$ by
+            \auto{group_algebra_struct_map,logical_graph_on_domain_apply}.
+        $\ringOne[K]\bullet_{M}\ringOne[A]=\ringOne[A]$ by \auto{module_scalar_one}.
+        $\AdditiveGroup{K}$ is a group and $\AdditiveGroup{A}$ is a group by
+            \obv{additive_group_is_exact_commutative_group,commutative_group_is_group}.
+        $\groupHom{\algStructMap[A]}{\AdditiveGroup{K}}{\AdditiveGroup{A}}$ by
+            \auto{group_hom,additive_group_fields}.
+        $\MultiplicativeMonoid{K}$ is a monoid and $\MultiplicativeMonoid{A}$ is a monoid and
+            $\MultiplicativeMonoid{K}$ is a magma and $\MultiplicativeMonoid{A}$ is a magma by
+            \obv{multiplicative_monoid_is_exact_monoid,monoid_is_magma}.
+        $\algStructMap[A]$ is a magma homomorphism from $\MultiplicativeMonoid{K}$ to
+            $\MultiplicativeMonoid{A}$ by \auto{magma_hom,multiplicative_monoid_fields}.
+        $\algStructMap[A]$ is a monoid homomorphism from $\MultiplicativeMonoid{K}$ to
+            $\MultiplicativeMonoid{A}$ by \auto{monoid_hom,multiplicative_monoid_fields}.
+        Follows by \obv{ring_hom}.
+    \end{subproof}
+    Show that for all $c,a$ such that $c\in\carrier[K]$ and $a\in\carrier[A]$ we have
+        $\algStructMap[A](c)*_{A}a=a*_{A}\algStructMap[A](c)$.
+    \begin{subproof}
+        Fix $c,a$ such that $c\in\carrier[K]$ and $a\in\carrier[A]$.
+        $\algStructMap[A](c)\in\funs{X}{\carrier[K]}$ by
+            \auto{group_algebra_struct_map_type,funs_type_apply}.
+        $\algStructMap[A](c)*_{A}a=\groupAlgebraMul{K}{G}{\apply{\groupAlgebraStructMap{K}{G}}{c}}{a}$ and
+            $a*_{A}\algStructMap[A](c)=\groupAlgebraMul{K}{G}{a}{\apply{\groupAlgebraStructMap{K}{G}}{c}}$ by
+            \auto{group_algebra_mul_graph_apply}.
+        Follows by \auto{group_algebra_struct_map_conv}.
+    \end{subproof}
+    Follows by \auto{group_algebra,r_algebraaggregateexact,r_algebra}.
+\end{proof}
+
+\subsection{Underlying module, basis multiplication, and centre}
+
+\begin{theorem}[The underlying module of the group algebra is the coordinate module]\label{group_algebra_module_eq_coordinate_module}
+    Let $K$ be a commutative ring and $G$ be a group.
+    Suppose $\carrier[G]$ is finite.
+    Then $\AlgToModule{K}{\GroupAlgebra{K}{G}}=\CoordinateModule{K}{\carrier[G]}$.
+\end{theorem}
+\begin{proof}
+    Let $A=\GroupAlgebra{K}{G}$, $P=\AlgToModule{K}{A}$, and $M=\CoordinateModule{K}{\carrier[G]}$.
+    $K$ is a ring by \obv{commutative_ring_is_ring}.
+    $A$ is an exact algebra over $K$ by \obv{group_algebra_is_exact_algebra}.
+    $P$ is an exact left module over $K$ by \auto{alg_to_module_is_exact_left_module}.
+    $M$ is an exact left module over $K$ by \obv{coordinate_module_is_exact}.
+    $\carrier[P]=\carrier[A]$ and $\mul[P]=\ringAdd[A]$ and
+        $\neutral[P]=\ringZero[A]$ and $\groupInv[P]=\ringNeg[A]$ by
+        \obv{alg_to_module_fields}.
+    $\carrier[A]=\carrier[M]$ and $\ringAdd[A]=\mul[M]$ and
+        $\ringZero[A]=\neutral[M]$ and $\ringNeg[A]=\groupInv[M]$ by
+        \obv{group_algebra_fields}.
+    Show that $\scalarMul[P]=\scalarMul[M]$.
+    \begin{subproof}
+        $\scalarMul[P]\in\funs{\carrier[K]\times\carrier[M]}{\carrier[M]}$ and
+            $\scalarMul[M]\in\funs{\carrier[K]\times\carrier[M]}{\carrier[M]}$ by
+            \auto{module_scalar_graph}.
+        Show that for every $p\in\carrier[K]\times\carrier[M]$ we have
+            $\apply{\scalarMul[P]}{p}=\apply{\scalarMul[M]}{p}$.
+        \begin{subproof}
+            Fix $p\in\carrier[K]\times\carrier[M]$.
+            Let $c=\fst{p}$ and $a=\snd{p}$.
+            $c\in\carrier[K]$ and $a\in\carrier[M]$ and $p=(c,a)$ by
+                \auto{times_proj_elim,times_elem_is_tuple,pair_eq_pair_of_proj}.
+            $c\bullet_{P}a=\algStructMap[A](c)*_{A}a$ by \auto{algebra_map_smul_def}.
+            $\carrier[M]=\funs{\carrier[G]}{\carrier[K]}$ by \obv{coordinate_module_carrier}.
+            $\ringMul[A]=\groupAlgebraMulGraph{K}{G}$ and
+                $\algStructMap[A]=\groupAlgebraStructMap{K}{G}$ by \obv{group_algebra_fields}.
+            $\algStructMap[A](c)\in\funs{\carrier[G]}{\carrier[K]}$ by
+                \auto{group_algebra_struct_map_type,funs_type_apply}.
+            $\algStructMap[A](c)*_{A}a=\groupAlgebraMul{K}{G}{\apply{\groupAlgebraStructMap{K}{G}}{c}}{a}$ by
+                \auto{group_algebra_mul_graph_apply}.
+            $\groupAlgebraMul{K}{G}{\apply{\groupAlgebraStructMap{K}{G}}{c}}{a}=c\bullet_{M}a$ by
+                \auto{group_algebra_struct_map_conv}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto{exact_left_module_extensionality}.
+\end{proof}
+
+\begin{theorem}[Basis multiplication in the group algebra]\label{group_algebra_basis_mul}
+    Let $K$ be a commutative ring and $G$ be a group.
+    Suppose $\carrier[G]$ is finite.
+    Let $g,h\in\carrier[G]$.
+    Then $\groupAlgebraBasis{K}{G}{g}*_{\GroupAlgebra{K}{G}}\groupAlgebraBasis{K}{G}{h}
+        =\groupAlgebraBasis{K}{G}{\mul[G](g,h)}$.
+\end{theorem}
+\begin{proof}
+    Let $A=\GroupAlgebra{K}{G}$ and $X=\carrier[G]$.
+    $K$ is a ring by \obv{commutative_ring_is_ring}.
+    $\mul[G](g,h)\in X$ by \obv{group_is_monoid,monoid_is_magma,magma_welldef}.
+    Let $L=\groupAlgebraBasis{K}{G}{g}*_{A}\groupAlgebraBasis{K}{G}{h}$ and
+        $R=\groupAlgebraBasis{K}{G}{\mul[G](g,h)}$.
+    $\groupAlgebraBasis{K}{G}{g},\groupAlgebraBasis{K}{G}{h},R\in\funs{X}{\carrier[K]}$ by
+        \auto{group_algebra_basis_type}.
+    $L=\groupAlgebraMul{K}{G}{\groupAlgebraBasis{K}{G}{g}}{\groupAlgebraBasis{K}{G}{h}}$ by
+        \auto{group_algebra_fields,group_algebra_mul_graph_apply}.
+    $L\in\funs{X}{\carrier[K]}$ by \auto{group_algebra_mul_type}.
+    Show that for every $x\in X$ we have $L(x)=R(x)$.
+    \begin{subproof}
+        Fix $x\in X$.
+        $L(x)=\apply{\groupAlgebraBasis{K}{G}{h}}{\mul[G](\groupInv[G](g),x)}$ by
+            \auto{group_algebra_basis_conv}.
+        $\groupInv[G](g)\in X$ and $\mul[G](\groupInv[G](g),x)\in X$ by
+            \obv{group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef}.
+        \begin{byCase}
+        \caseOf{$x=\mul[G](g,h)$.}
+            $\mul[G](\groupInv[G](g),x)=h$ by
+                \auto{group_inverse_left,group_is_monoid,monoid_assoc,
+                    monoid_is_unital_magma,unitalmagma_left}.
+            $L(x)=\ringOne[K]$ and $R(x)=\ringOne[K]$ by
+                \auto{group_algebra_basis_apply_same}.
+            Follows by \auto.
+        \caseOf{$x\neq\mul[G](g,h)$.}
+            Show that $\mul[G](\groupInv[G](g),x)\neq h$.
+            \begin{subproof}
+                Suppose $\mul[G](\groupInv[G](g),x)=h$.
+                $\mul[G](g,\mul[G](\groupInv[G](g),x))=\mul[G](g,h)$.
+                $\mul[G](g,\mul[G](\groupInv[G](g),x))=x$ by
+                    \auto{group_inverse_right,group_is_monoid,monoid_assoc,
+                        monoid_is_unital_magma,unitalmagma_left}.
+                Contradiction.
+            \end{subproof}
+            $L(x)=\ringZero[K]$ and $R(x)=\ringZero[K]$ by
+                \auto{group_algebra_basis_apply_other}.
+            Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{theorem}[Canonical basis and dimension of the group algebra]\label{group_algebra_dimension}
+    Let $K$ be a field and $G$ be a group.
+    Suppose $\carrier[G]$ is finite.
+    Then $\FreeBasisFamily{K}{\carrier[G]}$ forms a basis of
+        $\AlgToModule{K}{\GroupAlgebra{K}{G}}$ over $K$ indexed by $\carrier[G]$ and
+        $\AlgToModule{K}{\GroupAlgebra{K}{G}}$ has dimension $\card{\carrier[G]}$ over $K$.
+\end{theorem}
+\begin{proof}
+    $K$ is a division ring and $K$ is a commutative ring and $K$ is a ring by
+        \auto{field_is_division_ring,field_is_commutative_ring,division_ring_is_ring}.
+    $\AlgToModule{K}{\GroupAlgebra{K}{G}}=\CoordinateModule{K}{\carrier[G]}$ by
+        \obv{group_algebra_module_eq_coordinate_module}.
+    $\CoordinateModule{K}{\carrier[G]}=\FreeModule{K}{\carrier[G]}$ by
+        \obv{finite_coordinate_module_eq_free_module}.
+    $\FreeBasisFamily{K}{\carrier[G]}$ forms a basis of
+        $\FreeModule{K}{\carrier[G]}$ over $K$ indexed by $\carrier[G]$ by
+        \obv{free_basis_family_forms_basis}.
+    Follows by \auto{indexed_basis_dimension}.
+\end{proof}
+
+\begin{theorem}[Expansion of elements of the group algebra in the canonical basis]\label{group_algebra_basis_expansion}
+    Let $K$ be a commutative ring and $G$ be a group.
+    Suppose $\carrier[G]$ is finite.
+    Let $A=\GroupAlgebra{K}{G}$ and $M=\AlgToModule{K}{A}$.
+    Let $a\in\carrier[A]$.
+    Let $w=\graphOnDomainOp{\carrier[G]}{g}{
+        a(g)\bullet_{M}\groupAlgebraBasis{K}{G}{g}}$.
+    Then $w\in\funs{\carrier[G]}{\carrier[M]}$ and
+        $a=\finiteSum{\ModuleAdditiveGroup{M}}{\carrier[G]}{w}$.
+\end{theorem}
+\begin{proof}
+    Let $X=\carrier[G]$.
+    $K$ is a ring by \obv{commutative_ring_is_ring}.
+    $M=\CoordinateModule{K}{X}$ and $\CoordinateModule{K}{X}=\FreeModule{K}{X}$ by
+        \auto{group_algebra_module_eq_coordinate_module,finite_coordinate_module_eq_free_module}.
+    $M$ is a left module over $K$ and $\carrier[M]=\funs{X}{\carrier[K]}$ by
+        \auto{coordinate_module_is_exact,coordinate_module_carrier}.
+    $a\in\carrier[M]$ by \auto{group_algebra_fields}.
+    Let $v=\FreeBasisFamily{K}{X}$.
+    $v$ forms a basis of $M$ over $K$ indexed by $X$ by
+        \auto{free_basis_family_forms_basis}.
+    $\linearCombinationMap{K}{X}{M}{v}=\identity{\carrier[M]}$ by
+        \auto{free_basis_family_linear_combination_identity}.
+    $\basisCoordinateMap{K}{X}{M}{v}=\converse{\identity{\carrier[M]}}$ by
+        \obv{basis_coordinate_map}.
+    $\converse{\identity{\carrier[M]}}=\identity{\carrier[M]}$ by
+        \obv{converse_identity}.
+    Let $c=\basisCoordinateMap{K}{X}{M}{v}$.
+    $c(a)=a$ by \auto{id_apply}.
+    Show that $w\in\funs{X}{\carrier[M]}$.
+    \begin{subproof}
+        Show that for every $g\in X$ we have
+            $a(g)\bullet_{M}\groupAlgebraBasis{K}{G}{g}\in\carrier[M]$.
+        \begin{subproof}
+            Fix $g\in X$.
+            $a(g)\in\carrier[K]$ by \auto{funs_type_apply}.
+            $\groupAlgebraBasis{K}{G}{g}\in\carrier[M]$ by \auto{group_algebra_basis_type}.
+            Follows by \obv{module_scalar_type}.
+        \end{subproof}
+        Follows by \auto{logical_graph_on_domain_type}.
+    \end{subproof}
+    Show that for every $g\in X$ we have $w(g)=\apply{c(a)}{g}\bullet_{M}v(g)$.
+    \begin{subproof}
+        Fix $g\in X$.
+        $w(g)=a(g)\bullet_{M}\groupAlgebraBasis{K}{G}{g}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $v(g)=\groupAlgebraBasis{K}{G}{g}$ by
+            \auto{free_basis_family_apply,group_algebra_basis}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{finite_basis_coordinate_expansion}.
+\end{proof}
+
+\begin{theorem}[The centre of the group algebra consists of class functions]\label{group_algebra_centre_iff_class_function}
+    Let $K$ be a commutative ring and $G$ be a group.
+    Suppose $\carrier[G]$ is finite.
+    Let $A=\GroupAlgebra{K}{G}$ and $a\in\carrier[A]$.
+    Then (for every $b\in\carrier[A]$ we have $a*_{A}b=b*_{A}a$) iff
+        (for all $g,x\in\carrier[G]$ we have $a(\conjugate{G}{g}{x})=a(x)$).
+\end{theorem}
+\begin{proof}
+    Let $X=\carrier[G]$.
+    $K$ is a ring by \obv{commutative_ring_is_ring}.
+    $A$ is an exact algebra over $K$ and $A$ is a ring by
+        \auto{group_algebra_is_exact_algebra,r_algebra_is_ring}.
+    $\carrier[A]=\funs{X}{\carrier[K]}$ by
+        \auto{group_algebra_fields,coordinate_module_carrier}.
+    Show that if (for every $b\in\carrier[A]$ we have $a*_{A}b=b*_{A}a$), then
+        for all $g,x\in X$ we have $a(\conjugate{G}{g}{x})=a(x)$.
+    \begin{subproof}
+        Assume for every $b\in\carrier[A]$ we have $a*_{A}b=b*_{A}a$.
+        Fix $g,x\in X$.
+        Let $e=\groupAlgebraBasis{K}{G}{g}$.
+        $e\in\carrier[A]$ by \auto{group_algebra_basis_type}.
+        $a*_{A}e=e*_{A}a$ by \auto.
+        Let $y=\mul[G](g,x)$.
+        $y\in X$ by \obv{group_is_monoid,monoid_is_magma,magma_welldef}.
+        $\apply{a*_{A}e}{y}=\apply{e*_{A}a}{y}$ by \auto.
+        $\apply{a*_{A}e}{y}=a(\mul[G](y,\groupInv[G](g)))$ and
+            $\apply{e*_{A}a}{y}=a(\mul[G](\groupInv[G](g),y))$ by
+            \auto{group_algebra_fields,group_algebra_mul_graph_apply,group_algebra_basis_conv}.
+        $\mul[G](y,\groupInv[G](g))=\conjugate{G}{g}{x}$ by \obv{group_conjugate}.
+        $\mul[G](\groupInv[G](g),y)=x$ by
+            \auto{group_inverse_type,group_inverse_left,group_is_monoid,monoid_assoc,
+                monoid_is_unital_magma,unitalmagma_left}.
+        Follows by \auto.
+    \end{subproof}
+    Show that if (for all $g,x\in X$ we have $a(\conjugate{G}{g}{x})=a(x)$), then
+        for every $b\in\carrier[A]$ we have $a*_{A}b=b*_{A}a$.
+    \begin{subproof}
+        Assume for all $g,x\in X$ we have $a(\conjugate{G}{g}{x})=a(x)$.
+        Fix $b\in\carrier[A]$.
+        $a*_{A}b,b*_{A}a\in\funs{X}{\carrier[K]}$ by
+            \auto{ring_mul_type}.
+        Show that for every $y\in X$ we have $\apply{a*_{A}b}{y}=\apply{b*_{A}a}{y}$.
+        \begin{subproof}
+            Fix $y\in X$.
+            Let $u=\graphOnDomainOp{X}{k}{a(\mul[G](y,\groupInv[G](k)))*_{K}b(k)}$.
+            Let $v=\graphOnDomainOp{X}{k}{b(k)*_{K}a(\mul[G](\groupInv[G](k),y))}$.
+            Show that $u,v\in\funs{X}{\carrier[K]}$ and $u=v$.
+            \begin{subproof}
+                Show that for every $k\in X$ we have
+                    $a(\mul[G](y,\groupInv[G](k)))*_{K}b(k)\in\carrier[K]$ and
+                    $b(k)*_{K}a(\mul[G](\groupInv[G](k),y))\in\carrier[K]$.
+                \begin{subproof}
+                    Fix $k\in X$.
+                    $\groupInv[G](k)\in X$ by \obv{group_inverse_type}.
+                    $\mul[G](y,\groupInv[G](k)),\mul[G](\groupInv[G](k),y)\in X$ by
+                        \obv{group_is_monoid,monoid_is_magma,magma_welldef}.
+                    Follows by \auto{funs_type_apply,ring_mul_type}.
+                \end{subproof}
+                $u,v\in\funs{X}{\carrier[K]}$ by \auto{logical_graph_on_domain_type}.
+                Show that for every $k\in X$ we have $u(k)=v(k)$.
+                \begin{subproof}
+                    Fix $k\in X$.
+                    $\groupInv[G](k)\in X$ by \obv{group_inverse_type}.
+                    Let $z=\mul[G](\groupInv[G](k),y)$.
+                    $z\in X$ by \obv{group_is_monoid,monoid_is_magma,magma_welldef}.
+                    Show that $\conjugate{G}{k}{z}=\mul[G](y,\groupInv[G](k))$.
+                    \begin{subproof}
+                        $\mul[G](k,\mul[G](\groupInv[G](k),y))=y$ by
+                            \auto{group_inverse_right,group_is_monoid,monoid_assoc,
+                                monoid_is_unital_magma,unitalmagma_left}.
+                        Follows by \auto{group_conjugate}.
+                    \end{subproof}
+                    $a(\mul[G](y,\groupInv[G](k)))=a(z)$ by \auto.
+                    $a(z),b(k)\in\carrier[K]$ by \auto{funs_type_apply}.
+                    $u(k)=a(\mul[G](y,\groupInv[G](k)))*_{K}b(k)$ and
+                        $v(k)=b(k)*_{K}a(z)$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    Follows by \auto{commutative_ring_mul_commutative}.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            $\apply{a*_{A}b}{y}=\finiteSum{\AdditiveGroup{K}}{X}{u}$ by
+                \auto{group_algebra_fields,group_algebra_mul_graph_apply,group_algebra_mul_reindex_right}.
+            $\apply{b*_{A}a}{y}=\finiteSum{\AdditiveGroup{K}}{X}{v}$ by
+                \auto{group_algebra_fields,group_algebra_mul_graph_apply,group_algebra_mul_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

@@ -1,0 +1,6546 @@
+//! Superposition calculus inference & simplification rules (adapted from `mrs-calculus`).
+//!
+//! Includes:
+//! - Literal deduplication & Destructive Equality Resolution (DER)
+//! - Root-symbol indexed forward demodulation
+//! - Indexed unit subsumption & **unit subsumption resolution** (unit cutting)
+//! - Bounded multi-literal forward subsumption
+//! - Complete ordered binary resolution, positive factoring, equality resolution,
+//!   equality factoring, and root-symbol-filtered superposition.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+
+use super::cnf::InputClauseMeta;
+use super::ordering::{
+    compare_terms, lit_strictly_greater, orient_eq, OrderingKind, SymPrecedence, TermCmp,
+};
+use super::search::dtree::{Cell, DTree, SmallStack};
+use super::search::fvi::{FeatureVector, FeatureVectorTree};
+use super::search::{ActiveEntry, RewriteIndex};
+use super::term::{
+    term_sort, ClauseId, DynamicSym, FoAtom, FoLit, FoSubst, FoTerm, FoolSyms, LamProtoSpec,
+    SymId, VarId, VAR_ID_MASK,
+};
+use super::unify::{
+    match_atom_borrowed_bt, match_atom_borrowed_orient, match_atom_extending_orient,
+    match_atom_orient, match_borrowed, match_term, unify, unify_atoms, unify_into, BorrowedSubst,
+};
+
+/// α-normalized non-ground variable-disjoint AVATAR component `C(x_0..x_{m-1})`
+/// (`lits` uses `VarId::new(0..m, var_sorts[j])`). Represents the closed universal
+/// curried proposition `∀x_0:T_0 ... ∀x_{m-1}:T_{m-1}. enc(lits)` in `felix-kernel`.
+#[derive(Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub(super) struct AvatarComp {
+    pub lits: Vec<FoLit>,
+    pub var_sorts: Vec<u16>,
+}
+
+/// SAT-level propositional atom in AVATAR (`Ground` FO atom or `Comp(id)` indexing
+/// `ClauseArena::avatar_comps`).
+#[derive(Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub(super) enum SatAtom {
+    Ground(FoAtom),
+    Comp(u32),
+}
+
+impl SatAtom {
+    #[inline]
+    pub(super) fn canonical_key(&self) -> Self {
+        match self {
+            Self::Ground(a) => Self::Ground(a.canonical_eq_key()),
+            Self::Comp(id) => Self::Comp(*id),
+        }
+    }
+}
+
+/// Signed SAT-level literal stored in `ClauseArena::sat_clauses` for non-ground AVATAR splits,
+/// exports, and resolution chains.
+#[derive(Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub(super) struct SatLit {
+    pub positive: bool,
+    pub atom: SatAtom,
+}
+
+impl SatLit {
+    #[inline]
+    pub(super) fn ground(lit: &FoLit) -> Self {
+        Self {
+            positive: lit.positive,
+            atom: SatAtom::Ground(lit.atom.clone()),
+        }
+    }
+}
+
+/// One component slot of an `AvatarSplit` clause (`parent = C_1 ∨ ... ∨ C_k`).
+#[derive(Clone, Debug)]
+pub(super) enum SplitPart {
+    /// Ground literal at `parent_lit_idx` in `parent`.
+    Ground { parent_lit_idx: usize },
+    /// Non-ground component `comp_id` covering `lit_map` `(parent_lit_idx, eq_flipped)` pairs,
+    /// where `var_map[j]` is the original `VarId` in `parent` mapped to canonical `VarId(j, sort_j)`.
+    Comp {
+        comp_id: u32,
+        lit_map: Vec<(usize, bool)>,
+        var_map: Vec<VarId>,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum StepOrigin {
+    Input(InputClauseMeta),
+    DedupLit {
+        parent: ClauseId,
+        keep_lit: usize,
+        drop_lit: usize,
+        flipped: bool,
+    },
+    Resolution {
+        c1: ClauseId,
+        lit1: usize,
+        c2: ClauseId,
+        lit2: usize,
+        c2_offset: u32,
+        eq_flipped: bool,
+        mgu: FoSubst,
+    },
+    Factoring {
+        parent: ClauseId,
+        keep_lit: usize,
+        drop_lit: usize,
+        eq_flipped: bool,
+        mgu: FoSubst,
+    },
+    EqualityResolution {
+        parent: ClauseId,
+        lit: usize,
+        mgu: FoSubst,
+    },
+    EqualityFactoring {
+        parent: ClauseId,
+        lit1: usize,
+        lit2: usize,
+        flip1: bool,
+        flip2: bool,
+        mgu: FoSubst,
+    },
+    Superposition {
+        eq_c: ClauseId,
+        eq_lit: usize,
+        lhs_to_rhs: bool,
+        target_c: ClauseId,
+        target_lit: usize,
+        target_offset: u32,
+        arg_index: usize,
+        path: Vec<usize>,
+        mgu: FoSubst,
+    },
+    Demodulation {
+        eq_c: ClauseId,
+        lhs_to_rhs: bool,
+        target_c: ClauseId,
+        target_lit: usize,
+        arg_index: usize,
+        path: Vec<usize>,
+        matcher: FoSubst,
+    },
+    /// Batch unit subsumption resolution: cuts multiple matched literals from `parent`
+    /// in a single arena clause and a single `elim_disj_to_falsum` reconstruction step!
+    UnitCut {
+        parent: ClauseId,
+        /// `(lit_idx_in_parent, unit_clause_id, unit_var_offset, eq_flipped, matcher)`.
+        cuts: Vec<(usize, ClauseId, u32, bool, FoSubst)>,
+    },
+    /// Ground EUF theory conflict lemma (`¬(s_1=t_1) ∨ ... ∨ ¬(s_m=t_m) ∨ L`) generated by
+    /// the pure-`std` CDCL + Ground EUF (`DPLL(T)`) pass and reconstructed directly via
+    /// congruence closure inside the Curried sequent context.
+    GroundEufLemma,
+    /// Multi-step ground propositional 1-UIP resolution chain from `avatar.rs` CDCL, stored
+    /// in forward trail propagation order: `steps = [(pivot_idx_in_clause, clause_id), ...]`
+    /// followed by `conflict: ClauseId`. Reconstructed in a single `prove_clause_curried`
+    /// pass with zero intermediate resolvent currying and zero DNE!
+    SatChain {
+        steps: Vec<(usize, ClauseId)>,
+        conflict: ClauseId,
+    },
+    /// Sound unit predicate disequality derived from `+P(t_0..t_k..)` and `¬P(s_0..s_k..)`
+    /// unified on all `j != k`: derives `t_k σ != s_k σ` in 4 kernel nodes (e.g. `pairset(A,B) != ∅`).
+    UnitPredDiseq {
+        pos_c: ClauseId,
+        neg_c: ClauseId,
+        neg_offset: u32,
+        diff_arg: usize,
+        mgu: FoSubst,
+    },
+    /// Ground assumption unit `[lit]` injected by In-Loop Dynamic AVATAR (`avatar_loop.rs`).
+    /// Valid only inside the scope of an enclosing `AvatarExport` or `AvatarSplit`.
+    AvatarAssume,
+    /// Non-ground component assumption `C_{comp_id}(x̄)` injected when its SAT variable is `TRUE`.
+    /// Valid only inside the scope of an enclosing `AvatarExport` or `AvatarSplit`.
+    AvatarAssumeComp {
+        comp_id: u32,
+    },
+    /// Unconditional SAT clause `[¬a_1, ..., ¬a_m, l_1, ..., l_k]` exported from a
+    /// conditional AVATAR derivation `inner` (`[l_1, ..., l_k] ← [a_1, ..., a_m]`).
+    AvatarExport {
+        inner: ClauseId,
+        assumed: Vec<SatLit>,
+    },
+    /// Variable-disjoint non-ground AVATAR component split `[¬a_1, ..., ¬a_m, Φ_1, ..., Φ_k]`
+    /// derived from `parent = C_1(x̄_1) ∨ ... ∨ C_k(x̄_k) ← [a_1, ..., a_m]`.
+    AvatarSplit {
+        parent: ClauseId,
+        assumed: Vec<SatLit>,
+        parts: Vec<SplitPart>,
+    },
+    /// Vampire-style FOOL paramodulation (`C[s] ⊢ C[⊤] ∨ s = ⊥` when `replace_with_top`,
+    /// or `C[s] ⊢ C[⊥] ∨ s = ⊤` when `!replace_with_top`) on a non-variable `Prop`-sorted
+    /// subterm `s ≠ ⊤, ⊥` at `(lit_idx, arg_index, path)` in `parent`.
+    FoolParamod {
+        parent: ClauseId,
+        lit_idx: usize,
+        arg_index: usize,
+        path: Vec<usize>,
+        replace_with_top: bool,
+    },
+    /// Higher-order argument congruence (`s =_{A→B} t ∨ D ⊢ HoApp(s, X:A) =_B HoApp(t, X:A) ∨ D`).
+    /// Reconstructs in 2 kernel nodes via `prove_cong_app(eq_pf, prove_refl(x))`.
+    ArgCong {
+        parent: ClauseId,
+        eq_lit: usize,
+        fresh_var: VarId,
+    },
+    /// Strictly simplifying in-loop Boolean equality normalization (`p = ⊤ → p`, `p = ⊥ → ¬p`,
+    /// `p ≠ ⊤ → ¬p`, `p ≠ ⊥ → p`, or deletion of `¬⊤`/`⊥`/`⊤≠⊤`/`⊥≠⊥`).
+    BoolEqSimp {
+        parent: ClauseId,
+        lit_idx: usize,
+        deleted: bool,
+        const_is_top: bool,
+        const_on_left: bool,
+    },
+    /// Vampire `BoolEqToDiseq`: expand `p =_Prop q` or `p ≠_Prop q` into `±PropTrue` clauses.
+    BoolEqExpand {
+        parent: ClauseId,
+        lit_idx: usize,
+        branch: u8,
+    },
+    /// FOOL literal-to-equality rule (`BoolSup`): derive oriented `s = ⊤` (if `positive`)
+    /// or `s = ⊥` (if `!positive`) from `±PropTrue(s)` at `lit_idx` so `s` demodulates &
+    /// superposes inside `Prop`-argument contexts (e.g. `holdsDuring`, `if_then_else`, `of_bool`).
+    BoolUnitToEq {
+        parent: ClauseId,
+        lit_idx: usize,
+        positive: bool,
+    },
+    /// In-loop Boolean redex narrowing (`BoolNarrowSimplify`) and nested equality narrowing
+    /// (`NestedEqRw`): rewrites a `Prop`-sorted redex at `(lit_idx, arg_index, path)` (after
+    /// applying `subst` to `parent`) to an equivalent `Prop` subterm (`⊤`, `⊥`, or a child arg).
+    BoolNarrow {
+        parent: ClauseId,
+        lit_idx: usize,
+        arg_index: usize,
+        path: Vec<usize>,
+        subst: FoSubst,
+    },
+    /// In-loop Boolean / nested-equality hoisting (`EqHoist`, `NeqHoist`, `NotEqToTop/Bot`,
+    /// `BoolToBot/Top`) extracting a green `Prop` subterm out of `(lit_idx, arg_index, path)`.
+    BoolHoist {
+        parent: ClauseId,
+        lit_idx: usize,
+        arg_index: usize,
+        path: Vec<usize>,
+        kind: BoolHoistKind,
+    },
+    /// Top-level Boolean connective expansion on `±PropTrue(Not/Eq/NotEq/And/Or/Imp)` at `lit_idx`.
+    BoolPropExpand {
+        parent: ClauseId,
+        lit_idx: usize,
+        branch: u8,
+    },
+    /// Strictly simplifying η-contraction (`λz_0..z_{k-1}. inner @ z_0 @ ... @ z_{k-1} -> inner`)
+    /// at `(lit_idx, arg_index, path)`.
+    EtaReduce {
+        parent: ClauseId,
+        lit_idx: usize,
+        arg_index: usize,
+        path: Vec<usize>,
+        arity: usize,
+    },
+    /// Native λ-superposition rewriting a `Bound`-free subterm inside a `LamProto` body at
+    /// `(target_lit, arg_index, path)` using oriented unit equality `eq_c`.
+    LambdaSup {
+        eq_c: ClauseId,
+        lhs_to_rhs: bool,
+        target_c: ClauseId,
+        target_lit: usize,
+        arg_index: usize,
+        path: Vec<usize>,
+        dom_arity: usize,
+        matcher: FoSubst,
+    },
+    /// Unified higher-order combinator instantiation + β-reduction step (`PurePredVarElim`,
+    /// `FlexFlexSimplify`, `ImitateProject`, `PrimitiveInstantiation`). Boxed so `StepOrigin`
+    /// stays compact for pure FOF saturation.
+    HoBetaSubst(Box<HoBetaSubstData>),
+    /// Vampire `LeibnizEqualityElimination` (standard `P := λz̄. sₖ = zₖ` when `!dual`,
+    /// or dual `P := λz̄. sₖ ≠ zₖ` when `dual`). Boxed so `StepOrigin` stays compact.
+    LeibnizElim(Box<LeibnizElimData>),
+    /// Vampire `PositiveExtensionality` (`f @ X = g @ X ∨ C ⊢ f = g ∨ C` for `X ∉ fv(f,g,C)`).
+    /// Grounded by instantiating `ext_var := diff_sym(f, g)` (Drinker witness) + `prove_fun_ext_in`.
+    PosExt {
+        parent: ClauseId,
+        lit_idx: usize,
+        ext_var: VarId,
+        diff_sym: SymId,
+    },
+    /// Positive predicate extensionality from complementary biconditional pair
+    /// (`[¬P(X), +Q(X)] + [+P(Y), ¬Q(Y)] ⊢ P = Q`) via Drinker witness + `prove_fun_ext_in`.
+    PosPredExt {
+        fwd: ClauseId,
+        bwd: ClauseId,
+        fwd_var: VarId,
+        bwd_var: VarId,
+        diff_sym: SymId,
+    },
+    /// Vampire `NegativeExtensionality` (`f ≠_{A→B} g ∨ C ⊢ f @ diff(f,g) ≠_B g @ diff(f,g) ∨ C`,
+    /// or two `±(f@d) ∨ ±(g@d) ∨ C` clauses when `B == Prop` without FOOL).
+    NegExt {
+        parent: ClauseId,
+        lit_idx: usize,
+        diff_sym: SymId,
+        prop_branch: Option<u8>,
+    },
+    /// Exact ground instantiation of `parent` under `subst` (used by the EPR Herbrand grounding
+    /// pre-pass; reconstructs in 0 extra kernel nodes!).
+    GroundInstance {
+        parent: ClauseId,
+        subst: FoSubst,
+    },
+    /// Direct zero-overhead instantiation + guard-stripping of a `UniversalLift` lemma:
+    /// applies `vars.len()` `ForallElim`s and then `guard_units.len()` direct `ImpElim`s
+    /// against ground disequality units `¬(u_a = u_b)`, producing `enc(body_lits)` with
+    /// zero `ImpIntro`s and zero re-currying of the body literals!
+    DirectGuardStrip {
+        parent: ClauseId,
+        subst: FoSubst,
+        guard_units: Vec<ClauseId>,
+    },
+    /// Dynamically introduced opaque-witness constant alias `t = d` where `d` is registered in
+    /// `ClauseArena::dynamic_aliases` as `SymKind::Alias(t)` (`prove_refl(t)` = 1 kernel node!).
+    DynamicAlias,
+    /// Universally lifted symmetry lemma derived from purely-relational Skolem-free universal
+    /// axioms plus distinctness assumptions `V_a != V_b`:
+    /// `lits = [+(V_{a_1} = V_{b_1}), ..., +(V_{a_g} = V_{b_g}), C_1(V̄), ..., C_m(V̄)]`.
+    /// Hoisted ONCE via `ForallIntro` + `Cut` (`vars.len() + 1` nodes per `GroundInstance`!).
+    UniversalLift {
+        vars: Vec<VarId>,
+        guard_count: usize,
+        inner_root: ClauseId,
+    },
+    /// Local distinctness assumption `-(V_a = V_b)` referencing the `guard_lit_idx`-th positive
+    /// equality guard literal of its enclosing `UniversalLift` clause (1 kernel node!).
+    LiftGuardAssume {
+        guard_lit_idx: usize,
+    },
+}
+
+/// Mode of `StepOrigin::BoolHoist` (Boolean / nested equality hoisting out of green positions).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum BoolHoistKind {
+    /// `C[Eq(a, b)] ⊢ C[⊥] ∨ +(a = b)`
+    EqHoist,
+    /// `C[Eq(a, b)] ⊢ C[⊤] ∨ ¬(a = b)`
+    NeqHoist,
+    /// `C[NotEq(a, b)] ⊢ C[⊤] ∨ +(a = b)`
+    NotEqToTop,
+    /// `C[NotEq(a, b)] ⊢ C[⊥] ∨ ¬(a = b)`
+    NotEqToBot,
+    /// `C[s] ⊢ C[⊥] ∨ +PropTrue(s)`
+    BoolToBot,
+    /// `C[s] ⊢ C[⊤] ∨ ¬PropTrue(s)`
+    BoolToTop,
+}
+
+/// Boxed payload for `StepOrigin::HoBetaSubst`.
+#[derive(Clone, Debug)]
+pub(super) struct HoBetaSubstData {
+    pub parent: ClauseId,
+    pub subst: FoSubst,
+    pub actions: Vec<HoLitAction>,
+}
+
+/// Mode of `StepOrigin::LeibnizElim`.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum LeibnizKind {
+    /// Standard (`¬(P @ s̄)` pivot, `P := λz̄. sₖ = zₖ`).
+    Standard { pivot_lit: usize },
+    /// Dual (`+(P @ s̄)` pivot, `P := λz̄. sₖ ≠ zₖ`).
+    Dual { pivot_lit: usize },
+    /// Positive `Prop`-equality (`+(P @ s̄ =_Prop P @ t̄)` replaced by `+(sₖ = tₖ)` via `P := λz̄. sₖ = zₖ`).
+    PropEq { lit_idx: usize },
+}
+
+/// Boxed payload for `StepOrigin::LeibnizElim`.
+#[derive(Clone, Debug)]
+pub(super) struct LeibnizElimData {
+    pub parent: ClauseId,
+    pub kind: LeibnizKind,
+    pub subst: FoSubst,
+    pub converted: Vec<(usize, usize)>,
+}
+
+/// Per-parent-literal reconstruction action for `StepOrigin::HoBetaSubst`.
+#[derive(Clone, Debug)]
+pub(super) enum HoLitAction {
+    /// Unchanged after applying `subst` (maps to child literal `c_idx`).
+    Keep(usize),
+    /// Negative parent literal whose atom β-reduces to `⊤` (deleted).
+    DeleteTrue,
+    /// Positive parent literal whose atom β-reduces to `⊥` (deleted).
+    DeleteFalse,
+    /// Negative equality parent literal `l ≠ r` with `l ≡_β r` (deleted via `EqRefl` + `BetaConv`).
+    DeleteEqRefl,
+    /// Negative predicate parent literal whose atom β-reduces to `t = t` (deleted via `EqRefl(t)` + `BetaConv`).
+    DeletePredRefl(FoTerm),
+    /// Positive predicate parent literal whose atom β-reduces to `¬(t = t)` (deleted via `EqRefl(t)` + `BetaConv`).
+    DeletePredNotRefl(FoTerm),
+    /// Same-polarity literal whose parent atom β-converts to child literal `c_idx`.
+    BetaSame(usize),
+    /// Flipped-polarity literal whose parent atom β-converts to `¬child[c_idx]` (e.g. `λz. ¬z` or `λz₁ z₂. z₁ ≠ z₂`).
+    BetaFlip(usize),
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct FoClause {
+    pub lits: Vec<FoLit>,
+    pub origin: StepOrigin,
+    pub age: u32,
+    pub weight: usize,
+    pub deriv_dist: u8,
+}
+
+impl FoClause {
+    pub(super) fn new(lits: Vec<FoLit>, origin: StepOrigin, age: u32, deriv_dist: u8) -> Self {
+        let weight = lits.iter().map(FoLit::weight).sum::<usize>() + lits.len();
+        Self {
+            lits,
+            origin,
+            age,
+            weight,
+            deriv_dist,
+        }
+    }
+
+    pub(super) fn is_empty(&self) -> bool {
+        self.lits.is_empty()
+    }
+
+    pub(super) fn max_var(&self) -> u32 {
+        self.lits
+            .iter()
+            .filter_map(FoLit::max_var)
+            .max()
+            .map_or(0, |m| m + 1)
+    }
+
+    pub(super) fn is_tautology(&self) -> bool {
+        for (i, l1) in self.lits.iter().enumerate() {
+            if l1.is_eq_tautology() {
+                return true;
+            }
+            for l2 in &self.lits[i + 1..] {
+                if l1.positive != l2.positive && l1.atom.eq_mod_symm(&l2.atom) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+}
+
+/// Arena storing every clause created during search so proof reconstruction can
+/// traverse the exact parent DAG.
+#[derive(Clone, Debug)]
+pub(super) struct ClauseArena {
+    pub clauses: Vec<FoClause>,
+    /// Append-only table of α-normalized non-ground AVATAR components (`SatAtom::Comp(id)`).
+    /// Empty for all non-AVATAR passes.
+    pub avatar_comps: Vec<AvatarComp>,
+    /// Side-table storing exact `SatLit` lists for SAT clauses that reference any
+    /// `SatAtom::Comp` (`AvatarSplit`, `AvatarExport`, `SatChain`). Empty when all SAT atoms are ground.
+    pub sat_clauses: HashMap<ClauseId, Vec<SatLit>>,
+    /// Append-only table of dynamically introduced pass-local symbols (opaque-witness aliases,
+    /// rigid-context HO predicate lambdas, and dynamic λ-abstraction prototypes) replayed in
+    /// exact `SymId` order before reconstruction.
+    pub dynamic_syms: Vec<(SymId, DynamicSym)>,
+    /// Side-table of dynamic `LamProtoSpec` definitions indexed by `SymId` for in-loop β/η
+    /// reduction and `LambdaSup` (empty on pure FOF, zero allocation).
+    pub dynamic_lam_bodies: HashMap<SymId, LamProtoSpec>,
+}
+
+impl ClauseArena {
+    pub(super) fn new() -> Self {
+        Self {
+            clauses: Vec::new(),
+            avatar_comps: Vec::new(),
+            sat_clauses: HashMap::new(),
+            dynamic_syms: Vec::new(),
+            dynamic_lam_bodies: HashMap::new(),
+        }
+    }
+
+    pub(super) fn alloc(
+        &mut self,
+        lits: Vec<FoLit>,
+        origin: StepOrigin,
+        age: u32,
+        deriv_dist: u8,
+    ) -> ClauseId {
+        let id = ClauseId(self.clauses.len() as u32);
+        self.clauses
+            .push(FoClause::new(lits, origin, age, deriv_dist));
+        id
+    }
+
+    #[inline]
+    pub(super) fn truncate(&mut self, len: usize) {
+        if self.clauses.len() > len {
+            if !self.sat_clauses.is_empty() {
+                self.sat_clauses.retain(|cid, _| (cid.0 as usize) < len);
+            }
+            self.clauses.truncate(len);
+        }
+    }
+
+    pub(super) fn sat_lits(&self, id: ClauseId) -> Vec<SatLit> {
+        if let Some(sl) = self.sat_clauses.get(&id) {
+            sl.clone()
+        } else {
+            self.get(id).lits.iter().map(SatLit::ground).collect()
+        }
+    }
+
+    #[inline]
+    pub(super) fn is_empty_refutation(&self, id: ClauseId) -> bool {
+        self.get(id).is_empty() && self.sat_clauses.get(&id).is_none_or(Vec::is_empty)
+    }
+
+    pub(super) fn get(&self, id: ClauseId) -> &FoClause {
+        &self.clauses[id.0 as usize]
+    }
+
+    pub(super) fn len(&self) -> usize {
+        self.clauses.len()
+    }
+}
+
+/// Remove identical duplicate literals (modulo equality symmetry), recording `DedupLit` steps.
+pub(super) fn deduplicate_literals(mut cid: ClauseId, arena: &mut ClauseArena) -> ClauseId {
+    loop {
+        let lits = &arena.get(cid).lits;
+        let mut found: Option<(usize, usize, bool)> = None;
+        'outer: for i in 0..lits.len() {
+            for j in (i + 1)..lits.len() {
+                if lits[i].positive != lits[j].positive {
+                    continue;
+                }
+                if lits[i].atom == lits[j].atom {
+                    found = Some((i, j, false));
+                    break 'outer;
+                }
+                if let (FoAtom::Eq(l1, r1), FoAtom::Eq(l2, r2)) = (&lits[i].atom, &lits[j].atom) {
+                    if l1 == r2 && r1 == l2 {
+                        found = Some((i, j, true));
+                        break 'outer;
+                    }
+                }
+            }
+        }
+        let Some((keep, drop, flipped)) = found else {
+            return cid;
+        };
+        let parent = arena.get(cid);
+        let age = parent.age;
+        let dist = parent.deriv_dist;
+        let mut new_lits = Vec::with_capacity(parent.lits.len() - 1);
+        for (k, l) in parent.lits.iter().enumerate() {
+            if k != drop {
+                new_lits.push(l.clone());
+            }
+        }
+        cid = arena.alloc(
+            new_lits,
+            StepOrigin::DedupLit {
+                parent: cid,
+                keep_lit: keep,
+                drop_lit: drop,
+                flipped,
+            },
+            age,
+            dist,
+        );
+    }
+}
+
+/// Destructive Equality Resolution (DER, adapted from `mrs-calculus::equality`):
+/// eagerly removes `t ≠ t` and `X ≠ t` (`X ∉ vars(t)`).
+pub(super) fn destructive_equality_resolve(mut cid: ClauseId, arena: &mut ClauseArena) -> ClauseId {
+    for _ in 0..16 {
+        let found = {
+            let lits = &arena.get(cid).lits;
+            let mut hit: Option<(usize, FoSubst)> = None;
+            for (i, lit) in lits.iter().enumerate() {
+                if lit.positive {
+                    continue;
+                }
+                let FoAtom::Eq(s, t) = &lit.atom else {
+                    continue;
+                };
+                if s == t {
+                    hit = Some((i, FoSubst::new()));
+                    break;
+                }
+                if let FoTerm::Var(x) = s {
+                    if !t.contains_var(*x) {
+                        let mut mgu = FoSubst::new();
+                        mgu.bind(*x, t.clone());
+                        hit = Some((i, mgu));
+                        break;
+                    }
+                }
+                if let FoTerm::Var(x) = t {
+                    if !s.contains_var(*x) {
+                        let mut mgu = FoSubst::new();
+                        mgu.bind(*x, s.clone());
+                        hit = Some((i, mgu));
+                        break;
+                    }
+                }
+            }
+            hit
+        };
+        let Some((lit_idx, mgu)) = found else {
+            return cid;
+        };
+        let parent = arena.get(cid);
+        let age = parent.age;
+        let dist = parent.deriv_dist;
+        let new_lits: Vec<FoLit> = parent
+            .lits
+            .iter()
+            .enumerate()
+            .filter(|&(k, _)| k != lit_idx)
+            .map(|(_, l)| mgu.apply_lit(l))
+            .collect();
+        cid = arena.alloc(
+            new_lits,
+            StepOrigin::EqualityResolution {
+                parent: cid,
+                lit: lit_idx,
+                mgu,
+            },
+            age,
+            dist,
+        );
+    }
+    cid
+}
+
+/// Returns `true` iff `subst` is an injective variable-to-variable renaming on every variable
+/// occurring in `lits[k]` for `k != skip_idx`.
+fn is_renaming_on_other_lits(subst: &FoSubst, lits: &[FoLit], skip_idx: usize) -> bool {
+    fn visit(t: &FoTerm, subst: &FoSubst, dom: &mut Vec<VarId>, ran: &mut Vec<VarId>) -> bool {
+        match t {
+            FoTerm::Var(v) => {
+                if dom.contains(v) {
+                    return true;
+                }
+                dom.push(*v);
+                match subst.get(*v) {
+                    Some(FoTerm::Var(w)) => {
+                        if ran.contains(w) {
+                            return false;
+                        }
+                        ran.push(*w);
+                        true
+                    }
+                    Some(_) => false,
+                    None => {
+                        if ran.contains(v) {
+                            return false;
+                        }
+                        ran.push(*v);
+                        true
+                    }
+                }
+            }
+            FoTerm::App(_, args) => args.iter().all(|a| visit(a, subst, dom, ran)),
+        }
+    }
+    let mut dom = Vec::new();
+    let mut ran = Vec::new();
+    for (k, lit) in lits.iter().enumerate() {
+        if k == skip_idx {
+            continue;
+        }
+        let ok = match &lit.atom {
+            FoAtom::Pred(_, args) => args.iter().all(|a| visit(a, subst, &mut dom, &mut ran)),
+            FoAtom::Eq(l, r) => {
+                visit(l, subst, &mut dom, &mut ran) && visit(r, subst, &mut dom, &mut ran)
+            }
+        };
+        if !ok {
+            return false;
+        }
+    }
+    true
+}
+
+/// Vampire-style Subsumption Equality Resolution (`SubsumptionEqualityResolution.cpp`):
+/// if a clause contains `s ≠ t ∨ R` where `σ = mgu(s, t)` is an injective variable renaming
+/// on all variables of `R` (vacuously true when `R` is empty -> immediate empty clause!),
+/// then `σ(R)` is an α-variant of `R` and strictly subsumes `s ≠ t ∨ R`. Replace via exact
+/// `StepOrigin::EqualityResolution` (zero new kernel/proof rules).
+pub(super) fn subsumption_equality_resolve(
+    mut cid: ClauseId,
+    sym_sorts: &[u16],
+    arena: &mut ClauseArena,
+) -> ClauseId {
+    if arena.get(cid).lits.len() > 8 {
+        return cid;
+    }
+    for _ in 0..8 {
+        let found = {
+            let lits = &arena.get(cid).lits;
+            let mut hit: Option<(usize, FoSubst)> = None;
+            for (i, lit) in lits.iter().enumerate() {
+                if lit.positive {
+                    continue;
+                }
+                let FoAtom::Eq(s, t) = &lit.atom else {
+                    continue;
+                };
+                // Bare variables and identical sides are already handled by DER.
+                if matches!(s, FoTerm::Var(_))
+                    || matches!(t, FoTerm::Var(_))
+                    || s.head_sym() != t.head_sym()
+                {
+                    continue;
+                }
+                if let Some(mgu) = unify(s, t, sym_sorts) {
+                    if is_renaming_on_other_lits(&mgu, lits, i) {
+                        hit = Some((i, mgu));
+                        break;
+                    }
+                }
+            }
+            hit
+        };
+        let Some((lit_idx, mgu)) = found else {
+            return cid;
+        };
+        let parent = arena.get(cid);
+        let age = parent.age;
+        let dist = parent.deriv_dist;
+        let new_lits: Vec<FoLit> = parent
+            .lits
+            .iter()
+            .enumerate()
+            .filter(|&(k, _)| k != lit_idx)
+            .map(|(_, l)| mgu.apply_lit(l))
+            .collect();
+        cid = arena.alloc(
+            new_lits,
+            StepOrigin::EqualityResolution {
+                parent: cid,
+                lit: lit_idx,
+                mgu,
+            },
+            age,
+            dist,
+        );
+    }
+    cid
+}
+
+/// Vampire-style Equational Tautology Removal (`EquationalTautologyRemoval.cpp`):
+/// treats clause variables as rigid distinct constants and checks via bounded congruence closure
+/// whether the negated literals of `lits` are EUF-unsatisfiable (e.g. `x ≠ y ∨ f(x) = f(y)` or
+/// `a ≠ b ∨ ¬P(a) ∨ P(b)`). A linear-time Bloom filter rejects incompatible clauses
+/// without allocating memory.
+pub(super) fn is_equational_tautology(lits: &[FoLit]) -> bool {
+    if lits.len() < 2 || lits.len() > 8 {
+        return false;
+    }
+    let mut has_neg_eq = false;
+    let mut has_pos_eq = false;
+    let mut pos_pred_mask = 0u64;
+    let mut neg_pred_mask = 0u64;
+    for lit in lits {
+        match &lit.atom {
+            FoAtom::Eq(_, _) => {
+                if lit.positive {
+                    has_pos_eq = true;
+                } else {
+                    has_neg_eq = true;
+                }
+            }
+            FoAtom::Pred(sym, _) => {
+                let bit = 1u64 << (sym.0 & 63);
+                if lit.positive {
+                    pos_pred_mask |= bit;
+                } else {
+                    neg_pred_mask |= bit;
+                }
+            }
+        }
+    }
+    let pred_overlap = pos_pred_mask & neg_pred_mask;
+    if !has_neg_eq || (!has_pos_eq && pred_overlap == 0) {
+        return false;
+    }
+
+    const MAX_ETR_NODES: usize = 256;
+    const MAX_ETR_VISITS: usize = 1024;
+    #[derive(Clone, Eq, PartialEq, Hash)]
+    enum EtrNode {
+        Var(VarId),
+        App(SymId, Vec<u32>),
+    }
+    struct EtrCc {
+        parent: Vec<u32>,
+        apps: Vec<(u32, SymId, Vec<u32>)>,
+        intern_map: HashMap<EtrNode, u32>,
+        visits: usize,
+    }
+    impl EtrCc {
+        fn find(&mut self, mut x: u32) -> u32 {
+            while self.parent[x as usize] != x {
+                let p = self.parent[x as usize];
+                self.parent[x as usize] = self.parent[p as usize];
+                x = p;
+            }
+            x
+        }
+        fn union(&mut self, a: u32, b: u32) -> bool {
+            let ra = self.find(a);
+            let rb = self.find(b);
+            if ra == rb {
+                return false;
+            }
+            if ra < rb {
+                self.parent[rb as usize] = ra;
+            } else {
+                self.parent[ra as usize] = rb;
+            }
+            true
+        }
+        fn intern(&mut self, t: &FoTerm, depth: usize) -> Option<u32> {
+            self.visits += 1;
+            if depth == 0 || self.visits > MAX_ETR_VISITS || self.parent.len() >= MAX_ETR_NODES {
+                return None;
+            }
+            let node = match t {
+                FoTerm::Var(v) => EtrNode::Var(*v),
+                FoTerm::App(sym, args) => {
+                    let mut child_ids = Vec::with_capacity(args.len());
+                    for a in args {
+                        child_ids.push(self.intern(a, depth - 1)?);
+                    }
+                    EtrNode::App(*sym, child_ids)
+                }
+            };
+            if let Some(&id) = self.intern_map.get(&node) {
+                return Some(id);
+            }
+            if self.parent.len() >= MAX_ETR_NODES {
+                return None;
+            }
+            let id = self.parent.len() as u32;
+            self.parent.push(id);
+            if let EtrNode::App(sym, ref args) = node {
+                if !args.is_empty() {
+                    self.apps.push((id, sym, args.clone()));
+                }
+            }
+            self.intern_map.insert(node, id);
+            Some(id)
+        }
+    }
+
+    let mut cc = EtrCc {
+        parent: Vec::with_capacity(32),
+        apps: Vec::with_capacity(16),
+        intern_map: HashMap::with_capacity(32),
+        visits: 0,
+    };
+    let mut pos_eqs: Vec<(u32, u32)> = Vec::new();
+    let mut pos_preds: Vec<(SymId, Vec<u32>)> = Vec::new();
+    let mut neg_preds: Vec<(SymId, Vec<u32>)> = Vec::new();
+
+    for lit in lits {
+        match &lit.atom {
+            FoAtom::Eq(l, r) => {
+                let Some(lid) = cc.intern(l, 64) else {
+                    return false;
+                };
+                let Some(rid) = cc.intern(r, 64) else {
+                    return false;
+                };
+                if lit.positive {
+                    pos_eqs.push((lid, rid));
+                } else {
+                    cc.union(lid, rid);
+                }
+            }
+            FoAtom::Pred(sym, args) => {
+                if (pred_overlap & (1u64 << (sym.0 & 63))) == 0 {
+                    continue;
+                }
+                let mut arg_ids = Vec::with_capacity(args.len());
+                for a in args {
+                    let Some(aid) = cc.intern(a, 64) else {
+                        return false;
+                    };
+                    arg_ids.push(aid);
+                }
+                if lit.positive {
+                    pos_preds.push((*sym, arg_ids));
+                } else {
+                    neg_preds.push((*sym, arg_ids));
+                }
+            }
+        }
+    }
+
+    // Congruence closure fixpoint over interned non-nullary applications.
+    if !cc.apps.is_empty() {
+        let mut sig_map: HashMap<(SymId, Vec<u32>), u32> = HashMap::with_capacity(cc.apps.len());
+        for _ in 0..16 {
+            sig_map.clear();
+            let mut merged = false;
+            for i in 0..cc.apps.len() {
+                let id = cc.apps[i].0;
+                let sym = cc.apps[i].1;
+                let n_args = cc.apps[i].2.len();
+                let mut norm_args = Vec::with_capacity(n_args);
+                for k in 0..n_args {
+                    let a = cc.apps[i].2[k];
+                    norm_args.push(cc.find(a));
+                }
+                use std::collections::hash_map::Entry;
+                match sig_map.entry((sym, norm_args)) {
+                    Entry::Occupied(e) => {
+                        let other_id = *e.get();
+                        if cc.union(id, other_id) {
+                            merged = true;
+                        }
+                    }
+                    Entry::Vacant(e) => {
+                        e.insert(id);
+                    }
+                }
+            }
+            if !merged {
+                break;
+            }
+        }
+    }
+
+    for (l, r) in pos_eqs {
+        if cc.find(l) == cc.find(r) {
+            return true;
+        }
+    }
+    for (p1, a1) in &pos_preds {
+        for (p2, a2) in &neg_preds {
+            if p1 == p2
+                && a1.len() == a2.len()
+                && a1.iter().zip(a2.iter()).all(|(&x, &y)| cc.find(x) == cc.find(y))
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Oriented unit equality stored for fast root-symbol-indexed forward demodulation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum DemodOrdKind {
+    /// Strictly preoriented (`from ≻ to` for every substitution).
+    Preoriented,
+    /// `f(v0, v1) = f(v1, v0)`: hits iff `args.len() == 2 && args[0] ≻ args[1]` (zero alloc on miss!).
+    BinaryComm { v0: VarId, v1: VarId },
+    /// `f(v0, f(v1, v2)) = f(v1, f(v0, v2))`: hits iff `args[0] ≻ args[1].args[0]` (zero alloc on miss!).
+    AcComm { v0: VarId, v1: VarId, v2: VarId },
+    /// General balanced unoriented rule: check `σ(from) ≻ σ(to)` after matching.
+    GeneralOrdered,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct UnitEqRule {
+    pub clause_id: ClauseId,
+    pub slot: usize,
+    pub lhs_to_rhs: bool,
+    pub preoriented: bool,
+    pub ord_kind: DemodOrdKind,
+    pub from_head: SymId,
+    /// Optional second-level head filters on the first two arguments of `from`,
+    /// e.g. for HOL-encoded `apply(op, pair(...))` and binary set constructors.
+    pub arg0_head: Option<SymId>,
+    pub arg1_head: Option<SymId>,
+    pub from: FoTerm,
+    pub to: FoTerm,
+    pub deriv_dist: u8,
+}
+
+fn classify_unoriented_ord_kind(from: &FoTerm, to: &FoTerm) -> DemodOrdKind {
+    if let (FoTerm::App(f1, a1), FoTerm::App(f2, a2)) = (from, to) {
+        if f1 == f2 && a1.len() == 2 && a2.len() == 2 {
+            if let (FoTerm::Var(x1), FoTerm::Var(y1), FoTerm::Var(x2), FoTerm::Var(y2)) =
+                (&a1[0], &a1[1], &a2[0], &a2[1])
+            {
+                if x1 != y1 && x1 == y2 && y1 == x2 {
+                    return DemodOrdKind::BinaryComm { v0: *x1, v1: *y1 };
+                }
+            }
+            if let (
+                FoTerm::Var(x1),
+                FoTerm::App(f1r, a1r),
+                FoTerm::Var(y2),
+                FoTerm::App(f2r, a2r),
+            ) = (&a1[0], &a1[1], &a2[0], &a2[1])
+            {
+                if f1r == f1 && f2r == f1 && a1r.len() == 2 && a2r.len() == 2 {
+                    if let (FoTerm::Var(y1), FoTerm::Var(z1), FoTerm::Var(x2), FoTerm::Var(z2)) =
+                        (&a1r[0], &a1r[1], &a2r[0], &a2r[1])
+                    {
+                        if x1 != y1 && y1 != z1 && x1 != z1 && x1 == x2 && y1 == y2 && z1 == z2 {
+                            return DemodOrdKind::AcComm {
+                                v0: *x1,
+                                v1: *y1,
+                                v2: *z1,
+                            };
+                        }
+                    }
+                }
+            }
+        }
+    }
+    DemodOrdKind::GeneralOrdered
+}
+
+impl UnitEqRule {
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn new(
+        clause_id: ClauseId,
+        slot: usize,
+        lhs_to_rhs: bool,
+        preoriented: bool,
+        from_head: SymId,
+        from: FoTerm,
+        to: FoTerm,
+        deriv_dist: u8,
+    ) -> Self {
+        let ord_kind = if preoriented {
+            DemodOrdKind::Preoriented
+        } else {
+            classify_unoriented_ord_kind(&from, &to)
+        };
+        let (arg0_head, arg1_head) = match &from {
+            FoTerm::App(_, args) => (
+                args.first().and_then(FoTerm::head_sym),
+                args.get(1).and_then(FoTerm::head_sym),
+            ),
+            FoTerm::Var(_) => (None, None),
+        };
+        Self {
+            clause_id,
+            slot,
+            lhs_to_rhs,
+            preoriented,
+            ord_kind,
+            from_head,
+            arg0_head,
+            arg1_head,
+            from,
+            to,
+            deriv_dist,
+        }
+    }
+}
+
+/// Returns `true` iff `subst` is an injective variable-to-variable renaming on all variables of `pat`.
+fn is_renaming_on(subst: &FoSubst, pat: &FoTerm) -> bool {
+    fn visit(t: &FoTerm, subst: &FoSubst, dom: &mut Vec<VarId>, ran: &mut Vec<VarId>) -> bool {
+        match t {
+            FoTerm::Var(v) => {
+                if dom.contains(v) {
+                    return true;
+                }
+                dom.push(*v);
+                match subst.get(*v) {
+                    Some(FoTerm::Var(w)) => {
+                        if ran.contains(w) {
+                            return false;
+                        }
+                        ran.push(*w);
+                        true
+                    }
+                    Some(_) => false,
+                    None => {
+                        if ran.contains(v) {
+                            return false;
+                        }
+                        ran.push(*v);
+                        true
+                    }
+                }
+            }
+            FoTerm::App(_, args) => args.iter().all(|a| visit(a, subst, dom, ran)),
+        }
+    }
+    let mut dom = Vec::new();
+    let mut ran = Vec::new();
+    visit(pat, subst, &mut dom, &mut ran)
+}
+
+/// Vampire encompassment demodulation redundancy guard (`DemodulationHelper::isPremiseRedundant`):
+/// when rewriting a top-level side `term` of a positive unit equality `term = other`, ensure the
+/// rewritten clause strictly dominates the rule instance (`term ≺ other`, `rhs_inst ≺ other`, or
+/// strict encompassment `!is_renaming_on(matcher, from)`).
+#[inline]
+fn demod_encompassment_ok(
+    term: &FoTerm,
+    rhs_inst: &FoTerm,
+    top_pos_unit_other: Option<&FoTerm>,
+    matcher: &FoSubst,
+    rule_from: &FoTerm,
+    ordering: OrderingKind,
+    prec: &SymPrecedence,
+) -> bool {
+    let Some(other) = top_pos_unit_other else {
+        return true;
+    };
+    compare_terms(ordering, term, other, prec) == TermCmp::Less
+        || compare_terms(ordering, rhs_inst, other, prec) == TermCmp::Less
+        || !is_renaming_on(matcher, rule_from)
+}
+
+struct DemodStep<'a> {
+    lit_idx: usize,
+    arg_index: usize,
+    path: Vec<usize>,
+    rule: &'a UnitEqRule,
+    matcher: FoSubst,
+    new_lit: FoLit,
+}
+
+#[inline]
+#[allow(clippy::too_many_arguments)]
+fn try_match_demod_rule(
+    rule: &UnitEqRule,
+    head: SymId,
+    args: &[FoTerm],
+    term: &FoTerm,
+    top_pos_unit_other: Option<&FoTerm>,
+    ordering: OrderingKind,
+    prec: &SymPrecedence,
+    sym_sorts: &[u16],
+) -> Option<(FoSubst, FoTerm)> {
+    match rule.ord_kind {
+        DemodOrdKind::Preoriented => {
+            if let Some(req_a0) = rule.arg0_head {
+                if args.first().and_then(FoTerm::head_sym) != Some(req_a0) {
+                    return None;
+                }
+            }
+            if let Some(req_a1) = rule.arg1_head {
+                if args.get(1).and_then(FoTerm::head_sym) != Some(req_a1) {
+                    return None;
+                }
+            }
+            let mut bsubst = BorrowedSubst::new();
+            if !match_borrowed(&rule.from, term, sym_sorts, &mut bsubst) {
+                return None;
+            }
+            let rhs_inst = bsubst.apply_term(&rule.to);
+            let matcher = bsubst.to_owned_subst();
+            if !demod_encompassment_ok(
+                term,
+                &rhs_inst,
+                top_pos_unit_other,
+                &matcher,
+                &rule.from,
+                ordering,
+                prec,
+            ) {
+                return None;
+            }
+            Some((matcher, rhs_inst))
+        }
+        DemodOrdKind::BinaryComm { v0, v1 } => {
+            if args.len() != 2 {
+                return None;
+            }
+            if ordering == OrderingKind::Lpo && (args[0].weight() > 24 || args[1].weight() > 24) {
+                return None;
+            }
+            if compare_terms(ordering, &args[0], &args[1], prec) != TermCmp::Greater {
+                return None;
+            }
+            let mut matcher = FoSubst::new();
+            matcher.bind(v0, args[0].clone());
+            matcher.bind(v1, args[1].clone());
+            let rhs_inst = FoTerm::app(head, [args[1].clone(), args[0].clone()]);
+            if !demod_encompassment_ok(
+                term,
+                &rhs_inst,
+                top_pos_unit_other,
+                &matcher,
+                &rule.from,
+                ordering,
+                prec,
+            ) {
+                return None;
+            }
+            Some((matcher, rhs_inst))
+        }
+        DemodOrdKind::AcComm { v0, v1, v2 } => {
+            if args.len() != 2 {
+                return None;
+            }
+            let FoTerm::App(rh, rargs) = &args[1] else {
+                return None;
+            };
+            if *rh != head || rargs.len() != 2 {
+                return None;
+            }
+            if ordering == OrderingKind::Lpo && (args[0].weight() > 24 || rargs[0].weight() > 24) {
+                return None;
+            }
+            if compare_terms(ordering, &args[0], &rargs[0], prec) != TermCmp::Greater {
+                return None;
+            }
+            let mut matcher = FoSubst::new();
+            matcher.bind(v0, args[0].clone());
+            matcher.bind(v1, rargs[0].clone());
+            matcher.bind(v2, rargs[1].clone());
+            let rhs_inst = FoTerm::app(
+                head,
+                [
+                    rargs[0].clone(),
+                    FoTerm::app(head, [args[0].clone(), rargs[1].clone()]),
+                ],
+            );
+            if !demod_encompassment_ok(
+                term,
+                &rhs_inst,
+                top_pos_unit_other,
+                &matcher,
+                &rule.from,
+                ordering,
+                prec,
+            ) {
+                return None;
+            }
+            Some((matcher, rhs_inst))
+        }
+        DemodOrdKind::GeneralOrdered => {
+            if ordering == OrderingKind::Lpo && term.weight() > 32 {
+                return None;
+            }
+            if let Some(req_a0) = rule.arg0_head {
+                if args.first().and_then(FoTerm::head_sym) != Some(req_a0) {
+                    return None;
+                }
+            }
+            if let Some(req_a1) = rule.arg1_head {
+                if args.get(1).and_then(FoTerm::head_sym) != Some(req_a1) {
+                    return None;
+                }
+            }
+            let mut bsubst = BorrowedSubst::new();
+            if !match_borrowed(&rule.from, term, sym_sorts, &mut bsubst) {
+                return None;
+            }
+            let rhs_inst = bsubst.apply_term(&rule.to);
+            if compare_terms(ordering, term, &rhs_inst, prec) != TermCmp::Greater {
+                return None;
+            }
+            let matcher = bsubst.to_owned_subst();
+            if !demod_encompassment_ok(
+                term,
+                &rhs_inst,
+                top_pos_unit_other,
+                &matcher,
+                &rule.from,
+                ordering,
+                prec,
+            ) {
+                return None;
+            }
+            Some((matcher, rhs_inst))
+        }
+    }
+}
+
+/// Zero-allocation stack-backed term path buffer (avoids heap `Vec` allocation on every
+/// demodulation & superposition traversal for all realistic term depths `<= 16`).
+struct SmallPath {
+    inline: [usize; 16],
+    len: usize,
+    overflow: Vec<usize>,
+}
+
+impl SmallPath {
+    #[inline]
+    fn new() -> Self {
+        Self {
+            inline: [0; 16],
+            len: 0,
+            overflow: Vec::new(),
+        }
+    }
+
+    #[inline]
+    fn clear(&mut self) {
+        self.len = 0;
+        self.overflow.clear();
+    }
+
+    #[inline]
+    fn push(&mut self, idx: usize) {
+        if self.overflow.is_empty() && self.len < 16 {
+            self.inline[self.len] = idx;
+            self.len += 1;
+        } else {
+            if self.overflow.is_empty() {
+                self.overflow.extend_from_slice(&self.inline[..self.len]);
+            }
+            self.overflow.push(idx);
+            self.len += 1;
+        }
+    }
+
+    #[inline]
+    fn pop(&mut self) {
+        if !self.overflow.is_empty() {
+            self.overflow.pop();
+        }
+        self.len = self.len.saturating_sub(1);
+    }
+
+    #[inline]
+    fn as_slice(&self) -> &[usize] {
+        if self.overflow.is_empty() {
+            &self.inline[..self.len]
+        } else {
+            &self.overflow
+        }
+    }
+
+    #[inline]
+    fn to_vec(&self) -> Vec<usize> {
+        self.as_slice().to_vec()
+    }
+}
+
+/// O(1) structural normal-form memo key built directly from `FoTerm`'s cached metadata
+/// (`fast_hash`, `weight_u32`, `max_var_plus_one`, and head symbol), replacing O(|t|) recursive
+/// hashing so `forward_demodulate` memoizes irreducible subterms across all depths in O(1).
+#[inline]
+fn term_nf_key(term: &FoTerm, head: SymId) -> (u64, u64) {
+    let h1 = term.fast_hash();
+    let h2 = (u64::from(term.weight_u32()) << 32)
+        ^ (u64::from(term.max_var_plus_one()) << 16)
+        ^ u64::from(head.0);
+    (h1, h2)
+}
+
+/// Iterative zero-allocation DTree-indexed DFS finding the first demodulable non-var subterm in `term`.
+/// Supports both preoriented (`from ≻ to`) and ordered (`σ(from) ≻ σ(to)`) unit equality rules
+/// with Vampire encompassment demodulation checking on top-level positive unit equalities,
+/// O(1) `has_head` fast-skip, and optional normal-form memoization on heavy clauses.
+#[allow(clippy::too_many_arguments)]
+fn find_demod_in_term<'a>(
+    term: &FoTerm,
+    cid: ClauseId,
+    rewrites: &'a RewriteIndex,
+    alive: &[bool],
+    is_skolem: &[bool],
+    top_pos_unit_other: Option<&FoTerm>,
+    ordering: OrderingKind,
+    prec: &SymPrecedence,
+    sym_sorts: &[u16],
+    allow: &impl Fn(ClauseId) -> bool,
+    path: &mut SmallPath,
+    cand_buf: &mut Vec<usize>,
+    mut normal_forms: Option<&mut HashSet<(u64, u64)>>,
+    checks: &mut usize,
+) -> Option<(&'a UnitEqRule, FoSubst, FoTerm)> {
+    let FoTerm::App(root_head, root_args) = term else {
+        return None;
+    };
+    let root_nf_key = if top_pos_unit_other.is_none() && !root_args.is_empty() {
+        if let Some(ref nf) = normal_forms {
+            let h = term_nf_key(term, *root_head);
+            if nf.contains(&h) {
+                return None;
+            }
+            Some(h)
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    let try_at = |cur: &FoTerm,
+                  head: SymId,
+                  args: &[FoTerm],
+                  top_other: Option<&FoTerm>,
+                  cand_buf: &mut Vec<usize>,
+                  checks: &mut usize|
+     -> Option<(&'a UnitEqRule, FoSubst, FoTerm)> {
+        if !rewrites.has_head(head) {
+            return None;
+        }
+        let base = cand_buf.len();
+        rewrites.retrieve_generalizations(cur, cand_buf);
+        let mut hit = None;
+        for i in base..cand_buf.len() {
+            let rule = rewrites.rule(cand_buf[i]);
+            if rule.clause_id == cid
+                || !alive.get(rule.slot).copied().unwrap_or(false)
+                || !allow(rule.clause_id)
+            {
+                continue;
+            }
+            *checks += 1;
+            if let Some((matcher, rhs_inst)) =
+                try_match_demod_rule(rule, head, args, cur, top_other, ordering, prec, sym_sorts)
+            {
+                hit = Some((rule, matcher, rhs_inst));
+                break;
+            }
+        }
+        cand_buf.truncate(base);
+        hit
+    };
+    if let Some(hit) = try_at(
+        term,
+        *root_head,
+        root_args,
+        top_pos_unit_other,
+        cand_buf,
+        checks,
+    ) {
+        return Some(hit);
+    }
+    if root_args.is_empty() {
+        return None;
+    }
+    let root_is_sk = is_skolem
+        .get(root_head.0 as usize)
+        .copied()
+        .unwrap_or(false);
+    #[derive(Clone, Copy)]
+    enum Frame<'b> {
+        Siblings(&'b [FoTerm], usize, bool),
+        MarkNormal((u64, u64)),
+    }
+    let mut stack: SmallStack<Frame<'_>, 32> = SmallStack::new();
+    if let Some(h) = root_nf_key {
+        if !root_is_sk {
+            stack.push(Frame::MarkNormal(h));
+        }
+    }
+    path.push(0);
+    stack.push(Frame::Siblings(root_args.as_slice(), 0, root_is_sk));
+    while let Some(frame) = stack.pop() {
+        let (siblings, idx, inside_sk) = match frame {
+            Frame::MarkNormal(h) => {
+                if let Some(ref mut nf) = normal_forms {
+                    nf.insert(h);
+                }
+                continue;
+            }
+            Frame::Siblings(s, i, sk) => (s, i, sk),
+        };
+        if idx >= siblings.len() {
+            path.pop();
+            continue;
+        }
+        if idx > 0 {
+            path.pop();
+            path.push(idx);
+        }
+        stack.push(Frame::Siblings(siblings, idx + 1, inside_sk));
+        let FoTerm::App(head, args) = &siblings[idx] else {
+            continue;
+        };
+        let head_is_sk = is_skolem.get(head.0 as usize).copied().unwrap_or(false);
+        let child_inside_sk = inside_sk || head_is_sk;
+        let sub_nf_key = if !child_inside_sk && !args.is_empty() {
+            if let Some(ref nf) = normal_forms {
+                let h = term_nf_key(&siblings[idx], *head);
+                if nf.contains(&h) {
+                    continue;
+                }
+                Some(h)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        // Avoid rewriting a Skolem term (`sk_inner -> t`) INSIDE the arguments of an outer Skolem
+        // (`sk_outer(..., sk_inner, ...)`): nested Skolem-inside-Skolem demodulation spawns exponential
+        // congruence splits during Drinker's Paradox reconstruction.
+        if !(inside_sk && head_is_sk) {
+            if let Some(hit) = try_at(&siblings[idx], *head, args, None, cand_buf, checks) {
+                return Some(hit);
+            }
+        }
+        if !args.is_empty() {
+            if let Some(h) = sub_nf_key {
+                stack.push(Frame::MarkNormal(h));
+            }
+            path.push(0);
+            stack.push(Frame::Siblings(args.as_slice(), 0, child_inside_sk));
+        }
+    }
+    None
+}
+
+/// Iterative zero-allocation DFS matching a single newly-derived `UnitEqRule` (for backward demod).
+#[allow(clippy::too_many_arguments)]
+fn find_single_rule_demod(
+    term: &FoTerm,
+    rule: &UnitEqRule,
+    is_skolem: &[bool],
+    top_pos_unit_other: Option<&FoTerm>,
+    ordering: OrderingKind,
+    prec: &SymPrecedence,
+    sym_sorts: &[u16],
+    path: &mut SmallPath,
+) -> Option<(FoSubst, FoTerm)> {
+    let FoTerm::App(root_head, root_args) = term else {
+        return None;
+    };
+    if *root_head == rule.from_head {
+        if let Some(hit) = try_match_demod_rule(
+            rule,
+            *root_head,
+            root_args,
+            term,
+            top_pos_unit_other,
+            ordering,
+            prec,
+            sym_sorts,
+        ) {
+            return Some(hit);
+        }
+    }
+    if root_args.is_empty() {
+        return None;
+    }
+    let rule_is_sk = is_skolem
+        .get(rule.from_head.0 as usize)
+        .copied()
+        .unwrap_or(false);
+    let root_is_sk = is_skolem
+        .get(root_head.0 as usize)
+        .copied()
+        .unwrap_or(false);
+    if root_is_sk && rule_is_sk {
+        return None;
+    }
+    let mut stack: SmallStack<(&[FoTerm], usize, bool), 32> = SmallStack::new();
+    path.push(0);
+    stack.push((root_args.as_slice(), 0, root_is_sk));
+    while let Some((siblings, idx, inside_sk)) = stack.pop() {
+        if idx >= siblings.len() {
+            path.pop();
+            continue;
+        }
+        if idx > 0 {
+            path.pop();
+            path.push(idx);
+        }
+        stack.push((siblings, idx + 1, inside_sk));
+        let FoTerm::App(head, args) = &siblings[idx] else {
+            continue;
+        };
+        let head_is_sk = is_skolem.get(head.0 as usize).copied().unwrap_or(false);
+        if *head == rule.from_head && !(inside_sk && head_is_sk) {
+            if let Some(hit) = try_match_demod_rule(
+                rule,
+                *head,
+                args,
+                &siblings[idx],
+                None,
+                ordering,
+                prec,
+                sym_sorts,
+            ) {
+                return Some(hit);
+            }
+        }
+        let child_inside_sk = inside_sk || head_is_sk;
+        if !(child_inside_sk && rule_is_sk) && !args.is_empty() {
+            path.push(0);
+            stack.push((args.as_slice(), 0, child_inside_sk));
+        }
+    }
+    None
+}
+
+/// DTree-indexed forward demodulation using live preoriented & ordered unit equalities.
+/// Returns `(rewritten_cid, rule_checks)` for deterministic cost normalization.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn forward_demodulate(
+    mut cid: ClauseId,
+    rewrites: &RewriteIndex,
+    alive: &[bool],
+    is_skolem: &[bool],
+    ordering: OrderingKind,
+    prec: &SymPrecedence,
+    sym_sorts: &[u16],
+    allow: &impl Fn(ClauseId) -> bool,
+    arena: &mut ClauseArena,
+) -> (ClauseId, usize) {
+    if rewrites.is_empty() {
+        return (cid, 0);
+    }
+    let init_w = arena.get(cid).weight;
+    let max_steps = if init_w > 64 { 16 } else { 32 };
+    let mut path_buf = SmallPath::new();
+    let mut cand_buf = Vec::new();
+    let mut normal_forms: Option<HashSet<(u64, u64)>> = (init_w >= 20).then(HashSet::new);
+    let mut start_lit = 0usize;
+    let mut checks = 0usize;
+    for _ in 0..max_steps {
+        let mut step: Option<DemodStep<'_>> = None;
+        {
+            let clause = arena.get(cid);
+            let is_unit_clause = clause.lits.len() == 1;
+            'lit_loop: for (lit_idx, lit) in clause.lits.iter().enumerate().skip(start_lit) {
+                match &lit.atom {
+                    FoAtom::Pred(_, args) => {
+                        for (arg_index, root_term) in args.iter().enumerate() {
+                            path_buf.clear();
+                            if let Some((rule, matcher, rhs_inst)) = find_demod_in_term(
+                                root_term,
+                                cid,
+                                rewrites,
+                                alive,
+                                is_skolem,
+                                None,
+                                ordering,
+                                prec,
+                                sym_sorts,
+                                allow,
+                                &mut path_buf,
+                                &mut cand_buf,
+                                normal_forms.as_mut(),
+                                &mut checks,
+                            ) {
+                                if let Some(new_atom) =
+                                    lit.atom
+                                        .replace_at(arg_index, path_buf.as_slice(), &rhs_inst)
+                                {
+                                    step = Some(DemodStep {
+                                        lit_idx,
+                                        arg_index,
+                                        path: path_buf.to_vec(),
+                                        rule,
+                                        matcher,
+                                        new_lit: FoLit {
+                                            positive: lit.positive,
+                                            atom: new_atom,
+                                        },
+                                    });
+                                    break 'lit_loop;
+                                }
+                            }
+                        }
+                    }
+                    FoAtom::Eq(l, r) => {
+                        for (arg_index, root_term, other_term) in [(0usize, l, r), (1usize, r, l)] {
+                            path_buf.clear();
+                            let top_other = (is_unit_clause && lit.positive).then_some(other_term);
+                            if let Some((rule, matcher, rhs_inst)) = find_demod_in_term(
+                                root_term,
+                                cid,
+                                rewrites,
+                                alive,
+                                is_skolem,
+                                top_other,
+                                ordering,
+                                prec,
+                                sym_sorts,
+                                allow,
+                                &mut path_buf,
+                                &mut cand_buf,
+                                normal_forms.as_mut(),
+                                &mut checks,
+                            ) {
+                                if let Some(new_atom) =
+                                    lit.atom
+                                        .replace_at(arg_index, path_buf.as_slice(), &rhs_inst)
+                                {
+                                    step = Some(DemodStep {
+                                        lit_idx,
+                                        arg_index,
+                                        path: path_buf.to_vec(),
+                                        rule,
+                                        matcher,
+                                        new_lit: FoLit {
+                                            positive: lit.positive,
+                                            atom: new_atom,
+                                        },
+                                    });
+                                    break 'lit_loop;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let Some(DemodStep {
+            lit_idx,
+            arg_index,
+            path,
+            rule,
+            matcher,
+            new_lit,
+        }) = step
+        else {
+            return (cid, checks);
+        };
+        start_lit = lit_idx;
+        let parent = arena.get(cid);
+        let age = parent.age;
+        let dist = parent.deriv_dist.min(rule.deriv_dist);
+        let mut new_lits = parent.lits.clone();
+        new_lits[lit_idx] = new_lit;
+        cid = arena.alloc(
+            new_lits,
+            StepOrigin::Demodulation {
+                eq_c: rule.clause_id,
+                lhs_to_rhs: rule.lhs_to_rhs,
+                target_c: cid,
+                target_lit: lit_idx,
+                arg_index,
+                path,
+                matcher,
+            },
+            age,
+            dist,
+        );
+    }
+    (cid, checks)
+}
+
+/// Active conditional rewrite rule (`G_1 ∨ ... ∨ G_k ∨ l = r`, `1 <= k <= 4`, with `l ≻ r`
+/// or `vars(r) ⊆ vars(l)` for instance-oriented guarded commutativity/AC) for Vampire-style
+/// Multi-Guard Forward/Backward Subsumption Demodulation (FSD/BSD) and Unit-Discharged
+/// Contextual Conditional Demodulation.
+/// Materializes via existing `StepOrigin::Superposition` + optional `StepOrigin::UnitCut` +
+/// `StepOrigin::DedupLit` (zero new kernel rules, 100% AVATAR-safe).
+#[derive(Clone)]
+pub(super) struct CondEqRule {
+    pub clause_id: ClauseId,
+    pub slot: usize,
+    pub eq_lit: usize,
+    pub lhs_to_rhs: bool,
+    pub preoriented: bool,
+    pub from: FoTerm,
+    pub to: FoTerm,
+    /// Remaining guard literals `G_1, ..., G_k` (`1 <= k <= 4`) in exact original clause order.
+    pub guards: Vec<FoLit>,
+    /// Fast `(positive, Option<SymId>)` head tags parallel to `guards`.
+    pub guard_heads: Vec<(bool, Option<SymId>)>,
+    /// True iff every variable in `guards` already occurs in `from` (so matching `from`
+    /// binds all guard variables immediately, enabling O(1) unit-discharged lookup).
+    pub guards_vars_in_from: bool,
+    pub max_var: u32,
+    pub deriv_dist: u8,
+}
+
+#[derive(Default)]
+pub(super) struct CondRewriteIndex {
+    by_head: std::collections::BTreeMap<SymId, Vec<CondEqRule>>,
+    /// Deterministic O(1) secondary index mapping each guard literal's `(positive, head)` to
+    /// rules with `guards_vars_in_from == true`, ordered by `(guards.len(), !preoriented)` then
+    /// insertion order so unit-triggered BSD is 100% deterministic and avoids O(1024) scans.
+    by_guard_head: std::collections::BTreeMap<(bool, Option<SymId>), Vec<CondEqRule>>,
+    has_head: Vec<bool>,
+    count: usize,
+}
+
+#[inline]
+fn fsd_lit_head(lit: &FoLit) -> (bool, Option<SymId>) {
+    let head = match &lit.atom {
+        FoAtom::Pred(p, _) => Some(*p),
+        FoAtom::Eq(_, _) => None,
+    };
+    (lit.positive, head)
+}
+
+fn collect_term_vars_vec(term: &FoTerm, out: &mut Vec<VarId>) {
+    if term.is_ground() {
+        return;
+    }
+    match term {
+        FoTerm::Var(v) => {
+            if !out.contains(v) {
+                out.push(*v);
+            }
+        }
+        FoTerm::App(_, args) => {
+            for a in args {
+                collect_term_vars_vec(a, out);
+            }
+        }
+    }
+}
+
+fn term_vars_in(term: &FoTerm, allowed: &[VarId]) -> bool {
+    if term.is_ground() {
+        return true;
+    }
+    match term {
+        FoTerm::Var(v) => allowed.contains(v),
+        FoTerm::App(_, args) => args.iter().all(|a| term_vars_in(a, allowed)),
+    }
+}
+
+fn atom_vars_in(atom: &FoAtom, allowed: &[VarId]) -> bool {
+    match atom {
+        FoAtom::Pred(_, args) => args.iter().all(|a| term_vars_in(a, allowed)),
+        FoAtom::Eq(l, r) => term_vars_in(l, allowed) && term_vars_in(r, allowed),
+    }
+}
+
+impl CondRewriteIndex {
+    #[inline]
+    pub(super) fn is_empty(&self) -> bool {
+        self.count == 0
+    }
+
+    #[inline]
+    fn has_head(&self, head: SymId) -> bool {
+        self.has_head.get(head.0 as usize).copied().unwrap_or(false)
+    }
+
+    /// Index a `2..=5`-literal clause containing positive oriented (or instance-orientable
+    /// variable-preserving) equalities as conditional rewrite rules, returning the newly added
+    /// rules so `LiveSet::advance` can run Vampire-style Backward Subsumption Demodulation.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn insert_clause(
+        &mut self,
+        cid: ClauseId,
+        slot: usize,
+        lits: &[FoLit],
+        max_var: u32,
+        deriv_dist: u8,
+        ordering: OrderingKind,
+        prec: &SymPrecedence,
+        sym_sorts: &[u16],
+        is_skolem: &[bool],
+    ) -> Vec<CondEqRule> {
+        let mut added = Vec::new();
+        if !(2..=5).contains(&lits.len()) || self.count >= 1024 {
+            return added;
+        }
+        let bucket_cap = if lits.len() == 2 { 24 } else { 18 };
+        for eq_lit in 0..lits.len() {
+            if self.count >= 1024 {
+                break;
+            }
+            if !lits[eq_lit].positive {
+                continue;
+            }
+            let FoAtom::Eq(l, r) = &lits[eq_lit].atom else {
+                continue;
+            };
+            let guards: Vec<FoLit> = lits
+                .iter()
+                .enumerate()
+                .filter(|&(i, _)| i != eq_lit)
+                .map(|(_, lit)| lit.clone())
+                .collect();
+            let guard_heads: Vec<(bool, Option<SymId>)> =
+                guards.iter().map(fsd_lit_head).collect();
+            let mut dirs: [(bool, bool, &FoTerm, &FoTerm); 2] = [(true, true, l, r); 2];
+            let mut n_dirs = 0usize;
+            if let Some(lhs_to_rhs) = orient_eq(ordering, l, r, prec) {
+                let (from, to) = if lhs_to_rhs { (l, r) } else { (r, l) };
+                dirs[0] = (lhs_to_rhs, true, from, to);
+                n_dirs = 1;
+            } else if lits.len() <= 4 {
+                // Unoriented conditional equality (e.g. guarded commutativity `¬nat(X) ∨ ¬nat(Y) ∨ X+Y=Y+X`):
+                // orient dynamically at match time when `vars(to) ⊆ vars(from)`.
+                let mut l_vars = Vec::new();
+                collect_term_vars_vec(l, &mut l_vars);
+                let mut r_vars = Vec::new();
+                collect_term_vars_vec(r, &mut r_vars);
+                let l_ok = !matches!(l, FoTerm::Var(_)) && term_vars_in(r, &l_vars);
+                let r_ok = !matches!(r, FoTerm::Var(_)) && term_vars_in(l, &r_vars);
+                if l_ok {
+                    dirs[n_dirs] = (true, false, l, r);
+                    n_dirs += 1;
+                }
+                if r_ok {
+                    // Only suppress `r -> l` when `l <-> r` is an alpha-renaming AND the guard
+                    // multiset is invariant under that swap (so asymmetric guards like
+                    // `¬center(X) ∨ mul(X,Y) = mul(Y,X)` keep BOTH directions!).
+                    let is_symmetric_variant = l_ok
+                        && match_term(r, l, sym_sorts).is_some()
+                        && match_term(l, r, sym_sorts).is_some_and(|sub| {
+                            let mut matched = [false; 4];
+                            guards.iter().all(|g| {
+                                let mapped = sub.apply_lit(g);
+                                if let Some(pos) = guards
+                                    .iter()
+                                    .enumerate()
+                                    .position(|(idx, og)| !matched[idx] && og == &mapped)
+                                {
+                                    matched[pos] = true;
+                                    true
+                                } else {
+                                    false
+                                }
+                            })
+                        });
+                    if !is_symmetric_variant {
+                        dirs[n_dirs] = (false, false, r, l);
+                        n_dirs += 1;
+                    }
+                }
+            }
+            if n_dirs == 0 {
+                continue;
+            }
+
+            for &(lhs_to_rhs, preoriented, from, to) in &dirs[..n_dirs] {
+                let Some(head) = from.head_sym() else {
+                    continue;
+                };
+                if is_skolem.get(head.0 as usize).copied().unwrap_or(false) {
+                    continue;
+                }
+                let mut from_vars = Vec::new();
+                collect_term_vars_vec(from, &mut from_vars);
+                let guards_vars_in_from = guards
+                    .iter()
+                    .all(|g| atom_vars_in(&g.atom, &from_vars));
+                let rule = CondEqRule {
+                    clause_id: cid,
+                    slot,
+                    eq_lit,
+                    lhs_to_rhs,
+                    preoriented,
+                    from: from.clone(),
+                    to: to.clone(),
+                    guards: guards.clone(),
+                    guard_heads: guard_heads.clone(),
+                    guards_vars_in_from,
+                    max_var,
+                    deriv_dist,
+                };
+                let bucket = self.by_head.entry(head).or_default();
+                let new_key = (rule.guards.len(), !rule.preoriented);
+                if bucket.len() >= bucket_cap {
+                    let worst_key = bucket
+                        .last()
+                        .map(|r| (r.guards.len(), !r.preoriented))
+                        .unwrap_or((usize::MAX, true));
+                    if new_key >= worst_key {
+                        continue;
+                    }
+                    bucket.pop();
+                    self.count = self.count.saturating_sub(1);
+                }
+                // Keep shorter-guard and preoriented rules ahead of deeper/unoriented rules.
+                let pos = bucket
+                    .iter()
+                    .position(|r| (r.guards.len(), !r.preoriented) > new_key)
+                    .unwrap_or(bucket.len());
+                bucket.insert(pos, rule.clone());
+                if rule.guards_vars_in_from {
+                    let mut seen_gh = [(false, None); 4];
+                    let mut n_seen_gh = 0usize;
+                    for &gh in &rule.guard_heads {
+                        if seen_gh[..n_seen_gh].contains(&gh) {
+                            continue;
+                        }
+                        if n_seen_gh < 4 {
+                            seen_gh[n_seen_gh] = gh;
+                            n_seen_gh += 1;
+                        }
+                        let gbucket = self.by_guard_head.entry(gh).or_default();
+                        if gbucket.len() >= 32 {
+                            let gworst = gbucket
+                                .last()
+                                .map(|r| (r.guards.len(), !r.preoriented))
+                                .unwrap_or((usize::MAX, true));
+                            if new_key >= gworst {
+                                continue;
+                            }
+                            gbucket.pop();
+                        }
+                        let gpos = gbucket
+                            .iter()
+                            .position(|r| (r.guards.len(), !r.preoriented) > new_key)
+                            .unwrap_or(gbucket.len());
+                        gbucket.insert(gpos, rule.clone());
+                    }
+                }
+                added.push(rule);
+                let idx = head.0 as usize;
+                if idx >= self.has_head.len() {
+                    self.has_head.resize(idx + 1, false);
+                }
+                self.has_head[idx] = true;
+                self.count += 1;
+            }
+        }
+        added
+    }
+
+    /// Collect up to `limit` live conditional rules (`guards_vars_in_from == true`) having a
+    /// guard complementary to newly activated unit `unit` in strictly deterministic O(limit) time.
+    pub(super) fn rules_for_unit_guard(
+        &self,
+        unit: &FoLit,
+        alive: &[bool],
+        limit: usize,
+    ) -> Vec<CondEqRule> {
+        let mut out = Vec::new();
+        if self.count == 0 || limit == 0 {
+            return out;
+        }
+        let target_guard_head = (
+            !unit.positive,
+            match &unit.atom {
+                FoAtom::Pred(p, _) => Some(*p),
+                FoAtom::Eq(_, _) => None,
+            },
+        );
+        if let Some(rules) = self.by_guard_head.get(&target_guard_head) {
+            for r in rules {
+                if alive.get(r.slot).copied().unwrap_or(false) {
+                    out.push(r.clone());
+                    if out.len() >= limit {
+                        break;
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    pub(super) fn compact(&mut self, alive: &[bool]) {
+        let mut total = 0usize;
+        self.has_head.fill(false);
+        self.by_head.retain(|&head, v| {
+            v.retain(|r| alive.get(r.slot).copied().unwrap_or(false));
+            total += v.len();
+            let keep = !v.is_empty();
+            if keep {
+                let idx = head.0 as usize;
+                if idx >= self.has_head.len() {
+                    self.has_head.resize(idx + 1, false);
+                }
+                self.has_head[idx] = true;
+            }
+            keep
+        });
+        self.by_guard_head.retain(|_, v| {
+            v.retain(|r| alive.get(r.slot).copied().unwrap_or(false));
+            !v.is_empty()
+        });
+        self.count = total;
+    }
+}
+
+#[derive(Clone, Copy)]
+struct CondUnitDischarge {
+    guard_idx: usize,
+    u_cid: ClauseId,
+    u_dist: u8,
+}
+
+struct CondHit {
+    eq_c: ClauseId,
+    eq_lit: usize,
+    lhs_to_rhs: bool,
+    rule_to: FoTerm,
+    rule_guards: Vec<FoLit>,
+    rule_dist: u8,
+    offset: u32,
+    target_lit: usize,
+    arg_index: usize,
+    path: Vec<usize>,
+    mgu: FoSubst,
+    unit_cuts: [CondUnitDischarge; 4],
+    unit_cut_len: usize,
+}
+
+/// Recursive bounded matcher (`guards.len() <= 4`, `steps_left <= 16`) discharging every guard of
+/// `rule` via either a distinct in-clause literal (`FSD`) or a complementary active unit (`UnitCut`)
+/// while verifying Bachmair–Ganzinger multiset redundancy `Bσ ≺_C C` and `U_jσ_j ≺_C C`.
+#[allow(clippy::too_many_arguments)]
+fn match_cond_guards<'a>(
+    g_idx: usize,
+    rule: &CondEqRule,
+    cid: ClauseId,
+    clause_lits: &'a [FoLit],
+    lit_heads: &[(bool, Option<SymId>)],
+    target_lit: usize,
+    sub: &FoTerm,
+    top_pos_eq_other: Option<&FoTerm>,
+    used_in_clause_mask: u16,
+    units: &UnitLitIndex,
+    alive: &[bool],
+    ordering: OrderingKind,
+    prec: &SymPrecedence,
+    sym_sorts: &[u16],
+    allow_unit: &impl Fn(ClauseId) -> bool,
+    bsubst: &mut BorrowedSubst<'a>,
+    unit_cuts: &mut [CondUnitDischarge; 4],
+    unit_cut_len: &mut usize,
+    cand_buf: &mut Vec<usize>,
+    checks: &mut usize,
+    steps_left: &mut usize,
+) -> bool {
+    if g_idx == rule.guards.len() {
+        let to_inst = bsubst.apply_term(&rule.to);
+        if !rule.preoriented && compare_terms(ordering, sub, &to_inst, prec) != TermCmp::Greater {
+            return false;
+        }
+        // Top-level positive equality redundancy check (`+(lσ = rσ) ≺_lit M` for some uncancelled
+        // literal `M ∈ C`): negative equalities `¬(lσ = t)` unconditionally dominate `+(lσ = rσ)`
+        // under Bachmair–Ganzinger multiset ordering `{lσ, lσ, t, t} ≻_mul {lσ, rσ}` whenever `lσ ≻ rσ`.
+        if let Some(other_side) = top_pos_eq_other {
+            let eq_dom = compare_terms(ordering, &to_inst, other_side, prec) == TermCmp::Less;
+            if !eq_dom {
+                let rule_eq_lit = FoLit {
+                    positive: true,
+                    atom: FoAtom::Eq(sub.clone(), to_inst),
+                };
+                let other_dom = clause_lits.iter().enumerate().any(|(m, ml)| {
+                    m != target_lit
+                        && (used_in_clause_mask & (1u16 << m)) == 0
+                        && lit_strictly_greater(ordering, ml, &rule_eq_lit, prec)
+                });
+                if !other_dom {
+                    return false;
+                }
+            }
+        }
+        // Verify every unit-discharged guard `G_iσ` (and its complementary unit `¬G_iσ`) is
+        // strictly dominated by an UNCANCELLED literal of `C` (`(used_in_clause_mask & (1<<m)) == 0`),
+        // guaranteeing both `Bσ ≺_C C` and `U_jσ_j ≺_C C` under Dershowitz–Manna multiset ordering.
+        for u in &unit_cuts[..*unit_cut_len] {
+            let g_inst = bsubst.apply_lit(&rule.guards[u.guard_idx]);
+            let neg_g = FoLit {
+                positive: false,
+                atom: g_inst.atom,
+            };
+            let dominated = clause_lits.iter().enumerate().any(|(m, ml)| {
+                (used_in_clause_mask & (1u16 << m)) == 0
+                    && lit_strictly_greater(ordering, ml, &neg_g, prec)
+            });
+            if !dominated {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    if *steps_left == 0 {
+        return false;
+    }
+    *steps_left -= 1;
+
+    let guard = &rule.guards[g_idx];
+    let g_head = rule.guard_heads[g_idx];
+
+    // Option A: in-clause guard match (`FSD`), matching a distinct literal `m != target_lit`.
+    if clause_lits.len() >= 2 {
+        let saved = bsubst.len();
+        for (m, other_lit) in clause_lits.iter().enumerate() {
+            if m == target_lit
+                || (used_in_clause_mask & (1u16 << m)) != 0
+                || lit_heads[m] != g_head
+            {
+                continue;
+            }
+            if match_atom_borrowed_bt(&guard.atom, &other_lit.atom, sym_sorts, bsubst) {
+                if match_cond_guards(
+                    g_idx + 1,
+                    rule,
+                    cid,
+                    clause_lits,
+                    lit_heads,
+                    target_lit,
+                    sub,
+                    top_pos_eq_other,
+                    used_in_clause_mask | (1u16 << m),
+                    units,
+                    alive,
+                    ordering,
+                    prec,
+                    sym_sorts,
+                    allow_unit,
+                    bsubst,
+                    unit_cuts,
+                    unit_cut_len,
+                    cand_buf,
+                    checks,
+                    steps_left,
+                ) {
+                    return true;
+                }
+            }
+            bsubst.truncate(saved);
+        }
+    }
+
+    // Option B: unit-discharged contextual conditional demodulation (requires all guard variables
+    // already bound in `bsubst` and an uncancelled literal of `C` strictly dominating `¬g_inst`).
+    if !units.is_empty() && (rule.guards_vars_in_from || bsubst.atom_vars_bound(&guard.atom)) {
+        let g_inst = bsubst.apply_lit(guard);
+        let neg_g = FoLit {
+            positive: false,
+            atom: g_inst.atom.clone(),
+        };
+        let can_dominate = clause_lits.iter().enumerate().any(|(m, ml)| {
+            (used_in_clause_mask & (1u16 << m)) == 0
+                && lit_strictly_greater(ordering, ml, &neg_g, prec)
+        });
+        if can_dominate {
+            if let Some((u_cid, u_dist)) = units.find_complementary_unit(
+                &g_inst,
+                alive,
+                Some(cid),
+                sym_sorts,
+                cand_buf,
+                checks,
+                allow_unit,
+            ) {
+                let slot = *unit_cut_len;
+                if slot < 4 {
+                    unit_cuts[slot] = CondUnitDischarge {
+                        guard_idx: g_idx,
+                        u_cid,
+                        u_dist,
+                    };
+                    *unit_cut_len = slot + 1;
+                    if match_cond_guards(
+                        g_idx + 1,
+                        rule,
+                        cid,
+                        clause_lits,
+                        lit_heads,
+                        target_lit,
+                        sub,
+                        top_pos_eq_other,
+                        used_in_clause_mask,
+                        units,
+                        alive,
+                        ordering,
+                        prec,
+                        sym_sorts,
+                        allow_unit,
+                        bsubst,
+                        unit_cuts,
+                        unit_cut_len,
+                        cand_buf,
+                        checks,
+                        steps_left,
+                    ) {
+                        return true;
+                    }
+                    *unit_cut_len = slot;
+                }
+            }
+        }
+    }
+    false
+}
+
+/// Probe a single `CondEqRule` against one subterm `sub` of `clause_lits[lit_idx]`.
+#[allow(clippy::too_many_arguments)]
+fn probe_single_cond_rule<'a>(
+    rule: &CondEqRule,
+    cid: ClauseId,
+    clause_lits: &'a [FoLit],
+    lit_heads: &[(bool, Option<SymId>)],
+    tgt_max_var: u32,
+    lit_idx: usize,
+    arg_index: usize,
+    path: &[usize],
+    sub: &'a FoTerm,
+    top_pos_eq_other: Option<&FoTerm>,
+    units: &UnitLitIndex,
+    alive: &[bool],
+    ordering: OrderingKind,
+    prec: &SymPrecedence,
+    sym_sorts: &[u16],
+    allow: &impl Fn(ClauseId) -> bool,
+    cand_buf: &mut Vec<usize>,
+    checks: &mut usize,
+) -> Option<CondHit> {
+    let n_lits = clause_lits.len();
+    if rule.clause_id == cid
+        || !alive.get(rule.slot).copied().unwrap_or(false)
+        || !allow(rule.clause_id)
+        || rule.max_var.saturating_add(tgt_max_var) > VAR_ID_MASK
+    {
+        return None;
+    }
+    // Fast pre-filters before matching `rule.from`.
+    if n_lits == 1 {
+        if units.is_empty() || !rule.guards_vars_in_from {
+            return None;
+        }
+    } else if units.is_empty() {
+        if rule.guards.len() > n_lits - 1 {
+            return None;
+        }
+        for &gh in &rule.guard_heads {
+            if !lit_heads[..n_lits]
+                .iter()
+                .enumerate()
+                .any(|(k, &h)| k != lit_idx && h == gh)
+            {
+                return None;
+            }
+        }
+    }
+    *checks += 1;
+    if !terms_struct_compat(&rule.from, sub) {
+        return None;
+    }
+    if !rule.preoriented && sub.weight() > MAX_FSD_UNORIENTED_SUB_WEIGHT {
+        return None;
+    }
+    let mut bsubst = BorrowedSubst::new();
+    if !match_borrowed(&rule.from, sub, sym_sorts, &mut bsubst) {
+        return None;
+    }
+    if !rule.preoriented && bsubst.term_vars_bound(&rule.to) {
+        *checks += sub.weight() / 32;
+        let to_inst = bsubst.apply_term(&rule.to);
+        if compare_terms(ordering, sub, &to_inst, prec) != TermCmp::Greater {
+            return None;
+        }
+    }
+    let mut unit_cuts = [CondUnitDischarge {
+        guard_idx: 0,
+        u_cid: ClauseId(0),
+        u_dist: 0,
+    }; 4];
+    let mut unit_cut_len = 0usize;
+    let mut steps_left = 16usize;
+    if !match_cond_guards(
+        0,
+        rule,
+        cid,
+        clause_lits,
+        lit_heads,
+        lit_idx,
+        sub,
+        top_pos_eq_other,
+        0,
+        units,
+        alive,
+        ordering,
+        prec,
+        sym_sorts,
+        allow,
+        &mut bsubst,
+        &mut unit_cuts,
+        &mut unit_cut_len,
+        cand_buf,
+        checks,
+        &mut steps_left,
+    ) {
+        return None;
+    }
+    let offset = rule.max_var;
+    let mut mgu = bsubst.to_owned_subst();
+    for (_, rhs) in &mut mgu.bindings {
+        *rhs = rhs.rename(offset);
+    }
+    Some(CondHit {
+        eq_c: rule.clause_id,
+        eq_lit: rule.eq_lit,
+        lhs_to_rhs: rule.lhs_to_rhs,
+        rule_to: rule.to.clone(),
+        rule_guards: rule.guards.clone(),
+        rule_dist: rule.deriv_dist,
+        offset,
+        target_lit: lit_idx,
+        arg_index,
+        path: path.to_vec(),
+        mgu,
+        unit_cuts,
+        unit_cut_len,
+    })
+}
+
+/// Materialize a verified [`CondHit`] into `arena` via `StepOrigin::Superposition` + optional
+/// `StepOrigin::UnitCut` (for unit-discharged guards) + `StepOrigin::DedupLit` (for in-clause
+/// guards), returning `(new_cid, used_external_unit)` only if literal count does not grow.
+fn materialize_cond_hit(
+    cid: ClauseId,
+    mut hit: CondHit,
+    sym_sorts: &[u16],
+    arena: &mut ClauseArena,
+) -> Option<(ClauseId, bool)> {
+    let parent = arena.get(cid);
+    let orig_len = parent.lits.len();
+    let age = parent.age;
+    let mut dist = parent.deriv_dist.min(hit.rule_dist);
+    let t_lits: Vec<FoLit> = parent.lits.iter().map(|l| l.rename(hit.offset)).collect();
+    let to_inst = hit.mgu.apply_term(&hit.rule_to);
+    let rewritten_atom =
+        t_lits[hit.target_lit]
+            .atom
+            .replace_at(hit.arg_index, &hit.path, &to_inst)?;
+    let mut new_lits = Vec::with_capacity(t_lits.len() + hit.rule_guards.len());
+    new_lits.push(FoLit {
+        positive: t_lits[hit.target_lit].positive,
+        atom: rewritten_atom,
+    });
+    for g in &hit.rule_guards {
+        new_lits.push(hit.mgu.apply_lit(g));
+    }
+    for (k, l) in t_lits.into_iter().enumerate() {
+        if k != hit.target_lit {
+            new_lits.push(l);
+        }
+    }
+    compact_vars_in_place(&mut new_lits, &mut hit.mgu);
+    let sup_id = arena.alloc(
+        new_lits,
+        StepOrigin::Superposition {
+            eq_c: hit.eq_c,
+            eq_lit: hit.eq_lit,
+            lhs_to_rhs: hit.lhs_to_rhs,
+            target_c: cid,
+            target_lit: hit.target_lit,
+            target_offset: hit.offset,
+            arg_index: hit.arg_index,
+            path: hit.path,
+            mgu: hit.mgu,
+        },
+        age,
+        dist,
+    );
+    let used_unit = hit.unit_cut_len > 0;
+    let cur_id = if used_unit {
+        let cut_offset = arena.get(sup_id).max_var();
+        let sup_len = arena.get(sup_id).lits.len();
+        let mut cuts: Vec<(usize, ClauseId, u32, bool, FoSubst)> =
+            Vec::with_capacity(hit.unit_cut_len);
+        let mut cut_flags = vec![false; sup_len];
+        for u in &hit.unit_cuts[..hit.unit_cut_len] {
+            let lit_pos = 1 + u.guard_idx;
+            if lit_pos >= sup_len {
+                return None;
+            }
+            let u_cl = arena.get(u.u_cid);
+            if u_cl.lits.len() != 1
+                || cut_offset.saturating_add(u_cl.max_var()) > VAR_ID_MASK
+            {
+                return None;
+            }
+            let sup_lit = &arena.get(sup_id).lits[lit_pos];
+            if sup_lit.positive == u_cl.lits[0].positive {
+                return None;
+            }
+            let (mut matcher, eq_flipped) =
+                match_atom_orient(&u_cl.lits[0].atom, &sup_lit.atom, sym_sorts)?;
+            matcher.shift_keys(cut_offset);
+            cuts.push((lit_pos, u.u_cid, cut_offset, eq_flipped, matcher));
+            cut_flags[lit_pos] = true;
+            dist = dist.min(u.u_dist);
+        }
+        let rem_lits: Vec<FoLit> = arena
+            .get(sup_id)
+            .lits
+            .iter()
+            .enumerate()
+            .filter(|&(k, _)| !cut_flags[k])
+            .map(|(_, l)| l.clone())
+            .collect();
+        arena.alloc(
+            rem_lits,
+            StepOrigin::UnitCut {
+                parent: sup_id,
+                cuts,
+            },
+            age,
+            dist,
+        )
+    } else {
+        sup_id
+    };
+    let dedup_id = deduplicate_literals(cur_id, arena);
+    if arena.get(dedup_id).lits.len() <= orig_len {
+        Some((dedup_id, used_unit))
+    } else {
+        None
+    }
+}
+
+const MAX_FSD_CLAUSE_WEIGHT: usize = 256;
+const MAX_FSD_UNORIENTED_SUB_WEIGHT: usize = 96;
+const MAX_FSD_CHECKS_PER_CLAUSE: usize = 64;
+const MAX_BSD_CHECKS_PER_CLAUSE: usize = 32;
+
+/// Vampire-style Multi-Guard Forward Subsumption Demodulation (FSD, `2..=5`-lit rules) combined
+/// with Unit-Discharged Contextual Conditional Demodulation (supporting `1..=16`-lit targets,
+/// including unit goals!). Rewrites via standard `Superposition` + optional `UnitCut` + `DedupLit`.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn forward_subsumption_demodulate(
+    mut cid: ClauseId,
+    conds: &CondRewriteIndex,
+    units: &UnitLitIndex,
+    alive: &[bool],
+    is_skolem: &[bool],
+    ordering: OrderingKind,
+    prec: &SymPrecedence,
+    sym_sorts: &[u16],
+    allow: &impl Fn(ClauseId) -> bool,
+    arena: &mut ClauseArena,
+) -> (ClauseId, usize) {
+    if conds.is_empty() {
+        return (cid, 0);
+    }
+    let mut checks = 0usize;
+    let mut path_buf = SmallPath::new();
+    let mut cand_buf = Vec::new();
+    for _ in 0..8 {
+        if checks >= MAX_FSD_CHECKS_PER_CLAUSE {
+            return (cid, checks);
+        }
+        let hit = {
+            let clause = arena.get(cid);
+            let n_lits = clause.lits.len();
+            if n_lits == 0
+                || n_lits > 16
+                || clause.weight > MAX_FSD_CLAUSE_WEIGHT
+                || (n_lits == 1 && units.is_empty())
+            {
+                return (cid, checks);
+            }
+            let mut lit_heads = [(false, None); 16];
+            for (i, l) in clause.lits.iter().enumerate() {
+                lit_heads[i] = fsd_lit_head(l);
+            }
+            let tgt_max_var = clause.max_var();
+            let mut found = None;
+            'lit_loop: for (lit_idx, lit) in clause.lits.iter().enumerate() {
+                if checks >= MAX_FSD_CHECKS_PER_CLAUSE {
+                    break 'lit_loop;
+                }
+                let mut eq_sides: [Option<(usize, &FoTerm, Option<&FoTerm>)>; 2] = [None, None];
+                let pred_args: &[FoTerm] = match &lit.atom {
+                    FoAtom::Pred(_, args) => args.as_slice(),
+                    FoAtom::Eq(l, r) => {
+                        let pos_other_l = lit.positive.then_some(r);
+                        let pos_other_r = lit.positive.then_some(l);
+                        eq_sides[0] = Some((0, l, pos_other_l));
+                        eq_sides[1] = Some((1, r, pos_other_r));
+                        &[]
+                    }
+                };
+                for (arg_index, root_term, top_pos_other) in pred_args
+                    .iter()
+                    .enumerate()
+                    .map(|(i, t)| (i, t, None))
+                    .chain(eq_sides.into_iter().flatten())
+                {
+                    if checks >= MAX_FSD_CHECKS_PER_CLAUSE {
+                        break 'lit_loop;
+                    }
+                    let FoTerm::App(root_h, root_args) = root_term else {
+                        continue;
+                    };
+                    path_buf.clear();
+                    let mut stack: SmallStack<(&[FoTerm], usize, bool), 32> = SmallStack::new();
+                    let root_sk = is_skolem.get(root_h.0 as usize).copied().unwrap_or(false);
+                    let mut probe_sub = |sub: &FoTerm, head: SymId, path: &[usize]| -> bool {
+                        if checks >= MAX_FSD_CHECKS_PER_CLAUSE {
+                            return true;
+                        }
+                        if !conds.has_head(head) {
+                            return false;
+                        }
+                        let Some(rules) = conds.by_head.get(&head) else {
+                            return false;
+                        };
+                        let top_other = if path.is_empty() { top_pos_other } else { None };
+                        for rule in rules {
+                            if checks >= MAX_FSD_CHECKS_PER_CLAUSE {
+                                return true;
+                            }
+                            if let Some(h) = probe_single_cond_rule(
+                                rule,
+                                cid,
+                                &clause.lits,
+                                &lit_heads[..n_lits],
+                                tgt_max_var,
+                                lit_idx,
+                                arg_index,
+                                path,
+                                sub,
+                                top_other,
+                                units,
+                                alive,
+                                ordering,
+                                prec,
+                                sym_sorts,
+                                allow,
+                                &mut cand_buf,
+                                &mut checks,
+                            ) {
+                                found = Some(h);
+                                return true;
+                            }
+                        }
+                        checks >= MAX_FSD_CHECKS_PER_CLAUSE
+                    };
+                    if probe_sub(root_term, *root_h, path_buf.as_slice()) {
+                        break 'lit_loop;
+                    }
+                    if root_args.is_empty() {
+                        continue;
+                    }
+                    path_buf.push(0);
+                    stack.push((root_args.as_slice(), 0, root_sk));
+                    while let Some((siblings, idx, inside_sk)) = stack.pop() {
+                        if idx >= siblings.len() {
+                            path_buf.pop();
+                            continue;
+                        }
+                        if idx > 0 {
+                            path_buf.pop();
+                            path_buf.push(idx);
+                        }
+                        stack.push((siblings, idx + 1, inside_sk));
+                        let FoTerm::App(h, args) = &siblings[idx] else {
+                            continue;
+                        };
+                        let h_sk = is_skolem.get(h.0 as usize).copied().unwrap_or(false);
+                        if !(inside_sk && h_sk)
+                            && probe_sub(&siblings[idx], *h, path_buf.as_slice())
+                        {
+                            break 'lit_loop;
+                        }
+                        if !args.is_empty() {
+                            path_buf.push(0);
+                            stack.push((args.as_slice(), 0, inside_sk || h_sk));
+                        }
+                    }
+                }
+            }
+            found
+        };
+        let Some(h) = hit else {
+            return (cid, checks);
+        };
+        let Some((next_cid, _)) = materialize_cond_hit(cid, h, sym_sorts, arena) else {
+            return (cid, checks);
+        };
+        cid = next_cid;
+    }
+    (cid, checks)
+}
+
+/// Vampire-style Backward Subsumption Demodulation (BSD) using one newly-activated `CondEqRule`
+/// against an existing active clause `cid`. Returns `(Some((new_cid, used_external_unit)), checks)`
+/// if `cid` was simplified in-place, always reporting probe `checks` for work billing.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn backward_subsumption_demodulate_single_rule(
+    cid: ClauseId,
+    rule: &CondEqRule,
+    units: &UnitLitIndex,
+    alive: &[bool],
+    is_skolem: &[bool],
+    ordering: OrderingKind,
+    prec: &SymPrecedence,
+    sym_sorts: &[u16],
+    allow_unit: &impl Fn(ClauseId) -> bool,
+    arena: &mut ClauseArena,
+) -> (Option<(ClauseId, bool)>, usize) {
+    if rule.clause_id == cid {
+        return (None, 0);
+    }
+    let Some(rule_head) = rule.from.head_sym() else {
+        return (None, 0);
+    };
+    let mut path_buf = SmallPath::new();
+    let mut cand_buf = Vec::new();
+    let mut checks = 0usize;
+    let hit = {
+        let clause = arena.get(cid);
+        let n_lits = clause.lits.len();
+        if n_lits == 0
+            || n_lits > 16
+            || clause.weight > MAX_FSD_CLAUSE_WEIGHT
+            || (n_lits == 1 && (units.is_empty() || !rule.guards_vars_in_from))
+        {
+            return (None, 0);
+        }
+        let mut lit_heads = [(false, None); 16];
+        for (i, l) in clause.lits.iter().enumerate() {
+            lit_heads[i] = fsd_lit_head(l);
+        }
+        let tgt_max_var = clause.max_var();
+        let mut found = None;
+        'lit_loop: for (lit_idx, lit) in clause.lits.iter().enumerate() {
+            if checks >= MAX_BSD_CHECKS_PER_CLAUSE {
+                break 'lit_loop;
+            }
+            let mut eq_sides: [Option<(usize, &FoTerm, Option<&FoTerm>)>; 2] = [None, None];
+            let pred_args: &[FoTerm] = match &lit.atom {
+                FoAtom::Pred(_, args) => args.as_slice(),
+                FoAtom::Eq(l, r) => {
+                    eq_sides[0] = Some((0, l, lit.positive.then_some(r)));
+                    eq_sides[1] = Some((1, r, lit.positive.then_some(l)));
+                    &[]
+                }
+            };
+            for (arg_index, root_term, top_pos_other) in pred_args
+                .iter()
+                .enumerate()
+                .map(|(i, t)| (i, t, None))
+                .chain(eq_sides.into_iter().flatten())
+            {
+                if checks >= MAX_BSD_CHECKS_PER_CLAUSE {
+                    break 'lit_loop;
+                }
+                let FoTerm::App(root_h, root_args) = root_term else {
+                    continue;
+                };
+                path_buf.clear();
+                let mut stack: SmallStack<(&[FoTerm], usize, bool), 32> = SmallStack::new();
+                let root_sk = is_skolem.get(root_h.0 as usize).copied().unwrap_or(false);
+                let mut probe_sub = |sub: &FoTerm, head: SymId, path: &[usize]| -> bool {
+                    if checks >= MAX_BSD_CHECKS_PER_CLAUSE {
+                        return true;
+                    }
+                    if head != rule_head {
+                        return false;
+                    }
+                    let top_other = if path.is_empty() { top_pos_other } else { None };
+                    if let Some(h) = probe_single_cond_rule(
+                        rule,
+                        cid,
+                        &clause.lits,
+                        &lit_heads[..n_lits],
+                        tgt_max_var,
+                        lit_idx,
+                        arg_index,
+                        path,
+                        sub,
+                        top_other,
+                        units,
+                        alive,
+                        ordering,
+                        prec,
+                        sym_sorts,
+                        allow_unit,
+                        &mut cand_buf,
+                        &mut checks,
+                    ) {
+                        found = Some(h);
+                        return true;
+                    }
+                    checks >= MAX_BSD_CHECKS_PER_CLAUSE
+                };
+                if probe_sub(root_term, *root_h, path_buf.as_slice()) {
+                    break 'lit_loop;
+                }
+                if root_args.is_empty() {
+                    continue;
+                }
+                path_buf.push(0);
+                stack.push((root_args.as_slice(), 0, root_sk));
+                while let Some((siblings, idx, inside_sk)) = stack.pop() {
+                    if idx >= siblings.len() {
+                        path_buf.pop();
+                        continue;
+                    }
+                    if idx > 0 {
+                        path_buf.pop();
+                        path_buf.push(idx);
+                    }
+                    stack.push((siblings, idx + 1, inside_sk));
+                    let FoTerm::App(h, args) = &siblings[idx] else {
+                        continue;
+                    };
+                    let h_sk = is_skolem.get(h.0 as usize).copied().unwrap_or(false);
+                    if !(inside_sk && h_sk) && probe_sub(&siblings[idx], *h, path_buf.as_slice()) {
+                        break 'lit_loop;
+                    }
+                    if !args.is_empty() {
+                        path_buf.push(0);
+                        stack.push((args.as_slice(), 0, inside_sk || h_sk));
+                    }
+                }
+            }
+        }
+        found
+    };
+    let res = hit.and_then(|h| materialize_cond_hit(cid, h, sym_sorts, arena));
+    (res, checks)
+}
+
+/// Demodulate `cid` using a single newly-derived `UnitEqRule` (zero map allocation!).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn forward_demodulate_single_rule(
+    mut cid: ClauseId,
+    rule: &UnitEqRule,
+    is_skolem: &[bool],
+    ordering: OrderingKind,
+    prec: &SymPrecedence,
+    sym_sorts: &[u16],
+    arena: &mut ClauseArena,
+) -> ClauseId {
+    if rule.clause_id == cid {
+        return cid;
+    }
+    let mut path_buf = SmallPath::new();
+    let mut start_lit = 0usize;
+    for _ in 0..32 {
+        let mut step: Option<(usize, usize, Vec<usize>, FoSubst, FoLit)> = None;
+        {
+            let clause = arena.get(cid);
+            let is_unit_clause = clause.lits.len() == 1;
+            'lit_loop: for (lit_idx, lit) in clause.lits.iter().enumerate().skip(start_lit) {
+                match &lit.atom {
+                    FoAtom::Pred(_, args) => {
+                        for (arg_index, root_term) in args.iter().enumerate() {
+                            path_buf.clear();
+                            if let Some((matcher, rhs_inst)) = find_single_rule_demod(
+                                root_term,
+                                rule,
+                                is_skolem,
+                                None,
+                                ordering,
+                                prec,
+                                sym_sorts,
+                                &mut path_buf,
+                            ) {
+                                if let Some(new_atom) =
+                                    lit.atom
+                                        .replace_at(arg_index, path_buf.as_slice(), &rhs_inst)
+                                {
+                                    step = Some((
+                                        lit_idx,
+                                        arg_index,
+                                        path_buf.to_vec(),
+                                        matcher,
+                                        FoLit {
+                                            positive: lit.positive,
+                                            atom: new_atom,
+                                        },
+                                    ));
+                                    break 'lit_loop;
+                                }
+                            }
+                        }
+                    }
+                    FoAtom::Eq(l, r) => {
+                        for (arg_index, root_term, other_term) in [(0usize, l, r), (1usize, r, l)] {
+                            path_buf.clear();
+                            let top_other = (is_unit_clause && lit.positive).then_some(other_term);
+                            if let Some((matcher, rhs_inst)) = find_single_rule_demod(
+                                root_term,
+                                rule,
+                                is_skolem,
+                                top_other,
+                                ordering,
+                                prec,
+                                sym_sorts,
+                                &mut path_buf,
+                            ) {
+                                if let Some(new_atom) =
+                                    lit.atom
+                                        .replace_at(arg_index, path_buf.as_slice(), &rhs_inst)
+                                {
+                                    step = Some((
+                                        lit_idx,
+                                        arg_index,
+                                        path_buf.to_vec(),
+                                        matcher,
+                                        FoLit {
+                                            positive: lit.positive,
+                                            atom: new_atom,
+                                        },
+                                    ));
+                                    break 'lit_loop;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let Some((lit_idx, arg_index, path, matcher, new_lit)) = step else {
+            return cid;
+        };
+        start_lit = lit_idx;
+        let parent = arena.get(cid);
+        let age = parent.age;
+        let dist = parent.deriv_dist.min(rule.deriv_dist);
+        let mut new_lits = parent.lits.clone();
+        new_lits[lit_idx] = new_lit;
+        cid = arena.alloc(
+            new_lits,
+            StepOrigin::Demodulation {
+                eq_c: rule.clause_id,
+                lhs_to_rhs: rule.lhs_to_rhs,
+                target_c: cid,
+                target_lit: lit_idx,
+                arg_index,
+                path,
+                matcher,
+            },
+            age,
+            dist,
+        );
+    }
+    cid
+}
+
+/// Detected AC axiom pattern on a positive unit equality.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum AcAxiomKind {
+    /// `f(X, Y) = f(Y, X)`
+    Comm(SymId),
+    /// `f(f(X, Y), Z) = f(X, f(Y, Z))` (`left_is_lhs = true`) or reversed (`false`).
+    Assoc { sym: SymId, left_is_lhs: bool },
+}
+
+/// Detect whether a positive unit equality `l = r` is a commutativity or associativity axiom
+/// (adapted from `mrs-search::given_clause::ac_detect`).
+pub(super) fn detect_ac_axiom(l: &FoTerm, r: &FoTerm) -> Option<AcAxiomKind> {
+    let (FoTerm::App(f1, a1), FoTerm::App(f2, a2)) = (l, r) else {
+        return None;
+    };
+    if f1 != f2 || a1.len() != 2 || a2.len() != 2 {
+        return None;
+    }
+    if let (FoTerm::Var(x1), FoTerm::Var(y1), FoTerm::Var(x2), FoTerm::Var(y2)) =
+        (&a1[0], &a1[1], &a2[0], &a2[1])
+    {
+        if x1 != y1 && x1 == y2 && y1 == x2 {
+            return Some(AcAxiomKind::Comm(*f1));
+        }
+    }
+    // f(f(X, Y), Z) = f(X, f(Y, Z))
+    if let (FoTerm::App(fl, al), FoTerm::App(fr, ar)) = (&a1[0], &a2[1]) {
+        if fl == f1 && fr == f1 && al.len() == 2 && ar.len() == 2 {
+            if let (
+                FoTerm::Var(x1),
+                FoTerm::Var(y1),
+                FoTerm::Var(z1),
+                FoTerm::Var(x2),
+                FoTerm::Var(y2),
+                FoTerm::Var(z2),
+            ) = (&al[0], &al[1], &a1[1], &a2[0], &ar[0], &ar[1])
+            {
+                if x1 != y1 && y1 != z1 && x1 != z1 && x1 == x2 && y1 == y2 && z1 == z2 {
+                    return Some(AcAxiomKind::Assoc {
+                        sym: *f1,
+                        left_is_lhs: true,
+                    });
+                }
+            }
+        }
+    }
+    // Reversed: f(X, f(Y, Z)) = f(f(X, Y), Z)
+    if let (FoTerm::App(fl, al), FoTerm::App(fr, ar)) = (&a1[1], &a2[0]) {
+        if fl == f1 && fr == f1 && al.len() == 2 && ar.len() == 2 {
+            if let (
+                FoTerm::Var(x1),
+                FoTerm::Var(y1),
+                FoTerm::Var(z1),
+                FoTerm::Var(x2),
+                FoTerm::Var(y2),
+                FoTerm::Var(z2),
+            ) = (&a1[0], &al[0], &al[1], &ar[0], &ar[1], &a2[1])
+            {
+                if x1 != y1 && y1 != z1 && x1 != z1 && x1 == x2 && y1 == y2 && z1 == z2 {
+                    return Some(AcAxiomKind::Assoc {
+                        sym: *f1,
+                        left_is_lhs: false,
+                    });
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Derive a projected equation `p(lhs) = t_i` from a constructor-defining positive unit
+/// `def_cid` (`lhs = ctor(t_1..t_k)`) and a unary projector rule `proj_cid`
+/// (`p(ctor(x_1..x_k)) = x_i`) in ONE ordinary `StepOrigin::Superposition` step!
+/// Avoids backward KBO orientation of large records or pairs and preserves
+/// native kernel replay.
+pub(super) fn derive_constructor_projector_lemma(
+    def_cid: ClauseId,
+    def_ctor_is_lhs: bool,
+    proj_cid: ClauseId,
+    proj_lhs_is_left: bool,
+    sym_sorts: &[u16],
+    arena: &mut ClauseArena,
+) -> Option<ClauseId> {
+    let (def_from, def_to, def_offset, dist) = {
+        let d = arena.get(def_cid);
+        let p = arena.get(proj_cid);
+        if d.lits.len() != 1 || !d.lits[0].positive || p.lits.len() != 1 || !p.lits[0].positive {
+            return None;
+        }
+        let d_max = d.max_var();
+        if d_max.saturating_add(p.max_var()) > VAR_ID_MASK {
+            return None;
+        }
+        let FoAtom::Eq(dl, dr) = &d.lits[0].atom else {
+            return None;
+        };
+        let (from, to) = if def_ctor_is_lhs {
+            (dl.clone(), dr.clone())
+        } else {
+            (dr.clone(), dl.clone())
+        };
+        (from, to, d_max, d.deriv_dist.min(p.deriv_dist))
+    };
+    let proj_side = if proj_lhs_is_left { 0usize } else { 1usize };
+    let proj_lit_r = arena.get(proj_cid).lits[0].rename(def_offset);
+    let pat_r = match &proj_lit_r.atom {
+        FoAtom::Eq(l, r) => {
+            let side = if proj_side == 0 { l } else { r };
+            let FoTerm::App(_, args) = side else {
+                return None;
+            };
+            if args.len() != 1 {
+                return None;
+            }
+            args[0].clone()
+        }
+        _ => return None,
+    };
+    // One-way match `pat_r` (vars >= def_offset) against `def_from` (vars < def_offset):
+    // since their variable ranges are disjoint, `mgu` is an exact MGU that leaves `def`'s vars untouched!
+    let mgu = match_term(&pat_r, &def_from, sym_sorts)?;
+    let to_inst = mgu.apply_term(&def_to);
+    let rw_atom = proj_lit_r.atom.replace_at(proj_side, &[0], &to_inst)?;
+    let rw_lit = mgu.apply_lit(&FoLit {
+        positive: true,
+        atom: rw_atom,
+    });
+    Some(arena.alloc(
+        vec![rw_lit],
+        StepOrigin::Superposition {
+            eq_c: def_cid,
+            eq_lit: 0,
+            lhs_to_rhs: def_ctor_is_lhs,
+            target_c: proj_cid,
+            target_lit: 0,
+            target_offset: def_offset,
+            arg_index: proj_side,
+            path: vec![0],
+            mgu,
+        },
+        0,
+        dist,
+    ))
+}
+
+/// Derive the canonical AC-commutativity rule `f(Y, f(X, Z)) = f(X, f(Y, Z))` from a
+/// commutativity unit `comm_cid` (`f(X,Y)=f(Y,X)`) and an associativity unit `assoc_cid`
+/// using 2 ordinary `StepOrigin::Superposition` steps (100% kernel-reconstructible!).
+pub(super) fn derive_ac_comm_lemma(
+    comm_cid: ClauseId,
+    assoc_cid: ClauseId,
+    assoc_left_is_lhs: bool,
+    sym_sorts: &[u16],
+    arena: &mut ClauseArena,
+) -> Option<ClauseId> {
+    // Step 1: Superpose `comm_cid` (`lhs -> rhs`) into `assoc_cid`'s `f(f(A,B),C)` side at `[0]`.
+    let (comm_from, comm_to, comm_offset, dist) = {
+        let c = arena.get(comm_cid);
+        let a = arena.get(assoc_cid);
+        if c.lits.len() != 1 || !c.lits[0].positive || a.lits.len() != 1 || !a.lits[0].positive {
+            return None;
+        }
+        let c_max = c.max_var();
+        if c_max.saturating_add(a.max_var()) > VAR_ID_MASK {
+            return None;
+        }
+        let FoAtom::Eq(cl, cr) = &c.lits[0].atom else {
+            return None;
+        };
+        (
+            cl.clone(),
+            cr.clone(),
+            c_max,
+            c.deriv_dist.min(a.deriv_dist),
+        )
+    };
+    let assoc_side = if assoc_left_is_lhs { 0usize } else { 1usize };
+    let assoc_lit_r = arena.get(assoc_cid).lits[0].rename(comm_offset);
+    let sub1 = match &assoc_lit_r.atom {
+        FoAtom::Eq(l, r) => {
+            let side = if assoc_side == 0 { l } else { r };
+            let FoTerm::App(_, args) = side else {
+                return None;
+            };
+            args.first()?.clone()
+        }
+        _ => return None,
+    };
+    let mgu1 = unify(&comm_from, &sub1, sym_sorts)?;
+    let to_inst1 = mgu1.apply_term(&comm_to);
+    let rw_atom1 = assoc_lit_r.atom.replace_at(assoc_side, &[0], &to_inst1)?;
+    let rw_lit1 = mgu1.apply_lit(&FoLit {
+        positive: true,
+        atom: rw_atom1,
+    });
+    let c1 = arena.alloc(
+        vec![rw_lit1],
+        StepOrigin::Superposition {
+            eq_c: comm_cid,
+            eq_lit: 0,
+            lhs_to_rhs: true,
+            target_c: assoc_cid,
+            target_lit: 0,
+            target_offset: comm_offset,
+            arg_index: assoc_side,
+            path: vec![0],
+            mgu: mgu1,
+        },
+        0,
+        dist,
+    );
+
+    // Step 2: Superpose `assoc_cid` (`f(f(A,B),C) -> f(A,f(B,C))`) into `c1` at `assoc_side`, `[]`.
+    let (assoc_from, assoc_to, assoc_offset) = {
+        let a = arena.get(assoc_cid);
+        let a_max = a.max_var();
+        if a_max.saturating_add(arena.get(c1).max_var()) > VAR_ID_MASK {
+            return None;
+        }
+        let FoAtom::Eq(al, ar) = &a.lits[0].atom else {
+            return None;
+        };
+        let (f, t) = if assoc_left_is_lhs {
+            (al.clone(), ar.clone())
+        } else {
+            (ar.clone(), al.clone())
+        };
+        (f, t, a_max)
+    };
+    let c1_lit_r = arena.get(c1).lits[0].rename(assoc_offset);
+    let sub2 = match &c1_lit_r.atom {
+        FoAtom::Eq(l, r) => {
+            if assoc_side == 0 {
+                l.clone()
+            } else {
+                r.clone()
+            }
+        }
+        _ => return None,
+    };
+    let mgu2 = unify(&assoc_from, &sub2, sym_sorts)?;
+    let to_inst2 = mgu2.apply_term(&assoc_to);
+    let rw_atom2 = c1_lit_r.atom.replace_at(assoc_side, &[], &to_inst2)?;
+    let rw_lit2 = mgu2.apply_lit(&FoLit {
+        positive: true,
+        atom: rw_atom2,
+    });
+    let c2 = arena.alloc(
+        vec![rw_lit2],
+        StepOrigin::Superposition {
+            eq_c: assoc_cid,
+            eq_lit: 0,
+            lhs_to_rhs: assoc_left_is_lhs,
+            target_c: c1,
+            target_lit: 0,
+            target_offset: assoc_offset,
+            arg_index: assoc_side,
+            path: Vec::new(),
+            mgu: mgu2,
+        },
+        0,
+        dist,
+    );
+    Some(c2)
+}
+
+type UnitEntry = (ClauseId, usize, FoLit, u8, u16);
+
+#[inline]
+fn canonical_ground_atom(atom: &FoAtom) -> (FoAtom, bool) {
+    match atom {
+        FoAtom::Pred(_, _) => (atom.clone(), false),
+        FoAtom::Eq(l, r) => {
+            if r < l {
+                (FoAtom::Eq(r.clone(), l.clone()), true)
+            } else {
+                (atom.clone(), false)
+            }
+        }
+    }
+}
+
+/// Fast DTree-indexed store of active unit literals:
+/// - O(1) hash lookup for all ground unit literals (`ground_pos`/`ground_neg`),
+/// - Bounded-prefix `DTree` generalization indexing for non-ground predicates (`pos/neg_pred_dtree`),
+/// - Bounded-prefix `DTree` generalization indexing for non-ground equalities (`pos/neg_eq_dtree`),
+///   completely eliminating `(s, s)` / `(p, s)` / `(happ, ...)` / `(nand, nand)` bucket collisions!
+#[derive(Default)]
+pub(super) struct UnitLitIndex {
+    /// Ground unit atoms keyed by canonical atom (modulo `Eq` symmetry):
+    /// `(cid, active_slot, deriv_dist, stored_flipped)`.
+    pub ground_pos: HashMap<FoAtom, (ClauseId, usize, u8, bool)>,
+    pub ground_neg: HashMap<FoAtom, (ClauseId, usize, u8, bool)>,
+    /// Bounded ground predicate units grouped by `(pred_sym, positive)` (up to 8 per key)
+    /// for O(1) isolated-variable existential-guard cutting against ground witnesses (`g_s1(sk)`).
+    ground_by_pred: HashMap<(SymId, bool), Vec<(ClauseId, usize, u8)>>,
+    entries: Vec<UnitEntry>,
+    pos_pred_dtree: DTree<usize>,
+    neg_pred_dtree: DTree<usize>,
+    pos_eq_dtree: DTree<usize>,
+    neg_eq_dtree: DTree<usize>,
+    scratch: Vec<Cell>,
+}
+
+impl UnitLitIndex {
+    #[inline]
+    pub(super) fn is_empty(&self) -> bool {
+        self.ground_pos.is_empty() && self.ground_neg.is_empty() && self.entries.is_empty()
+    }
+
+    /// Find a live active unit clause `U = [u]` satisfying `allow(u_cid)` that matches `¬lit`
+    /// (`σ(u) = ¬lit`), returning `(u_cid, u_dist)`.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn find_complementary_unit(
+        &self,
+        lit: &FoLit,
+        alive: &[bool],
+        skip_id: Option<ClauseId>,
+        sym_sorts: &[u16],
+        cand_buf: &mut Vec<usize>,
+        checks_out: &mut usize,
+        allow: &impl Fn(ClauseId) -> bool,
+    ) -> Option<(ClauseId, u8)> {
+        if let Some((u_id, u_dist, _)) = self.lookup_ground(lit, false, alive, skip_id) {
+            if allow(u_id) {
+                return Some((u_id, u_dist));
+            }
+        }
+        if self.entries.is_empty() {
+            return None;
+        }
+        let l_weight = lit.weight().min(u16::MAX as usize) as u16;
+        self.collect_candidates(lit, false, cand_buf);
+        for &idx in cand_buf.iter() {
+            let (u_id, slot, u_lit, u_dist, u_weight) = &self.entries[idx];
+            if *u_weight > l_weight
+                || !alive.get(*slot).copied().unwrap_or(false)
+                || skip_id == Some(*u_id)
+                || !allow(*u_id)
+            {
+                continue;
+            }
+            *checks_out += 1;
+            let mut bsubst = BorrowedSubst::new();
+            if match_atom_borrowed_orient(&u_lit.atom, &lit.atom, sym_sorts, &mut bsubst).is_some()
+            {
+                return Some((*u_id, *u_dist));
+            }
+        }
+        None
+    }
+
+    pub(super) fn insert(&mut self, cid: ClauseId, slot: usize, lit: FoLit, dist: u8) {
+        if lit.atom.is_ground() {
+            if let FoAtom::Pred(sym, args) = &lit.atom {
+                if !args.is_empty() {
+                    let bucket = self
+                        .ground_by_pred
+                        .entry((*sym, lit.positive))
+                        .or_default();
+                    if bucket.len() < 8 && !bucket.iter().any(|&(c, _, _)| c == cid) {
+                        bucket.push((cid, slot, dist));
+                    }
+                }
+            }
+            let (key, stored_flipped) = canonical_ground_atom(&lit.atom);
+            let map = if lit.positive {
+                &mut self.ground_pos
+            } else {
+                &mut self.ground_neg
+            };
+            map.insert(key, (cid, slot, dist, stored_flipped));
+            return;
+        }
+        let weight = lit.weight().min(u16::MAX as usize) as u16;
+        let idx = self.entries.len();
+        match &lit.atom {
+            FoAtom::Pred(sym, args) => {
+                let dt = if lit.positive {
+                    &mut self.pos_pred_dtree
+                } else {
+                    &mut self.neg_pred_dtree
+                };
+                dt.insert_pred(*sym, args, idx, &mut self.scratch);
+            }
+            FoAtom::Eq(l, r) => {
+                // Any substitution matching `Eq(l, r)` against `Eq(ql, qr)` (in either orientation)
+                // must generalize `ql` or `qr` via the chosen key side. Indexing the more specific
+                // side avoids placing `X = f(Y)` under `root.var_child` with zero false negatives!
+                let key = if matches!(l, FoTerm::Var(_))
+                    || (!matches!(r, FoTerm::Var(_)) && r.weight() > l.weight())
+                {
+                    r
+                } else {
+                    l
+                };
+                let dt = if lit.positive {
+                    &mut self.pos_eq_dtree
+                } else {
+                    &mut self.neg_eq_dtree
+                };
+                dt.insert_term(key, idx, &mut self.scratch);
+            }
+        }
+        self.entries.push((cid, slot, lit, dist, weight));
+    }
+
+    #[inline]
+    fn lookup_ground(
+        &self,
+        lit: &FoLit,
+        same_sign: bool,
+        alive: &[bool],
+        skip_id: Option<ClauseId>,
+    ) -> Option<(ClauseId, u8, bool)> {
+        let want_pos = if same_sign {
+            lit.positive
+        } else {
+            !lit.positive
+        };
+        let map = if want_pos {
+            &self.ground_pos
+        } else {
+            &self.ground_neg
+        };
+        if map.is_empty() || !lit.atom.is_ground() {
+            return None;
+        }
+        let (entry, lit_flipped) = match &lit.atom {
+            FoAtom::Pred(_, _) => (map.get(&lit.atom)?, false),
+            FoAtom::Eq(l, r) => {
+                if r < l {
+                    let swapped = FoAtom::Eq(r.clone(), l.clone());
+                    (map.get(&swapped)?, true)
+                } else {
+                    (map.get(&lit.atom)?, false)
+                }
+            }
+        };
+        let &(u_id, slot, u_dist, stored_flipped) = entry;
+        if !alive.get(slot).copied().unwrap_or(false) || skip_id == Some(u_id) {
+            return None;
+        }
+        Some((u_id, u_dist, stored_flipped ^ lit_flipped))
+    }
+
+    #[inline]
+    fn collect_candidates(&self, lit: &FoLit, same_sign: bool, out: &mut Vec<usize>) {
+        out.clear();
+        let want_pos = if same_sign {
+            lit.positive
+        } else {
+            !lit.positive
+        };
+        match &lit.atom {
+            FoAtom::Pred(sym, args) => {
+                let dt = if want_pos {
+                    &self.pos_pred_dtree
+                } else {
+                    &self.neg_pred_dtree
+                };
+                dt.retrieve_generalizations_pred(*sym, args, out);
+            }
+            FoAtom::Eq(l, r) => {
+                let dt = if want_pos {
+                    &self.pos_eq_dtree
+                } else {
+                    &self.neg_eq_dtree
+                };
+                if dt.is_empty() {
+                    return;
+                }
+                dt.retrieve_generalizations_term(l, out);
+                if r != l {
+                    let mid = out.len();
+                    dt.retrieve_generalizations_term(r, out);
+                    if mid > 0 && out.len() > mid {
+                        out.sort_unstable();
+                        out.dedup();
+                    }
+                }
+            }
+        }
+    }
+
+    #[inline]
+    fn collect_unifiable_pred(
+        &self,
+        sym: SymId,
+        args: &[FoTerm],
+        same_sign: bool,
+        positive: bool,
+        scratch: &mut Vec<Cell>,
+        out: &mut Vec<usize>,
+    ) {
+        out.clear();
+        let want_pos = if same_sign { positive } else { !positive };
+        let dt = if want_pos {
+            &self.pos_pred_dtree
+        } else {
+            &self.neg_pred_dtree
+        };
+        dt.retrieve_unifiable_pred_capped(sym, args, 256, 64, scratch, out);
+    }
+
+    /// Check if `lits` is subsumed by any live active unit literal (`σ(unit) ∈ lits`).
+    pub(super) fn subsumes(
+        &self,
+        lits: &[FoLit],
+        alive: &[bool],
+        skip_id: Option<ClauseId>,
+        sym_sorts: &[u16],
+    ) -> bool {
+        let mut checks = 0usize;
+        self.subsumes_if(lits, alive, skip_id, sym_sorts, &mut checks, |_| true)
+    }
+
+    /// Check if `lits` is subsumed by any live active unit literal satisfying `allow(unit_cid)`,
+    /// adding inspected non-ground candidates into `checks_out` for honest work billing.
+    pub(super) fn subsumes_if<F: Fn(ClauseId) -> bool>(
+        &self,
+        lits: &[FoLit],
+        alive: &[bool],
+        skip_id: Option<ClauseId>,
+        sym_sorts: &[u16],
+        checks_out: &mut usize,
+        allow: F,
+    ) -> bool {
+        let mut cand_buf = Vec::new();
+        for l in lits {
+            if let Some((u_id, _, _)) = self.lookup_ground(l, true, alive, skip_id) {
+                if allow(u_id) {
+                    return true;
+                }
+            }
+            if self.entries.is_empty() {
+                continue;
+            }
+            let l_weight = l.weight().min(u16::MAX as usize) as u16;
+            self.collect_candidates(l, true, &mut cand_buf);
+            for &idx in &cand_buf {
+                let (u_id, slot, u_lit, _, u_weight) = &self.entries[idx];
+                if *u_weight > l_weight
+                    || !alive.get(*slot).copied().unwrap_or(false)
+                    || skip_id == Some(*u_id)
+                    || !allow(*u_id)
+                {
+                    continue;
+                }
+                *checks_out += 1;
+                let mut bsubst = BorrowedSubst::new();
+                if match_atom_borrowed_orient(&u_lit.atom, &l.atom, sym_sorts, &mut bsubst)
+                    .is_some()
+                {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    pub(super) fn compact(&mut self, alive: &[bool]) {
+        self.ground_pos
+            .retain(|_, &mut (_, slot, _, _)| alive.get(slot).copied().unwrap_or(false));
+        self.ground_neg
+            .retain(|_, &mut (_, slot, _, _)| alive.get(slot).copied().unwrap_or(false));
+        self.ground_by_pred.retain(|_, bucket| {
+            bucket.retain(|&(_, slot, _)| alive.get(slot).copied().unwrap_or(false));
+            !bucket.is_empty()
+        });
+        let live_cnt = self
+            .entries
+            .iter()
+            .filter(|e| alive.get(e.1).copied().unwrap_or(false))
+            .count();
+        if self.entries.len() > 32 && live_cnt * 3 < self.entries.len() * 2 {
+            self.entries
+                .retain(|e| alive.get(e.1).copied().unwrap_or(false));
+            self.pos_pred_dtree.clear();
+            self.neg_pred_dtree.clear();
+            self.pos_eq_dtree.clear();
+            self.neg_eq_dtree.clear();
+            for (idx, (_, _, lit, _, _)) in self.entries.iter().enumerate() {
+                match &lit.atom {
+                    FoAtom::Pred(sym, args) => {
+                        let dt = if lit.positive {
+                            &mut self.pos_pred_dtree
+                        } else {
+                            &mut self.neg_pred_dtree
+                        };
+                        dt.insert_pred(*sym, args, idx, &mut self.scratch);
+                    }
+                    FoAtom::Eq(l, r) => {
+                        let key = if matches!(l, FoTerm::Var(_))
+                            || (!matches!(r, FoTerm::Var(_)) && r.weight() > l.weight())
+                        {
+                            r
+                        } else {
+                            l
+                        };
+                        let dt = if lit.positive {
+                            &mut self.pos_eq_dtree
+                        } else {
+                            &mut self.neg_eq_dtree
+                        };
+                        dt.insert_term(key, idx, &mut self.scratch);
+                    }
+                }
+            }
+        } else {
+            let entries = &self.entries;
+            let keep = |&idx: &usize| alive.get(entries[idx].1).copied().unwrap_or(false);
+            self.pos_pred_dtree.compact(keep);
+            self.neg_pred_dtree.compact(keep);
+            self.pos_eq_dtree.compact(keep);
+            self.neg_eq_dtree.compact(keep);
+        }
+    }
+}
+
+/// Batch Unit Subsumption Resolution (unit cutting): cuts ALL literals `L ∈ C`
+/// matched by live active units `U = [u]` against `¬L` in a SINGLE arena clause
+/// (`StepOrigin::UnitCut`), slashing both arena allocations and proof-node counts!
+pub(super) fn unit_subsumption_resolve(
+    cid: ClauseId,
+    units: &UnitLitIndex,
+    alive: &[bool],
+    sym_sorts: &[u16],
+    allow: &impl Fn(ClauseId) -> bool,
+    arena: &mut ClauseArena,
+) -> (ClauseId, usize) {
+    let mut checks = 0usize;
+    let (cuts, min_dist, new_lits, age) = {
+        let clause = arena.get(cid);
+        if clause.lits.is_empty() {
+            return (cid, 0);
+        }
+        let offset = clause.max_var();
+        let mut cuts: Vec<(usize, ClauseId, u32, bool, FoSubst)> = Vec::new();
+        let mut min_dist = clause.deriv_dist;
+        let mut cand_buf = Vec::new();
+        for (i, lit) in clause.lits.iter().enumerate() {
+            if let Some((u_id, u_dist, eq_flipped)) =
+                units.lookup_ground(lit, false, alive, Some(cid))
+            {
+                if allow(u_id) {
+                    cuts.push((i, u_id, offset, eq_flipped, FoSubst::new()));
+                    min_dist = min_dist.min(u_dist);
+                    continue;
+                }
+            }
+            if units.entries.is_empty() {
+                continue;
+            }
+            let lit_weight = lit.weight().min(u16::MAX as usize) as u16;
+            units.collect_candidates(lit, false, &mut cand_buf);
+            for &idx in &cand_buf {
+                let (u_id, slot, u_lit, u_dist, u_weight) = &units.entries[idx];
+                if *u_weight > lit_weight
+                    || !alive.get(*slot).copied().unwrap_or(false)
+                    || *u_id == cid
+                    || !allow(*u_id)
+                    || offset.saturating_add(arena.get(*u_id).max_var()) > VAR_ID_MASK
+                {
+                    continue;
+                }
+                checks += 1;
+                if let Some((mut matcher, eq_flipped)) =
+                    match_atom_orient(&u_lit.atom, &lit.atom, sym_sorts)
+                {
+                    matcher.shift_keys(offset);
+                    cuts.push((i, *u_id, offset, eq_flipped, matcher));
+                    min_dist = min_dist.min(*u_dist);
+                    break;
+                }
+            }
+        }
+        if cuts.is_empty() {
+            return (cid, checks);
+        }
+        let mut cut_flags = vec![false; clause.lits.len()];
+        for &(i, _, _, _, _) in &cuts {
+            cut_flags[i] = true;
+        }
+        let new_lits: Vec<FoLit> = clause
+            .lits
+            .iter()
+            .enumerate()
+            .filter(|&(k, _)| !cut_flags[k])
+            .map(|(_, l)| l.clone())
+            .collect();
+        (cuts, min_dist, new_lits, clause.age)
+    };
+
+    (
+        arena.alloc(
+            new_lits,
+            StepOrigin::UnitCut { parent: cid, cuts },
+            age,
+            min_dist,
+        ),
+        checks,
+    )
+}
+
+/// Isolated-Variable Existential-Guard Unit Cut: drops any predicate literal `L_i ∈ C`
+/// containing variable(s) isolated to `L_i` (`v ∉ vars(C \ {L_i})`) that unifies with a
+/// complementary live unit `U` (e.g. Mizar `m1_subset_1(sk_ex(X), X)` or HOL4 `g_s1(sk_ne)`)
+/// Re-orient a normalized MGU `subst` of `L_i` (variables `< offset`) and `shifted_u`
+/// (variables `>= offset`) so that NO protected variable of `C \ {L_i}` (variables `< offset`
+/// occurring outside `L_i`) is bound in the domain of the returned substitution.
+///
+/// Since `unify_pair` unconditionally orients `(Var(v), Var(w))` as `v ↦ w`, unifying a shared
+/// variable `A` of `C` against a unit variable `Y_offset` of `U` (e.g. `¬m1(B, A) ∨ target(A)`
+/// vs `+m1(sk_ex(Y), Y)`) initially emits `A ↦ Y_offset`. When every protected `v ∈ dom(subst)`
+/// maps to a distinct unprotected `Var(w)`, composing with `flip = {w ↦ v}` yields an exact
+/// normalized MGU `flip ∘ subst` with `new_subst(C \ {L_i}) == C \ {L_i}` identically.
+fn orient_subst_preserving_protected(
+    subst: FoSubst,
+    offset: u32,
+    var_masks: &[(VarId, u64)],
+    bit_i: u64,
+) -> Option<FoSubst> {
+    let is_protected = |v: VarId| -> bool {
+        v.index() < offset && !var_masks.iter().any(|&(ev, m)| ev == v && m == bit_i)
+    };
+    let mut flip: Vec<(VarId, VarId)> = Vec::new();
+    for &(v, ref rhs) in &subst.bindings {
+        if is_protected(v) {
+            let FoTerm::Var(w) = *rhs else {
+                return None;
+            };
+            if is_protected(w) || flip.iter().any(|&(fw, _)| fw == w) {
+                return None;
+            }
+            flip.push((w, v));
+        }
+    }
+    if flip.is_empty() {
+        return Some(subst);
+    }
+    fn rewrite_vars(term: &FoTerm, flip: &[(VarId, VarId)]) -> FoTerm {
+        match term {
+            FoTerm::Var(v) => {
+                if let Some(&(_, dst)) = flip.iter().find(|&&(src, _)| src == *v) {
+                    FoTerm::Var(dst)
+                } else {
+                    FoTerm::Var(*v)
+                }
+            }
+            FoTerm::App(sym, args) => {
+                let mapped: Vec<FoTerm> = args.iter().map(|a| rewrite_vars(a, flip)).collect();
+                FoTerm::app(*sym, mapped)
+            }
+        }
+    }
+    let mut new_bindings: Vec<(VarId, FoTerm)> = Vec::with_capacity(subst.bindings.len());
+    for (u, rhs) in subst.bindings {
+        if !is_protected(u) {
+            new_bindings.push((u, rewrite_vars(&rhs, &flip)));
+        }
+    }
+    for (w, v) in flip {
+        new_bindings.push((w, FoTerm::Var(v)));
+    }
+    Some(FoSubst {
+        bindings: new_bindings,
+    })
+}
+
+/// via an MGU `σ` that binds ZERO variables of `C \ {L_i}` (so `σ(C \ {L_i}) == C \ {L_i}`).
+/// Loops up to 8 rounds to peel chained existential guards; 100% 0-TCB & AVATAR-safe via
+/// ordinary `StepOrigin::Resolution` (zero new reconstruction rules, strictly subsuming).
+pub(super) fn isolated_var_unit_cut(
+    cid: ClauseId,
+    units: &UnitLitIndex,
+    alive: &[bool],
+    sym_sorts: &[u16],
+    allow: &impl Fn(ClauseId) -> bool,
+    arena: &mut ClauseArena,
+) -> (ClauseId, usize) {
+    if units.entries.is_empty() && units.ground_by_pred.is_empty() {
+        return (cid, 0);
+    }
+    let mut cur = cid;
+    let mut checks = 0usize;
+    let mut cand_buf: Vec<usize> = Vec::new();
+    let mut dt_scratch: Vec<Cell> = Vec::new();
+    let mut var_masks: Vec<(VarId, u64)> = Vec::new();
+
+    fn record_term_vars(term: &FoTerm, bit: u64, masks: &mut Vec<(VarId, u64)>) {
+        match term {
+            FoTerm::Var(v) => {
+                if let Some(entry) = masks.iter_mut().find(|(ev, _)| *ev == *v) {
+                    entry.1 |= bit;
+                } else {
+                    masks.push((*v, bit));
+                }
+            }
+            FoTerm::App(_, args) => {
+                for a in args {
+                    record_term_vars(a, bit, masks);
+                }
+            }
+        }
+    }
+
+    for _round in 0..8 {
+        let len = arena.get(cur).lits.len();
+        if !(2..=64).contains(&len) {
+            break;
+        }
+        var_masks.clear();
+        {
+            let clause = arena.get(cur);
+            for (i, lit) in clause.lits.iter().enumerate() {
+                let bit = 1u64 << i;
+                match &lit.atom {
+                    FoAtom::Pred(_, args) => {
+                        for a in args {
+                            record_term_vars(a, bit, &mut var_masks);
+                        }
+                    }
+                    FoAtom::Eq(l, r) => {
+                        record_term_vars(l, bit, &mut var_masks);
+                        record_term_vars(r, bit, &mut var_masks);
+                    }
+                }
+            }
+        }
+        if !var_masks.iter().any(|&(_, m)| m.is_power_of_two()) {
+            break;
+        }
+        let mut cut: Option<(usize, ClauseId, u32, u8, FoSubst)> = None;
+        {
+            let clause = arena.get(cur);
+            let offset = clause.max_var();
+            if offset > VAR_ID_MASK {
+                break;
+            }
+            'lits: for (i, lit) in clause.lits.iter().enumerate() {
+                let bit_i = 1u64 << i;
+                if !var_masks.iter().any(|&(_, m)| m == bit_i) {
+                    continue;
+                }
+                let FoAtom::Pred(sym, args) = &lit.atom else {
+                    continue;
+                };
+                if args.is_empty() {
+                    continue;
+                }
+                // 1. Try bounded ground complementary units (e.g. `g_s1(sk_ne)`).
+                if let Some(bucket) = units.ground_by_pred.get(&(*sym, !lit.positive)) {
+                    for &(u_id, slot, u_dist) in bucket {
+                        if !alive.get(slot).copied().unwrap_or(false)
+                            || u_id == cur
+                            || !allow(u_id)
+                        {
+                            continue;
+                        }
+                        let Some(u_lit) = arena.get(u_id).lits.first() else {
+                            continue;
+                        };
+                        checks += 1;
+                        if let Some((subst, _)) =
+                            unify_atoms(&lit.atom, &u_lit.atom, sym_sorts).into_iter().next()
+                        {
+                            if let Some(oriented) =
+                                orient_subst_preserving_protected(subst, offset, &var_masks, bit_i)
+                            {
+                                cut = Some((i, u_id, offset, u_dist, oriented));
+                                break 'lits;
+                            }
+                        }
+                    }
+                }
+                // 2. Try DTree-unifiable non-ground complementary units (e.g. `m1_subset_1(sk_ex(X), X)`).
+                if !units.entries.is_empty() {
+                    units.collect_unifiable_pred(
+                        *sym,
+                        args,
+                        false,
+                        lit.positive,
+                        &mut dt_scratch,
+                        &mut cand_buf,
+                    );
+                    checks += 1 + cand_buf.len() / 16;
+                    let mut tried = 0usize;
+                    let mut scanned = 0usize;
+                    for &idx in cand_buf.iter().rev() {
+                        if tried >= 16 || scanned >= 64 {
+                            break;
+                        }
+                        scanned += 1;
+                        let (u_id, slot, u_lit, u_dist, _) = &units.entries[idx];
+                        if !alive.get(*slot).copied().unwrap_or(false)
+                            || *u_id == cur
+                            || !allow(*u_id)
+                            || offset.saturating_add(arena.get(*u_id).max_var()) > VAR_ID_MASK
+                        {
+                            continue;
+                        }
+                        tried += 1;
+                        checks += 1;
+                        let shifted_u = u_lit.atom.rename(offset);
+                        if let Some((subst, _)) =
+                            unify_atoms(&lit.atom, &shifted_u, sym_sorts).into_iter().next()
+                        {
+                            if let Some(oriented) =
+                                orient_subst_preserving_protected(subst, offset, &var_masks, bit_i)
+                            {
+                                cut = Some((i, *u_id, offset, *u_dist, oriented));
+                                break 'lits;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let Some((cut_i, u_id, offset, u_dist, subst)) = cut else {
+            break;
+        };
+        let (new_lits, age, dist) = {
+            let clause = arena.get(cur);
+            let nl: Vec<FoLit> = clause
+                .lits
+                .iter()
+                .enumerate()
+                .filter(|&(k, _)| k != cut_i)
+                .map(|(_, l)| l.clone())
+                .collect();
+            (nl, clause.age, clause.deriv_dist.min(u_dist))
+        };
+        cur = arena.alloc(
+            new_lits,
+            StepOrigin::Resolution {
+                c1: cur,
+                lit1: cut_i,
+                c2: u_id,
+                lit2: 0,
+                c2_offset: offset,
+                mgu: subst,
+                eq_flipped: false,
+            },
+            age,
+            dist,
+        );
+    }
+    (cur, checks)
+}
+
+type BinaryLitEntry = (ClauseId, usize, u8, usize);
+
+/// Indexed active 2-literal clause store keyed by `(atom_head, positive)` so
+/// `binary_subsumption_resolve` only inspects binary clauses sharing a complementary literal head.
+#[derive(Default)]
+pub(super) struct BinaryClauseIndex {
+    /// Key: `(Some(pred_sym) | None for Eq, positive)` -> `(clause_id, active_slot, deriv_dist, lit_idx_with_key)`.
+    by_lit: HashMap<(Option<SymId>, bool), Vec<BinaryLitEntry>>,
+}
+
+impl BinaryClauseIndex {
+    #[inline]
+    fn lit_key(lit: &FoLit) -> (Option<SymId>, bool) {
+        match &lit.atom {
+            FoAtom::Pred(p, _) => (Some(*p), lit.positive),
+            FoAtom::Eq(_, _) => (None, lit.positive),
+        }
+    }
+
+    pub(super) fn insert(&mut self, cid: ClauseId, slot: usize, lits: &[FoLit], deriv_dist: u8) {
+        if lits.len() != 2 {
+            return;
+        }
+        let k0 = Self::lit_key(&lits[0]);
+        let k1 = Self::lit_key(&lits[1]);
+        self.by_lit
+            .entry(k0)
+            .or_default()
+            .push((cid, slot, deriv_dist, 0));
+        if k1 != k0 {
+            self.by_lit
+                .entry(k1)
+                .or_default()
+                .push((cid, slot, deriv_dist, 1));
+        }
+    }
+
+    #[inline]
+    pub(super) fn is_empty(&self) -> bool {
+        self.by_lit.is_empty()
+    }
+
+    pub(super) fn compact(&mut self, alive: &[bool]) {
+        for v in self.by_lit.values_mut() {
+            v.retain(|e| alive.get(e.1).copied().unwrap_or(false));
+        }
+    }
+}
+
+fn lit_contains_var(lit: &FoLit, var: VarId) -> bool {
+    match &lit.atom {
+        FoAtom::Pred(_, args) => args.iter().any(|a| a.contains_var(var)),
+        FoAtom::Eq(l, r) => l.contains_var(var) || r.contains_var(var),
+    }
+}
+
+/// Fast local-variable Condensation (`cond=fast`, adapted from `mrs-calculus` & Vampire):
+/// if `σ(L_i) == L_j` (modulo Eq symmetry) and every variable non-trivially bound by `σ`
+/// occurs ONLY in `L_i` (not in any other literal of `C`), drop `L_i` via `StepOrigin::Factoring`!
+/// Returns `(condensed_cid, match_checks)` for honest work metering.
+pub(super) fn condense_clause(
+    mut cid: ClauseId,
+    sym_sorts: &[u16],
+    max_len: usize,
+    arena: &mut ClauseArena,
+) -> (ClauseId, usize) {
+    let cap_len = max_len.min(10);
+    let mut checks = 0usize;
+    for _ in 0..4 {
+        let hit = {
+            let clause = arena.get(cid);
+            let n = clause.lits.len();
+            if !(2..=cap_len).contains(&n) {
+                return (cid, checks);
+            }
+            // Fast O(n) pre-check: populate ALL `heads[0..n]` (never breaking early!) so the
+            // O(n^2) matching loop skips mismatched `(positive, head)` pairs in O(1)!
+            let mut has_dup_head = false;
+            let mut heads: [(bool, u32); 10] = [(false, 0); 10];
+            for (k, l) in clause.lits.iter().enumerate() {
+                let tag = match &l.atom {
+                    FoAtom::Pred(p, _) => p.0 + 1,
+                    FoAtom::Eq(_, _) => 0,
+                };
+                let key = (l.positive, tag);
+                if !has_dup_head && heads[..k].contains(&key) {
+                    has_dup_head = true;
+                }
+                heads[k] = key;
+            }
+            if !has_dup_head {
+                return (cid, checks);
+            }
+            let mut found = None;
+            'outer: for i in 0..n {
+                let li = &clause.lits[i];
+                let hi = heads[i];
+                for j in 0..n {
+                    if i == j || hi != heads[j] {
+                        continue;
+                    }
+                    checks += 1;
+                    let lj = &clause.lits[j];
+                    let Some((sigma, eq_flipped)) = match_atom_orient(&li.atom, &lj.atom, sym_sorts) else {
+                        continue;
+                    };
+                    if sigma.bindings.is_empty() {
+                        continue;
+                    }
+                    let all_local = sigma.bindings.iter().all(|(v, rhs)| {
+                        *rhs == FoTerm::Var(*v)
+                            || clause
+                                .lits
+                                .iter()
+                                .enumerate()
+                                .all(|(k, l)| k == i || !lit_contains_var(l, *v))
+                    });
+                    if all_local {
+                        found = Some((j, i, eq_flipped, sigma));
+                        break 'outer;
+                    }
+                }
+            }
+            found
+        };
+        let Some((keep_lit, drop_lit, eq_flipped, mgu)) = hit else {
+            return (cid, checks);
+        };
+        let parent = arena.get(cid);
+        let age = parent.age;
+        let dist = parent.deriv_dist;
+        let new_lits: Vec<FoLit> = parent
+            .lits
+            .iter()
+            .enumerate()
+            .filter(|&(k, _)| k != drop_lit)
+            .map(|(_, l)| l.clone())
+            .collect();
+        cid = arena.alloc(
+            new_lits,
+            StepOrigin::Factoring {
+                parent: cid,
+                keep_lit,
+                drop_lit,
+                eq_flipped,
+                mgu,
+            },
+            age,
+            dist,
+        );
+    }
+    (cid, checks)
+}
+
+/// Bounded indexed 2-literal Forward Subsumption Resolution (zero-clone matching before
+/// `shift_keys`): if a live active 2-literal clause `B = [b_0, b_1]` has `σ(b_keep) == C[keep_pos]`
+/// and `σ(b_cut) == ¬C[cut_pos]`, resolve `C` with `B` and deduplicate `σ(b_keep)` cleanly!
+pub(super) fn binary_subsumption_resolve(
+    mut cid: ClauseId,
+    binary_idx: &BinaryClauseIndex,
+    alive: &[bool],
+    sym_sorts: &[u16],
+    allow: &impl Fn(ClauseId) -> bool,
+    arena: &mut ClauseArena,
+) -> (ClauseId, usize) {
+    if binary_idx.is_empty() {
+        return (cid, 0);
+    }
+    let mut total_checks = 0usize;
+    for _ in 0..4 {
+        let hit = {
+            let clause = arena.get(cid);
+            if clause.lits.len() < 2 {
+                return (cid, total_checks);
+            }
+            let mut found = None;
+            let mut checked = 0usize;
+            'outer: for (i_cut, l_cut) in clause.lits.iter().enumerate() {
+                let want_key = match &l_cut.atom {
+                    FoAtom::Pred(p, _) => (Some(*p), !l_cut.positive),
+                    FoAtom::Eq(_, _) => (None, !l_cut.positive),
+                };
+                let Some(bucket) = binary_idx.by_lit.get(&want_key) else {
+                    continue;
+                };
+                for &(b_id, slot, b_dist, _) in bucket.iter().rev() {
+                    if !alive.get(slot).copied().unwrap_or(false) || b_id == cid || !allow(b_id) {
+                        continue;
+                    }
+                    checked += 1;
+                    total_checks += 1;
+                    if checked > 48 {
+                        break 'outer;
+                    }
+                    let b_cl = arena.get(b_id);
+                    if b_cl.lits.len() != 2 {
+                        continue;
+                    }
+                    let b0 = &b_cl.lits[0];
+                    let b1 = &b_cl.lits[1];
+                    for (cut_b_idx, cut_b, keep_b_idx, keep_b) in [(0, b0, 1, b1), (1, b1, 0, b0)] {
+                        if l_cut.positive == cut_b.positive {
+                            continue;
+                        }
+                        // Match `cut_b -> l_cut` before cloning.
+                        let Some((s1, cut_flip)) =
+                            match_atom_orient(&cut_b.atom, &l_cut.atom, sym_sorts)
+                        else {
+                            continue;
+                        };
+                        for (i_keep, l_keep) in clause.lits.iter().enumerate() {
+                            if i_keep == i_cut || l_keep.positive != keep_b.positive {
+                                continue;
+                            }
+                            if let Some((mut s2, _keep_flip)) = match_atom_extending_orient(
+                                &keep_b.atom,
+                                &l_keep.atom,
+                                sym_sorts,
+                                &s1,
+                            ) {
+                                let offset = clause.max_var();
+                                if offset.saturating_add(b_cl.max_var()) > VAR_ID_MASK {
+                                    continue;
+                                }
+                                s2.shift_keys(offset);
+                                found = Some((
+                                    i_cut, b_id, cut_b_idx, keep_b_idx, offset, cut_flip, s2,
+                                    b_dist,
+                                ));
+                                break 'outer;
+                            }
+                        }
+                    }
+                }
+            }
+            found
+        };
+
+        let Some((i_cut, b_id, cut_b_idx, keep_b_idx, offset, eq_flipped, mgu, b_dist)) = hit
+        else {
+            return (cid, total_checks);
+        };
+        let parent = arena.get(cid);
+        let age = parent.age;
+        let dist = parent.deriv_dist.min(b_dist);
+        let b_keep_inst = mgu.apply_lit(&arena.get(b_id).lits[keep_b_idx].rename(offset));
+        let mut res_lits = Vec::with_capacity(parent.lits.len());
+        for (k, l) in parent.lits.iter().enumerate() {
+            if k != i_cut {
+                res_lits.push(l.clone());
+            }
+        }
+        res_lits.push(b_keep_inst);
+        let res_id = arena.alloc(
+            res_lits,
+            StepOrigin::Resolution {
+                c1: cid,
+                lit1: i_cut,
+                c2: b_id,
+                lit2: cut_b_idx,
+                c2_offset: offset,
+                eq_flipped,
+                mgu,
+            },
+            age,
+            dist,
+        );
+        // `b_keep_inst` duplicates `C[i_keep]` (modulo Eq symmetry) -> `deduplicate_literals`
+        // immediately drops it cleanly via `StepOrigin::DedupLit`!
+        let next = deduplicate_literals(res_id, arena);
+        if arena.get(next).lits.len() < arena.get(cid).lits.len() {
+            cid = next;
+        } else {
+            return (cid, total_checks);
+        }
+    }
+    (cid, total_checks)
+}
+
+fn term_vars_bound(t: &FoTerm, subst: &FoSubst) -> bool {
+    if t.is_ground() {
+        return true;
+    }
+    match t {
+        FoTerm::Var(v) => subst.bindings.iter().any(|&(bv, _)| bv == *v),
+        FoTerm::App(_, args) => args.iter().all(|a| term_vars_bound(a, subst)),
+    }
+}
+
+fn atom_vars_bound(atom: &FoAtom, subst: &FoSubst) -> bool {
+    match atom {
+        FoAtom::Pred(_, args) => args.iter().all(|a| term_vars_bound(a, subst)),
+        FoAtom::Eq(l, r) => term_vars_bound(l, subst) && term_vars_bound(r, subst),
+    }
+}
+
+/// Check whether an active, allowed 2-literal clause `B2` (possibly equal to `B1` itself, e.g.
+/// symmetry `¬eq_p(X, Y) ∨ eq_p(Y, X)`) has a substitution instance `{ neg_repl, l_cut }`
+/// (i.e. converse `repl_inst → l_cut`), guaranteeing Bachmair–Ganzinger equivalence.
+#[allow(clippy::too_many_arguments)]
+fn has_converse_binary(
+    binary_idx: &BinaryClauseIndex,
+    alive: &[bool],
+    exclude_cid: ClauseId,
+    neg_repl: &FoLit,
+    l_cut: &FoLit,
+    sym_sorts: &[u16],
+    allow: &impl Fn(ClauseId) -> bool,
+    arena: &ClauseArena,
+) -> bool {
+    let rev_key = match &neg_repl.atom {
+        FoAtom::Pred(p, _) => (Some(*p), neg_repl.positive),
+        FoAtom::Eq(_, _) => (None, neg_repl.positive),
+    };
+    let Some(bucket) = binary_idx.by_lit.get(&rev_key) else {
+        return false;
+    };
+    let mut checked = 0usize;
+    for &(b2_id, slot2, _, _) in bucket.iter().rev() {
+        if !alive.get(slot2).copied().unwrap_or(false) || b2_id == exclude_cid || !allow(b2_id) {
+            continue;
+        }
+        checked += 1;
+        if checked > 16 {
+            break;
+        }
+        let b2_cl = arena.get(b2_id);
+        if b2_cl.lits.len() != 2 {
+            continue;
+        }
+        let r0 = &b2_cl.lits[0];
+        let r1 = &b2_cl.lits[1];
+        for (rev_neg, rev_cut) in [(r0, r1), (r1, r0)] {
+            if rev_neg.positive != neg_repl.positive || rev_cut.positive != l_cut.positive {
+                continue;
+            }
+            let Some((s_rev, _)) = match_atom_orient(&rev_neg.atom, &neg_repl.atom, sym_sorts)
+            else {
+                continue;
+            };
+            if match_atom_extending_orient(&rev_cut.atom, &l_cut.atom, sym_sorts, &s_rev).is_some()
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Complete Bachmair–Ganzinger Forward Literal Rewriting (`flr=on`):
+/// Given a non-unit clause `C = L_cut ∨ C'`, an active binary clause `B1` with instance
+/// `¬L_cut ∨ R` (`vars(R) ⊆ vars(L_cut)` and `L_cut ≻_lit R`), an active converse binary clause
+/// `B2` with instance `¬R ∨ L_cut` (including `B2 == B1` for symmetric relations like
+/// `¬eq_p(X, Y) ∨ eq_p(Y, X)`), and some other literal `M ∈ C'` with `M ≻_lit ¬R`:
+/// both `C_new = R ∨ C' ≺_C C` and `B2_inst = {L_cut, ¬R} ≺_C C` with `C_new ∧ B2_inst ⊨ C`,
+/// so `C` is strictly Bachmair–Ganzinger redundant under ANY literal selection function and is
+/// replaced by `C_new` in a single kernel-verified `StepOrigin::Resolution` step!
+#[allow(clippy::too_many_arguments)]
+pub(super) fn forward_literal_rewrite(
+    mut cid: ClauseId,
+    binary_idx: &BinaryClauseIndex,
+    alive: &[bool],
+    ordering: OrderingKind,
+    prec: &SymPrecedence,
+    sym_sorts: &[u16],
+    allow: &impl Fn(ClauseId) -> bool,
+    arena: &mut ClauseArena,
+) -> (ClauseId, usize) {
+    if binary_idx.is_empty() {
+        return (cid, 0);
+    }
+    let mut total_checks = 0usize;
+    for _ in 0..4 {
+        let hit = {
+            let clause = arena.get(cid);
+            if clause.lits.len() < 2 {
+                return (cid, total_checks);
+            }
+            let mut found = None;
+            let mut total_checked = 0usize;
+            'outer: for (i_cut, l_cut) in clause.lits.iter().enumerate() {
+                let want_key = match &l_cut.atom {
+                    FoAtom::Pred(p, _) => (Some(*p), !l_cut.positive),
+                    FoAtom::Eq(_, _) => (None, !l_cut.positive),
+                };
+                let Some(bucket) = binary_idx.by_lit.get(&want_key) else {
+                    continue;
+                };
+                let mut lit_checked = 0usize;
+                let l_cut_w = l_cut.weight();
+                for &(b_id, slot, b_dist, _) in bucket.iter().rev() {
+                    if !alive.get(slot).copied().unwrap_or(false) || b_id == cid || !allow(b_id) {
+                        continue;
+                    }
+                    lit_checked += 1;
+                    total_checked += 1;
+                    total_checks += 1;
+                    if lit_checked > 16 {
+                        break;
+                    }
+                    if total_checked > 48 {
+                        break 'outer;
+                    }
+                    let b_cl = arena.get(b_id);
+                    if b_cl.lits.len() != 2 {
+                        continue;
+                    }
+                    let b0 = &b_cl.lits[0];
+                    let b1 = &b_cl.lits[1];
+                    for (cut_b_idx, cut_b, repl_b_idx, repl_b) in [(0, b0, 1, b1), (1, b1, 0, b0)]
+                    {
+                        if l_cut.positive == cut_b.positive {
+                            continue;
+                        }
+                        let Some((mut s1, cut_flip)) =
+                            match_atom_orient(&cut_b.atom, &l_cut.atom, sym_sorts)
+                        else {
+                            continue;
+                        };
+                        if !atom_vars_bound(&repl_b.atom, &s1) {
+                            continue;
+                        }
+                        let repl_inst = s1.apply_lit(repl_b);
+                        if repl_inst.weight() > l_cut_w + 4 {
+                            continue;
+                        }
+                        if !lit_strictly_greater(ordering, l_cut, &repl_inst, prec) {
+                            continue;
+                        }
+                        let neg_repl = FoLit {
+                            positive: !repl_inst.positive,
+                            atom: repl_inst.atom.clone(),
+                        };
+                        if !clause.lits.iter().enumerate().any(|(k, m)| {
+                            k != i_cut && lit_strictly_greater(ordering, m, &neg_repl, prec)
+                        }) {
+                            continue;
+                        }
+                        if !has_converse_binary(
+                            binary_idx, alive, cid, &neg_repl, l_cut, sym_sorts, allow, arena,
+                        ) {
+                            continue;
+                        }
+                        let offset = clause.max_var();
+                        if offset.saturating_add(b_cl.max_var()) > VAR_ID_MASK {
+                            continue;
+                        }
+                        s1.shift_keys(offset);
+                        found = Some((
+                            i_cut, b_id, cut_b_idx, repl_b_idx, offset, cut_flip, s1, b_dist,
+                        ));
+                        break 'outer;
+                    }
+                }
+            }
+            found
+        };
+
+        let Some((i_cut, b_id, cut_b_idx, repl_b_idx, offset, eq_flipped, mgu, b_dist)) = hit
+        else {
+            return (cid, total_checks);
+        };
+        let parent = arena.get(cid);
+        let age = parent.age;
+        let dist = parent.deriv_dist.min(b_dist);
+        let repl_inst = mgu.apply_lit(&arena.get(b_id).lits[repl_b_idx].rename(offset));
+        let mut res_lits = Vec::with_capacity(parent.lits.len());
+        for (k, l) in parent.lits.iter().enumerate() {
+            if k != i_cut {
+                res_lits.push(l.clone());
+            }
+        }
+        res_lits.push(repl_inst);
+        let res_id = arena.alloc(
+            res_lits,
+            StepOrigin::Resolution {
+                c1: cid,
+                lit1: i_cut,
+                c2: b_id,
+                lit2: cut_b_idx,
+                c2_offset: offset,
+                eq_flipped,
+                mgu,
+            },
+            age,
+            dist,
+        );
+        cid = deduplicate_literals(res_id, arena);
+    }
+    (cid, total_checks)
+}
+
+/// FVI-indexed multi-literal Forward Subsumption Resolution (`3 <= A.len() <= min(8, C.len())`):
+/// If a live active clause `A` has `σ(A[a_cut]) == ¬C[c_cut]` and `σ(A \ {a_cut}) ⊆ C \ {c_cut}`,
+/// resolve `C` with `A` via standard `StepOrigin::Resolution` and collapse the duplicates via
+/// `deduplicate_literals` — 100% kernel-verified with zero new proof rules!
+#[allow(clippy::too_many_arguments)]
+pub(super) fn multi_subsumption_resolve(
+    mut cid: ClauseId,
+    active: &[ActiveEntry],
+    alive: &[bool],
+    fvi: &FeatureVectorTree<usize>,
+    sym_sorts: &[u16],
+    max_iters: usize,
+    max_cands: usize,
+    max_visited: usize,
+    allow: &impl Fn(ClauseId) -> bool,
+    arena: &mut ClauseArena,
+) -> (ClauseId, usize) {
+    if !fvi.has_len_ge3() {
+        return (cid, 0);
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn match_remaining<'a>(
+        a_lits: &[FoLit],
+        a_cut: usize,
+        a_pos: usize,
+        c_lits: &'a [FoLit],
+        c_cut: usize,
+        sym_sorts: &[u16],
+        subst: &mut BorrowedSubst<'a>,
+        steps: &mut usize,
+    ) -> bool {
+        if a_pos == a_lits.len() {
+            return true;
+        }
+        if a_pos == a_cut {
+            return match_remaining(
+                a_lits,
+                a_cut,
+                a_pos + 1,
+                c_lits,
+                c_cut,
+                sym_sorts,
+                subst,
+                steps,
+            );
+        }
+        if *steps == 0 {
+            return false;
+        }
+        let al = &a_lits[a_pos];
+        let al_w = al.weight();
+        let saved = subst.len();
+        for (k, cl) in c_lits.iter().enumerate() {
+            if k == c_cut || cl.positive != al.positive || cl.weight() < al_w {
+                continue;
+            }
+            *steps = steps.saturating_sub(1);
+            if *steps == 0 {
+                subst.truncate(saved);
+                return false;
+            }
+            if match_atom_borrowed_bt(&al.atom, &cl.atom, sym_sorts, subst) {
+                if match_remaining(
+                    a_lits,
+                    a_cut,
+                    a_pos + 1,
+                    c_lits,
+                    c_cut,
+                    sym_sorts,
+                    subst,
+                    steps,
+                ) {
+                    return true;
+                }
+                subst.truncate(saved);
+            }
+        }
+        false
+    }
+
+    let mut cands = Vec::new();
+    let mut total_checks = 0usize;
+    for _ in 0..max_iters {
+        let hit = {
+            let clause = arena.get(cid);
+            if clause.lits.len() < 3 {
+                return (cid, total_checks);
+            }
+            let fv = FeatureVector::from_lits(&clause.lits);
+            let max_w = clause
+                .lits
+                .iter()
+                .map(FoLit::weight)
+                .max()
+                .unwrap_or(0)
+                .min(u16::MAX as usize) as u16;
+            cands.clear();
+            let mut visited = 0usize;
+            fvi.find_subsumption_resolvers(
+                &fv,
+                3,
+                8,
+                max_cands,
+                max_visited,
+                &mut visited,
+                |slot| {
+                    alive.get(slot).copied().unwrap_or(false) && {
+                        let entry = &active[slot];
+                        entry.cid != cid
+                            && entry.max_lit_weight <= max_w
+                            && allow(entry.cid)
+                    }
+                },
+                &mut cands,
+            );
+            total_checks += visited / 16 + cands.len();
+            let mut found = None;
+            'cand: for &slot in &cands {
+                let entry = &active[slot];
+                let a_cl = arena.get(entry.cid);
+                let a_lits = &a_cl.lits;
+                let a_dist = a_cl.deriv_dist;
+                for (a_cut, al) in a_lits.iter().enumerate() {
+                    let al_w = al.weight();
+                    for (c_cut, cl) in clause.lits.iter().enumerate() {
+                        if cl.positive == al.positive || cl.weight() < al_w {
+                            continue;
+                        }
+                        let mut bsubst = BorrowedSubst::new();
+                        let Some(eq_flipped) = match_atom_borrowed_orient(
+                            &al.atom,
+                            &cl.atom,
+                            sym_sorts,
+                            &mut bsubst,
+                        ) else {
+                            continue;
+                        };
+                        let mut steps = 64usize;
+                        let matched = match_remaining(
+                            a_lits,
+                            a_cut,
+                            0,
+                            &clause.lits,
+                            c_cut,
+                            sym_sorts,
+                            &mut bsubst,
+                            &mut steps,
+                        );
+                        total_checks += 64 - steps;
+                        if matched {
+                            let offset = clause.max_var();
+                            if offset.saturating_add(a_cl.max_var()) > VAR_ID_MASK {
+                                continue;
+                            }
+                            let mut mgu = bsubst.to_owned_subst();
+                            mgu.shift_keys(offset);
+                            found = Some((c_cut, entry.cid, a_cut, offset, eq_flipped, mgu, a_dist));
+                            break 'cand;
+                        }
+                    }
+                }
+            }
+            found
+        };
+
+        let Some((c_cut, a_id, a_cut, offset, eq_flipped, mgu, a_dist)) = hit else {
+            return (cid, total_checks);
+        };
+        let parent = arena.get(cid);
+        let age = parent.age;
+        let dist = parent.deriv_dist.min(a_dist);
+        let a_lits = &arena.get(a_id).lits;
+        let mut res_lits = Vec::with_capacity(parent.lits.len() + a_lits.len() - 2);
+        for (k, l) in parent.lits.iter().enumerate() {
+            if k != c_cut {
+                res_lits.push(l.clone());
+            }
+        }
+        for (j, l) in a_lits.iter().enumerate() {
+            if j != a_cut {
+                res_lits.push(mgu.apply_lit(&l.rename(offset)));
+            }
+        }
+        let res_id = arena.alloc(
+            res_lits,
+            StepOrigin::Resolution {
+                c1: cid,
+                lit1: c_cut,
+                c2: a_id,
+                lit2: a_cut,
+                c2_offset: offset,
+                eq_flipped,
+                mgu,
+            },
+            age,
+            dist,
+        );
+        let next = deduplicate_literals(res_id, arena);
+        if arena.get(next).lits.len() < arena.get(cid).lits.len() {
+            cid = next;
+        } else {
+            return (cid, total_checks);
+        }
+    }
+    (cid, total_checks)
+}
+
+/// Compute a 64-bit feature bloom mask of predicate/equality symbols and polarities for
+/// fast O(1) subsumption rejection (inspired by `mrs-index::fvi`).
+pub(super) fn clause_feature_mask(lits: &[FoLit]) -> (u16, u16, u64) {
+    let mut pos = 0u16;
+    let mut neg = 0u16;
+    let mut mask = 0u64;
+    for l in lits {
+        let bit = match &l.atom {
+            FoAtom::Pred(sym, _) => {
+                let h = sym.0.wrapping_mul(2654435761) ^ if l.positive { 0 } else { 31 };
+                (h % 62) as u64
+            }
+            FoAtom::Eq(_, _) => {
+                if l.positive {
+                    62
+                } else {
+                    63
+                }
+            }
+        };
+        mask |= 1u64 << bit;
+        if l.positive {
+            pos = pos.saturating_add(1);
+        } else {
+            neg = neg.saturating_add(1);
+        }
+    }
+    (pos, neg, mask)
+}
+
+/// Bounded zero-allocation multi-literal subsumption check: returns `true` iff `∃σ. σ(c1) ⊆ c2`.
+/// Matches the heaviest (most constrained) literals of `c1` first and pre-filters by literal weight.
+pub(super) fn subsumes_lits(c1: &[FoLit], c2: &[FoLit], sym_sorts: &[u16]) -> bool {
+    let mut steps = 0usize;
+    subsumes_lits_metered(c1, c2, sym_sorts, &mut steps)
+}
+
+pub(super) fn subsumes_lits_metered(
+    c1: &[FoLit],
+    c2: &[FoLit],
+    sym_sorts: &[u16],
+    steps_used: &mut usize,
+) -> bool {
+    if c1.len() > c2.len() {
+        return false;
+    }
+    if c1.is_empty() {
+        return true;
+    }
+    if c1.len() == 1 {
+        let l = &c1[0];
+        let lw = l.weight();
+        let mut subst = BorrowedSubst::new();
+        for t in c2 {
+            if l.positive == t.positive && lw <= t.weight() {
+                *steps_used += 1;
+                if match_atom_borrowed_bt(&l.atom, &t.atom, sym_sorts, &mut subst) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+    // Order `c1` indices by descending literal weight (heaviest/rarest literal matched first!).
+    let mut order: [usize; 24] = [0; 24];
+    let n = c1.len();
+    let mut c1_weights: [usize; 24] = [0; 24];
+    if n > 24 {
+        return false;
+    }
+    for i in 0..n {
+        order[i] = i;
+        c1_weights[i] = c1[i].weight();
+    }
+    // Small insertion sort.
+    for i in 1..n {
+        let key = order[i];
+        let kw = c1_weights[key];
+        let mut j = i;
+        while j > 0 && c1_weights[order[j - 1]] < kw {
+            order[j] = order[j - 1];
+            j -= 1;
+        }
+        order[j] = key;
+    }
+    let mut c2_weights: [usize; 32] = [0; 32];
+    let c2_cached = c2.len() <= 32;
+    if c2_cached {
+        for (i, t) in c2.iter().enumerate() {
+            c2_weights[i] = t.weight();
+        }
+    }
+    let mut subst = BorrowedSubst::new();
+    let mut steps = 0usize;
+    let res = subsumes_bt(
+        c1,
+        &order[..n],
+        &c1_weights,
+        c2,
+        c2_cached.then(|| &c2_weights[..c2.len()]),
+        sym_sorts,
+        &mut subst,
+        &mut steps,
+    );
+    *steps_used += steps;
+    res
+}
+
+#[allow(clippy::too_many_arguments)]
+fn subsumes_bt<'a>(
+    c1: &[FoLit],
+    order: &[usize],
+    c1_weights: &[usize; 24],
+    targets: &'a [FoLit],
+    target_weights: Option<&[usize]>,
+    sym_sorts: &[u16],
+    subst: &mut BorrowedSubst<'a>,
+    steps: &mut usize,
+) -> bool {
+    if order.is_empty() {
+        return true;
+    }
+    if *steps > 64 {
+        return false;
+    }
+    let idx = order[0];
+    let lit = &c1[idx];
+    let lw = c1_weights[idx];
+    let rest = &order[1..];
+    let saved = subst.len();
+    for (ti, t) in targets.iter().enumerate() {
+        if lit.positive != t.positive {
+            continue;
+        }
+        if let Some(tws) = target_weights {
+            if lw > tws[ti] {
+                continue;
+            }
+        }
+        *steps += 1;
+        if *steps > 64 {
+            return false;
+        }
+        if match_atom_borrowed_bt(&lit.atom, &t.atom, sym_sorts, subst) {
+            if subsumes_bt(
+                c1,
+                rest,
+                c1_weights,
+                targets,
+                target_weights,
+                sym_sorts,
+                subst,
+                steps,
+            ) {
+                return true;
+            }
+            subst.truncate(saved);
+        }
+    }
+    false
+}
+
+/// Equality resolution on selected negative equalities `s ≠ t ∨ C -> σ(C)`.
+pub(super) fn equality_resolve_inferences(
+    cid: ClauseId,
+    sel: &[usize],
+    sym_sorts: &[u16],
+    arena: &mut ClauseArena,
+    age: u32,
+    out: &mut Vec<ClauseId>,
+) {
+    let mut pending: Vec<(Vec<FoLit>, StepOrigin)> = Vec::new();
+    let dist;
+    {
+        let clause = arena.get(cid);
+        dist = clause.deriv_dist;
+        for &i in sel {
+            let lit = &clause.lits[i];
+            if lit.positive {
+                continue;
+            }
+            let FoAtom::Eq(s, t) = &lit.atom else {
+                continue;
+            };
+            if let Some(mgu) = unify(s, t, sym_sorts) {
+                let new_lits: Vec<FoLit> = clause
+                    .lits
+                    .iter()
+                    .enumerate()
+                    .filter(|&(k, _)| k != i)
+                    .map(|(_, l)| mgu.apply_lit(l))
+                    .collect();
+                pending.push((
+                    new_lits,
+                    StepOrigin::EqualityResolution {
+                        parent: cid,
+                        lit: i,
+                        mgu,
+                    },
+                ));
+            }
+        }
+    }
+    for (new_lits, origin) in pending {
+        out.push(arena.alloc(new_lits, origin, age, dist));
+    }
+}
+
+/// Complete ordered positive factoring: merge selected positive literal `L_i` with any
+/// positive literal `L_j` (`j != i`, avoiding symmetric duplicate pairs within `sel`).
+/// Returns `true` if `max_derived` or `max_arena` truncated generation (caller clears `complete`).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn positive_factor_inferences(
+    cid: ClauseId,
+    sel: &[usize],
+    sym_sorts: &[u16],
+    arena: &mut ClauseArena,
+    age: u32,
+    max_derived: usize,
+    max_arena: usize,
+    out: &mut Vec<ClauseId>,
+) -> bool {
+    let mut pending: Vec<(Vec<FoLit>, StepOrigin)> = Vec::new();
+    let mut truncated = false;
+    let dist;
+    {
+        let clause = arena.get(cid);
+        if clause.lits.len() < 2 {
+            return false;
+        }
+        dist = clause.deriv_dist;
+        'outer: for &i in sel {
+            if !clause.lits[i].positive {
+                continue;
+            }
+            for j in 0..clause.lits.len() {
+                if j == i || !clause.lits[j].positive {
+                    continue;
+                }
+                if j < i && sel.contains(&j) {
+                    continue;
+                }
+                for (mgu, eq_flipped) in
+                    unify_atoms(&clause.lits[i].atom, &clause.lits[j].atom, sym_sorts)
+                {
+                    if out.len() + pending.len() >= max_derived
+                        || arena.len() + pending.len() >= max_arena
+                    {
+                        truncated = true;
+                        break 'outer;
+                    }
+                    let new_lits: Vec<FoLit> = clause
+                        .lits
+                        .iter()
+                        .enumerate()
+                        .filter(|&(k, _)| k != j)
+                        .map(|(_, l)| mgu.apply_lit(l))
+                        .collect();
+                    pending.push((
+                        new_lits,
+                        StepOrigin::Factoring {
+                            parent: cid,
+                            keep_lit: i,
+                            drop_lit: j,
+                            eq_flipped,
+                            mgu,
+                        },
+                    ));
+                }
+            }
+        }
+    }
+    for (new_lits, origin) in pending {
+        out.push(arena.alloc(new_lits, origin, age, dist));
+    }
+    truncated
+}
+
+/// Equality factoring: from `s = t ∨ s' = t' ∨ R` with `σ = mgu(s, s')` and `sσ ⊀ tσ`,
+/// derive `σ(t ≠ t' ∨ s' = t' ∨ R)`.
+/// Returns `true` if `max_derived` or `max_arena` truncated generation (caller clears `complete`).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn equality_factor_inferences(
+    cid: ClauseId,
+    sel: &[usize],
+    ordering: OrderingKind,
+    prec: &SymPrecedence,
+    sym_sorts: &[u16],
+    arena: &mut ClauseArena,
+    age: u32,
+    max_derived: usize,
+    max_arena: usize,
+    out: &mut Vec<ClauseId>,
+) -> bool {
+    let mut pending: Vec<(Vec<FoLit>, StepOrigin)> = Vec::new();
+    let mut truncated = false;
+    let dist;
+    {
+        let clause = arena.get(cid);
+        if clause.lits.len() < 2 {
+            return false;
+        }
+        dist = clause.deriv_dist;
+        'outer: for &i in sel {
+            if !clause.lits[i].positive {
+                continue;
+            }
+            let FoAtom::Eq(l1, r1) = &clause.lits[i].atom else {
+                continue;
+            };
+            for j in 0..clause.lits.len() {
+                if j == i || !clause.lits[j].positive {
+                    continue;
+                }
+                let FoAtom::Eq(l2, r2) = &clause.lits[j].atom else {
+                    continue;
+                };
+                if !sym_sorts.is_empty() && term_sort(l1, sym_sorts) != term_sort(l2, sym_sorts) {
+                    continue;
+                }
+                for (s, t, flip1) in [(l1, r1, false), (r1, l1, true)] {
+                    for (sp, tp, flip2) in [(l2, r2, false), (r2, l2, true)] {
+                        if out.len() + pending.len() >= max_derived
+                            || arena.len() + pending.len() >= max_arena
+                        {
+                            truncated = true;
+                            break 'outer;
+                        }
+                        let Some(mgu) = unify(s, sp, sym_sorts) else {
+                            continue;
+                        };
+                        let s_inst = mgu.apply_term(s);
+                        let t_inst = mgu.apply_term(t);
+                        if compare_terms(ordering, &s_inst, &t_inst, prec) == TermCmp::Less {
+                            continue;
+                        }
+                        let tp_inst = mgu.apply_term(tp);
+                        let mut new_lits = Vec::with_capacity(clause.lits.len());
+                        new_lits.push(FoLit::neg(FoAtom::Eq(t_inst, tp_inst)));
+                        for (k, l) in clause.lits.iter().enumerate() {
+                            if k != i {
+                                new_lits.push(mgu.apply_lit(l));
+                            }
+                        }
+                        pending.push((
+                            new_lits,
+                            StepOrigin::EqualityFactoring {
+                                parent: cid,
+                                lit1: i,
+                                lit2: j,
+                                flip1,
+                                flip2,
+                                mgu,
+                            },
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    for (new_lits, origin) in pending {
+        out.push(arena.alloc(new_lits, origin, age, dist));
+    }
+    truncated
+}
+
+/// Compact high variable indices (`>= 32`) in `lits` down to `0..k` while composing
+/// the renaming directly into `mgu` (simultaneous substitution semantics in `FoSubst`
+/// guarantee exact reconstruction via `lift_ground_subst` with zero new `StepOrigin`!).
+/// Eliminates the 24-step exponential `max_var` doubling cliff on deep chains.
+pub(super) fn compact_vars_in_place(lits: &mut [FoLit], mgu: &mut FoSubst) {
+    fn term_has_high_var(t: &FoTerm) -> bool {
+        match t {
+            FoTerm::Var(v) => v.index() >= 32,
+            FoTerm::App(_, args) => args.iter().any(term_has_high_var),
+        }
+    }
+    let needs_compact = lits.iter().any(|l| match &l.atom {
+        FoAtom::Pred(_, args) => args.iter().any(term_has_high_var),
+        FoAtom::Eq(a, b) => term_has_high_var(a) || term_has_high_var(b),
+    });
+    if !needs_compact {
+        return;
+    }
+    let mut map: Vec<(VarId, VarId)> = Vec::new();
+    let mut next_idx = 0u32;
+    fn map_var(v: VarId, map: &mut Vec<(VarId, VarId)>, next_idx: &mut u32) -> VarId {
+        for &(old, new) in map.iter() {
+            if old == v {
+                return new;
+            }
+        }
+        let fresh = VarId::new(*next_idx, v.sort());
+        *next_idx += 1;
+        map.push((v, fresh));
+        fresh
+    }
+    fn rewrite_term_collect(t: &mut FoTerm, map: &mut Vec<(VarId, VarId)>, next_idx: &mut u32) {
+        if t.is_ground() {
+            return;
+        }
+        match t {
+            FoTerm::Var(v) => *v = map_var(*v, map, next_idx),
+            FoTerm::App(_, args) => {
+                *args = args.map_terms_cow(|a| {
+                    let mut c = a.clone();
+                    rewrite_term_collect(&mut c, map, next_idx);
+                    c
+                });
+            }
+        }
+    }
+    fn rewrite_term_existing(t: &mut FoTerm, map: &[(VarId, VarId)]) {
+        if t.is_ground() {
+            return;
+        }
+        match t {
+            FoTerm::Var(v) => {
+                for &(old, new) in map {
+                    if old == *v {
+                        *v = new;
+                        break;
+                    }
+                }
+            }
+            FoTerm::App(_, args) => {
+                *args = args.map_terms_cow(|a| {
+                    let mut c = a.clone();
+                    rewrite_term_existing(&mut c, map);
+                    c
+                });
+            }
+        }
+    }
+    for lit in lits.iter_mut() {
+        if lit.atom.is_ground() {
+            continue;
+        }
+        match &mut lit.atom {
+            FoAtom::Pred(_, args) => {
+                *args = args.map_terms_cow(|a| {
+                    let mut c = a.clone();
+                    rewrite_term_collect(&mut c, &mut map, &mut next_idx);
+                    c
+                });
+            }
+            FoAtom::Eq(a, b) => {
+                rewrite_term_collect(a, &mut map, &mut next_idx);
+                rewrite_term_collect(b, &mut map, &mut next_idx);
+            }
+        }
+    }
+    for (_, rhs) in &mut mgu.bindings {
+        rewrite_term_existing(rhs, &map);
+    }
+    for (old, new) in map {
+        if old != new && mgu.get(old).is_none() {
+            mgu.bindings.push((old, FoTerm::Var(new)));
+        }
+    }
+}
+
+/// Iterative `SmallStack` DFS finding the first non-variable `Prop`-sorted subterm `s ≠ ⊤, ⊥`.
+/// When `skip_root` is true, skip `path == []` (still descending into proper subterms).
+fn find_fool_subterm<'a>(
+    term: &'a FoTerm,
+    skip_root: bool,
+    fool: FoolSyms,
+    sym_sorts: &[u16],
+    path: &mut Vec<usize>,
+) -> Option<&'a FoTerm> {
+    let FoTerm::App(root_sym, root_args) = term else {
+        return None;
+    };
+    if !skip_root
+        && *root_sym != fool.top_sym
+        && *root_sym != fool.bot_sym
+        && term_sort(term, sym_sorts) == fool.prop_sort
+    {
+        return Some(term);
+    }
+    if root_args.is_empty() {
+        return None;
+    }
+    let mut stack: SmallStack<(&'a [FoTerm], usize), 32> = SmallStack::new();
+    path.push(0);
+    stack.push((root_args.as_slice(), 0));
+    while let Some((siblings, idx)) = stack.pop() {
+        if idx >= siblings.len() {
+            path.pop();
+            continue;
+        }
+        if idx > 0 {
+            path.pop();
+            path.push(idx);
+        }
+        stack.push((siblings, idx + 1));
+        let FoTerm::App(sym, args) = &siblings[idx] else {
+            continue;
+        };
+        if *sym != fool.top_sym
+            && *sym != fool.bot_sym
+            && term_sort(&siblings[idx], sym_sorts) == fool.prop_sort
+        {
+            return Some(&siblings[idx]);
+        }
+        if !args.is_empty() {
+            path.push(0);
+            stack.push((args.as_slice(), 0));
+        }
+    }
+    None
+}
+
+/// Vampire-style dual-branch `FOOLParamodulation` (Kotelnikov–Kovács–Voronkov 2016):
+/// from a clause `C[s]` containing a non-variable `Prop`-sorted subterm `s ≠ ⊤, ⊥`
+/// in a selected literal, derive BOTH `C[⊤] ∨ (s = ⊥)` and `C[⊥] ∨ (s = ⊤)` so FOOL
+/// saturation remains refutationally complete even when `bool_eq_simplify` normalizes
+/// `s = ⊥` / `s = ⊤` to `±PropTrue(s)`.
+pub(super) fn fool_paramod_inferences(
+    cid: ClauseId,
+    sel: &[usize],
+    fool: FoolSyms,
+    sym_sorts: &[u16],
+    arena: &mut ClauseArena,
+    age: u32,
+    out: &mut Vec<ClauseId>,
+) {
+    let found = {
+        let clause = arena.get(cid);
+        let mut hit = None;
+        let mut path = Vec::new();
+        'outer: for &lit_idx in sel {
+            let lit = &clause.lits[lit_idx];
+            match &lit.atom {
+                FoAtom::Pred(pred, args) => {
+                    let skip_root = *pred == fool.prop_true;
+                    for (arg_index, arg) in args.iter().enumerate() {
+                        path.clear();
+                        if let Some(sub) = find_fool_subterm(arg, skip_root, fool, sym_sorts, &mut path) {
+                            hit = Some((lit_idx, arg_index, path.clone(), sub.clone(), clause.deriv_dist));
+                            break 'outer;
+                        }
+                    }
+                }
+                FoAtom::Eq(l, r) => {
+                    let is_bool_const = |t: &FoTerm| {
+                        matches!(t, FoTerm::App(f, a) if a.is_empty() && (*f == fool.top_sym || *f == fool.bot_sym))
+                    };
+                    let is_bot = |t: &FoTerm| {
+                        matches!(t, FoTerm::App(f, a) if a.is_empty() && *f == fool.bot_sym)
+                    };
+                    for (arg_index, (side, other)) in [(l, r), (r, l)].into_iter().enumerate() {
+                        // Skip top-level `s` in `s = ⊤`, `s = ⊥`, and `s ≠ ⊥`, while still
+                        // descending into proper `Prop`-sorted subterms.
+                        let skip_root = (lit.positive && is_bool_const(other))
+                            || (!lit.positive && is_bot(other));
+                        path.clear();
+                        if let Some(sub) = find_fool_subterm(side, skip_root, fool, sym_sorts, &mut path) {
+                            hit = Some((lit_idx, arg_index, path.clone(), sub.clone(), clause.deriv_dist));
+                            break 'outer;
+                        }
+                    }
+                }
+            }
+        }
+        hit
+    };
+    let Some((lit_idx, arg_index, path, sub_s, dist)) = found else {
+        return;
+    };
+    let top_t = FoTerm::constant(fool.top_sym);
+    let bot_t = FoTerm::constant(fool.bot_sym);
+    let base_lits = arena.get(cid).lits.clone();
+    for replace_with_top in [true, false] {
+        let (rep_val, guard_val) = if replace_with_top {
+            (&top_t, &bot_t)
+        } else {
+            (&bot_t, &top_t)
+        };
+        let mut new_lits = base_lits.clone();
+        let rewritten_atom = match &new_lits[lit_idx].atom {
+            FoAtom::Pred(p, args) => {
+                let Some(rep) = args[arg_index].replace_at(&path, rep_val) else {
+                    continue;
+                };
+                FoAtom::Pred(*p, args.with_replaced(arg_index, rep))
+            }
+            FoAtom::Eq(l, r) => {
+                if arg_index == 0 {
+                    let Some(rep) = l.replace_at(&path, rep_val) else {
+                        continue;
+                    };
+                    FoAtom::Eq(rep, r.clone())
+                } else {
+                    let Some(rep) = r.replace_at(&path, rep_val) else {
+                        continue;
+                    };
+                    FoAtom::Eq(l.clone(), rep)
+                }
+            }
+        };
+        new_lits[lit_idx].atom = rewritten_atom;
+        new_lits.push(FoLit {
+            positive: true,
+            atom: FoAtom::Eq(sub_s.clone(), guard_val.clone()),
+        });
+        out.push(arena.alloc(
+            new_lits,
+            StepOrigin::FoolParamod {
+                parent: cid,
+                lit_idx,
+                arg_index,
+                path: path.clone(),
+                replace_with_top,
+            },
+            age,
+            dist,
+        ));
+    }
+}
+
+/// Zero-allocation recursive structural compatibility check (rejects deep non-var head
+/// mismatches before deep-cloning/renaming `l2_raw` for unification!).
+#[inline]
+fn terms_struct_compat(a: &FoTerm, b: &FoTerm) -> bool {
+    match (a, b) {
+        (FoTerm::App(f1, a1), FoTerm::App(f2, a2)) => {
+            f1 == f2
+                && a1.len() == a2.len()
+                && a1
+                    .iter()
+                    .zip(a2.iter())
+                    .all(|(x, y)| terms_struct_compat(x, y))
+        }
+        _ => true,
+    }
+}
+
+#[inline]
+pub(super) fn atoms_head_compatible(a: &FoAtom, b: &FoAtom) -> bool {
+    match (a, b) {
+        (FoAtom::Pred(p1, args1), FoAtom::Pred(p2, args2)) => {
+            p1 == p2
+                && args1.len() == args2.len()
+                && args1
+                    .iter()
+                    .zip(args2.iter())
+                    .all(|(x, y)| terms_struct_compat(x, y))
+        }
+        (FoAtom::Eq(l1, r1), FoAtom::Eq(l2, r2)) => {
+            (terms_struct_compat(l1, l2) && terms_struct_compat(r1, r2))
+                || (terms_struct_compat(l1, r2) && terms_struct_compat(r1, l2))
+        }
+        _ => false,
+    }
+}
+
+/// Ordered binary resolution between `c1` and `c2` using precomputed `sel1`, `sel2`, `c1_max_var`.
+/// Zero-clone fast-rejects incompatible argument heads before renaming/unifying; returns `true`
+/// iff at least one compatible pair attempted unification.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn binary_resolve_inferences(
+    c1_id: ClauseId,
+    sel1: &[usize],
+    c1_max_var: u32,
+    c2_id: ClauseId,
+    sel2: &[usize],
+    sym_sorts: &[u16],
+    arena: &mut ClauseArena,
+    age: u32,
+    out: &mut Vec<ClauseId>,
+) -> bool {
+    let mut pending: Vec<(Vec<FoLit>, StepOrigin)> = Vec::new();
+    let dist;
+    let mut attempted = false;
+    {
+        let c1 = arena.get(c1_id);
+        let c2 = arena.get(c2_id);
+        let offset = c1_max_var;
+        if offset.saturating_add(c2.max_var()) > VAR_ID_MASK {
+            return false;
+        }
+        dist = c1.deriv_dist.min(c2.deriv_dist);
+        let mut c2_lits_r: Option<Vec<FoLit>> = None;
+
+        for &i in sel1 {
+            let l1 = &c1.lits[i];
+            for &j in sel2 {
+                let l2_raw = &c2.lits[j];
+                if l1.positive == l2_raw.positive || !atoms_head_compatible(&l1.atom, &l2_raw.atom)
+                {
+                    continue;
+                }
+                attempted = true;
+                // Rename only the single candidate literal `l2_raw` first; rename remaining
+                // literals of `c2` lazily ONLY when unification succeeds!
+                let l2_atom_r = if let Some(ref cr) = c2_lits_r {
+                    &cr[j].atom
+                } else {
+                    // Temporarily unify against single-literal rename; if it succeeds, populate `c2_lits_r`.
+                    let single_r = l2_raw.rename(offset);
+                    let mgus = unify_atoms(&l1.atom, &single_r.atom, sym_sorts);
+                    if mgus.is_empty() {
+                        continue;
+                    }
+                    let c2_r = c2_lits_r
+                        .get_or_insert_with(|| c2.lits.iter().map(|l| l.rename(offset)).collect());
+                    for (mut mgu, eq_flipped) in mgus {
+                        let mut new_lits = Vec::with_capacity(c1.lits.len() + c2.lits.len() - 2);
+                        for (k, l) in c1.lits.iter().enumerate() {
+                            if k != i {
+                                new_lits.push(mgu.apply_lit(l));
+                            }
+                        }
+                        for (k, l) in c2_r.iter().enumerate() {
+                            if k != j {
+                                new_lits.push(mgu.apply_lit(l));
+                            }
+                        }
+                        compact_vars_in_place(&mut new_lits, &mut mgu);
+                        pending.push((
+                            new_lits,
+                            StepOrigin::Resolution {
+                                c1: c1_id,
+                                lit1: i,
+                                c2: c2_id,
+                                lit2: j,
+                                c2_offset: offset,
+                                eq_flipped,
+                                mgu,
+                            },
+                        ));
+                    }
+                    continue;
+                };
+                for (mut mgu, eq_flipped) in unify_atoms(&l1.atom, l2_atom_r, sym_sorts) {
+                    let c2_r = c2_lits_r.as_ref().unwrap();
+                    let mut new_lits = Vec::with_capacity(c1.lits.len() + c2.lits.len() - 2);
+                    for (k, l) in c1.lits.iter().enumerate() {
+                        if k != i {
+                            new_lits.push(mgu.apply_lit(l));
+                        }
+                    }
+                    for (k, l) in c2_r.iter().enumerate() {
+                        if k != j {
+                            new_lits.push(mgu.apply_lit(l));
+                        }
+                    }
+                    compact_vars_in_place(&mut new_lits, &mut mgu);
+                    pending.push((
+                        new_lits,
+                        StepOrigin::Resolution {
+                            c1: c1_id,
+                            lit1: i,
+                            c2: c2_id,
+                            lit2: j,
+                            c2_offset: offset,
+                            eq_flipped,
+                            mgu,
+                        },
+                    ));
+                }
+            }
+        }
+    }
+    for (new_lits, origin) in pending {
+        out.push(arena.alloc(new_lits, origin, age, dist));
+    }
+    attempted
+}
+
+/// Iteratively visit every non-variable subterm of `term` whose root symbol equals `want_head`,
+/// maintaining `path` in-place with zero intermediate `Vec` allocations and zero recursion.
+fn visit_head_subterms<'a, F: FnMut(&[usize], &'a FoTerm) -> bool>(
+    term: &'a FoTerm,
+    want_head: SymId,
+    path: &mut SmallPath,
+    f: &mut F,
+) -> bool {
+    let FoTerm::App(root_h, root_args) = term else {
+        return true;
+    };
+    if *root_h == want_head && !f(path.as_slice(), term) {
+        return false;
+    }
+    if root_args.is_empty() {
+        return true;
+    }
+    let mut stack: SmallStack<(&'a [FoTerm], usize), 32> = SmallStack::new();
+    path.push(0);
+    stack.push((root_args.as_slice(), 0));
+    while let Some((siblings, idx)) = stack.pop() {
+        if idx >= siblings.len() {
+            path.pop();
+            continue;
+        }
+        if idx > 0 {
+            path.pop();
+            path.push(idx);
+        }
+        stack.push((siblings, idx + 1));
+        let FoTerm::App(h, args) = &siblings[idx] else {
+            continue;
+        };
+        if *h == want_head && !f(path.as_slice(), &siblings[idx]) {
+            return false;
+        }
+        if !args.is_empty() {
+            path.push(0);
+            stack.push((args.as_slice(), 0));
+        }
+    }
+    true
+}
+
+/// Ordered superposition from selected positive equality literals of `eq_id` into
+/// selected literals of `target_id` with O(1) root-symbol prefiltering, zero
+/// `StepOrigin` cloning, lazy target renaming, and `max_derived` cap.
+/// When `top_level_neg_eq_only` is true (`ep=RST`), only superpose at top-level (`path = []`)
+/// into selected negative equalities `u != v` (zero subterm rewriting, 100% 0-TCB!).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn superpose_inferences(
+    eq_id: ClauseId,
+    eq_sel: &[usize],
+    eq_max_var: u32,
+    target_id: ClauseId,
+    target_sel: &[usize],
+    ordering: OrderingKind,
+    prec: &SymPrecedence,
+    sym_sorts: &[u16],
+    top_level_neg_eq_only: bool,
+    arena: &mut ClauseArena,
+    age: u32,
+    max_derived: usize,
+    out: &mut Vec<ClauseId>,
+) -> usize {
+    if out.len() >= max_derived {
+        return 0;
+    }
+    let mut pending: Vec<(Vec<FoLit>, StepOrigin)> = Vec::new();
+    let mut inner_work = 0usize;
+    let dist;
+    {
+        let eq_c = arena.get(eq_id);
+        let target_c = arena.get(target_id);
+        let offset = eq_max_var;
+        if offset.saturating_add(target_c.max_var()) > VAR_ID_MASK {
+            return 0;
+        }
+        dist = eq_c.deriv_dist.min(target_c.deriv_dist);
+        let mut target_lits_r: Option<Vec<FoLit>> = None;
+        let mut path_buf = SmallPath::new();
+
+        'eq_loop: for &eq_lit_idx in eq_sel {
+            if out.len() + pending.len() >= max_derived {
+                break;
+            }
+            let eq_lit = &eq_c.lits[eq_lit_idx];
+            if !eq_lit.positive {
+                continue;
+            }
+            let FoAtom::Eq(lhs, rhs) = &eq_lit.atom else {
+                continue;
+            };
+            let (orientations, is_strictly_oriented): ([Option<(&FoTerm, &FoTerm, bool)>; 2], bool) =
+                if top_level_neg_eq_only {
+                    // Under `EqProxyMode::Rst` (Vampire `ep=RST`), allow unoriented top-level
+                    // (`path = []`) rewriting into negative equalities `u != v` from BOTH sides
+                    // `LHS -> RHS` and `RHS -> LHS` (e.g. `SWV584-1` combinator transitivity).
+                    if lhs == rhs {
+                        ([Some((lhs, rhs, true)), None], false)
+                    } else {
+                        ([Some((lhs, rhs, true)), Some((rhs, lhs, false))], false)
+                    }
+                } else {
+                    let oriented = orient_eq(ordering, lhs, rhs, prec);
+                    let orients = match oriented {
+                        Some(true) => [Some((lhs, rhs, true)), None],
+                        Some(false) => [Some((rhs, lhs, false)), None],
+                        None => [Some((lhs, rhs, true)), Some((rhs, lhs, false))],
+                    };
+                    (orients, oriented.is_some())
+                };
+
+            for (from, to, lhs_to_rhs) in orientations.into_iter().flatten() {
+                let Some(from_head) = from.head_sym() else {
+                    continue;
+                };
+                // Check compatibility before cloning and renaming `target_c`.
+                // `terms_struct_compat` treats variables as wildcards, so renaming
+                // cannot change the result.
+                fn term_has_compat_subterm(t: &FoTerm, pat: &FoTerm, pat_head: SymId) -> bool {
+                    let FoTerm::App(h, args) = t else {
+                        return false;
+                    };
+                    if *h == pat_head && terms_struct_compat(t, pat) {
+                        return true;
+                    }
+                    args.iter()
+                        .any(|a| term_has_compat_subterm(a, pat, pat_head))
+                }
+                let has_head = target_sel.iter().any(|&ti| {
+                    let tl_raw = &target_c.lits[ti];
+                    if top_level_neg_eq_only {
+                        if tl_raw.positive {
+                            return false;
+                        }
+                        return match &tl_raw.atom {
+                            FoAtom::Eq(tl, tr) => {
+                                (tl.head_sym() == Some(from_head) && terms_struct_compat(tl, from))
+                                    || (tr.head_sym() == Some(from_head)
+                                        && terms_struct_compat(tr, from))
+                            }
+                            FoAtom::Pred(..) => false,
+                        };
+                    }
+                    match &tl_raw.atom {
+                        FoAtom::Pred(_, args) => args
+                            .iter()
+                            .any(|a| term_has_compat_subterm(a, from, from_head)),
+                        FoAtom::Eq(tl, tr) => {
+                            term_has_compat_subterm(tl, from, from_head)
+                                || term_has_compat_subterm(tr, from, from_head)
+                        }
+                    }
+                });
+                if !has_head {
+                    continue;
+                }
+                let t_lits = target_lits_r.get_or_insert_with(|| {
+                    target_c.lits.iter().map(|l| l.rename(offset)).collect()
+                });
+
+                for &t_lit_idx in target_sel {
+                    if out.len() + pending.len() >= max_derived {
+                        break 'eq_loop;
+                    }
+                    let t_lit = &t_lits[t_lit_idx];
+                    if top_level_neg_eq_only
+                        && (t_lit.positive || !matches!(t_lit.atom, FoAtom::Eq(..)))
+                    {
+                        continue;
+                    }
+                    let t_pos_eq_oriented = if t_lit.positive {
+                        if let FoAtom::Eq(tl, tr) = &t_lit.atom {
+                            orient_eq(ordering, tl, tr, prec)
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    };
+                    let mut eq_sides: [Option<(usize, &FoTerm)>; 2] = [None, None];
+                    let pred_args: &[FoTerm] = match &t_lit.atom {
+                        FoAtom::Pred(_, args) => args.as_slice(),
+                        FoAtom::Eq(tl, tr) => {
+                            if t_lit.positive {
+                                match t_pos_eq_oriented {
+                                    Some(true) => eq_sides[0] = Some((0, tl)),
+                                    Some(false) => eq_sides[0] = Some((1, tr)),
+                                    None => {
+                                        eq_sides[0] = Some((0, tl));
+                                        eq_sides[1] = Some((1, tr));
+                                    }
+                                }
+                            } else {
+                                eq_sides[0] = Some((0, tl));
+                                eq_sides[1] = Some((1, tr));
+                            }
+                            &[]
+                        }
+                    };
+                    let iter_sides = pred_args
+                        .iter()
+                        .enumerate()
+                        .chain(eq_sides.into_iter().flatten());
+
+                    for (arg_index, root_term) in iter_sides {
+                        let mut try_at_pos = |path: &[usize], sub: &FoTerm| -> bool {
+                            if out.len() + pending.len() >= max_derived {
+                                return false;
+                            }
+                            if !terms_struct_compat(from, sub) {
+                                return true;
+                            }
+                            inner_work += 1;
+                            let Some(mut mgu) = unify(from, sub, sym_sorts) else {
+                                return true;
+                            };
+                            let to_inst = mgu.apply_term(to);
+                            if top_level_neg_eq_only {
+                                if mgu.apply_term(from) == to_inst {
+                                    return true;
+                                }
+                            } else if !is_strictly_oriented {
+                                let from_inst = mgu.apply_term(from);
+                                if from_inst == to_inst
+                                    || compare_terms(ordering, &from_inst, &to_inst, prec)
+                                        == TermCmp::Less
+                                {
+                                    return true;
+                                }
+                            }
+                            if t_lit.positive && t_pos_eq_oriented.is_none() {
+                                if let FoAtom::Eq(tl, tr) = &t_lit.atom {
+                                    let tl_i = mgu.apply_term(tl);
+                                    let tr_i = mgu.apply_term(tr);
+                                    if (arg_index == 0
+                                        && compare_terms(ordering, &tl_i, &tr_i, prec)
+                                            == TermCmp::Less)
+                                        || (arg_index == 1
+                                            && compare_terms(ordering, &tr_i, &tl_i, prec)
+                                                == TermCmp::Less)
+                                    {
+                                        return true;
+                                    }
+                                }
+                            }
+
+                            let Some(rewritten_atom) =
+                                t_lit.atom.replace_at(arg_index, path, &to_inst)
+                            else {
+                                return true;
+                            };
+                            let rewritten_lit = mgu.apply_lit(&FoLit {
+                                positive: t_lit.positive,
+                                atom: rewritten_atom,
+                            });
+                            let mut new_lits =
+                                Vec::with_capacity(eq_c.lits.len() + target_c.lits.len() - 1);
+                            new_lits.push(rewritten_lit);
+                            for (k, l) in eq_c.lits.iter().enumerate() {
+                                if k != eq_lit_idx {
+                                    new_lits.push(mgu.apply_lit(l));
+                                }
+                            }
+                            for (k, l) in t_lits.iter().enumerate() {
+                                if k != t_lit_idx {
+                                    new_lits.push(mgu.apply_lit(l));
+                                }
+                            }
+                            inner_work += 2;
+                            compact_vars_in_place(&mut new_lits, &mut mgu);
+                            pending.push((
+                                new_lits,
+                                StepOrigin::Superposition {
+                                    eq_c: eq_id,
+                                    eq_lit: eq_lit_idx,
+                                    lhs_to_rhs,
+                                    target_c: target_id,
+                                    target_lit: t_lit_idx,
+                                    target_offset: offset,
+                                    arg_index,
+                                    path: path.to_vec(),
+                                    mgu,
+                                },
+                            ));
+                            out.len() + pending.len() < max_derived
+                        };
+                        let keep_going = if top_level_neg_eq_only {
+                            if root_term.head_sym() == Some(from_head) {
+                                try_at_pos(&[], root_term)
+                            } else {
+                                true
+                            }
+                        } else {
+                            path_buf.clear();
+                            visit_head_subterms(root_term, from_head, &mut path_buf, &mut try_at_pos)
+                        };
+                        if !keep_going {
+                            break 'eq_loop;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    for (new_lits, origin) in pending {
+        let cid = arena.alloc(new_lits, origin, age, dist);
+        let dw = arena.get(cid).weight;
+        if dw >= 96 {
+            inner_work = inner_work.saturating_add(dw / 32);
+        }
+        out.push(cid);
+    }
+    inner_work
+}
+
+/// Detected constructor injectivity axiom `f(X_0..X_{k-1}) != f(Y_0..Y_{k-1}) ∨ X_i = Y_i`.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct InjectivityRule {
+    pub cid: ClauseId,
+    pub func: SymId,
+    pub arity: usize,
+    pub neq_lit: usize,
+    pub max_var: u32,
+}
+
+/// Structurally recognize any 2-literal injectivity clause
+/// `f(X_0, ..., X_{k-1}) != f(Y_0, ..., Y_{k-1}) ∨ X_i = Y_i` (`1 <= k <= 4`, all 2k vars distinct).
+pub(super) fn detect_injectivity_rule(cid: ClauseId, cl: &FoClause) -> Option<InjectivityRule> {
+    if cl.lits.len() != 2 {
+        return None;
+    }
+    let (neq_lit, neq_a, pos_a) = match (cl.lits[0].positive, cl.lits[1].positive) {
+        (false, true) => (0usize, &cl.lits[0].atom, &cl.lits[1].atom),
+        (true, false) => (1usize, &cl.lits[1].atom, &cl.lits[0].atom),
+        _ => return None,
+    };
+    let FoAtom::Eq(nl, nr) = neq_a else {
+        return None;
+    };
+    let FoAtom::Eq(pl, pr) = pos_a else {
+        return None;
+    };
+    let (FoTerm::App(f1, a1), FoTerm::App(f2, a2)) = (nl, nr) else {
+        return None;
+    };
+    if f1 != f2 || a1.len() != a2.len() || !(1..=4).contains(&a1.len()) {
+        return None;
+    }
+    let (FoTerm::Var(px), FoTerm::Var(py)) = (pl, pr) else {
+        return None;
+    };
+    if px == py {
+        return None;
+    }
+    let k = a1.len();
+    let mut seen: [VarId; 8] = [VarId(0); 8];
+    let mut n_seen = 0usize;
+    let mut matched_pair = false;
+    for i in 0..k {
+        let (FoTerm::Var(x), FoTerm::Var(y)) = (&a1[i], &a2[i]) else {
+            return None;
+        };
+        if seen[..n_seen].contains(x) {
+            return None;
+        }
+        seen[n_seen] = *x;
+        n_seen += 1;
+        if seen[..n_seen].contains(y) {
+            return None;
+        }
+        seen[n_seen] = *y;
+        n_seen += 1;
+        if (*x == *px && *y == *py) || (*x == *py && *y == *px) {
+            matched_pair = true;
+        }
+    }
+    if !matched_pair {
+        return None;
+    }
+    Some(InjectivityRule {
+        cid,
+        func: *f1,
+        arity: k,
+        neq_lit,
+        max_var: cl.max_var(),
+    })
+}
+
+/// Derive `a_i = b_i` from two ground positive unit equalities `eq1` (`f(ā) = t`) and
+/// `eq2` (`f(b̄) = t`) sharing the same RHS `t`, via 2 standard `StepOrigin::Superposition`
+/// steps against `inj.cid` (`f(X̄) != f(Ȳ) ∨ X_i = Y_i`) + `destructive_equality_resolve`!
+#[allow(clippy::too_many_arguments)]
+pub(super) fn derive_shared_rhs_injectivity(
+    eq1_cid: ClauseId,
+    eq1_lhs_is_ctor: bool,
+    eq2_cid: ClauseId,
+    eq2_lhs_is_ctor: bool,
+    inj: &InjectivityRule,
+    arena: &mut ClauseArena,
+    age: u32,
+    out: &mut Vec<ClauseId>,
+) {
+    let (a_args, b_args, rhs_t, x_vars, y_vars, pos_lit_template, dist) = {
+        let c1 = arena.get(eq1_cid);
+        let c2 = arena.get(eq2_cid);
+        let cinj = arena.get(inj.cid);
+        if c1.lits.len() != 1 || c2.lits.len() != 1 || cinj.lits.len() != 2 {
+            return;
+        }
+        let (FoAtom::Eq(l1, r1), FoAtom::Eq(l2, r2)) = (&c1.lits[0].atom, &c2.lits[0].atom) else {
+            return;
+        };
+        let (ctor1, rhs1) = if eq1_lhs_is_ctor { (l1, r1) } else { (r1, l1) };
+        let (ctor2, rhs2) = if eq2_lhs_is_ctor { (l2, r2) } else { (r2, l2) };
+        if !ctor1.is_ground() || !rhs1.is_ground() || !ctor2.is_ground() || rhs1 != rhs2 {
+            return;
+        }
+        let (FoTerm::App(f1, a1), FoTerm::App(f2, a2)) = (ctor1, ctor2) else {
+            return;
+        };
+        if *f1 != inj.func || *f2 != inj.func || a1.len() != inj.arity || a2.len() != inj.arity {
+            return;
+        }
+        if a1 == a2 {
+            return;
+        }
+        let FoAtom::Eq(FoTerm::App(_, xa), FoTerm::App(_, ya)) = &cinj.lits[inj.neq_lit].atom
+        else {
+            return;
+        };
+        let mut xv = Vec::with_capacity(inj.arity);
+        let mut yv = Vec::with_capacity(inj.arity);
+        for (xt, yt) in xa.iter().zip(ya.iter()) {
+            let (FoTerm::Var(x), FoTerm::Var(y)) = (xt, yt) else {
+                return;
+            };
+            xv.push(*x);
+            yv.push(*y);
+        }
+        let pos_idx = 1 - inj.neq_lit;
+        (
+            a1.clone(),
+            a2.clone(),
+            rhs1.clone(),
+            xv,
+            yv,
+            cinj.lits[pos_idx].clone(),
+            c1.deriv_dist.min(c2.deriv_dist),
+        )
+    };
+
+    let mut mgu1 = FoSubst::new();
+    for (xv, at) in x_vars.iter().zip(a_args.iter()) {
+        mgu1.bind(*xv, at.clone());
+    }
+    let y_ctor = FoTerm::App(inj.func, y_vars.iter().map(|&v| FoTerm::Var(v)).collect());
+    let mid_lits = vec![
+        FoLit {
+            positive: false,
+            atom: FoAtom::Eq(rhs_t.clone(), y_ctor),
+        },
+        mgu1.apply_lit(&pos_lit_template),
+    ];
+    let mid_cid = arena.alloc(
+        mid_lits,
+        StepOrigin::Superposition {
+            eq_c: eq1_cid,
+            eq_lit: 0,
+            lhs_to_rhs: eq1_lhs_is_ctor,
+            target_c: inj.cid,
+            target_lit: inj.neq_lit,
+            target_offset: 0,
+            arg_index: 0,
+            path: Vec::new(),
+            mgu: mgu1,
+        },
+        age,
+        dist,
+    );
+
+    let mut mgu2 = FoSubst::new();
+    for (yv, bt) in y_vars.iter().zip(b_args.iter()) {
+        mgu2.bind(*yv, bt.clone());
+    }
+    let mid_pos = arena.get(mid_cid).lits[1].clone();
+    let res_lits = vec![
+        FoLit {
+            positive: false,
+            atom: FoAtom::Eq(rhs_t.clone(), rhs_t),
+        },
+        mgu2.apply_lit(&mid_pos),
+    ];
+    let res_cid = arena.alloc(
+        res_lits,
+        StepOrigin::Superposition {
+            eq_c: eq2_cid,
+            eq_lit: 0,
+            lhs_to_rhs: eq2_lhs_is_ctor,
+            target_c: mid_cid,
+            target_lit: 0,
+            target_offset: 0,
+            arg_index: 1,
+            path: Vec::new(),
+            mgu: mgu2,
+        },
+        age,
+        dist,
+    );
+    let final_cid = destructive_equality_resolve(res_cid, arena);
+    if arena.get(final_cid).lits.len() == 1 {
+        out.push(final_cid);
+    }
+}
+
+/// Sound unit predicate disequality seeding (Tier-2): from input positive unit `+P(t̄)` and
+/// negative unit `¬P(s̄)` unifying on all `j != k` with distinct non-var heads at `k`,
+/// seed `t_k σ != s_k σ` (e.g. `pairset(A, B) != ∅`, `insert(A, B) != ∅`).
+pub(super) fn seed_unit_pred_diseqs(
+    input_cids: &[ClauseId],
+    sym_sorts: &[u16],
+    arena: &mut ClauseArena,
+) -> Vec<ClauseId> {
+    let mut pos_units: BTreeMap<(SymId, usize), Vec<ClauseId>> = BTreeMap::new();
+    let mut neg_units: BTreeMap<(SymId, usize), Vec<ClauseId>> = BTreeMap::new();
+    // Collect ground terms `c` that appear in a multi-literal clause as `X = c ∨ ...`
+    // (i.e. a conditional guard `X != c => ...`): ground disequalities `a != c` are only
+    // seeded when such a guard actually exists, avoiding ground-fact flooding!
+    let mut guarded_eq_consts: BTreeSet<FoTerm> = BTreeSet::new();
+    for &raw_cid in input_cids {
+        {
+            let raw_cl = arena.get(raw_cid);
+            if raw_cl.lits.len() >= 2 {
+                for l in &raw_cl.lits {
+                    if l.positive {
+                        if let FoAtom::Eq(el, er) = &l.atom {
+                            if matches!(el, FoTerm::Var(_)) && er.is_ground() {
+                                guarded_eq_consts.insert(er.clone());
+                            } else if matches!(er, FoTerm::Var(_)) && el.is_ground() {
+                                guarded_eq_consts.insert(el.clone());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Apply DER to 2-literal clauses containing a negative equality (e.g. `X2 != X0 ∨ in(X2, pairset(X0, X1))`
+        // -> `+in(X0, pairset(X0, X1))`) so definitional intro units are visible before saturation!
+        let cid = {
+            let raw_cl = arena.get(raw_cid);
+            if raw_cl.lits.len() == 2
+                && raw_cl
+                    .lits
+                    .iter()
+                    .any(|l| !l.positive && matches!(l.atom, FoAtom::Eq(_, _)))
+            {
+                destructive_equality_resolve(raw_cid, arena)
+            } else {
+                raw_cid
+            }
+        };
+        let cl = arena.get(cid);
+        if cl.lits.len() != 1 {
+            continue;
+        }
+        if let FoAtom::Pred(p, args) = &cl.lits[0].atom {
+            if args.is_empty() || args.len() > 4 {
+                continue;
+            }
+            if cl.lits[0].positive {
+                pos_units.entry((*p, args.len())).or_default().push(cid);
+            } else {
+                neg_units.entry((*p, args.len())).or_default().push(cid);
+            }
+        }
+    }
+    let mut out: Vec<ClauseId> = Vec::new();
+    for ((p, arity), p_cids) in pos_units {
+        let Some(n_cids) = neg_units.get(&(p, arity)) else {
+            continue;
+        };
+        for &pcid in &p_cids {
+            for &ncid in n_cids {
+                if out.len() >= 16 {
+                    return out;
+                }
+                let (p_args, n_args_r, neg_offset, dist, any_unit_nonground) = {
+                    let pcl = arena.get(pcid);
+                    let ncl = arena.get(ncid);
+                    let off = pcl.max_var();
+                    if off.saturating_add(ncl.max_var()) > VAR_ID_MASK {
+                        continue;
+                    }
+                    let (FoAtom::Pred(_, pa), FoAtom::Pred(_, na)) =
+                        (&pcl.lits[0].atom, &ncl.lits[0].atom)
+                    else {
+                        continue;
+                    };
+                    let na_r: Vec<FoTerm> = na.iter().map(|t| t.rename(off)).collect();
+                    let nonground =
+                        pa.iter().any(|t| !t.is_ground()) || na.iter().any(|t| !t.is_ground());
+                    (
+                        pa.clone(),
+                        na_r,
+                        off,
+                        pcl.deriv_dist.min(ncl.deriv_dist),
+                        nonground,
+                    )
+                };
+                // Try each position `k` as the unique differing argument with distinct non-var heads.
+                for k in 0..arity {
+                    let (Some(hp), Some(hn)) = (p_args[k].head_sym(), n_args_r[k].head_sym())
+                    else {
+                        continue;
+                    };
+                    if hp == hn {
+                        continue;
+                    }
+                    // Seed either:
+                    // 1. Structural non-ground constructor disequalities (`pairset(X, Y) != ∅`), OR
+                    // 2. Ground disequalities `a != c` derived using a universal axiom (non-ground
+                    //    unit) when a multi-literal clause actually guards on `X = c ∨ ...`!
+                    let is_nonground_ctor = |t: &FoTerm| {
+                        matches!(t, FoTerm::App(_, sub) if !sub.is_empty()) && !t.is_ground()
+                    };
+                    let is_guarded_ground = any_unit_nonground
+                        && (guarded_eq_consts.contains(&p_args[k])
+                            || guarded_eq_consts.contains(&n_args_r[k]));
+                    if !is_nonground_ctor(&p_args[k])
+                        && !is_nonground_ctor(&n_args_r[k])
+                        && !is_guarded_ground
+                    {
+                        continue;
+                    }
+                    // Unify all `j != k` arguments jointly!
+                    let mut mgu = FoSubst::new();
+                    let mut ok = true;
+                    for j in 0..arity {
+                        if j == k {
+                            continue;
+                        }
+                        if !unify_into(&p_args[j], &n_args_r[j], sym_sorts, &mut mgu) {
+                            ok = false;
+                            break;
+                        }
+                    }
+                    if !ok {
+                        continue;
+                    }
+                    let Some(mgu) = mgu.normalized() else {
+                        continue;
+                    };
+                    let tk = mgu.apply_term(&p_args[k]);
+                    let sk = mgu.apply_term(&n_args_r[k]);
+                    if tk == sk || tk.weight() + sk.weight() > 24 {
+                        continue;
+                    }
+                    let diseq = FoLit {
+                        positive: false,
+                        atom: FoAtom::Eq(tk, sk),
+                    };
+                    let cid = arena.alloc(
+                        vec![diseq],
+                        StepOrigin::UnitPredDiseq {
+                            pos_c: pcid,
+                            neg_c: ncid,
+                            neg_offset,
+                            diff_arg: k,
+                            mgu,
+                        },
+                        0,
+                        dist,
+                    );
+                    out.push(cid);
+                    break;
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Higher-order `ArgCong` inference (Bhayat–Reger 2020): from a selected positive equality
+/// `s =_{A→B} t ∨ D` (with at least one non-variable side), derive
+/// `HoApp(s, X:A) =_B HoApp(t, X:A) ∨ D` for fresh `X:A`.
+/// Returns `true` if any eligible arrow-equality candidate was skipped by a size/var cap.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn arg_cong_inferences(
+    cid: ClauseId,
+    selected: &[usize],
+    arg_cong: &[(u16, SymId, u16)],
+    sym_sorts: &[u16],
+    arena: &mut ClauseArena,
+    gen_age: u32,
+    out: &mut Vec<ClauseId>,
+) -> bool {
+    if arg_cong.is_empty() {
+        return false;
+    }
+    let (lits_clone, max_v, dist, too_large) = {
+        let cl = arena.get(cid);
+        let has_cand = selected.iter().any(|&i| {
+            let lit = &cl.lits[i];
+            if !lit.positive {
+                return false;
+            }
+            if let FoAtom::Eq(l, r) = &lit.atom {
+                if l == r || (l.head_sym().is_none() && r.head_sym().is_none()) {
+                    return false;
+                }
+                let s = term_sort(l, sym_sorts);
+                arg_cong.iter().any(|&(arrow_s, _, _)| arrow_s == s)
+            } else {
+                false
+            }
+        });
+        if !has_cand {
+            return false;
+        }
+        (
+            cl.lits.clone(),
+            cl.max_var(),
+            cl.deriv_dist,
+            cl.lits.len() > 3 || cl.weight > 48,
+        )
+    };
+    if too_large || max_v > VAR_ID_MASK {
+        return true;
+    }
+    for &lit_idx in selected {
+        let lit = &lits_clone[lit_idx];
+        if !lit.positive {
+            continue;
+        }
+        let FoAtom::Eq(l, r) = &lit.atom else {
+            continue;
+        };
+        if l == r || (l.head_sym().is_none() && r.head_sym().is_none()) {
+            continue;
+        }
+        let s = term_sort(l, sym_sorts);
+        for &(arrow_s, ho_sym, dom_sort) in arg_cong {
+            if arrow_s != s {
+                continue;
+            }
+            let fresh_var = VarId::new(max_v, dom_sort);
+            let x_term = FoTerm::Var(fresh_var);
+            let mut new_lits = lits_clone.clone();
+            new_lits[lit_idx] = FoLit {
+                positive: true,
+                atom: FoAtom::Eq(
+                    FoTerm::app(ho_sym, [l.clone(), x_term.clone()]),
+                    FoTerm::app(ho_sym, [r.clone(), x_term]),
+                ),
+            };
+            let new_cid = arena.alloc(
+                new_lits,
+                StepOrigin::ArgCong {
+                    parent: cid,
+                    eq_lit: lit_idx,
+                    fresh_var,
+                },
+                gen_age,
+                dist,
+            );
+            out.push(new_cid);
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+mod etr_ser_tests {
+    use super::*;
+
+    fn var(n: u32) -> FoTerm {
+        FoTerm::Var(VarId(n))
+    }
+    fn app(s: u32, args: Vec<FoTerm>) -> FoTerm {
+        FoTerm::app(SymId(s), args)
+    }
+
+    #[test]
+    fn etr_detects_congruence_tautologies_and_rejects_non_tautologies() {
+        // x ≠ y ∨ f(x) = f(y) -> tautology
+        let cong_eq = vec![
+            FoLit {
+                positive: false,
+                atom: FoAtom::Eq(var(0), var(1)),
+            },
+            FoLit {
+                positive: true,
+                atom: FoAtom::Eq(app(1, vec![var(0)]), app(1, vec![var(1)])),
+            },
+        ];
+        assert!(is_equational_tautology(&cong_eq));
+
+        // a ≠ b ∨ ¬P(a) ∨ P(b) -> tautology
+        let cong_pred = vec![
+            FoLit {
+                positive: false,
+                atom: FoAtom::Eq(app(2, vec![]), app(3, vec![])),
+            },
+            FoLit {
+                positive: false,
+                atom: FoAtom::pred(SymId(4), [app(2, vec![])]),
+            },
+            FoLit {
+                positive: true,
+                atom: FoAtom::pred(SymId(4), [app(3, vec![])]),
+            },
+        ];
+        assert!(is_equational_tautology(&cong_pred));
+
+        // x ≠ y ∨ f(x) = f(z) -> NOT a tautology
+        let non_taut = vec![
+            FoLit {
+                positive: false,
+                atom: FoAtom::Eq(var(0), var(1)),
+            },
+            FoLit {
+                positive: true,
+                atom: FoAtom::Eq(app(1, vec![var(0)]), app(1, vec![var(2)])),
+            },
+        ];
+        assert!(!is_equational_tautology(&non_taut));
+    }
+
+    #[test]
+    fn ser_simplifies_renaming_negative_equalities_and_preserves_non_renamings() {
+        let mut arena = ClauseArena::new();
+        let dummy = || StepOrigin::GroundInstance {
+            parent: ClauseId(0),
+            subst: FoSubst::new(),
+        };
+        // f(X, a) ≠ f(Y, a) ∨ P(X) -> P(Y) (mgu = {X -> Y} is injective renaming on P(X))
+        let c1 = arena.alloc(
+            vec![
+                FoLit {
+                    positive: false,
+                    atom: FoAtom::Eq(
+                        app(1, vec![var(0), app(2, vec![])]),
+                        app(1, vec![var(1), app(2, vec![])]),
+                    ),
+                },
+                FoLit {
+                    positive: true,
+                    atom: FoAtom::pred(SymId(3), [var(0)]),
+                },
+            ],
+            dummy(),
+            0,
+            0,
+        );
+        let r1 = subsumption_equality_resolve(c1, &[], &mut arena);
+        assert_ne!(r1, c1);
+        assert_eq!(arena.get(r1).lits.len(), 1);
+
+        // f(X, Y) ≠ f(Z, W) ∨ P(X, Z) -> must NOT simplify (collapses X and Z!)
+        let c2 = arena.alloc(
+            vec![
+                FoLit {
+                    positive: false,
+                    atom: FoAtom::Eq(app(1, vec![var(0), var(1)]), app(1, vec![var(2), var(3)])),
+                },
+                FoLit {
+                    positive: true,
+                    atom: FoAtom::pred(SymId(3), [var(0), var(2)]),
+                },
+            ],
+            dummy(),
+            0,
+            0,
+        );
+        let r2 = subsumption_equality_resolve(c2, &[], &mut arena);
+        assert_eq!(r2, c2);
+
+        // Unit f(X, a) ≠ f(b, Y) -> Empty clause immediately!
+        let c3 = arena.alloc(
+            vec![FoLit {
+                positive: false,
+                atom: FoAtom::Eq(
+                    app(1, vec![var(0), app(2, vec![])]),
+                    app(1, vec![app(4, vec![]), var(1)]),
+                ),
+            }],
+            dummy(),
+            0,
+            0,
+        );
+        let r3 = subsumption_equality_resolve(c3, &[], &mut arena);
+        assert!(arena.get(r3).is_empty());
+    }
+
+    #[test]
+    fn cond_rewrite_index_unit_guard_lookup_is_deterministic_and_preserves_asymmetric_comm() {
+        let prec = SymPrecedence::test_uniform(32);
+        let sym_sorts = vec![0u16; 32];
+        let is_skolem = vec![false; 32];
+        let guard_pred = SymId(1);
+        let aux_pred = SymId(2);
+        let mut idx1 = CondRewriteIndex::default();
+        let mut idx2 = CondRewriteIndex::default();
+        let mut alive = Vec::new();
+        // Insert 10 conditional rules on distinct LHS heads sharing the same guard predicate `¬P(X)`:
+        for i in 0..10u32 {
+            let lits = vec![
+                FoLit {
+                    positive: false,
+                    atom: FoAtom::pred(guard_pred, [var(0)]),
+                },
+                FoLit {
+                    positive: true,
+                    atom: FoAtom::Eq(
+                        app(10 + i, vec![var(0)]),
+                        app(5, vec![var(0)]),
+                    ),
+                },
+            ];
+            let slot = alive.len();
+            alive.push(true);
+            idx1.insert_clause(
+                ClauseId(i),
+                slot,
+                &lits,
+                0,
+                0,
+                OrderingKind::Kbo,
+                &prec,
+                &sym_sorts,
+                &is_skolem,
+            );
+            idx2.insert_clause(
+                ClauseId(i),
+                slot,
+                &lits,
+                0,
+                0,
+                OrderingKind::Kbo,
+                &prec,
+                &sym_sorts,
+                &is_skolem,
+            );
+        }
+        let unit = FoLit {
+            positive: true,
+            atom: FoAtom::pred(guard_pred, [app(4, vec![])]),
+        };
+        let r1: Vec<ClauseId> = idx1
+            .rules_for_unit_guard(&unit, &alive, 6)
+            .into_iter()
+            .map(|r| r.clause_id)
+            .collect();
+        let r2: Vec<ClauseId> = idx2
+            .rules_for_unit_guard(&unit, &alive, 6)
+            .into_iter()
+            .map(|r| r.clause_id)
+            .collect();
+        assert_eq!(r1.len(), 6);
+        assert_eq!(r1, r2);
+        assert_eq!(
+            r1,
+            vec![
+                ClauseId(0),
+                ClauseId(1),
+                ClauseId(2),
+                ClauseId(3),
+                ClauseId(4),
+                ClauseId(5)
+            ]
+        );
+
+        // Asymmetric guarded commutativity `¬center(X) ∨ mul(X,Y) = mul(Y,X)` MUST keep BOTH
+        // directions, whereas symmetric `¬P(X) ∨ ¬P(Y) ∨ add(X,Y) = add(Y,X)` keeps 1 direction!
+        let asym_lits = vec![
+            FoLit {
+                positive: false,
+                atom: FoAtom::pred(aux_pred, [var(0)]),
+            },
+            FoLit {
+                positive: true,
+                atom: FoAtom::Eq(
+                    app(25, vec![var(0), var(1)]),
+                    app(25, vec![var(1), var(0)]),
+                ),
+            },
+        ];
+        let asym_added = idx1.insert_clause(
+            ClauseId(100),
+            alive.len(),
+            &asym_lits,
+            1,
+            0,
+            OrderingKind::Kbo,
+            &prec,
+            &sym_sorts,
+            &is_skolem,
+        );
+        assert_eq!(
+            asym_added.len(),
+            2,
+            "asymmetric guarded commutativity must index both orientations"
+        );
+        let sym_lits = vec![
+            FoLit {
+                positive: false,
+                atom: FoAtom::pred(aux_pred, [var(0)]),
+            },
+            FoLit {
+                positive: false,
+                atom: FoAtom::pred(aux_pred, [var(1)]),
+            },
+            FoLit {
+                positive: true,
+                atom: FoAtom::Eq(
+                    app(26, vec![var(0), var(1)]),
+                    app(26, vec![var(1), var(0)]),
+                ),
+            },
+        ];
+        let sym_added = idx1.insert_clause(
+            ClauseId(101),
+            alive.len() + 1,
+            &sym_lits,
+            1,
+            0,
+            OrderingKind::Kbo,
+            &prec,
+            &sym_sorts,
+            &is_skolem,
+        );
+        assert_eq!(
+            sym_added.len(),
+            1,
+            "symmetric guarded commutativity must deduplicate alpha-symmetric reverse direction"
+        );
+    }
+
+    #[test]
+    fn isolated_var_unit_cut_direct_mgu_orientation_and_soundness() {
+        let mut arena = ClauseArena::new();
+        let dummy = || StepOrigin::GroundInstance {
+            parent: ClauseId(0),
+            subst: FoSubst::new(),
+        };
+        let mut units = UnitLitIndex::default();
+        let mut alive = Vec::new();
+        // Sort 0: Set; Sort 1: distinct sort for sort-mismatch test.
+        // Syms: 1=m1, 2=sk_ex (sort 0), 3=g_s1, 4=sk_ne (sort 0), 5=target, 6=P, 7=Q, 8=R, 9=c0 (sort 0), 10=sk_s1 (sort 1)
+        let mut sym_sorts = vec![0u16; 16];
+        sym_sorts[10] = 1;
+
+        let pred = |id: u32, pos: bool, args: Vec<FoTerm>| FoLit {
+            positive: pos,
+            atom: FoAtom::pred(SymId(id), args),
+        };
+        let v0 = |i: u32| FoTerm::Var(VarId::new(i, 0));
+        let v1 = |i: u32| FoTerm::Var(VarId::new(i, 1));
+
+        // Unit 0 (non-ground): +m1(sk_ex(X), X)
+        let u_m1_lit = pred(1, true, vec![app(2, vec![v0(0)]), v0(0)]);
+        let u_m1 = arena.alloc(vec![u_m1_lit.clone()], dummy(), 0, 0);
+        units.insert(u_m1, alive.len(), u_m1_lit, 0);
+        alive.push(true);
+
+        // Unit 1 (ground): +g_s1(sk_ne)
+        let u_gs1_lit = pred(3, true, vec![app(4, vec![])]);
+        let u_gs1 = arena.alloc(vec![u_gs1_lit.clone()], dummy(), 0, 0);
+        units.insert(u_gs1, alive.len(), u_gs1_lit, 0);
+        alive.push(true);
+
+        // Unit 2 (non-ground diagonal): +P(Y, Y)
+        let u_diag_lit = pred(6, true, vec![v0(0), v0(0)]);
+        let u_diag = arena.alloc(vec![u_diag_lit.clone()], dummy(), 0, 0);
+        units.insert(u_diag, alive.len(), u_diag_lit, 0);
+        alive.push(true);
+
+        // Unit 3 (non-ground ternary): +P(sk_ex(Y), Y, Y)
+        let u_tern_lit = pred(6, true, vec![app(2, vec![v0(0)]), v0(0), v0(0)]);
+        let u_tern = arena.alloc(vec![u_tern_lit.clone()], dummy(), 0, 0);
+        units.insert(u_tern, alive.len(), u_tern_lit, 0);
+        alive.push(true);
+
+        // Unit 4 (ground compound): +m1(sk_ex(c0), c0)
+        let u_ground_m1_lit = pred(1, true, vec![app(2, vec![app(9, vec![])]), app(9, vec![])]);
+        let u_ground_m1 = arena.alloc(vec![u_ground_m1_lit.clone()], dummy(), 0, 0);
+        units.insert(u_ground_m1, alive.len(), u_ground_m1_lit, 0);
+        alive.push(true);
+
+        // Case 1: Mizar headline pattern `[¬m1(B, A), ¬m1(C, A), ¬g_s1(D), target(A)]` -> `[target(A)]`
+        let c1 = arena.alloc(
+            vec![
+                pred(1, false, vec![v0(1), v0(0)]),
+                pred(1, false, vec![v0(2), v0(0)]),
+                pred(3, false, vec![v0(3)]),
+                pred(5, true, vec![v0(0)]),
+            ],
+            dummy(),
+            0,
+            0,
+        );
+        let (r1, _) = isolated_var_unit_cut(c1, &units, &alive, &sym_sorts, &|_| true, &mut arena);
+        assert_ne!(r1, c1, "Case 1: Mizar chained existential guards must be cut directly");
+        assert_eq!(arena.get(r1).lits, vec![pred(5, true, vec![v0(0)])]);
+        match &arena.get(r1).origin {
+            StepOrigin::Resolution { mgu, .. } => {
+                assert!(
+                    mgu.get(VarId::new(0, 0)).is_none(),
+                    "Case 1: protected shared var A must remain unbound in MGU"
+                );
+            }
+            other => panic!("Case 1 expected StepOrigin::Resolution, got {other:?}"),
+        }
+
+        // Case 2: Reverse arg order `[¬P(A, B), Q(A)]` + `[+P(Y, Y)]` -> `[Q(A)]`
+        let c2 = arena.alloc(
+            vec![
+                pred(6, false, vec![v0(0), v0(1)]),
+                pred(7, true, vec![v0(0)]),
+            ],
+            dummy(),
+            0,
+            0,
+        );
+        let (r2, _) = isolated_var_unit_cut(c2, &units, &alive, &sym_sorts, &|_| true, &mut arena);
+        assert_ne!(r2, c2, "Case 2: reverse-order shared var A must re-orient MGU and cut");
+        assert_eq!(arena.get(r2).lits, vec![pred(7, true, vec![v0(0)])]);
+        assert!(matches!(arena.get(r2).origin, StepOrigin::Resolution { .. }));
+
+        // Case 3: Protected-var collision `[¬P(B, A, D), Q(A), R(D)]` + `[+P(sk_ex(Y), Y, Y)]` -> unchanged!
+        let c3 = arena.alloc(
+            vec![
+                pred(6, false, vec![v0(1), v0(0), v0(2)]),
+                pred(7, true, vec![v0(0)]),
+                pred(8, true, vec![v0(2)]),
+            ],
+            dummy(),
+            0,
+            0,
+        );
+        let (r3, _) = isolated_var_unit_cut(c3, &units, &alive, &sym_sorts, &|_| true, &mut arena);
+        assert_eq!(r3, c3, "Case 3: colliding protected vars A and D must NOT cut");
+
+        // Case 4: Protected var bound to compound `[¬m1(B, A), Q(A)]` with ONLY `[+m1(sk_ex(c0), c0)]` -> unchanged!
+        let c4 = arena.alloc(
+            vec![
+                pred(1, false, vec![v0(1), v0(0)]),
+                pred(7, true, vec![v0(0)]),
+            ],
+            dummy(),
+            0,
+            0,
+        );
+        let (r4, _) = isolated_var_unit_cut(
+            c4,
+            &units,
+            &alive,
+            &sym_sorts,
+            &|cid| cid == u_ground_m1,
+            &mut arena,
+        );
+        assert_eq!(r4, c4, "Case 4: protected var A bound to ground term c0 must NOT cut");
+
+        // Case 5: Non-isolated shared var `[¬m1(B, A), B != c0, target(A)]` -> unchanged!
+        let c5 = arena.alloc(
+            vec![
+                pred(1, false, vec![v0(1), v0(0)]),
+                FoLit {
+                    positive: false,
+                    atom: FoAtom::Eq(v0(1), app(9, vec![])),
+                },
+                pred(5, true, vec![v0(0)]),
+            ],
+            dummy(),
+            0,
+            0,
+        );
+        let (r5, _) = isolated_var_unit_cut(c5, &units, &alive, &sym_sorts, &|_| true, &mut arena);
+        assert_eq!(r5, c5, "Case 5: shared non-isolated var B must NOT cut");
+
+        // Case 6: Sort mismatch `[¬m1(B:s1, A:s0), target(A:s0)]` + `[+m1(sk_ex(X:s0):s0, X:s0)]` -> unchanged!
+        let c6 = arena.alloc(
+            vec![
+                pred(1, false, vec![v1(1), v0(0)]),
+                pred(5, true, vec![v0(0)]),
+            ],
+            dummy(),
+            0,
+            0,
+        );
+        let (r6, _) = isolated_var_unit_cut(c6, &units, &alive, &sym_sorts, &|_| true, &mut arena);
+        assert_eq!(r6, c6, "Case 6: sort mismatch on isolated var B:s1 vs sk_ex:s0 must NOT cut");
+    }
+}

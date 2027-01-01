@@ -1,0 +1,1528 @@
+\import{algebra/ring/r-algebra.tex}
+\import{algebra/module/multilinear/tensor-product-universal.tex}
+\import{algebra/ring/mv-polynomial-universal.tex}
+
+\section{Tensor product of commutative algebras}
+
+Given ring homomorphisms $p:R\to A$ and $q:R\to B$ between commutative rings,
+we equip the underlying $R$-module tensor product $A\otimes_R B$ with its
+canonical commutative ring multiplication $(a_1\otimes b_1)(a_2\otimes b_2)
+=(a_1 a_2)\otimes(b_1 b_2)$ constructed in two stages via the universal
+property of module tensor products.  We prove that $A\otimes_R B$ is a
+commutative ring representing the coproduct of $A$ and $B$ under $R$, and
+establish base-change isomorphisms for polynomial rings and localizations.
+
+\subsection{Underlying module, pure tensors, and ring-homomorphism helper}
+
+\begin{lemma}[Ring homomorphism introduction criterion]\label{alg_tensor_ring_hom_intro}
+    Let $A,B$ be rings.
+    Suppose $f\in\funs{\carrier[A]}{\carrier[B]}$.
+    Suppose for all $x,y\in\carrier[A]$ we have
+        $\apply{f}{x+_{A}y}=\apply{f}{x}+_{B}\apply{f}{y}$ and
+        $\apply{f}{x*_{A}y}=\apply{f}{x}*_{B}\apply{f}{y}$.
+    Suppose $\apply{f}{\ringOne[A]}=\ringOne[B]$.
+    Then $f$ is a ring homomorphism from $A$ to $B$.
+\end{lemma}
+\begin{proof}
+    $\AdditiveGroup{A}$ is a group and $\AdditiveGroup{B}$ is a group by
+        \obv{additive_group_is_exact_commutative_group,commutative_group_is_group}.
+    $\groupHom{f}{\AdditiveGroup{A}}{\AdditiveGroup{B}}$ by
+        \auto{group_hom,additive_group_fields}.
+    $\MultiplicativeMonoid{A}$ is a monoid and $\MultiplicativeMonoid{B}$ is a monoid by
+        \obv{multiplicative_monoid_is_exact_monoid}.
+    $\MultiplicativeMonoid{A}$ is a magma and $\MultiplicativeMonoid{B}$ is a magma by
+        \obv{monoid_is_magma}.
+    $f$ is a magma homomorphism from $\MultiplicativeMonoid{A}$ to $\MultiplicativeMonoid{B}$ by
+        \auto{magma_hom,multiplicative_monoid_fields}.
+    $f$ is a monoid homomorphism from $\MultiplicativeMonoid{A}$ to $\MultiplicativeMonoid{B}$ by
+        \auto{monoid_hom,multiplicative_monoid_fields}.
+    Follows by \obv{ring_hom}.
+\end{proof}
+
+\begin{definition}[Underlying module of an algebra tensor product]\label{alg_tensor_mod}
+    % @doc underlying `R`-module tensor product `A \otimes_R B` formed from ring homomorphisms `p : R -> A` and `q : R -> B`
+    % @render (#2\otimes_{#1}^{\mathrm{mod}}#3)
+    % @hide p q
+    Let $R$ be a commutative ring.
+    $\AlgTensorMod{R}{A}{B}{p}{q}=
+        \TensorProduct{R}{\AlgToModule{R}{\RAlgebraOfHom{R}{A}{p}}}{\AlgToModule{R}{\RAlgebraOfHom{R}{B}{q}}}$.
+\end{definition}
+
+\begin{definition}[Pure tensor in an algebra tensor product]\label{alg_tensor_pure}
+    % @doc pure tensor `a \otimes_R b` in the underlying module of `A \otimes_R B`
+    % @render (#6\otimes_{#1}#7)
+    % @hide A B p q
+    Let $R$ be a commutative ring.
+    $\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}=
+        \tensorPair{R}{\AlgToModule{R}{\RAlgebraOfHom{R}{A}{p}}}{\AlgToModule{R}{\RAlgebraOfHom{R}{B}{q}}}{a}{b}$.
+\end{definition}
+
+\begin{lemma}[Module structure and pure tensor laws]\label{alg_tensor_mod_laws}
+    Let $R,A,B$ be commutative rings.
+    Suppose $p$ is a ring homomorphism from $R$ to $A$ and
+        $q$ is a ring homomorphism from $R$ to $B$.
+    Let $M_A=\AlgToModule{R}{\RAlgebraOfHom{R}{A}{p}}$.
+    Let $M_B=\AlgToModule{R}{\RAlgebraOfHom{R}{B}{q}}$.
+    Let $T=\AlgTensorMod{R}{A}{B}{p}{q}$.
+    Then
+    \begin{enumerate}
+        \item $M_A$ is an exact left module over $R$
+        \item $M_B$ is an exact left module over $R$
+        \item $T$ is an exact left module over $R$
+        \item $\carrier[M_A]=\carrier[A]$
+        \item $\carrier[M_B]=\carrier[B]$
+        \item $\mul[M_A]=\ringAdd[A]$
+        \item $\mul[M_B]=\ringAdd[B]$
+        \item for every $r\in\carrier[R]$ we have for every $a\in\carrier[A]$ we have
+            $r\bullet_{M_A}a=\apply{p}{r}*_{A}a$
+        \item for every $r\in\carrier[R]$ we have for every $b\in\carrier[B]$ we have
+            $r\bullet_{M_B}b=\apply{q}{r}*_{B}b$
+        \item for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+            $\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}\in\carrier[T]$
+        \item for all $a_1,a_2\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+            $\AlgTensorPure{R}{A}{B}{p}{q}{a_1+_{A}a_2}{b}=
+                \vectorAdd[T](\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b},\AlgTensorPure{R}{A}{B}{p}{q}{a_2}{b})$
+        \item for every $a\in\carrier[A]$ we have for all $b_1,b_2\in\carrier[B]$ we have
+            $\AlgTensorPure{R}{A}{B}{p}{q}{a}{b_1+_{B}b_2}=
+                \vectorAdd[T](\AlgTensorPure{R}{A}{B}{p}{q}{a}{b_1},\AlgTensorPure{R}{A}{B}{p}{q}{a}{b_2})$
+        \item for every $r\in\carrier[R]$ we have for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+            $\AlgTensorPure{R}{A}{B}{p}{q}{\apply{p}{r}*_{A}a}{b}=
+                r\bullet_{T}\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}$ and
+            $\AlgTensorPure{R}{A}{B}{p}{q}{a}{\apply{q}{r}*_{B}b}=
+                r\bullet_{T}\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $A_0=\RAlgebraOfHom{R}{A}{p}$ and $B_0=\RAlgebraOfHom{R}{B}{q}$.
+    $A_0$ is an exact algebra over $R$ and $B_0$ is an exact algebra over $R$ by
+        \obv{r_algebra_of_commutative_hom_is_exact}.
+    $M_A$ is an exact left module over $R$ and $M_B$ is an exact left module over $R$ by
+        \obv{alg_to_module_is_exact_left_module}.
+    $T=\TensorProduct{R}{M_A}{M_B}$ by \obv{alg_tensor_mod}.
+    $T$ is an exact left module over $R$ by \obv{tensor_product_is_exact}.
+    $\carrier[M_A]=\carrier[A]$ and $\mul[M_A]=\ringAdd[A]$ and
+        $\carrier[M_B]=\carrier[B]$ and $\mul[M_B]=\ringAdd[B]$ by
+        \obv{alg_to_module_fields,r_algebra_of_hom_fields}.
+    For every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+        $\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}\in\carrier[T]$ by
+        \auto{alg_tensor_pure,alg_tensor_mod,tensor_pair_type}.
+    For all $a_1,a_2\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+        $\AlgTensorPure{R}{A}{B}{p}{q}{a_1+_{A}a_2}{b}=
+            \vectorAdd[T](\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b},\AlgTensorPure{R}{A}{B}{p}{q}{a_2}{b})$ by
+        \auto{alg_tensor_pure,alg_tensor_mod,tensor_pair,tensor_map_add_left}.
+    For every $a\in\carrier[A]$ we have for all $b_1,b_2\in\carrier[B]$ we have
+        $\AlgTensorPure{R}{A}{B}{p}{q}{a}{b_1+_{B}b_2}=
+            \vectorAdd[T](\AlgTensorPure{R}{A}{B}{p}{q}{a}{b_1},\AlgTensorPure{R}{A}{B}{p}{q}{a}{b_2})$ by
+        \auto{alg_tensor_pure,alg_tensor_mod,tensor_pair,tensor_map_add_right}.
+    For every $r\in\carrier[R]$ we have for every $a\in\carrier[A]$ we have
+        $r\bullet_{M_A}a=\apply{p}{r}*_{A}a$ by
+        \auto{algebra_map_smul_def,r_algebra_of_hom_fields}.
+    For every $r\in\carrier[R]$ we have for every $b\in\carrier[B]$ we have
+        $r\bullet_{M_B}b=\apply{q}{r}*_{B}b$ by
+        \auto{algebra_map_smul_def,r_algebra_of_hom_fields}.
+    Hence for every $r\in\carrier[R]$ we have for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+        $\AlgTensorPure{R}{A}{B}{p}{q}{\apply{p}{r}*_{A}a}{b}=
+            r\bullet_{T}\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}$ and
+        $\AlgTensorPure{R}{A}{B}{p}{q}{a}{\apply{q}{r}*_{B}b}=
+            r\bullet_{T}\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}$ by
+        \auto{alg_tensor_pure,alg_tensor_mod,tensor_pair,tensor_map_scalar_left,tensor_map_scalar_right}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Extensionality of linear maps on an algebra tensor product]\label{alg_tensor_linear_ext}
+    Let $R,A,B$ be commutative rings.
+    Suppose $p$ is a ring homomorphism from $R$ to $A$ and
+        $q$ is a ring homomorphism from $R$ to $B$.
+    Let $T=\AlgTensorMod{R}{A}{B}{p}{q}$.
+    Let $P$ be a left module over $R$.
+    Suppose $f$ is a linear map from $T$ to $P$ over $R$ and
+        $g$ is a linear map from $T$ to $P$ over $R$.
+    Suppose for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+        $\apply{f}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}=\apply{g}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}$.
+    Then $f=g$.
+\end{lemma}
+\begin{proof}
+    Let $M_A=\AlgToModule{R}{\RAlgebraOfHom{R}{A}{p}}$ and
+        $M_B=\AlgToModule{R}{\RAlgebraOfHom{R}{B}{q}}$.
+    $M_A$ is a left module over $R$ and $M_B$ is a left module over $R$ and
+        $\carrier[M_A]=\carrier[A]$ and $\carrier[M_B]=\carrier[B]$ by \obv{alg_tensor_mod_laws}.
+    Let $K=\Apply{\heteroBinaryGraphOnOp}{\carrier[A],\carrier[B],
+        \fun{a,b:\Set}{\apply{f}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}}}$.
+    Show that $K$ is a bilinear map from $M_A$ and $M_B$ to $P$ over $R$.
+    \begin{subproof}
+        $K\in\funs{\carrier[M_A]\times\carrier[M_B]}{\carrier[P]}$ by
+            \auto{logical_heterogeneous_binary_graph_on_type,alg_tensor_mod_laws,linear_map_apply_type}.
+        For every $a\in\carrier[M_A]$ we have for every $b\in\carrier[M_B]$ we have
+            $\apply{K}{(a,b)}=\apply{f}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}$ by
+            \auto{logical_heterogeneous_binary_graph_on_apply}.
+        For all $a_1,a_2\in\carrier[M_A]$ we have for every $b\in\carrier[M_B]$ we have
+            $\apply{K}{(\vectorAdd[M_A](a_1,a_2),b)}=\vectorAdd[P](\apply{K}{(a_1,b)},\apply{K}{(a_2,b)})$ by
+            \auto{alg_tensor_mod_laws,ring_add_type,linear_map_addition,commutative_ring_is_ring}.
+        For every $a\in\carrier[M_A]$ we have for all $b_1,b_2\in\carrier[M_B]$ we have
+            $\apply{K}{(a,\vectorAdd[M_B](b_1,b_2))}=\vectorAdd[P](\apply{K}{(a,b_1)},\apply{K}{(a,b_2)})$ by
+            \auto{alg_tensor_mod_laws,ring_add_type,linear_map_addition,commutative_ring_is_ring}.
+        For every $r\in\carrier[R]$ we have for every $a\in\carrier[M_A]$ we have for every $b\in\carrier[M_B]$ we have
+            $\apply{K}{(r\bullet_{M_A}a,b)}=r\bullet_{P}\apply{K}{(a,b)}$ and
+            $\apply{K}{(a,r\bullet_{M_B}b)}=r\bullet_{P}\apply{K}{(a,b)}$ by
+            \auto{alg_tensor_mod_laws,ring_hom_apply_type,ring_mul_type,linear_map_scalar,commutative_ring_is_ring}.
+        Follows by \auto{bilinear_map}.
+    \end{subproof}
+    For every $a\in\carrier[M_A]$ we have for every $b\in\carrier[M_B]$ we have
+        $\apply{f}{\tensorPair{R}{M_A}{M_B}{a}{b}}=\apply{K}{(a,b)}$ and
+        $\apply{g}{\tensorPair{R}{M_A}{M_B}{a}{b}}=\apply{K}{(a,b)}$ by
+        \auto{logical_heterogeneous_binary_graph_on_apply,alg_tensor_pure}.
+    $f=\tensorLift{R}{M_A}{M_B}{P}{K}$ and $g=\tensorLift{R}{M_A}{M_B}{P}{K}$ by
+        \auto{alg_tensor_mod,tensor_lift_unique}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Construction of the commutative ring multiplication}
+
+\begin{definition}[Left pure-tensor multiplication bilinear map]\label{alg_tensor_mul_bilin}
+    % @doc bilinear map `(a', b') \mapsto (a a') \otimes_R (b b')` used to define left multiplication by `a \otimes_R b`
+    % @render B^{\otimes}_{#6,#7}
+    % @hide R A B p q
+    Let $R$ be a commutative ring.
+    $\AlgTensorMulBilin{R}{A}{B}{p}{q}{a}{b}=
+        \Apply{\heteroBinaryGraphOnOp}{\carrier[A],\carrier[B],
+            \fun{a',b':\Set}{\AlgTensorPure{R}{A}{B}{p}{q}{a*_{A}a'}{b*_{B}b'}}}$.
+\end{definition}
+
+\begin{definition}[Left multiplication endomorphism on an algebra tensor product]\label{alg_tensor_left_mul}
+    % @doc `R`-linear endomorphism of `A \otimes_R B` sending `a' \otimes_R b'` to `(a a') \otimes_R (b b')`
+    % @render L^{\otimes}_{#6,#7}
+    % @hide R A B p q
+    Let $R$ be a commutative ring.
+    $\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}=
+        \tensorLift{R}{\AlgToModule{R}{\RAlgebraOfHom{R}{A}{p}}}{\AlgToModule{R}{\RAlgebraOfHom{R}{B}{q}}}
+            {\AlgTensorMod{R}{A}{B}{p}{q}}{\AlgTensorMulBilin{R}{A}{B}{p}{q}{a}{b}}$.
+\end{definition}
+
+\begin{lemma}[Linearity and pure-tensor action of left multiplication]\label{alg_tensor_left_mul_laws}
+    Let $R,A,B$ be commutative rings.
+    Suppose $p$ is a ring homomorphism from $R$ to $A$ and
+        $q$ is a ring homomorphism from $R$ to $B$.
+    Let $T=\AlgTensorMod{R}{A}{B}{p}{q}$.
+    Then
+    \begin{enumerate}
+        \item for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+            $\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}$ is a linear map from $T$ to $T$ over $R$ and
+            for every $a'\in\carrier[A]$ we have for every $b'\in\carrier[B]$ we have
+                $\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}}{\AlgTensorPure{R}{A}{B}{p}{q}{a'}{b'}}=
+                    \AlgTensorPure{R}{A}{B}{p}{q}{a*_{A}a'}{b*_{B}b'}$
+        \item for all $a_1,a_2\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have for every $t\in\carrier[T]$ we have
+            $\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a_1+_{A}a_2}{b}}{t}=
+                \vectorAdd[T](\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a_1}{b}}{t},
+                    \apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a_2}{b}}{t})$
+        \item for every $a\in\carrier[A]$ we have for all $b_1,b_2\in\carrier[B]$ we have for every $t\in\carrier[T]$ we have
+            $\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b_1+_{B}b_2}}{t}=
+                \vectorAdd[T](\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b_1}}{t},
+                    \apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b_2}}{t})$
+        \item for every $r\in\carrier[R]$ we have for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have for every $t\in\carrier[T]$ we have
+            $\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{\apply{p}{r}*_{A}a}{b}}{t}=
+                r\bullet_{T}\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}}{t}$ and
+            $\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{\apply{q}{r}*_{B}b}}{t}=
+                r\bullet_{T}\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}}{t}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $M_A=\AlgToModule{R}{\RAlgebraOfHom{R}{A}{p}}$ and
+        $M_B=\AlgToModule{R}{\RAlgebraOfHom{R}{B}{q}}$.
+    $M_A$ is a left module over $R$ and $M_B$ is a left module over $R$ and
+        $T$ is a left module over $R$ and
+        $\carrier[M_A]=\carrier[A]$ and $\carrier[M_B]=\carrier[B]$ by \obv{alg_tensor_mod_laws}.
+    $A$ is a ring and $B$ is a ring and $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Show that for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+        $\AlgTensorMulBilin{R}{A}{B}{p}{q}{a}{b}$ is a bilinear map from $M_A$ and $M_B$ to $T$ over $R$.
+    \begin{subproof}
+        Fix $a\in\carrier[A]$.
+        Fix $b\in\carrier[B]$.
+        Let $K=\AlgTensorMulBilin{R}{A}{B}{p}{q}{a}{b}$.
+        $K\in\funs{\carrier[M_A]\times\carrier[M_B]}{\carrier[T]}$ by
+            \auto{alg_tensor_mul_bilin,logical_heterogeneous_binary_graph_on_type,ring_mul_type,alg_tensor_mod_laws}.
+        For every $a'\in\carrier[A]$ we have for every $b'\in\carrier[B]$ we have
+            $\apply{K}{(a',b')}=\AlgTensorPure{R}{A}{B}{p}{q}{a*_{A}a'}{b*_{B}b'}$ by
+            \auto{alg_tensor_mul_bilin,logical_heterogeneous_binary_graph_on_apply}.
+        For all $a_1,a_2\in\carrier[M_A]$ we have for every $b'\in\carrier[M_B]$ we have
+            $\apply{K}{(\vectorAdd[M_A](a_1,a_2),b')}=\vectorAdd[T](\apply{K}{(a_1,b')},\apply{K}{(a_2,b')})$ by
+            \auto{ring_add_type,ring_mul_type,ring_distributive_left,alg_tensor_mod_laws}.
+        Show that for every $a'\in\carrier[M_A]$ we have for all $b_1,b_2\in\carrier[M_B]$ we have
+            $\apply{K}{(a',\vectorAdd[M_B](b_1,b_2))}=\vectorAdd[T](\apply{K}{(a',b_1)},\apply{K}{(a',b_2)})$.
+        \begin{subproof}
+            Fix $a'\in\carrier[M_A]$.
+            Fix $b_1,b_2\in\carrier[M_B]$.
+            $\vectorAdd[M_B](b_1,b_2)=b_1+_{B}b_2$ and $b_1+_{B}b_2\in\carrier[B]$ and
+                $b*_{B}(b_1+_{B}b_2)=(b*_{B}b_1)+_{B}(b*_{B}b_2)$ by
+                \auto{alg_tensor_mod_laws,ring_add_type,ring_distributive_left}.
+            Follows by \auto{ring_mul_type,alg_tensor_mod_laws}.
+        \end{subproof}
+        Show that for every $r\in\carrier[R]$ we have for every $a'\in\carrier[M_A]$ we have for every $b'\in\carrier[M_B]$ we have
+            $\apply{K}{(r\bullet_{M_A}a',b')}=r\bullet_{T}\apply{K}{(a',b')}$ and
+            $\apply{K}{(a',r\bullet_{M_B}b')}=r\bullet_{T}\apply{K}{(a',b')}$.
+        \begin{subproof}
+            Fix $r\in\carrier[R]$.
+            Fix $a'\in\carrier[M_A]$.
+            Fix $b'\in\carrier[M_B]$.
+            $\apply{p}{r}\in\carrier[A]$ and $\apply{q}{r}\in\carrier[B]$ by \obv{ring_hom_apply_type}.
+            $r\bullet_{M_A}a'=\apply{p}{r}*_{A}a'$ and $r\bullet_{M_B}b'=\apply{q}{r}*_{B}b'$ and
+                $\apply{p}{r}*_{A}a'\in\carrier[A]$ and $\apply{q}{r}*_{B}b'\in\carrier[B]$ by
+                \auto{alg_tensor_mod_laws,ring_mul_type}.
+            $a*_{A}(\apply{p}{r}*_{A}a')=\apply{p}{r}*_{A}(a*_{A}a')$ and
+                $b*_{B}(\apply{q}{r}*_{B}b')=\apply{q}{r}*_{B}(b*_{B}b')$ by
+                \auto{ring_mul_associative,commutative_ring_mul_commutative,ring_mul_type}.
+            Follows by \auto{ring_mul_type,alg_tensor_mod_laws}.
+        \end{subproof}
+        Follows by \auto{bilinear_map}.
+    \end{subproof}
+    Hence for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+        $\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}$ is a linear map from $T$ to $T$ over $R$ and
+        for every $a'\in\carrier[A]$ we have for every $b'\in\carrier[B]$ we have
+            $\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}}{\AlgTensorPure{R}{A}{B}{p}{q}{a'}{b'}}=
+                \AlgTensorPure{R}{A}{B}{p}{q}{a*_{A}a'}{b*_{B}b'}$ by
+        \auto{alg_tensor_left_mul,alg_tensor_mod,alg_tensor_pure,alg_tensor_mul_bilin,
+            tensor_lift_linear,tensor_lift_factorization,logical_heterogeneous_binary_graph_on_apply}.
+    $T$ is a commutative group and $T$ is a group and $T$ is a monoid and $T$ is a magma by
+        \obv{module_is_commutative_group,commutative_group_is_group,group_is_monoid,monoid_is_magma}.
+    Show that for all $a_1,a_2\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have for every $t\in\carrier[T]$ we have
+        $\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a_1+_{A}a_2}{b}}{t}=
+            \vectorAdd[T](\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a_1}{b}}{t},
+                \apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a_2}{b}}{t})$.
+    \begin{subproof}
+        Fix $a_1,a_2\in\carrier[A]$.
+        Fix $b\in\carrier[B]$.
+        Let $L_0=\AlgTensorLeftMul{R}{A}{B}{p}{q}{a_1+_{A}a_2}{b}$.
+        Let $L_1=\AlgTensorLeftMul{R}{A}{B}{p}{q}{a_1}{b}$.
+        Let $L_2=\AlgTensorLeftMul{R}{A}{B}{p}{q}{a_2}{b}$.
+        Let $S=\graphOnDomainOp{\carrier[T]}{u}{\vectorAdd[T](\apply{L_1}{u},\apply{L_2}{u})}$.
+        For every $u\in\carrier[T]$ we have $\apply{S}{u}=\vectorAdd[T](\apply{L_1}{u},\apply{L_2}{u})$ by
+            \auto{logical_graph_on_domain_apply}.
+        Show that $S$ is a linear map from $T$ to $T$ over $R$.
+        \begin{subproof}
+            $S\in\funs{\carrier[T]}{\carrier[T]}$ by
+                \auto{logical_graph_on_domain_type,linear_map_apply_type,magma_welldef}.
+            Show that for all $u,v\in\carrier[T]$ we have
+                $\apply{S}{\vectorAdd[T](u,v)}=\vectorAdd[T](\apply{S}{u},\apply{S}{v})$.
+            \begin{subproof}
+                Fix $u,v\in\carrier[T]$.
+                $\apply{L_1}{u},\apply{L_1}{v},\apply{L_2}{u},\apply{L_2}{v}\in\carrier[T]$ by
+                    \auto{linear_map_apply_type}.
+                $\apply{L_1}{\vectorAdd[T](u,v)}=\vectorAdd[T](\apply{L_1}{u},\apply{L_1}{v})$ and
+                    $\apply{L_2}{\vectorAdd[T](u,v)}=\vectorAdd[T](\apply{L_2}{u},\apply{L_2}{v})$ by
+                    \auto{linear_map_addition}.
+                Follows by \auto{monoid_assoc,commutative_group_commutative,magma_welldef}.
+            \end{subproof}
+            For every $r\in\carrier[R]$ we have for every $u\in\carrier[T]$ we have
+                $\apply{S}{r\bullet_{T}u}=r\bullet_{T}\apply{S}{u}$ by
+                \auto{linear_map_scalar,linear_map_apply_type,module_scalar_type,module_scalar_vector_distributive}.
+            Follows by \auto{linear_map_expanded_iff}.
+        \end{subproof}
+        $a_1+_{A}a_2\in\carrier[A]$ by \obv{ring_add_type}.
+        Show that for every $a'\in\carrier[A]$ we have for every $b'\in\carrier[B]$ we have
+            $\apply{L_0}{\AlgTensorPure{R}{A}{B}{p}{q}{a'}{b'}}=\apply{S}{\AlgTensorPure{R}{A}{B}{p}{q}{a'}{b'}}$.
+        \begin{subproof}
+            Fix $a'\in\carrier[A]$.
+            Fix $b'\in\carrier[B]$.
+            $(a_1+_{A}a_2)*_{A}a'=(a_1*_{A}a')+_{A}(a_2*_{A}a')$ by \obv{ring_distributive_right}.
+            Follows by \auto{alg_tensor_mod_laws,ring_mul_type}.
+        \end{subproof}
+        $L_0=S$ by \auto{alg_tensor_linear_ext}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $a\in\carrier[A]$ we have for all $b_1,b_2\in\carrier[B]$ we have for every $t\in\carrier[T]$ we have
+        $\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b_1+_{B}b_2}}{t}=
+            \vectorAdd[T](\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b_1}}{t},
+                \apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b_2}}{t})$.
+    \begin{subproof}
+        Fix $a\in\carrier[A]$.
+        Fix $b_1,b_2\in\carrier[B]$.
+        Let $L_0=\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b_1+_{B}b_2}$.
+        Let $L_1=\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b_1}$.
+        Let $L_2=\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b_2}$.
+        Let $S=\graphOnDomainOp{\carrier[T]}{u}{\vectorAdd[T](\apply{L_1}{u},\apply{L_2}{u})}$.
+        For every $u\in\carrier[T]$ we have $\apply{S}{u}=\vectorAdd[T](\apply{L_1}{u},\apply{L_2}{u})$ by
+            \auto{logical_graph_on_domain_apply}.
+        Show that $S$ is a linear map from $T$ to $T$ over $R$.
+        \begin{subproof}
+            $S\in\funs{\carrier[T]}{\carrier[T]}$ by
+                \auto{logical_graph_on_domain_type,linear_map_apply_type,magma_welldef}.
+            Show that for all $u,v\in\carrier[T]$ we have
+                $\apply{S}{\vectorAdd[T](u,v)}=\vectorAdd[T](\apply{S}{u},\apply{S}{v})$.
+            \begin{subproof}
+                Fix $u,v\in\carrier[T]$.
+                $\apply{L_1}{u},\apply{L_1}{v},\apply{L_2}{u},\apply{L_2}{v}\in\carrier[T]$ by
+                    \auto{linear_map_apply_type}.
+                $\apply{L_1}{\vectorAdd[T](u,v)}=\vectorAdd[T](\apply{L_1}{u},\apply{L_1}{v})$ and
+                    $\apply{L_2}{\vectorAdd[T](u,v)}=\vectorAdd[T](\apply{L_2}{u},\apply{L_2}{v})$ by
+                    \auto{linear_map_addition}.
+                Follows by \auto{monoid_assoc,commutative_group_commutative,magma_welldef}.
+            \end{subproof}
+            For every $r\in\carrier[R]$ we have for every $u\in\carrier[T]$ we have
+                $\apply{S}{r\bullet_{T}u}=r\bullet_{T}\apply{S}{u}$ by
+                \auto{linear_map_scalar,linear_map_apply_type,module_scalar_type,module_scalar_vector_distributive}.
+            Follows by \auto{linear_map_expanded_iff}.
+        \end{subproof}
+        $b_1+_{B}b_2\in\carrier[B]$ by \obv{ring_add_type}.
+        Show that for every $a'\in\carrier[A]$ we have for every $b'\in\carrier[B]$ we have
+            $\apply{L_0}{\AlgTensorPure{R}{A}{B}{p}{q}{a'}{b'}}=\apply{S}{\AlgTensorPure{R}{A}{B}{p}{q}{a'}{b'}}$.
+        \begin{subproof}
+            Fix $a'\in\carrier[A]$.
+            Fix $b'\in\carrier[B]$.
+            $(b_1+_{B}b_2)*_{B}b'=(b_1*_{B}b')+_{B}(b_2*_{B}b')$ by \obv{ring_distributive_right}.
+            Follows by \auto{alg_tensor_mod_laws,ring_mul_type}.
+        \end{subproof}
+        $L_0=S$ by \auto{alg_tensor_linear_ext}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $r\in\carrier[R]$ we have for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have for every $t\in\carrier[T]$ we have
+        $\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{\apply{p}{r}*_{A}a}{b}}{t}=
+            r\bullet_{T}\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}}{t}$ and
+        $\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{\apply{q}{r}*_{B}b}}{t}=
+            r\bullet_{T}\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}}{t}$.
+    \begin{subproof}
+        Fix $r\in\carrier[R]$.
+        Fix $a\in\carrier[A]$.
+        Fix $b\in\carrier[B]$.
+        $\apply{p}{r}\in\carrier[A]$ and $\apply{q}{r}\in\carrier[B]$ by \obv{ring_hom_apply_type}.
+        $\apply{p}{r}*_{A}a\in\carrier[A]$ and $\apply{q}{r}*_{B}b\in\carrier[B]$ by \obv{ring_mul_type}.
+        Let $L=\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}$.
+        Let $L_1=\AlgTensorLeftMul{R}{A}{B}{p}{q}{\apply{p}{r}*_{A}a}{b}$.
+        Let $L_2=\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{\apply{q}{r}*_{B}b}$.
+        Let $S=\graphOnDomainOp{\carrier[T]}{u}{r\bullet_{T}\apply{L}{u}}$.
+        Show that $S$ is a linear map from $T$ to $T$ over $R$.
+        \begin{subproof}
+            $S\in\funs{\carrier[T]}{\carrier[T]}$ by
+                \auto{logical_graph_on_domain_type,linear_map_apply_type,module_scalar_type}.
+            For every $u\in\carrier[T]$ we have $\apply{S}{u}=r\bullet_{T}\apply{L}{u}$ by
+                \auto{logical_graph_on_domain_apply}.
+            For all $u,v\in\carrier[T]$ we have
+                $\apply{S}{\vectorAdd[T](u,v)}=\vectorAdd[T](\apply{S}{u},\apply{S}{v})$ by
+                \auto{linear_map_addition,linear_map_apply_type,magma_welldef,module_scalar_vector_distributive}.
+            For every $s\in\carrier[R]$ we have for every $u\in\carrier[T]$ we have
+                $\apply{S}{s\bullet_{T}u}=s\bullet_{T}\apply{S}{u}$ by
+                \auto{linear_map_scalar,linear_map_apply_type,module_scalar_type,
+                    module_scalar_associative,commutative_ring_mul_commutative}.
+            Follows by \auto{linear_map_expanded_iff}.
+        \end{subproof}
+        For every $a'\in\carrier[A]$ we have for every $b'\in\carrier[B]$ we have
+            $\apply{L_1}{\AlgTensorPure{R}{A}{B}{p}{q}{a'}{b'}}=\apply{S}{\AlgTensorPure{R}{A}{B}{p}{q}{a'}{b'}}$ and
+            $\apply{L_2}{\AlgTensorPure{R}{A}{B}{p}{q}{a'}{b'}}=\apply{S}{\AlgTensorPure{R}{A}{B}{p}{q}{a'}{b'}}$ by
+            \auto{logical_graph_on_domain_apply,alg_tensor_mod_laws,ring_mul_associative,ring_mul_type}.
+        $L_1=S$ and $L_2=S$ by \auto{alg_tensor_linear_ext}.
+        Follows by \auto{logical_graph_on_domain_apply}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Right-fixed multiplication bilinear map]\label{alg_tensor_right_bilin}
+    % @doc bilinear map `(a, b) \mapsto L_{a,b}(t)` for a fixed element `t` of `A \otimes_R B`
+    % @render C^{\otimes}_{#6}
+    % @hide R A B p q
+    Let $R$ be a commutative ring.
+    $\AlgTensorRightBilin{R}{A}{B}{p}{q}{t}=
+        \Apply{\heteroBinaryGraphOnOp}{\carrier[A],\carrier[B],
+            \fun{a,b:\Set}{\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}}{t}}}$.
+\end{definition}
+
+\begin{definition}[Multiplication graph of an algebra tensor product]\label{alg_tensor_mul_graph}
+    % @doc binary multiplication operation on `A \otimes_R B` induced by the lifted bilinear multiplication map
+    % @render \cdot^{\otimes}_{#2,#3}
+    % @hide R p q
+    Let $R$ be a commutative ring.
+    $\AlgTensorMulGraph{R}{A}{B}{p}{q}=
+        \Apply{\heteroBinaryGraphOnOp}{\carrier[\AlgTensorMod{R}{A}{B}{p}{q}],
+            \carrier[\AlgTensorMod{R}{A}{B}{p}{q}],
+            \fun{t_1,t_2:\Set}{\apply{\tensorLift{R}
+                {\AlgToModule{R}{\RAlgebraOfHom{R}{A}{p}}}
+                {\AlgToModule{R}{\RAlgebraOfHom{R}{B}{q}}}
+                {\AlgTensorMod{R}{A}{B}{p}{q}}
+                {\AlgTensorRightBilin{R}{A}{B}{p}{q}{t_2}}}{t_1}}}$.
+\end{definition}
+
+\begin{definition}[Tensor product of commutative algebras]\label{alg_tensor_ring}
+    % @doc commutative ring tensor product `A \otimes_R B` along ring homomorphisms `p : R -> A` and `q : R -> B`
+    % @render (#2\otimes_{#1}#3)
+    % @hide p q
+    Let $R$ be a commutative ring.
+    $\AlgTensorRing{R}{A}{B}{p}{q}=
+        \structure[ring]{
+            \carrier=\carrier[\AlgTensorMod{R}{A}{B}{p}{q}],
+            \ringAdd=\mul[\AlgTensorMod{R}{A}{B}{p}{q}],
+            \ringZero=\vectorZero[\AlgTensorMod{R}{A}{B}{p}{q}],
+            \ringNeg=\groupInv[\AlgTensorMod{R}{A}{B}{p}{q}],
+            \ringMul=\AlgTensorMulGraph{R}{A}{B}{p}{q},
+            \ringOne=\AlgTensorPure{R}{A}{B}{p}{q}{\ringOne[A]}{\ringOne[B]}
+        }$.
+\end{definition}
+
+\begin{theorem}[Commutative ring structure on the algebra tensor product]\label{alg_tensor_ring_is_commutative_ring}
+    Let $R,A,B$ be commutative rings.
+    Suppose $p$ is a ring homomorphism from $R$ to $A$ and
+        $q$ is a ring homomorphism from $R$ to $B$.
+    Let $T=\AlgTensorMod{R}{A}{B}{p}{q}$ and $D=\AlgTensorRing{R}{A}{B}{p}{q}$.
+    Then
+    \begin{enumerate}
+        \item $D$ is an exact ring
+        \item $D$ is a commutative ring
+        \item $\carrier[D]=\carrier[T]$
+        \item $\ringAdd[D]=\mul[T]$
+        \item $\ringZero[D]=\vectorZero[T]$
+        \item $\ringNeg[D]=\groupInv[T]$
+        \item $\ringOne[D]=\AlgTensorPure{R}{A}{B}{p}{q}{\ringOne[A]}{\ringOne[B]}$
+        \item for all $a_1,a_2\in\carrier[A]$ we have for all $b_1,b_2\in\carrier[B]$ we have
+            $\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}*_{D}\AlgTensorPure{R}{A}{B}{p}{q}{a_2}{b_2}=
+                \AlgTensorPure{R}{A}{B}{p}{q}{a_1*_{A}a_2}{b_1*_{B}b_2}$
+        \item for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have for every $t\in\carrier[D]$ we have
+            $\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}*_{D}t=
+                \apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}}{t}$
+        \item for every $t_2\in\carrier[D]$ we have
+            $\graphOnDomainOp{\carrier[T]}{t_1}{t_1*_{D}t_2}$ is a linear map from $T$ to $T$ over $R$
+        \item for every $t_1\in\carrier[D]$ we have
+            $\graphOnDomainOp{\carrier[T]}{t_2}{t_1*_{D}t_2}$ is a linear map from $T$ to $T$ over $R$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $M_A=\AlgToModule{R}{\RAlgebraOfHom{R}{A}{p}}$ and
+        $M_B=\AlgToModule{R}{\RAlgebraOfHom{R}{B}{q}}$.
+    $M_A$ is a left module over $R$ and $M_B$ is a left module over $R$ and
+        $T$ is a left module over $R$ and
+        $\carrier[M_A]=\carrier[A]$ and $\carrier[M_B]=\carrier[B]$ by \obv{alg_tensor_mod_laws}.
+    $A$ is a ring and $B$ is a ring and $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $T$ is a commutative group and $T$ is a group and $T$ is a monoid and
+        $T$ is a unital magma and $T$ is a magma by
+        \obv{module_is_commutative_group,commutative_group_is_group,group_is_monoid,
+            monoid_is_unital_magma,monoid_is_magma}.
+    $\carrier[D]=\carrier[T]$ and $\ringAdd[D]=\mul[T]$ and $\ringZero[D]=\vectorZero[T]$ and
+        $\ringNeg[D]=\groupInv[T]$ and $\ringMul[D]=\AlgTensorMulGraph{R}{A}{B}{p}{q}$ and
+        $\ringOne[D]=\AlgTensorPure{R}{A}{B}{p}{q}{\ringOne[A]}{\ringOne[B]}$ by
+        \auto{alg_tensor_ring,ringaggregateprojection_carrier,ringaggregateprojection_ringAdd,
+            ringaggregateprojection_ringZero,ringaggregateprojection_ringNeg,
+            ringaggregateprojection_ringMul,ringaggregateprojection_ringOne}.
+    Show that for every $t\in\carrier[T]$ we have
+        $\AlgTensorRightBilin{R}{A}{B}{p}{q}{t}$ is a bilinear map from $M_A$ and $M_B$ to $T$ over $R$.
+    \begin{subproof}
+        Fix $t\in\carrier[T]$.
+        Let $K=\AlgTensorRightBilin{R}{A}{B}{p}{q}{t}$.
+        $K\in\funs{\carrier[M_A]\times\carrier[M_B]}{\carrier[T]}$ by
+            \auto{alg_tensor_right_bilin,logical_heterogeneous_binary_graph_on_type,
+                alg_tensor_left_mul_laws,linear_map_apply_type}.
+        For every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+            $\apply{K}{(a,b)}=\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}}{t}$ by
+            \auto{alg_tensor_right_bilin,logical_heterogeneous_binary_graph_on_apply}.
+        For all $a_1,a_2\in\carrier[M_A]$ we have for every $b\in\carrier[M_B]$ we have
+            $\apply{K}{(\vectorAdd[M_A](a_1,a_2),b)}=\vectorAdd[T](\apply{K}{(a_1,b)},\apply{K}{(a_2,b)})$ by
+            \auto{alg_tensor_mod_laws,ring_add_type,alg_tensor_left_mul_laws}.
+        For every $a\in\carrier[M_A]$ we have for all $b_1,b_2\in\carrier[M_B]$ we have
+            $\apply{K}{(a,\vectorAdd[M_B](b_1,b_2))}=\vectorAdd[T](\apply{K}{(a,b_1)},\apply{K}{(a,b_2)})$ by
+            \auto{alg_tensor_mod_laws,ring_add_type,alg_tensor_left_mul_laws}.
+        Show that for every $r\in\carrier[R]$ we have for every $a\in\carrier[M_A]$ we have for every $b\in\carrier[M_B]$ we have
+            $\apply{K}{(r\bullet_{M_A}a,b)}=r\bullet_{T}\apply{K}{(a,b)}$ and
+            $\apply{K}{(a,r\bullet_{M_B}b)}=r\bullet_{T}\apply{K}{(a,b)}$.
+        \begin{subproof}
+            Fix $r\in\carrier[R]$.
+            Fix $a\in\carrier[M_A]$.
+            Fix $b\in\carrier[M_B]$.
+            $\apply{p}{r}\in\carrier[A]$ and $\apply{q}{r}\in\carrier[B]$ by \obv{ring_hom_apply_type}.
+            $r\bullet_{M_A}a=\apply{p}{r}*_{A}a$ and $r\bullet_{M_B}b=\apply{q}{r}*_{B}b$ and
+                $\apply{p}{r}*_{A}a\in\carrier[A]$ and $\apply{q}{r}*_{B}b\in\carrier[B]$ by
+                \auto{alg_tensor_mod_laws,ring_mul_type}.
+            Follows by \auto{alg_tensor_left_mul_laws}.
+        \end{subproof}
+        Follows by \auto{bilinear_map}.
+    \end{subproof}
+    Show that $\ringMul[D]\in\funs{\carrier[D]\times\carrier[D]}{\carrier[D]}$ and
+        for all $t_1,t_2\in\carrier[T]$ we have
+            $t_1*_{D}t_2=\apply{\tensorLift{R}{M_A}{M_B}{T}{\AlgTensorRightBilin{R}{A}{B}{p}{q}{t_2}}}{t_1}$.
+    \begin{subproof}
+        For all $t_1,t_2\in\carrier[T]$ we have
+            $\apply{\tensorLift{R}{M_A}{M_B}{T}{\AlgTensorRightBilin{R}{A}{B}{p}{q}{t_2}}}{t_1}\in\carrier[T]$ by
+            \auto{alg_tensor_mod,tensor_lift_linear,linear_map_apply_type}.
+        Follows by \auto{alg_tensor_mul_graph,logical_heterogeneous_binary_graph_on_type,logical_heterogeneous_binary_graph_on_apply}.
+    \end{subproof}
+    For every $t_2\in\carrier[T]$ we have
+        $\graphOnDomainOp{\carrier[T]}{t_1}{t_1*_{D}t_2}=
+            \tensorLift{R}{M_A}{M_B}{T}{\AlgTensorRightBilin{R}{A}{B}{p}{q}{t_2}}$ by
+        \auto{alg_tensor_mod,tensor_lift_type,logical_graph_on_domain_type,logical_graph_on_domain_apply,
+            typed_functions_equal_from_agreement,funs_type_apply}.
+    Hence for every $t_2\in\carrier[T]$ we have
+        $\graphOnDomainOp{\carrier[T]}{t_1}{t_1*_{D}t_2}$ is a linear map from $T$ to $T$ over $R$ by
+        \auto{alg_tensor_mod,tensor_lift_linear}.
+    Show that for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have for every $t\in\carrier[T]$ we have
+        $\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}*_{D}t=\apply{\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}}{t}$.
+    \begin{subproof}
+        Fix $a\in\carrier[A]$.
+        Fix $b\in\carrier[B]$.
+        Fix $t\in\carrier[T]$.
+        $\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}\in\carrier[T]$ and
+            $\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}=\tensorPair{R}{M_A}{M_B}{a}{b}$ by
+            \obv{alg_tensor_mod_laws,alg_tensor_pure}.
+        $\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}*_{D}t=
+            \apply{\tensorLift{R}{M_A}{M_B}{T}{\AlgTensorRightBilin{R}{A}{B}{p}{q}{t}}}{\tensorPair{R}{M_A}{M_B}{a}{b}}$ by
+            \auto.
+        Follows by \auto{tensor_lift_factorization,alg_tensor_right_bilin,logical_heterogeneous_binary_graph_on_apply}.
+    \end{subproof}
+    Hence for all $a_1,a_2\in\carrier[A]$ we have for all $b_1,b_2\in\carrier[B]$ we have
+        $\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}*_{D}\AlgTensorPure{R}{A}{B}{p}{q}{a_2}{b_2}=
+            \AlgTensorPure{R}{A}{B}{p}{q}{a_1*_{A}a_2}{b_1*_{B}b_2}$ by
+        \auto{alg_tensor_left_mul_laws,alg_tensor_mod_laws}.
+    Show that for all $t_1,t_2\in\carrier[T]$ we have $t_1*_{D}t_2=t_2*_{D}t_1$.
+    \begin{subproof}
+        Show that for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have for every $t\in\carrier[T]$ we have
+            $\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}*_{D}t=t*_{D}\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}$.
+        \begin{subproof}
+            Fix $a\in\carrier[A]$.
+            Fix $b\in\carrier[B]$.
+            Let $u=\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}$.
+            $u\in\carrier[T]$ by \obv{alg_tensor_mod_laws}.
+            Let $f_1=\AlgTensorLeftMul{R}{A}{B}{p}{q}{a}{b}$ and
+                $f_2=\graphOnDomainOp{\carrier[T]}{t}{t*_{D}u}$.
+            $f_1$ is a linear map from $T$ to $T$ over $R$ and
+                $f_2$ is a linear map from $T$ to $T$ over $R$ by \auto{alg_tensor_left_mul_laws}.
+            For every $a'\in\carrier[A]$ we have for every $b'\in\carrier[B]$ we have
+                $\apply{f_1}{\AlgTensorPure{R}{A}{B}{p}{q}{a'}{b'}}=\apply{f_2}{\AlgTensorPure{R}{A}{B}{p}{q}{a'}{b'}}$ by
+                \auto{logical_graph_on_domain_apply,alg_tensor_mod_laws,alg_tensor_left_mul_laws,
+                    commutative_ring_mul_commutative}.
+            $f_1=f_2$ by \auto{alg_tensor_linear_ext}.
+            Follows by \auto{logical_graph_on_domain_apply}.
+        \end{subproof}
+        Fix $t_2\in\carrier[T]$.
+        Let $g_1=\graphOnDomainOp{\carrier[T]}{u}{u*_{D}t_2}$.
+        Show that (for all $u_1,u_2\in\carrier[T]$ we have
+            $t_2*_{D}\vectorAdd[T](u_1,u_2)=\vectorAdd[T](t_2*_{D}u_1,t_2*_{D}u_2)$) and
+            (for every $r\in\carrier[R]$ we have for every $u_3\in\carrier[T]$ we have
+                $t_2*_{D}(r\bullet_{T}u_3)=r\bullet_{T}(t_2*_{D}u_3)$).
+        \begin{subproof}
+            Show that for all $u,v\in\carrier[T]$ we have
+                $\graphOnDomainOp{\carrier[T]}{w}{w*_{D}\vectorAdd[T](u,v)}=
+                    \graphOnDomainOp{\carrier[T]}{w}{\vectorAdd[T](w*_{D}u,w*_{D}v)}$.
+            \begin{subproof}
+                Fix $u,v\in\carrier[T]$.
+                $\vectorAdd[T](u,v)\in\carrier[T]$ by \obv{magma_welldef}.
+                Let $h_1=\graphOnDomainOp{\carrier[T]}{w}{w*_{D}\vectorAdd[T](u,v)}$.
+                Let $h_u=\graphOnDomainOp{\carrier[T]}{w}{w*_{D}u}$.
+                Let $h_v=\graphOnDomainOp{\carrier[T]}{w}{w*_{D}v}$.
+                Let $h_2=\graphOnDomainOp{\carrier[T]}{w}{\vectorAdd[T](w*_{D}u,w*_{D}v)}$.
+                Show that $h_2$ is a linear map from $T$ to $T$ over $R$.
+                \begin{subproof}
+                    $h_2\in\funs{\carrier[T]}{\carrier[T]}$ by
+                        \auto{logical_graph_on_domain_type,funs_type_apply,times_tuple_intro,magma_welldef}.
+                    For every $w\in\carrier[T]$ we have $\apply{h_2}{w}=\vectorAdd[T](\apply{h_u}{w},\apply{h_v}{w})$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    For all $w_1,w_2\in\carrier[T]$ we have
+                        $\apply{h_u}{\vectorAdd[T](w_1,w_2)}=\vectorAdd[T](\apply{h_u}{w_1},\apply{h_u}{w_2})$ and
+                        $\apply{h_v}{\vectorAdd[T](w_1,w_2)}=\vectorAdd[T](\apply{h_v}{w_1},\apply{h_v}{w_2})$ by
+                        \auto{linear_map_addition}.
+                    Show that for all $w_1,w_2\in\carrier[T]$ we have
+                        $\apply{h_2}{\vectorAdd[T](w_1,w_2)}=\vectorAdd[T](\apply{h_2}{w_1},\apply{h_2}{w_2})$.
+                    \begin{subproof}
+                        Fix $w_1,w_2\in\carrier[T]$.
+                        $\vectorAdd[T](w_1,w_2)\in\carrier[T]$ by \obv{magma_welldef}.
+                        $\apply{h_u}{w_1},\apply{h_u}{w_2},\apply{h_v}{w_1},\apply{h_v}{w_2}\in\carrier[T]$ by
+                            \auto{linear_map_apply_type}.
+                        Follows by \auto{monoid_assoc,commutative_group_commutative,magma_welldef}.
+                    \end{subproof}
+                    For every $r\in\carrier[R]$ we have for every $w\in\carrier[T]$ we have
+                        $\apply{h_2}{r\bullet_{T}w}=r\bullet_{T}\apply{h_2}{w}$ by
+                        \auto{linear_map_scalar,linear_map_apply_type,module_scalar_type,
+                            module_scalar_vector_distributive}.
+                    Follows by \auto{linear_map_expanded_iff}.
+                \end{subproof}
+                For every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+                    $\apply{h_1}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}=\apply{h_2}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}$ by
+                    \auto{logical_graph_on_domain_apply,alg_tensor_mod_laws,alg_tensor_left_mul_laws,linear_map_addition}.
+                Follows by \auto{alg_tensor_linear_ext}.
+            \end{subproof}
+            Show that for every $r\in\carrier[R]$ we have for every $u\in\carrier[T]$ we have
+                $\graphOnDomainOp{\carrier[T]}{w}{w*_{D}(r\bullet_{T}u)}=
+                    \graphOnDomainOp{\carrier[T]}{w}{r\bullet_{T}(w*_{D}u)}$.
+            \begin{subproof}
+                Fix $r\in\carrier[R]$.
+                Fix $u\in\carrier[T]$.
+                $r\bullet_{T}u\in\carrier[T]$ by \obv{module_scalar_type}.
+                Let $h_1=\graphOnDomainOp{\carrier[T]}{w}{w*_{D}(r\bullet_{T}u)}$.
+                Let $h_u=\graphOnDomainOp{\carrier[T]}{w}{w*_{D}u}$.
+                Let $h_2=\graphOnDomainOp{\carrier[T]}{w}{r\bullet_{T}(w*_{D}u)}$.
+                Show that $h_2$ is a linear map from $T$ to $T$ over $R$.
+                \begin{subproof}
+                    $h_2\in\funs{\carrier[T]}{\carrier[T]}$ by
+                        \auto{logical_graph_on_domain_type,funs_type_apply,times_tuple_intro,module_scalar_type}.
+                    For every $w\in\carrier[T]$ we have $\apply{h_2}{w}=r\bullet_{T}\apply{h_u}{w}$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    For all $w_1,w_2\in\carrier[T]$ we have
+                        $\apply{h_2}{\vectorAdd[T](w_1,w_2)}=\vectorAdd[T](\apply{h_2}{w_1},\apply{h_2}{w_2})$ by
+                        \auto{linear_map_addition,linear_map_apply_type,magma_welldef,
+                            module_scalar_vector_distributive}.
+                    For every $s\in\carrier[R]$ we have for every $w\in\carrier[T]$ we have
+                        $\apply{h_2}{s\bullet_{T}w}=s\bullet_{T}\apply{h_2}{w}$ by
+                        \auto{linear_map_scalar,linear_map_apply_type,module_scalar_type,
+                            module_scalar_associative,commutative_ring_mul_commutative}.
+                    Follows by \auto{linear_map_expanded_iff}.
+                \end{subproof}
+                For every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+                    $\apply{h_1}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}=\apply{h_2}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}$ by
+                    \auto{logical_graph_on_domain_apply,alg_tensor_mod_laws,alg_tensor_left_mul_laws,linear_map_scalar}.
+                Follows by \auto{alg_tensor_linear_ext}.
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_apply}.
+        \end{subproof}
+        Let $g_2=\graphOnDomainOp{\carrier[T]}{t_1}{t_2*_{D}t_1}$.
+        $g_2$ is a linear map from $T$ to $T$ over $R$ by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,funs_type_apply,
+                times_tuple_intro,magma_welldef,module_scalar_type,linear_map_expanded_iff}.
+        For every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+            $\apply{g_1}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}=\apply{g_2}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}$ by
+            \auto{logical_graph_on_domain_apply,alg_tensor_mod_laws}.
+        $g_1=g_2$ by \auto{alg_tensor_linear_ext}.
+        Follows by \auto{logical_graph_on_domain_apply}.
+    \end{subproof}
+    Show that for every $t_1\in\carrier[T]$ we have
+        $\graphOnDomainOp{\carrier[T]}{t_2}{t_1*_{D}t_2}=
+            \graphOnDomainOp{\carrier[T]}{t_2}{t_2*_{D}t_1}$.
+    \begin{subproof}
+        Fix $t_1\in\carrier[T]$.
+        Let $q_1=\graphOnDomainOp{\carrier[T]}{t_2}{t_1*_{D}t_2}$ and
+            $q_2=\graphOnDomainOp{\carrier[T]}{t_2}{t_2*_{D}t_1}$.
+        $q_1\in\funs{\carrier[T]}{\carrier[T]}$ and $q_2\in\funs{\carrier[T]}{\carrier[T]}$ by
+            \auto{logical_graph_on_domain_type,funs_type_apply,times_tuple_intro}.
+        For every $t_2\in\carrier[T]$ we have $\apply{q_1}{t_2}=\apply{q_2}{t_2}$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Hence for every $t_1\in\carrier[T]$ we have
+        $\graphOnDomainOp{\carrier[T]}{t_2}{t_1*_{D}t_2}$ is a linear map from $T$ to $T$ over $R$ by
+        \auto.
+    Show that for all $t_1,t_2,t_3\in\carrier[T]$ we have
+        $t_1*_{D}(t_2*_{D}t_3)=(t_1*_{D}t_2)*_{D}t_3$.
+    \begin{subproof}
+        Show that for all $a_1,a_2\in\carrier[A]$ we have for all $b_1,b_2\in\carrier[B]$ we have for every $t_3\in\carrier[T]$ we have
+            $\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}*_{D}(\AlgTensorPure{R}{A}{B}{p}{q}{a_2}{b_2}*_{D}t_3)=
+                (\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}*_{D}\AlgTensorPure{R}{A}{B}{p}{q}{a_2}{b_2})*_{D}t_3$.
+        \begin{subproof}
+            Fix $a_1,a_2\in\carrier[A]$.
+            Fix $b_1,b_2\in\carrier[B]$.
+            Let $u_1=\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}$ and $u_2=\AlgTensorPure{R}{A}{B}{p}{q}{a_2}{b_2}$.
+            $u_1,u_2\in\carrier[T]$ and $u_1*_{D}u_2\in\carrier[T]$ by
+                \auto{alg_tensor_mod_laws,funs_type_apply,times_tuple_intro}.
+            Let $L_1=\graphOnDomainOp{\carrier[T]}{t}{u_1*_{D}t}$.
+            Let $L_2=\graphOnDomainOp{\carrier[T]}{t}{u_2*_{D}t}$.
+            Let $L_{12}=\graphOnDomainOp{\carrier[T]}{t}{(u_1*_{D}u_2)*_{D}t}$.
+            $L_1$ is a linear map from $T$ to $T$ over $R$ and
+                $L_2$ is a linear map from $T$ to $T$ over $R$ and
+                $L_{12}$ is a linear map from $T$ to $T$ over $R$ by \auto.
+            $L_1\circ L_2$ is a linear map from $T$ to $T$ over $R$ by \obv{linear_map_composition}.
+            Show that for every $a_3\in\carrier[A]$ we have for every $b_3\in\carrier[B]$ we have
+                $\apply{L_1\circ L_2}{\AlgTensorPure{R}{A}{B}{p}{q}{a_3}{b_3}}=
+                    \apply{L_{12}}{\AlgTensorPure{R}{A}{B}{p}{q}{a_3}{b_3}}$.
+            \begin{subproof}
+                Fix $a_3\in\carrier[A]$.
+                Fix $b_3\in\carrier[B]$.
+                Let $u_3=\AlgTensorPure{R}{A}{B}{p}{q}{a_3}{b_3}$.
+                $u_3\in\carrier[T]$ and $u_2*_{D}u_3\in\carrier[T]$ by
+                    \auto{alg_tensor_mod_laws,funs_type_apply,times_tuple_intro}.
+                $\apply{L_1\circ L_2}{u_3}=\apply{L_1}{\apply{L_2}{u_3}}=u_1*_{D}(u_2*_{D}u_3)$ and
+                    $\apply{L_{12}}{u_3}=(u_1*_{D}u_2)*_{D}u_3$ by
+                    \auto{linear_map_composition_apply,logical_graph_on_domain_apply}.
+                Follows by \auto{ring_mul_associative,ring_mul_type}.
+            \end{subproof}
+            $L_1\circ L_2=L_{12}$ by \auto{alg_tensor_linear_ext}.
+            Fix $t_3\in\carrier[T]$.
+            $u_2*_{D}t_3\in\carrier[T]$ by \auto{funs_type_apply,times_tuple_intro}.
+            $\apply{L_1\circ L_2}{t_3}=\apply{L_1}{\apply{L_2}{t_3}}=u_1*_{D}(u_2*_{D}t_3)$ and
+                $\apply{L_{12}}{t_3}=(u_1*_{D}u_2)*_{D}t_3$ by
+                \auto{linear_map_composition_apply,logical_graph_on_domain_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Show that for every $a_1\in\carrier[A]$ we have for every $b_1\in\carrier[B]$ we have for all $t_2,t_3\in\carrier[T]$ we have
+            $\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}*_{D}(t_2*_{D}t_3)=
+                (\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}*_{D}t_2)*_{D}t_3$.
+        \begin{subproof}
+            Fix $a_1\in\carrier[A]$.
+            Fix $b_1\in\carrier[B]$.
+            Fix $t_2,t_3\in\carrier[T]$.
+            Let $u_1=\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}$.
+            $u_1\in\carrier[T]$ by \obv{alg_tensor_mod_laws}.
+            Let $L_1=\graphOnDomainOp{\carrier[T]}{t}{u_1*_{D}t}$ and
+                $R_3=\graphOnDomainOp{\carrier[T]}{t}{t*_{D}t_3}$.
+            $L_1$ is a linear map from $T$ to $T$ over $R$ and
+                $R_3$ is a linear map from $T$ to $T$ over $R$ by \auto.
+            $L_1\circ R_3$ is a linear map from $T$ to $T$ over $R$ and
+                $R_3\circ L_1$ is a linear map from $T$ to $T$ over $R$ by \obv{linear_map_composition}.
+            Show that for every $a_2\in\carrier[A]$ we have for every $b_2\in\carrier[B]$ we have
+                $\apply{L_1\circ R_3}{\AlgTensorPure{R}{A}{B}{p}{q}{a_2}{b_2}}=
+                    \apply{R_3\circ L_1}{\AlgTensorPure{R}{A}{B}{p}{q}{a_2}{b_2}}$.
+            \begin{subproof}
+                Fix $a_2\in\carrier[A]$.
+                Fix $b_2\in\carrier[B]$.
+                Let $u_2=\AlgTensorPure{R}{A}{B}{p}{q}{a_2}{b_2}$.
+                $u_2\in\carrier[T]$ and $u_2*_{D}t_3\in\carrier[T]$ and $u_1*_{D}u_2\in\carrier[T]$ by
+                    \auto{alg_tensor_mod_laws,funs_type_apply,times_tuple_intro}.
+                $\apply{L_1\circ R_3}{u_2}=\apply{L_1}{\apply{R_3}{u_2}}=u_1*_{D}(u_2*_{D}t_3)$ and
+                    $\apply{R_3\circ L_1}{u_2}=\apply{R_3}{\apply{L_1}{u_2}}=(u_1*_{D}u_2)*_{D}t_3$ by
+                    \auto{linear_map_composition_apply,logical_graph_on_domain_apply}.
+                Follows by \auto.
+            \end{subproof}
+            $L_1\circ R_3=R_3\circ L_1$ by \auto{alg_tensor_linear_ext}.
+            $t_2*_{D}t_3\in\carrier[T]$ and $u_1*_{D}t_2\in\carrier[T]$ by
+                \auto{funs_type_apply,times_tuple_intro}.
+            $\apply{L_1\circ R_3}{t_2}=\apply{L_1}{\apply{R_3}{t_2}}=u_1*_{D}(t_2*_{D}t_3)$ and
+                $\apply{R_3\circ L_1}{t_2}=\apply{R_3}{\apply{L_1}{t_2}}=(u_1*_{D}t_2)*_{D}t_3$ by
+                \auto{linear_map_composition_apply,logical_graph_on_domain_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Fix $t_1,t_2,t_3\in\carrier[T]$.
+        $t_2*_{D}t_3\in\carrier[T]$ and $t_1*_{D}t_2\in\carrier[T]$ by
+            \auto{funs_type_apply,times_tuple_intro}.
+        Let $F_1=\graphOnDomainOp{\carrier[T]}{t}{t*_{D}(t_2*_{D}t_3)}$.
+        Let $R_2=\graphOnDomainOp{\carrier[T]}{t}{t*_{D}t_2}$.
+        Let $R_3=\graphOnDomainOp{\carrier[T]}{t}{t*_{D}t_3}$.
+        $F_1$ is a linear map from $T$ to $T$ over $R$ and
+            $R_2$ is a linear map from $T$ to $T$ over $R$ and
+            $R_3$ is a linear map from $T$ to $T$ over $R$ by \auto.
+        $R_3\circ R_2$ is a linear map from $T$ to $T$ over $R$ by \obv{linear_map_composition}.
+        Show that for every $a_1\in\carrier[A]$ we have for every $b_1\in\carrier[B]$ we have
+            $\apply{F_1}{\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}}=
+                \apply{R_3\circ R_2}{\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}}$.
+        \begin{subproof}
+            Fix $a_1\in\carrier[A]$.
+            Fix $b_1\in\carrier[B]$.
+            Let $u_1=\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}$.
+            $u_1\in\carrier[T]$ and $u_1*_{D}t_2\in\carrier[T]$ by
+                \auto{alg_tensor_mod_laws,funs_type_apply,times_tuple_intro}.
+            $\apply{F_1}{u_1}=u_1*_{D}(t_2*_{D}t_3)$ and
+                $\apply{R_3\circ R_2}{u_1}=\apply{R_3}{\apply{R_2}{u_1}}=(u_1*_{D}t_2)*_{D}t_3$ by
+                \auto{linear_map_composition_apply,logical_graph_on_domain_apply}.
+            Follows by \auto.
+        \end{subproof}
+        $F_1=R_3\circ R_2$ by \auto{alg_tensor_linear_ext}.
+        $\apply{F_1}{t_1}=t_1*_{D}(t_2*_{D}t_3)$ and
+            $\apply{R_3\circ R_2}{t_1}=\apply{R_3}{\apply{R_2}{t_1}}=(t_1*_{D}t_2)*_{D}t_3$ by
+            \auto{linear_map_composition_apply,logical_graph_on_domain_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Show that $\ringOne[D]\in\carrier[D]$ and
+        for every $t\in\carrier[D]$ we have $\ringOne[D]*_{D}t=t$ and $t*_{D}\ringOne[D]=t$.
+    \begin{subproof}
+        $\ringOne[A]\in\carrier[A]$ and $\ringOne[B]\in\carrier[B]$ by \obv{ring_one_type}.
+        $\ringOne[D]\in\carrier[T]$ by \auto{alg_tensor_mod_laws}.
+        Let $L_1=\graphOnDomainOp{\carrier[T]}{t}{\ringOne[D]*_{D}t}$ and
+            $I_T=\identity{\carrier[T]}$.
+        $I_T$ is a linear map from $T$ to $T$ over $R$ by \obv{identity_linear_map}.
+        For every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+            $\apply{L_1}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}=\apply{I_T}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}$ by
+            \auto{logical_graph_on_domain_apply,id_apply,alg_tensor_mod_laws,ring_mul_one_left}.
+        $L_1=I_T$ by \auto{alg_tensor_linear_ext}.
+        Follows by \auto{logical_graph_on_domain_apply,id_apply}.
+    \end{subproof}
+    Show that for all $t_1,t_2,t_3\in\carrier[D]$ we have
+        $t_1*_{D}(t_2+_{D}t_3)=(t_1*_{D}t_2)+_{D}(t_1*_{D}t_3)$ and
+        $(t_1+_{D}t_2)*_{D}t_3=(t_1*_{D}t_3)+_{D}(t_2*_{D}t_3)$.
+    \begin{subproof}
+        Fix $t_1,t_2,t_3\in\carrier[D]$.
+        Let $L_0=\graphOnDomainOp{\carrier[T]}{t}{t_1*_{D}t}$ and
+            $R_0=\graphOnDomainOp{\carrier[T]}{t}{t*_{D}t_3}$.
+        $\vectorAdd[T](t_2,t_3)\in\carrier[T]$ and $\vectorAdd[T](t_1,t_2)\in\carrier[T]$ by \obv{magma_welldef}.
+        $\apply{L_0}{\vectorAdd[T](t_2,t_3)}=\vectorAdd[T](\apply{L_0}{t_2},\apply{L_0}{t_3})$ and
+            $\apply{R_0}{\vectorAdd[T](t_1,t_2)}=\vectorAdd[T](\apply{R_0}{t_1},\apply{R_0}{t_2})$ by
+            \auto{linear_map_addition}.
+        Follows by \auto{logical_graph_on_domain_apply}.
+    \end{subproof}
+    $D$ is an exact ring by
+        \auto{ring,alg_tensor_ring,ringaggregateexact,magma_mul_graph,unitalmagma_type,group_inverse_graph,
+            monoid_assoc,commutative_group_commutative,unitalmagma_left,group_inverse_left}.
+    $D$ is a commutative ring by \auto{commutative_ring_intro}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Canonical inclusions and universal property}
+
+\begin{definition}[Left canonical homomorphism into an algebra tensor product]\label{alg_tensor_left}
+    % @doc canonical ring homomorphism `a \mapsto a \otimes_R 1_B` from `A` to `A \otimes_R B`
+    % @render \iota^{\mathrm{L}}_{#2\otimes_{#1}#3}
+    % @hide p q
+    Let $R$ be a commutative ring.
+    $\AlgTensorLeft{R}{A}{B}{p}{q}=
+        \graphOnDomainOp{\carrier[A]}{a}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{\ringOne[B]}}$.
+\end{definition}
+
+\begin{definition}[Right canonical homomorphism into an algebra tensor product]\label{alg_tensor_right}
+    % @doc canonical ring homomorphism `b \mapsto 1_A \otimes_R b` from `B` to `A \otimes_R B`
+    % @render \iota^{\mathrm{R}}_{#2\otimes_{#1}#3}
+    % @hide p q
+    Let $R$ be a commutative ring.
+    $\AlgTensorRight{R}{A}{B}{p}{q}=
+        \graphOnDomainOp{\carrier[B]}{b}{\AlgTensorPure{R}{A}{B}{p}{q}{\ringOne[A]}{b}}$.
+\end{definition}
+
+\begin{theorem}[Canonical inclusions into the algebra tensor product]\label{alg_tensor_inclusions}
+    Let $R,A,B$ be commutative rings.
+    Suppose $p$ is a ring homomorphism from $R$ to $A$ and
+        $q$ is a ring homomorphism from $R$ to $B$.
+    Let $D=\AlgTensorRing{R}{A}{B}{p}{q}$.
+    Let $i_A=\AlgTensorLeft{R}{A}{B}{p}{q}$.
+    Let $i_B=\AlgTensorRight{R}{A}{B}{p}{q}$.
+    Then
+    \begin{enumerate}
+        \item $i_A$ is a ring homomorphism from $A$ to $D$
+        \item $i_B$ is a ring homomorphism from $B$ to $D$
+        \item $i_A\circ p=i_B\circ q$
+        \item for every $a\in\carrier[A]$ we have $\apply{i_A}{a}=\AlgTensorPure{R}{A}{B}{p}{q}{a}{\ringOne[B]}$
+        \item for every $b\in\carrier[B]$ we have $\apply{i_B}{b}=\AlgTensorPure{R}{A}{B}{p}{q}{\ringOne[A]}{b}$
+        \item for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+            $\apply{i_A}{a}*_{D}\apply{i_B}{b}=\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $A$ is a ring and $B$ is a ring and $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $D$ is an exact ring and $D$ is a commutative ring by \obv{alg_tensor_ring_is_commutative_ring}.
+    $\ringOne[A]\in\carrier[A]$ and $\ringOne[B]\in\carrier[B]$ by \obv{ring_one_type}.
+    $i_A\in\funs{\carrier[A]}{\carrier[D]}$ and
+        for every $a\in\carrier[A]$ we have $\apply{i_A}{a}=\AlgTensorPure{R}{A}{B}{p}{q}{a}{\ringOne[B]}$ by
+        \auto{alg_tensor_left,logical_graph_on_domain_type,logical_graph_on_domain_apply,
+            alg_tensor_ring_is_commutative_ring,alg_tensor_mod_laws}.
+    $i_B\in\funs{\carrier[B]}{\carrier[D]}$ and
+        for every $b\in\carrier[B]$ we have $\apply{i_B}{b}=\AlgTensorPure{R}{A}{B}{p}{q}{\ringOne[A]}{b}$ by
+        \auto{alg_tensor_right,logical_graph_on_domain_type,logical_graph_on_domain_apply,
+            alg_tensor_ring_is_commutative_ring,alg_tensor_mod_laws}.
+    For all $a_1,a_2\in\carrier[A]$ we have
+        $\apply{i_A}{a_1+_{A}a_2}=\apply{i_A}{a_1}+_{D}\apply{i_A}{a_2}$ and
+        $\apply{i_A}{a_1*_{A}a_2}=\apply{i_A}{a_1}*_{D}\apply{i_A}{a_2}$ by
+        \auto{alg_tensor_mod_laws,alg_tensor_ring_is_commutative_ring,ring_add_type,ring_mul_type,ring_mul_one_left}.
+    $\apply{i_A}{\ringOne[A]}=\ringOne[D]$ by \auto{alg_tensor_ring_is_commutative_ring}.
+    $i_A$ is a ring homomorphism from $A$ to $D$ by \obv{alg_tensor_ring_hom_intro}.
+    For all $b_1,b_2\in\carrier[B]$ we have
+        $\apply{i_B}{b_1+_{B}b_2}=\apply{i_B}{b_1}+_{D}\apply{i_B}{b_2}$ by
+        \auto{alg_tensor_mod_laws,alg_tensor_ring_is_commutative_ring,ring_add_type}.
+    For all $b_1,b_2\in\carrier[B]$ we have
+        $\apply{i_B}{b_1*_{B}b_2}=\apply{i_B}{b_1}*_{D}\apply{i_B}{b_2}$ by
+        \auto{alg_tensor_ring_is_commutative_ring,ring_mul_type,ring_mul_one_left}.
+    $\apply{i_B}{\ringOne[B]}=\ringOne[D]$ by \auto{alg_tensor_ring_is_commutative_ring}.
+    $i_B$ is a ring homomorphism from $B$ to $D$ by \obv{alg_tensor_ring_hom_intro}.
+    For every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+        $\apply{i_A}{a}*_{D}\apply{i_B}{b}=\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}$ by
+        \auto{alg_tensor_ring_is_commutative_ring,ring_mul_one_right,ring_mul_one_left}.
+    Show that for every $r\in\carrier[R]$ we have $\apply{i_A\circ p}{r}=\apply{i_B\circ q}{r}$.
+    \begin{subproof}
+        Fix $r\in\carrier[R]$.
+        $\apply{p}{r}\in\carrier[A]$ and $\apply{q}{r}\in\carrier[B]$ by \obv{ring_hom_apply_type}.
+        $\apply{p}{r}*_{A}\ringOne[A]=\apply{p}{r}$ and $\apply{q}{r}*_{B}\ringOne[B]=\apply{q}{r}$ by
+            \obv{ring_mul_one_right}.
+        $\AlgTensorPure{R}{A}{B}{p}{q}{\apply{p}{r}}{\ringOne[B]}=
+            \AlgTensorPure{R}{A}{B}{p}{q}{\ringOne[A]}{\apply{q}{r}}$ by
+            \auto{alg_tensor_mod_laws}.
+        Follows by \auto{circ_apply,ring_hom_type,funs_is_function,funs_elim,funs_ran,funs_type_apply}.
+    \end{subproof}
+    $i_A\circ p=i_B\circ q$ by \auto{ring_hom_composition,ring_hom_extensionality}.
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Universal ring homomorphism out of an algebra tensor product]\label{alg_tensor_lift}
+    % @doc unique ring homomorphism `A \otimes_R B -> C` induced by commuting ring homomorphisms `u : A -> C` and `v : B -> C`
+    % @render (#7\otimes_{#1}#8)
+    % @hide A B p q C
+    Let $R$ be a commutative ring.
+    $\AlgTensorLift{R}{A}{B}{p}{q}{C}{u}{v}=
+        \tensorLift{R}
+            {\AlgToModule{R}{\RAlgebraOfHom{R}{A}{p}}}
+            {\AlgToModule{R}{\RAlgebraOfHom{R}{B}{q}}}
+            {\AlgToModule{R}{\RAlgebraOfHom{R}{C}{u\circ p}}}
+            {\Apply{\heteroBinaryGraphOnOp}{\carrier[A],\carrier[B],\fun{a,b:\Set}{\apply{u}{a}*_{C}\apply{v}{b}}}}$.
+\end{definition}
+
+\begin{theorem}[Universal property of the algebra tensor product]\label{alg_tensor_universal}
+    Let $R,A,B,C$ be commutative rings.
+    Suppose $p$ is a ring homomorphism from $R$ to $A$ and
+        $q$ is a ring homomorphism from $R$ to $B$.
+    Suppose $u$ is a ring homomorphism from $A$ to $C$ and
+        $v$ is a ring homomorphism from $B$ to $C$.
+    Suppose $u\circ p=v\circ q$.
+    Let $D=\AlgTensorRing{R}{A}{B}{p}{q}$.
+    Let $i_A=\AlgTensorLeft{R}{A}{B}{p}{q}$.
+    Let $i_B=\AlgTensorRight{R}{A}{B}{p}{q}$.
+    Let $w=\AlgTensorLift{R}{A}{B}{p}{q}{C}{u}{v}$.
+    Then
+    \begin{enumerate}
+        \item $w$ is a ring homomorphism from $D$ to $C$
+        \item $w\circ i_A=u$
+        \item $w\circ i_B=v$
+        \item for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+            $\apply{w}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}=\apply{u}{a}*_{C}\apply{v}{b}$
+        \item for every $h$ such that
+            $h$ is a ring homomorphism from $D$ to $C$ and $h\circ i_A=u$ and $h\circ i_B=v$,
+            we have $h=w$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring and $A$ is a ring and $B$ is a ring and $C$ is a ring by \obv{commutative_ring_is_ring}.
+    $D$ is an exact ring and $D$ is a commutative ring by \obv{alg_tensor_ring_is_commutative_ring}.
+    Let $M_A=\AlgToModule{R}{\RAlgebraOfHom{R}{A}{p}}$.
+    Let $M_B=\AlgToModule{R}{\RAlgebraOfHom{R}{B}{q}}$.
+    Let $C_0=\RAlgebraOfHom{R}{C}{u\circ p}$.
+    Let $M_C=\AlgToModule{R}{C_0}$.
+    Let $T=\AlgTensorMod{R}{A}{B}{p}{q}$.
+    $u\circ p$ is a ring homomorphism from $R$ to $C$ by \obv{ring_hom_composition}.
+    $C_0$ is an exact algebra over $R$ by \obv{r_algebra_of_commutative_hom_is_exact}.
+    $M_A$ is a left module over $R$ and $M_B$ is a left module over $R$ and
+        $M_C$ is a left module over $R$ and $T$ is a left module over $R$ by
+        \obv{alg_tensor_mod_laws,alg_to_module_is_exact_left_module}.
+    $\carrier[M_A]=\carrier[A]$ and $\carrier[M_B]=\carrier[B]$ and $\carrier[M_C]=\carrier[C]$ and
+        $\mul[M_C]=\ringAdd[C]$ by \obv{alg_tensor_mod_laws,alg_to_module_fields,r_algebra_of_hom_fields}.
+    For every $r\in\carrier[R]$ we have for every $z\in\carrier[C]$ we have
+        $r\bullet_{M_C}z=\apply{u\circ p}{r}*_{C}z$ by
+        \auto{algebra_map_smul_def,r_algebra_of_hom_fields}.
+    Let $K=\Apply{\heteroBinaryGraphOnOp}{\carrier[A],\carrier[B],\fun{a,b:\Set}{\apply{u}{a}*_{C}\apply{v}{b}}}$.
+    Show that $K$ is a bilinear map from $M_A$ and $M_B$ to $M_C$ over $R$.
+    \begin{subproof}
+        $K\in\funs{\carrier[M_A]\times\carrier[M_B]}{\carrier[M_C]}$ by
+            \auto{logical_heterogeneous_binary_graph_on_type,ring_hom_apply_type,ring_mul_type}.
+        For every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+            $\apply{K}{(a,b)}=\apply{u}{a}*_{C}\apply{v}{b}$ by
+            \auto{logical_heterogeneous_binary_graph_on_apply}.
+        For all $a_1,a_2\in\carrier[M_A]$ we have for every $b\in\carrier[M_B]$ we have
+            $\apply{K}{(\vectorAdd[M_A](a_1,a_2),b)}=\vectorAdd[M_C](\apply{K}{(a_1,b)},\apply{K}{(a_2,b)})$ by
+            \auto{alg_tensor_mod_laws,ring_add_type,ring_hom_add,
+                ring_hom_apply_type,ring_distributive_right}.
+        Show that for every $a\in\carrier[M_A]$ we have for all $b_1,b_2\in\carrier[M_B]$ we have
+            $\apply{K}{(a,\vectorAdd[M_B](b_1,b_2))}=\vectorAdd[M_C](\apply{K}{(a,b_1)},\apply{K}{(a,b_2)})$.
+        \begin{subproof}
+            Fix $a\in\carrier[M_A]$.
+            Fix $b_1,b_2\in\carrier[M_B]$.
+            $\vectorAdd[M_B](b_1,b_2)=b_1+_{B}b_2$ and $b_1+_{B}b_2\in\carrier[B]$ by
+                \auto{alg_tensor_mod_laws,ring_add_type}.
+            Follows by \auto{ring_hom_add,ring_hom_apply_type,ring_distributive_left}.
+        \end{subproof}
+        Show that for every $r\in\carrier[R]$ we have for every $a\in\carrier[M_A]$ we have for every $b\in\carrier[M_B]$ we have
+            $\apply{K}{(r\bullet_{M_A}a,b)}=r\bullet_{M_C}\apply{K}{(a,b)}$ and
+            $\apply{K}{(a,r\bullet_{M_B}b)}=r\bullet_{M_C}\apply{K}{(a,b)}$.
+        \begin{subproof}
+            Fix $r\in\carrier[R]$.
+            Fix $a\in\carrier[M_A]$.
+            Fix $b\in\carrier[M_B]$.
+            $\apply{p}{r}\in\carrier[A]$ and $\apply{q}{r}\in\carrier[B]$ and
+                $\apply{u\circ p}{r}=\apply{u}{\apply{p}{r}}$ and
+                $\apply{u\circ p}{r}=\apply{v}{\apply{q}{r}}$ by
+                \auto{ring_hom_apply_type,circ_apply,ring_hom_type,funs_is_function,funs_elim,funs_ran,funs_type_apply}.
+            $r\bullet_{M_A}a=\apply{p}{r}*_{A}a$ and $r\bullet_{M_B}b=\apply{q}{r}*_{B}b$ and
+                $\apply{p}{r}*_{A}a\in\carrier[A]$ and $\apply{q}{r}*_{B}b\in\carrier[B]$ by
+                \auto{alg_tensor_mod_laws,ring_mul_type}.
+            $\apply{u}{\apply{p}{r}*_{A}a}*_{C}\apply{v}{b}=\apply{u\circ p}{r}*_{C}(\apply{u}{a}*_{C}\apply{v}{b})$ by
+                \auto{ring_hom_mul,ring_hom_apply_type,ring_mul_associative,ring_mul_type}.
+            $\apply{u}{a}*_{C}\apply{v}{\apply{q}{r}*_{B}b}=\apply{u\circ p}{r}*_{C}(\apply{u}{a}*_{C}\apply{v}{b})$ by
+                \auto{ring_hom_mul,ring_hom_apply_type,ring_mul_associative,commutative_ring_mul_commutative,ring_mul_type}.
+            Follows by \auto{ring_hom_apply_type,ring_mul_type}.
+        \end{subproof}
+        Follows by \auto{bilinear_map}.
+    \end{subproof}
+    $w=\tensorLift{R}{M_A}{M_B}{M_C}{K}$ by \obv{alg_tensor_lift}.
+    $w$ is a linear map from $T$ to $M_C$ over $R$ by \auto{alg_tensor_mod,tensor_lift_linear}.
+    $w\in\funs{\carrier[D]}{\carrier[C]}$ by \auto{alg_tensor_mod,alg_tensor_ring_is_commutative_ring,tensor_lift_type}.
+    For every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+        $\apply{w}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}=\apply{u}{a}*_{C}\apply{v}{b}$ by
+        \auto{alg_tensor_pure,alg_tensor_mod,tensor_lift_factorization,logical_heterogeneous_binary_graph_on_apply}.
+    For all $t_1,t_2\in\carrier[D]$ we have
+        $\apply{w}{t_1+_{D}t_2}=\apply{w}{t_1}+_{C}\apply{w}{t_2}$ by
+        \auto{alg_tensor_ring_is_commutative_ring,linear_map_addition}.
+    $\apply{w}{\ringOne[D]}=\ringOne[C]$ by
+        \auto{alg_tensor_ring_is_commutative_ring,ring_one_type,ring_hom_one,ring_mul_one_left}.
+    Show that for all $t_1,t_2\in\carrier[D]$ we have
+        $\apply{w}{t_1*_{D}t_2}=\apply{w}{t_1}*_{C}\apply{w}{t_2}$.
+    \begin{subproof}
+        Show that for every $c\in\carrier[C]$ we have
+            $\graphOnDomainOp{\carrier[M_C]}{z}{c*_{C}z}$ is a linear map from $M_C$ to $M_C$ over $R$.
+        \begin{subproof}
+            Fix $c\in\carrier[C]$.
+            Let $m_c=\graphOnDomainOp{\carrier[M_C]}{z}{c*_{C}z}$.
+            $m_c\in\funs{\carrier[M_C]}{\carrier[M_C]}$ by
+                \auto{logical_graph_on_domain_type,ring_mul_type}.
+            For every $z\in\carrier[M_C]$ we have $\apply{m_c}{z}=c*_{C}z$ by
+                \auto{logical_graph_on_domain_apply}.
+            For all $z_1,z_2\in\carrier[M_C]$ we have
+                $\apply{m_c}{\vectorAdd[M_C](z_1,z_2)}=\vectorAdd[M_C](\apply{m_c}{z_1},\apply{m_c}{z_2})$ by
+                \auto{ring_distributive_left,ring_add_type}.
+            For every $r\in\carrier[R]$ we have for every $z\in\carrier[M_C]$ we have
+                $\apply{m_c}{r\bullet_{M_C}z}=r\bullet_{M_C}\apply{m_c}{z}$ by
+                \auto{ring_hom_apply_type,ring_mul_associative,commutative_ring_mul_commutative,ring_mul_type}.
+            Follows by \auto{linear_map_expanded_iff}.
+        \end{subproof}
+        Show that for every $a_1\in\carrier[A]$ we have for every $b_1\in\carrier[B]$ we have for every $t_2\in\carrier[D]$ we have
+            $\apply{w}{\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}*_{D}t_2}=
+                \apply{w}{\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}}*_{C}\apply{w}{t_2}$.
+        \begin{subproof}
+            Fix $a_1\in\carrier[A]$.
+            Fix $b_1\in\carrier[B]$.
+            Let $u_1=\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}$ and $c_1=\apply{w}{u_1}$.
+            $u_1\in\carrier[D]$ and $c_1\in\carrier[C]$ by \auto{alg_tensor_mod_laws,alg_tensor_ring_is_commutative_ring,funs_type_apply}.
+            Let $L_1=\graphOnDomainOp{\carrier[T]}{t}{u_1*_{D}t}$ and
+                $m_1=\graphOnDomainOp{\carrier[M_C]}{z}{c_1*_{C}z}$.
+            $L_1$ is a linear map from $T$ to $T$ over $R$ and
+                $m_1$ is a linear map from $M_C$ to $M_C$ over $R$ by
+                \auto{alg_tensor_ring_is_commutative_ring}.
+            $w\circ L_1$ is a linear map from $T$ to $M_C$ over $R$ and
+                $m_1\circ w$ is a linear map from $T$ to $M_C$ over $R$ by
+                \obv{linear_map_composition}.
+            Show that for every $a_2\in\carrier[A]$ we have for every $b_2\in\carrier[B]$ we have
+                $\apply{w\circ L_1}{\AlgTensorPure{R}{A}{B}{p}{q}{a_2}{b_2}}=
+                    \apply{m_1\circ w}{\AlgTensorPure{R}{A}{B}{p}{q}{a_2}{b_2}}$.
+            \begin{subproof}
+                Fix $a_2\in\carrier[A]$.
+                Fix $b_2\in\carrier[B]$.
+                Let $u_2=\AlgTensorPure{R}{A}{B}{p}{q}{a_2}{b_2}$.
+                $u_2\in\carrier[T]$ and $u_1*_{D}u_2\in\carrier[T]$ and $\apply{w}{u_2}\in\carrier[M_C]$ by
+                    \auto{alg_tensor_mod_laws,alg_tensor_ring_is_commutative_ring,ring_mul_type,funs_type_apply}.
+                $\apply{w\circ L_1}{u_2}=\apply{w}{\apply{L_1}{u_2}}=\apply{w}{u_1*_{D}u_2}$ and
+                    $\apply{m_1\circ w}{u_2}=\apply{m_1}{\apply{w}{u_2}}=c_1*_{C}\apply{w}{u_2}$ by
+                    \auto{linear_map_composition_apply,logical_graph_on_domain_apply}.
+                $u_1*_{D}u_2=\AlgTensorPure{R}{A}{B}{p}{q}{a_1*_{A}a_2}{b_1*_{B}b_2}$ and
+                    $\apply{w}{u_1*_{D}u_2}=\apply{u}{a_1*_{A}a_2}*_{C}\apply{v}{b_1*_{B}b_2}$ by
+                    \auto{alg_tensor_ring_is_commutative_ring,ring_mul_type}.
+                $\apply{u}{a_1*_{A}a_2}=\apply{u}{a_1}*_{C}\apply{u}{a_2}$ and
+                    $\apply{v}{b_1*_{B}b_2}=\apply{v}{b_1}*_{C}\apply{v}{b_2}$ by
+                    \auto{ring_hom_mul}.
+                $(\apply{u}{a_1}*_{C}\apply{u}{a_2})*_{C}(\apply{v}{b_1}*_{C}\apply{v}{b_2})=
+                    (\apply{u}{a_1}*_{C}\apply{v}{b_1})*_{C}(\apply{u}{a_2}*_{C}\apply{v}{b_2})$ by
+                    \auto{ring_hom_apply_type,ring_mul_associative,commutative_ring_mul_commutative,ring_mul_type}.
+                Follows by \auto.
+            \end{subproof}
+            $w\circ L_1=m_1\circ w$ by \auto{alg_tensor_linear_ext}.
+            Fix $t_2\in\carrier[D]$.
+            $t_2\in\carrier[T]$ and $u_1*_{D}t_2\in\carrier[T]$ and $\apply{w}{t_2}\in\carrier[M_C]$ by
+                \auto{alg_tensor_ring_is_commutative_ring,ring_mul_type,funs_type_apply}.
+            $\apply{w\circ L_1}{t_2}=\apply{w}{\apply{L_1}{t_2}}=\apply{w}{u_1*_{D}t_2}$ and
+                $\apply{m_1\circ w}{t_2}=\apply{m_1}{\apply{w}{t_2}}=c_1*_{C}\apply{w}{t_2}$ by
+                \auto{linear_map_composition_apply,logical_graph_on_domain_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Fix $t_1,t_2\in\carrier[D]$.
+        Let $c_2=\apply{w}{t_2}$.
+        $c_2\in\carrier[C]$ by \auto{funs_type_apply}.
+        Let $R_2=\graphOnDomainOp{\carrier[T]}{t}{t*_{D}t_2}$ and
+            $m_2=\graphOnDomainOp{\carrier[M_C]}{z}{c_2*_{C}z}$.
+        $R_2$ is a linear map from $T$ to $T$ over $R$ and
+            $m_2$ is a linear map from $M_C$ to $M_C$ over $R$ by
+            \auto{alg_tensor_ring_is_commutative_ring}.
+        $w\circ R_2$ is a linear map from $T$ to $M_C$ over $R$ and
+            $m_2\circ w$ is a linear map from $T$ to $M_C$ over $R$ by
+            \obv{linear_map_composition}.
+        Show that for every $a_1\in\carrier[A]$ we have for every $b_1\in\carrier[B]$ we have
+            $\apply{w\circ R_2}{\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}}=
+                \apply{m_2\circ w}{\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}}$.
+        \begin{subproof}
+            Fix $a_1\in\carrier[A]$.
+            Fix $b_1\in\carrier[B]$.
+            Let $u_1=\AlgTensorPure{R}{A}{B}{p}{q}{a_1}{b_1}$.
+            $u_1\in\carrier[T]$ and $u_1*_{D}t_2\in\carrier[T]$ and $\apply{w}{u_1}\in\carrier[M_C]$ by
+                \auto{alg_tensor_mod_laws,alg_tensor_ring_is_commutative_ring,ring_mul_type,funs_type_apply}.
+            $\apply{w\circ R_2}{u_1}=\apply{w}{\apply{R_2}{u_1}}=\apply{w}{u_1*_{D}t_2}$ and
+                $\apply{m_2\circ w}{u_1}=\apply{m_2}{\apply{w}{u_1}}=c_2*_{C}\apply{w}{u_1}$ by
+                \auto{linear_map_composition_apply,logical_graph_on_domain_apply}.
+            Follows by \auto{commutative_ring_mul_commutative}.
+        \end{subproof}
+        $w\circ R_2=m_2\circ w$ by \auto{alg_tensor_linear_ext}.
+        $t_1\in\carrier[T]$ and $t_1*_{D}t_2\in\carrier[T]$ and $\apply{w}{t_1}\in\carrier[M_C]$ by
+            \auto{alg_tensor_ring_is_commutative_ring,ring_mul_type,funs_type_apply}.
+        $\apply{w\circ R_2}{t_1}=\apply{w}{\apply{R_2}{t_1}}=\apply{w}{t_1*_{D}t_2}$ and
+            $\apply{m_2\circ w}{t_1}=\apply{m_2}{\apply{w}{t_1}}=c_2*_{C}\apply{w}{t_1}$ by
+            \auto{linear_map_composition_apply,logical_graph_on_domain_apply}.
+        Follows by \auto{commutative_ring_mul_commutative}.
+    \end{subproof}
+    $w$ is a ring homomorphism from $D$ to $C$ by \obv{alg_tensor_ring_hom_intro}.
+    $w\circ i_A=u$ and $w\circ i_B=v$ by
+        \auto{alg_tensor_inclusions,ring_hom_composition,ring_hom_extensionality,circ_apply,
+            ring_hom_type,funs_is_function,funs_elim,funs_ran,funs_type_apply,ring_one_type,ring_hom_one,
+            ring_mul_one_right,ring_mul_one_left,ring_hom_apply_type}.
+    Show that for every $h$ such that
+        $h$ is a ring homomorphism from $D$ to $C$ and $h\circ i_A=u$ and $h\circ i_B=v$,
+        we have $h=w$.
+    \begin{subproof}
+        Fix $h$.
+        Assume $h$ is a ring homomorphism from $D$ to $C$ and $h\circ i_A=u$ and $h\circ i_B=v$.
+        Show that $h$ is a linear map from $T$ to $M_C$ over $R$.
+        \begin{subproof}
+            $h\in\funs{\carrier[T]}{\carrier[M_C]}$ by \auto{ring_hom_type,alg_tensor_ring_is_commutative_ring}.
+            For all $t_1,t_2\in\carrier[T]$ we have
+                $\apply{h}{\vectorAdd[T](t_1,t_2)}=\vectorAdd[M_C](\apply{h}{t_1},\apply{h}{t_2})$ by
+                \auto{ring_hom_add,alg_tensor_ring_is_commutative_ring}.
+            Show that for every $r\in\carrier[R]$ we have for every $t\in\carrier[T]$ we have
+                $r\bullet_{T}t=\apply{i_A}{\apply{p}{r}}*_{D}t$.
+            \begin{subproof}
+                Fix $r\in\carrier[R]$.
+                $\apply{p}{r}\in\carrier[A]$ and $\apply{i_A}{\apply{p}{r}}\in\carrier[D]$ by
+                    \auto{alg_tensor_inclusions,ring_hom_apply_type}.
+                Let $f_1=\graphOnDomainOp{\carrier[T]}{t}{r\bullet_{T}t}$ and
+                    $f_2=\graphOnDomainOp{\carrier[T]}{t}{\apply{i_A}{\apply{p}{r}}*_{D}t}$.
+                $f_1$ is a linear map from $T$ to $T$ over $R$ by
+                    \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,module_scalar_type,
+                        magma_welldef,module_is_group,group_is_monoid,monoid_is_magma,
+                        module_scalar_vector_distributive,module_scalar_associative,
+                        commutative_ring_mul_commutative,linear_map_expanded_iff}.
+                $f_2$ is a linear map from $T$ to $T$ over $R$ by \auto{alg_tensor_ring_is_commutative_ring}.
+                Show that for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+                    $\apply{f_1}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}=\apply{f_2}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}$.
+                \begin{subproof}
+                    Fix $a\in\carrier[A]$.
+                    Fix $b\in\carrier[B]$.
+                    Let $u_0=\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}$.
+                    $u_0\in\carrier[T]$ and $\apply{f_1}{u_0}=r\bullet_{T}u_0$ and
+                        $\apply{f_2}{u_0}=\apply{i_A}{\apply{p}{r}}*_{D}u_0$ by
+                        \auto{alg_tensor_mod_laws,logical_graph_on_domain_apply}.
+                    $\apply{i_A}{\apply{p}{r}}=\AlgTensorPure{R}{A}{B}{p}{q}{\apply{p}{r}}{\ringOne[B]}$ by
+                        \auto{alg_tensor_inclusions}.
+                    $\apply{i_A}{\apply{p}{r}}*_{D}u_0=\AlgTensorPure{R}{A}{B}{p}{q}{\apply{p}{r}*_{A}a}{\ringOne[B]*_{B}b}$ by
+                        \auto{alg_tensor_ring_is_commutative_ring,ring_one_type}.
+                    Follows by \auto{alg_tensor_mod_laws,ring_mul_one_left}.
+                \end{subproof}
+                $f_1=f_2$ by \auto{alg_tensor_linear_ext}.
+                Follows by \auto{logical_graph_on_domain_apply}.
+            \end{subproof}
+            For every $r\in\carrier[R]$ we have for every $t\in\carrier[T]$ we have
+                $\apply{h}{r\bullet_{T}t}=r\bullet_{M_C}\apply{h}{t}$ by
+                \auto{ring_hom_mul,alg_tensor_inclusions,ring_hom_apply_type,circ_apply,ring_hom_type,
+                    funs_is_function,funs_elim,funs_ran,funs_type_apply,alg_tensor_ring_is_commutative_ring}.
+            Follows by \auto{linear_map_expanded_iff}.
+        \end{subproof}
+        For every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+            $\apply{h}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}=\apply{w}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}$ by
+            \auto{alg_tensor_inclusions,ring_hom_mul,ring_hom_apply_type,circ_apply,ring_hom_type,
+                funs_is_function,funs_elim,funs_ran,funs_type_apply}.
+        Follows by \auto{alg_tensor_linear_ext}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[Homomorphism extensionality on an algebra tensor product]\label{alg_tensor_hom_ext}
+    Let $R,A,B,C$ be commutative rings.
+    Suppose $p$ is a ring homomorphism from $R$ to $A$ and
+        $q$ is a ring homomorphism from $R$ to $B$.
+    Let $D=\AlgTensorRing{R}{A}{B}{p}{q}$.
+    Let $i_A=\AlgTensorLeft{R}{A}{B}{p}{q}$.
+    Let $i_B=\AlgTensorRight{R}{A}{B}{p}{q}$.
+    Suppose $h_1$ is a ring homomorphism from $D$ to $C$ and
+        $h_2$ is a ring homomorphism from $D$ to $C$.
+    Suppose $h_1\circ i_A=h_2\circ i_A$ and $h_1\circ i_B=h_2\circ i_B$.
+    Then $h_1=h_2$.
+\end{corollary}
+\begin{proof}
+    Let $u=h_1\circ i_A$ and $v=h_1\circ i_B$.
+    $u$ is a ring homomorphism from $A$ to $C$ and $v$ is a ring homomorphism from $B$ to $C$ by
+        \obv{alg_tensor_inclusions,alg_tensor_ring_is_commutative_ring,ring_hom_composition}.
+    $u\circ p=v\circ q$ by \auto{alg_tensor_inclusions,circ_assoc}.
+    $h_1=\AlgTensorLift{R}{A}{B}{p}{q}{C}{u}{v}$ and $h_2=\AlgTensorLift{R}{A}{B}{p}{q}{C}{u}{v}$ by
+        \auto{alg_tensor_universal}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Base change of polynomial rings and localizations}
+
+\begin{theorem}[Base change of multivariate polynomial rings]\label{alg_tensor_mv_poly_base_change}
+    Let $R,S$ be commutative rings and $I$ be a set.
+    Suppose $q$ is a ring homomorphism from $R$ to $S$.
+    Let $P_R=\MvPolyRing{R}{I}$.
+    Let $P_S=\MvPolyRing{S}{I}$.
+    Let $p=\MvPolyCMap{R}{I}$.
+    Let $c_S=\MvPolyCMap{S}{I}$.
+    Let $D=\AlgTensorRing{R}{P_R}{S}{p}{q}$.
+    Let $i_P=\AlgTensorLeft{R}{P_R}{S}{p}{q}$.
+    Let $i_S=\AlgTensorRight{R}{P_R}{S}{p}{q}$.
+    Let $u=\MvPolyEval{R}{P_S}{I}{c_S\circ q}{\graphOnDomainOp{I}{i}{\MvPolyX{S}{I}{i}}}$.
+    Let $f=\AlgTensorLift{R}{P_R}{S}{p}{q}{P_S}{u}{c_S}$.
+    Let $g=\MvPolyEval{S}{D}{I}{i_S}{\graphOnDomainOp{I}{i}{\apply{i_P}{\MvPolyX{R}{I}{i}}}}$.
+    Then
+    \begin{enumerate}
+        \item $f$ is a ring isomorphism from $D$ to $P_S$
+        \item $g$ is a ring isomorphism from $P_S$ to $D$
+        \item $g\circ f=\identity{\carrier[D]}$
+        \item $f\circ g=\identity{\carrier[P_S]}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring and $S$ is a ring by \obv{commutative_ring_is_ring}.
+    $P_R$ is a commutative ring and $P_S$ is a commutative ring and
+        $P_R$ is a ring and $P_S$ is a ring and
+        $p$ is a ring homomorphism from $R$ to $P_R$ and
+        $c_S$ is a ring homomorphism from $S$ to $P_S$ by
+        \obv{mv_poly_ring_is_commutative_ring,commutative_ring_is_ring,mv_poly_C_is_ring_hom}.
+    $D$ is a commutative ring and $D$ is a ring and $i_P$ is a ring homomorphism from $P_R$ to $D$ and
+        $i_S$ is a ring homomorphism from $S$ to $D$ and $i_P\circ p=i_S\circ q$ by
+        \obv{alg_tensor_ring_is_commutative_ring,commutative_ring_is_ring,alg_tensor_inclusions}.
+    Let $x_S=\graphOnDomainOp{I}{i}{\MvPolyX{S}{I}{i}}$ and
+        $x_D=\graphOnDomainOp{I}{i}{\apply{i_P}{\MvPolyX{R}{I}{i}}}$.
+    $x_S\in\funs{I}{\carrier[P_S]}$ and
+        for every $i\in I$ we have $\apply{x_S}{i}=\MvPolyX{S}{I}{i}$ by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,mv_poly_X_type,mv_poly_ring_fields}.
+    $x_D\in\funs{I}{\carrier[D]}$ and
+        for every $i\in I$ we have $\apply{x_D}{i}=\apply{i_P}{\MvPolyX{R}{I}{i}}$ by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,mv_poly_X_type,
+            mv_poly_ring_fields,ring_hom_apply_type}.
+    $c_S\circ q$ is a ring homomorphism from $R$ to $P_S$ by \obv{ring_hom_composition}.
+    $u$ is a ring homomorphism from $P_R$ to $P_S$ and
+        (for every $r\in\carrier[R]$ we have $\apply{u}{\MvPolyC{R}{I}{r}}=\apply{c_S\circ q}{r}$) and
+        (for every $i\in I$ we have $\apply{u}{\MvPolyX{R}{I}{i}}=\MvPolyX{S}{I}{i}$) by
+        \auto{mv_poly_eval_is_ring_hom,mv_poly_eval_C,mv_poly_eval_X}.
+    $u\circ p=c_S\circ q$ by
+        \auto{ring_hom_composition,ring_hom_extensionality,circ_apply,ring_hom_type,
+            funs_is_function,funs_elim,funs_ran,funs_type_apply,mv_poly_C_map_apply}.
+    $f$ is a ring homomorphism from $D$ to $P_S$ and $f\circ i_P=u$ and $f\circ i_S=c_S$ by
+        \obv{alg_tensor_universal}.
+    $g$ is a ring homomorphism from $P_S$ to $D$ and
+        (for every $s\in\carrier[S]$ we have $\apply{g}{\MvPolyC{S}{I}{s}}=\apply{i_S}{s}$) and
+        (for every $i\in I$ we have $\apply{g}{\MvPolyX{S}{I}{i}}=\apply{i_P}{\MvPolyX{R}{I}{i}}$) by
+        \auto{mv_poly_eval_is_ring_hom,mv_poly_eval_C,mv_poly_eval_X}.
+    Show that $g\circ f=\identity{\carrier[D]}$.
+    \begin{subproof}
+        $g\circ f$ is a ring homomorphism from $D$ to $D$ and
+            $\identity{\carrier[D]}$ is a ring homomorphism from $D$ to $D$ by
+            \obv{ring_hom_composition,identity_ring_hom,commutative_ring_is_ring}.
+        Show that $(g\circ f)\circ i_P=\identity{\carrier[D]}\circ i_P$.
+        \begin{subproof}
+            $(g\circ f)\circ i_P=g\circ u$ by \auto{circ_assoc}.
+            $g\circ u$ is a ring homomorphism from $P_R$ to $D$ by \obv{ring_hom_composition}.
+            For every $r\in\carrier[R]$ we have
+                $\apply{g\circ u}{\MvPolyC{R}{I}{r}}=\apply{i_P}{\MvPolyC{R}{I}{r}}$ by
+                \auto{circ_apply,ring_hom_type,funs_is_function,funs_elim,funs_ran,funs_type_apply,ring_hom_apply_type,
+                    mv_poly_C_type,mv_poly_ring_fields,mv_poly_C_map_apply}.
+            For every $i\in I$ we have
+                $\apply{g\circ u}{\MvPolyX{R}{I}{i}}=\apply{i_P}{\MvPolyX{R}{I}{i}}$ by
+                \auto{circ_apply,ring_hom_type,funs_is_function,funs_elim,funs_ran,funs_type_apply,mv_poly_X_type,mv_poly_ring_fields}.
+            $g\circ u=i_P$ by \auto{mv_poly_hom_ext}.
+            Follows by \auto{ring_hom_type,funs_identity_circ_left}.
+        \end{subproof}
+        Show that $(g\circ f)\circ i_S=\identity{\carrier[D]}\circ i_S$.
+        \begin{subproof}
+            $(g\circ f)\circ i_S=g\circ c_S$ by \auto{circ_assoc}.
+            For every $s\in\carrier[S]$ we have $\apply{g\circ c_S}{s}=\apply{i_S}{s}$ by
+                \auto{circ_apply,ring_hom_type,funs_is_function,funs_elim,funs_ran,funs_type_apply,mv_poly_C_map_apply}.
+            $g\circ c_S=i_S$ by \auto{ring_hom_composition,ring_hom_extensionality}.
+            Follows by \auto{ring_hom_type,funs_identity_circ_left}.
+        \end{subproof}
+        Follows by \auto{alg_tensor_hom_ext}.
+    \end{subproof}
+    Show that $f\circ g=\identity{\carrier[P_S]}$.
+    \begin{subproof}
+        $f\circ g$ is a ring homomorphism from $P_S$ to $P_S$ and
+            $\identity{\carrier[P_S]}$ is a ring homomorphism from $P_S$ to $P_S$ by
+            \obv{ring_hom_composition,identity_ring_hom,commutative_ring_is_ring}.
+        For every $s\in\carrier[S]$ we have
+            $\apply{f\circ g}{\MvPolyC{S}{I}{s}}=\apply{\identity{\carrier[P_S]}}{\MvPolyC{S}{I}{s}}$ by
+            \auto{circ_apply,ring_hom_type,funs_is_function,funs_elim,funs_ran,funs_type_apply,id_apply,
+                mv_poly_C_type,mv_poly_ring_fields,mv_poly_C_map_apply}.
+        For every $i\in I$ we have
+            $\apply{f\circ g}{\MvPolyX{S}{I}{i}}=\apply{\identity{\carrier[P_S]}}{\MvPolyX{S}{I}{i}}$ by
+            \auto{circ_apply,ring_hom_type,funs_is_function,funs_elim,funs_ran,funs_type_apply,id_apply,
+                mv_poly_X_type,mv_poly_ring_fields}.
+        Follows by \auto{mv_poly_hom_ext}.
+    \end{subproof}
+    $f$ is a ring isomorphism from $D$ to $P_S$ and
+        $g$ is a ring isomorphism from $P_S$ to $D$ by
+        \obv{ring_hom_two_sided_inverse_isomorphism,commutative_ring_is_ring}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Base change of localizations via algebra tensor product]\label{alg_tensor_localization_iso}
+    Let $R,B$ be commutative rings.
+    Suppose $S$ is a multiplicative subset of $R$ and
+        $q$ is a ring homomorphism from $R$ to $B$.
+    Let $T=\img{q}{S}$.
+    Let $L_R=\Localization{R}{S}$.
+    Let $L_B=\Localization{B}{T}$.
+    Let $p=\LocMap{R}{S}$.
+    Let $l_B=\LocMap{B}{T}$.
+    Let $D=\AlgTensorRing{R}{L_R}{B}{p}{q}$.
+    Let $i_L=\AlgTensorLeft{R}{L_R}{B}{p}{q}$.
+    Let $i_B=\AlgTensorRight{R}{L_R}{B}{p}{q}$.
+    Then
+        $T$ is a multiplicative subset of $B$ and
+        there exists $f$ such that
+        \begin{enumerate}
+            \item $f$ is a ring isomorphism from $D$ to $L_B$
+            \item $f\circ i_B=l_B$
+            \item for every $r\in\carrier[R]$ we have for every $s\in S$ we have
+                $\apply{f}{\apply{i_L}{\LocMk{R}{S}{r}{s}}}*_{L_B}\apply{l_B}{\apply{q}{s}}=\apply{l_B}{\apply{q}{r}}$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring and $B$ is a ring by \obv{commutative_ring_is_ring}.
+    $T$ is a multiplicative subset of $B$ by \obv{ring_hom_image_multiplicative_subset}.
+    $L_R$ is a commutative ring and $L_B$ is a commutative ring and
+        $p$ is a ring homomorphism from $R$ to $L_R$ and
+        $l_B$ is a ring homomorphism from $B$ to $L_B$ by
+        \obv{localization_is_commutative_ring,loc_map_is_ring_hom}.
+    $D$ is a commutative ring and $i_L$ is a ring homomorphism from $L_R$ to $D$ and
+        $i_B$ is a ring homomorphism from $B$ to $D$ and $i_L\circ p=i_B\circ q$ by
+        \obv{alg_tensor_ring_is_commutative_ring,alg_tensor_inclusions}.
+    Show that for every $s\in S$ we have $\apply{l_B\circ q}{s}$ is a unit of $\MultiplicativeMonoid{L_B}$.
+    \begin{subproof}
+        Fix $s\in S$.
+        $s\in\carrier[R]$ by \auto{multiplicative_subset_subseteq_carrier,subseteq}.
+        $\apply{q}{s}\in T$ by \auto{img_iff,ring_hom_type,funs_is_function,funs_elim,function_apply_iff}.
+        $\apply{l_B\circ q}{s}=\apply{l_B}{\apply{q}{s}}$ by
+            \auto{circ_apply,ring_hom_type,funs_is_function,funs_elim,funs_ran,funs_type_apply}.
+        Follows by \auto{loc_is_unit_of_mem}.
+    \end{subproof}
+    $l_B\circ q$ is a ring homomorphism from $R$ to $L_B$ by \obv{ring_hom_composition}.
+    Let $u=\LocLift{R}{S}{L_B}{l_B\circ q}$.
+    $u$ is a ring homomorphism from $L_R$ to $L_B$ and $u\circ p=l_B\circ q$ by
+        \obv{loc_lift_is_ring_hom,loc_lift_comp,commutative_ring_is_ring}.
+    Let $f=\AlgTensorLift{R}{L_R}{B}{p}{q}{L_B}{u}{l_B}$.
+    $f$ is a ring homomorphism from $D$ to $L_B$ and $f\circ i_L=u$ and $f\circ i_B=l_B$ by
+        \obv{alg_tensor_universal}.
+    Show that for every $t\in T$ we have $\apply{i_B}{t}$ is a unit of $\MultiplicativeMonoid{D}$.
+    \begin{subproof}
+        Fix $t\in T$.
+        Take $s\in S$ such that $(s,t)\in q$ by \obv{img_iff}.
+        $s\in\carrier[R]$ and $\apply{q}{s}=t$ by
+            \auto{multiplicative_subset_subseteq_carrier,subseteq,ring_hom_type,funs_is_function,funs_elim,function_apply_iff}.
+        $\apply{p}{s}$ is a unit of $\MultiplicativeMonoid{L_R}$ by \obv{loc_is_unit_of_mem}.
+        Take $v\in\carrier[L_R]$ such that $\apply{p}{s}*_{L_R}v=\ringOne[L_R]$ and $v*_{L_R}\apply{p}{s}=\ringOne[L_R]$ by
+            \auto{monoid_unit,multiplicative_monoid_fields}.
+        $\apply{i_L}{v}\in\carrier[D]$ and $\apply{i_L}{\apply{p}{s}}*_{D}\apply{i_L}{v}=\ringOne[D]$ and
+            $\apply{i_L}{v}*_{D}\apply{i_L}{\apply{p}{s}}=\ringOne[D]$ by
+            \auto{ring_hom_apply_type,ring_hom_mul,ring_hom_one}.
+        $\apply{i_B}{t}=\apply{i_L}{\apply{p}{s}}$ by
+            \auto{circ_apply,ring_hom_type,funs_is_function,funs_elim,funs_ran,funs_type_apply}.
+        Follows by \auto{monoid_unit,multiplicative_monoid_is_exact_monoid,multiplicative_monoid_fields,ring_hom_apply_type,commutative_ring_is_ring}.
+    \end{subproof}
+    Let $g=\LocLift{B}{T}{D}{i_B}$.
+    $g$ is a ring homomorphism from $L_B$ to $D$ and $g\circ l_B=i_B$ by
+        \obv{loc_lift_is_ring_hom,loc_lift_comp,commutative_ring_is_ring}.
+    Show that $g\circ f=\identity{\carrier[D]}$.
+    \begin{subproof}
+        $g\circ f$ is a ring homomorphism from $D$ to $D$ and
+            $\identity{\carrier[D]}$ is a ring homomorphism from $D$ to $D$ by
+            \obv{ring_hom_composition,identity_ring_hom,commutative_ring_is_ring}.
+        $(g\circ f)\circ i_B=\identity{\carrier[D]}\circ i_B$ by
+            \auto{circ_assoc,ring_hom_type,funs_identity_circ_left}.
+        Show that $(g\circ f)\circ i_L=\identity{\carrier[D]}\circ i_L$.
+        \begin{subproof}
+            $(g\circ f)\circ i_L=g\circ u$ by \auto{circ_assoc}.
+            $g\circ u$ is a ring homomorphism from $L_R$ to $D$ by \obv{ring_hom_composition}.
+            $(g\circ u)\circ p=i_L\circ p$ by \auto{circ_assoc}.
+            $g\circ u=i_L$ by \auto{loc_map_eq_iff_agree_on_ring,commutative_ring_is_ring}.
+            Follows by \auto{ring_hom_type,funs_identity_circ_left}.
+        \end{subproof}
+        Follows by \auto{alg_tensor_hom_ext}.
+    \end{subproof}
+    Show that $f\circ g=\identity{\carrier[L_B]}$.
+    \begin{subproof}
+        $f\circ g$ is a ring homomorphism from $L_B$ to $L_B$ and
+            $\identity{\carrier[L_B]}$ is a ring homomorphism from $L_B$ to $L_B$ by
+            \obv{ring_hom_composition,identity_ring_hom,commutative_ring_is_ring}.
+        $(f\circ g)\circ l_B=\identity{\carrier[L_B]}\circ l_B$ by
+            \auto{circ_assoc,ring_hom_type,funs_identity_circ_left}.
+        Follows by \auto{loc_map_eq_iff_agree_on_ring,commutative_ring_is_ring}.
+    \end{subproof}
+    $f$ is a ring isomorphism from $D$ to $L_B$ by
+        \obv{ring_hom_two_sided_inverse_isomorphism,commutative_ring_is_ring}.
+    Show that for every $r\in\carrier[R]$ we have for every $s\in S$ we have
+        $\apply{f}{\apply{i_L}{\LocMk{R}{S}{r}{s}}}*_{L_B}\apply{l_B}{\apply{q}{s}}=\apply{l_B}{\apply{q}{r}}$.
+    \begin{subproof}
+        Fix $r\in\carrier[R]$.
+        Fix $s\in S$.
+        $\LocMk{R}{S}{r}{s}\in\carrier[L_R]$ by \auto{loc_mk_type,localization_fields}.
+        $\LocMk{R}{S}{r}{s}*_{L_R}\apply{p}{s}=\apply{p}{r}$ by \auto{loc_mk_mul_denom}.
+        $\apply{u}{\LocMk{R}{S}{r}{s}}*_{L_B}\apply{u}{\apply{p}{s}}=\apply{u}{\apply{p}{r}}$ by
+            \auto{ring_hom_mul,ring_hom_apply_type,multiplicative_subset_subseteq_carrier,subseteq}.
+        $\apply{f}{\apply{i_L}{\LocMk{R}{S}{r}{s}}}=\apply{u}{\LocMk{R}{S}{r}{s}}$ and
+            $\apply{u}{\apply{p}{s}}=\apply{l_B}{\apply{q}{s}}$ and
+            $\apply{u}{\apply{p}{r}}=\apply{l_B}{\apply{q}{r}}$ by
+            \auto{circ_apply,ring_hom_type,funs_is_function,funs_elim,funs_ran,funs_type_apply,ring_hom_apply_type,
+                multiplicative_subset_subseteq_carrier,subseteq}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Surjectivity of left inclusion under surjective base change]\label{alg_tensor_left_surjective_of_right_surjective}
+    Let $R,A,B$ be commutative rings.
+    Suppose $p$ is a ring homomorphism from $R$ to $A$ and
+        $q$ is a ring surjection from $R$ to $B$.
+    Then $\AlgTensorLeft{R}{A}{B}{p}{q}$ is a ring surjection from $A$ to $\AlgTensorRing{R}{A}{B}{p}{q}$.
+\end{theorem}
+\begin{proof}
+    $q$ is a ring homomorphism from $R$ to $B$ and $q\in\surj{\carrier[R]}{\carrier[B]}$ by
+        \obv{ring_surjection_is_hom,ring_surjection_is_surjection}.
+    Let $T=\AlgTensorMod{R}{A}{B}{p}{q}$.
+    Let $D=\AlgTensorRing{R}{A}{B}{p}{q}$.
+    Let $i_A=\AlgTensorLeft{R}{A}{B}{p}{q}$.
+    $T$ is an exact left module over $R$ and $D$ is an exact ring and $D$ is a commutative ring and
+        $i_A$ is a ring homomorphism from $A$ to $D$ by
+        \obv{alg_tensor_mod_laws,alg_tensor_ring_is_commutative_ring,alg_tensor_inclusions}.
+    Let $N=\img{i_A}{\carrier[A]}$.
+    Show that $N$ is a submodule of $T$ over $R$.
+    \begin{subproof}
+        $N\subseteq\carrier[T]$ by
+            \auto{subseteq,img_iff,ring_hom_type,funs_is_function,funs_elim,function_apply_iff,
+                ring_hom_apply_type,alg_tensor_ring_is_commutative_ring}.
+        $\vectorZero[T]\in N$ by
+            \auto{img_iff,ring_hom_type,funs_is_function,funs_elim,function_apply_iff,
+                ring_zero_type,ring_hom_zero,alg_tensor_ring_is_commutative_ring,commutative_ring_is_ring}.
+        Show that for all $x,y\in N$ we have $\vectorAdd[T](x,y)\in N$ and $\vectorNeg[T](x)\in N$.
+        \begin{subproof}
+            Fix $x,y\in N$.
+            Take $a\in\carrier[A]$ such that $\apply{i_A}{a}=x$ by
+                \auto{img_iff,ring_hom_type,funs_is_function,funs_elim,function_apply_iff}.
+            Take $b\in\carrier[A]$ such that $\apply{i_A}{b}=y$ by
+                \auto{img_iff,ring_hom_type,funs_is_function,funs_elim,function_apply_iff}.
+            $a+_{A}b\in\carrier[A]$ and $-_{A}a\in\carrier[A]$ and
+                $\apply{i_A}{a+_{A}b}=\vectorAdd[T](x,y)$ and $\apply{i_A}{-_{A}a}=\vectorNeg[T](x)$ by
+                \auto{ring_add_type,ring_neg_type,ring_hom_add,ring_hom_neg,alg_tensor_ring_is_commutative_ring,
+                    commutative_ring_is_ring}.
+            Follows by \auto{img_iff,ring_hom_type,funs_is_function,funs_elim,function_apply_iff}.
+        \end{subproof}
+        Show that for every $r\in\carrier[R]$ we have for every $x\in N$ we have $r\bullet_{T}x\in N$.
+        \begin{subproof}
+            Fix $r\in\carrier[R]$.
+            Fix $x\in N$.
+            Take $a\in\carrier[A]$ such that $\apply{i_A}{a}=x$ by
+                \auto{img_iff,ring_hom_type,funs_is_function,funs_elim,function_apply_iff}.
+            $\apply{p}{r}*_{A}a\in\carrier[A]$ and
+                $\apply{i_A}{\apply{p}{r}*_{A}a}=r\bullet_{T}x$ by
+                \auto{ring_hom_apply_type,ring_mul_type,ring_one_type,alg_tensor_inclusions,alg_tensor_mod_laws,
+                    commutative_ring_is_ring}.
+            Follows by \auto{img_iff,ring_hom_type,funs_is_function,funs_elim,function_apply_iff}.
+        \end{subproof}
+        Follows by \auto{submodule,subgroup,module_additive_group_is_group,module_additive_group_fields,commutative_ring_is_ring}.
+    \end{subproof}
+    Let $Q=\QuotientModule{R}{T}{N}$.
+    Let $k=\groupQuotientProjection{\ModuleAdditiveGroup{T}}{N}$.
+    $Q$ is a left module over $R$ and $k$ is a linear map from $T$ to $Q$ over $R$ and
+        $\moduleKernel{k}{T}=N$ by
+        \obv{quotient_module_is_module,quotient_module_projection_linear,quotient_module_projection_kernel,
+            commutative_ring_is_ring}.
+    Let $z=\graphOnDomainOp{\carrier[T]}{t}{\vectorZero[Q]}$.
+    Show that $z$ is a linear map from $T$ to $Q$ over $R$.
+    \begin{subproof}
+        $Q$ is a group and $Q$ is a monoid and $Q$ is a unital magma by
+            \obv{module_is_group,group_is_monoid,monoid_is_unital_magma}.
+        $z\in\funs{\carrier[T]}{\carrier[Q]}$ and
+            for every $t\in\carrier[T]$ we have $\apply{z}{t}=\vectorZero[Q]$ by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,unitalmagma_neutral_in_carrier}.
+        For all $t_1,t_2\in\carrier[T]$ we have
+            $\apply{z}{\vectorAdd[T](t_1,t_2)}=\vectorAdd[Q](\apply{z}{t_1},\apply{z}{t_2})$ by
+            \auto{magma_welldef,module_is_group,group_is_monoid,monoid_is_magma,unitalmagma_mul_neutral_neutral}.
+        For every $r\in\carrier[R]$ we have for every $t\in\carrier[T]$ we have
+            $\apply{z}{r\bullet_{T}t}=r\bullet_{Q}\apply{z}{t}$ by
+            \auto{module_scalar_type,module_scalar_vector_zero,commutative_ring_is_ring}.
+        Follows by \auto{linear_map_expanded_iff,commutative_ring_is_ring}.
+    \end{subproof}
+    Show that for every $a\in\carrier[A]$ we have for every $b\in\carrier[B]$ we have
+        $\apply{k}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}=\apply{z}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}$.
+    \begin{subproof}
+        Fix $a\in\carrier[A]$.
+        Fix $b\in\carrier[B]$.
+        Take $r\in\carrier[R]$ such that $\apply{q}{r}=b$ by
+            \auto{funs_surj_iff,fun_ran_iff,ring_hom_type,funs_is_function,funs_elim,function_apply_iff}.
+        $\apply{p}{r}*_{A}a\in\carrier[A]$ by \obv{ring_hom_apply_type,ring_mul_type,commutative_ring_is_ring}.
+        $\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}=\apply{i_A}{\apply{p}{r}*_{A}a}$ by
+            \auto{alg_tensor_mod_laws,alg_tensor_inclusions,ring_one_type,ring_mul_one_right,commutative_ring_is_ring}.
+        $\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}\in N$ by
+            \auto{img_iff,ring_hom_type,funs_is_function,funs_elim,function_apply_iff}.
+        $\apply{k}{\AlgTensorPure{R}{A}{B}{p}{q}{a}{b}}=\vectorZero[Q]$ by
+            \auto{module_kernel_iff,alg_tensor_mod_laws}.
+        Follows by \auto{logical_graph_on_domain_apply,alg_tensor_mod_laws}.
+    \end{subproof}
+    $k=z$ by \auto{alg_tensor_linear_ext}.
+    For every $t\in\carrier[D]$ we have $t\in N$ by
+        \auto{alg_tensor_ring_is_commutative_ring,logical_graph_on_domain_apply,module_kernel_iff}.
+    $\ran{i_A}=\carrier[D]$ by
+        \auto{setext,fun_ran_iff,ring_hom_type,img_iff,funs_is_function,funs_elim,funs_ran,funs_type_apply,function_apply_iff}.
+    $i_A\in\surj{\carrier[A]}{\carrier[D]}$ by \auto{funs_surj_iff,ring_hom_type}.
+    Follows by \obv{ring_surjection}.
+\end{proof}

@@ -1,0 +1,822 @@
+\import{set/finite-coordinates.tex}
+\import{euclidean/open-coordinate-conditions.tex}
+\import{analysis/multivariable/vector-calculus/cylindrical-coordinates.tex}
+
+\section{Spherical coordinates and integration}
+
+Restricting the spherical transformation
+$(\rho,\phi,\theta)\mapsto(\rho\sin\phi\cos\theta,\rho\sin\phi\sin\theta,\rho\cos\phi)$
+to $\sphericalCoordinateDomain$ gives a regular $C^1$ bijection onto
+$\spatialSlitSpace$ with absolute Jacobian $\rho^2\sin\phi>0$.
+Here $\rho>0$, $\phi\in(0,\pi)$ and $\theta\in(-\pi,\pi)$.
+
+To see bijectivity, use planar polar coordinates twice. First recover
+$r$ and $\theta$ from $(x,y)=\polarCoordinateMap(r,\theta)$.
+Since $r=\rho\sin\phi>0$, the pair $(z,r)$ lies in the upper half-plane
+and determines $\rho$ and $\phi$ uniquely.
+
+\begin{definition}[Spherical coordinate domain]\label{spherical_coordinate_domain}
+    % @doc Open spherical coordinate domain $(0,\infty)\times(0,\pi)\times(-\pi,\pi)$ in $\mathbb{R}^{3}$.
+    % @render U_{\mathrm{sph}}
+    $\sphericalCoordinateDomain=\{w\in\carrier[\CoordinateModule{\RealField}{3}]\mid
+        w(0)\realGt 0\land
+        w(1)\realGt 0\land
+        w(1)\realLt\realPi\land
+        \realNeg{\realPi}\realLt w(2)\land
+        w(2)\realLt\realPi\}$.
+\end{definition}
+
+\begin{definition}[Spherical coordinate map]\label{spherical_coordinate_map}
+    % @doc Spherical coordinate transformation $(\rho,\phi,\theta)\mapsto(\rho\sin\phi\cos\theta,\rho\sin\phi\sin\theta,\rho\cos\phi)$ on $(0,\infty)\times(0,\pi)\times(-\pi,\pi)$.
+    % @render Φ_{\mathrm{sph}}
+    $\sphericalCoordinateMap=\graphOnDomainOp{
+        \sphericalCoordinateDomain}{w}{\spatialCoordinateTriple{
+            \realMul{\realMul{w(0)}{\apply{\realSine}{w(1)}}}{\apply{\realCosine}{w(2)}}}{
+            \realMul{\realMul{w(0)}{\apply{\realSine}{w(1)}}}{\apply{\realSine}{w(2)}}}{
+            \realMul{w(0)}{\apply{\realCosine}{w(1)}}}}$.
+\end{definition}
+
+\begin{proposition}[Openness of the spherical coordinate domain]\label{spherical_coordinate_domain_open}
+    $\sphericalCoordinateDomain\in\opens[\RealCoordinateSpace{3}]$ and
+        $\sphericalCoordinateDomain\subseteq\carrier[\CoordinateModule{\RealField}{3}]$.
+\end{proposition}
+\begin{proof}
+    $\carrier[\CoordinateModule{\RealField}{3}]=\realVectors{3}$ by \obv{real_coordinate_module_carrier}.
+    $0,1,2\in\Fin{3}$ by \auto{suc_iff,suc_intro_self}.
+    $0,\realPi,\realNeg{\realPi}\in\reals$ by
+        \auto{real_zero_is_real,trig_pi_is_real,real_neg_closed}.
+    Let $A=\realOpenUpperRay{0}$, $B=\realOpenInterval{0}{\realPi}$, and
+        $C=\realOpenInterval{\realNeg{\realPi}}{\realPi}$.
+    $A\in\opens[\RealTopology]$ and $B\in\opens[\RealTopology]$ and $C\in\opens[\RealTopology]$ by
+        \obv{real_open_upper_ray_is_open,real_open_interval_is_open}.
+    Take $W\in\opens[\RealCoordinateSpace{3}]$ such that for every $z$ we have $z\in W$ iff
+        $z\in\realVectors{3}$ and $z(0)\in A$ and $z(1)\in B$ and $z(2)\in C$ by \obv{real_open_coordinate_triple}.
+    For every $z\in\realVectors{3}$ we have $z(0),z(1),z(2)\in\reals$ by \obv{ternary_coordinates_recover}.
+    $\sphericalCoordinateDomain=W$ by
+        \auto{setext,spherical_coordinate_domain,logical_separation_iff,real_open_upper_ray_member_iff,real_open_interval_member_iff}.
+    Follows by \auto{subseteq}.
+\end{proof}
+
+\begin{proposition}[Type and evaluation of the spherical coordinate map]\label{spherical_coordinate_map_data}
+    Let $M=\CoordinateModule{\RealField}{3}$ and $U=\sphericalCoordinateDomain$.
+    Then
+    \begin{enumerate}
+        \item $\sphericalCoordinateMap\in\funs{U}{\carrier[M]}$
+        \item $\dom{\sphericalCoordinateMap}=U$
+        \item for every $w\in U$ we have
+            \begin{itemize}
+                \item $\apply{\sphericalCoordinateMap}{w}=\spatialCoordinateTriple{
+                    \realMul{\realMul{w(0)}{\apply{\realSine}{w(1)}}}{\apply{\realCosine}{w(2)}}}{
+                    \realMul{\realMul{w(0)}{\apply{\realSine}{w(1)}}}{\apply{\realSine}{w(2)}}}{
+                    \realMul{w(0)}{\apply{\realCosine}{w(1)}}}$
+                \item $\apply{\apply{\sphericalCoordinateMap}{w}}{\emptyset}
+                    =\realMul{\realMul{w(0)}{\sineValue{w(1)}}}{\cosineValue{w(2)}}$
+                \item $\apply{\apply{\sphericalCoordinateMap}{w}}{1}
+                    =\realMul{\realMul{w(0)}{\sineValue{w(1)}}}{\sineValue{w(2)}}$
+                \item $\apply{\apply{\sphericalCoordinateMap}{w}}{2}
+                    =\realMul{w(0)}{\cosineValue{w(1)}}$
+            \end{itemize}
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\carrier[M]=\realVectors{3}$ by \obv{real_coordinate_module_carrier}.
+    Let $F=\sphericalCoordinateMap$.
+    Show that for every $w\in U$ we have
+        $F(w)\in\carrier[M]$ and
+        $\apply{F(w)}{0}=\realMul{\realMul{w(0)}{\sineValue{w(1)}}}{\cosineValue{w(2)}}$ and
+        $\apply{F(w)}{1}=\realMul{\realMul{w(0)}{\sineValue{w(1)}}}{\sineValue{w(2)}}$ and
+        $\apply{F(w)}{2}=\realMul{w(0)}{\cosineValue{w(1)}}$.
+    \begin{subproof}
+        Fix $w\in U$.
+        Let $\rho=w(0)$, $\phi=w(1)$, $\theta=w(2)$, and $r=\realMul{\rho}{\sineValue{\phi}}$.
+        $w\in\realVectors{3}$ by \auto{spherical_coordinate_domain,logical_separation_iff}.
+        $\rho,\phi,\theta\in\reals$ by \obv{ternary_coordinates_recover}.
+        $F(w)=\spatialCoordinateTriple{\realMul{r}{\cosineValue{\theta}}}
+            {\realMul{r}{\sineValue{\theta}}}{\realMul{\rho}{\cosineValue{\phi}}}$ by
+            \auto{spherical_coordinate_map,logical_graph_on_domain_apply,real_cosine_apply,real_sine_apply}.
+        $r,\realMul{r}{\cosineValue{\theta}},\realMul{r}{\sineValue{\theta}},\realMul{\rho}{\cosineValue{\phi}}\in\reals$
+            by \auto{cosine_value_real_and_converges,sine_value_real_and_converges,real_mul_closed}.
+        Follows by \auto{spatial_coordinate_triple_data}.
+    \end{subproof}
+    $F\in\funs{U}{\carrier[M]}$ by \auto{spherical_coordinate_map,logical_graph_on_domain_type_of_values}.
+    Follows by \auto{spherical_coordinate_map,logical_graph_on_domain_apply,funs}.
+\end{proof}
+
+\begin{theorem}[Bijectivity of the spherical coordinate map onto the spatial slit space]\label{spherical_coordinate_map_bijection}
+    \begin{enumerate}
+        \item $\sphericalCoordinateMap$ is injective
+        \item $\ran{\sphericalCoordinateMap}=\spatialSlitSpace$
+        \item $\sphericalCoordinateMap\in\bijections{\sphericalCoordinateDomain}{\spatialSlitSpace}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $M_3=\CoordinateModule{\RealField}{3}$ and $M_2=\CoordinateModule{\RealField}{2}$.
+    $\carrier[M_3]=\realVectors{3}$ and $\carrier[M_2]=\realVectors{2}$ by
+        \obv{real_coordinate_module_carrier}.
+    $\emptyset\in\Fin{2}$ and $1\in\Fin{2}$ and $0\in\Fin{3}$ and $1\in\Fin{3}$ and $2\in\Fin{3}$ by
+        \auto{suc_iff,emptyset}.
+    $0,\realPi,\realNeg{\realPi}\in\reals$ and $\realPi\realGt 0$ and $\realNeg{\realPi}\realLt 0$ by
+        \auto{real_zero_is_real,trig_pi_is_real,real_neg_closed,trig_pi_positive,real_neg_lt_reverses,real_neg_zero}.
+    Let $U=\sphericalCoordinateDomain$.
+    $\sphericalCoordinateMap\in\funs{U}{\carrier[M_3]}$ and $\dom{\sphericalCoordinateMap}=U$ and
+        $\sphericalCoordinateMap$ is a function by
+        \auto{spherical_coordinate_map_data,funs_is_function}.
+    Let $U_2=\polarCoordinateDomain$, $V_2=\planarSlitPlane$, and $P=\polarCoordinateMap$.
+    $P\in\bijections{U_2}{V_2}$ and $P$ is injective and $\ran{P}=V_2$ and $\dom{P}=U_2$ and $P$ is a function by
+        \auto{polar_coordinate_map_bijection,polar_coordinate_map_data,bijection_is_function}.
+
+    Show that for every $w\in U$ we have
+        $\realMul{w(0)}{\sineValue{w(1)}}\realGt 0$ and
+        $\binaryFamily{\realMul{w(0)}{\sineValue{w(1)}}}{w(2)}\in U_2$ and
+        $\apply{P}{\binaryFamily{\realMul{w(0)}{\sineValue{w(1)}}}{w(2)}}
+            =\binaryFamily{\apply{\apply{\sphericalCoordinateMap}{w}}{\emptyset}}
+                {\apply{\apply{\sphericalCoordinateMap}{w}}{1}}$ and
+        $\binaryFamily{w(0)}{w(1)}\in U_2$ and
+        $\apply{P}{\binaryFamily{w(0)}{w(1)}}
+            =\binaryFamily{\apply{\apply{\sphericalCoordinateMap}{w}}{2}}
+                {\realMul{w(0)}{\sineValue{w(1)}}}$.
+    \begin{subproof}
+        Fix $w\in U$.
+        $w\in\realVectors{3}$ and $w(0)\realGt 0$ and
+            $w(1)\realGt 0$ and $w(1)\realLt\realPi$ and
+            $\realNeg{\realPi}\realLt w(2)$ and $w(2)\realLt\realPi$ by
+            \auto{spherical_coordinate_domain,logical_separation_iff}.
+        Let $\rho=w(0)$, $\phi=w(1)$, and $\theta=w(2)$.
+        $\rho,\phi,\theta\in\reals$ by \obv{ternary_coordinates_recover}.
+        $\sineValue{\phi}\in\reals$ and $\sineValue{\phi}\realGt 0$ by
+            \auto{sine_value_real_and_converges,spatial_trig_sine_sign_on_pi_interval}.
+        Let $r=\realMul{\rho}{\sineValue{\phi}}$.
+        $r\in\reals$ and $r\realGt 0$ by \auto{real_mul_closed,real_mul_pos_pos}.
+        $\realNeg{\realPi}\realLt\phi$ by \obv{real_lt_transitive}.
+        Let $u_1=\binaryFamily{r}{\theta}$ and $u_2=\binaryFamily{\rho}{\phi}$.
+        $u_1,u_2\in\realVectors{2}$ and $u_1(0)=r$ and $u_1(1)=\theta$ and
+            $u_2(0)=\rho$ and $u_2(1)=\phi$ by \obv{binary_family_data}.
+        $u_1\in U_2$ and $u_2\in U_2$ by \auto{polar_coordinate_domain,logical_separation_iff}.
+        $P(u_1),P(u_2)\in\realVectors{2}$ by \auto{polar_coordinate_map_data,funs_type_apply}.
+        Let $v=\apply{\sphericalCoordinateMap}{w}$.
+        $\apply{P(u_1)}{0}=v(0)$ and $\apply{P(u_1)}{1}=v(1)$ and
+            $\apply{P(u_2)}{0}=v(2)$ and $\apply{P(u_2)}{1}=r$
+            by \auto{polar_coordinate_map_data,spherical_coordinate_map_data}.
+        Follows by \auto{binary_coordinates_recover}.
+    \end{subproof}
+
+    Show that $\sphericalCoordinateMap$ is injective.
+    \begin{subproof}
+        Show that for all $w_1,w_2\in U$ such that
+            $\apply{\sphericalCoordinateMap}{w_1}=\apply{\sphericalCoordinateMap}{w_2}$ we have $w_1=w_2$.
+        \begin{subproof}
+            Fix $w_1,w_2\in U$.
+            Assume $\apply{\sphericalCoordinateMap}{w_1}=\apply{\sphericalCoordinateMap}{w_2}$.
+            $w_1,w_2\in\realVectors{3}$ by \auto{spherical_coordinate_domain,logical_separation_iff}.
+            Let $r_1=\realMul{w_1(\emptyset)}{\sineValue{w_1(1)}}$ and
+                $r_2=\realMul{w_2(\emptyset)}{\sineValue{w_2(1)}}$.
+            Let $u_1=\binaryFamily{r_1}{w_1(2)}$ and $u_2=\binaryFamily{r_2}{w_2(2)}$.
+            $u_1\in U_2$ and $u_2\in U_2$ and $P(u_1)=P(u_2)$ by \auto.
+            $u_1=u_2$ by \auto{injective_function}.
+            $r_1=r_2$ and $w_1(2)=w_2(2)$ by \auto{binary_family_left,binary_family_right}.
+            Let $v_1=\binaryFamily{w_1(\emptyset)}{w_1(1)}$ and
+                $v_2=\binaryFamily{w_2(\emptyset)}{w_2(1)}$.
+            $v_1\in U_2$ and $v_2\in U_2$ and $P(v_1)=P(v_2)$ by \auto.
+            $v_1=v_2$ by \auto{injective_function}.
+            $w_1(\emptyset)=w_2(\emptyset)$ and $w_1(1)=w_2(1)$ by
+                \auto{binary_family_left,binary_family_right}.
+            Follows by \obv{ternary_coordinates_extensional}.
+        \end{subproof}
+        Follows by \auto{injective_function}.
+    \end{subproof}
+    Let $V=\spatialSlitSpace$.
+
+    Show that $\ran{\sphericalCoordinateMap}=V$.
+    \begin{subproof}
+        Show that $\ran{\sphericalCoordinateMap}\subseteq V$.
+        \begin{subproof}
+            Show that for every $y\in\ran{\sphericalCoordinateMap}$ we have $y\in V$.
+            \begin{subproof}
+                Fix $y\in\ran{\sphericalCoordinateMap}$.
+                Take $w\in U$ such that $\apply{\sphericalCoordinateMap}{w}=y$ by \auto{fun_ran_iff}.
+                $y\in\realVectors{3}$ by \auto{funs_type_apply}.
+                Let $u=\binaryFamily{\realMul{w(0)}{\sineValue{w(1)}}}{w(2)}$ and
+                    $q=\binaryFamily{y(0)}{y(1)}$.
+                $u\in U_2$ and $P(u)=q$ by \auto.
+                $q\in V_2$ by \auto{bijections_to_funs,funs_type_apply}.
+                $q(0)\realGt 0$ or $q(1)\neq 0$ by
+                    \auto{planar_slit_plane,logical_separation_iff}.
+                $y(0)\realGt 0$ or $y(1)\neq 0$ by
+                    \auto{binary_family_left,binary_family_right}.
+                Follows by \auto{spatial_slit_space,logical_separation_iff}.
+            \end{subproof}
+            Follows by \obv{subseteq}.
+        \end{subproof}
+        Show that $V\subseteq\ran{\sphericalCoordinateMap}$.
+        \begin{subproof}
+            Show that for every $y\in V$ we have $y\in\ran{\sphericalCoordinateMap}$.
+            \begin{subproof}
+                Fix $y\in V$.
+                $y\in\realVectors{3}$ and ($y(0)\realGt 0$ or $y(1)\neq 0$) by
+                    \auto{spatial_slit_space,logical_separation_iff}.
+                $y(0),y(1),y(2)\in\reals$ by \obv{ternary_coordinates_recover}.
+                Let $q_1=\binaryFamily{y(0)}{y(1)}$.
+                $q_1\in\realVectors{2}$ and $q_1(\emptyset)=y(0)$ and $q_1(1)=y(1)$ by \obv{binary_family_data}.
+                $q_1\in V_2$ by \auto{planar_slit_plane,logical_separation_iff}.
+                Take $u_1\in U_2$ such that $P(u_1)=q_1$ by \auto{fun_ran_iff}.
+                $u_1\in\realVectors{2}$ and $u_1(\emptyset)\realGt 0$ and
+                    $\realNeg{\realPi}\realLt u_1(1)$ and $u_1(1)\realLt\realPi$ by
+                    \auto{polar_coordinate_domain,logical_separation_iff}.
+                Let $r=u_1(\emptyset)$ and $\theta=u_1(1)$.
+                $r,\theta\in\reals$ by \obv{binary_coordinates_recover}.
+                $r\neq 0$ by \auto{real_lt_irreflexive}.
+                Let $q_2=\binaryFamily{y(2)}{r}$.
+                $q_2\in\realVectors{2}$ and $q_2(\emptyset)=y(2)$ and $q_2(1)=r$ by \obv{binary_family_data}.
+                $q_2\in V_2$ by \auto{planar_slit_plane,logical_separation_iff}.
+                Take $u_2\in U_2$ such that $P(u_2)=q_2$ by \auto{fun_ran_iff}.
+                $u_2\in\realVectors{2}$ and $u_2(\emptyset)\realGt 0$ and
+                    $\realNeg{\realPi}\realLt u_2(1)$ and $u_2(1)\realLt\realPi$ by
+                    \auto{polar_coordinate_domain,logical_separation_iff}.
+                Let $\rho=u_2(\emptyset)$ and $\phi=u_2(1)$.
+                $\rho,\phi\in\reals$ by \obv{binary_coordinates_recover}.
+                $y(2)=\realMul{\rho}{\cosineValue{\phi}}$ and $r=\realMul{\rho}{\sineValue{\phi}}$ by
+                    \auto{polar_coordinate_map_data}.
+                Show that $\phi\realGt 0$.
+                \begin{subproof}
+                    Suppose not.
+                    $\phi\realLe 0$ by \auto{real_le_iff_not_lt}.
+                    $\sineValue{\phi}\in\reals$ and $\sineValue{\phi}\realLe 0$ by
+                        \auto{sine_value_real_and_converges,spatial_trig_sine_sign_on_pi_interval}.
+                    $\realMul{\rho}{\sineValue{\phi}}\realLe\realMul{\rho}{0}$ by
+                        \auto{real_nonneg_mul_le_left,real_lt_implies_le}.
+                    $r\realLe 0$ by \auto{real_mul_zero_right}.
+                    Contradiction by \auto{real_le_iff_not_lt}.
+                \end{subproof}
+                Let $w=\spatialCoordinateTriple{\rho}{\phi}{\theta}$.
+                $w\in\realVectors{3}$ and $w(0)=\rho$ and $w(1)=\phi$ and $w(2)=\theta$ by
+                    \obv{spatial_coordinate_triple_data}.
+                $w\in U$ by \auto{spherical_coordinate_domain,logical_separation_iff}.
+                $\apply{\sphericalCoordinateMap}{w}\in\realVectors{3}$ by notion.
+                $\apply{\apply{\sphericalCoordinateMap}{w}}{\emptyset}=y(0)$ and
+                    $\apply{\apply{\sphericalCoordinateMap}{w}}{1}=y(1)$ and
+                    $\apply{\apply{\sphericalCoordinateMap}{w}}{2}=y(2)$ by
+                    \auto{spherical_coordinate_map_data,polar_coordinate_map_data}.
+                $\apply{\sphericalCoordinateMap}{w}=y$ by \auto{ternary_coordinates_extensional}.
+                Follows by \auto{fun_ran_iff}.
+            \end{subproof}
+            Follows by \obv{subseteq}.
+        \end{subproof}
+        Follows by set extensionality.
+    \end{subproof}
+    $\sphericalCoordinateMap\in\bijections{U}{V}$ by \auto{injective_function_bijection_to_range}.
+    Follows.
+\end{proof}
+
+\begin{theorem}[Continuous differentiability and Jacobian of the spherical map]\label{spherical_coordinate_map_c1_and_jacobian}
+    Let $M=\CoordinateModule{\RealField}{3}$ and $p=\realCoordinateMaxNorm{3}$.
+    Then
+    \begin{enumerate}
+        \item $\sphericalCoordinateMap$ is continuously Frechet differentiable
+            from $M$ with norm $p$ to $M$ with norm $p$
+        \item $3$ is a natural number
+        \item for every $w\in\sphericalCoordinateDomain$ we have
+            $\apply{\realAbsoluteJacobian{3}{\sphericalCoordinateMap}}{w}
+                =\realMul{\realMul{w(0)}{w(0)}}{\sineValue{w(1)}}$ and
+            $\apply{\realAbsoluteJacobian{3}{\sphericalCoordinateMap}}{w}\realGt 0$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $3$ is a natural number and $3$ is finite by
+        \auto{omega_empty,omega_successor,natural_number_is_finite}.
+    $0,1,2\in\Fin{3}$ by \obv{spatial_indices}.
+    $0\in\Fin{1}$ and $1\in\Fin{2}$ and $0\in\Fin{2}$ by \auto{suc_iff,emptyset}.
+    $0\neq 1$ and $0\neq 2$ and $1\neq 2$ by \auto{in_irrefl}.
+    Let $U=\sphericalCoordinateDomain$ and $T=\RealCoordinateSpace{3}$.
+    $U\in\opens[T]$ and $U\subseteq\carrier[M]$ by \obv{spherical_coordinate_domain_open}.
+    $\carrier[M]=\realVectors{3}$ by \obv{real_coordinate_module_carrier}.
+    $p$ is a norm on $M$ and $\metricTopology{\realNormMetric{M}{p}}=T$ by
+        \obv{real_coordinate_max_norm_is_norm,real_coordinate_norm_metric_topology}.
+    $\sphericalCoordinateMap\in\funs{U}{\carrier[M]}$ and $\dom{\sphericalCoordinateMap}=U$ by
+        \obv{spherical_coordinate_map_data}.
+    Let $N=\LeftRegularModule{\RealField}$ and $q=\realMapAbs{\reals}{\identity{\reals}}$.
+
+    Let $r=\restrl{\functionEvaluation{3}{\reals}{0}}{U}$,
+        $u=\restrl{\functionEvaluation{3}{\reals}{1}}{U}$, and
+        $t=\restrl{\functionEvaluation{3}{\reals}{2}}{U}$.
+    $r$ is a continuously differentiable scalar field on $U$ in coordinates $3$ and
+        (for every $w\in U$ we have $r(w)=w(0)$ and
+            $\apply{\realCoordinatePartial{3}{r}{0}}{w}=1$ and
+            $\apply{\realCoordinatePartial{3}{r}{1}}{w}=0$ and
+            $\apply{\realCoordinatePartial{3}{r}{2}}{w}=0$) by
+        \auto{real_coordinate_field_c1}.
+    $u$ is a continuously differentiable scalar field on $U$ in coordinates $3$ and
+        (for every $w\in U$ we have $u(w)=w(1)$ and
+            $\apply{\realCoordinatePartial{3}{u}{0}}{w}=0$ and
+            $\apply{\realCoordinatePartial{3}{u}{1}}{w}=1$ and
+            $\apply{\realCoordinatePartial{3}{u}{2}}{w}=0$) by
+        \auto{real_coordinate_field_c1}.
+    $t$ is a continuously differentiable scalar field on $U$ in coordinates $3$ and
+        (for every $w\in U$ we have $t(w)=w(2)$ and
+            $\apply{\realCoordinatePartial{3}{t}{0}}{w}=0$ and
+            $\apply{\realCoordinatePartial{3}{t}{1}}{w}=0$ and
+            $\apply{\realCoordinatePartial{3}{t}{2}}{w}=1$) by
+        \auto{real_coordinate_field_c1}.
+
+    Let $c_1=\realCosine\circ u$, $s_1=\realSine\circ u$,
+        $c_2=\realCosine\circ t$, and $s_2=\realSine\circ t$.
+    Let $d=\realMapNeg{\reals}{\realSine}$.
+    $\realCosine,\realSine\in\funs{\reals}{\reals}$ and $d\in\funs{\reals}{\reals}$ by
+        \obv{real_cosine_type,real_sine_type,real_map_neg_type}.
+    $\realCosine$ is continuous from $\RealTopology$ to $\RealTopology$ and
+        $\realSine$ is continuous from $\RealTopology$ to $\RealTopology$ by
+        \obv{elementary_continuity_cosine_continuous,elementary_continuity_sine_continuous}.
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ by
+        \obv{real_topology_is_topological_space,real_topology_carrier}.
+    $d$ is continuous from $\RealTopology$ to $\RealTopology$ by \auto{real_map_neg_continuous}.
+    Show that for every $y\in\reals$ we have
+        $\realCosine$ has real derivative $d(y)$ at $y$ and
+        $\realSine$ has real derivative $\apply{\realCosine}{y}$ at $y$.
+    \begin{subproof}
+        Fix $y\in\reals$.
+        $d(y)=\realNeg{\apply{\realSine}{y}}$ by \obv{real_map_neg_apply}.
+        $\apply{\realSine}{y}=\sineValue{y}$ and $\apply{\realCosine}{y}=\cosineValue{y}$ by
+            \obv{real_sine_apply,real_cosine_apply}.
+        Follows by \auto{real_cosine_has_derivative_at,real_sine_has_derivative_at}.
+    \end{subproof}
+    $c_1$ is a continuously differentiable scalar field on $U$ in coordinates $3$ and
+        (for every $w\in U$ we have $c_1(w)=\apply{\realCosine}{u(w)}$) and
+        (for every $j\in\Fin{3}$ we have for every $w\in U$ we have
+            $\apply{\realCoordinatePartial{3}{c_1}{j}}{w}
+                =\realMul{d(u(w))}{\apply{\realCoordinatePartial{3}{u}{j}}{w}}$) by
+        \auto{real_c1_scalar_field_chain_total}.
+    $s_1$ is a continuously differentiable scalar field on $U$ in coordinates $3$ and
+        (for every $w\in U$ we have $s_1(w)=\apply{\realSine}{u(w)}$) and
+        (for every $j\in\Fin{3}$ we have for every $w\in U$ we have
+            $\apply{\realCoordinatePartial{3}{s_1}{j}}{w}
+                =\realMul{\apply{\realCosine}{u(w)}}{\apply{\realCoordinatePartial{3}{u}{j}}{w}}$) by
+        \auto{real_c1_scalar_field_chain_total}.
+    $c_2$ is a continuously differentiable scalar field on $U$ in coordinates $3$ and
+        (for every $w\in U$ we have $c_2(w)=\apply{\realCosine}{t(w)}$) and
+        (for every $j\in\Fin{3}$ we have for every $w\in U$ we have
+            $\apply{\realCoordinatePartial{3}{c_2}{j}}{w}
+                =\realMul{d(t(w))}{\apply{\realCoordinatePartial{3}{t}{j}}{w}}$) by
+        \auto{real_c1_scalar_field_chain_total}.
+    $s_2$ is a continuously differentiable scalar field on $U$ in coordinates $3$ and
+        (for every $w\in U$ we have $s_2(w)=\apply{\realSine}{t(w)}$) and
+        (for every $j\in\Fin{3}$ we have for every $w\in U$ we have
+            $\apply{\realCoordinatePartial{3}{s_2}{j}}{w}
+                =\realMul{\apply{\realCosine}{t(w)}}{\apply{\realCoordinatePartial{3}{t}{j}}{w}}$) by
+        \auto{real_c1_scalar_field_chain_total}.
+
+    Let $h=\realMapMul{U}{r}{s_1}$.
+    Let $g_0=\realMapMul{U}{h}{c_2}$, $g_1=\realMapMul{U}{h}{s_2}$, and $g_2=\realMapMul{U}{r}{c_1}$.
+    $h$ is a continuously differentiable scalar field on $U$ in coordinates $3$ and
+        $g_0$ is a continuously differentiable scalar field on $U$ in coordinates $3$ and
+        $g_1$ is a continuously differentiable scalar field on $U$ in coordinates $3$ and
+        $g_2$ is a continuously differentiable scalar field on $U$ in coordinates $3$ by
+        \obv{real_c1_scalar_field_add_mul}.
+    $r,c_1,s_1,c_2,s_2,h,g_0,g_1,g_2\in\funs{U}{\reals}$ by \obv{real_c1_scalar_field}.
+
+    Show that $\coordinateComponent{3}{\sphericalCoordinateMap}{0}=g_0$ and
+        $\coordinateComponent{3}{\sphericalCoordinateMap}{1}=g_1$ and
+        $\coordinateComponent{3}{\sphericalCoordinateMap}{2}=g_2$.
+    \begin{subproof}
+        $\coordinateComponent{3}{\sphericalCoordinateMap}{0}\in\funs{U}{\reals}$ and
+            $\coordinateComponent{3}{\sphericalCoordinateMap}{1}\in\funs{U}{\reals}$ and
+            $\coordinateComponent{3}{\sphericalCoordinateMap}{2}\in\funs{U}{\reals}$ by
+            \obv{coordinate_component_type_on}.
+        Show that for every $w\in U$ we have
+            $\apply{\coordinateComponent{3}{\sphericalCoordinateMap}{0}}{w}=g_0(w)$ and
+            $\apply{\coordinateComponent{3}{\sphericalCoordinateMap}{1}}{w}=g_1(w)$ and
+            $\apply{\coordinateComponent{3}{\sphericalCoordinateMap}{2}}{w}=g_2(w)$.
+        \begin{subproof}
+            Fix $w\in U$.
+            $w\in\realVectors{3}$ by \auto{spherical_coordinate_domain,logical_separation_iff}.
+            $w(0),w(1),w(2)\in\reals$ by \obv{funs_type_apply}.
+            $\apply{\coordinateComponent{3}{\sphericalCoordinateMap}{0}}{w}
+                =\apply{\apply{\sphericalCoordinateMap}{w}}{0}$ and
+                $\apply{\coordinateComponent{3}{\sphericalCoordinateMap}{1}}{w}
+                =\apply{\apply{\sphericalCoordinateMap}{w}}{1}$ and
+                $\apply{\coordinateComponent{3}{\sphericalCoordinateMap}{2}}{w}
+                =\apply{\apply{\sphericalCoordinateMap}{w}}{2}$ by
+                \obv{coordinate_component_apply_on}.
+            $h(w)=\realMul{r(w)}{s_1(w)}$ and $g_0(w)=\realMul{h(w)}{c_2(w)}$ and
+                $g_1(w)=\realMul{h(w)}{s_2(w)}$ and $g_2(w)=\realMul{r(w)}{c_1(w)}$ by
+                \obv{real_map_mul_apply}.
+            $\apply{\realSine}{w(1)}=\sineValue{w(1)}$ and
+                $\apply{\realCosine}{w(1)}=\cosineValue{w(1)}$ and
+                $\apply{\realCosine}{w(2)}=\cosineValue{w(2)}$ and
+                $\apply{\realSine}{w(2)}=\sineValue{w(2)}$ by
+                \obv{real_cosine_apply,real_sine_apply}.
+            Follows by \auto{spherical_coordinate_map_data}.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+
+    $1$ is a natural number by \auto{omega_empty,omega_successor}.
+    Show that for every $j\in\Fin{3}$ we have
+        $\coordinateComponent{3}{\sphericalCoordinateMap}{j}$ is $1$ times continuously Frechet differentiable
+            from $M$ with norm $p$ to $N$ with norm $q$.
+    \begin{subproof}
+        Fix $j\in\Fin{3}$.
+        $j=0$ or $j=1$ or $j=2$ by \auto{suc_iff,emptyset}.
+        Follows by \auto{real_c1_scalar_field}.
+    \end{subproof}
+    $\sphericalCoordinateMap$ is $1$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $M$ with norm $p$ by
+        \auto{cont_diff_of_coordinate_components}.
+    $\sphericalCoordinateMap$ is continuously Frechet differentiable
+        from $M$ with norm $p$ to $M$ with norm $p$ by
+        \obv{cont_diff_one_iff}.
+
+    Let $D=\frechetDerivative{M}{p}{M}{p}{\sphericalCoordinateMap}$.
+    Show that for every $w\in U$ we have
+        $\apply{\realAbsoluteJacobian{3}{\sphericalCoordinateMap}}{w}
+            =\realMul{\realMul{w(0)}{w(0)}}{\sineValue{w(1)}}$ and
+        $\apply{\realAbsoluteJacobian{3}{\sphericalCoordinateMap}}{w}\realGt 0$.
+    \begin{subproof}
+        Fix $w\in U$.
+        $w\in\realVectors{3}$ and $w(0)\realGt 0$ and
+            $w(1)\realGt 0$ and $w(1)\realLt\realPi$ by
+            \auto{spherical_coordinate_domain,logical_separation_iff}.
+        $0,1\in\reals$ by notion.
+        Let $\rho=w(0)$, $\phi=w(1)$, and $\theta=w(2)$.
+        $\rho,\phi,\theta\in\reals$ by \obv{funs_type_apply}.
+        Let $a_1=\cosineValue{\phi}$, $b_1=\sineValue{\phi}$,
+            $a_2=\cosineValue{\theta}$, and $b_2=\sineValue{\theta}$.
+        $a_1,b_1,a_2,b_2\in\reals$ by \obv{cosine_value_real_and_converges,sine_value_real_and_converges}.
+        $c_1(w)=a_1$ and $s_1(w)=b_1$ and $c_2(w)=a_2$ and $s_2(w)=b_2$ by
+            \auto{real_cosine_apply,real_sine_apply}.
+        $d(\phi)=\realNeg{b_1}$ and $d(\theta)=\realNeg{b_2}$ by
+            \auto{real_map_neg_apply,real_sine_apply}.
+        $h(w)=\realMul{\rho}{b_1}$ by \auto{real_map_mul_apply}.
+        Let $r_0=\realMul{\rho}{b_1}$ and $r_1=\realMul{\rho}{a_1}$.
+        $r_0,r_1,\realNeg{b_1},\realNeg{b_2}\in\reals$ by notion.
+        $\realMul{\rho}{\realNeg{b_1}},
+            \realMul{b_1}{a_2},\realMul{r_1}{a_2},\realMul{r_0}{\realNeg{b_2}},
+            \realMul{b_1}{b_2},\realMul{r_1}{b_2},\realMul{r_0}{a_2}\in\reals$ by notion.
+
+        $\apply{\realCoordinatePartial{3}{c_1}{0}}{w}=0$ and
+            $\apply{\realCoordinatePartial{3}{c_1}{1}}{w}=\realNeg{b_1}$ and
+            $\apply{\realCoordinatePartial{3}{c_1}{2}}{w}=0$ by
+            \auto{real_mul_zero_right,real_mul_one_right}.
+        $\apply{\realCoordinatePartial{3}{s_1}{0}}{w}=0$ and
+            $\apply{\realCoordinatePartial{3}{s_1}{1}}{w}=a_1$ and
+            $\apply{\realCoordinatePartial{3}{s_1}{2}}{w}=0$ by
+            \auto{real_mul_zero_right,real_mul_one_right,real_cosine_apply}.
+        $\apply{\realCoordinatePartial{3}{c_2}{0}}{w}=0$ and
+            $\apply{\realCoordinatePartial{3}{c_2}{1}}{w}=0$ and
+            $\apply{\realCoordinatePartial{3}{c_2}{2}}{w}=\realNeg{b_2}$ by
+            \auto{real_mul_zero_right,real_mul_one_right}.
+        $\apply{\realCoordinatePartial{3}{s_2}{0}}{w}=0$ and
+            $\apply{\realCoordinatePartial{3}{s_2}{1}}{w}=0$ and
+            $\apply{\realCoordinatePartial{3}{s_2}{2}}{w}=a_2$ by
+            \auto{real_mul_zero_right,real_mul_one_right,real_cosine_apply}.
+
+        $\apply{\realCoordinatePartial{3}{h}{0}}{w}=b_1$ by
+            \auto{real_c1_partial_mul,real_mul_one_left,real_mul_zero_right,real_add_zero_right}.
+        $\apply{\realCoordinatePartial{3}{h}{1}}{w}=r_1$ by
+            \auto{real_c1_partial_mul,real_mul_zero_left,real_add_zero_left}.
+        $\apply{\realCoordinatePartial{3}{h}{2}}{w}=0$ by
+            \auto{real_c1_partial_mul,real_mul_zero_left,real_mul_zero_right,real_add_zero_left,real_zero_is_real}.
+
+        $\apply{\realCoordinatePartial{3}{g_0}{0}}{w}=\realMul{b_1}{a_2}$ by
+            \auto{real_c1_partial_mul,real_mul_zero_right,real_add_zero_right}.
+        $\apply{\realCoordinatePartial{3}{g_0}{1}}{w}=\realMul{r_1}{a_2}$ by
+            \auto{real_c1_partial_mul,real_mul_zero_right,real_add_zero_right}.
+        $\apply{\realCoordinatePartial{3}{g_0}{2}}{w}=\realMul{r_0}{\realNeg{b_2}}$ by
+            \auto{real_c1_partial_mul,real_mul_zero_left,real_add_zero_left}.
+        $\apply{\realCoordinatePartial{3}{g_1}{0}}{w}=\realMul{b_1}{b_2}$ by
+            \auto{real_c1_partial_mul,real_mul_zero_right,real_add_zero_right}.
+        $\apply{\realCoordinatePartial{3}{g_1}{1}}{w}=\realMul{r_1}{b_2}$ by
+            \auto{real_c1_partial_mul,real_mul_zero_right,real_add_zero_right}.
+        $\apply{\realCoordinatePartial{3}{g_1}{2}}{w}=\realMul{r_0}{a_2}$ by
+            \auto{real_c1_partial_mul,real_mul_zero_left,real_add_zero_left}.
+        $\apply{\realCoordinatePartial{3}{g_2}{0}}{w}=a_1$ by
+            \auto{real_c1_partial_mul,real_mul_one_left,real_mul_zero_right,real_add_zero_right}.
+        $\apply{\realCoordinatePartial{3}{g_2}{1}}{w}=\realMul{\rho}{\realNeg{b_1}}$ by
+            \auto{real_c1_partial_mul,real_mul_zero_left,real_add_zero_left}.
+        $\apply{\realCoordinatePartial{3}{g_2}{2}}{w}=0$ by
+            \auto{real_c1_partial_mul,real_mul_zero_left,real_mul_zero_right,real_add_zero_left,real_zero_is_real}.
+
+        $\sphericalCoordinateMap$ has Frechet derivative $D(w)$ at $w$
+            from $M$ with norm $p$ to $M$ with norm $p$ by
+            \obv{continuously_frechet_differentiable_derivative}.
+        Let $A=\linearMapMatrix{\RealField}{3}{3}{D(w)}$.
+        $A$ is a Jacobian matrix of $\sphericalCoordinateMap$ at $w$ from $3$ to $3$ by
+            \obv{frechet_derivative_jacobian_matrix}.
+        $A\in\funs{3\times 3}{\reals}$ by \obv{jacobian_matrix_type}.
+        $\functionEvaluation{3}{\reals}{0}\circ\sphericalCoordinateMap=g_0$ and
+            $\functionEvaluation{3}{\reals}{1}\circ\sphericalCoordinateMap=g_1$ and
+            $\functionEvaluation{3}{\reals}{2}\circ\sphericalCoordinateMap=g_2$ by
+            \auto{coordinate_component_map}.
+        $g_0$ has partial derivative $\apply{A}{(0,0)}$ at $w$ in coordinate $0$ of $3$ to $N$ with norm $q$ and
+            $g_0$ has partial derivative $\apply{A}{(0,1)}$ at $w$ in coordinate $1$ of $3$ to $N$ with norm $q$ and
+            $g_0$ has partial derivative $\apply{A}{(0,2)}$ at $w$ in coordinate $2$ of $3$ to $N$ with norm $q$ and
+            $g_1$ has partial derivative $\apply{A}{(1,0)}$ at $w$ in coordinate $0$ of $3$ to $N$ with norm $q$ and
+            $g_1$ has partial derivative $\apply{A}{(1,1)}$ at $w$ in coordinate $1$ of $3$ to $N$ with norm $q$ and
+            $g_1$ has partial derivative $\apply{A}{(1,2)}$ at $w$ in coordinate $2$ of $3$ to $N$ with norm $q$ and
+            $g_2$ has partial derivative $\apply{A}{(2,0)}$ at $w$ in coordinate $0$ of $3$ to $N$ with norm $q$ and
+            $g_2$ has partial derivative $\apply{A}{(2,1)}$ at $w$ in coordinate $1$ of $3$ to $N$ with norm $q$ and
+            $g_2$ has partial derivative $\apply{A}{(2,2)}$ at $w$ in coordinate $2$ of $3$ to $N$ with norm $q$ by
+            \auto{jacobian_matrix_entry_partial_derivative}.
+        $\apply{A}{(0,0)}=\realMul{b_1}{a_2}$ and $\apply{A}{(0,1)}=\realMul{r_1}{a_2}$ and
+            $\apply{A}{(0,2)}=\realMul{r_0}{\realNeg{b_2}}$ and
+            $\apply{A}{(1,0)}=\realMul{b_1}{b_2}$ and $\apply{A}{(1,1)}=\realMul{r_1}{b_2}$ and
+            $\apply{A}{(1,2)}=\realMul{r_0}{a_2}$ and
+            $\apply{A}{(2,0)}=a_1$ and $\apply{A}{(2,1)}=\realMul{\rho}{\realNeg{b_1}}$ and
+            $\apply{A}{(2,2)}=0$ by
+            \auto{real_c1_scalar_field_partial,partial_derivative_unique}.
+
+        $\RealField$ is a commutative ring and $\RealField$ is a ring and $\carrier[\RealField]=\reals$ by
+            \obv{real_field_commutative_ring,commutative_ring_is_ring,real_field_carrier}.
+        Let $m_0=\ringAdd[\RealField](
+                \ringMul[\RealField](\apply{A}{(0,1)},\apply{A}{(1,2)}),
+                \ringNeg[\RealField](\ringMul[\RealField](\apply{A}{(0,2)},\apply{A}{(1,1)})))$.
+        Let $m_1=\ringAdd[\RealField](
+                \ringMul[\RealField](\apply{A}{(0,0)},\apply{A}{(1,2)}),
+                \ringNeg[\RealField](\ringMul[\RealField](\apply{A}{(0,2)},\apply{A}{(1,0)})))$.
+        Let $m_2=\ringAdd[\RealField](
+                \ringMul[\RealField](\apply{A}{(0,0)},\apply{A}{(1,1)}),
+                \ringNeg[\RealField](\ringMul[\RealField](\apply{A}{(0,1)},\apply{A}{(1,0)})))$.
+        $(0,0),(0,1),(0,2),(1,0),(1,1),(1,2)\in 3\times 3$ by \obv{times_tuple_intro}.
+        $\apply{A}{(0,0)},\apply{A}{(0,1)},\apply{A}{(0,2)},
+            \apply{A}{(1,0)},\apply{A}{(1,1)},\apply{A}{(1,2)}\in\carrier[\RealField]$ by
+            \auto{funs_type_apply}.
+        $m_0,m_1,m_2\in\reals$ by \auto{ring_add_type,ring_mul_type,ring_neg_type}.
+        $\realMul{a_1}{a_1},\realMul{b_1}{b_1},\realMul{a_2}{a_2},\realMul{b_2}{b_2},
+            \realMul{r_1}{r_0},\realMul{b_1}{r_0}\in\reals$ by notion.
+        $\realMul{\realMul{r_1}{a_2}}{\realMul{r_0}{a_2}},
+            \realMul{\realMul{r_0}{\realNeg{b_2}}}{\realMul{r_1}{b_2}},
+            \realMul{\realMul{b_1}{a_2}}{\realMul{r_0}{a_2}},
+            \realMul{\realMul{r_0}{\realNeg{b_2}}}{\realMul{b_1}{b_2}}\in\reals$ by notion.
+        $\realNeg{\realMul{\realMul{r_0}{\realNeg{b_2}}}{\realMul{r_1}{b_2}}},
+            \realNeg{\realMul{\realMul{r_0}{\realNeg{b_2}}}{\realMul{b_1}{b_2}}}\in\reals$ by notion.
+        $\realMul{r_1}{r_0},\realMul{b_1}{r_0},\realMul{r_0}{b_2}\in\reals$ by notion.
+        $\realMul{\realMul{r_1}{a_2}}{\realMul{r_0}{a_2}}
+            =\realMul{\realMul{r_1}{r_0}}{\realMul{a_2}{a_2}}$ by \obv{real_mul_four_rearrange}.
+        $\realMul{\realMul{r_0}{\realNeg{b_2}}}{\realMul{r_1}{b_2}}
+            =\realNeg{\realMul{\realMul{r_0}{b_2}}{\realMul{r_1}{b_2}}}$ by
+            \auto{real_mul_neg_right,real_mul_neg_left,real_mul_closed}.
+        $\realNeg{\realMul{\realMul{r_0}{\realNeg{b_2}}}{\realMul{r_1}{b_2}}}
+            =\realMul{\realMul{r_1}{r_0}}{\realMul{b_2}{b_2}}$ by
+            \auto{real_neg_involutive,real_mul_commutative,real_mul_four_rearrange,real_mul_closed}.
+        \begin{align*}
+            m_0
+                &= \realAdd{
+                    \realMul{\realMul{r_1}{a_2}}{\realMul{r_0}{a_2}}}{
+                    \realNeg{\realMul{\realMul{r_0}{\realNeg{b_2}}}{\realMul{r_1}{b_2}}}}
+                    \explanation{by \auto{real_field_addition,real_field_multiplication,real_field_negation}} \\
+                &= \realAdd{
+                    \realMul{\realMul{r_1}{r_0}}{\realMul{a_2}{a_2}}}{
+                    \realMul{\realMul{r_1}{r_0}}{\realMul{b_2}{b_2}}} \\
+                &= \realMul{\realMul{r_1}{r_0}}{\realAdd{\realMul{a_2}{a_2}}{\realMul{b_2}{b_2}}}
+                    \explanation{by \obv{real_mul_distributive_left}} \\
+                &= \realMul{\realMul{r_1}{r_0}}{1}
+                    \explanation{by \auto{sine_square_add_cosine_square,real_add_commutative}} \\
+                &= \realMul{r_1}{r_0}
+                    \explanation{by \obv{real_mul_one_right}}
+        \end{align*}
+        $\realMul{\realMul{b_1}{a_2}}{\realMul{r_0}{a_2}}
+            =\realMul{\realMul{b_1}{r_0}}{\realMul{a_2}{a_2}}$ by \obv{real_mul_four_rearrange}.
+        $\realMul{\realMul{r_0}{\realNeg{b_2}}}{\realMul{b_1}{b_2}}
+            =\realNeg{\realMul{\realMul{r_0}{b_2}}{\realMul{b_1}{b_2}}}$ by
+            \auto{real_mul_neg_right,real_mul_neg_left,real_mul_closed}.
+        $\realNeg{\realMul{\realMul{r_0}{\realNeg{b_2}}}{\realMul{b_1}{b_2}}}
+            =\realMul{\realMul{b_1}{r_0}}{\realMul{b_2}{b_2}}$ by
+            \auto{real_neg_involutive,real_mul_commutative,real_mul_four_rearrange,real_mul_closed}.
+        \begin{align*}
+            m_1
+                &= \realAdd{
+                    \realMul{\realMul{b_1}{a_2}}{\realMul{r_0}{a_2}}}{
+                    \realNeg{\realMul{\realMul{r_0}{\realNeg{b_2}}}{\realMul{b_1}{b_2}}}}
+                    \explanation{by \auto{real_field_addition,real_field_multiplication,real_field_negation}} \\
+                &= \realAdd{
+                    \realMul{\realMul{b_1}{r_0}}{\realMul{a_2}{a_2}}}{
+                    \realMul{\realMul{b_1}{r_0}}{\realMul{b_2}{b_2}}} \\
+                &= \realMul{\realMul{b_1}{r_0}}{\realAdd{\realMul{a_2}{a_2}}{\realMul{b_2}{b_2}}}
+                    \explanation{by \obv{real_mul_distributive_left}} \\
+                &= \realMul{\realMul{b_1}{r_0}}{1}
+                    \explanation{by \auto{sine_square_add_cosine_square,real_add_commutative}} \\
+                &= \realMul{b_1}{r_0}
+                    \explanation{by \obv{real_mul_one_right}}
+        \end{align*}
+        Let $J_0=\realMul{\realMul{\rho}{\rho}}{b_1}$.
+        $\realMul{\rho}{\rho},\realMul{a_1}{b_1}\in\reals$ by notion.
+        $J_0\in\reals$ by notion.
+        $\realMul{a_1}{\realMul{r_1}{r_0}},
+            \realMul{\realMul{\rho}{\realNeg{b_1}}}{\realMul{b_1}{r_0}},
+            \realMul{0}{m_2}\in\reals$ by notion.
+        $\realNeg{\realMul{\realMul{\rho}{\realNeg{b_1}}}{\realMul{b_1}{r_0}}}\in\reals$ by notion.
+        $\realAdd{\realMul{a_1}{\realMul{r_1}{r_0}}}
+            {\realNeg{\realMul{\realMul{\rho}{\realNeg{b_1}}}{\realMul{b_1}{r_0}}}}\in\reals$ by notion.
+        $\realMul{r_1}{r_0}=\realMul{\realMul{\rho}{\rho}}{\realMul{a_1}{b_1}}$ by
+            \obv{real_mul_four_rearrange}.
+        \begin{align*}
+            \realMul{a_1}{\realMul{r_1}{r_0}}
+                &= \realMul{a_1}{\realMul{\realMul{\rho}{\rho}}{\realMul{a_1}{b_1}}} \\
+                &= \realMul{\realMul{\rho}{\rho}}{\realMul{a_1}{\realMul{b_1}{a_1}}}
+                    \explanation{by \auto{real_mul_associative,real_mul_commutative,real_mul_closed}} \\
+                &= \realMul{\realMul{\rho}{\rho}}{\realMul{b_1}{\realMul{a_1}{a_1}}}
+                    \explanation{by \auto{real_mul_associative,real_mul_commutative,real_mul_closed}} \\
+                &= \realMul{J_0}{\realMul{a_1}{a_1}}
+                    \explanation{by \obv{real_mul_associative}}
+        \end{align*}
+        $\realMul{\realMul{\rho}{\realNeg{b_1}}}{\realMul{b_1}{r_0}}
+            =\realNeg{\realMul{r_0}{\realMul{b_1}{r_0}}}$ by
+            \auto{real_mul_neg_right,real_mul_neg_left,real_mul_closed}.
+        \begin{align*}
+            \realNeg{\realMul{\realMul{\rho}{\realNeg{b_1}}}{\realMul{b_1}{r_0}}}
+                &= \realMul{r_0}{\realMul{b_1}{r_0}}
+                    \explanation{by \auto{real_neg_involutive,real_mul_closed}} \\
+                &= \realMul{b_1}{\realMul{r_0}{r_0}}
+                    \explanation{by \auto{real_mul_associative,real_mul_commutative,real_mul_closed}} \\
+                &= \realMul{b_1}{\realMul{\realMul{\rho}{\rho}}{\realMul{b_1}{b_1}}}
+                    \explanation{by \auto{real_mul_four_rearrange}} \\
+                &= \realMul{J_0}{\realMul{b_1}{b_1}}
+                    \explanation{by \auto{real_mul_associative,real_mul_commutative,real_mul_closed}}
+        \end{align*}
+        $\ringMul[\RealField](\apply{A}{(2,0)},m_0)=\realMul{a_1}{\realMul{r_1}{r_0}}$ by
+            \auto{real_field_multiplication}.
+        $\ringMul[\RealField](\apply{A}{(2,1)},m_1)
+            =\realMul{\realMul{\rho}{\realNeg{b_1}}}{\realMul{b_1}{r_0}}$ by
+            \auto{real_field_multiplication}.
+        $\ringNeg[\RealField](\ringMul[\RealField](\apply{A}{(2,1)},m_1))
+            =\realNeg{\realMul{\realMul{\rho}{\realNeg{b_1}}}{\realMul{b_1}{r_0}}}$ by
+            \auto{real_field_negation}.
+        $\ringMul[\RealField](\apply{A}{(2,2)},m_2)=\realMul{0}{m_2}$ by
+            \auto{real_field_multiplication,real_zero_is_real}.
+        \begin{align*}
+            \Apply{\determinantValueOp}{\RealField,3,A}
+                &= \ringAdd[\RealField](
+                    \ringAdd[\RealField](
+                        \ringMul[\RealField](\apply{A}{(2,0)},m_0),
+                        \ringNeg[\RealField](\ringMul[\RealField](\apply{A}{(2,1)},m_1))),
+                    \ringMul[\RealField](\apply{A}{(2,2)},m_2))
+                    \explanation{by \obv{spatial_determinant_value_three_by_three}} \\
+                &= \realAdd{
+                    \realAdd{
+                        \realMul{a_1}{\realMul{r_1}{r_0}}}{
+                        \realNeg{\realMul{\realMul{\rho}{\realNeg{b_1}}}{\realMul{b_1}{r_0}}}}}{
+                    \realMul{0}{m_2}}
+                    \explanation{by \auto{real_field_addition}} \\
+                &= \realAdd{
+                    \realMul{a_1}{\realMul{r_1}{r_0}}}{
+                    \realNeg{\realMul{\realMul{\rho}{\realNeg{b_1}}}{\realMul{b_1}{r_0}}}}
+                    \explanation{by \auto{real_mul_zero_left,real_add_zero_right}} \\
+                &= \realAdd{
+                    \realMul{J_0}{\realMul{a_1}{a_1}}}{
+                    \realMul{J_0}{\realMul{b_1}{b_1}}} \\
+                &= \realMul{J_0}{\realAdd{\realMul{a_1}{a_1}}{\realMul{b_1}{b_1}}}
+                    \explanation{by \obv{real_mul_distributive_left}} \\
+                &= \realMul{J_0}{1}
+                    \explanation{by \auto{sine_square_add_cosine_square,real_add_commutative}} \\
+                &= J_0
+                    \explanation{by \obv{real_mul_one_right}}
+        \end{align*}
+        $b_1\realGt 0$ by \auto{spatial_trig_sine_sign_on_pi_interval}.
+        $\realMul{\rho}{\rho}\realGt 0$ and $J_0\realGt 0$ by
+            \auto{real_mul_pos_pos,real_mul_closed}.
+        $\apply{\realAbsoluteJacobian{3}{\sphericalCoordinateMap}}{w}=\abs{J_0}$ by
+            \auto{real_coordinate_absolute_jacobian_value}.
+        $\abs{J_0}=J_0$ by \auto{real_abs_of_nonneg,real_lt_implies_le,real_zero_is_real}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[The spherical map is a homeomorphism onto the open spatial slit space]\label{spherical_coordinate_map_homeomorphism}
+    Let $T=\RealCoordinateSpace{3}$.
+    Then $\spatialSlitSpace\in\opens[T]$ and
+        $\sphericalCoordinateMap$ is a homeomorphism from
+            $\subspaceTopology{T}{\sphericalCoordinateDomain}$ to
+            $\subspaceTopology{T}{\spatialSlitSpace}$.
+\end{theorem}
+\begin{proof}
+    $3$ is a natural number by \auto{omega_empty,omega_successor}.
+    $\dom{\sphericalCoordinateMap}=\sphericalCoordinateDomain$ by \obv{spherical_coordinate_map_data}.
+    $\sphericalCoordinateMap$ is injective and $\ran{\sphericalCoordinateMap}=\spatialSlitSpace$ by
+        \obv{spherical_coordinate_map_bijection}.
+    $\sphericalCoordinateMap$ is continuously Frechet differentiable
+        from $\CoordinateModule{\RealField}{3}$ with norm $\realCoordinateMaxNorm{3}$
+        to $\CoordinateModule{\RealField}{3}$ with norm $\realCoordinateMaxNorm{3}$ and
+        for every $w\in\sphericalCoordinateDomain$ we have
+            $\apply{\realAbsoluteJacobian{3}{\sphericalCoordinateMap}}{w}\realGt 0$ by
+        \obv{spherical_coordinate_map_c1_and_jacobian}.
+    Follows by \auto{real_coordinate_c1_injective_positive_jacobian_homeomorphism}.
+\end{proof}
+
+\begin{theorem}[Nonnegative integration in spherical coordinates]\label{spherical_coordinate_nonnegative_substitution}
+    Let $V=\spatialSlitSpace$.
+    Let $Z=\realCoordinateLebesgueSpace{3}$.
+    Let $Y=\MeasurableSubspace{Z}{V}$.
+    Let $H\in\funs{V}{\extendedNonnegativeReals}$.
+    Suppose $H$ is measurable from $Y$ to $\BorelSpace{\orderTopology{\ExtendedNonnegativeRealOrder}}$.
+    Let $U=\sphericalCoordinateDomain$.
+    Let $K=\graphOnDomainOp{U}{w}{
+        \ennrealMul{H(\apply{\sphericalCoordinateMap}{w})}{
+            \withTopFinite{\realMul{\realMul{w(0)}{w(0)}}{\sineValue{w(1)}}}}}$.
+    Let $\lambda=\realCoordinateLebesgueMeasure{3}$.
+    Let $X=\MeasurableSubspace{Z}{U}$.
+    Let $\lambda_U=\restrl{\lambda}{\measurables[X]}$.
+    Let $\lambda_V=\restrl{\lambda}{\measurables[Y]}$.
+    Then $K$ is measurable from $X$ to $\BorelSpace{\orderTopology{\ExtendedNonnegativeRealOrder}}$ and
+        $\nonnegativeIntegral{Y}{\lambda_V}{H}=\nonnegativeIntegral{X}{\lambda_U}{K}$.
+\end{theorem}
+\begin{proof}
+    $3$ is a natural number by \auto{omega_empty,omega_successor}.
+    Let $f=\sphericalCoordinateMap$, $J=\realAbsoluteJacobian{3}{f}$, and $q=\nonnegativeRealEmbedding\circ J$.
+    Let $K_0=\graphOnDomainOp{U}{w}{\ennrealMul{H(f(w))}{q(w)}}$.
+    $\dom{f}=U$ by \obv{spherical_coordinate_map_data}.
+    $f$ is continuously Frechet differentiable
+        from $\CoordinateModule{\RealField}{3}$ with norm $\realCoordinateMaxNorm{3}$
+        to $\CoordinateModule{\RealField}{3}$ with norm $\realCoordinateMaxNorm{3}$ and
+        for every $w\in U$ we have
+            $J(w)=\realMul{\realMul{w(0)}{w(0)}}{\sineValue{w(1)}}$ and
+            $J(w)\realGt 0$ by
+        \obv{spherical_coordinate_map_c1_and_jacobian}.
+    $V\in\opens[\RealCoordinateSpace{3}]$ and
+        $f$ is a homeomorphism from $\subspaceTopology{\RealCoordinateSpace{3}}{U}$
+            to $\subspaceTopology{\RealCoordinateSpace{3}}{V}$ by
+        \obv{spherical_coordinate_map_homeomorphism}.
+    $K_0$ is measurable from $X$ to $\BorelSpace{\orderTopology{\ExtendedNonnegativeRealOrder}}$ and
+        $\nonnegativeIntegral{Y}{\lambda_V}{H}=\nonnegativeIntegral{X}{\lambda_U}{K_0}$ by
+        \auto{real_coordinate_c1_nonnegative_jacobian_substitution}.
+    $J\in\funs{U}{\nonnegativeReals}$ by \auto{real_coordinate_absolute_jacobian_type}.
+    Show that for every $w\in U$ we have
+        $q(w)=\withTopFinite{\realMul{\realMul{w(0)}{w(0)}}{\sineValue{w(1)}}}$.
+    \begin{subproof}
+        Fix $w\in U$.
+        $J(w)\in\nonnegativeReals$ by notion.
+        $q(w)=\apply{\nonnegativeRealEmbedding}{J(w)}$ by
+            \auto{circ_apply,funs_is_function,funs,funs_ran,nonnegative_real_embedding_type}.
+        Follows by \auto{nonnegative_real_embedding_apply}.
+    \end{subproof}
+    For every $w\in U$ we have
+        $\ennrealMul{H(f(w))}{q(w)}
+            =\ennrealMul{H(f(w))}{\withTopFinite{\realMul{\realMul{w(0)}{w(0)}}{\sineValue{w(1)}}}}$ by
+        \auto.
+    $K_0=K$ by \auto{logical_graph_on_domain_extensional}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Real-valued integration in spherical coordinates]\label{spherical_coordinate_real_substitution}
+    Let $V=\spatialSlitSpace$.
+    Let $Z=\realCoordinateLebesgueSpace{3}$.
+    Let $Y=\MeasurableSubspace{Z}{V}$.
+    Let $h\in\funs{V}{\reals}$.
+    Suppose $h$ is measurable from $Y$ to $\BorelSpace{\RealTopology}$.
+    Let $U=\sphericalCoordinateDomain$.
+    Let $k=\graphOnDomainOp{U}{w}{
+        \realMul{h(\apply{\sphericalCoordinateMap}{w})}{
+            \realMul{\realMul{w(0)}{w(0)}}{\sineValue{w(1)}}}}$.
+    Let $\lambda=\realCoordinateLebesgueMeasure{3}$.
+    Let $X=\MeasurableSubspace{Z}{U}$.
+    Let $\lambda_U=\restrl{\lambda}{\measurables[X]}$.
+    Let $\lambda_V=\restrl{\lambda}{\measurables[Y]}$.
+    Then
+    \begin{enumerate}
+        \item $k$ is measurable from $X$ to $\BorelSpace{\RealTopology}$
+        \item $h\in\realIntegrableFunctions{Y}{\lambda_V}$ iff $k\in\realIntegrableFunctions{X}{\lambda_U}$
+        \item if $h\in\realIntegrableFunctions{Y}{\lambda_V}$ then
+            $\realLebesgueIntegral{Y}{\lambda_V}{h}=\realLebesgueIntegral{X}{\lambda_U}{k}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $3$ is a natural number by \auto{omega_empty,omega_successor}.
+    Let $f=\sphericalCoordinateMap$ and $J=\realAbsoluteJacobian{3}{f}$.
+    Let $k_0=\realMapMul{U}{h\circ f}{J}$.
+    $\dom{f}=U$ and $f\in\bijections{U}{V}$ by
+        \obv{spherical_coordinate_map_data,spherical_coordinate_map_bijection}.
+    $f\in\funs{U}{V}$ by \obv{bijections_to_funs}.
+    $f$ is continuously Frechet differentiable
+        from $\CoordinateModule{\RealField}{3}$ with norm $\realCoordinateMaxNorm{3}$
+        to $\CoordinateModule{\RealField}{3}$ with norm $\realCoordinateMaxNorm{3}$ and
+        for every $w\in U$ we have
+            $J(w)=\realMul{\realMul{w(0)}{w(0)}}{\sineValue{w(1)}}$ and
+            $J(w)\realGt 0$ by
+        \obv{spherical_coordinate_map_c1_and_jacobian}.
+    $V\in\opens[\RealCoordinateSpace{3}]$ and
+        $f$ is a homeomorphism from $\subspaceTopology{\RealCoordinateSpace{3}}{U}$
+            to $\subspaceTopology{\RealCoordinateSpace{3}}{V}$ by
+        \obv{spherical_coordinate_map_homeomorphism}.
+    $k_0$ is measurable from $X$ to $\BorelSpace{\RealTopology}$ and
+        ($h\in\realIntegrableFunctions{Y}{\lambda_V}$ iff $k_0\in\realIntegrableFunctions{X}{\lambda_U}$) and
+        (if $h\in\realIntegrableFunctions{Y}{\lambda_V}$ then
+            $\realLebesgueIntegral{Y}{\lambda_V}{h}=\realLebesgueIntegral{X}{\lambda_U}{k_0}$) by
+        \auto{real_coordinate_c1_jacobian_substitution}.
+    $h\circ f\in\funs{U}{\reals}$ by \obv{funs_circ}.
+    $J\in\funs{U}{\nonnegativeReals}$ by \auto{real_coordinate_absolute_jacobian_type}.
+    $J\in\funs{U}{\reals}$ by \obv{funs_weaken_codom,nonnegative_reals_subseteq_reals}.
+    $k_0\in\funs{U}{\reals}$ by \obv{real_map_mul_type}.
+    Show that for every $w\in U$ we have
+        $k_0(w)=\realMul{h(f(w))}{\realMul{\realMul{w(0)}{w(0)}}{\sineValue{w(1)}}}$ and
+        $\realMul{h(f(w))}{\realMul{\realMul{w(0)}{w(0)}}{\sineValue{w(1)}}}\in\reals$.
+    \begin{subproof}
+        Fix $w\in U$.
+        $(h\circ f)(w)=h(f(w))$ by \auto{circ_apply,funs_is_function,funs,funs_ran}.
+        $k_0(w)=\realMul{(h\circ f)(w)}{J(w)}$ by \obv{real_map_mul_apply}.
+        $k_0(w)\in\reals$ by notion.
+        Follows by \auto.
+    \end{subproof}
+    $k\in\funs{U}{\reals}$ and for every $w\in U$ we have
+        $k(w)=\realMul{h(f(w))}{\realMul{\realMul{w(0)}{w(0)}}{\sineValue{w(1)}}}$ by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    $k_0=k$ by \auto{typed_functions_equal_from_agreement}.
+    Follows by \auto.
+\end{proof}

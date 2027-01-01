@@ -1,0 +1,1610 @@
+\import{category/basic/category.tex}
+
+\section{Functors}
+
+This chapter develops covariant functors between categories as carrierless
+records bundling an object map and a family of Hom-set maps.  We establish
+identity and composition of functors with their strict unit and associativity
+laws, the classes of faithful, full, fully faithful, and essentially surjective
+functors, and the covariant and contravariant representable Hom-functors into
+$\SetCat{U}$.
+
+\subsection{Covariant functors}
+
+\begin{struct}[Functor datum]\label{functor_datum}
+    % @doc carrierless record holding the object map and Hom-set morphism-map family of a functor
+    % @render[structop/1:funObj] #1_{0}
+    % @render[structop/1:funMor] #1_{1}
+    A functor datum $F$ is a record equipped with
+    \begin{enumerate}
+        \item a set $\funObj[F]$;
+        \item a set $\funMor[F]$;
+    \end{enumerate}.
+\end{struct}
+
+\begin{struct}[Functor]\label{functor}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    A functor $F$ from $C$ to $D$ is a functor datum
+    such that
+    \begin{enumerate}
+        \item\label{functor_obj_graph}
+            $\funObj[F]\in\funs{\catObj[C]}{\catObj[D]}$.
+        \item\label{functor_mor_dom}
+            $\funMor[F]$ is a function on $\catObj[C]\times\catObj[C]$.
+        \item\label{functor_mor_graph}
+            for all $X,Y\in\catObj[C]$ we have
+                $\apply{\funMor[F]}{(X,Y)}\in
+                    \funs{\CatHom{C}{X}{Y}}{
+                        \CatHom{D}{\apply{\funObj[F]}{X}}{\apply{\funObj[F]}{Y}}}$.
+        \item\label{functor_id_law}
+            for every $X\in\catObj[C]$ we have
+                $\apply{\apply{\funMor[F]}{(X,X)}}{\CatId{C}{X}}=
+                    \CatId{D}{\apply{\funObj[F]}{X}}$.
+        \item\label{functor_comp_law}
+            for all $X,Y,Z\in\catObj[C]$ we have
+            for every $f\in\CatHom{C}{X}{Y}$ we have
+            for every $g\in\CatHom{C}{Y}{Z}$ we have
+                $\apply{\apply{\funMor[F]}{(X,Z)}}{\CatComp{C}{g}{f}}=
+                    \CatComp{D}{\apply{\apply{\funMor[F]}{(Y,Z)}}{g}}{
+                        \apply{\apply{\funMor[F]}{(X,Y)}}{f}}$.
+    \end{enumerate}
+\end{struct}
+
+\begin{definition}[Functor action on objects]\label{fun_obj}
+    % @doc image object `F(X)` of an object `X` under a functor `F`
+    % @render #1(#2)
+    $\FunObj{F}{X}=\apply{\funObj[F]}{X}$.
+\end{definition}
+
+\begin{definition}[Functor action on a Hom-set]\label{fun_hom}
+    % @doc Hom-set map `F_{X,Y}` from `Hom_C(X,Y)` to `Hom_D(F(X),F(Y))`
+    % @render #1_{\row{#2,#3}}
+    $\FunHom{F}{X}{Y}=\apply{\funMor[F]}{(X,Y)}$.
+\end{definition}
+
+\begin{definition}[Functor action on morphisms]\label{fun_mor}
+    % @doc image morphism `F(f)` of a morphism `f` from `X` to `Y` under a functor `F`
+    % @render #1(#4)
+    % @hide X Y
+    $\FunMor{F}{X}{Y}{f}=\apply{\apply{\funMor[F]}{(X,Y)}}{f}$.
+\end{definition}
+
+\begin{proposition}[Functor object typing]\label{functor_obj_mem}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F$ be a functor from $C$ to $D$.
+    Let $X\in\catObj[C]$.
+    Then $\FunObj{F}{X}\in\catObj[D]$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{fun_obj,functor_obj_graph,funs_type_apply}.
+\end{proof}
+
+\begin{proposition}[Functor Hom-map typing]\label{functor_hom_type}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F$ be a functor from $C$ to $D$.
+    Then for all $X,Y\in\catObj[C]$ we have
+        $\FunHom{F}{X}{Y}\in
+        \funs{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$.
+\end{proposition}
+\begin{proof}
+    Fix $X,Y\in\catObj[C]$.
+    Follows by \obv{fun_hom,fun_obj,functor_mor_graph}.
+\end{proof}
+
+\begin{proposition}[Functor morphism typing]\label{functor_mor_mem}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F$ be a functor from $C$ to $D$.
+    Then for all $X,Y\in\catObj[C]$ we have
+        for every $f\in\CatHom{C}{X}{Y}$ we have
+        $\FunMor{F}{X}{Y}{f}\in\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}$.
+\end{proposition}
+\begin{proof}
+    Fix $X,Y\in\catObj[C]$.
+    Fix $f\in\CatHom{C}{X}{Y}$.
+    $\FunHom{F}{X}{Y}\in
+        \funs{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$ by
+        \obv{functor_hom_type}.
+    Follows by \obv{fun_mor,fun_hom,funs_type_apply}.
+\end{proof}
+
+\begin{proposition}[Functors preserve identities]\label{functor_map_id}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F$ be a functor from $C$ to $D$.
+    Let $X\in\catObj[C]$.
+    Then $\FunMor{F}{X}{X}{\CatId{C}{X}}=\CatId{D}{\FunObj{F}{X}}$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{fun_mor,fun_obj,functor_id_law}.
+\end{proof}
+
+\begin{proposition}[Functors preserve composition]\label{functor_map_comp}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F$ be a functor from $C$ to $D$.
+    Then for all $X,Y,Z\in\catObj[C]$ we have
+        for all $f,g$ such that $f\in\CatHom{C}{X}{Y}$ and $g\in\CatHom{C}{Y}{Z}$ we have
+        $\FunMor{F}{X}{Z}{\CatComp{C}{g}{f}}=
+        \CatComp{D}{\FunMor{F}{Y}{Z}{g}}{\FunMor{F}{X}{Y}{f}}$.
+\end{proposition}
+\begin{proof}
+    Fix $X,Y,Z\in\catObj[C]$.
+    Fix $f,g$.
+    Assume $f\in\CatHom{C}{X}{Y}$ and $g\in\CatHom{C}{Y}{Z}$.
+    Follows by \obv{fun_mor,functor_comp_law}.
+\end{proof}
+
+\begin{theorem}[Functors preserve isomorphisms]\label{functor_map_iso}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F$ be a functor from $C$ to $D$.
+    Suppose $f$ is an isomorphism from $X$ to $Y$ in $C$.
+    Then $\FunMor{F}{X}{Y}{f}$ is an isomorphism from $\FunObj{F}{X}$ to
+        $\FunObj{F}{Y}$ in $D$ and
+        $\CatIsoInv{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}{\FunMor{F}{X}{Y}{f}}=
+            \FunMor{F}{Y}{X}{\CatIsoInv{C}{X}{Y}{f}}$.
+\end{theorem}
+\begin{proof}
+    Let $g=\CatIsoInv{C}{X}{Y}{f}$.
+    $g$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$ by
+        \obv{iso_inv_is_inverse}.
+    $X,Y\in\catObj[C]$ and $f\in\CatHom{C}{X}{Y}$ and $g\in\CatHom{C}{Y}{X}$
+        by \obv{cat_is_inverse}.
+    $\FunObj{F}{X},\FunObj{F}{Y}\in\catObj[D]$ by \obv{functor_obj_mem}.
+    $\FunMor{F}{X}{Y}{f}\in\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}$ and
+        $\FunMor{F}{Y}{X}{g}\in\CatHom{D}{\FunObj{F}{Y}}{\FunObj{F}{X}}$ by
+        \obv{functor_mor_mem}.
+    \begin{align*}
+        \CatComp{D}{\FunMor{F}{Y}{X}{g}}{\FunMor{F}{X}{Y}{f}}
+            &= \FunMor{F}{X}{X}{\CatComp{C}{g}{f}}
+                \explanation{by \obv{functor_map_comp}}
+            \\
+            &= \FunMor{F}{X}{X}{\CatId{C}{X}}
+                \explanation{by \obv{cat_is_inverse}}
+            \\
+            &= \CatId{D}{\FunObj{F}{X}}
+                \explanation{by \obv{functor_map_id}}
+    \end{align*}
+    \begin{align*}
+        \CatComp{D}{\FunMor{F}{X}{Y}{f}}{\FunMor{F}{Y}{X}{g}}
+            &= \FunMor{F}{Y}{Y}{\CatComp{C}{f}{g}}
+                \explanation{by \obv{functor_map_comp}}
+            \\
+            &= \FunMor{F}{Y}{Y}{\CatId{C}{Y}}
+                \explanation{by \obv{cat_is_inverse}}
+            \\
+            &= \CatId{D}{\FunObj{F}{Y}}
+                \explanation{by \obv{functor_map_id}}
+    \end{align*}
+    Hence $\FunMor{F}{Y}{X}{g}$ is a categorical inverse of
+        $\FunMor{F}{X}{Y}{f}$ from $\FunObj{F}{X}$ to $\FunObj{F}{Y}$ in $D$ by
+        \obv{cat_is_inverse}.
+    $\FunMor{F}{X}{Y}{f}$ is an isomorphism from $\FunObj{F}{X}$ to
+        $\FunObj{F}{Y}$ in $D$ by \auto{cat_is_iso}.
+    $\CatIsoInv{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}{\FunMor{F}{X}{Y}{f}}=
+        \FunMor{F}{Y}{X}{g}$ by \obv{iso_inv_eq_of_inverse}.
+\end{proof}
+
+\begin{corollary}[Functors preserve isomorphic objects]\label{functor_map_isomorphic}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F$ be a functor from $C$ to $D$.
+    Suppose $X$ is isomorphic to $Y$ in $C$.
+    Then $\FunObj{F}{X}$ is isomorphic to $\FunObj{F}{Y}$ in $D$.
+\end{corollary}
+\begin{proof}
+    Take $f$ such that $f$ is an isomorphism from $X$ to $Y$ in $C$ by
+        \obv{cat_isomorphic}.
+    $\FunMor{F}{X}{Y}{f}$ is an isomorphism from $\FunObj{F}{X}$ to
+        $\FunObj{F}{Y}$ in $D$ by \obv{functor_map_iso}.
+    Follows by \auto{cat_isomorphic}.
+\end{proof}
+
+\begin{theorem}[Exact functor extensionality]\label{exact_functor_extensionality}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F,G$ be sets.
+    Suppose $F$ is an exact functor from $C$ to $D$ and
+        $G$ is an exact functor from $C$ to $D$.
+    Suppose $\funObj[F]=\funObj[G]$ and $\funMor[F]=\funMor[G]$.
+    Then $F=G$.
+\end{theorem}
+\begin{proof}
+    Follows by structure extensionality.
+\end{proof}
+
+\begin{theorem}[Pointwise extensionality for exact functors]\label{functor_extensionality}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F,G$ be sets.
+    Suppose $F$ is an exact functor from $C$ to $D$ and
+        $G$ is an exact functor from $C$ to $D$.
+    Suppose for every $X\in\catObj[C]$ we have $\FunObj{F}{X}=\FunObj{G}{X}$.
+    Suppose for all $X,Y\in\catObj[C]$ we have
+        for every $f\in\CatHom{C}{X}{Y}$ we have
+        $\FunMor{F}{X}{Y}{f}=\FunMor{G}{X}{Y}{f}$.
+    Then $F=G$.
+\end{theorem}
+\begin{proof}
+    $F$ is a functor from $C$ to $D$ and $G$ is a functor from $C$ to $D$ by
+        assumption.
+    Show that $\funObj[F]=\funObj[G]$.
+    \begin{subproof}
+        $\funObj[F]\in\funs{\catObj[C]}{\catObj[D]}$ and
+            $\funObj[G]\in\funs{\catObj[C]}{\catObj[D]}$ by
+            \obv{functor_obj_graph}.
+        For every $X\in\catObj[C]$ we have
+            $\apply{\funObj[F]}{X}=\apply{\funObj[G]}{X}$ by \auto{fun_obj}.
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that $\funMor[F]=\funMor[G]$.
+    \begin{subproof}
+        $\funMor[F]$ is a function on $\catObj[C]\times\catObj[C]$ and
+            $\funMor[G]$ is a function on $\catObj[C]\times\catObj[C]$ by
+            \obv{functor_mor_dom}.
+        Hence $\dom{\funMor[F]}=\dom{\funMor[G]}$.
+        Show that for every $p\in\dom{\funMor[F]}$ we have
+            $\apply{\funMor[F]}{p}=\apply{\funMor[G]}{p}$.
+        \begin{subproof}
+            Fix $p\in\dom{\funMor[F]}$.
+            Hence $p\in\catObj[C]\times\catObj[C]$.
+            Take $X,Y\in\catObj[C]$ such that $p=(X,Y)$ by
+                \auto{times_elem_is_tuple,times_tuple_elim}.
+            $\FunHom{F}{X}{Y}\in
+                \funs{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$
+                and
+                $\FunHom{G}{X}{Y}\in
+                \funs{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{G}{X}}{\FunObj{G}{Y}}}$
+                by \obv{functor_hom_type}.
+            For every $f\in\CatHom{C}{X}{Y}$ we have
+                $\apply{\FunHom{F}{X}{Y}}{f}=\apply{\FunHom{G}{X}{Y}}{f}$ by
+                \auto{fun_mor,fun_hom}.
+            Hence $\FunHom{F}{X}{Y}=\FunHom{G}{X}{Y}$ by
+                \obv{typed_functions_equal_from_agreement}.
+            Follows by \auto{fun_hom}.
+        \end{subproof}
+        Follows by \obv{funext_on_domain}.
+    \end{subproof}
+    Follows by \obv{exact_functor_extensionality}.
+\end{proof}
+
+\subsection{Identity, composition, and opposite of functors}
+
+\begin{definition}[Identity functor morphism map]\label{id_functor_mor_graph}
+    % @doc Hom-set map family of the identity functor on category `C`
+    % @render \mathrm{Id}^{\mathrm{mor}}_{#1}
+    $\IdFunctorMorGraph{C}=
+        \Apply{\heteroBinaryGraphOnOp}{\catObj[C],\catObj[C],
+            \fun{X,Y:\Set}{\identity{\CatHom{C}{X}{Y}}}}$.
+\end{definition}
+
+\begin{definition}[Identity functor]\label{id_functor}
+    % @doc identity functor `\mathrm{Id}_{C}` on a category `C`
+    % @render \mathrm{Id}_{#1}
+    $\IdFunctor{C}=
+        \structure[functor datum]{
+            \funObj=\identity{\catObj[C]},
+            \funMor=\IdFunctorMorGraph{C}
+        }$.
+\end{definition}
+
+\begin{classification}[The identity functor is a functor datum]\label{id_functor_is_functor_datum}
+    $\IdFunctor{C}$ is a functor datum.
+\end{classification}
+\begin{proof}
+    Follows by \auto{id_functor,functor_datumaggregateexact,functor_datum}.
+\end{proof}
+
+\begin{proposition}[Identity functor fields]\label{id_functor_fields}
+    $\funObj[\IdFunctor{C}]=\identity{\catObj[C]}$ and
+        $\funMor[\IdFunctor{C}]=\IdFunctorMorGraph{C}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{id_functor,
+        functor_datumaggregateprojection_funObj,
+        functor_datumaggregateprojection_funMor}.
+\end{proof}
+
+\begin{proposition}[Identity functor evaluation]\label{id_functor_eval}
+    Let $X,Y\in\catObj[C]$.
+    Then
+    \begin{enumerate}
+        \item $\FunObj{\IdFunctor{C}}{X}=X$
+        \item $\FunHom{\IdFunctor{C}}{X}{Y}=\identity{\CatHom{C}{X}{Y}}$
+        \item for every $f\in\CatHom{C}{X}{Y}$ we have
+            $\FunMor{\IdFunctor{C}}{X}{Y}{f}=f$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\FunObj{\IdFunctor{C}}{X}=X$ by
+        \auto{fun_obj,id_functor_fields,id_apply}.
+    $\FunHom{\IdFunctor{C}}{X}{Y}=\identity{\CatHom{C}{X}{Y}}$ by
+        \auto{fun_hom,id_functor_fields,id_functor_mor_graph,
+            logical_heterogeneous_binary_graph_on_apply}.
+    For every $f\in\CatHom{C}{X}{Y}$ we have
+        $\FunMor{\IdFunctor{C}}{X}{Y}{f}=f$ by \auto{fun_mor,fun_hom,id_apply}.
+\end{proof}
+
+\begin{theorem}[The identity functor is an exact functor]\label{id_functor_is_exact_functor}
+    Let $C$ be a category.
+    Then $\IdFunctor{C}$ is an exact functor from $C$ to $C$.
+\end{theorem}
+\begin{proof}
+    Let $I=\IdFunctor{C}$.
+    $\funObj[I]=\identity{\catObj[C]}$ and $\funMor[I]=\IdFunctorMorGraph{C}$
+        by \obv{id_functor_fields}.
+    $\funObj[I]\in\funs{\catObj[C]}{\catObj[C]}$ by \obv{id_elem_funs}.
+    $\funMor[I]$ is a function on $\catObj[C]\times\catObj[C]$ by
+        \auto{id_functor_mor_graph,logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    For all $X,Y\in\catObj[C]$ we have
+        $\apply{\funMor[I]}{(X,Y)}\in
+            \funs{\CatHom{C}{X}{Y}}{
+                \CatHom{C}{\apply{\funObj[I]}{X}}{\apply{\funObj[I]}{Y}}}$ by
+        \auto{fun_obj,fun_hom,id_functor_eval,id_elem_funs}.
+    For every $X\in\catObj[C]$ we have
+        $\apply{\apply{\funMor[I]}{(X,X)}}{\CatId{C}{X}}=
+            \CatId{C}{\apply{\funObj[I]}{X}}$ by
+        \auto{fun_obj,fun_mor,id_functor_eval,cat_id_mem}.
+    Show that for all $X,Y,Z\in\catObj[C]$ we have
+        for every $f\in\CatHom{C}{X}{Y}$ we have
+        for every $g\in\CatHom{C}{Y}{Z}$ we have
+        $\apply{\apply{\funMor[I]}{(X,Z)}}{\CatComp{C}{g}{f}}=
+            \CatComp{C}{\apply{\apply{\funMor[I]}{(Y,Z)}}{g}}{
+                \apply{\apply{\funMor[I]}{(X,Y)}}{f}}$.
+    \begin{subproof}
+        Fix $X,Y,Z\in\catObj[C]$.
+        Fix $f\in\CatHom{C}{X}{Y}$.
+        Fix $g\in\CatHom{C}{Y}{Z}$.
+        $\CatComp{C}{g}{f}\in\CatHom{C}{X}{Z}$ by \obv{cat_comp_mem}.
+        Follows by \auto{fun_mor,id_functor_eval}.
+    \end{subproof}
+    Hence $I$ is a functor from $C$ to $C$ by
+        \auto{id_functor,functor_datumaggregateexact,functor}.
+    Follows by \auto{id_functor,functor_datumaggregateexact}.
+\end{proof}
+
+\begin{definition}[Composite functor morphism map]\label{comp_functor_mor_graph}
+    % @doc Hom-set map family of the composite functor `G \circ F` on category `C`
+    % @render (#2\circ #3)^{\mathrm{mor}}
+    % @hide C
+    $\CompFunctorMorGraph{C}{G}{F}=
+        \Apply{\heteroBinaryGraphOnOp}{\catObj[C],\catObj[C],
+            \fun{X,Y:\Set}{
+                \FunHom{G}{\FunObj{F}{X}}{\FunObj{F}{Y}}\circ\FunHom{F}{X}{Y}}}$.
+\end{definition}
+
+\begin{definition}[Composite functor]\label{comp_functor}
+    % @doc composite functor `G \circ F` of functors `F : C -> D` and `G : D -> E`
+    % @render (#2\circ #3)
+    % @hide C
+    $\CompFunctor{C}{G}{F}=
+        \structure[functor datum]{
+            \funObj=\funObj[G]\circ\funObj[F],
+            \funMor=\CompFunctorMorGraph{C}{G}{F}
+        }$.
+\end{definition}
+
+\begin{classification}[A composite functor is a functor datum]\label{comp_functor_is_functor_datum}
+    $\CompFunctor{C}{G}{F}$ is a functor datum.
+\end{classification}
+\begin{proof}
+    Follows by \auto{comp_functor,functor_datumaggregateexact,functor_datum}.
+\end{proof}
+
+\begin{proposition}[Composite functor fields]\label{comp_functor_fields}
+    $\funObj[\CompFunctor{C}{G}{F}]=\funObj[G]\circ\funObj[F]$ and
+        $\funMor[\CompFunctor{C}{G}{F}]=\CompFunctorMorGraph{C}{G}{F}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{comp_functor,
+        functor_datumaggregateprojection_funObj,
+        functor_datumaggregateprojection_funMor}.
+\end{proof}
+
+\begin{proposition}[A composite functor on objects and morphisms]\label{comp_functor_eval}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $E$ be a category.
+    Suppose $F$ is a functor from $C$ to $D$ and $G$ is a functor from $D$ to $E$.
+    Then
+    \begin{enumerate}
+        \item for every $X\in\catObj[C]$ we have
+            $\FunObj{\CompFunctor{C}{G}{F}}{X}=\FunObj{G}{\FunObj{F}{X}}$
+        \item for all $X,Y\in\catObj[C]$ we have
+            $\FunHom{\CompFunctor{C}{G}{F}}{X}{Y}=
+                \FunHom{G}{\FunObj{F}{X}}{\FunObj{F}{Y}}\circ\FunHom{F}{X}{Y}$ and
+            for every $f\in\CatHom{C}{X}{Y}$ we have
+                $\FunMor{\CompFunctor{C}{G}{F}}{X}{Y}{f}=
+                    \FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{Y}}{\FunMor{F}{X}{Y}{f}}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\funObj[F]\in\funs{\catObj[C]}{\catObj[D]}$ and
+        $\funObj[G]\in\funs{\catObj[D]}{\catObj[E]}$ by
+        \obv{functor_obj_graph}.
+    Show that for every $X\in\catObj[C]$ we have
+        $\FunObj{\CompFunctor{C}{G}{F}}{X}=\FunObj{G}{\FunObj{F}{X}}$.
+    \begin{subproof}
+        Fix $X\in\catObj[C]$.
+        Follows by
+            \auto{fun_obj,comp_functor_fields,circ_apply,funs_is_function,funs,funs_ran}.
+    \end{subproof}
+    Show that for all $X,Y\in\catObj[C]$ we have
+        $\FunHom{\CompFunctor{C}{G}{F}}{X}{Y}=
+            \FunHom{G}{\FunObj{F}{X}}{\FunObj{F}{Y}}\circ\FunHom{F}{X}{Y}$ and
+        for every $f\in\CatHom{C}{X}{Y}$ we have
+            $\FunMor{\CompFunctor{C}{G}{F}}{X}{Y}{f}=
+                \FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{Y}}{\FunMor{F}{X}{Y}{f}}$.
+    \begin{subproof}
+        Fix $X,Y\in\catObj[C]$.
+        $\FunHom{\CompFunctor{C}{G}{F}}{X}{Y}=
+            \FunHom{G}{\FunObj{F}{X}}{\FunObj{F}{Y}}\circ\FunHom{F}{X}{Y}$ by
+            \auto{fun_hom,comp_functor_fields,comp_functor_mor_graph,
+                logical_heterogeneous_binary_graph_on_apply}.
+        Show that for every $f\in\CatHom{C}{X}{Y}$ we have
+            $\FunMor{\CompFunctor{C}{G}{F}}{X}{Y}{f}=
+                \FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{Y}}{\FunMor{F}{X}{Y}{f}}$.
+        \begin{subproof}
+            Fix $f\in\CatHom{C}{X}{Y}$.
+            $\FunObj{F}{X},\FunObj{F}{Y}\in\catObj[D]$ by \obv{functor_obj_mem}.
+            $\FunHom{F}{X}{Y}\in
+                \funs{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$
+                and
+                $\FunHom{G}{\FunObj{F}{X}}{\FunObj{F}{Y}}\in
+                \funs{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}{
+                    \CatHom{E}{\FunObj{G}{\FunObj{F}{X}}}{\FunObj{G}{\FunObj{F}{Y}}}}$
+                by \obv{functor_hom_type}.
+            Follows by \auto{fun_mor,fun_hom,circ_apply,funs_is_function,funs,funs_ran}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[The composite of two functors is an exact functor]\label{comp_functor_is_exact_functor}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $E$ be a category.
+    Suppose $F$ is a functor from $C$ to $D$ and $G$ is a functor from $D$ to $E$.
+    Then $\CompFunctor{C}{G}{F}$ is an exact functor from $C$ to $E$.
+\end{theorem}
+\begin{proof}
+    Let $H=\CompFunctor{C}{G}{F}$.
+    $\funObj[H]=\funObj[G]\circ\funObj[F]$ and
+        $\funMor[H]=\CompFunctorMorGraph{C}{G}{F}$ by \obv{comp_functor_fields}.
+    $\funObj[F]\in\funs{\catObj[C]}{\catObj[D]}$ and
+        $\funObj[G]\in\funs{\catObj[D]}{\catObj[E]}$ by
+        \obv{functor_obj_graph}.
+    Hence $\funObj[H]\in\funs{\catObj[C]}{\catObj[E]}$ by \obv{funs_circ}.
+    $\funMor[H]$ is a function on $\catObj[C]\times\catObj[C]$ by
+        \auto{comp_functor_mor_graph,logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    Show that for all $X,Y\in\catObj[C]$ we have
+        $\apply{\funMor[H]}{(X,Y)}\in
+            \funs{\CatHom{C}{X}{Y}}{
+                \CatHom{E}{\apply{\funObj[H]}{X}}{\apply{\funObj[H]}{Y}}}$.
+    \begin{subproof}
+        Fix $X,Y\in\catObj[C]$.
+        $\FunObj{F}{X},\FunObj{F}{Y}\in\catObj[D]$ by \obv{functor_obj_mem}.
+        $\FunHom{F}{X}{Y}\in
+            \funs{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$
+            and
+            $\FunHom{G}{\FunObj{F}{X}}{\FunObj{F}{Y}}\in
+            \funs{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}{
+                \CatHom{E}{\FunObj{G}{\FunObj{F}{X}}}{\FunObj{G}{\FunObj{F}{Y}}}}$
+            by \obv{functor_hom_type}.
+        Follows by \auto{fun_obj,fun_hom,comp_functor_eval,funs_circ}.
+    \end{subproof}
+    Show that for every $X\in\catObj[C]$ we have
+        $\apply{\apply{\funMor[H]}{(X,X)}}{\CatId{C}{X}}=
+            \CatId{E}{\apply{\funObj[H]}{X}}$.
+    \begin{subproof}
+        Fix $X\in\catObj[C]$.
+        $\FunObj{F}{X}\in\catObj[D]$ by \obv{functor_obj_mem}.
+        $\CatId{C}{X}\in\CatHom{C}{X}{X}$ by \obv{cat_id_mem}.
+        \begin{align*}
+            \FunMor{H}{X}{X}{\CatId{C}{X}}
+                &= \FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{X}}{
+                    \FunMor{F}{X}{X}{\CatId{C}{X}}}
+                    \explanation{by \obv{comp_functor_eval}}
+                \\
+                &= \FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{X}}{
+                    \CatId{D}{\FunObj{F}{X}}}
+                    \explanation{by \obv{functor_map_id}}
+                \\
+                &= \CatId{E}{\FunObj{G}{\FunObj{F}{X}}}
+                    \explanation{by \obv{functor_map_id}}
+                \\
+                &= \CatId{E}{\FunObj{H}{X}}
+                    \explanation{by \obv{comp_functor_eval}}
+        \end{align*}
+        Follows by \obv{fun_mor,fun_obj}.
+    \end{subproof}
+    Show that for all $X,Y,Z\in\catObj[C]$ we have
+        for every $f\in\CatHom{C}{X}{Y}$ we have
+        for every $g\in\CatHom{C}{Y}{Z}$ we have
+        $\apply{\apply{\funMor[H]}{(X,Z)}}{\CatComp{C}{g}{f}}=
+            \CatComp{E}{\apply{\apply{\funMor[H]}{(Y,Z)}}{g}}{
+                \apply{\apply{\funMor[H]}{(X,Y)}}{f}}$.
+    \begin{subproof}
+        Fix $X,Y,Z\in\catObj[C]$.
+        Fix $f\in\CatHom{C}{X}{Y}$.
+        Fix $g\in\CatHom{C}{Y}{Z}$.
+        $\FunObj{F}{X},\FunObj{F}{Y},\FunObj{F}{Z}\in\catObj[D]$ by
+            \obv{functor_obj_mem}.
+        $\CatComp{C}{g}{f}\in\CatHom{C}{X}{Z}$ by \obv{cat_comp_mem}.
+        $\FunMor{F}{X}{Y}{f}\in\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}$ and
+            $\FunMor{F}{Y}{Z}{g}\in\CatHom{D}{\FunObj{F}{Y}}{\FunObj{F}{Z}}$ by
+            \obv{functor_mor_mem}.
+        \begin{align*}
+            \FunMor{H}{X}{Z}{\CatComp{C}{g}{f}}
+                &= \FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{Z}}{
+                    \FunMor{F}{X}{Z}{\CatComp{C}{g}{f}}}
+                    \explanation{by \obv{comp_functor_eval}}
+                \\
+                &= \FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{Z}}{
+                    \CatComp{D}{\FunMor{F}{Y}{Z}{g}}{\FunMor{F}{X}{Y}{f}}}
+                    \explanation{by \obv{functor_map_comp}}
+                \\
+                &= \CatComp{E}{
+                    \FunMor{G}{\FunObj{F}{Y}}{\FunObj{F}{Z}}{\FunMor{F}{Y}{Z}{g}}}{
+                    \FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{Y}}{\FunMor{F}{X}{Y}{f}}}
+                    \explanation{by \obv{functor_map_comp}}
+                \\
+                &= \CatComp{E}{\FunMor{H}{Y}{Z}{g}}{\FunMor{H}{X}{Y}{f}}
+                    \explanation{by \obv{comp_functor_eval}}
+        \end{align*}
+        Follows by \obv{fun_mor}.
+    \end{subproof}
+    Hence $H$ is a functor from $C$ to $E$ by
+        \auto{comp_functor,functor_datumaggregateexact,functor}.
+    Follows by \auto{comp_functor,functor_datumaggregateexact}.
+\end{proof}
+
+\begin{theorem}[Left identity law for functor composition]\label{comp_functor_id_left}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Suppose $F$ is an exact functor from $C$ to $D$.
+    Then $\CompFunctor{C}{\IdFunctor{D}}{F}=F$.
+\end{theorem}
+\begin{proof}
+    $\IdFunctor{D}$ is an exact functor from $D$ to $D$ by
+        \obv{id_functor_is_exact_functor}.
+    $\CompFunctor{C}{\IdFunctor{D}}{F}$ is an exact functor from $C$ to $D$ by
+        \obv{comp_functor_is_exact_functor}.
+    For every $X\in\catObj[C]$ we have
+        $\FunObj{\CompFunctor{C}{\IdFunctor{D}}{F}}{X}=\FunObj{F}{X}$ by
+        \auto{comp_functor_eval,functor_obj_mem,id_functor_eval}.
+    Show that for all $X,Y\in\catObj[C]$ we have
+        for every $f\in\CatHom{C}{X}{Y}$ we have
+        $\FunMor{\CompFunctor{C}{\IdFunctor{D}}{F}}{X}{Y}{f}=
+            \FunMor{F}{X}{Y}{f}$.
+    \begin{subproof}
+        Fix $X,Y\in\catObj[C]$.
+        Fix $f\in\CatHom{C}{X}{Y}$.
+        $\FunObj{F}{X},\FunObj{F}{Y}\in\catObj[D]$ by \obv{functor_obj_mem}.
+        $\FunMor{F}{X}{Y}{f}\in\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}$ by
+            \obv{functor_mor_mem}.
+        Follows by \auto{comp_functor_eval,id_functor_eval}.
+    \end{subproof}
+    Follows by \obv{functor_extensionality}.
+\end{proof}
+
+\begin{theorem}[Right identity law for functor composition]\label{comp_functor_id_right}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Suppose $F$ is an exact functor from $C$ to $D$.
+    Then $\CompFunctor{C}{F}{\IdFunctor{C}}=F$.
+\end{theorem}
+\begin{proof}
+    $\IdFunctor{C}$ is an exact functor from $C$ to $C$ by
+        \obv{id_functor_is_exact_functor}.
+    $\CompFunctor{C}{F}{\IdFunctor{C}}$ is an exact functor from $C$ to $D$ by
+        \obv{comp_functor_is_exact_functor}.
+    For every $X\in\catObj[C]$ we have
+        $\FunObj{\CompFunctor{C}{F}{\IdFunctor{C}}}{X}=\FunObj{F}{X}$ by
+        \auto{comp_functor_eval,id_functor_eval}.
+    For all $X,Y\in\catObj[C]$ we have for every $f\in\CatHom{C}{X}{Y}$ we have
+        $\FunMor{\CompFunctor{C}{F}{\IdFunctor{C}}}{X}{Y}{f}=
+            \FunMor{F}{X}{Y}{f}$ by \auto{comp_functor_eval,id_functor_eval}.
+    Follows by \obv{functor_extensionality}.
+\end{proof}
+
+\begin{theorem}[Associativity of functor composition]\label{comp_functor_assoc}
+    Let $B$ be a category.
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $E$ be a category.
+    Suppose $F$ is a functor from $B$ to $C$ and $G$ is a functor from $C$ to $D$.
+    Let $H$ be a functor from $D$ to $E$.
+    Then $\CompFunctor{B}{H}{\CompFunctor{B}{G}{F}}=
+        \CompFunctor{B}{\CompFunctor{C}{H}{G}}{F}$.
+\end{theorem}
+\begin{proof}
+    Let $L=\CompFunctor{B}{H}{\CompFunctor{B}{G}{F}}$ and
+        $R=\CompFunctor{B}{\CompFunctor{C}{H}{G}}{F}$.
+    $\CompFunctor{B}{G}{F}$ is an exact functor from $B$ to $D$ and
+        $\CompFunctor{C}{H}{G}$ is an exact functor from $C$ to $E$ by
+        \obv{comp_functor_is_exact_functor}.
+    Hence $L$ is an exact functor from $B$ to $E$ and
+        $R$ is an exact functor from $B$ to $E$ by
+        \obv{comp_functor_is_exact_functor}.
+    For every $X\in\catObj[B]$ we have $\FunObj{L}{X}=\FunObj{R}{X}$ by
+        \auto{comp_functor_eval,functor_obj_mem}.
+    Show that for all $X,Y\in\catObj[B]$ we have
+        for every $f\in\CatHom{B}{X}{Y}$ we have
+        $\FunMor{L}{X}{Y}{f}=\FunMor{R}{X}{Y}{f}$.
+    \begin{subproof}
+        Fix $X,Y\in\catObj[B]$.
+        Fix $f\in\CatHom{B}{X}{Y}$.
+        $\FunObj{F}{X},\FunObj{F}{Y}\in\catObj[C]$ by \obv{functor_obj_mem}.
+        $\FunMor{F}{X}{Y}{f}\in\CatHom{C}{\FunObj{F}{X}}{\FunObj{F}{Y}}$ by
+            \obv{functor_mor_mem}.
+        \begin{align*}
+            \FunMor{L}{X}{Y}{f}
+                &= \FunMor{H}{\FunObj{\CompFunctor{B}{G}{F}}{X}}{
+                    \FunObj{\CompFunctor{B}{G}{F}}{Y}}{
+                    \FunMor{\CompFunctor{B}{G}{F}}{X}{Y}{f}}
+                    \explanation{by \obv{comp_functor_eval}}
+                \\
+                &= \FunMor{H}{\FunObj{G}{\FunObj{F}{X}}}{\FunObj{G}{\FunObj{F}{Y}}}{
+                    \FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{Y}}{\FunMor{F}{X}{Y}{f}}}
+                    \explanation{by \obv{comp_functor_eval}}
+                \\
+                &= \FunMor{\CompFunctor{C}{H}{G}}{\FunObj{F}{X}}{\FunObj{F}{Y}}{
+                    \FunMor{F}{X}{Y}{f}}
+                    \explanation{by \obv{comp_functor_eval}}
+                \\
+                &= \FunMor{R}{X}{Y}{f}
+                    \explanation{by \obv{comp_functor_eval}}
+        \end{align*}
+    \end{subproof}
+    Follows by \obv{functor_extensionality}.
+\end{proof}
+
+\begin{definition}[Opposite functor morphism map]\label{op_functor_mor_graph}
+    % @doc Hom-set map family of the opposite functor `F^{\mathrm{op}}`
+    % @render (#2^{\mathrm{op}})^{\mathrm{mor}}
+    % @hide C
+    $\OpFunctorMorGraph{C}{F}=
+        \Apply{\heteroBinaryGraphOnOp}{\catObj[C],\catObj[C],
+            \fun{X,Y:\Set}{\FunHom{F}{Y}{X}}}$.
+\end{definition}
+
+\begin{definition}[Opposite functor]\label{op_functor}
+    % @doc opposite functor `F^{\mathrm{op}} : C^{\mathrm{op}} -> D^{\mathrm{op}}`
+    % @render (#2)^{\mathrm{op}}
+    % @hide C
+    $\OpFunctor{C}{F}=
+        \structure[functor datum]{
+            \funObj=\funObj[F],
+            \funMor=\OpFunctorMorGraph{C}{F}
+        }$.
+\end{definition}
+
+\begin{classification}[The opposite functor is a functor datum]\label{op_functor_is_functor_datum}
+    $\OpFunctor{C}{F}$ is a functor datum.
+\end{classification}
+\begin{proof}
+    Follows by \auto{op_functor,functor_datumaggregateexact,functor_datum}.
+\end{proof}
+
+\begin{proposition}[Opposite functor fields and evaluation]\label{op_functor_eval}
+    Let $X,Y\in\catObj[C]$.
+    Then
+    \begin{enumerate}
+        \item $\FunObj{\OpFunctor{C}{F}}{X}=\FunObj{F}{X}$
+        \item $\FunHom{\OpFunctor{C}{F}}{X}{Y}=\FunHom{F}{Y}{X}$
+        \item $\FunMor{\OpFunctor{C}{F}}{X}{Y}{f}=\FunMor{F}{Y}{X}{f}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\funObj[\OpFunctor{C}{F}]=\funObj[F]$ and
+        $\funMor[\OpFunctor{C}{F}]=\OpFunctorMorGraph{C}{F}$ by
+        \auto{op_functor,functor_datumaggregateprojection_funObj,
+            functor_datumaggregateprojection_funMor}.
+    Follows by \auto{fun_obj,fun_hom,fun_mor,op_functor_mor_graph,
+        logical_heterogeneous_binary_graph_on_apply}.
+\end{proof}
+
+\begin{theorem}[The opposite of a functor is an exact functor]\label{op_functor_is_exact_functor}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F$ be a functor from $C$ to $D$.
+    Then $\OpFunctor{C}{F}$ is an exact functor from $\CatOp{C}$ to $\CatOp{D}$.
+\end{theorem}
+\begin{proof}
+    Let $K=\OpFunctor{C}{F}$.
+    $\CatOp{C}$ is a category and $\CatOp{D}$ is a category by
+        \obv{cat_op_is_category}.
+    $\funObj[K]=\funObj[F]$ and $\funMor[K]=\OpFunctorMorGraph{C}{F}$ by
+        \auto{op_functor,functor_datumaggregateprojection_funObj,
+            functor_datumaggregateprojection_funMor}.
+    $\catObj[\CatOp{C}]=\catObj[C]$ and $\catObj[\CatOp{D}]=\catObj[D]$ by
+        \obv{cat_op_fields}.
+    $\funObj[K]\in\funs{\catObj[\CatOp{C}]}{\catObj[\CatOp{D}]}$ by
+        \auto{functor_obj_graph}.
+    $\funMor[K]$ is a function on $\catObj[\CatOp{C}]\times\catObj[\CatOp{C}]$
+        by \auto{op_functor_mor_graph,logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    For all $X,Y\in\catObj[\CatOp{C}]$ we have
+        $\apply{\funMor[K]}{(X,Y)}\in
+            \funs{\CatHom{\CatOp{C}}{X}{Y}}{
+                \CatHom{\CatOp{D}}{\apply{\funObj[K]}{X}}{\apply{\funObj[K]}{Y}}}$
+        by \auto{fun_obj,fun_hom,op_functor_eval,cat_op_hom,functor_obj_mem,
+            functor_hom_type}.
+    For every $X\in\catObj[\CatOp{C}]$ we have
+        $\apply{\apply{\funMor[K]}{(X,X)}}{\CatId{\CatOp{C}}{X}}=
+            \CatId{\CatOp{D}}{\apply{\funObj[K]}{X}}$ by
+        \auto{fun_obj,fun_mor,op_functor_eval,cat_op_id,functor_map_id}.
+    Show that for all $X,Y,Z\in\catObj[\CatOp{C}]$ we have
+        for every $f\in\CatHom{\CatOp{C}}{X}{Y}$ we have
+        for every $g\in\CatHom{\CatOp{C}}{Y}{Z}$ we have
+        $\apply{\apply{\funMor[K]}{(X,Z)}}{\CatComp{\CatOp{C}}{g}{f}}=
+            \CatComp{\CatOp{D}}{\apply{\apply{\funMor[K]}{(Y,Z)}}{g}}{
+                \apply{\apply{\funMor[K]}{(X,Y)}}{f}}$.
+    \begin{subproof}
+        Fix $X,Y,Z\in\catObj[\CatOp{C}]$.
+        Fix $f\in\CatHom{\CatOp{C}}{X}{Y}$.
+        Fix $g\in\CatHom{\CatOp{C}}{Y}{Z}$.
+        $f\in\CatHom{C}{Y}{X}$ and $g\in\CatHom{C}{Z}{Y}$ by \auto{cat_op_hom}.
+        $\FunObj{F}{X},\FunObj{F}{Y},\FunObj{F}{Z}\in\catObj[D]$ by
+            \obv{functor_obj_mem}.
+        $\FunMor{F}{Y}{X}{f}\in\CatHom{D}{\FunObj{F}{Y}}{\FunObj{F}{X}}$ and
+            $\FunMor{F}{Z}{Y}{g}\in\CatHom{D}{\FunObj{F}{Z}}{\FunObj{F}{Y}}$ by
+            \obv{functor_mor_mem}.
+        $\CatComp{\CatOp{C}}{g}{f}=\CatComp{C}{f}{g}$ by \obv{cat_op_comp}.
+        \begin{align*}
+            \FunMor{K}{X}{Z}{\CatComp{\CatOp{C}}{g}{f}}
+                &= \FunMor{F}{Z}{X}{\CatComp{C}{f}{g}}
+                    \explanation{by \auto{op_functor_eval}}
+                \\
+                &= \CatComp{D}{\FunMor{F}{Y}{X}{f}}{\FunMor{F}{Z}{Y}{g}}
+                    \explanation{by \obv{functor_map_comp}}
+                \\
+                &= \CatComp{\CatOp{D}}{\FunMor{F}{Z}{Y}{g}}{\FunMor{F}{Y}{X}{f}}
+                    \explanation{by \obv{cat_op_comp}}
+                \\
+                &= \CatComp{\CatOp{D}}{\FunMor{K}{Y}{Z}{g}}{\FunMor{K}{X}{Y}{f}}
+                    \explanation{by \auto{op_functor_eval}}
+        \end{align*}
+        Follows by \obv{fun_mor}.
+    \end{subproof}
+    Hence $K$ is a functor from $\CatOp{C}$ to $\CatOp{D}$ by
+        \auto{op_functor,functor_datumaggregateexact,functor}.
+    Follows by \auto{op_functor,functor_datumaggregateexact}.
+\end{proof}
+
+\subsection{Faithful, full, fully faithful, and essentially surjective functors}
+
+\begin{definition}[Faithful functor]\label{functor_faithful}
+    % @doc functor injective on every Hom-set
+    Let $C$ be a category.
+    Let $D$ be a category.
+    $F$ is a faithful functor from $C$ to $D$ iff
+        $F$ is a functor from $C$ to $D$ and
+        for all $X,Y\in\catObj[C]$ we have
+            $\FunHom{F}{X}{Y}\in
+                \inj{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$.
+\end{definition}
+
+\begin{definition}[Full functor]\label{functor_full}
+    % @doc functor surjective on every Hom-set
+    Let $C$ be a category.
+    Let $D$ be a category.
+    $F$ is a full functor from $C$ to $D$ iff
+        $F$ is a functor from $C$ to $D$ and
+        for all $X,Y\in\catObj[C]$ we have
+            $\FunHom{F}{X}{Y}\in
+                \surj{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$.
+\end{definition}
+
+\begin{definition}[Fully faithful functor]\label{functor_fully_faithful}
+    % @doc functor that is both full and faithful (bijective on every Hom-set)
+    Let $C$ be a category.
+    Let $D$ be a category.
+    $F$ is a fully faithful functor from $C$ to $D$ iff
+        $F$ is a full functor from $C$ to $D$ and
+        $F$ is a faithful functor from $C$ to $D$.
+\end{definition}
+
+\begin{definition}[Essentially surjective functor]\label{functor_ess_surj}
+    % @doc functor whose essential image meets every isomorphism class of objects in the target category
+    Let $C$ be a category.
+    Let $D$ be a category.
+    $F$ is an essentially surjective functor from $C$ to $D$ iff
+        $F$ is a functor from $C$ to $D$ and
+        for every $Y\in\catObj[D]$ there exists $X\in\catObj[C]$ such that
+            $\FunObj{F}{X}$ is isomorphic to $Y$ in $D$.
+\end{definition}
+
+\begin{proposition}[Elementwise characterization of faithfulness]\label{functor_faithful_iff}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F$ be a functor from $C$ to $D$.
+    Then $F$ is a faithful functor from $C$ to $D$ iff
+        for all $X,Y\in\catObj[C]$ we have
+        for all $f,g\in\CatHom{C}{X}{Y}$ such that
+            $\FunMor{F}{X}{Y}{f}=\FunMor{F}{X}{Y}{g}$ we have $f=g$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{functor_faithful,functor_hom_type,fun_hom,fun_mor,inj}.
+\end{proof}
+
+\begin{proposition}[Elementwise characterization of fullness]\label{functor_full_iff}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F$ be a functor from $C$ to $D$.
+    Then $F$ is a full functor from $C$ to $D$ iff
+        for all $X,Y\in\catObj[C]$ we have
+        for every $h\in\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}$
+            there exists $f\in\CatHom{C}{X}{Y}$ such that
+                $\FunMor{F}{X}{Y}{f}=h$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{functor_full,functor_hom_type,fun_hom,fun_mor,surj}.
+\end{proof}
+
+\begin{proposition}[Fully faithful functors induce Hom-set bijections]\label{functor_fully_faithful_iff_bijections}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F$ be a functor from $C$ to $D$.
+    Then $F$ is a fully faithful functor from $C$ to $D$ iff
+        for all $X,Y\in\catObj[C]$ we have
+            $\FunHom{F}{X}{Y}\in
+                \bijections{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$.
+\end{proposition}
+\begin{proof}
+    Show that if $F$ is a fully faithful functor from $C$ to $D$, then
+        for all $X,Y\in\catObj[C]$ we have
+        $\FunHom{F}{X}{Y}\in
+            \bijections{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$.
+    \begin{subproof}
+        Assume $F$ is a fully faithful functor from $C$ to $D$.
+        Fix $X,Y\in\catObj[C]$.
+        $\FunHom{F}{X}{Y}\in
+            \surj{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$
+            and
+            $\FunHom{F}{X}{Y}\in
+            \inj{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$
+            by \obv{functor_fully_faithful,functor_full,functor_faithful}.
+        $\FunHom{F}{X}{Y}$ is a function and
+            $\dom{\FunHom{F}{X}{Y}}=\CatHom{C}{X}{Y}$ by
+            \obv{functor_hom_type,funs_is_function,funs}.
+        $\FunHom{F}{X}{Y}$ is injective by \auto{inj,injective_function}.
+        Follows by \obv{bijections}.
+    \end{subproof}
+    Show that if for all $X,Y\in\catObj[C]$ we have
+        $\FunHom{F}{X}{Y}\in
+            \bijections{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$,
+        then $F$ is a fully faithful functor from $C$ to $D$.
+    \begin{subproof}
+        Assume for all $X,Y\in\catObj[C]$ we have
+            $\FunHom{F}{X}{Y}\in
+                \bijections{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$.
+        Show that $F$ is a full functor from $C$ to $D$.
+        \begin{subproof}
+            Follows by \auto{functor_full,bijections}.
+        \end{subproof}
+        Show that $F$ is a faithful functor from $C$ to $D$.
+        \begin{subproof}
+            Show that for all $X,Y\in\catObj[C]$ we have
+                $\FunHom{F}{X}{Y}\in
+                    \inj{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$.
+            \begin{subproof}
+                Fix $X,Y\in\catObj[C]$.
+                $\FunHom{F}{X}{Y}\in
+                    \bijections{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$.
+                $\FunHom{F}{X}{Y}$ is a function and
+                    $\dom{\FunHom{F}{X}{Y}}=\CatHom{C}{X}{Y}$ by
+                    \obv{bijection_is_function,bijections_dom}.
+                $\FunHom{F}{X}{Y}$ is injective by \obv{bijections}.
+                $\FunHom{F}{X}{Y}\in
+                    \funs{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$
+                    by \obv{bijections_to_funs}.
+                Follows by \auto{inj,injective_function}.
+            \end{subproof}
+            Follows by \obv{functor_faithful}.
+        \end{subproof}
+        Follows by \obv{functor_fully_faithful}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Faithful functors reflect monomorphisms]\label{faithful_reflects_mono}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Suppose $F$ is a faithful functor from $C$ to $D$.
+    Let $X,Y\in\catObj[C]$ and $f\in\CatHom{C}{X}{Y}$.
+    Suppose $\FunMor{F}{X}{Y}{f}$ is a monomorphism from $\FunObj{F}{X}$ to
+        $\FunObj{F}{Y}$ in $D$.
+    Then $f$ is a monomorphism from $X$ to $Y$ in $C$.
+\end{proposition}
+\begin{proof}
+    $F$ is a functor from $C$ to $D$ by \obv{functor_faithful}.
+    Show that for every $W\in\catObj[C]$ we have
+        for all $g,h\in\CatHom{C}{W}{X}$ such that
+        $\CatComp{C}{f}{g}=\CatComp{C}{f}{h}$ we have $g=h$.
+    \begin{subproof}
+        Fix $W\in\catObj[C]$.
+        Fix $g,h\in\CatHom{C}{W}{X}$.
+        Assume $\CatComp{C}{f}{g}=\CatComp{C}{f}{h}$.
+        $\FunObj{F}{W}\in\catObj[D]$ by \obv{functor_obj_mem}.
+        $\FunMor{F}{W}{X}{g},\FunMor{F}{W}{X}{h}\in
+            \CatHom{D}{\FunObj{F}{W}}{\FunObj{F}{X}}$ by \obv{functor_mor_mem}.
+        $\CatComp{D}{\FunMor{F}{X}{Y}{f}}{\FunMor{F}{W}{X}{g}}=
+            \FunMor{F}{W}{Y}{\CatComp{C}{f}{g}}$ and
+            $\CatComp{D}{\FunMor{F}{X}{Y}{f}}{\FunMor{F}{W}{X}{h}}=
+            \FunMor{F}{W}{Y}{\CatComp{C}{f}{h}}$ by \obv{functor_map_comp}.
+        Hence $\CatComp{D}{\FunMor{F}{X}{Y}{f}}{\FunMor{F}{W}{X}{g}}=
+            \CatComp{D}{\FunMor{F}{X}{Y}{f}}{\FunMor{F}{W}{X}{h}}$.
+        Hence $\FunMor{F}{W}{X}{g}=\FunMor{F}{W}{X}{h}$ by \obv{cat_is_mono}.
+        Follows by \obv{functor_faithful_iff}.
+    \end{subproof}
+    Follows by \obv{cat_is_mono}.
+\end{proof}
+
+\begin{proposition}[Faithful functors reflect epimorphisms]\label{faithful_reflects_epi}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Suppose $F$ is a faithful functor from $C$ to $D$.
+    Let $X,Y\in\catObj[C]$ and $f\in\CatHom{C}{X}{Y}$.
+    Suppose $\FunMor{F}{X}{Y}{f}$ is an epimorphism from $\FunObj{F}{X}$ to
+        $\FunObj{F}{Y}$ in $D$.
+    Then $f$ is an epimorphism from $X$ to $Y$ in $C$.
+\end{proposition}
+\begin{proof}
+    $F$ is a functor from $C$ to $D$ by \obv{functor_faithful}.
+    Show that for every $Z\in\catObj[C]$ we have
+        for all $g,h\in\CatHom{C}{Y}{Z}$ such that
+        $\CatComp{C}{g}{f}=\CatComp{C}{h}{f}$ we have $g=h$.
+    \begin{subproof}
+        Fix $Z\in\catObj[C]$.
+        Fix $g,h\in\CatHom{C}{Y}{Z}$.
+        Assume $\CatComp{C}{g}{f}=\CatComp{C}{h}{f}$.
+        $\FunObj{F}{Z}\in\catObj[D]$ by \obv{functor_obj_mem}.
+        $\FunMor{F}{Y}{Z}{g},\FunMor{F}{Y}{Z}{h}\in
+            \CatHom{D}{\FunObj{F}{Y}}{\FunObj{F}{Z}}$ by \obv{functor_mor_mem}.
+        $\CatComp{D}{\FunMor{F}{Y}{Z}{g}}{\FunMor{F}{X}{Y}{f}}=
+            \FunMor{F}{X}{Z}{\CatComp{C}{g}{f}}$ and
+            $\CatComp{D}{\FunMor{F}{Y}{Z}{h}}{\FunMor{F}{X}{Y}{f}}=
+            \FunMor{F}{X}{Z}{\CatComp{C}{h}{f}}$ by \obv{functor_map_comp}.
+        Hence $\CatComp{D}{\FunMor{F}{Y}{Z}{g}}{\FunMor{F}{X}{Y}{f}}=
+            \CatComp{D}{\FunMor{F}{Y}{Z}{h}}{\FunMor{F}{X}{Y}{f}}$.
+        Hence $\FunMor{F}{Y}{Z}{g}=\FunMor{F}{Y}{Z}{h}$ by \obv{cat_is_epi}.
+        Follows by \obv{functor_faithful_iff}.
+    \end{subproof}
+    Follows by \obv{cat_is_epi}.
+\end{proof}
+
+\begin{theorem}[Fully faithful functors reflect isomorphisms]\label{fully_faithful_reflects_iso}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Suppose $F$ is a fully faithful functor from $C$ to $D$.
+    Let $X,Y\in\catObj[C]$ and $f\in\CatHom{C}{X}{Y}$.
+    Suppose $\FunMor{F}{X}{Y}{f}$ is an isomorphism from $\FunObj{F}{X}$ to
+        $\FunObj{F}{Y}$ in $D$.
+    Then $f$ is an isomorphism from $X$ to $Y$ in $C$.
+\end{theorem}
+\begin{proof}
+    $F$ is a full functor from $C$ to $D$ and
+        $F$ is a faithful functor from $C$ to $D$ by
+        \obv{functor_fully_faithful}.
+    $F$ is a functor from $C$ to $D$ by \obv{functor_full}.
+    Let $h=\CatIsoInv{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}{\FunMor{F}{X}{Y}{f}}$.
+    $h\in\CatHom{D}{\FunObj{F}{Y}}{\FunObj{F}{X}}$ by \obv{iso_inv_mem}.
+    Take $g\in\CatHom{C}{Y}{X}$ such that $\FunMor{F}{Y}{X}{g}=h$ by
+        \obv{functor_full_iff}.
+    $\CatComp{C}{g}{f}\in\CatHom{C}{X}{X}$ and
+        $\CatId{C}{X}\in\CatHom{C}{X}{X}$ by \obv{cat_comp_mem,cat_id_mem}.
+    \begin{align*}
+        \FunMor{F}{X}{X}{\CatComp{C}{g}{f}}
+            &= \CatComp{D}{\FunMor{F}{Y}{X}{g}}{\FunMor{F}{X}{Y}{f}}
+                \explanation{by \obv{functor_map_comp}}
+            \\
+            &= \CatComp{D}{h}{\FunMor{F}{X}{Y}{f}}
+            \\
+            &= \CatId{D}{\FunObj{F}{X}}
+                \explanation{by \obv{iso_inv_comp}}
+            \\
+            &= \FunMor{F}{X}{X}{\CatId{C}{X}}
+                \explanation{by \obv{functor_map_id}}
+    \end{align*}
+    Hence $\CatComp{C}{g}{f}=\CatId{C}{X}$ by \obv{functor_faithful_iff}.
+    $\CatComp{C}{f}{g}\in\CatHom{C}{Y}{Y}$ and
+        $\CatId{C}{Y}\in\CatHom{C}{Y}{Y}$ by \obv{cat_comp_mem,cat_id_mem}.
+    \begin{align*}
+        \FunMor{F}{Y}{Y}{\CatComp{C}{f}{g}}
+            &= \CatComp{D}{\FunMor{F}{X}{Y}{f}}{\FunMor{F}{Y}{X}{g}}
+                \explanation{by \obv{functor_map_comp}}
+            \\
+            &= \CatComp{D}{\FunMor{F}{X}{Y}{f}}{h}
+            \\
+            &= \CatId{D}{\FunObj{F}{Y}}
+                \explanation{by \obv{iso_comp_inv}}
+            \\
+            &= \FunMor{F}{Y}{Y}{\CatId{C}{Y}}
+                \explanation{by \obv{functor_map_id}}
+    \end{align*}
+    Hence $\CatComp{C}{f}{g}=\CatId{C}{Y}$ by \obv{functor_faithful_iff}.
+    Hence $g$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$ by
+        \obv{cat_is_inverse}.
+    Follows by \auto{cat_is_iso}.
+\end{proof}
+
+\begin{corollary}[Fully faithful functors reflect isomorphic objects]\label{fully_faithful_reflects_isomorphic}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Suppose $F$ is a fully faithful functor from $C$ to $D$.
+    Let $X,Y\in\catObj[C]$.
+    Suppose $\FunObj{F}{X}$ is isomorphic to $\FunObj{F}{Y}$ in $D$.
+    Then $X$ is isomorphic to $Y$ in $C$.
+\end{corollary}
+\begin{proof}
+    $F$ is a full functor from $C$ to $D$ by \obv{functor_fully_faithful}.
+    $F$ is a functor from $C$ to $D$ by \obv{functor_full}.
+    Take $h$ such that $h$ is an isomorphism from $\FunObj{F}{X}$ to
+        $\FunObj{F}{Y}$ in $D$ by \obv{cat_isomorphic}.
+    $h\in\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}$ by
+        \obv{iso_inv_is_inverse,cat_is_inverse}.
+    Take $f\in\CatHom{C}{X}{Y}$ such that $\FunMor{F}{X}{Y}{f}=h$ by
+        \obv{functor_full_iff}.
+    $f$ is an isomorphism from $X$ to $Y$ in $C$ by
+        \auto{fully_faithful_reflects_iso}.
+    Follows by \auto{cat_isomorphic}.
+\end{proof}
+
+\begin{proposition}[Composition of faithful functors]\label{comp_functor_faithful}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $E$ be a category.
+    Suppose $F$ is a faithful functor from $C$ to $D$ and
+        $G$ is a faithful functor from $D$ to $E$.
+    Then $\CompFunctor{C}{G}{F}$ is a faithful functor from $C$ to $E$.
+\end{proposition}
+\begin{proof}
+    $F$ is a functor from $C$ to $D$ and $G$ is a functor from $D$ to $E$
+        by \obv{functor_faithful}.
+    Let $H=\CompFunctor{C}{G}{F}$.
+    $H$ is an exact functor from $C$ to $E$ by \obv{comp_functor_is_exact_functor}.
+    Show that for all $X,Y\in\catObj[C]$ we have
+        $\FunHom{H}{X}{Y}\in
+            \inj{\CatHom{C}{X}{Y}}{\CatHom{E}{\FunObj{H}{X}}{\FunObj{H}{Y}}}$.
+    \begin{subproof}
+        Fix $X,Y\in\catObj[C]$.
+        $\FunObj{F}{X},\FunObj{F}{Y}\in\catObj[D]$ by \obv{functor_obj_mem}.
+        $\FunHom{F}{X}{Y}\in
+            \inj{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$
+            and
+            $\FunHom{G}{\FunObj{F}{X}}{\FunObj{F}{Y}}\in
+            \inj{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}{
+                \CatHom{E}{\FunObj{G}{\FunObj{F}{X}}}{\FunObj{G}{\FunObj{F}{Y}}}}$
+            by \obv{functor_faithful}.
+        Follows by \auto{comp_functor_eval,inj_circ}.
+    \end{subproof}
+    Follows by \obv{functor_faithful}.
+\end{proof}
+
+\begin{proposition}[Composition of full functors]\label{comp_functor_full}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $E$ be a category.
+    Suppose $F$ is a full functor from $C$ to $D$ and
+        $G$ is a full functor from $D$ to $E$.
+    Then $\CompFunctor{C}{G}{F}$ is a full functor from $C$ to $E$.
+\end{proposition}
+\begin{proof}
+    $F$ is a functor from $C$ to $D$ and $G$ is a functor from $D$ to $E$
+        by \obv{functor_full}.
+    Let $H=\CompFunctor{C}{G}{F}$.
+    $H$ is an exact functor from $C$ to $E$ by \obv{comp_functor_is_exact_functor}.
+    Show that for all $X,Y\in\catObj[C]$ we have
+        $\FunHom{H}{X}{Y}\in
+            \surj{\CatHom{C}{X}{Y}}{\CatHom{E}{\FunObj{H}{X}}{\FunObj{H}{Y}}}$.
+    \begin{subproof}
+        Fix $X,Y\in\catObj[C]$.
+        $\FunObj{F}{X},\FunObj{F}{Y}\in\catObj[D]$ by \obv{functor_obj_mem}.
+        $\FunHom{F}{X}{Y}\in
+            \surj{\CatHom{C}{X}{Y}}{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}$
+            and
+            $\FunHom{G}{\FunObj{F}{X}}{\FunObj{F}{Y}}\in
+            \surj{\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{Y}}}{
+                \CatHom{E}{\FunObj{G}{\FunObj{F}{X}}}{\FunObj{G}{\FunObj{F}{Y}}}}$
+            by \obv{functor_full}.
+        Follows by \auto{comp_functor_eval,surjections_circ}.
+    \end{subproof}
+    Follows by \obv{functor_full}.
+\end{proof}
+
+\begin{proposition}[Composition of essentially surjective functors]\label{comp_functor_ess_surj}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $E$ be a category.
+    Suppose $F$ is an essentially surjective functor from $C$ to $D$ and
+        $G$ is an essentially surjective functor from $D$ to $E$.
+    Then $\CompFunctor{C}{G}{F}$ is an essentially surjective functor from $C$ to $E$.
+\end{proposition}
+\begin{proof}
+    $F$ is a functor from $C$ to $D$ and $G$ is a functor from $D$ to $E$
+        by \obv{functor_ess_surj}.
+    Let $H=\CompFunctor{C}{G}{F}$.
+    $H$ is an exact functor from $C$ to $E$ by \obv{comp_functor_is_exact_functor}.
+    Show that for every $Z\in\catObj[E]$ there exists $X\in\catObj[C]$ such
+        that $\FunObj{H}{X}$ is isomorphic to $Z$ in $E$.
+    \begin{subproof}
+        Fix $Z\in\catObj[E]$.
+        Take $Y\in\catObj[D]$ such that $\FunObj{G}{Y}$ is isomorphic to
+            $Z$ in $E$ by \obv{functor_ess_surj}.
+        Take $X\in\catObj[C]$ such that $\FunObj{F}{X}$ is isomorphic to
+            $Y$ in $D$ by \obv{functor_ess_surj}.
+        $\FunObj{G}{\FunObj{F}{X}}$ is isomorphic to $\FunObj{G}{Y}$ in $E$
+            by \obv{functor_map_isomorphic}.
+        $\FunObj{F}{X}\in\catObj[D]$ by \obv{functor_obj_mem}.
+        $\FunObj{G}{\FunObj{F}{X}},\FunObj{G}{Y}\in\catObj[E]$ by
+            \obv{functor_obj_mem}.
+        Hence $\FunObj{G}{\FunObj{F}{X}}$ is isomorphic to $Z$ in $E$ by
+            \obv{cat_isomorphic_equiv}.
+        $\FunObj{H}{X}=\FunObj{G}{\FunObj{F}{X}}$ by \obv{comp_functor_eval}.
+    \end{subproof}
+    Follows by \obv{functor_ess_surj}.
+\end{proof}
+
+\subsection{Representable Hom-functors}
+
+For any locally small category $C$ over a universe $U$ and any object
+$X\in\catObj[C]$, postcomposition defines the covariant representable functor
+$\CovHomFunctor{C}{X}:C\to\SetCat{U}$, while precomposition defines the
+contravariant representable presheaf
+$\ContraHomFunctor{C}{X}:\CatOp{C}\to\SetCat{U}$.  Notice that neither functor
+record depends syntactically on $U$; the universe enters only in the typing
+theorem asserting that each Hom-set lies in $\catObj[\SetCat{U}]=U$.
+
+\begin{definition}[Postcomposition map on Hom-sets]\label{cat_postcomp_map}
+    % @doc postcomposition function `g \mapsto f \circ_C g` from `Hom_C(X,Y)` to `Hom_C(X,Z)`
+    % @render (#5)_{*}
+    % @hide C X Y Z
+    $\CatPostCompMap{C}{X}{Y}{Z}{f}=
+        \graphOnDomainOp{\CatHom{C}{X}{Y}}{g}{\CatComp{C}{f}{g}}$.
+\end{definition}
+
+\begin{proposition}[Postcomposition map type]\label{cat_postcomp_map_type}
+    Let $C$ be a category.
+    Let $X,Y,Z\in\catObj[C]$.
+    Then for every $f\in\CatHom{C}{Y}{Z}$ we have
+        $\CatPostCompMap{C}{X}{Y}{Z}{f}\in
+        \funs{\CatHom{C}{X}{Y}}{\CatHom{C}{X}{Z}}$.
+\end{proposition}
+\begin{proof}
+    Fix $f\in\CatHom{C}{Y}{Z}$.
+    Show that $\forall g:\Set.\ g\in\CatHom{C}{X}{Y}\implies
+        \CatComp{C}{f}{g}\in\CatHom{C}{X}{Z}$.
+    \begin{subproof}
+        Fix $g:\Set$.
+        Assume $g\in\CatHom{C}{X}{Y}$.
+        Follows by \obv{cat_comp_mem}.
+    \end{subproof}
+    Follows by \auto{cat_postcomp_map,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{proposition}[Postcomposition map application]\label{cat_postcomp_map_apply}
+    Let $g\in\CatHom{C}{X}{Y}$.
+    Then $\apply{\CatPostCompMap{C}{X}{Y}{Z}{f}}{g}=\CatComp{C}{f}{g}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{cat_postcomp_map,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{definition}[Covariant Hom-functor object map]\label{cov_hom_functor_obj_graph}
+    % @doc object map `Y \mapsto Hom_C(X,Y)` of the covariant Hom-functor
+    % @render \mathrm{Hom}_{#1}(#2,-)^{\mathrm{obj}}
+    $\CovHomObjGraph{C}{X}=
+        \graphOnDomainOp{\catObj[C]}{Y}{\CatHom{C}{X}{Y}}$.
+\end{definition}
+
+\begin{definition}[Covariant Hom-functor morphism map]\label{cov_hom_functor_mor_graph}
+    % @doc morphism map `(Y,Z) \mapsto (f \mapsto f_*)` of the covariant Hom-functor
+    % @render \mathrm{Hom}_{#1}(#2,-)^{\mathrm{mor}}
+    $\CovHomMorGraph{C}{X}=
+        \Apply{\heteroBinaryGraphOnOp}{\catObj[C],\catObj[C],
+            \fun{Y,Z:\Set}{
+                \graphOnDomainOp{\CatHom{C}{Y}{Z}}{f}{\CatPostCompMap{C}{X}{Y}{Z}{f}}}}$.
+\end{definition}
+
+\begin{definition}[Covariant representable Hom-functor]\label{cov_hom_functor}
+    % @doc covariant representable functor `Hom_C(X,-) : C -> Set_U`
+    % @render \mathrm{Hom}_{#1}(#2,-)
+    $\CovHomFunctor{C}{X}=
+        \structure[functor datum]{
+            \funObj=\CovHomObjGraph{C}{X},
+            \funMor=\CovHomMorGraph{C}{X}
+        }$.
+\end{definition}
+
+\begin{classification}[The covariant Hom-functor is a functor datum]\label{cov_hom_functor_is_functor_datum}
+    $\CovHomFunctor{C}{X}$ is a functor datum.
+\end{classification}
+\begin{proof}
+    Follows by \auto{cov_hom_functor,functor_datumaggregateexact,functor_datum}.
+\end{proof}
+
+\begin{proposition}[Covariant Hom-functor evaluation]\label{cov_hom_functor_eval}
+    Let $Y,Z\in\catObj[C]$.
+    Then $\FunObj{\CovHomFunctor{C}{X}}{Y}=\CatHom{C}{X}{Y}$ and
+        for every $f\in\CatHom{C}{Y}{Z}$ we have
+            $\FunMor{\CovHomFunctor{C}{X}}{Y}{Z}{f}=
+                \CatPostCompMap{C}{X}{Y}{Z}{f}$.
+\end{proposition}
+\begin{proof}
+    $\funObj[\CovHomFunctor{C}{X}]=\CovHomObjGraph{C}{X}$ and
+        $\funMor[\CovHomFunctor{C}{X}]=\CovHomMorGraph{C}{X}$ by
+        \auto{cov_hom_functor,functor_datumaggregateprojection_funObj,
+            functor_datumaggregateprojection_funMor}.
+    $\FunObj{\CovHomFunctor{C}{X}}{Y}=\CatHom{C}{X}{Y}$ by
+        \auto{fun_obj,cov_hom_functor_obj_graph,logical_graph_on_domain_apply}.
+    $\FunHom{\CovHomFunctor{C}{X}}{Y}{Z}=
+        \graphOnDomainOp{\CatHom{C}{Y}{Z}}{f}{\CatPostCompMap{C}{X}{Y}{Z}{f}}$ by
+        \auto{fun_hom,cov_hom_functor_mor_graph,
+            logical_heterogeneous_binary_graph_on_apply}.
+    Follows by \auto{fun_mor,fun_hom,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}[Covariant Hom-functor morphism application]\label{cov_hom_functor_mor_apply}
+    Let $C$ be a category.
+    Let $X,Y,Z\in\catObj[C]$.
+    Then for all $f,g$ such that $f\in\CatHom{C}{Y}{Z}$ and $g\in\CatHom{C}{X}{Y}$ we have
+        $\apply{\FunMor{\CovHomFunctor{C}{X}}{Y}{Z}{f}}{g}=
+        \CatComp{C}{f}{g}$.
+\end{proposition}
+\begin{proof}
+    Fix $f,g$.
+    Assume $f\in\CatHom{C}{Y}{Z}$ and $g\in\CatHom{C}{X}{Y}$.
+    Follows by \auto{cov_hom_functor_eval,cat_postcomp_map_apply}.
+\end{proof}
+
+\begin{theorem}[The covariant Hom-functor is an exact functor into Set]\label{cov_hom_functor_is_exact_functor}
+    Let $U$ be a set.
+    Let $C$ be a locally small category over $U$.
+    Let $X\in\catObj[C]$.
+    Then $\CovHomFunctor{C}{X}$ is an exact functor from $C$ to $\SetCat{U}$.
+\end{theorem}
+\begin{proof}
+    Let $H=\CovHomFunctor{C}{X}$ and $S=\SetCat{U}$.
+    $C$ is a category by \obv{locally_small_category}.
+    $S$ is a category by \obv{set_cat_is_category}.
+    $\catObj[S]=U$ by \obv{set_cat_fields}.
+    $\funObj[H]=\CovHomObjGraph{C}{X}$ and $\funMor[H]=\CovHomMorGraph{C}{X}$
+        by \auto{cov_hom_functor,functor_datumaggregateprojection_funObj,
+            functor_datumaggregateprojection_funMor}.
+    Show that $\funObj[H]\in\funs{\catObj[C]}{\catObj[S]}$.
+    \begin{subproof}
+        Show that $\forall Y:\Set.\ Y\in\catObj[C]\implies\CatHom{C}{X}{Y}\in U$.
+        \begin{subproof}
+            Fix $Y:\Set$.
+            Assume $Y\in\catObj[C]$.
+            Follows by \obv{locally_small_category_hom_small}.
+        \end{subproof}
+        Follows by \auto{cov_hom_functor_obj_graph,logical_graph_on_domain_type}.
+    \end{subproof}
+    $\funMor[H]$ is a function on $\catObj[C]\times\catObj[C]$ by
+        \auto{cov_hom_functor_mor_graph,
+            logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    Show that for all $Y,Z\in\catObj[C]$ we have
+        $\apply{\funMor[H]}{(Y,Z)}\in
+            \funs{\CatHom{C}{Y}{Z}}{
+                \CatHom{S}{\apply{\funObj[H]}{Y}}{\apply{\funObj[H]}{Z}}}$.
+    \begin{subproof}
+        Fix $Y,Z\in\catObj[C]$.
+        $\CatHom{C}{X}{Y},\CatHom{C}{X}{Z}\in U$ by
+            \obv{locally_small_category_hom_small}.
+        $\apply{\funObj[H]}{Y}=\CatHom{C}{X}{Y}$ and
+            $\apply{\funObj[H]}{Z}=\CatHom{C}{X}{Z}$ by
+            \auto{fun_obj,cov_hom_functor_eval}.
+        $\CatHom{S}{\CatHom{C}{X}{Y}}{\CatHom{C}{X}{Z}}=
+            \funs{\CatHom{C}{X}{Y}}{\CatHom{C}{X}{Z}}$ by \obv{set_cat_hom}.
+        Show that $\forall f:\Set.\ f\in\CatHom{C}{Y}{Z}\implies
+            \CatPostCompMap{C}{X}{Y}{Z}{f}\in
+                \funs{\CatHom{C}{X}{Y}}{\CatHom{C}{X}{Z}}$.
+        \begin{subproof}
+            Fix $f:\Set$.
+            Assume $f\in\CatHom{C}{Y}{Z}$.
+            Follows by \obv{cat_postcomp_map_type}.
+        \end{subproof}
+        Follows by \auto{cov_hom_functor_mor_graph,
+            logical_heterogeneous_binary_graph_on_apply,
+            logical_graph_on_domain_type}.
+    \end{subproof}
+    Show that for every $Y\in\catObj[C]$ we have
+        $\apply{\apply{\funMor[H]}{(Y,Y)}}{\CatId{C}{Y}}=
+            \CatId{S}{\apply{\funObj[H]}{Y}}$.
+    \begin{subproof}
+        Fix $Y\in\catObj[C]$.
+        $\CatHom{C}{X}{Y}\in U$ by \obv{locally_small_category_hom_small}.
+        $\CatId{C}{Y}\in\CatHom{C}{Y}{Y}$ by \obv{cat_id_mem}.
+        Let $p=\CatPostCompMap{C}{X}{Y}{Y}{\CatId{C}{Y}}$.
+        $p\in\funs{\CatHom{C}{X}{Y}}{\CatHom{C}{X}{Y}}$ by
+            \obv{cat_postcomp_map_type}.
+        $\identity{\CatHom{C}{X}{Y}}\in
+            \funs{\CatHom{C}{X}{Y}}{\CatHom{C}{X}{Y}}$ by \obv{id_elem_funs}.
+        For every $g\in\CatHom{C}{X}{Y}$ we have
+            $p(g)=(\identity{\CatHom{C}{X}{Y}})(g)$ by
+            \auto{cat_postcomp_map_apply,cat_id_comp,id_apply}.
+        Hence $p=\identity{\CatHom{C}{X}{Y}}$ by
+            \obv{typed_functions_equal_from_agreement}.
+        Follows by \auto{fun_mor,fun_obj,cov_hom_functor_eval,set_cat_id}.
+    \end{subproof}
+    Show that for all $Y,Z,W\in\catObj[C]$ we have
+        for every $f\in\CatHom{C}{Y}{Z}$ we have
+        for every $h\in\CatHom{C}{Z}{W}$ we have
+        $\apply{\apply{\funMor[H]}{(Y,W)}}{\CatComp{C}{h}{f}}=
+            \CatComp{S}{\apply{\apply{\funMor[H]}{(Z,W)}}{h}}{
+                \apply{\apply{\funMor[H]}{(Y,Z)}}{f}}$.
+    \begin{subproof}
+        Fix $Y,Z,W\in\catObj[C]$.
+        Fix $f\in\CatHom{C}{Y}{Z}$.
+        Fix $h\in\CatHom{C}{Z}{W}$.
+        $\CatHom{C}{X}{Y},\CatHom{C}{X}{Z},\CatHom{C}{X}{W}\in U$ by
+            \obv{locally_small_category_hom_small}.
+        $\CatComp{C}{h}{f}\in\CatHom{C}{Y}{W}$ by \obv{cat_comp_mem}.
+        Let $a=\CatPostCompMap{C}{X}{Y}{Z}{f}$ and
+            $b=\CatPostCompMap{C}{X}{Z}{W}{h}$.
+        Let $c=\CatPostCompMap{C}{X}{Y}{W}{\CatComp{C}{h}{f}}$.
+        $a\in\funs{\CatHom{C}{X}{Y}}{\CatHom{C}{X}{Z}}$ and
+            $b\in\funs{\CatHom{C}{X}{Z}}{\CatHom{C}{X}{W}}$ and
+            $c\in\funs{\CatHom{C}{X}{Y}}{\CatHom{C}{X}{W}}$ by
+            \obv{cat_postcomp_map_type}.
+        $b\circ a\in\funs{\CatHom{C}{X}{Y}}{\CatHom{C}{X}{W}}$ by
+            \obv{funs_circ}.
+        Show that for every $g\in\CatHom{C}{X}{Y}$ we have
+            $c(g)=(b\circ a)(g)$.
+        \begin{subproof}
+            Fix $g\in\CatHom{C}{X}{Y}$.
+            $c(g)=\CatComp{C}{\CatComp{C}{h}{f}}{g}$ by
+                \obv{cat_postcomp_map_apply}.
+            $a(g)=\CatComp{C}{f}{g}$ by \obv{cat_postcomp_map_apply}.
+            $\CatComp{C}{f}{g}\in\CatHom{C}{X}{Z}$ by \obv{cat_comp_mem}.
+            $b(a(g))=\CatComp{C}{h}{\CatComp{C}{f}{g}}$ by
+                \auto{cat_postcomp_map_apply}.
+            $(b\circ a)(g)=b(a(g))$ by
+                \auto{circ_apply,funs_is_function,funs,funs_ran}.
+            Follows by \auto{cat_comp_assoc}.
+        \end{subproof}
+        Hence $c=b\circ a$ by \obv{typed_functions_equal_from_agreement}.
+        $\CatComp{S}{b}{a}=b\circ a$ by \obv{set_cat_comp}.
+        Follows by \auto{fun_mor,cov_hom_functor_eval}.
+    \end{subproof}
+    Hence $H$ is a functor from $C$ to $S$ by
+        \auto{cov_hom_functor,functor_datumaggregateexact,functor}.
+    Follows by \auto{cov_hom_functor,functor_datumaggregateexact}.
+\end{proof}
+
+\begin{definition}[Precomposition map on Hom-sets]\label{cat_precomp_map}
+    % @doc precomposition function `g \mapsto g \circ_C f` from `Hom_C(Y,X)` to `Hom_C(Z,X)` for `f : Z -> Y`
+    % @render (#5)^{*}
+    % @hide C X Y Z
+    $\CatPreCompMap{C}{X}{Y}{Z}{f}=
+        \graphOnDomainOp{\CatHom{C}{Y}{X}}{g}{\CatComp{C}{g}{f}}$.
+\end{definition}
+
+\begin{proposition}[Precomposition map type]\label{cat_precomp_map_type}
+    Let $C$ be a category.
+    Let $X,Y,Z\in\catObj[C]$.
+    Then for every $f\in\CatHom{C}{Z}{Y}$ we have
+        $\CatPreCompMap{C}{X}{Y}{Z}{f}\in
+        \funs{\CatHom{C}{Y}{X}}{\CatHom{C}{Z}{X}}$.
+\end{proposition}
+\begin{proof}
+    Fix $f\in\CatHom{C}{Z}{Y}$.
+    Show that $\forall g:\Set.\ g\in\CatHom{C}{Y}{X}\implies
+        \CatComp{C}{g}{f}\in\CatHom{C}{Z}{X}$.
+    \begin{subproof}
+        Fix $g:\Set$.
+        Assume $g\in\CatHom{C}{Y}{X}$.
+        Follows by \obv{cat_comp_mem}.
+    \end{subproof}
+    Follows by \auto{cat_precomp_map,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{proposition}[Precomposition map application]\label{cat_precomp_map_apply}
+    Let $g\in\CatHom{C}{Y}{X}$.
+    Then $\apply{\CatPreCompMap{C}{X}{Y}{Z}{f}}{g}=\CatComp{C}{g}{f}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{cat_precomp_map,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{definition}[Contravariant Hom-functor object map]\label{contra_hom_functor_obj_graph}
+    % @doc object map `Y \mapsto Hom_C(Y,X)` of the contravariant representable presheaf
+    % @render \mathrm{Hom}_{#1}(-,#2)^{\mathrm{obj}}
+    $\ContraHomObjGraph{C}{X}=
+        \graphOnDomainOp{\catObj[C]}{Y}{\CatHom{C}{Y}{X}}$.
+\end{definition}
+
+\begin{definition}[Contravariant Hom-functor morphism map]\label{contra_hom_functor_mor_graph}
+    % @doc morphism map `(Y,Z) \mapsto (f \mapsto f^*)` of the contravariant representable presheaf
+    % @render \mathrm{Hom}_{#1}(-,#2)^{\mathrm{mor}}
+    $\ContraHomMorGraph{C}{X}=
+        \Apply{\heteroBinaryGraphOnOp}{\catObj[C],\catObj[C],
+            \fun{Y,Z:\Set}{
+                \graphOnDomainOp{\CatHom{C}{Z}{Y}}{f}{\CatPreCompMap{C}{X}{Y}{Z}{f}}}}$.
+\end{definition}
+
+\begin{definition}[Contravariant representable Hom-functor]\label{contra_hom_functor}
+    % @doc representable presheaf `Hom_C(-,X) : C^{\mathrm{op}} -> Set_U`
+    % @render \mathrm{Hom}_{#1}(-,#2)
+    $\ContraHomFunctor{C}{X}=
+        \structure[functor datum]{
+            \funObj=\ContraHomObjGraph{C}{X},
+            \funMor=\ContraHomMorGraph{C}{X}
+        }$.
+\end{definition}
+
+\begin{classification}[The contravariant Hom-functor is a functor datum]\label{contra_hom_functor_is_functor_datum}
+    $\ContraHomFunctor{C}{X}$ is a functor datum.
+\end{classification}
+\begin{proof}
+    Follows by \auto{contra_hom_functor,functor_datumaggregateexact,functor_datum}.
+\end{proof}
+
+\begin{proposition}[Contravariant Hom-functor evaluation]\label{contra_hom_functor_eval}
+    Let $Y,Z\in\catObj[C]$.
+    Then $\FunObj{\ContraHomFunctor{C}{X}}{Y}=\CatHom{C}{Y}{X}$ and
+        for every $f\in\CatHom{C}{Z}{Y}$ we have
+            $\FunMor{\ContraHomFunctor{C}{X}}{Y}{Z}{f}=
+                \CatPreCompMap{C}{X}{Y}{Z}{f}$.
+\end{proposition}
+\begin{proof}
+    $\funObj[\ContraHomFunctor{C}{X}]=\ContraHomObjGraph{C}{X}$ and
+        $\funMor[\ContraHomFunctor{C}{X}]=\ContraHomMorGraph{C}{X}$ by
+        \auto{contra_hom_functor,functor_datumaggregateprojection_funObj,
+            functor_datumaggregateprojection_funMor}.
+    $\FunObj{\ContraHomFunctor{C}{X}}{Y}=\CatHom{C}{Y}{X}$ by
+        \auto{fun_obj,contra_hom_functor_obj_graph,logical_graph_on_domain_apply}.
+    $\FunHom{\ContraHomFunctor{C}{X}}{Y}{Z}=
+        \graphOnDomainOp{\CatHom{C}{Z}{Y}}{f}{\CatPreCompMap{C}{X}{Y}{Z}{f}}$ by
+        \auto{fun_hom,contra_hom_functor_mor_graph,
+            logical_heterogeneous_binary_graph_on_apply}.
+    Follows by \auto{fun_mor,fun_hom,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}[Contravariant Hom-functor morphism application]\label{contra_hom_functor_mor_apply}
+    Let $C$ be a category.
+    Let $X,Y,Z\in\catObj[C]$.
+    Then for all $f,g$ such that $f\in\CatHom{C}{Z}{Y}$ and $g\in\CatHom{C}{Y}{X}$ we have
+        $\apply{\FunMor{\ContraHomFunctor{C}{X}}{Y}{Z}{f}}{g}=
+        \CatComp{C}{g}{f}$.
+\end{proposition}
+\begin{proof}
+    Fix $f,g$.
+    Assume $f\in\CatHom{C}{Z}{Y}$ and $g\in\CatHom{C}{Y}{X}$.
+    Follows by \auto{contra_hom_functor_eval,cat_precomp_map_apply}.
+\end{proof}
+
+\begin{theorem}[The contravariant Hom-functor is an exact presheaf]\label{contra_hom_functor_is_exact_functor}
+    Let $U$ be a set.
+    Let $C$ be a locally small category over $U$.
+    Let $X\in\catObj[C]$.
+    Then $\ContraHomFunctor{C}{X}$ is an exact functor from $\CatOp{C}$ to
+        $\SetCat{U}$.
+\end{theorem}
+\begin{proof}
+    Let $H=\ContraHomFunctor{C}{X}$ and $S=\SetCat{U}$.
+    $C$ is a category by \obv{locally_small_category}.
+    $\CatOp{C}$ is a category and $S$ is a category by
+        \obv{cat_op_is_category,set_cat_is_category}.
+    $\catObj[\CatOp{C}]=\catObj[C]$ and $\catObj[S]=U$ by
+        \obv{cat_op_fields,set_cat_fields}.
+    $\funObj[H]=\ContraHomObjGraph{C}{X}$ and
+        $\funMor[H]=\ContraHomMorGraph{C}{X}$ by
+        \auto{contra_hom_functor,functor_datumaggregateprojection_funObj,
+            functor_datumaggregateprojection_funMor}.
+    Show that $\funObj[H]\in\funs{\catObj[\CatOp{C}]}{\catObj[S]}$.
+    \begin{subproof}
+        Show that $\forall Y:\Set.\ Y\in\catObj[C]\implies\CatHom{C}{Y}{X}\in U$.
+        \begin{subproof}
+            Fix $Y:\Set$.
+            Assume $Y\in\catObj[C]$.
+            Follows by \obv{locally_small_category_hom_small}.
+        \end{subproof}
+        Follows by \auto{contra_hom_functor_obj_graph,logical_graph_on_domain_type}.
+    \end{subproof}
+    $\funMor[H]$ is a function on $\catObj[\CatOp{C}]\times\catObj[\CatOp{C}]$
+        by \auto{contra_hom_functor_mor_graph,
+            logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    Show that for all $Y,Z\in\catObj[\CatOp{C}]$ we have
+        $\apply{\funMor[H]}{(Y,Z)}\in
+            \funs{\CatHom{\CatOp{C}}{Y}{Z}}{
+                \CatHom{S}{\apply{\funObj[H]}{Y}}{\apply{\funObj[H]}{Z}}}$.
+    \begin{subproof}
+        Fix $Y,Z\in\catObj[\CatOp{C}]$.
+        $\CatHom{C}{Y}{X},\CatHom{C}{Z}{X}\in U$ by
+            \obv{locally_small_category_hom_small}.
+        $\CatHom{\CatOp{C}}{Y}{Z}=\CatHom{C}{Z}{Y}$ by \obv{cat_op_hom}.
+        $\apply{\funObj[H]}{Y}=\CatHom{C}{Y}{X}$ and
+            $\apply{\funObj[H]}{Z}=\CatHom{C}{Z}{X}$ by
+            \auto{fun_obj,contra_hom_functor_eval}.
+        $\CatHom{S}{\CatHom{C}{Y}{X}}{\CatHom{C}{Z}{X}}=
+            \funs{\CatHom{C}{Y}{X}}{\CatHom{C}{Z}{X}}$ by \obv{set_cat_hom}.
+        Show that $\forall f:\Set.\ f\in\CatHom{C}{Z}{Y}\implies
+            \CatPreCompMap{C}{X}{Y}{Z}{f}\in
+                \funs{\CatHom{C}{Y}{X}}{\CatHom{C}{Z}{X}}$.
+        \begin{subproof}
+            Fix $f:\Set$.
+            Assume $f\in\CatHom{C}{Z}{Y}$.
+            Follows by \obv{cat_precomp_map_type}.
+        \end{subproof}
+        Follows by \auto{contra_hom_functor_mor_graph,
+            logical_heterogeneous_binary_graph_on_apply,
+            logical_graph_on_domain_type}.
+    \end{subproof}
+    Show that for every $Y\in\catObj[\CatOp{C}]$ we have
+        $\apply{\apply{\funMor[H]}{(Y,Y)}}{\CatId{\CatOp{C}}{Y}}=
+            \CatId{S}{\apply{\funObj[H]}{Y}}$.
+    \begin{subproof}
+        Fix $Y\in\catObj[\CatOp{C}]$.
+        $\CatHom{C}{Y}{X}\in U$ by \obv{locally_small_category_hom_small}.
+        $\CatId{C}{Y}\in\CatHom{C}{Y}{Y}$ by \obv{cat_id_mem}.
+        Let $p=\CatPreCompMap{C}{X}{Y}{Y}{\CatId{C}{Y}}$.
+        $p\in\funs{\CatHom{C}{Y}{X}}{\CatHom{C}{Y}{X}}$ by
+            \obv{cat_precomp_map_type}.
+        $\identity{\CatHom{C}{Y}{X}}\in
+            \funs{\CatHom{C}{Y}{X}}{\CatHom{C}{Y}{X}}$ by \obv{id_elem_funs}.
+        For every $g\in\CatHom{C}{Y}{X}$ we have
+            $p(g)=(\identity{\CatHom{C}{Y}{X}})(g)$ by
+            \auto{cat_precomp_map_apply,cat_comp_id,id_apply}.
+        Hence $p=\identity{\CatHom{C}{Y}{X}}$ by
+            \obv{typed_functions_equal_from_agreement}.
+        Follows by \auto{fun_mor,fun_obj,contra_hom_functor_eval,cat_op_id,set_cat_id}.
+    \end{subproof}
+    Show that for all $Y,Z,W\in\catObj[\CatOp{C}]$ we have
+        for every $f\in\CatHom{\CatOp{C}}{Y}{Z}$ we have
+        for every $h\in\CatHom{\CatOp{C}}{Z}{W}$ we have
+        $\apply{\apply{\funMor[H]}{(Y,W)}}{\CatComp{\CatOp{C}}{h}{f}}=
+            \CatComp{S}{\apply{\apply{\funMor[H]}{(Z,W)}}{h}}{
+                \apply{\apply{\funMor[H]}{(Y,Z)}}{f}}$.
+    \begin{subproof}
+        Fix $Y,Z,W\in\catObj[\CatOp{C}]$.
+        Fix $f\in\CatHom{\CatOp{C}}{Y}{Z}$.
+        Fix $h\in\CatHom{\CatOp{C}}{Z}{W}$.
+        $f\in\CatHom{C}{Z}{Y}$ and $h\in\CatHom{C}{W}{Z}$ by \auto{cat_op_hom}.
+        $\CatHom{C}{Y}{X},\CatHom{C}{Z}{X},\CatHom{C}{W}{X}\in U$ by
+            \obv{locally_small_category_hom_small}.
+        $\CatComp{\CatOp{C}}{h}{f}=\CatComp{C}{f}{h}$ by \obv{cat_op_comp}.
+        $\CatComp{C}{f}{h}\in\CatHom{C}{W}{Y}$ by \obv{cat_comp_mem}.
+        Let $a=\CatPreCompMap{C}{X}{Y}{Z}{f}$ and
+            $b=\CatPreCompMap{C}{X}{Z}{W}{h}$.
+        Let $c=\CatPreCompMap{C}{X}{Y}{W}{\CatComp{C}{f}{h}}$.
+        $a\in\funs{\CatHom{C}{Y}{X}}{\CatHom{C}{Z}{X}}$ and
+            $b\in\funs{\CatHom{C}{Z}{X}}{\CatHom{C}{W}{X}}$ and
+            $c\in\funs{\CatHom{C}{Y}{X}}{\CatHom{C}{W}{X}}$ by
+            \obv{cat_precomp_map_type}.
+        $b\circ a\in\funs{\CatHom{C}{Y}{X}}{\CatHom{C}{W}{X}}$ by
+            \obv{funs_circ}.
+        Show that for every $g\in\CatHom{C}{Y}{X}$ we have
+            $c(g)=(b\circ a)(g)$.
+        \begin{subproof}
+            Fix $g\in\CatHom{C}{Y}{X}$.
+            $c(g)=\CatComp{C}{g}{\CatComp{C}{f}{h}}$ by
+                \obv{cat_precomp_map_apply}.
+            $a(g)=\CatComp{C}{g}{f}$ by \obv{cat_precomp_map_apply}.
+            $\CatComp{C}{g}{f}\in\CatHom{C}{Z}{X}$ by \obv{cat_comp_mem}.
+            $b(a(g))=\CatComp{C}{\CatComp{C}{g}{f}}{h}$ by
+                \auto{cat_precomp_map_apply}.
+            $(b\circ a)(g)=b(a(g))$ by
+                \auto{circ_apply,funs_is_function,funs,funs_ran}.
+            Follows by \auto{cat_comp_assoc}.
+        \end{subproof}
+        Hence $c=b\circ a$ by \obv{typed_functions_equal_from_agreement}.
+        $\CatComp{S}{b}{a}=b\circ a$ by \obv{set_cat_comp}.
+        Follows by \auto{fun_mor,contra_hom_functor_eval}.
+    \end{subproof}
+    Hence $H$ is a functor from $\CatOp{C}$ to $S$ by
+        \auto{contra_hom_functor,functor_datumaggregateexact,functor}.
+    Follows by \auto{contra_hom_functor,functor_datumaggregateexact}.
+\end{proof}

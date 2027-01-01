@@ -1,0 +1,1105 @@
+\import{topology/spaces/topological-space.tex}
+\import{topology/spaces/continuity.tex}
+\import{topology/constructions/subspace.tex}
+\import{algebra/ring/homomorphism.tex}
+\import{algebra/ring/isomorphism.tex}
+\import{algebra/ring/unit.tex}
+\import{algebra/ring/multiplication-notation.tex}
+\import{set/logical-graph.tex}
+\import{set/function-space.tex}
+\import{set/function-apply-congruence.tex}
+
+\section{Presheaves and sheaves on topological spaces}
+
+This chapter introduces presheaves and sheaves of sets and commutative rings on
+a topological space $X$ as carrierless records bundling a family of sections
+over open sets and a contravariant family of restriction maps.  On top of the
+locality and gluing axioms, we develop morphisms and isomorphisms of ring
+presheaves and sheaves, the local-to-global unit criterion for ring sheaves,
+restriction to open subspaces, and pushforward along continuous maps.
+
+\subsection{Open inclusions and presheaf records}
+
+\begin{definition}[Open inclusions of a topological space]\label{open_inclusions}
+    % @doc set of pairs `(U,V)` of open sets of `X` with `V \subseteq U`
+    % @render \mathrm{Inc}(#1)
+    $\OpenInclusions{X}=
+        \{p\in\opens[X]\times\opens[X]\mid \snd{p}\subseteq\fst{p}\}$.
+\end{definition}
+
+\begin{proposition}[Membership in open inclusions]\label{open_inclusions_iff}
+    $(U,V)\in\OpenInclusions{X}$ iff $U\in\opens[X]$ and $V\in\opens[X]$ and $V\subseteq U$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{open_inclusions,times_tuple_intro,times_tuple_elim,fst_eq,snd_eq}.
+\end{proof}
+
+\begin{struct}[Presheaf datum]\label{presheaf_datum}
+    % @doc carrierless record holding the section family and restriction-map family of a presheaf on a topological space
+    % @render[structop/1:presheafSections] \mathrm{Sec}_{#1}
+    % @render[structop/1:presheafRes] \mathrm{Res}_{#1}
+    A presheaf datum $F$ is a record equipped with
+    \begin{enumerate}
+        \item a set $\presheafSections[F]$;
+        \item a set $\presheafRes[F]$;
+    \end{enumerate}.
+\end{struct}
+
+\begin{definition}[Sections of a presheaf]\label{sheaf_sec}
+    % @doc object of sections `F(U)` of a presheaf `F` over an open set `U`
+    % @render #1(#2)
+    $\SheafSec{F}{U}=\apply{\presheafSections[F]}{U}$.
+\end{definition}
+
+\begin{definition}[Restriction map of a presheaf]\label{sheaf_res}
+    % @doc restriction map `res_{U,V} : F(U) -> F(V)` of a presheaf `F` for open `V \subseteq U`
+    % @render \rho^{#1}_{#2,#3}
+    $\SheafRes{F}{U}{V}=\apply{\presheafRes[F]}{(U,V)}$.
+\end{definition}
+
+\begin{definition}[Restricted section of a presheaf]\label{sheaf_res_apply}
+    % @doc restriction `s|_V` of a section `s` in `F(U)` to an open subset `V \subseteq U`
+    % @render (#4|_{#3})
+    % @hide F U
+    $\SheafResApply{F}{U}{V}{s}=\apply{\SheafRes{F}{U}{V}}{s}$.
+\end{definition}
+
+\subsection{Presheaves and sheaves of sets}
+
+\begin{struct}[Set presheaf]\label{set_presheaf}
+    Let $X$ be a topological space.
+    A set presheaf $F$ on $X$ is a presheaf datum such that
+    \begin{enumerate}
+        \item\label{set_presheaf_sec_dom}
+            $\presheafSections[F]$ is a function on $\opens[X]$.
+        \item\label{set_presheaf_res_dom}
+            $\presheafRes[F]$ is a function on $\OpenInclusions{X}$.
+        \item\label{set_presheaf_res_type}
+            for all $U,V\in\opens[X]$ such that $V\subseteq U$ we have
+                $\SheafRes{F}{U}{V}\in\funs{\SheafSec{F}{U}}{\SheafSec{F}{V}}$.
+        \item\label{set_presheaf_res_id}
+            for every $U\in\opens[X]$ we have
+                $\SheafRes{F}{U}{U}=\identity{\SheafSec{F}{U}}$.
+        \item\label{set_presheaf_res_comp}
+            for all $U,V,W\in\opens[X]$ such that $W\subseteq V$ and $V\subseteq U$ we have
+                $\SheafRes{F}{V}{W}\circ\SheafRes{F}{U}{V}=\SheafRes{F}{U}{W}$.
+    \end{enumerate}
+\end{struct}
+
+\begin{struct}[Set sheaf]\label{set_sheaf}
+    Let $X$ be a topological space.
+    A set sheaf $F$ on $X$ is a set presheaf on $X$ such that
+    \begin{enumerate}
+        \item\label{set_sheaf_locality}
+            for every $U\in\opens[X]$ we have
+            for every $C\subseteq\opens[X]$ such that $\unions{C}=U$ we have
+            for all $s,t\in\SheafSec{F}{U}$ we have
+                if (for every $V\in C$ we have
+                    $\SheafResApply{F}{U}{V}{s}=\SheafResApply{F}{U}{V}{t}$)
+                then $s=t$.
+        \item\label{set_sheaf_gluing}
+            for every $U\in\opens[X]$ we have
+            for every $C\subseteq\opens[X]$ such that $\unions{C}=U$ we have
+            for every function $a$ on $C$ such that
+                (for every $V\in C$ we have $a(V)\in\SheafSec{F}{V}$) and
+                (for all $V,W\in C$ we have
+                    $\SheafResApply{F}{V}{V\inter W}{a(V)}=
+                        \SheafResApply{F}{W}{V\inter W}{a(W)}$)
+            there exists $s\in\SheafSec{F}{U}$ such that
+                for every $V\in C$ we have $\SheafResApply{F}{U}{V}{s}=a(V)$.
+    \end{enumerate}
+\end{struct}
+
+\begin{classification}[Set sheaf is a set presheaf]\label{set_sheaf_is_set_presheaf}
+    Let $X$ be a topological space.
+    Suppose $F$ is a set sheaf on $X$.
+    Then $F$ is a set presheaf on $X$.
+\end{classification}
+\begin{proof}
+    Follows by \obv{set_sheaf}.
+\end{proof}
+
+\begin{proposition}[Restriction evaluation laws for set presheaves]\label{set_presheaf_res_eval}
+    Let $X$ be a topological space.
+    Suppose $F$ is a set presheaf on $X$.
+    Let $U,V,W\in\opens[X]$ and $s\in\SheafSec{F}{U}$.
+    Suppose $W\subseteq V$ and $V\subseteq U$.
+    Then
+    \begin{enumerate}
+        \item $\SheafResApply{F}{U}{V}{s}\in\SheafSec{F}{V}$
+        \item $\SheafResApply{F}{U}{U}{s}=s$
+        \item $\SheafResApply{F}{V}{W}{\SheafResApply{F}{U}{V}{s}}=\SheafResApply{F}{U}{W}{s}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\SheafRes{F}{U}{V}\in\funs{\SheafSec{F}{U}}{\SheafSec{F}{V}}$ and
+        $\SheafRes{F}{V}{W}\in\funs{\SheafSec{F}{V}}{\SheafSec{F}{W}}$ by
+        \obv{set_presheaf_res_type}.
+    $\SheafResApply{F}{U}{V}{s}\in\SheafSec{F}{V}$ by
+        \obv{sheaf_res_apply,funs_type_apply}.
+    $\SheafResApply{F}{U}{U}{s}=s$ by
+        \auto{sheaf_res_apply,set_presheaf_res_id,id_apply}.
+    $\SheafRes{F}{V}{W}\circ\SheafRes{F}{U}{V}=\SheafRes{F}{U}{W}$ by
+        \obv{set_presheaf_res_comp}.
+    $\apply{\SheafRes{F}{V}{W}\circ\SheafRes{F}{U}{V}}{s}=
+        \apply{\SheafRes{F}{V}{W}}{\apply{\SheafRes{F}{U}{V}}{s}}$ by
+        \auto{circ_apply,funs_elim,funs_ran}.
+    Follows by \auto{sheaf_res_apply}.
+\end{proof}
+
+\subsection{Presheaves and sheaves of commutative rings}
+
+\begin{struct}[Ring presheaf]\label{ring_presheaf}
+    Let $X$ be a topological space.
+    A ring presheaf $F$ on $X$ is a presheaf datum such that
+    \begin{enumerate}
+        \item\label{ring_presheaf_sec_dom}
+            $\presheafSections[F]$ is a function on $\opens[X]$.
+        \item\label{ring_presheaf_res_dom}
+            $\presheafRes[F]$ is a function on $\OpenInclusions{X}$.
+        \item\label{ring_presheaf_sec_ring}
+            for every $U\in\opens[X]$ we have $\SheafSec{F}{U}$ is a commutative ring.
+        \item\label{ring_presheaf_res_hom}
+            for all $U,V\in\opens[X]$ such that $V\subseteq U$ we have
+                $\SheafRes{F}{U}{V}$ is a ring homomorphism from
+                $\SheafSec{F}{U}$ to $\SheafSec{F}{V}$.
+        \item\label{ring_presheaf_res_id}
+            for every $U\in\opens[X]$ we have
+                $\SheafRes{F}{U}{U}=\identity{\carrier[\SheafSec{F}{U}]}$.
+        \item\label{ring_presheaf_res_comp}
+            for all $U,V,W\in\opens[X]$ such that $W\subseteq V$ and $V\subseteq U$ we have
+                $\SheafRes{F}{V}{W}\circ\SheafRes{F}{U}{V}=\SheafRes{F}{U}{W}$.
+    \end{enumerate}
+\end{struct}
+
+\begin{struct}[Ring sheaf]\label{ring_sheaf}
+    Let $X$ be a topological space.
+    A ring sheaf $F$ on $X$ is a ring presheaf on $X$ such that
+    \begin{enumerate}
+        \item\label{ring_sheaf_locality}
+            for every $U\in\opens[X]$ we have
+            for every $C\subseteq\opens[X]$ such that $\unions{C}=U$ we have
+            for all $s,t\in\carrier[\SheafSec{F}{U}]$ we have
+                if (for every $V\in C$ we have
+                    $\SheafResApply{F}{U}{V}{s}=\SheafResApply{F}{U}{V}{t}$)
+                then $s=t$.
+        \item\label{ring_sheaf_gluing}
+            for every $U\in\opens[X]$ we have
+            for every $C\subseteq\opens[X]$ such that $\unions{C}=U$ we have
+            for every function $a$ on $C$ such that
+                (for every $V\in C$ we have $a(V)\in\carrier[\SheafSec{F}{V}]$) and
+                (for all $V,W\in C$ we have
+                    $\SheafResApply{F}{V}{V\inter W}{a(V)}=
+                        \SheafResApply{F}{W}{V\inter W}{a(W)}$)
+            there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+                for every $V\in C$ we have $\SheafResApply{F}{U}{V}{s}=a(V)$.
+    \end{enumerate}
+\end{struct}
+
+\begin{classification}[Ring sheaf is a ring presheaf]\label{ring_sheaf_is_ring_presheaf}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring sheaf on $X$.
+    Then $F$ is a ring presheaf on $X$.
+\end{classification}
+\begin{proof}
+    Follows by \obv{ring_sheaf}.
+\end{proof}
+
+\begin{proposition}[Restriction evaluation laws for ring presheaves]\label{ring_presheaf_res_eval}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $U,V,W\in\opens[X]$ and $s\in\carrier[\SheafSec{F}{U}]$.
+    Suppose $W\subseteq V$ and $V\subseteq U$.
+    Then
+    \begin{enumerate}
+        \item $\SheafResApply{F}{U}{V}{s}\in\carrier[\SheafSec{F}{V}]$
+        \item $\SheafResApply{F}{U}{U}{s}=s$
+        \item $\SheafResApply{F}{V}{W}{\SheafResApply{F}{U}{V}{s}}=\SheafResApply{F}{U}{W}{s}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\SheafRes{F}{U}{V}$ is a ring homomorphism from $\SheafSec{F}{U}$ to $\SheafSec{F}{V}$ and
+        $\SheafRes{F}{V}{W}$ is a ring homomorphism from $\SheafSec{F}{V}$ to $\SheafSec{F}{W}$ by
+        \obv{ring_presheaf_res_hom}.
+    $\SheafRes{F}{U}{V}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{F}{V}]}$ and
+        $\SheafRes{F}{V}{W}\in\funs{\carrier[\SheafSec{F}{V}]}{\carrier[\SheafSec{F}{W}]}$ by
+        \obv{ring_hom_type}.
+    $\SheafResApply{F}{U}{V}{s}\in\carrier[\SheafSec{F}{V}]$ by
+        \obv{sheaf_res_apply,funs_type_apply}.
+    $\SheafResApply{F}{U}{U}{s}=s$ by
+        \auto{sheaf_res_apply,ring_presheaf_res_id,id_apply}.
+    $\SheafRes{F}{V}{W}\circ\SheafRes{F}{U}{V}=\SheafRes{F}{U}{W}$ by
+        \obv{ring_presheaf_res_comp}.
+    $\apply{\SheafRes{F}{V}{W}\circ\SheafRes{F}{U}{V}}{s}=
+        \apply{\SheafRes{F}{V}{W}}{\apply{\SheafRes{F}{U}{V}}{s}}$ by
+        \auto{circ_apply,funs_elim,funs_ran}.
+    Follows by \auto{sheaf_res_apply}.
+\end{proof}
+
+\begin{proposition}[Restriction preserves ring operations]\label{ring_presheaf_res_ops}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $U,V\in\opens[X]$.
+    Suppose $V\subseteq U$.
+    Let $s,t\in\carrier[\SheafSec{F}{U}]$.
+    Then
+    \begin{enumerate}
+        \item $\SheafResApply{F}{U}{V}{\ringZero[\SheafSec{F}{U}]}=\ringZero[\SheafSec{F}{V}]$
+        \item $\SheafResApply{F}{U}{V}{\ringOne[\SheafSec{F}{U}]}=\ringOne[\SheafSec{F}{V}]$
+        \item $\SheafResApply{F}{U}{V}{s+_{\SheafSec{F}{U}}t}=
+            \SheafResApply{F}{U}{V}{s}+_{\SheafSec{F}{V}}\SheafResApply{F}{U}{V}{t}$
+        \item $\SheafResApply{F}{U}{V}{s*_{\SheafSec{F}{U}}t}=
+            \SheafResApply{F}{U}{V}{s}*_{\SheafSec{F}{V}}\SheafResApply{F}{U}{V}{t}$
+        \item $\SheafResApply{F}{U}{V}{-_{\SheafSec{F}{U}}s}=
+            -_{\SheafSec{F}{V}}\SheafResApply{F}{U}{V}{s}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\SheafRes{F}{U}{V}$ is a ring homomorphism from $\SheafSec{F}{U}$ to $\SheafSec{F}{V}$ by
+        \obv{ring_presheaf_res_hom}.
+    Follows by
+        \auto{sheaf_res_apply,ring_hom_zero,ring_hom_one,ring_hom_add,ring_hom_mul,ring_hom_neg}.
+\end{proof}
+
+\begin{definition}[Underlying set presheaf of a ring presheaf]\label{ring_to_set_presheaf}
+    % @doc set presheaf obtained by replacing each section ring `F(U)` by its carrier set `carrier[F(U)]`
+    % @render |#2|
+    % @hide X
+    $\RingToSetPresheaf{X}{F}=
+        \structure[presheaf datum]{
+            \presheafSections=\graphOnDomainOp{\opens[X]}{U}{\carrier[\SheafSec{F}{U}]},
+            \presheafRes=\presheafRes[F]
+        }$.
+\end{definition}
+
+\begin{theorem}[Underlying set presheaf and sheaf of a ring presheaf or sheaf]\label{ring_to_set_presheaf_exact}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Then $\RingToSetPresheaf{X}{F}$ is an exact set presheaf on $X$ and
+        (if $F$ is a ring sheaf on $X$ then $\RingToSetPresheaf{X}{F}$ is an exact set sheaf on $X$).
+\end{theorem}
+\begin{proof}
+    Let $G=\RingToSetPresheaf{X}{F}$.
+    $\presheafSections[G]=\graphOnDomainOp{\opens[X]}{U}{\carrier[\SheafSec{F}{U}]}$ and
+        $\presheafRes[G]=\presheafRes[F]$ by
+        \auto{ring_to_set_presheaf,presheaf_datumaggregateprojection_presheafSections,
+            presheaf_datumaggregateprojection_presheafRes}.
+    $\presheafSections[G]$ is a function on $\opens[X]$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $U\in\opens[X]$ we have $\SheafSec{G}{U}=\carrier[\SheafSec{F}{U}]$ by
+        \auto{sheaf_sec,logical_graph_on_domain_apply}.
+    For all $U,V$ we have $\SheafRes{G}{U}{V}=\SheafRes{F}{U}{V}$ and for every $s$ we have
+        $\SheafResApply{G}{U}{V}{s}=\SheafResApply{F}{U}{V}{s}$ by
+        \obv{sheaf_res,sheaf_res_apply}.
+    $\presheafRes[G]$ is a function on $\OpenInclusions{X}$ by \obv{ring_presheaf_res_dom}.
+    For all $U,V\in\opens[X]$ such that $V\subseteq U$ we have
+        $\SheafRes{G}{U}{V}\in\funs{\SheafSec{G}{U}}{\SheafSec{G}{V}}$ by
+        \auto{ring_presheaf_res_hom,ring_hom_type}.
+    For every $U\in\opens[X]$ we have $\SheafRes{G}{U}{U}=\identity{\SheafSec{G}{U}}$ by
+        \auto{ring_presheaf_res_id}.
+    For all $U,V,W\in\opens[X]$ such that $W\subseteq V$ and $V\subseteq U$ we have
+        $\SheafRes{G}{V}{W}\circ\SheafRes{G}{U}{V}=\SheafRes{G}{U}{W}$ by
+        \auto{ring_presheaf_res_comp}.
+    Hence $G$ is an exact set presheaf on $X$ by
+        \auto{ring_to_set_presheaf,set_presheaf,presheaf_datumaggregateexact}.
+    Show that if $F$ is a ring sheaf on $X$ then $G$ is an exact set sheaf on $X$.
+    \begin{subproof}
+        Assume $F$ is a ring sheaf on $X$.
+        Show that for every $U\in\opens[X]$ we have
+            for every $C\subseteq\opens[X]$ such that $\unions{C}=U$ we have
+            for all $s,t\in\SheafSec{G}{U}$ we have
+                if (for every $V\in C$ we have
+                    $\SheafResApply{G}{U}{V}{s}=\SheafResApply{G}{U}{V}{t}$)
+                then $s=t$.
+        \begin{subproof}
+            Fix $U\in\opens[X]$.
+            Fix $C\subseteq\opens[X]$.
+            Assume $\unions{C}=U$.
+            Fix $s,t\in\SheafSec{G}{U}$.
+            $s,t\in\carrier[\SheafSec{F}{U}]$ by \auto.
+            Assume for every $V\in C$ we have
+                $\SheafResApply{G}{U}{V}{s}=\SheafResApply{G}{U}{V}{t}$.
+            For every $V\in C$ we have $\SheafResApply{F}{U}{V}{s}=\SheafResApply{F}{U}{V}{t}$ by \auto.
+            Follows by \obv{ring_sheaf_locality}.
+        \end{subproof}
+        Show that for every $U\in\opens[X]$ we have
+            for every $C\subseteq\opens[X]$ such that $\unions{C}=U$ we have
+            for every function $a$ on $C$ such that
+                (for every $V\in C$ we have $a(V)\in\SheafSec{G}{V}$) and
+                (for all $V,W\in C$ we have
+                    $\SheafResApply{G}{V}{V\inter W}{a(V)}=\SheafResApply{G}{W}{V\inter W}{a(W)}$)
+            there exists $s\in\SheafSec{G}{U}$ such that
+                for every $V\in C$ we have $\SheafResApply{G}{U}{V}{s}=a(V)$.
+        \begin{subproof}
+            Fix $U\in\opens[X]$.
+            Fix $C\subseteq\opens[X]$.
+            Assume $\unions{C}=U$.
+            Fix $a$.
+            Assume $a$ is a function on $C$.
+            Assume for every $V\in C$ we have $a(V)\in\SheafSec{G}{V}$.
+            Assume for all $V,W\in C$ we have
+                $\SheafResApply{G}{V}{V\inter W}{a(V)}=\SheafResApply{G}{W}{V\inter W}{a(W)}$.
+            For every $V\in C$ we have $V\in\opens[X]$ by \obv{subseteq}.
+            For every $V\in C$ we have $a(V)\in\carrier[\SheafSec{F}{V}]$ by \auto.
+            For all $V,W\in C$ we have
+                $\SheafResApply{F}{V}{V\inter W}{a(V)}=\SheafResApply{F}{W}{V\inter W}{a(W)}$ by \auto.
+            Take $s\in\carrier[\SheafSec{F}{U}]$ such that
+                for every $V\in C$ we have $\SheafResApply{F}{U}{V}{s}=a(V)$ by
+                \obv{ring_sheaf_gluing}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{ring_to_set_presheaf,set_sheaf,presheaf_datumaggregateexact}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Sections over the empty set form a trivial ring]\label{ring_sheaf_empty_ring_trivial}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring sheaf on $X$.
+    Then $\ringZero[\SheafSec{F}{\emptyset}]=\ringOne[\SheafSec{F}{\emptyset}]$.
+\end{proposition}
+\begin{proof}
+    $\emptyset\in\opens[X]$ by \obv{emptyset_subseteq,opens_unions,unions_emptyset}.
+    $\SheafSec{F}{\emptyset}$ is a commutative ring by \obv{ring_presheaf_sec_ring}.
+    $\SheafSec{F}{\emptyset}$ is a ring by \obv{commutative_ring_is_ring}.
+    $\ringZero[\SheafSec{F}{\emptyset}],\ringOne[\SheafSec{F}{\emptyset}]\in\carrier[\SheafSec{F}{\emptyset}]$ by
+        \obv{ring_zero_type,ring_one_type}.
+    $\emptyset\subseteq\opens[X]$ and $\unions{\emptyset}=\emptyset$ by
+        \obv{emptyset_subseteq,unions_emptyset}.
+    For every $V\in\emptyset$ we have
+        $\SheafResApply{F}{\emptyset}{V}{\ringZero[\SheafSec{F}{\emptyset}]}=
+            \SheafResApply{F}{\emptyset}{V}{\ringOne[\SheafSec{F}{\emptyset}]}$ by \obv{emptyset}.
+    Follows by \obv{ring_sheaf_locality}.
+\end{proof}
+
+\begin{theorem}[Local-to-global unit criterion for ring sheaves]\label{ring_sheaf_unit_of_local_units}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring sheaf on $X$.
+    Let $U\in\opens[X]$ and $s\in\carrier[\SheafSec{F}{U}]$.
+    Suppose $C\subseteq\opens[X]$ and $\unions{C}=U$.
+    Suppose for every $V\in C$ we have
+        $\SheafResApply{F}{U}{V}{s}$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{V}}$.
+    Then $s$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{U}}$.
+\end{theorem}
+\begin{proof}
+    $F$ is a ring presheaf on $X$ by \obv{ring_sheaf_is_ring_presheaf}.
+    Let $R=\SheafSec{F}{U}$.
+    $R$ is a commutative ring and $R$ is a ring by
+        \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+    Let $a=\graphOnDomainOp{C}{V}{\apply{\monoidUnitInverseGraph{\MultiplicativeMonoid{\SheafSec{F}{V}}}}{
+            \SheafResApply{F}{U}{V}{s}}}$.
+    $a$ is a function on $C$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    Show that for every $V\in C$ we have
+        $a(V)\in\carrier[\SheafSec{F}{V}]$ and
+        $\SheafResApply{F}{U}{V}{s}*_{\SheafSec{F}{V}}a(V)=\ringOne[\SheafSec{F}{V}]$ and
+        $a(V)*_{\SheafSec{F}{V}}\SheafResApply{F}{U}{V}{s}=\ringOne[\SheafSec{F}{V}]$.
+    \begin{subproof}
+        Fix $V\in C$.
+        $V\in\opens[X]$ by \obv{subseteq}.
+        $V\subseteq U$ by \auto{unions_iff,subseteq}.
+        Let $R_V=\SheafSec{F}{V}$.
+        $R_V$ is a commutative ring and $R_V$ is a ring by
+            \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+        Let $M_V=\MultiplicativeMonoid{R_V}$.
+        $M_V$ is a monoid by \obv{multiplicative_monoid_is_exact_monoid}.
+        $\carrier[M_V]=\carrier[R_V]$ and $\mul[M_V]=\ringMul[R_V]$ and
+            $\neutral[M_V]=\ringOne[R_V]$ by \auto{multiplicative_monoid_fields}.
+        $a(V)=\apply{\monoidUnitInverseGraph{M_V}}{\SheafResApply{F}{U}{V}{s}}$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{monoid_unit_inverse_graph_apply}.
+    \end{subproof}
+    Show that for all $V,W\in C$ we have
+        $\SheafResApply{F}{V}{V\inter W}{a(V)}=\SheafResApply{F}{W}{V\inter W}{a(W)}$.
+    \begin{subproof}
+        Fix $V,W\in C$.
+        $V\in\opens[X]$ and $W\in\opens[X]$ by \obv{subseteq}.
+        $V\subseteq U$ and $W\subseteq U$ by \auto{unions_iff,subseteq}.
+        Let $O=V\inter W$.
+        $O\in\opens[X]$ and $O\subseteq V$ and $O\subseteq W$ by
+            \obv{opens_inter,inter_lower_left,inter_lower_right}.
+        Let $R_O=\SheafSec{F}{O}$.
+        $R_O$ is a commutative ring and $R_O$ is a ring by
+            \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+        Let $s_O=\SheafResApply{F}{U}{O}{s}$.
+        Let $b_1=\SheafResApply{F}{V}{O}{a(V)}$ and $b_2=\SheafResApply{F}{W}{O}{a(W)}$.
+        $O\subseteq U$ by \obv{subseteq_transitive}.
+        $s_O\in\carrier[R_O]$ and $b_1\in\carrier[R_O]$ and $b_2\in\carrier[R_O]$ by
+            \auto{ring_presheaf_res_eval,subseteq_refl}.
+        $\SheafResApply{F}{V}{O}{\SheafResApply{F}{U}{V}{s}}=s_O$ and
+            $\SheafResApply{F}{W}{O}{\SheafResApply{F}{U}{W}{s}}=s_O$ by
+            \auto{ring_presheaf_res_eval}.
+        $s_O*_{R_O}b_1=\ringOne[R_O]$ and $b_2*_{R_O}s_O=\ringOne[R_O]$ by
+            \auto{ring_presheaf_res_ops,ring_presheaf_res_eval}.
+        $b_2=(b_2*_{R_O}\ringOne[R_O])$ and
+            $(b_2*_{R_O}(s_O*_{R_O}b_1))=((b_2*_{R_O}s_O)*_{R_O}b_1)$ and
+            $(\ringOne[R_O]*_{R_O}b_1)=b_1$ by
+            \obv{ring_mul_one_right,ring_mul_associative,ring_mul_one_left}.
+        Follows by \auto.
+    \end{subproof}
+    For every $V\in C$ we have $a(V)\in\carrier[\SheafSec{F}{V}]$ by \auto.
+    Take $t\in\carrier[\SheafSec{F}{U}]$ such that for every $V\in C$ we have
+        $\SheafResApply{F}{U}{V}{t}=a(V)$ by \auto{ring_sheaf_gluing}.
+    $s*_{R}t\in\carrier[R]$ and $\ringOne[R]\in\carrier[R]$ by
+        \obv{ring_mul_type,ring_one_type}.
+    Show that for every $V\in C$ we have
+        $\SheafResApply{F}{U}{V}{s*_{R}t}=\SheafResApply{F}{U}{V}{\ringOne[R]}$.
+    \begin{subproof}
+        Fix $V\in C$.
+        $V\in\opens[X]$ by \obv{subseteq}.
+        $V\subseteq U$ by \auto{unions_iff,subseteq}.
+        $\SheafResApply{F}{U}{V}{s*_{R}t}=
+            \SheafResApply{F}{U}{V}{s}*_{\SheafSec{F}{V}}\SheafResApply{F}{U}{V}{t}$ and
+            $\SheafResApply{F}{U}{V}{\ringOne[R]}=\ringOne[\SheafSec{F}{V}]$ by
+            \auto{ring_presheaf_res_ops}.
+        Follows by \auto.
+    \end{subproof}
+    $s*_{R}t=\ringOne[R]$ by \auto{ring_sheaf_locality}.
+    $t*_{R}s=\ringOne[R]$ by \auto{commutative_ring_mul_commutative}.
+    Follows by \auto{ring_unit_iff}.
+\end{proof}
+
+\subsection{Morphisms and isomorphisms of ring presheaves}
+
+\begin{definition}[Ring presheaf morphism]\label{ring_presheaf_hom}
+    % @doc morphism `m : F -> G` of ring presheaves on `X` · family of ring homomorphisms `m(U) : F(U) -> G(U)` commuting with restrictions
+    $m$ is a ring presheaf morphism from $F$ to $G$ on $X$ iff
+    \begin{itemize}
+        \item $X$ is a topological space
+        \item $F$ is a ring presheaf on $X$
+        \item $G$ is a ring presheaf on $X$
+        \item $m$ is a function on $\opens[X]$
+        \item for every $U\in\opens[X]$ we have
+            $\apply{m}{U}$ is a ring homomorphism from $\SheafSec{F}{U}$ to $\SheafSec{G}{U}$
+        \item for all $U,V\in\opens[X]$ such that $V\subseteq U$ we have
+            $\SheafRes{G}{U}{V}\circ\apply{m}{U}=\apply{m}{V}\circ\SheafRes{F}{U}{V}$
+    \end{itemize}.
+\end{definition}
+
+\begin{proposition}[Pointwise naturality of a ring presheaf morphism]\label{ring_presheaf_hom_natural}
+    Suppose $m$ is a ring presheaf morphism from $F$ to $G$ on $X$.
+    Let $U,V\in\opens[X]$.
+    Suppose $V\subseteq U$.
+    Let $s\in\carrier[\SheafSec{F}{U}]$.
+    Then $\apply{\apply{m}{U}}{s}\in\carrier[\SheafSec{G}{U}]$ and
+        $\SheafResApply{G}{U}{V}{\apply{\apply{m}{U}}{s}}=
+            \apply{\apply{m}{V}}{\SheafResApply{F}{U}{V}{s}}$.
+\end{proposition}
+\begin{proof}
+    $F$ is a ring presheaf on $X$ and $G$ is a ring presheaf on $X$ and
+        $\apply{m}{U}$ is a ring homomorphism from $\SheafSec{F}{U}$ to $\SheafSec{G}{U}$ and
+        $\apply{m}{V}$ is a ring homomorphism from $\SheafSec{F}{V}$ to $\SheafSec{G}{V}$ and
+        $\SheafRes{G}{U}{V}\circ\apply{m}{U}=\apply{m}{V}\circ\SheafRes{F}{U}{V}$ by
+        \obv{ring_presheaf_hom}.
+    $\SheafRes{F}{U}{V}$ is a ring homomorphism from $\SheafSec{F}{U}$ to $\SheafSec{F}{V}$ and
+        $\SheafRes{G}{U}{V}$ is a ring homomorphism from $\SheafSec{G}{U}$ to $\SheafSec{G}{V}$ by
+        \obv{ring_presheaf_res_hom}.
+    $\apply{m}{U}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{U}]}$ and
+        $\apply{m}{V}\in\funs{\carrier[\SheafSec{F}{V}]}{\carrier[\SheafSec{G}{V}]}$ and
+        $\SheafRes{F}{U}{V}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{F}{V}]}$ and
+        $\SheafRes{G}{U}{V}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[\SheafSec{G}{V}]}$ by
+        \obv{ring_hom_type}.
+    $\apply{\apply{m}{U}}{s}\in\carrier[\SheafSec{G}{U}]$ by \obv{funs_type_apply}.
+    $\apply{\SheafRes{G}{U}{V}\circ\apply{m}{U}}{s}=
+        \apply{\SheafRes{G}{U}{V}}{\apply{\apply{m}{U}}{s}}$ and
+        $\apply{\apply{m}{V}\circ\SheafRes{F}{U}{V}}{s}=
+        \apply{\apply{m}{V}}{\apply{\SheafRes{F}{U}{V}}{s}}$ by
+        \auto{circ_apply,funs_elim,funs_ran}.
+    Follows by \auto{sheaf_res_apply}.
+\end{proof}
+
+\begin{definition}[Identity ring presheaf morphism]\label{ring_presheaf_id}
+    % @doc identity morphism `id_F : F -> F` of a ring presheaf on `X`
+    % @render \mathrm{id}_{#2}
+    % @hide X
+    $\RingPresheafId{X}{F}=
+        \graphOnDomainOp{\opens[X]}{U}{\identity{\carrier[\SheafSec{F}{U}]}}$.
+\end{definition}
+
+\begin{definition}[Composition of ring presheaf morphisms]\label{ring_presheaf_comp}
+    % @doc componentwise composition `n \circ m : F -> H` of ring presheaf morphisms on `X`
+    % @render (#2\circ #3)
+    % @hide X
+    $\RingPresheafComp{X}{n}{m}=
+        \graphOnDomainOp{\opens[X]}{U}{\apply{n}{U}\circ\apply{m}{U}}$.
+\end{definition}
+
+\begin{proposition}[Identity and composition of ring presheaf morphisms]\label{ring_presheaf_hom_id_comp}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$ and $G$ is a ring presheaf on $X$ and
+        $H$ is a ring presheaf on $X$.
+    Then
+    \begin{enumerate}
+        \item $\RingPresheafId{X}{F}$ is a ring presheaf morphism from $F$ to $F$ on $X$
+        \item (if ($m$ is a ring presheaf morphism from $F$ to $G$ on $X$ and
+            $n$ is a ring presheaf morphism from $G$ to $H$ on $X$) then
+            (
+            \begin{itemize}
+                \item $\RingPresheafComp{X}{n}{m}$ is a ring presheaf morphism from $F$ to $H$ on $X$
+                \item $\RingPresheafComp{X}{\RingPresheafId{X}{G}}{m}=m$
+                \item $\RingPresheafComp{X}{m}{\RingPresheafId{X}{F}}=m$
+            \end{itemize}))
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Let $i_F=\RingPresheafId{X}{F}$.
+    $i_F$ is a function on $\opens[X]$ by
+        \auto{ring_presheaf_id,logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $U\in\opens[X]$ we have $\apply{i_F}{U}=\identity{\carrier[\SheafSec{F}{U}]}$ by
+        \auto{ring_presheaf_id,logical_graph_on_domain_apply}.
+    For every $U\in\opens[X]$ we have $\apply{i_F}{U}$ is a ring homomorphism from
+        $\SheafSec{F}{U}$ to $\SheafSec{F}{U}$ by
+        \auto{ring_presheaf_sec_ring,commutative_ring_is_ring,identity_ring_hom}.
+    For all $U,V\in\opens[X]$ such that $V\subseteq U$ we have
+        $\SheafRes{F}{U}{V}\circ\apply{i_F}{U}=\apply{i_F}{V}\circ\SheafRes{F}{U}{V}$ by
+        \auto{ring_presheaf_res_hom,ring_hom_type,funs_identity_circ_left,funs_circ_identity_right}.
+    Hence $i_F$ is a ring presheaf morphism from $F$ to $F$ on $X$ by \obv{ring_presheaf_hom}.
+    Show that if $m$ is a ring presheaf morphism from $F$ to $G$ on $X$ and
+        $n$ is a ring presheaf morphism from $G$ to $H$ on $X$, then
+        $\RingPresheafComp{X}{n}{m}$ is a ring presheaf morphism from $F$ to $H$ on $X$ and
+        $\RingPresheafComp{X}{\RingPresheafId{X}{G}}{m}=m$ and
+        $\RingPresheafComp{X}{m}{\RingPresheafId{X}{F}}=m$.
+    \begin{subproof}
+        Assume $m$ is a ring presheaf morphism from $F$ to $G$ on $X$ and
+            $n$ is a ring presheaf morphism from $G$ to $H$ on $X$.
+        Let $c=\RingPresheafComp{X}{n}{m}$.
+        $c$ is a function on $\opens[X]$ by
+            \auto{ring_presheaf_comp,logical_graph_on_domain_function,funs_is_function,funs}.
+        For every $U\in\opens[X]$ we have $\apply{c}{U}=\apply{n}{U}\circ\apply{m}{U}$ by
+            \auto{ring_presheaf_comp,logical_graph_on_domain_apply}.
+        For every $U\in\opens[X]$ we have $\apply{c}{U}$ is a ring homomorphism from
+            $\SheafSec{F}{U}$ to $\SheafSec{H}{U}$ by
+            \auto{ring_presheaf_hom,ring_hom_composition}.
+        Show that for all $U,V\in\opens[X]$ such that $V\subseteq U$ we have
+            $\SheafRes{H}{U}{V}\circ\apply{c}{U}=\apply{c}{V}\circ\SheafRes{F}{U}{V}$.
+        \begin{subproof}
+            Fix $U,V\in\opens[X]$.
+            Assume $V\subseteq U$.
+            $\SheafRes{H}{U}{V}\circ\apply{n}{U}=\apply{n}{V}\circ\SheafRes{G}{U}{V}$ and
+                $\SheafRes{G}{U}{V}\circ\apply{m}{U}=\apply{m}{V}\circ\SheafRes{F}{U}{V}$ by
+                \obv{ring_presheaf_hom}.
+            $(\SheafRes{H}{U}{V}\circ\apply{n}{U})\circ\apply{m}{U}=
+                \SheafRes{H}{U}{V}\circ(\apply{n}{U}\circ\apply{m}{U})$ and
+                $(\apply{n}{V}\circ\SheafRes{G}{U}{V})\circ\apply{m}{U}=
+                \apply{n}{V}\circ(\SheafRes{G}{U}{V}\circ\apply{m}{U})$ and
+                $\apply{n}{V}\circ(\apply{m}{V}\circ\SheafRes{F}{U}{V})=
+                (\apply{n}{V}\circ\apply{m}{V})\circ\SheafRes{F}{U}{V}$ by
+                \obv{circ_assoc}.
+            Follows by \auto.
+        \end{subproof}
+        $c$ is a ring presheaf morphism from $F$ to $H$ on $X$ by \obv{ring_presheaf_hom}.
+        Let $l=\RingPresheafComp{X}{\RingPresheafId{X}{G}}{m}$ and
+            $r=\RingPresheafComp{X}{m}{\RingPresheafId{X}{F}}$.
+        $l$ is a function on $\opens[X]$ and $r$ is a function on $\opens[X]$ and
+            $m$ is a function on $\opens[X]$ by
+            \auto{ring_presheaf_comp,logical_graph_on_domain_function,funs_is_function,funs,
+                ring_presheaf_hom}.
+        For every $U\in\opens[X]$ we have
+            $\apply{l}{U}=\apply{m}{U}$ and $\apply{r}{U}=\apply{m}{U}$ by
+            \auto{ring_presheaf_comp,ring_presheaf_id,logical_graph_on_domain_apply,
+                ring_presheaf_hom,ring_hom_type,funs_identity_circ_left,funs_circ_identity_right}.
+        Follows by \auto{funext_on_domain}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Associativity of ring presheaf morphism composition]\label{ring_presheaf_comp_assoc}
+    Let $X$ be a topological space.
+    Then $\RingPresheafComp{X}{p}{\RingPresheafComp{X}{n}{m}}=
+        \RingPresheafComp{X}{\RingPresheafComp{X}{p}{n}}{m}$.
+\end{proposition}
+\begin{proof}
+    Let $L=\RingPresheafComp{X}{p}{\RingPresheafComp{X}{n}{m}}$ and
+        $R=\RingPresheafComp{X}{\RingPresheafComp{X}{p}{n}}{m}$.
+    $L$ is a function on $\opens[X]$ and $R$ is a function on $\opens[X]$ by
+        \auto{ring_presheaf_comp,logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $U\in\opens[X]$ we have
+        $\apply{L}{U}=\apply{p}{U}\circ(\apply{n}{U}\circ\apply{m}{U})$ and
+        $\apply{R}{U}=(\apply{p}{U}\circ\apply{n}{U})\circ\apply{m}{U}$ by
+        \auto{ring_presheaf_comp,logical_graph_on_domain_apply}.
+    For every $U\in\opens[X]$ we have $\apply{L}{U}=\apply{R}{U}$ by \obv{circ_assoc}.
+    Follows by \obv{funext_on_domain}.
+\end{proof}
+
+\begin{definition}[Ring presheaf isomorphism]\label{ring_presheaf_iso}
+    % @doc isomorphism of ring presheaves on `X` · ring presheaf morphism whose component on every open set is a ring isomorphism
+    $m$ is a ring presheaf isomorphism from $F$ to $G$ on $X$ iff
+        $m$ is a ring presheaf morphism from $F$ to $G$ on $X$ and
+        for every $U\in\opens[X]$ we have
+            $\apply{m}{U}$ is a ring isomorphism from $\SheafSec{F}{U}$ to $\SheafSec{G}{U}$.
+\end{definition}
+
+\begin{definition}[Inverse of a ring presheaf isomorphism]\label{ring_presheaf_inv}
+    % @doc componentwise converse inverse `m^{-1} : G -> F` of a ring presheaf isomorphism on `X`
+    % @render (#2)^{-1}
+    % @hide X
+    $\RingPresheafInv{X}{m}=
+        \graphOnDomainOp{\opens[X]}{U}{\converse{\apply{m}{U}}}$.
+\end{definition}
+
+\begin{theorem}[Inverse of a ring presheaf isomorphism]\label{ring_presheaf_inv_is_iso}
+    Suppose $m$ is a ring presheaf isomorphism from $F$ to $G$ on $X$.
+    Then
+    \begin{enumerate}
+        \item $\RingPresheafInv{X}{m}$ is a ring presheaf isomorphism from $G$ to $F$ on $X$
+        \item $\RingPresheafComp{X}{\RingPresheafInv{X}{m}}{m}=\RingPresheafId{X}{F}$
+        \item $\RingPresheafComp{X}{m}{\RingPresheafInv{X}{m}}=\RingPresheafId{X}{G}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $m$ is a ring presheaf morphism from $F$ to $G$ on $X$ by \obv{ring_presheaf_iso}.
+    $X$ is a topological space and $F$ is a ring presheaf on $X$ and
+        $G$ is a ring presheaf on $X$ by \obv{ring_presheaf_hom}.
+    Let $n=\RingPresheafInv{X}{m}$.
+    $n$ is a function on $\opens[X]$ by
+        \auto{ring_presheaf_inv,logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $U\in\opens[X]$ we have $\apply{n}{U}=\converse{\apply{m}{U}}$ by
+        \auto{ring_presheaf_inv,logical_graph_on_domain_apply}.
+    For every $U\in\opens[X]$ we have
+        $\apply{n}{U}$ is a ring isomorphism from $\SheafSec{G}{U}$ to $\SheafSec{F}{U}$ and
+        $\apply{n}{U}$ is a ring homomorphism from $\SheafSec{G}{U}$ to $\SheafSec{F}{U}$ by
+        \auto{ring_presheaf_iso,ring_isomorphism_converse,ring_isomorphism_is_hom}.
+    Show that for every $U\in\opens[X]$ we have
+        $\apply{n}{U}\circ\apply{m}{U}=\identity{\carrier[\SheafSec{F}{U}]}$ and
+        $\apply{m}{U}\circ\apply{n}{U}=\identity{\carrier[\SheafSec{G}{U}]}$.
+    \begin{subproof}
+        Fix $U\in\opens[X]$.
+        $\apply{m}{U}\in\bijections{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{U}]}$ by
+            \auto{ring_presheaf_iso,ring_isomorphism_is_bijection}.
+        Follows by \auto{bijection_converse_circ,bijection_circ_converse}.
+    \end{subproof}
+    Show that for all $U,V\in\opens[X]$ such that $V\subseteq U$ we have
+        $\SheafRes{F}{U}{V}\circ\apply{n}{U}=\apply{n}{V}\circ\SheafRes{G}{U}{V}$.
+    \begin{subproof}
+        Fix $U,V\in\opens[X]$.
+        Assume $V\subseteq U$.
+        $\SheafRes{G}{U}{V}\circ\apply{m}{U}=\apply{m}{V}\circ\SheafRes{F}{U}{V}$ by
+            \obv{ring_presheaf_hom}.
+        $\SheafRes{F}{U}{V}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{F}{V}]}$ and
+            $\SheafRes{G}{U}{V}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[\SheafSec{G}{V}]}$ and
+            $\apply{n}{U}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[\SheafSec{F}{U}]}$ and
+            $\apply{n}{V}\in\funs{\carrier[\SheafSec{G}{V}]}{\carrier[\SheafSec{F}{V}]}$ by
+            \auto{ring_presheaf_res_hom,ring_hom_type}.
+        $\apply{n}{V}\circ\SheafRes{G}{U}{V}=
+            (\apply{n}{V}\circ\SheafRes{G}{U}{V})\circ\identity{\carrier[\SheafSec{G}{U}]}$ by
+            \auto{funs_circ,funs_circ_identity_right}.
+        $(\apply{n}{V}\circ\SheafRes{G}{U}{V})\circ(\apply{m}{U}\circ\apply{n}{U})=
+            (\apply{n}{V}\circ(\SheafRes{G}{U}{V}\circ\apply{m}{U}))\circ\apply{n}{U}$ by
+            \obv{circ_assoc}.
+        $(\apply{n}{V}\circ(\apply{m}{V}\circ\SheafRes{F}{U}{V}))\circ\apply{n}{U}=
+            ((\apply{n}{V}\circ\apply{m}{V})\circ\SheafRes{F}{U}{V})\circ\apply{n}{U}$ by
+            \obv{circ_assoc}.
+        $\identity{\carrier[\SheafSec{F}{V}]}\circ\SheafRes{F}{U}{V}=\SheafRes{F}{U}{V}$ by
+            \obv{funs_identity_circ_left}.
+        Follows by \auto.
+    \end{subproof}
+    $n$ is a ring presheaf morphism from $G$ to $F$ on $X$ by \obv{ring_presheaf_hom}.
+    $n$ is a ring presheaf isomorphism from $G$ to $F$ on $X$ by \obv{ring_presheaf_iso}.
+    $\RingPresheafComp{X}{n}{m}$ is a function on $\opens[X]$ and
+        $\RingPresheafId{X}{F}$ is a function on $\opens[X]$ and
+        $\RingPresheafComp{X}{m}{n}$ is a function on $\opens[X]$ and
+        $\RingPresheafId{X}{G}$ is a function on $\opens[X]$ by
+        \auto{ring_presheaf_comp,ring_presheaf_id,logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $U\in\opens[X]$ we have
+        $\apply{\RingPresheafComp{X}{n}{m}}{U}=\apply{\RingPresheafId{X}{F}}{U}$ and
+        $\apply{\RingPresheafComp{X}{m}{n}}{U}=\apply{\RingPresheafId{X}{G}}{U}$ by
+        \auto{ring_presheaf_comp,ring_presheaf_id,logical_graph_on_domain_apply}.
+    Follows by \auto{funext_on_domain}.
+\end{proof}
+
+\subsection{Restriction to an open subspace and pushforward}
+
+\begin{definition}[Restriction of a ring presheaf to an open subspace]\label{restrict_ring_sheaf}
+    % @doc ring presheaf `F|_U` on the open subspace `X|_U` whose sections and restrictions agree with `F` on open subsets of `U`
+    % @render (#3|_{#2})
+    % @hide X
+    $\RestrictRingSheaf{X}{U}{F}=
+        \structure[presheaf datum]{
+            \presheafSections=\graphOnDomainOp{\opens[\subspaceTopology{X}{U}]}{V}{\SheafSec{F}{V}},
+            \presheafRes=\graphOnDomainOp{\OpenInclusions{\subspaceTopology{X}{U}}}{p}{\SheafRes{F}{\fst{p}}{\snd{p}}}
+        }$.
+\end{definition}
+
+\begin{theorem}[Restriction of a ring presheaf or sheaf to an open subspace]\label{restrict_ring_sheaf_is_exact}
+    Let $X$ be a topological space and $U\in\opens[X]$.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $Y=\subspaceTopology{X}{U}$ and $G=\RestrictRingSheaf{X}{U}{F}$.
+    Then
+    \begin{enumerate}
+        \item $G$ is an exact ring presheaf on $Y$
+        \item for every $V\in\opens[Y]$ we have $\SheafSec{G}{V}=\SheafSec{F}{V}$
+        \item for all $V,W\in\opens[Y]$ such that $W\subseteq V$ we have $\SheafRes{G}{V}{W}=\SheafRes{F}{V}{W}$
+        \item if $F$ is a ring sheaf on $X$ then $G$ is an exact ring sheaf on $Y$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $Y$ is a topological space by \obv{subspace_topology_is_topological_space}.
+    $\presheafSections[G]=
+        \graphOnDomainOp{\opens[Y]}{V}{\SheafSec{F}{V}}$ and
+        $\presheafRes[G]=
+        \graphOnDomainOp{\OpenInclusions{Y}}{p}{\SheafRes{F}{\fst{p}}{\snd{p}}}$ by
+        \auto{restrict_ring_sheaf,presheaf_datumaggregateprojection_presheafSections,
+            presheaf_datumaggregateprojection_presheafRes}.
+    $\presheafSections[G]$ is a function on $\opens[Y]$ and
+        $\presheafRes[G]$ is a function on $\OpenInclusions{Y}$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $V\in\opens[Y]$ we have $V\in\opens[X]$ and $V\subseteq U$ by
+        \obv{open_subspace_open_iff}.
+    For every $V\in\opens[Y]$ we have $\SheafSec{G}{V}=\SheafSec{F}{V}$ by
+        \auto{sheaf_sec,logical_graph_on_domain_apply}.
+    For all $V,W\in\opens[Y]$ such that $W\subseteq V$ we have
+        $\SheafRes{G}{V}{W}=\SheafRes{F}{V}{W}$ by
+        \auto{sheaf_res,open_inclusions_iff,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+    For every $V\in\opens[Y]$ we have $\SheafSec{G}{V}$ is a commutative ring by
+        \auto{ring_presheaf_sec_ring}.
+    For all $V,W\in\opens[Y]$ such that $W\subseteq V$ we have
+        $\SheafRes{G}{V}{W}$ is a ring homomorphism from $\SheafSec{G}{V}$ to $\SheafSec{G}{W}$ by
+        \auto{ring_presheaf_res_hom}.
+    For every $V\in\opens[Y]$ we have $\SheafRes{G}{V}{V}=\identity{\carrier[\SheafSec{G}{V}]}$ by
+        \auto{ring_presheaf_res_id,subseteq_refl}.
+    For all $V,W,Z\in\opens[Y]$ such that $Z\subseteq W$ and $W\subseteq V$ we have
+        $\SheafRes{G}{W}{Z}\circ\SheafRes{G}{V}{W}=\SheafRes{G}{V}{Z}$ by
+        \auto{ring_presheaf_res_comp,subseteq_transitive}.
+    $G$ is an exact ring presheaf on $Y$ by
+        \auto{restrict_ring_sheaf,ring_presheaf,presheaf_datumaggregateexact}.
+    Show that if $F$ is a ring sheaf on $X$ then $G$ is an exact ring sheaf on $Y$.
+    \begin{subproof}
+        Assume $F$ is a ring sheaf on $X$.
+        Show that for every $V\in\opens[Y]$ we have
+            for every $C\subseteq\opens[Y]$ such that $\unions{C}=V$ we have
+            for all $s,t\in\carrier[\SheafSec{G}{V}]$ we have
+                if (for every $W\in C$ we have
+                    $\SheafResApply{G}{V}{W}{s}=\SheafResApply{G}{V}{W}{t}$)
+                then $s=t$.
+        \begin{subproof}
+            Fix $V\in\opens[Y]$.
+            Fix $C\subseteq\opens[Y]$.
+            Assume $\unions{C}=V$.
+            $C\subseteq\opens[X]$ by \auto{subseteq}.
+            Fix $s,t\in\carrier[\SheafSec{G}{V}]$.
+            Assume for every $W\in C$ we have
+                $\SheafResApply{G}{V}{W}{s}=\SheafResApply{G}{V}{W}{t}$.
+            For every $W\in C$ we have $W\in\opens[Y]$ and $W\subseteq V$ by
+                \auto{subseteq,unions_iff}.
+            For every $W\in C$ we have
+                $\SheafResApply{F}{V}{W}{s}=\SheafResApply{F}{V}{W}{t}$ by
+                \auto{sheaf_res_apply}.
+            Follows by \auto{ring_sheaf_locality}.
+        \end{subproof}
+        Show that for every $V\in\opens[Y]$ we have
+            for every $C\subseteq\opens[Y]$ such that $\unions{C}=V$ we have
+            for every function $a$ on $C$ such that
+                (for every $W\in C$ we have $a(W)\in\carrier[\SheafSec{G}{W}]$) and
+                (for all $W_1,W_2\in C$ we have
+                    $\SheafResApply{G}{W_1}{W_1\inter W_2}{a(W_1)}=
+                        \SheafResApply{G}{W_2}{W_1\inter W_2}{a(W_2)}$)
+            there exists $s\in\carrier[\SheafSec{G}{V}]$ such that
+                for every $W\in C$ we have $\SheafResApply{G}{V}{W}{s}=a(W)$.
+        \begin{subproof}
+            Fix $V\in\opens[Y]$.
+            Fix $C\subseteq\opens[Y]$.
+            Assume $\unions{C}=V$.
+            $C\subseteq\opens[X]$ by \auto{subseteq}.
+            Fix $a$.
+            Assume $a$ is a function on $C$.
+            Assume for every $W\in C$ we have $a(W)\in\carrier[\SheafSec{G}{W}]$.
+            Assume for all $W_1,W_2\in C$ we have
+                $\SheafResApply{G}{W_1}{W_1\inter W_2}{a(W_1)}=
+                    \SheafResApply{G}{W_2}{W_1\inter W_2}{a(W_2)}$.
+            For every $W\in C$ we have $W\in\opens[Y]$ by \obv{subseteq}.
+            For every $W\in C$ we have $a(W)\in\carrier[\SheafSec{F}{W}]$ by \auto.
+            For all $W_1,W_2\in C$ we have
+                $W_1\inter W_2\in\opens[Y]$ and
+                $W_1\inter W_2\subseteq W_1$ and $W_1\inter W_2\subseteq W_2$ by
+                \obv{opens_inter,inter_lower_left,inter_lower_right}.
+            For all $W_1,W_2\in C$ we have
+                $\SheafResApply{F}{W_1}{W_1\inter W_2}{a(W_1)}=
+                    \SheafResApply{F}{W_2}{W_1\inter W_2}{a(W_2)}$ by
+                \auto{sheaf_res_apply}.
+            Take $s\in\carrier[\SheafSec{F}{V}]$ such that
+                for every $W\in C$ we have $\SheafResApply{F}{V}{W}{s}=a(W)$ by
+                \obv{ring_sheaf_gluing}.
+            For every $W\in C$ we have $W\subseteq V$ by \auto{unions_iff,subseteq}.
+            For every $W\in C$ we have $\SheafResApply{G}{V}{W}{s}=a(W)$ by
+                \auto{sheaf_res_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{restrict_ring_sheaf,ring_sheaf,presheaf_datumaggregateexact}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Pushforward of a ring presheaf along a continuous map]\label{pushforward_ring_sheaf}
+    % @doc direct-image ring presheaf `f_* F` on `Y` sending `V` to `F(f^{-1}(V))`
+    % @render ({#3}_{*}#4)
+    % @hide X Y
+    $\PushforwardRingSheaf{X}{Y}{f}{F}=
+        \structure[presheaf datum]{
+            \presheafSections=\graphOnDomainOp{\opens[Y]}{V}{\SheafSec{F}{\preimg{f}{V}}},
+            \presheafRes=\graphOnDomainOp{\OpenInclusions{Y}}{p}{\SheafRes{F}{\preimg{f}{\fst{p}}}{\preimg{f}{\snd{p}}}}
+        }$.
+\end{definition}
+
+\begin{theorem}[Pushforward preserves ring presheaves and ring sheaves]\label{pushforward_ring_sheaf_is_exact}
+    Suppose $f$ is continuous from $X$ to $Y$.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $G=\PushforwardRingSheaf{X}{Y}{f}{F}$.
+    Then
+    \begin{enumerate}
+        \item $G$ is an exact ring presheaf on $Y$
+        \item for every $V\in\opens[Y]$ we have $\SheafSec{G}{V}=\SheafSec{F}{\preimg{f}{V}}$
+        \item for all $V,W\in\opens[Y]$ such that $W\subseteq V$ we have
+            $\SheafRes{G}{V}{W}=\SheafRes{F}{\preimg{f}{V}}{\preimg{f}{W}}$
+        \item if $F$ is a ring sheaf on $X$ then $G$ is an exact ring sheaf on $Y$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $X$ is a topological space and $Y$ is a topological space and
+        $f\in\funs{\carrier[X]}{\carrier[Y]}$ by \obv{continuous_map}.
+    $\presheafSections[G]=
+        \graphOnDomainOp{\opens[Y]}{V}{\SheafSec{F}{\preimg{f}{V}}}$ and
+        $\presheafRes[G]=
+        \graphOnDomainOp{\OpenInclusions{Y}}{p}{\SheafRes{F}{\preimg{f}{\fst{p}}}{\preimg{f}{\snd{p}}}}$ by
+        \auto{pushforward_ring_sheaf,presheaf_datumaggregateprojection_presheafSections,
+            presheaf_datumaggregateprojection_presheafRes}.
+    $\presheafSections[G]$ is a function on $\opens[Y]$ and
+        $\presheafRes[G]$ is a function on $\OpenInclusions{Y}$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $V\in\opens[Y]$ we have $\preimg{f}{V}\in\opens[X]$ by \obv{continuous_map}.
+    For every $V\in\opens[Y]$ we have $\SheafSec{G}{V}=\SheafSec{F}{\preimg{f}{V}}$ by
+        \auto{sheaf_sec,logical_graph_on_domain_apply}.
+    For all $V,W\in\opens[Y]$ such that $W\subseteq V$ we have
+        $\preimg{f}{W}\subseteq\preimg{f}{V}$ by \auto{preimg_iff,subseteq}.
+    For all $V,W\in\opens[Y]$ such that $W\subseteq V$ we have
+        $\SheafRes{G}{V}{W}=\SheafRes{F}{\preimg{f}{V}}{\preimg{f}{W}}$ by
+        \auto{sheaf_res,open_inclusions_iff,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+    For every $V\in\opens[Y]$ we have $\SheafSec{G}{V}$ is a commutative ring by
+        \auto{ring_presheaf_sec_ring}.
+    For all $V,W\in\opens[Y]$ such that $W\subseteq V$ we have
+        $\SheafRes{G}{V}{W}$ is a ring homomorphism from $\SheafSec{G}{V}$ to $\SheafSec{G}{W}$ by
+        \auto{ring_presheaf_res_hom}.
+    For every $V\in\opens[Y]$ we have $\SheafRes{G}{V}{V}=\identity{\carrier[\SheafSec{G}{V}]}$ by
+        \auto{ring_presheaf_res_id,subseteq_refl}.
+    For all $V,W,Z\in\opens[Y]$ such that $Z\subseteq W$ and $W\subseteq V$ we have
+        $\SheafRes{G}{W}{Z}\circ\SheafRes{G}{V}{W}=\SheafRes{G}{V}{Z}$ by
+        \auto{ring_presheaf_res_comp,subseteq_transitive}.
+    $G$ is an exact ring presheaf on $Y$ by
+        \auto{pushforward_ring_sheaf,ring_presheaf,presheaf_datumaggregateexact}.
+    Show that if $F$ is a ring sheaf on $X$ then $G$ is an exact ring sheaf on $Y$.
+    \begin{subproof}
+        Assume $F$ is a ring sheaf on $X$.
+        Show that for every $V\in\opens[Y]$ we have
+            for every $C\subseteq\opens[Y]$ such that $\unions{C}=V$ we have
+            for all $s,t\in\carrier[\SheafSec{G}{V}]$ we have
+                if (for every $W\in C$ we have
+                    $\SheafResApply{G}{V}{W}{s}=\SheafResApply{G}{V}{W}{t}$)
+                then $s=t$.
+        \begin{subproof}
+            Fix $V\in\opens[Y]$.
+            Fix $C\subseteq\opens[Y]$.
+            Assume $\unions{C}=V$.
+            Let $D=\{\preimg{f}{W}\mid W\in C\}$.
+            $D\subseteq\opens[X]$ by \auto{subseteq,continuous_map}.
+            Show that $\unions{D}=\preimg{f}{V}$.
+            \begin{subproof}
+                Show that for every $x\in\unions{D}$ we have $x\in\preimg{f}{V}$.
+                \begin{subproof}
+                    Fix $x\in\unions{D}$.
+                    Take $O\in D$ such that $x\in O$ by \obv{unions_iff}.
+                    Take $W\in C$ such that $O=\preimg{f}{W}$ by \auto.
+                    $W\subseteq V$ by \auto{unions_iff,subseteq}.
+                    Follows by \auto{preimg_iff,subseteq}.
+                \end{subproof}
+                Show that for every $x\in\preimg{f}{V}$ we have $x\in\unions{D}$.
+                \begin{subproof}
+                    Fix $x\in\preimg{f}{V}$.
+                    Take $y\in V$ such that $(x,y)\in f$ by \obv{preimg_iff}.
+                    Take $W\in C$ such that $y\in W$ by \auto{unions_iff}.
+                    $x\in\preimg{f}{W}$ by \obv{preimg_iff}.
+                    $\preimg{f}{W}\in D$ by \auto.
+                    Follows by \auto{unions_iff}.
+                \end{subproof}
+                Follows by \obv{setext}.
+            \end{subproof}
+            Fix $s,t\in\carrier[\SheafSec{G}{V}]$.
+            Assume for every $W\in C$ we have
+                $\SheafResApply{G}{V}{W}{s}=\SheafResApply{G}{V}{W}{t}$.
+            Show that for every $O\in D$ we have
+                $\SheafResApply{F}{\preimg{f}{V}}{O}{s}=\SheafResApply{F}{\preimg{f}{V}}{O}{t}$.
+            \begin{subproof}
+                Fix $O\in D$.
+                Take $W\in C$ such that $O=\preimg{f}{W}$ by \auto.
+                $W\in\opens[Y]$ and $W\subseteq V$ by \auto{subseteq,unions_iff}.
+                Follows by \auto{sheaf_res_apply}.
+            \end{subproof}
+            Follows by \auto{ring_sheaf_locality}.
+        \end{subproof}
+        Show that for every $V\in\opens[Y]$ we have
+            for every $C\subseteq\opens[Y]$ such that $\unions{C}=V$ we have
+            for every function $a$ on $C$ such that
+                (for every $W\in C$ we have $a(W)\in\carrier[\SheafSec{G}{W}]$) and
+                (for all $W_1,W_2\in C$ we have
+                    $\SheafResApply{G}{W_1}{W_1\inter W_2}{a(W_1)}=
+                        \SheafResApply{G}{W_2}{W_1\inter W_2}{a(W_2)}$)
+            there exists $s\in\carrier[\SheafSec{G}{V}]$ such that
+                for every $W\in C$ we have $\SheafResApply{G}{V}{W}{s}=a(W)$.
+        \begin{subproof}
+            Fix $V\in\opens[Y]$.
+            Fix $C\subseteq\opens[Y]$.
+            Assume $\unions{C}=V$.
+            Fix $a$.
+            Assume $a$ is a function on $C$.
+            Assume for every $W\in C$ we have $a(W)\in\carrier[\SheafSec{G}{W}]$.
+            Assume for all $W_1,W_2\in C$ we have
+                $\SheafResApply{G}{W_1}{W_1\inter W_2}{a(W_1)}=
+                    \SheafResApply{G}{W_2}{W_1\inter W_2}{a(W_2)}$.
+            Show that for all $W_1,W_2\in C$ we have
+                $\preimg{f}{W_1\inter W_2}=\preimg{f}{W_1}\inter\preimg{f}{W_2}$.
+            \begin{subproof}
+                Fix $W_1,W_2\in C$.
+                $f$ is a function by \obv{funs_is_function}.
+                Follows by \auto{setext,inter,preimg_iff,function_apply_iff}.
+            \end{subproof}
+            Let $D=\{\preimg{f}{W}\mid W\in C\}$.
+            $D\subseteq\opens[X]$ by \auto{subseteq,continuous_map}.
+            Show that $\unions{D}=\preimg{f}{V}$.
+            \begin{subproof}
+                Show that for every $x\in\unions{D}$ we have $x\in\preimg{f}{V}$.
+                \begin{subproof}
+                    Fix $x\in\unions{D}$.
+                    Take $O\in D$ such that $x\in O$ by \obv{unions_iff}.
+                    Take $W\in C$ such that $O=\preimg{f}{W}$ by \auto.
+                    $W\subseteq V$ by \auto{unions_iff,subseteq}.
+                    Follows by \auto{preimg_iff,subseteq}.
+                \end{subproof}
+                Show that for every $x\in\preimg{f}{V}$ we have $x\in\unions{D}$.
+                \begin{subproof}
+                    Fix $x\in\preimg{f}{V}$.
+                    Take $y\in V$ such that $(x,y)\in f$ by \obv{preimg_iff}.
+                    Take $W\in C$ such that $y\in W$ by \auto{unions_iff}.
+                    $x\in\preimg{f}{W}$ by \obv{preimg_iff}.
+                    $\preimg{f}{W}\in D$ by \auto.
+                    Follows by \auto{unions_iff}.
+                \end{subproof}
+                Follows by \obv{setext}.
+            \end{subproof}
+            Let $E=\{\carrier[\SheafSec{F}{\preimg{f}{W}}]\mid W\in C\}$.
+            Let $b=\{p\in D\times\unions{E}\mid
+                \text{there exists $W\in C$ such that $\fst{p}=\preimg{f}{W}$ and $\snd{p}=a(W)$}\}$.
+            Show that for all $W_1,W_2\in C$ such that $\preimg{f}{W_1}=\preimg{f}{W_2}$ we have
+                $a(W_1)=a(W_2)$.
+            \begin{subproof}
+                Fix $W_1,W_2\in C$.
+                Assume $\preimg{f}{W_1}=\preimg{f}{W_2}$.
+                $W_1,W_2\in\opens[Y]$ by \obv{subseteq}.
+                $W_1\inter W_2\in\opens[Y]$ and $W_1\inter W_2\subseteq W_1$ and
+                    $W_1\inter W_2\subseteq W_2$ by
+                    \obv{opens_inter,inter_lower_left,inter_lower_right}.
+                $\preimg{f}{W_1\inter W_2}=\preimg{f}{W_1}$ and
+                    $\preimg{f}{W_1\inter W_2}=\preimg{f}{W_2}$ by
+                    \auto{inter_idempotent}.
+                $\SheafResApply{G}{W_1}{W_1\inter W_2}{a(W_1)}=a(W_1)$ and
+                    $\SheafResApply{G}{W_2}{W_1\inter W_2}{a(W_2)}=a(W_2)$ by
+                    \auto{sheaf_res_apply,ring_presheaf_res_eval}.
+                Follows by \auto.
+            \end{subproof}
+            Show that $b$ is a function on $D$ and for every $W\in C$ we have
+                $b(\preimg{f}{W})=a(W)$.
+            \begin{subproof}
+                $b$ is a relation by \auto{relation,times_elem_is_tuple}.
+                $b$ is right-unique by \auto{rightunique,pair_eq_iff,fst_eq,snd_eq}.
+                Hence $b$ is a function by \auto.
+                For every $O\in\dom{b}$ we have $O\in D$ by
+                    \auto{dom_iff,times_tuple_elim}.
+                For every $W\in C$ we have $\carrier[\SheafSec{F}{\preimg{f}{W}}]\in E$ by \auto.
+                For every $W\in C$ we have $a(W)\in\unions{E}$ by \auto{unions_iff,subseteq}.
+                For every $W\in C$ we have $(\preimg{f}{W},a(W))\in b$ by
+                    \auto{times_tuple_intro,fst_eq,snd_eq}.
+                For every $O\in D$ we have $O\in\dom{b}$ by \auto{dom_iff}.
+                $\dom{b}=D$ by \obv{setext}.
+                For every $W\in C$ we have $b(\preimg{f}{W})=a(W)$ by \auto{function_apply_intro}.
+                Follows by \auto.
+            \end{subproof}
+            Show that for every $O\in D$ we have $b(O)\in\carrier[\SheafSec{F}{O}]$.
+            \begin{subproof}
+                Fix $O\in D$.
+                Take $W\in C$ such that $O=\preimg{f}{W}$ by \auto.
+                $W\in\opens[Y]$ by \obv{subseteq}.
+                Follows by \auto.
+            \end{subproof}
+            Show that for all $O_1,O_2\in D$ we have
+                $\SheafResApply{F}{O_1}{O_1\inter O_2}{b(O_1)}=
+                    \SheafResApply{F}{O_2}{O_1\inter O_2}{b(O_2)}$.
+            \begin{subproof}
+                Fix $O_1,O_2\in D$.
+                Take $W_1\in C$ such that $O_1=\preimg{f}{W_1}$ by \auto.
+                Take $W_2\in C$ such that $O_2=\preimg{f}{W_2}$ by \auto.
+                $W_1,W_2\in\opens[Y]$ by \obv{subseteq}.
+                $W_1\inter W_2\in\opens[Y]$ and $W_1\inter W_2\subseteq W_1$ and
+                    $W_1\inter W_2\subseteq W_2$ by
+                    \obv{opens_inter,inter_lower_left,inter_lower_right}.
+                $O_1\inter O_2=\preimg{f}{W_1\inter W_2}$ by \auto.
+                Follows by \auto{sheaf_res_apply}.
+            \end{subproof}
+            Take $s\in\carrier[\SheafSec{F}{\preimg{f}{V}}]$ such that
+                for every $O\in D$ we have $\SheafResApply{F}{\preimg{f}{V}}{O}{s}=b(O)$ by
+                \obv{ring_sheaf_gluing}.
+            Show that for every $W\in C$ we have $\SheafResApply{G}{V}{W}{s}=a(W)$.
+            \begin{subproof}
+                Fix $W\in C$.
+                $W\in\opens[Y]$ and $W\subseteq V$ by \auto{subseteq,unions_iff}.
+                $\preimg{f}{W}\in D$ by \auto.
+                Follows by \auto{sheaf_res_apply}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{pushforward_ring_sheaf,ring_sheaf,presheaf_datumaggregateexact}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Pushforward of a ring presheaf morphism]\label{pushforward_ring_hom}
+    % @doc direct-image morphism `f_* m : f_* F -> f_* G` on `Y` with component `m(f^{-1}(V))`
+    % @render ({#3}_{*}#4)
+    % @hide X Y
+    $\PushforwardRingHom{X}{Y}{f}{m}=
+        \graphOnDomainOp{\opens[Y]}{V}{\apply{m}{\preimg{f}{V}}}$.
+\end{definition}
+
+\begin{proposition}[Functoriality of pushforward on ring presheaf morphisms]\label{pushforward_ring_hom_is_hom}
+    Suppose $f$ is continuous from $X$ to $Y$.
+    Suppose $m$ is a ring presheaf morphism from $F$ to $G$ on $X$.
+    Then $\PushforwardRingHom{X}{Y}{f}{m}$ is a ring presheaf morphism from
+        $\PushforwardRingSheaf{X}{Y}{f}{F}$ to $\PushforwardRingSheaf{X}{Y}{f}{G}$ on $Y$.
+\end{proposition}
+\begin{proof}
+    $X$ is a topological space and $Y$ is a topological space by \obv{continuous_map}.
+    $F$ is a ring presheaf on $X$ and $G$ is a ring presheaf on $X$ by \obv{ring_presheaf_hom}.
+    Let $F'=\PushforwardRingSheaf{X}{Y}{f}{F}$ and $G'=\PushforwardRingSheaf{X}{Y}{f}{G}$.
+    $F'$ is a ring presheaf on $Y$ and $G'$ is a ring presheaf on $Y$ by
+        \obv{pushforward_ring_sheaf_is_exact}.
+    Let $p=\PushforwardRingHom{X}{Y}{f}{m}$.
+    $p$ is a function on $\opens[Y]$ by
+        \auto{pushforward_ring_hom,logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $V\in\opens[Y]$ we have
+        $\preimg{f}{V}\in\opens[X]$ and
+        $\apply{p}{V}=\apply{m}{\preimg{f}{V}}$ and
+        $\SheafSec{F'}{V}=\SheafSec{F}{\preimg{f}{V}}$ and
+        $\SheafSec{G'}{V}=\SheafSec{G}{\preimg{f}{V}}$ by
+        \auto{continuous_map,pushforward_ring_hom,logical_graph_on_domain_apply,
+            pushforward_ring_sheaf_is_exact}.
+    For every $V\in\opens[Y]$ we have $\apply{p}{V}$ is a ring homomorphism from
+        $\SheafSec{F'}{V}$ to $\SheafSec{G'}{V}$ by \auto{ring_presheaf_hom}.
+    Show that for all $V,W\in\opens[Y]$ such that $W\subseteq V$ we have
+        $\SheafRes{G'}{V}{W}\circ\apply{p}{V}=\apply{p}{W}\circ\SheafRes{F'}{V}{W}$.
+    \begin{subproof}
+        Fix $V,W\in\opens[Y]$.
+        Assume $W\subseteq V$.
+        $\preimg{f}{W}\subseteq\preimg{f}{V}$ by \auto{preimg_iff,subseteq}.
+        $\SheafRes{F'}{V}{W}=\SheafRes{F}{\preimg{f}{V}}{\preimg{f}{W}}$ and
+            $\SheafRes{G'}{V}{W}=\SheafRes{G}{\preimg{f}{V}}{\preimg{f}{W}}$ by
+            \obv{pushforward_ring_sheaf_is_exact}.
+        Follows by \auto{ring_presheaf_hom}.
+    \end{subproof}
+    Follows by \obv{ring_presheaf_hom}.
+\end{proof}

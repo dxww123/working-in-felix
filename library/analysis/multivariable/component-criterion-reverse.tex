@@ -1,0 +1,395 @@
+\import{analysis/multivariable/component-criterion.tex}
+\import{analysis/multivariable/component-criterion-common-radius.tex}
+\import{analysis/frechet/derivative.tex}
+\import{analysis/norm/scalar-norm.tex}
+\import{analysis/norm/norm-metric.tex}
+\import{euclidean/real-coordinate-norm.tex}
+\import{set/finite.tex}
+\import{real/core.tex}
+
+\section{Preparing the reverse derivative of the component criterion}
+
+This module prepares the reverse half of the component criterion: if every
+component of a map between finite real coordinate modules is Frechet
+differentiable at a point, then the map itself should be Frechet differentiable
+there, with the assembled linear map whose values on the standard basis vectors
+are the component derivatives as its derivative.
+
+The module records the base layer of that argument: the coordinate identity for the
+error vector (its $j$th coordinate is the $j$th component error), the value identity
+of the assembled map, the boundedness of the assembled map with an explicit
+constant, the criterion that a maximum norm is at most a number once every
+coordinate is, the increment data package, the reverse remainder bound, and the
+packaging lemma that turns the four clauses of the within-derivative definition into
+the within statement.  The within statement itself is proved in the companion module
+on the reverse derivative within the domain; the at-form is in the companion module
+on the component criterion at a point.  The sufficiency and the differentiability
+equivalence are proved in the dedicated assembly modules.
+
+Reading order: the coordinates of the error vector; the assembled map with its value
+identity and its bound; the norm of the error vector; and the increment data with the
+packaging lemma.
+
+\subsection{The coordinates of the error vector}
+
+The component of a map at an index is the evaluation of the map at that index; the
+subsection records this evaluation law, the coordinate laws for addition and
+negation of the target module, and then the combined identity that the coordinate
+of the assembled error vector is the difference of the coordinate errors.  This is
+the coordinate identity on which the norm comparison rests.
+
+\begin{proposition}\label{component_component_value}
+    Suppose $I$ is finite and $J$ is finite.
+    Suppose $U\subseteq\carrier[\CoordinateModule{\RealField}{I}]$ and
+        $f\in\funs{U}{\carrier[\CoordinateModule{\RealField}{J}]}$.
+    Suppose $y\in U$ and $j\in J$.
+    Then
+        $\apply{\coordinateComponent{J}{f}{j}}{y}
+            =\apply{\apply{f}{y}}{j}$.
+\end{proposition}
+\begin{proof}
+    $\RealField$ is a ring by
+        \auto{real_field_ordered,ordered_field_is_field,field_is_commutative_ring,
+            commutative_ring_is_ring}.
+    $\carrier[\CoordinateModule{\RealField}{J}]=\funs{J}{\reals}$ by
+        \auto{real_coordinate_module_carrier,real_field_carrier}.
+    $\apply{f}{y}\in\carrier[\CoordinateModule{\RealField}{J}]$ by
+        \auto{funs_type_apply}.
+    $\apply{f}{y}\in\funs{J}{\reals}$ by \auto.
+    $\functionEvaluation{J}{\reals}{j}
+        \in\funs{\funs{J}{\reals}}{\reals}$ by
+        \auto{function_evaluation_type,real_field_carrier}.
+    $\dom{\functionEvaluation{J}{\reals}{j}}=\funs{J}{\reals}$ by \auto{funs}.
+    $f$ is a function and $\functionEvaluation{J}{\reals}{j}$ is a function by
+        \auto{funs_is_function}.
+    $\apply{\coordinateComponent{J}{f}{j}}{y}
+        =\apply{\functionEvaluation{J}{\reals}{j}}{\apply{f}{y}}$ by
+        \auto{coordinate_component_map,partial_composition_apply,funs_is_function,funs,funs_ran}.
+    Follows by \auto{function_evaluation_apply}.
+\end{proof}
+
+\begin{proposition}\label{component_coordinate_add}
+    Suppose $J$ is finite.
+    Suppose $u\in\carrier[\CoordinateModule{\RealField}{J}]$ and
+        $v\in\carrier[\CoordinateModule{\RealField}{J}]$ and $j\in J$.
+    Then
+        $\apply{\vectorAdd[\CoordinateModule{\RealField}{J}](u,v)}{j}
+            =\realAdd{\apply{u}{j}}{\apply{v}{j}}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{real_coordinate_module_addition}.
+\end{proof}
+
+\begin{proposition}\label{component_coordinate_neg}
+    Suppose $J$ is finite.
+    Suppose $u\in\carrier[\CoordinateModule{\RealField}{J}]$ and $j\in J$.
+    Then
+        $\apply{\vectorNeg[\CoordinateModule{\RealField}{J}](u)}{j}
+            =\realNeg{\apply{u}{j}}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{real_coordinate_module_negation}.
+\end{proof}
+\begin{proposition}\label{component_error_coordinate}
+    Suppose $I$ is finite and $J$ is finite.
+    Suppose $U\subseteq\carrier[\CoordinateModule{\RealField}{I}]$ and
+        $f\in\funs{U}{\carrier[\CoordinateModule{\RealField}{J}]}$.
+    Suppose $y\in U$ and $a\in U$.
+    Suppose $H$ is a linear map from $\CoordinateModule{\RealField}{I}$ to
+        $\CoordinateModule{\RealField}{J}$ over $\RealField$.
+    Let $w\in\carrier[\CoordinateModule{\RealField}{I}]$.
+    Let $j\in J$.
+    Then
+        $\apply{\vectorAdd[\CoordinateModule{\RealField}{J}](\vectorAdd[\CoordinateModule{\RealField}{J}](\apply{f}{y},\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{f}{a})),\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{H}{w}))}{j}
+            =\realAdd{\realAdd{\apply{\apply{f}{y}}{j}}{\realNeg{\apply{\apply{f}{a}}{j}}}}{\realNeg{\apply{\apply{H}{w}}{j}}}$.
+\end{proposition}
+\begin{proof}
+    $\RealField$ is a ring by
+        \auto{real_field_ordered,ordered_field_is_field,field_is_commutative_ring,
+            commutative_ring_is_ring}.
+    $\carrier[\CoordinateModule{\RealField}{J}]=\funs{J}{\reals}$ by
+        \auto{real_coordinate_module_carrier,real_field_carrier}.
+    $\apply{f}{y}\in\carrier[\CoordinateModule{\RealField}{J}]$ and
+        $\apply{f}{a}\in\carrier[\CoordinateModule{\RealField}{J}]$ by
+        \auto{funs_type_apply}.
+    $\apply{H}{w}\in\carrier[\CoordinateModule{\RealField}{J}]$ by
+        \auto{linear_map_type,funs_type_apply}.
+    $\CoordinateModule{\RealField}{J}$ is a left module over $\RealField$ by
+        \auto{coordinate_module_is_module}.
+    $\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{f}{a})
+        \in\carrier[\CoordinateModule{\RealField}{J}]$ and
+        $\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{H}{w})
+        \in\carrier[\CoordinateModule{\RealField}{J}]$ by
+        \auto{module_additive_group_fields,module_is_group,group_inverse_type}.
+    $\vectorAdd[\CoordinateModule{\RealField}{J}](\apply{f}{y},
+        \vectorNeg[\CoordinateModule{\RealField}{J}](\apply{f}{a}))
+        \in\carrier[\CoordinateModule{\RealField}{J}]$ and
+        $\vectorAdd[\CoordinateModule{\RealField}{J}](
+            \vectorAdd[\CoordinateModule{\RealField}{J}](\apply{f}{y},
+                \vectorNeg[\CoordinateModule{\RealField}{J}](\apply{f}{a})),
+            \vectorNeg[\CoordinateModule{\RealField}{J}](\apply{H}{w}))
+        \in\carrier[\CoordinateModule{\RealField}{J}]$ by
+        \auto{module_additive_group_fields,module_is_group,group_is_monoid,
+            monoid_is_magma,magma_welldef}.
+    $\apply{\vectorAdd[\CoordinateModule{\RealField}{J}](\apply{f}{y},
+        \vectorNeg[\CoordinateModule{\RealField}{J}](\apply{f}{a}))}{j}
+        =\realAdd{\apply{\apply{f}{y}}{j}}{\realNeg{\apply{\apply{f}{a}}{j}}}$
+        by \auto{component_coordinate_add,component_coordinate_neg}.
+    $\apply{\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{H}{w})}{j}
+        =\realNeg{\apply{\apply{H}{w}}{j}}$ by
+        \auto{component_coordinate_neg}.
+    Follows by \auto{component_coordinate_add}.
+\end{proof}
+
+\subsection{The assembled map as a bounded linear map}
+
+The reverse derivative is the assembled linear map.  The subsection records its
+value identity, first in the general form and then at the increment vector; its
+boundedness with an explicit constant; and the criterion that a maximum norm is at
+most a number once every coordinate is.  These are the facts that the reverse
+remainder bound and the packaging lemma consume.
+
+\begin{proposition}\label{component_assembly_value}
+    Suppose $I$ is finite and $J$ is finite.
+    Suppose $L$ is a function on $J$ and for every $m\in J$ we have
+        $L(m)$ is a linear map from $\CoordinateModule{\RealField}{I}$ to
+        $\LeftRegularModule{\RealField}$ over $\RealField$.
+    Let
+        $h=\graphOnDomainOp{I}{i}{
+            \graphOnDomainOp{J}{m}{
+                \apply{\apply{L}{m}}{\freeBasisVector{\RealField}{I}{i}}}}$.
+    Let $H=\freeModuleLift{\RealField}{I}{\CoordinateModule{\RealField}{J}}{h}$.
+    Suppose $x\in\carrier[\CoordinateModule{\RealField}{I}]$ and $k\in J$.
+    Then $\apply{\apply{H}{x}}{k}=\apply{\apply{L}{k}}{x}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{component_criterion_value}.
+\end{proof}
+
+
+\begin{proposition}\label{component_value_identity_at_increment}
+    Suppose $I$ is finite and $J$ is finite.
+    Suppose $L$ is a function on $J$ and for every $m\in J$ we have
+        $L(m)$ is a linear map from $\CoordinateModule{\RealField}{I}$ to $\LeftRegularModule{\RealField}$ over $\RealField$.
+    Suppose $H$ is a linear map from $\CoordinateModule{\RealField}{I}$ to $\CoordinateModule{\RealField}{J}$ over $\RealField$.
+    Suppose for every $m\in J$ we have for every $w\in\carrier[\CoordinateModule{\RealField}{I}]$ we have
+        $\apply{\apply{H}{w}}{m}=\apply{\apply{L}{m}}{w}$.
+    Suppose $\CoordinateModule{\RealField}{I}$ is a left module over $\RealField$.
+    Suppose $y\in\carrier[\CoordinateModule{\RealField}{I}]$ and $a\in\carrier[\CoordinateModule{\RealField}{I}]$.
+    Let $k\in J$.
+    Then $\apply{\apply{H}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}}{k}=\apply{\apply{L}{k}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}$.
+\end{proposition}
+\begin{proof}
+    $\RealField$ is a ring by
+        \auto{real_field_ordered,ordered_field_is_field,field_is_commutative_ring,
+            commutative_ring_is_ring}.
+    $\vectorNeg[\CoordinateModule{\RealField}{I}](a)
+        \in\carrier[\CoordinateModule{\RealField}{I}]$ by
+        \auto{module_additive_group_fields,module_is_group,group_inverse_type}.
+    $\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))
+        \in\carrier[\CoordinateModule{\RealField}{I}]$ by
+        \auto{module_additive_group_fields,module_is_group,group_is_monoid,
+            monoid_is_magma,magma_welldef}.
+    Follows by \auto.
+\end{proof}
+
+
+\begin{proposition}\label{component_assembly_bound}
+    Suppose $I$ is finite and $J$ is finite.
+    Suppose $H$ is a linear map from $\CoordinateModule{\RealField}{I}$ to
+        $\CoordinateModule{\RealField}{J}$ over $\RealField$.
+    Let $b=\FreeBasisFamily{\RealField}{I}$.
+    Let $N=\realCoordinateMaxNorm{I}$ and $P=\realCoordinateMaxNorm{J}$.
+    Let $c=P\circ(H\circ b)$.
+    Let $C=\finiteSum{\AdditiveGroup{\RealField}}{I}{c}$.
+    Then $C\in\reals$ and $C\realGe 0$ and
+        for every $z\in\carrier[\CoordinateModule{\RealField}{I}]$ we have
+            $P(\apply{H}{z})\realLe\realMul{C}{N(z)}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{real_coordinate_linear_map_norm_bound,linear_map_type}.
+\end{proof}
+
+\begin{proposition}\label{component_max_norm_le_from_coordinates}
+    Suppose $J$ is finite.
+    Suppose $v\in\funs{J}{\reals}$ and $r\in\reals$.
+    Suppose $r\realGe 0$ and
+        for every $j\in J$ we have $\abs{v(j)}\realLe r$.
+    Then $\apply{\realCoordinateMaxNorm{J}}{v}\realLe r$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{real_coordinate_max_norm_le_iff}.
+\end{proof}
+
+
+\subsection{The norm of the error vector}
+
+The subsection records the reverse remainder bound: the coordinate estimate of the
+first subsection read through the maximum-norm criterion.  If every component error
+is at most the tolerance times the increment norm, then the norm of the error vector
+is at most the same quantity.  It is the epsilon-delta remainder clause of the
+within-derivative relation; the within statement itself is proved in the companion
+module.
+
+\begin{proposition}\label{component_error_norm_bound}
+    Suppose $I$ is finite and $J$ is finite.
+    Suppose $U\subseteq\carrier[\CoordinateModule{\RealField}{I}]$ and
+        $f\in\funs{U}{\carrier[\CoordinateModule{\RealField}{J}]}$.
+    Suppose $y\in U$ and $a\in U$.
+    Suppose $L$ is a function on $J$ and for every $m\in J$ we have
+        $L(m)$ is a linear map from $\CoordinateModule{\RealField}{I}$ to $\LeftRegularModule{\RealField}$ over $\RealField$.
+    Suppose $H$ is a linear map from $\CoordinateModule{\RealField}{I}$ to $\CoordinateModule{\RealField}{J}$ over $\RealField$.
+    Let $e\in\reals$ and $d\in\reals$.
+    Suppose $\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}\realLt d$.
+    Suppose $\realMul{e}{\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}}\realGe 0$.
+    Suppose for every $j\in J$ we have
+        $\abs{\realAdd{\realAdd{\apply{\coordinateComponent{J}{f}{j}}{y}}{\realNeg{\apply{\coordinateComponent{J}{f}{j}}{a}}}}{\realNeg{\apply{\apply{L}{j}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}}}}\realLe\realMul{e}{\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}}$.
+    Suppose for every $k\in J$ we have
+        $\apply{\apply{H}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}}{k}=\apply{\apply{L}{k}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}$.
+    Then $\apply{\realCoordinateMaxNorm{J}}{\vectorAdd[\CoordinateModule{\RealField}{J}](\vectorAdd[\CoordinateModule{\RealField}{J}](\apply{f}{y},\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{f}{a})),\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{H}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}))}\realLe\realMul{e}{\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}}$.
+\end{proposition}
+\begin{proof}
+    $\RealField$ is a ring by
+        \auto{real_field_ordered,ordered_field_is_field,field_is_commutative_ring,
+            commutative_ring_is_ring}.
+    $\CoordinateModule{\RealField}{I}$ is a left module over $\RealField$ and
+        $\CoordinateModule{\RealField}{J}$ is a left module over $\RealField$ by
+        \auto{coordinate_module_is_module}.
+    $\carrier[\CoordinateModule{\RealField}{J}]=\funs{J}{\reals}$ by
+        \auto{real_coordinate_module_carrier,real_field_carrier}.
+    $\carrier[\CoordinateModule{\RealField}{I}]=\funs{I}{\reals}$ by
+        \auto{real_coordinate_module_carrier,real_field_carrier}.
+    $y\in\carrier[\CoordinateModule{\RealField}{I}]$ and $a\in\carrier[\CoordinateModule{\RealField}{I}]$ by \obv{subseteq}.
+    $\vectorNeg[\CoordinateModule{\RealField}{I}](a)\in\carrier[\CoordinateModule{\RealField}{I}]$ by
+        \auto{module_additive_group_fields,module_is_group,group_inverse_type}.
+    $\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))\in\carrier[\CoordinateModule{\RealField}{I}]$ by
+        \auto{module_additive_group_fields,module_is_group,group_is_monoid,
+            monoid_is_magma,magma_welldef}.
+    $\apply{f}{y}\in\carrier[\CoordinateModule{\RealField}{J}]$ and
+        $\apply{f}{a}\in\carrier[\CoordinateModule{\RealField}{J}]$ by \auto{funs_type_apply}.
+    $\apply{H}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}\in\carrier[\CoordinateModule{\RealField}{J}]$ by
+        \auto{linear_map_type,funs_type_apply}.
+    $\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{f}{a})\in\carrier[\CoordinateModule{\RealField}{J}]$ and
+        $\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{H}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))})\in\carrier[\CoordinateModule{\RealField}{J}]$ by
+        \auto{module_additive_group_fields,module_is_group,group_inverse_type}.
+    $\vectorAdd[\CoordinateModule{\RealField}{J}](\apply{f}{y},\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{f}{a}))
+        \in\carrier[\CoordinateModule{\RealField}{J}]$ by
+        \auto{module_additive_group_fields,module_is_group,group_is_monoid,
+            monoid_is_magma,magma_welldef}.
+    $\vectorAdd[\CoordinateModule{\RealField}{J}](\vectorAdd[\CoordinateModule{\RealField}{J}](\apply{f}{y},\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{f}{a})),\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{H}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}))\in\carrier[\CoordinateModule{\RealField}{J}]$ by
+        \auto{module_additive_group_fields,module_is_group,group_is_monoid,
+            monoid_is_magma,magma_welldef}.
+    $\vectorAdd[\CoordinateModule{\RealField}{J}](\vectorAdd[\CoordinateModule{\RealField}{J}](\apply{f}{y},\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{f}{a})),\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{H}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}))\in\funs{J}{\reals}$ by \auto{real_coordinate_module_carrier}.
+    Show that for every $j\in J$ we have
+        $\abs{\apply{\vectorAdd[\CoordinateModule{\RealField}{J}](\vectorAdd[\CoordinateModule{\RealField}{J}](\apply{f}{y},\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{f}{a})),\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{H}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}))}{j}}\realLe\realMul{e}{\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}}$.
+    \begin{subproof}
+        Fix $j\in J$.
+        $\apply{\coordinateComponent{J}{f}{j}}{y}=\apply{\apply{f}{y}}{j}$ and
+            $\apply{\coordinateComponent{J}{f}{j}}{a}=\apply{\apply{f}{a}}{j}$ by
+            \auto{component_component_value}.
+        $\apply{\apply{H}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}}{j}=\apply{\apply{L}{j}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}$ by \auto.
+        $\apply{\vectorAdd[\CoordinateModule{\RealField}{J}](\vectorAdd[\CoordinateModule{\RealField}{J}](\apply{f}{y},\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{f}{a})),\vectorNeg[\CoordinateModule{\RealField}{J}](\apply{H}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}))}{j}
+            =\realAdd{\realAdd{\apply{\apply{f}{y}}{j}}{\realNeg{\apply{\apply{f}{a}}{j}}}}{\realNeg{\apply{\apply{H}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}}{j}}}$
+            by \auto{component_error_coordinate}.
+        Follows by \auto.
+    \end{subproof}
+    $\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}\in\reals$ by
+        \auto{real_coordinate_max_norm_type,real_coordinate_module_carrier,
+            funs_type_apply}.
+    $\realMul{e}{\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}}\in\reals$ by
+        \auto{real_mul_closed}.
+    Follows by \auto{component_max_norm_le_from_coordinates}.
+\end{proof}
+
+\subsection{The increment data and the within-derivative package}
+
+The reverse derivative proof needs the increment $y-a$ to be a vector of the
+coordinate module, to be a coordinate family, and to have a non-negative real norm
+with a non-negative multiple by the tolerance.  The first proposition collects these
+four facts once, so that the large proof only has to mention them.  The second
+proposition packages the four clauses of the within-derivative definition — the
+norms, the map with its domain and base point, the linear map with an explicit bound,
+and the epsilon-delta remainder clause — and concludes the within statement.  That
+statement itself is proved in the companion module on the reverse derivative within
+the domain.
+
+\begin{proposition}\label{component_increment_data}
+    Suppose $I$ is finite.
+    Suppose $\CoordinateModule{\RealField}{I}$ is a left module over $\RealField$.
+    Suppose $U\subseteq\carrier[\CoordinateModule{\RealField}{I}]$.
+    Suppose $y\in U$ and $a\in U$ and $e\in\reals$.
+    Suppose $e\realGt 0$.
+    Then
+    \begin{enumerate}
+        \item $\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))
+            \in\carrier[\CoordinateModule{\RealField}{I}]$
+        \item $\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))\in\funs{I}{\reals}$
+        \item $\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}
+            \in\reals$
+        \item $\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}\realGe 0$
+        \item $\realMul{e}
+            {\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}}\realGe 0$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\RealField$ is a ring by
+        \auto{real_field_ordered,ordered_field_is_field,field_is_commutative_ring,
+            commutative_ring_is_ring}.
+    $\carrier[\CoordinateModule{\RealField}{I}]=\funs{I}{\reals}$ by
+        \auto{real_coordinate_module_carrier,real_field_carrier}.
+    $y\in\carrier[\CoordinateModule{\RealField}{I}]$ and
+        $a\in\carrier[\CoordinateModule{\RealField}{I}]$ by \obv{subseteq}.
+    Show that $y-_{\CoordinateModule{\RealField}{I}}a
+        \in\carrier[\CoordinateModule{\RealField}{I}]$.
+    \begin{subproof}
+        $\vectorNeg[\CoordinateModule{\RealField}{I}](a)
+            \in\carrier[\CoordinateModule{\RealField}{I}]$ by
+            \auto{module_additive_group_fields,module_is_group,
+                group_inverse_type}.
+        Follows by \auto{module_additive_group_fields,module_is_group,
+            group_is_monoid,monoid_is_magma,magma_welldef}.
+    \end{subproof}
+    Show that $\apply{\realCoordinateMaxNorm{I}}
+        {y-_{\CoordinateModule{\RealField}{I}}a}\in\reals$.
+    \begin{subproof}
+        $\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))\in\funs{I}{\reals}$ by \auto.
+        Follows by \auto{real_coordinate_max_norm_type,funs_type_apply}.
+    \end{subproof}
+    Show that $\apply{\realCoordinateMaxNorm{I}}
+        {y-_{\CoordinateModule{\RealField}{I}}a}\realGe 0$.
+    \begin{subproof}
+        Follows by \auto{real_coordinate_max_norm_nonnegative}.
+    \end{subproof}
+
+    $e\realGe 0$ by \obv{real_lt_implies_le}.
+    $e\realGe 0$ and
+        $\apply{\realCoordinateMaxNorm{I}}
+        {y-_{\CoordinateModule{\RealField}{I}}a}\realGe 0$ by \auto.
+    Follows by \auto{real_mul_nonneg_nonneg}.
+\end{proof}
+\begin{proposition}\label{component_within_package}
+    Suppose $I$ is finite and $J$ is finite.
+    Suppose $U\subseteq\carrier[\CoordinateModule{\RealField}{I}]$ and
+        $f\in\funs{U}{\carrier[\CoordinateModule{\RealField}{J}]}$ and $a\in U$.
+    Suppose $\realCoordinateMaxNorm{I}$ is a norm on $\CoordinateModule{\RealField}{I}$ and
+        $\realCoordinateMaxNorm{J}$ is a norm on $\CoordinateModule{\RealField}{J}$.
+    Suppose $H$ is a linear map from $\CoordinateModule{\RealField}{I}$ to $\CoordinateModule{\RealField}{J}$
+        over $\RealField$.
+    Suppose there exists $C\in\reals$ such that
+        $C\realGe 0$ and
+        for every $z\in\carrier[\CoordinateModule{\RealField}{I}]$ we have
+            $\apply{\realCoordinateMaxNorm{J}}{\apply{H}{z}}\realLe\realMul{C}{\apply{\realCoordinateMaxNorm{I}}{z}}$.
+    Suppose for every $e\in\reals$ we have
+        if $e\realGt 0$, then
+        there exists $d\in\reals$ such that
+            $d\realGt 0$ and
+            for every $y\in U$ we have
+                if $\apply{\realCoordinateMaxNorm{I}}{y-_{\CoordinateModule{\RealField}{I}}a}\realLt d$, then
+                $\apply{\realCoordinateMaxNorm{J}}{(\apply{f}{y}-_{\CoordinateModule{\RealField}{J}}\apply{f}{a})-_{\CoordinateModule{\RealField}{J}}\apply{H}{y-_{\CoordinateModule{\RealField}{I}}a}}\realLe\realMul{e}{\apply{\realCoordinateMaxNorm{I}}{y-_{\CoordinateModule{\RealField}{I}}a}}$.
+    Then $f$ has Frechet derivative $H$ at $a$ within $U$
+        from $\CoordinateModule{\RealField}{I}$ with norm $\realCoordinateMaxNorm{I}$
+        to $\CoordinateModule{\RealField}{J}$ with norm $\realCoordinateMaxNorm{J}$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{has_frechet_derivative_within}.
+\end{proof}

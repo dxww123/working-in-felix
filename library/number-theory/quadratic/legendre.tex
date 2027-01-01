@@ -1,0 +1,1145 @@
+\import{nat/comparison.tex}
+\import{number-theory/integers.tex}
+\import{number-theory/prime-field/prime-residue-field.tex}
+\import{number-theory/prime-field/prime-residue-natural-congruence.tex}
+\import{number-theory/prime-field/prime-residue-half-power.tex}
+\import{number-theory/prime-field/prime-residue-successor-units.tex}
+\import{number-theory/prime-field/prime-residue-neg-one-classification.tex}
+\import{algebra/field/extensions.tex}
+\import{algebra/group/unit-group-power.tex}
+\import{algebra/ring/negative-one-power.tex}
+\import{algebra/ring/homomorphism.tex}
+\import{algebra/ring/division-units.tex}
+\import{nat/parity.tex}
+\import{nat/odd-prime.tex}
+\import{nat/remainder.tex}
+\import{nat/division.tex}
+
+\section{Quadratic residues, the Legendre symbol, and Euler's criterion}
+
+For an odd prime $p$, we define quadratic residues modulo $p$ and the
+integer-valued Legendre symbol $\legendreSymbol{a}{p}\in\{-1,0,1\}$.  Using the
+cyclicity of the multiplicative group $\PrimeResidueField{p}^\times$ from
+`algebra/field/extensions.tex`, we prove Euler's criterion
+$\legendreSymbol{a}{p}\equiv a^{(p-1)/2}\pmod p$, deduce complete
+multiplicativity of the Legendre symbol, and obtain the first supplement
+$\legendreSymbol{-1}{p}=(-1)^{(p-1)/2}$.
+
+\subsection{Canonical reduction into the prime residue field}
+
+\begin{definition}[Canonical reduction modulo a natural number]\label{prime_residue_projection}
+    % @doc canonical quotient projection from `\IntegerRing` to `\PrimeResidueField{p}` · set-coded function graph mapping each integer to its congruence class modulo `p`
+    % @render \pi_{#1}
+    $\primeResidueProjection{p}
+        =\groupQuotientProjection{\AdditiveGroup{\IntegerRing}}
+            {\principalIdeal{\IntegerRing}{p}}$.
+\end{definition}
+
+\begin{proposition}[Reduction modulo a prime is a ring homomorphism]\label{prime_residue_projection_is_hom}
+    Let $p$ be a prime natural number.
+    Then $\primeResidueProjection{p}$ is a ring homomorphism from
+        $\IntegerRing$ to $\PrimeResidueField{p}$.
+\end{proposition}
+\begin{proof}
+    $p\in\naturals$ by \obv{prime_natural_is_natural}.
+    Let $Z=\IntegerRing$, $I=\principalIdeal{Z}{p}$,
+        $S=\QuotientRing{Z}{I}$, $F=\PrimeResidueField{p}$, and
+        $\pi=\primeResidueProjection{p}$.
+    $I$ is a two-sided ideal of $Z$ by
+        \auto{integer_principal_ideal_data,natural_is_integer}.
+    $\pi$ is a ring homomorphism from $Z$ to $S$ by
+        \auto{prime_residue_projection,quotient_ring_projection_hom}.
+    $Z$ is a ring and $S$ is a ring and $F$ is a ring by
+        \obv{integer_ring_is_ring,ring_hom_target_ring,
+            prime_residue_field_is_field,field_is_division_ring,
+            division_ring_is_ring}.
+    $\carrier[F]=\carrier[S]$ and $\ringAdd[F]=\ringAdd[S]$ and
+        $\ringZero[F]=\ringZero[S]$ and $\ringNeg[F]=\ringNeg[S]$ and
+        $\ringMul[F]=\ringMul[S]$ and $\ringOne[F]=\ringOne[S]$ by
+        \obv{prime_residue_field_fields}.
+    $\AdditiveGroup{F}=\AdditiveGroup{S}$ by \obv{additive_group}.
+    $\MultiplicativeMonoid{F}=\MultiplicativeMonoid{S}$ by
+        \obv{multiplicative_monoid}.
+    Follows by \auto{ring_hom}.
+\end{proof}
+
+\begin{proposition}[Type and operation laws of prime reduction]\label{prime_residue_projection_laws}
+    Let $p$ be a prime natural number.
+    Let $F=\PrimeResidueField{p}$ and $\pi=\primeResidueProjection{p}$.
+    Then
+    \begin{enumerate}
+        \item $\pi\in\funs{\Integers}{\carrier[F]}$
+        \item $\apply{\pi}{0}=\ringZero[F]$
+        \item $\apply{\pi}{1}=\ringOne[F]$
+        \item $\apply{\pi}{\realNeg{1}}=\ringNeg[F](\ringOne[F])$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\pi$ is a ring homomorphism from $\IntegerRing$ to $F$ by
+        \obv{prime_residue_projection_is_hom}.
+    $\carrier[\IntegerRing]=\Integers$ and
+        $\ringZero[\IntegerRing]=0$ and
+        $\ringOne[\IntegerRing]=1$ by
+        \obv{integer_ring_carrier,integer_ring_zero,integer_ring_one}.
+    $\pi\in\funs{\Integers}{\carrier[F]}$ by \auto{ring_hom_type}.
+    $\apply{\pi}{0}=\ringZero[F]$ and
+        $\apply{\pi}{1}=\ringOne[F]$ by
+        \auto{ring_hom_zero,ring_hom_one}.
+    $1\in\Integers$ and
+        $\ringNeg[\IntegerRing](1)=\realNeg{1}$ by
+        \obv{integer_one,integer_ring_negation}.
+    $\apply{\pi}{\ringNeg[\IntegerRing](1)}
+        =\ringNeg[F](\apply{\pi}{1})$ by
+        \auto{ring_hom_neg,integer_ring_carrier}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Prime reduction preserves integer operations and naturals]\label{prime_residue_projection_ops}
+    Let $p$ be a prime natural number.
+    Let $n\in\naturals$.
+    Let $F=\PrimeResidueField{p}$ and $\pi=\primeResidueProjection{p}$.
+    Then for all $a,b\in\Integers$ we have
+        \begin{enumerate}
+            \item $\apply{\pi}{\realAdd{a}{b}}=\ringAdd[F](\apply{\pi}{a},\apply{\pi}{b})$
+            \item $\apply{\pi}{\realNeg{a}}=\ringNeg[F](\apply{\pi}{a})$
+            \item $\apply{\pi}{\realSub{a}{b}}
+                =\ringAdd[F](\apply{\pi}{a},\ringNeg[F](\apply{\pi}{b}))$
+            \item $\apply{\pi}{\realMul{a}{b}}=\ringMul[F](\apply{\pi}{a},\apply{\pi}{b})$
+            \item $\apply{\pi}{n}=\ringNatural{F}{n}$
+            \item $\apply{\pi}{\ringPower{\IntegerRing}{a}{n}}
+                =\ringPower{F}{\apply{\pi}{a}}{n}$
+        \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Fix $a,b\in\Integers$.
+    $\pi$ is a ring homomorphism from $\IntegerRing$ to $F$ by
+        \obv{prime_residue_projection_is_hom}.
+    $\carrier[\IntegerRing]=\Integers$ by \obv{integer_ring_carrier}.
+    $a,b\in\carrier[\IntegerRing]$ by \auto.
+    $\ringAdd[\IntegerRing](a,b)=\realAdd{a}{b}$ and
+        $\ringNeg[\IntegerRing](a)=\realNeg{a}$ and
+        $\ringMul[\IntegerRing](a,b)=\realMul{a}{b}$ and
+        $\ringNatural{\IntegerRing}{n}=n$ by
+        \obv{integer_ring_addition,integer_ring_negation,
+            integer_ring_multiplication,integer_ring_natural}.
+    $\apply{\pi}{\realAdd{a}{b}}=\ringAdd[F](\apply{\pi}{a},\apply{\pi}{b})$
+        and $\apply{\pi}{\realNeg{a}}=\ringNeg[F](\apply{\pi}{a})$
+        and $\apply{\pi}{\realMul{a}{b}}=\ringMul[F](\apply{\pi}{a},\apply{\pi}{b})$
+        and $\apply{\pi}{n}=\ringNatural{F}{n}$
+        and $\apply{\pi}{\ringPower{\IntegerRing}{a}{n}}
+            =\ringPower{F}{\apply{\pi}{a}}{n}$ by
+        \auto{ring_hom_add,ring_hom_neg,ring_hom_mul,ring_hom_preserves_natural,
+            ring_hom_preserves_power}.
+    $\realNeg{b}\in\Integers$ and $a,b\in\reals$ by
+        \obv{integer_neg_closed,integer_is_real}.
+    $\realSub{a}{b}=\realAdd{a}{\realNeg{b}}$ by \obv{real_sub_eq_add_neg}.
+    $\apply{\pi}{\realSub{a}{b}}
+        =\ringAdd[F](\apply{\pi}{a},\apply{\pi}{\realNeg{b}})
+        =\ringAdd[F](\apply{\pi}{a},\ringNeg[F](\apply{\pi}{b}))$ by
+        \auto{ring_hom_add,ring_hom_neg,integer_ring_addition,
+            integer_ring_negation}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Kernel and equality criterion of prime reduction]\label{prime_residue_projection_kernel_iff}
+    Let $p$ be a prime natural number and $a,b\in\Integers$.
+    Let $\pi=\primeResidueProjection{p}$.
+    Then ($\apply{\pi}{a}=\ringZero[\PrimeResidueField{p}]$ iff
+            $p$ divides $a$ in $\IntegerRing$) and
+        ($\apply{\pi}{a}=\apply{\pi}{b}$ iff
+            $p$ divides $\realSub{a}{b}$ in $\IntegerRing$).
+\end{proposition}
+\begin{proof}
+    Let $F=\PrimeResidueField{p}$.
+    $p\in\naturals$ by \obv{prime_natural_is_natural}.
+    Let $Z=\IntegerRing$, $I=\principalIdeal{Z}{p}$, and
+        $S=\QuotientRing{Z}{I}$.
+    $p\in\Integers$ by notion.
+    $I$ is a two-sided ideal of $Z$ by \obv{integer_principal_ideal_data}.
+    $Z$ is a commutative ring and $Z$ is a ring and
+        $\carrier[Z]=\Integers$ and $\ringZero[Z]=0$ by
+        \obv{integer_ring_is_commutative_ring,integer_ring_is_ring,
+            integer_ring_carrier,integer_ring_zero}.
+    $I=\{\ringMul[Z](p,c)\mid c\in\carrier[Z]\}$ by
+        \auto{principal_ideal_eq_multiple_carrier}.
+    Show that for every $x\in\Integers$ we have
+        $x\in I$ iff $p$ divides $x$ in $Z$.
+    \begin{subproof}
+        Fix $x\in\Integers$.
+        $x\in I$ iff there exists $c\in\Integers$ such that
+            $x=\ringMul[Z](p,c)$ by \auto.
+        Follows by
+            \auto{integer_divides_iff_cofactor,integer_ring_multiplication}.
+    \end{subproof}
+    Show that for all $x,y\in\Integers$ we have
+        $\apply{\pi}{x}=\apply{\pi}{y}$ iff
+        $p$ divides $\realSub{x}{y}$ in $Z$.
+    \begin{subproof}
+        Fix $x,y\in\Integers$.
+        $\apply{\pi}{x}=\apply{\pi}{y}$ iff
+            $x\mathrel{\idealCongruence{Z}{I}}y$ by
+            \auto{prime_residue_projection,
+                quotient_ring_projection_eq_iff_ideal_congruence}.
+        $x\mathrel{\idealCongruence{Z}{I}}y$ iff
+            $\ringAdd[Z](x,\ringNeg[Z](y))\in I$ by
+            \auto{ideal_congruence_iff_add_neg}.
+        $x,y\in\reals$ and $\realNeg{y}\in\Integers$ by
+            \obv{integer_is_real,integer_neg_closed}.
+        $\ringAdd[Z](x,\ringNeg[Z](y))=\realSub{x}{y}$ by
+            \auto{integer_ring_addition,integer_ring_negation,
+                real_sub_eq_add_neg}.
+        $\realSub{x}{y}\in\Integers$ by \obv{integer_sub_closed}.
+        Follows by \auto.
+    \end{subproof}
+    $0\in\Integers$ and $\apply{\pi}{0}=\ringZero[F]$ by
+        \obv{integer_zero,prime_residue_projection_laws}.
+    $a\in\reals$ and $\realSub{a}{0}=a$ by
+        \obv{integer_is_real,real_sub_zero_right}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Prime reduction is surjective onto the prime residue field]\label{prime_residue_projection_surjective}
+    Let $p$ be a prime natural number.
+    Let $F=\PrimeResidueField{p}$ and $\pi=\primeResidueProjection{p}$.
+    Let $u\in\carrier[F]$.
+    Then there exists $x\in\Integers$ such that $\apply{\pi}{x}=u$.
+\end{proposition}
+\begin{proof}
+    $p\in\naturals$ by \obv{prime_natural_is_natural}.
+    Let $Z=\IntegerRing$, $I=\principalIdeal{Z}{p}$, and
+        $S=\QuotientRing{Z}{I}$.
+    $I$ is a two-sided ideal of $Z$ by
+        \auto{integer_principal_ideal_data,natural_is_integer}.
+    $u\in\carrier[S]$ by \auto{prime_residue_field_fields}.
+    $\pi\in\surj{\carrier[Z]}{\carrier[S]}$ by
+        \auto{prime_residue_projection,quotient_ring_projection_surjective,
+            ring_surjection_is_surjection}.
+    $\pi\in\funs{\carrier[Z]}{\carrier[S]}$ and $\ran{\pi}=\carrier[S]$ by
+        \auto{surj_to_fun,ran_of_surj}.
+    Take $x\in\carrier[Z]$ such that $\apply{\pi}{x}=u$ by
+        \auto{fun_ran_iff,funs_is_function,funs}.
+    Follows with witness $x$ by \auto{integer_ring_carrier}.
+\end{proof}
+
+\begin{proposition}[One differs from minus one in an odd prime residue field]\label{prime_residue_field_one_neq_neg_one}
+    Let $p$ be a prime natural number and $k\in\naturals$.
+    Suppose $p=\suc{k+k}$.
+    Let $F=\PrimeResidueField{p}$.
+    Then $\ringOne[F]\neq\ringNeg[F](\ringOne[F])$.
+\end{proposition}
+\begin{proof}
+    $p\in\naturals$ and $p\natGt 1$ by
+        \obv{prime_natural_is_natural,prime_natural_greater_one}.
+    $F$ is a field and $F$ is a ring by
+        \obv{prime_residue_field_is_field,field_is_division_ring,
+            division_ring_is_ring}.
+    Show that $k\neq\emptyset$.
+    \begin{subproof}
+        Suppose $k=\emptyset$.
+        $p=1$ by
+            \auto{num_addition_zero_right,omega_empty}.
+        Contradiction by \auto{in_irrefl}.
+    \end{subproof}
+    $\emptyset\in k$ by \obv{natural_nonzero_contains_zero}.
+    $k\natGe 1$ by
+        \auto{ordinal_suc_subseteq,natural_number_is_ordinal,
+            omega_empty}.
+    $0\in\naturals$ and $1\in\naturals$ and
+        $2\in\naturals$ and $k+k\in\naturals$ by
+        \obv{omega_empty,omega_successor,num_addition_on_naturals}.
+    $1+1=\suc{1+\emptyset}=2$ by
+        \auto{num_addition_successor_right,num_addition_zero_right}.
+    $k+k\natGe 2$ by \auto{natural_addition_subseteq_add}.
+    $k+k\in p$ by \obv{suc_intro_self}.
+    $2$ is an ordinal and $k+k$ is an ordinal and $p$ is an
+        ordinal by \obv{natural_number_is_ordinal}.
+    $k+k\natGt 2$ or $2=k+k$ by
+        \auto{natural_le_iff_lt_or_eq}.
+    $k+k\natLe p$ by \obv{natural_lt_implies_le}.
+    Hence $p\natGt 2$ by \auto{subseteq}.
+    $2\neq\emptyset$ by \obv{suc_neq_emptyset}.
+    $F$ has characteristic given by $p$ by
+        \obv{prime_residue_field_characteristic}.
+    $\ringNatural{F}{2}\neq\ringZero[F]$ by
+        \auto{ring_characteristic_below_nonzero}.
+    $\ringNatural{F}{2}=\ringAdd[F](\ringOne[F],\ringOne[F])$ by
+        \auto{ring_natural_successor,ring_natural_one}.
+    Suppose $\ringOne[F]=\ringNeg[F](\ringOne[F])$.
+    $\ringOne[F]\in\carrier[F]$ by \obv{ring_one_type}.
+    $\ringAdd[F](\ringOne[F],\ringOne[F])
+        =\ringAdd[F](\ringOne[F],\ringNeg[F](\ringOne[F]))=\ringZero[F]$ by
+        \auto{ring_add_inverse_right}.
+    Contradiction.
+\end{proof}
+
+\begin{lemma}[Injectivity of prime reduction on $\{-1,0,1\}$]\label{prime_residue_projection_sign_injective}
+    Let $p$ be a prime natural number and $k\in\naturals$.
+    Suppose $p=\suc{k+k}$.
+    Let $u,v\in\Integers$.
+    Suppose $u=0$ or $u=1$ or $u=\realNeg{1}$.
+    Suppose $v=0$ or $v=1$ or $v=\realNeg{1}$.
+    Suppose $\apply{\primeResidueProjection{p}}{u}
+        =\apply{\primeResidueProjection{p}}{v}$.
+    Then $u=v$.
+\end{lemma}
+\begin{proof}
+    Let $F=\PrimeResidueField{p}$ and $\pi=\primeResidueProjection{p}$.
+    $F$ is a field and $F$ is a division ring and $F$ is a ring by
+        \obv{prime_residue_field_is_field,field_is_division_ring,
+            division_ring_is_ring}.
+    $\apply{\pi}{0}=\ringZero[F]$ and
+        $\apply{\pi}{1}=\ringOne[F]$ and
+        $\apply{\pi}{\realNeg{1}}=\ringNeg[F](\ringOne[F])$ by
+        \obv{prime_residue_projection_laws}.
+    $\ringOne[F]\neq\ringZero[F]$ by \obv{division_ring_nontrivial}.
+    $\ringOne[F]\neq\ringNeg[F](\ringOne[F])$ by
+        \obv{prime_residue_field_one_neq_neg_one}.
+    Show that $\ringNeg[F](\ringOne[F])\neq\ringZero[F]$.
+    \begin{subproof}
+        Suppose $\ringNeg[F](\ringOne[F])=\ringZero[F]$.
+        $\ringOne[F]\in\carrier[F]$ by \obv{ring_one_type}.
+        $\ringOne[F]=\ringNeg[F](\ringNeg[F](\ringOne[F]))
+            =\ringNeg[F](\ringZero[F])=\ringZero[F]$ by
+            \auto{ring_neg_involutive,ring_neg_zero}.
+        Contradiction.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Quadratic residues and the Legendre symbol}
+
+For any modulus greater than one we can ask whether a nonzero
+class contains a square. The Legendre symbol makes a finer distinction
+only for an odd prime modulus. At a composite modulus we make no claim
+about a Jacobi symbol.
+
+\begin{definition}[Nonzero quadratic residue]\label{quadratic_residue_mod}
+    % @doc A nonzero square class of an integer modulo a natural number greater than one.
+    Let $a\in\Integers$ and $p\in\naturals$.
+    $a$ is a quadratic residue modulo $p$ iff
+    \begin{itemize}
+        \item $p\natGt 1$
+        \item it is not the case that $p$ divides $a$ in $\IntegerRing$
+        \item there exists $x\in\Integers$ such that
+            $p$ divides $\realSub{\realMul{x}{x}}{a}$ in $\IntegerRing$
+    \end{itemize}.
+\end{definition}
+
+\begin{corollary}[No quadratic residues modulo zero]\label{quadratic_residue_mod_zero_impossible}
+    Let $a\in\Integers$.
+    Then it is not the case that $a$ is a quadratic residue modulo $0$.
+\end{corollary}
+\begin{proof}
+    $0\in\naturals$ by notion.
+    Follows by \auto{quadratic_residue_mod,emptyset}.
+\end{proof}
+
+\begin{proposition}[Field characterization of quadratic residues]\label{quadratic_residue_mod_iff_field_square}
+    Let $p$ be a prime natural number and $a\in\Integers$.
+    Let $F=\PrimeResidueField{p}$ and $\pi=\primeResidueProjection{p}$.
+    Then $a$ is a quadratic residue modulo $p$ iff
+        $\apply{\pi}{a}\neq\ringZero[F]$ and
+        there exists $u\in\carrier[F]$ such that
+            $\ringMul[F](u,u)=\apply{\pi}{a}$.
+\end{proposition}
+\begin{proof}
+    $p\in\naturals$ and $p\natGt 1$ by
+        \obv{prime_natural_is_natural,prime_natural_greater_one}.
+    Show that if $a$ is a quadratic residue modulo $p$, then
+        $\apply{\pi}{a}\neq\ringZero[F]$ and
+        there exists $u\in\carrier[F]$ such that
+            $\ringMul[F](u,u)=\apply{\pi}{a}$.
+    \begin{subproof}
+        Assume $a$ is a quadratic residue modulo $p$.
+        (it is not the case that ($p$ divides $a$ in $\IntegerRing$))
+            and (there exists $x\in\Integers$ such that
+                $p$ divides $\realSub{\realMul{x}{x}}{a}$ in
+                    $\IntegerRing$) by \obv{quadratic_residue_mod}.
+        $\apply{\pi}{a}\neq\ringZero[F]$ by
+            \auto{prime_residue_projection_kernel_iff}.
+        Take $x\in\Integers$ such that
+            $p$ divides $\realSub{\realMul{x}{x}}{a}$ in
+                $\IntegerRing$.
+        $\realMul{x}{x}\in\Integers$ by \obv{integer_mul_closed}.
+        $\apply{\pi}{\realMul{x}{x}}=\apply{\pi}{a}$ by
+            \auto{prime_residue_projection_kernel_iff}.
+        $\apply{\pi}{\realMul{x}{x}}
+            =\ringMul[F](\apply{\pi}{x},\apply{\pi}{x})$ by
+            \obv{prime_residue_projection_ops}.
+        $\apply{\pi}{x}\in\carrier[F]$ by
+            \auto{prime_residue_projection_laws,funs_type_apply}.
+        $\ringMul[F](\apply{\pi}{x},\apply{\pi}{x})=\apply{\pi}{a}$ by \auto.
+        Follows by \auto.
+    \end{subproof}
+    Show that if $\apply{\pi}{a}\neq\ringZero[F]$ and
+            there exists $u\in\carrier[F]$ such that
+                $\ringMul[F](u,u)=\apply{\pi}{a}$,
+        then $a$ is a quadratic residue modulo $p$.
+    \begin{subproof}
+        Assume $\apply{\pi}{a}\neq\ringZero[F]$ and
+            there exists $u\in\carrier[F]$ such that
+                $\ringMul[F](u,u)=\apply{\pi}{a}$.
+        It is not the case that ($p$ divides $a$ in $\IntegerRing$)
+            by \auto{prime_residue_projection_kernel_iff}.
+        Take $u\in\carrier[F]$ such that $\ringMul[F](u,u)=\apply{\pi}{a}$.
+        Take $x\in\Integers$ such that $\apply{\pi}{x}=u$ by
+            \obv{prime_residue_projection_surjective}.
+        $\realMul{x}{x}\in\Integers$ by \obv{integer_mul_closed}.
+        $\apply{\pi}{\realMul{x}{x}}=\ringMul[F](u,u)=\apply{\pi}{a}$ by
+            \auto{prime_residue_projection_ops}.
+        $p$ divides $\realSub{\realMul{x}{x}}{a}$ in $\IntegerRing$
+            by \auto{prime_residue_projection_kernel_iff}.
+        Follows by \auto{quadratic_residue_mod}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{abbreviation}\label{legendre_value}
+    $v$ is a Legendre value for $a$ modulo $p$ iff
+    \begin{itemize}
+        \item $a\in\Integers$
+        \item $p$ is an odd prime
+        \item ($p$ divides $a$ in $\IntegerRing$ and $v=0$) or
+            ($a$ is a quadratic residue modulo $p$ and $v=1$) or
+            ((it is not the case that ($p$ divides $a$ in $\IntegerRing$)) and
+             (it is not the case that ($a$ is a quadratic residue modulo $p$)) and
+             $v=\realNeg{1}$)
+    \end{itemize}.
+\end{abbreviation}
+
+The admissible values form a singleton for an integer numerator
+and an odd prime modulus. An empty set of values signals an excluded
+argument. In particular, a zero value can only arise from divisibility
+at an odd prime.
+
+\begin{abbreviation}\label{legendre_values}
+    % @doc Set of admissible Legendre values of an integer at an odd prime.
+    % @render \mathrm{Leg}_{#2}(#1)
+    $\legendreValues{a}{p}=\{v\in\Integers\mid\text{$v$ is a Legendre value for $a$ modulo $p$}\}$.
+\end{abbreviation}
+
+\begin{definition}[Legendre symbol]\label{legendre_symbol}
+    % @doc Legendre symbol of an integer at an odd prime, outside the real line for excluded inputs.
+    % @render (\frac{#1}{#2})
+    $\legendreSymbol{a}{p}=\Apply{\logicalIfSetOp}{
+        \legendreValues{a}{p}\neq\emptyset,
+        \unions{\legendreValues{a}{p}},\undefinedRealAt{7}{(a,p)}}$.
+\end{definition}
+
+\begin{proposition}[Outside the domain of the Legendre symbol]\label{legendre_symbol_outside_domain}
+    Suppose $a\notin\Integers$ or it is not the case that $p$ is an odd prime.
+    Then
+    \begin{itemize}
+        \item for every $v$ we have it is not the case that
+            $v$ is a Legendre value for $a$ modulo $p$
+        \item $\legendreSymbol{a}{p}\notin\reals$
+    \end{itemize}.
+\end{proposition}
+\begin{proof}
+    $\legendreValues{a}{p}=\emptyset$ by \auto{setext,logical_separation_iff,emptyset}.
+    $\legendreSymbol{a}{p}=\undefinedRealAt{7}{(a,p)}$ by
+        \auto{legendre_symbol,logical_if_set_false}.
+    Follows by \auto{undefined_real_at_outside}.
+\end{proof}
+
+\begin{proposition}[Value cases of the Legendre symbol]\label{legendre_symbol_values}
+    Let $a\in\Integers$ and $p$ be an odd prime.
+    Then
+    \begin{enumerate}
+        \item if $p$ divides $a$ in $\IntegerRing$ then $\legendreSymbol{a}{p}=0$
+        \item if $a$ is a quadratic residue modulo $p$ then $\legendreSymbol{a}{p}=1$
+        \item if (it is not the case that ($p$ divides $a$ in $\IntegerRing$))
+            and (it is not the case that ($a$ is a quadratic residue modulo $p$))
+            then $\legendreSymbol{a}{p}=\realNeg{1}$
+        \item $\legendreSymbol{a}{p}\in\Integers$
+        \item $\legendreSymbol{a}{p}=0$ or $\legendreSymbol{a}{p}=1$ or
+            $\legendreSymbol{a}{p}=\realNeg{1}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $p\in\naturals$ by \obv{odd_prime_is_prime,prime_natural_is_natural}.
+    Let $S=\legendreValues{a}{p}$.
+    $0,1,\realNeg{1}\in\Integers$ by
+        \obv{integer_zero,integer_one,integer_neg_closed}.
+    $0\in S$ or $1\in S$ or $\realNeg{1}\in S$ by \auto{logical_separation_iff}.
+    $S\neq\emptyset$ by \auto{emptyset}.
+    $\legendreSymbol{a}{p}=\unions{S}$ by \auto{legendre_symbol,logical_if_set_true}.
+    Show that if $p$ divides $a$ in $\IntegerRing$ then
+        $\legendreSymbol{a}{p}=0$.
+    \begin{subproof}
+        Assume $p$ divides $a$ in $\IntegerRing$.
+        It is not the case that ($a$ is a quadratic residue modulo $p$) by
+            \auto{quadratic_residue_mod}.
+        $S=\{0\}$ by \auto{setext,logical_separation_iff,singleton_iff}.
+        $\unions{S}=0$ by \auto{setext,unions_iff,singleton_iff}.
+        Follows by \auto.
+    \end{subproof}
+    Show that if $a$ is a quadratic residue modulo $p$ then
+        $\legendreSymbol{a}{p}=1$.
+    \begin{subproof}
+        Assume $a$ is a quadratic residue modulo $p$.
+        It is not the case that ($p$ divides $a$ in $\IntegerRing$)
+            by \auto{quadratic_residue_mod}.
+        $S=\{1\}$ by \auto{setext,logical_separation_iff,singleton_iff}.
+        $\unions{S}=1$ by \auto{setext,unions_iff,singleton_iff}.
+        Follows by \auto.
+    \end{subproof}
+    Show that if (it is not the case that
+                ($p$ divides $a$ in $\IntegerRing$)) and
+            (it is not the case that ($a$ is a quadratic residue modulo $p$))
+        then $\legendreSymbol{a}{p}=\realNeg{1}$.
+    \begin{subproof}
+        Assume (it is not the case that
+            ($p$ divides $a$ in $\IntegerRing$)) and
+            (it is not the case that ($a$ is a quadratic residue modulo $p$)).
+        $S=\{\realNeg{1}\}$ by
+            \auto{setext,logical_separation_iff,singleton_iff}.
+        $\unions{S}=\realNeg{1}$ by
+            \auto{setext,unions_iff,singleton_iff}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Domain of the Legendre symbol]\label{legendre_symbol_defined_iff}
+    $\legendreSymbol{a}{p}\in\Integers$ iff $a\in\Integers$ and $p$ is an odd prime.
+\end{theorem}
+\begin{proof}
+    Follows by \auto{legendre_symbol_values,legendre_symbol_outside_domain,integer_is_real}.
+\end{proof}
+
+\begin{corollary}[Vanishing of the Legendre symbol]\label{legendre_symbol_zero_iff}
+    $\legendreSymbol{a}{p}=0$ iff
+        $a\in\Integers$ and $p$ is an odd prime and $p$ divides $a$ in $\IntegerRing$.
+\end{corollary}
+\begin{proof}
+    $0\in\Integers$ by \obv{integer_zero}.
+    $0,1\in\reals$ by notion.
+    $1\neq 0$ and $\realNeg{1}\neq 0$ by \auto{real_zero_ne_one,real_neg_involutive,real_neg_zero}.
+    Follows by \auto{legendre_symbol_defined_iff,legendre_symbol_values}.
+\end{proof}
+
+\begin{proposition}[Congruence invariance of the Legendre symbol]\label{legendre_symbol_congr}
+    Let $p$ be an odd prime and $a,b\in\Integers$.
+    Suppose $\apply{\primeResidueProjection{p}}{a}
+        =\apply{\primeResidueProjection{p}}{b}$.
+    Then $\legendreSymbol{a}{p}=\legendreSymbol{b}{p}$.
+\end{proposition}
+\begin{proof}
+    $p$ is a prime natural number by \obv{odd_prime_is_prime}.
+    $p\in\naturals$ by \obv{prime_natural_is_natural}.
+    $p$ divides $a$ in $\IntegerRing$ iff
+        $p$ divides $b$ in $\IntegerRing$ by
+        \auto{prime_residue_projection_kernel_iff}.
+    $a$ is a quadratic residue modulo $p$ iff
+        $b$ is a quadratic residue modulo $p$ by
+        \auto{quadratic_residue_mod_iff_field_square}.
+    Follows by \auto{legendre_symbol_values}.
+\end{proof}
+
+\begin{corollary}[Legendre symbol of one and nonzero squares]\label{legendre_symbol_one_and_square}
+    Let $p$ be an odd prime and $a\in\Integers$.
+    Then $\legendreSymbol{1}{p}=1$ and
+        (if it is not the case that ($p$ divides $a$ in $\IntegerRing$)
+            then $\legendreSymbol{\realMul{a}{a}}{p}=1$).
+\end{corollary}
+\begin{proof}
+    $p$ is a prime natural number by \obv{odd_prime_is_prime}.
+    $p\in\naturals$ by \obv{prime_natural_is_natural}.
+    Let $F=\PrimeResidueField{p}$ and $\pi=\primeResidueProjection{p}$.
+    $F$ is a field and $F$ is a division ring and $F$ is a ring by
+        \obv{prime_residue_field_is_field,field_is_division_ring,
+            division_ring_is_ring}.
+    $1\in\Integers$ and $\apply{\pi}{1}=\ringOne[F]\neq\ringZero[F]$
+        by \obv{integer_one,prime_residue_projection_laws,
+            division_ring_nontrivial}.
+    $\ringOne[F]\in\carrier[F]$ and
+        $\ringMul[F](\ringOne[F],\ringOne[F])=\ringOne[F]$ by
+        \obv{ring_one_type,ring_mul_one_left}.
+    $1$ is a quadratic residue modulo $p$ by
+        \auto{quadratic_residue_mod_iff_field_square}.
+    Hence $\legendreSymbol{1}{p}=1$ by
+        \obv{legendre_symbol_values}.
+    Show that if it is not the case that
+            ($p$ divides $a$ in $\IntegerRing$)
+        then $\legendreSymbol{\realMul{a}{a}}{p}=1$.
+    \begin{subproof}
+        Assume it is not the case that
+            ($p$ divides $a$ in $\IntegerRing$).
+        $\apply{\pi}{a}\neq\ringZero[F]$ by
+            \auto{prime_residue_projection_kernel_iff}.
+        $\apply{\pi}{a}\in\carrier[F]$ by
+            \auto{prime_residue_projection_laws,funs_type_apply}.
+        $\realMul{a}{a}\in\Integers$ by \obv{integer_mul_closed}.
+        $\apply{\pi}{\realMul{a}{a}}
+            =\ringMul[F](\apply{\pi}{a},\apply{\pi}{a})$ by
+            \obv{prime_residue_projection_ops}.
+        $F$ is an integral domain by \obv{field_is_integral_domain}.
+        $\apply{\pi}{\realMul{a}{a}}\neq\ringZero[F]$ by
+            \auto{integral_domain_no_zero_divisors}.
+        $\realMul{a}{a}$ is a quadratic residue modulo $p$ by
+            \auto{quadratic_residue_mod_iff_field_square}.
+        Follows by \obv{legendre_symbol_values}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Euler's criterion, complete multiplicativity, and the first supplement}
+
+In a finite commutative group $U$, every element of the cyclic subgroup
+generated by $g$ is a natural power of $g$, and when $g$ generates all of $U$
+its exact order equals $\card{\carrier[U]}$.  Applying this to the cyclic unit
+group $\PrimeResidueField{p}^\times$ of order $p-1=2k$ yields $g^k=-1$, so an
+element $g^m\in\PrimeResidueField{p}^\times$ satisfies $(g^m)^k=1$ if and only
+if $m$ is even, which is precisely when $g^m$ is a square.
+
+\begin{lemma}[Natural powers exhaust a finite cyclic group]\label{finite_cyclic_group_natural_powers}
+    Let $U$ be a group and $g\in\carrier[U]$.
+    Suppose $\carrier[U]$ is finite and
+        for all $u,v\in\carrier[U]$ we have $\mul[U](u,v)=\mul[U](v,u)$.
+    Suppose $\cyclicSubgroup{U}{g}=\carrier[U]$.
+    Then for every $x\in\carrier[U]$ there exists $m\in\naturals$ such that
+        $x=\groupPower{U}{g}{m}$.
+\end{lemma}
+\begin{proof}
+    $U$ is a monoid by \obv{group_is_monoid}.
+    Take $d\in\naturals$ such that $d\neq\emptyset$ and
+        $\groupPower{U}{g}{d}=\neutral[U]$ and
+        (for every $k\in\naturals$ we have
+            $\groupPower{U}{g}{k}=\neutral[U]$ iff
+            $d$ divides $k$ as natural numbers) and
+        $d\natLe\card{\cyclicSubgroup{U}{g}}$ by
+        \auto{finite_commutative_group_exact_order_exists}.
+    Let $P=\naturalPowerCarrier{U}{g}$.
+    Show that $\subgroup{P}{U}$.
+    \begin{subproof}
+        $P\subseteq\carrier[U]$ by \obv{natural_power_carrier_subseteq}.
+        $\neutral[U]=\groupPower{U}{g}{0}$ by \obv{group_power_zero}.
+        $U$ is a unital magma by \obv{monoid_is_unital_magma}.
+        $\neutral[U]\in\carrier[U]$ by \obv{unitalmagma_type}.
+        $\neutral[U]\in P$ by
+            \auto{natural_power_carrier_iff,omega_empty}.
+        Show that for all $x,y\in P$ we have $\mul[U](x,y)\in P$.
+        \begin{subproof}
+            Fix $x,y\in P$.
+            Take $m\in\naturals$ such that $x=\groupPower{U}{g}{m}$ by
+                \auto{natural_power_carrier_iff}.
+            Take $n\in\naturals$ such that $y=\groupPower{U}{g}{n}$ by
+                \auto{natural_power_carrier_iff}.
+            $\mul[U](x,y)=\groupPower{U}{g}{m+n}$ by
+                \auto{group_power_addition}.
+            $m+n\in\naturals$ and $\groupPower{U}{g}{m+n}\in\carrier[U]$ by
+                \obv{num_addition_on_naturals,group_power_type}.
+            Follows by \auto{natural_power_carrier_iff}.
+        \end{subproof}
+        Show that for every $x\in P$ we have $\groupInv[U](x)\in P$.
+        \begin{subproof}
+            Fix $x\in P$.
+            Take $n\in\naturals$ such that $x=\groupPower{U}{g}{n}$ by
+                \auto{natural_power_carrier_iff}.
+            Take $q\in\naturals$ such that there exists $r\in\naturals$ such
+                that $n=\naturalMul{q}{d}+r$ and $r\natLt d$ by
+                \obv{natural_division_with_remainder}.
+            Take $r\in\naturals$ such that $n=\naturalMul{q}{d}+r$ and $r\natLt d$.
+            $r\natLe d$ by
+                \obv{natural_lt_implies_le}.
+            Let $s=\naturalDifference{d}{r}$.
+            $s\in\naturals$ and $d=r+s$ by
+                \obv{natural_difference_specification}.
+            $\naturalMul{q}{d}\in\naturals$ by
+                \obv{natural_multiplication_closed}.
+            $\groupPower{U}{g}{\naturalMul{q}{d}}=\neutral[U]$ by
+                \auto{natural_divisibility,natural_multiplication_commutative}.
+            $x=\mul[U](\groupPower{U}{g}{\naturalMul{q}{d}},
+                \groupPower{U}{g}{r})=\groupPower{U}{g}{r}$ by
+                \auto{group_power_addition,unitalmagma_left,
+                    group_power_type}.
+            $\mul[U](x,\groupPower{U}{g}{s})=\groupPower{U}{g}{r+s}
+                =\groupPower{U}{g}{d}=\neutral[U]$ by
+                \auto{group_power_addition}.
+            $x,\groupPower{U}{g}{s}\in\carrier[U]$ by \obv{group_power_type}.
+            $\groupInv[U](x)=\groupPower{U}{g}{s}$ by
+                \auto{group_inverse_unique_right}.
+            Follows by \auto{natural_power_carrier_iff}.
+        \end{subproof}
+        Follows by \obv{subgroup}.
+    \end{subproof}
+    $g\in P$ by \obv{natural_power_carrier_contains_generator}.
+    Fix $x\in\carrier[U]$.
+    $x\in\cyclicSubgroup{U}{g}$ by \auto.
+    $x\in P$ by \auto{cyclic_subgroup_iff}.
+    Follows by \auto{natural_power_carrier_iff}.
+\end{proof}
+
+\begin{theorem}[Euler's criterion in an odd prime residue field]\label{prime_residue_field_euler_criterion}
+    Let $p$ be a prime natural number and $k\in\naturals$.
+    Suppose $p=\suc{k+k}$.
+    Let $F=\PrimeResidueField{p}$ and $x\in\carrier[F]$.
+    Suppose $x\neq\ringZero[F]$.
+    Then (there exists $z\in\carrier[F]$ such that $\ringMul[F](z,z)=x$) iff
+        $\ringPower{F}{x}{k}=\ringOne[F]$.
+\end{theorem}
+\begin{proof}
+    $p\in\naturals$ and $p\natGt 1$ by
+        \obv{prime_natural_is_natural,prime_natural_greater_one}.
+    $F$ is a field and $F$ is a division ring and $F$ is a commutative ring and
+        $F$ is a ring by
+        \obv{prime_residue_field_is_field,field_is_division_ring,
+            field_is_commutative_ring,commutative_ring_is_ring}.
+    Show that if there exists $z\in\carrier[F]$ such that
+            $\ringMul[F](z,z)=x$,
+        then $\ringPower{F}{x}{k}=\ringOne[F]$.
+    \begin{subproof}
+        Assume there exists $z\in\carrier[F]$ such that $\ringMul[F](z,z)=x$.
+        Take $z\in\carrier[F]$ such that $\ringMul[F](z,z)=x$.
+        Follows by \auto{prime_residue_field_half_power_of_square}.
+    \end{subproof}
+    Show that if $\ringPower{F}{x}{k}=\ringOne[F]$, then
+        there exists $z\in\carrier[F]$ such that $\ringMul[F](z,z)=x$.
+    \begin{subproof}
+        Assume $\ringPower{F}{x}{k}=\ringOne[F]$.
+        Let $M=\MultiplicativeMonoid{F}$ and $U=\MonoidUnitGroup{M}$.
+        $M$ is a monoid and $U$ is a group and $U$ is a monoid and
+            $U$ is a unital magma by
+            \obv{multiplicative_monoid_is_exact_monoid,monoid_unit_group_is_group,
+                group_is_monoid,monoid_is_unital_magma}.
+        $\carrier[M]=\carrier[F]$ and $\carrier[U]=\monoidUnits{M}$ and
+            $\neutral[U]=\ringOne[F]$ by
+            \auto{multiplicative_monoid_fields,monoid_unit_group_fields}.
+        $\card{\carrier[F]}=p$ by \obv{prime_residue_field_card}.
+        $\carrier[F]$ is finite by
+            \auto{finite_cardinality_iff_card,finite_cardinality_is_finite}.
+        $\carrier[U]\subseteq\carrier[F]$ by
+            \auto{monoid_units_subseteq_carrier}.
+        $\carrier[U]$ is finite by \obv{subseteq_finite_is_finite}.
+        Show that for all $u,v\in\carrier[U]$ we have
+            $\mul[U](u,v)=\mul[U](v,u)$.
+        \begin{subproof}
+            Fix $u,v\in\carrier[U]$.
+            $u,v\in\carrier[F]$ by \obv{subseteq}.
+            $\mul[M](u,v)=\ringMul[F](u,v)=\ringMul[F](v,u)=\mul[M](v,u)$ by
+                \auto{multiplicative_monoid_fields,
+                    commutative_ring_mul_commutative}.
+            Follows by \auto{monoid_unit_group_mul_apply}.
+        \end{subproof}
+        $\cyclicGroup{U}$ by \obv{finite_field_multiplicative_group_is_cyclic}.
+        Take $g\in\carrier[U]$ such that $\cyclicSubgroup{U}{g}=\carrier[U]$ by
+            \obv{cyclic_group}.
+        $g\in\carrier[F]$ by \obv{subseteq}.
+        Show that for every $u\in\carrier[U]$ we have
+            for every $n\in\naturals$ we have
+                $\groupPower{U}{u}{n}=\ringPower{F}{u}{n}$.
+        \begin{subproof}
+            Fix $u\in\carrier[U]$.
+            Fix $n\in\naturals$.
+            Follows by \auto{monoid_unit_group_power,ring_power}.
+        \end{subproof}
+        Take $d\in\naturals$ such that $d\neq\emptyset$ and
+            $\groupPower{U}{g}{d}=\neutral[U]$ and
+            (for every $n\in\naturals$ we have
+                $\groupPower{U}{g}{n}=\neutral[U]$ iff
+                $d$ divides $n$ as natural numbers) and
+            $d\natLe\card{\cyclicSubgroup{U}{g}}$ by
+            \auto{finite_commutative_group_exact_order_exists}.
+        $k+k\in\naturals$ by \obv{num_addition_on_naturals}.
+        Take $e\in\bijections{k+k}{\carrier[U]}$ such that
+            for every $i\in k+k$ we have $\apply{e}{i}=\ringNatural{F}{\suc{i}}$
+            by \obv{prime_residue_successor_unit_bijection}.
+        $\carrier[U]$ has finite cardinality $k+k$ by \obv{finite_cardinality}.
+        $\card{\carrier[U]}=k+k$ by \auto{finite_cardinality_iff_card}.
+        Show that $d=k+k$.
+        \begin{subproof}
+            Let $h=\graphOnDomainOp{d}{r}{\groupPower{U}{g}{r}}$.
+            Show that for every $r\in\Fin{d}$ we have
+                $\groupPower{U}{g}{r}\in\carrier[U]$.
+            \begin{subproof}
+                Fix $r\in\Fin{d}$.
+                $r\in\naturals$ by
+                    \auto{naturals_is_transitive_set,
+                        transitiveset_iff_subseteq,subseteq}.
+                Follows by \obv{group_power_type}.
+            \end{subproof}
+            $h\in\funs{d}{\carrier[U]}$ by \auto{logical_graph_on_domain_type}.
+            Show that $\ran{h}=\carrier[U]$.
+            \begin{subproof}
+                $\ran{h}\subseteq\carrier[U]$ by \obv{funs_ran}.
+                Show that for every $y\in\carrier[U]$ we have $y\in\ran{h}$.
+                \begin{subproof}
+                    Fix $y\in\carrier[U]$.
+                    Take $m\in\naturals$ such that $y=\groupPower{U}{g}{m}$ by
+                        \obv{finite_cyclic_group_natural_powers}.
+                    Take $q\in\naturals$ such that there exists $r\in\naturals$
+                        such that $m=\naturalMul{q}{d}+r$ and $r\natLt d$ by
+                        \obv{natural_division_with_remainder}.
+                    Take $r\in\naturals$ such that
+                        $m=\naturalMul{q}{d}+r$ and $r\natLt d$.
+                    $\naturalMul{q}{d}\in\naturals$ by
+                        \obv{natural_multiplication_closed}.
+                    $\groupPower{U}{g}{\naturalMul{q}{d}}=\neutral[U]$ by
+                        \auto{natural_divisibility,
+                            natural_multiplication_commutative}.
+                    $y=\groupPower{U}{g}{r}=\apply{h}{r}$ by
+                        \auto{group_power_addition,unitalmagma_left,
+                            group_power_type,logical_graph_on_domain_apply}.
+                    $(r,y)\in h$ by
+                        \auto{function_apply_elim,funs_is_function,funs}.
+                    Follows by \obv{ran_intro}.
+                \end{subproof}
+                Follows by \auto{setext,subseteq}.
+            \end{subproof}
+            Show that $h$ is injective.
+            \begin{subproof}
+                Show that for all $r,s\in\Fin{d}$ such that
+                    $\apply{h}{r}=\apply{h}{s}$ we have $r=s$.
+                \begin{subproof}
+                    Fix $r,s\in\Fin{d}$.
+                    Assume $\apply{h}{r}=\apply{h}{s}$.
+                    $r,s\in\naturals$ by
+                        \auto{naturals_is_transitive_set,
+                            transitiveset_iff_subseteq,subseteq}.
+                    $\groupPower{U}{g}{r}=\groupPower{U}{g}{s}$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    Show that for all $u,v\in\Fin{d}$ such that $u\natLt v$ we have
+                        $\groupPower{U}{g}{u}\neq\groupPower{U}{g}{v}$.
+                    \begin{subproof}
+                        Fix $u,v\in\Fin{d}$.
+                        Assume $u\natLt v$.
+                        Suppose $\groupPower{U}{g}{u}=\groupPower{U}{g}{v}$.
+                        $u,v\in\naturals$ by
+                            \auto{naturals_is_transitive_set,
+                                transitiveset_iff_subseteq,subseteq}.
+                        $u\natLe v$ by
+                            \obv{natural_lt_implies_le}.
+                        Let $t=\naturalDifference{v}{u}$.
+                        $t\in\naturals$ and $v=u+t$ by
+                            \obv{natural_difference_specification}.
+                        Show that $t\neq\emptyset$.
+                        \begin{subproof}
+                            Suppose $t=\emptyset$.
+                            $v=u$ by \auto{num_addition_zero_right}.
+                            Contradiction by \obv{in_irrefl}.
+                        \end{subproof}
+                        $t\natLe v$ by
+                            \auto{natural_addition_left_subseteq_sum,
+                                natural_addition_commutative}.
+                        $v\natLe d$ by
+                            \obv{natural_lt_implies_le}.
+                        $t\natLt d$ by
+                            \auto{ordinal_subseteq_implies_elem_or_eq,
+                                natural_number_is_ordinal,subseteq}.
+                        Let $a_u=\groupPower{U}{g}{u}$ and
+                            $a_t=\groupPower{U}{g}{t}$.
+                        $a_u,a_t,\groupInv[U](a_u)\in\carrier[U]$ by
+                            \auto{group_power_type,group_inverse_type}.
+                        $\mul[U](a_u,a_t)=\groupPower{U}{g}{v}=a_u$ by
+                            \auto{group_power_addition}.
+                        $\mul[U](\groupInv[U](a_u),\mul[U](a_u,a_t))
+                            =\mul[U](\groupInv[U](a_u),a_u)=\neutral[U]$ by
+                            \auto{group_inverse_left}.
+                        $\mul[U](\groupInv[U](a_u),\mul[U](a_u,a_t))
+                            =\mul[U](\mul[U](\groupInv[U](a_u),a_u),a_t)
+                            =\mul[U](\neutral[U],a_t)=a_t$ by
+                            \auto{monoid_assoc,group_inverse_left,
+                                unitalmagma_left}.
+                        Hence $\groupPower{U}{g}{t}=\neutral[U]$ by \auto.
+                        $d$ divides $t$ as natural numbers by \auto.
+                        $d\natLe t$ by \obv{natural_divides_subseteq}.
+                        $t\natLt t$ by \obv{subseteq}.
+                        Contradiction by \obv{in_irrefl}.
+                    \end{subproof}
+                    $r\natLt s$ or $r=s$ or $s\natLt r$ by
+                        \obv{natural_order_trichotomy}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{injective_function,funs_is_function,funs}.
+            \end{subproof}
+            $h\in\surj{d}{\carrier[U]}$ by \auto{fun_to_surj}.
+            $h\in\bijections{d}{\carrier[U]}$ by \obv{bijections}.
+            $\carrier[U]$ has finite cardinality $d$ by
+                \obv{finite_cardinality}.
+            Follows by \obv{finite_cardinality_unique}.
+        \end{subproof}
+        Show that $k\neq\emptyset$.
+        \begin{subproof}
+            Suppose $k=\emptyset$.
+            $p=1$ by
+                \auto{num_addition_zero_right,omega_empty}.
+            Contradiction by \auto{in_irrefl}.
+        \end{subproof}
+        Show that $\ringPower{F}{g}{k}\neq\ringOne[F]$.
+        \begin{subproof}
+            Suppose $\ringPower{F}{g}{k}=\ringOne[F]$.
+            $\groupPower{U}{g}{k}=\neutral[U]$ by \auto.
+            $d$ divides $k$ as natural numbers by \auto.
+            $d\natLe k$ by \obv{natural_divides_subseteq}.
+            $\emptyset\in k$ by \obv{natural_nonzero_contains_zero}.
+            $k+\emptyset=k$ by \obv{num_addition_zero_right}.
+            $k\in k+k$ by \auto{natural_addition_strict_right,omega_empty}.
+            Hence $k\natLt k$ by \auto{subseteq}.
+            Contradiction by \obv{in_irrefl}.
+        \end{subproof}
+        Show that $g\neq\ringZero[F]$.
+        \begin{subproof}
+            Suppose $g=\ringZero[F]$.
+            $g\in\monoidUnits{M}$ by \auto.
+            Take $v\in\carrier[F]$ such that $\ringMul[F](g,v)=\ringOne[F]$ by
+                \auto{ring_units_iff}.
+            $\ringZero[F]=\ringOne[F]$ by \auto{ring_mul_zero_left}.
+            Contradiction by \obv{division_ring_nontrivial}.
+        \end{subproof}
+        $\ringPower{F}{g}{k}=\ringNeg[F](\ringOne[F])$ by
+            \auto{prime_residue_field_half_power_eq_one_or_neg_one}.
+        $x$ is a unit of $M$ by \obv{division_ring_unit_iff_nonzero}.
+        $x\in\carrier[U]$ by \auto{monoid_units_iff,multiplicative_monoid_fields}.
+        Take $m\in\naturals$ such that $x=\groupPower{U}{g}{m}$ by
+            \obv{finite_cyclic_group_natural_powers}.
+        $x=\ringPower{F}{g}{m}$ by \auto.
+        Take $q\in\naturals$ such that $m=q+q$ or $m=\suc{q+q}$ by
+            \obv{natural_even_or_odd}.
+        \begin{byCase}
+            \caseOf{$m=q+q$.}
+                Let $z=\ringPower{F}{g}{q}$.
+                $z\in\carrier[F]$ by \obv{ring_power_type}.
+                $x=\ringPower{F}{g}{q+q}=\ringMul[F](z,z)$ by
+                    \auto{ring_power_addition}.
+                Follows with witness $z$ by \auto.
+            \caseOf{$m=\suc{q+q}$.}
+                $\ringPower{F}{x}{k}
+                    =\ringPower{F}{\ringPower{F}{g}{m}}{k}
+                    =\ringPower{F}{g}{\naturalMul{m}{k}}
+                    =\ringPower{F}{g}{\naturalMul{k}{m}}
+                    =\ringPower{F}{\ringPower{F}{g}{k}}{m}
+                    =\ringPower{F}{\ringNeg[F](\ringOne[F])}{\suc{q+q}}
+                    =\ringNeg[F](\ringOne[F])$ by
+                    \auto{ring_power_multiplication,
+                        natural_multiplication_commutative,
+                        ring_power_of_negative_one_odd}.
+                Hence $\ringOne[F]=\ringNeg[F](\ringOne[F])$ by \auto.
+                Contradiction by \obv{prime_residue_field_one_neq_neg_one}.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Euler's criterion in the prime residue field]\label{euler_criterion_field}
+    Let $p$ be a prime natural number and $k\in\naturals$.
+    Suppose $p=\suc{k+k}$.
+    Let $a\in\Integers$.
+    Let $F=\PrimeResidueField{p}$ and $\pi=\primeResidueProjection{p}$.
+    Then $\apply{\pi}{\legendreSymbol{a}{p}}
+        =\ringPower{F}{\apply{\pi}{a}}{k}$.
+\end{theorem}
+\begin{proof}
+    $p$ is an odd prime by \obv{odd_prime_from_half}.
+    $p\in\naturals$ and $p\natGt 1$ by
+        \obv{prime_natural_is_natural,prime_natural_greater_one}.
+    $F$ is a field and $F$ is a ring by
+        \obv{prime_residue_field_is_field,field_is_division_ring,
+            division_ring_is_ring}.
+    Show that $k\neq\emptyset$.
+    \begin{subproof}
+        Suppose $k=\emptyset$.
+        $p=1$ by
+            \auto{num_addition_zero_right,omega_empty}.
+        Contradiction by \auto{in_irrefl}.
+    \end{subproof}
+    $\apply{\pi}{a}\in\carrier[F]$ by
+        \auto{prime_residue_projection_laws,funs_type_apply}.
+    $\apply{\pi}{0}=\ringZero[F]$ and
+        $\apply{\pi}{1}=\ringOne[F]$ and
+        $\apply{\pi}{\realNeg{1}}=\ringNeg[F](\ringOne[F])$ by
+        \obv{prime_residue_projection_laws}.
+    \begin{byCase}
+        \caseOf{$p$ divides $a$ in $\IntegerRing$.}
+            $\legendreSymbol{a}{p}=0$ by \obv{legendre_symbol_values}.
+            $\apply{\pi}{a}=\ringZero[F]$ by
+                \auto{prime_residue_projection_kernel_iff}.
+            $\ringPower{F}{\ringZero[F]}{k}=\ringZero[F]$ by
+                \obv{ring_power_of_zero_positive}.
+            Follows by \auto.
+        \caseOf{$a$ is a quadratic residue modulo $p$.}
+            $\legendreSymbol{a}{p}=1$ by \obv{legendre_symbol_values}.
+            $\apply{\pi}{a}\neq\ringZero[F]$ and
+                there exists $u\in\carrier[F]$ such that
+                    $\ringMul[F](u,u)=\apply{\pi}{a}$ by
+                \auto{quadratic_residue_mod_iff_field_square}.
+            $\ringPower{F}{\apply{\pi}{a}}{k}=\ringOne[F]$ by
+                \auto{prime_residue_field_euler_criterion}.
+            Follows by \auto.
+        \caseOf{(it is not the case that
+                ($p$ divides $a$ in $\IntegerRing$)) and
+            (it is not the case that ($a$ is a quadratic residue modulo $p$)).}
+            $\legendreSymbol{a}{p}=\realNeg{1}$ by
+                \obv{legendre_symbol_values}.
+            $\apply{\pi}{a}\neq\ringZero[F]$ by
+                \auto{prime_residue_projection_kernel_iff}.
+            It is not the case that (there exists $u\in\carrier[F]$ such that
+                $\ringMul[F](u,u)=\apply{\pi}{a}$) by
+                \auto{quadratic_residue_mod_iff_field_square}.
+            $\ringPower{F}{\apply{\pi}{a}}{k}\neq\ringOne[F]$ by
+                \auto{prime_residue_field_euler_criterion}.
+            $\ringPower{F}{\apply{\pi}{a}}{k}=\ringOne[F]$ or
+                $\ringPower{F}{\apply{\pi}{a}}{k}=\ringNeg[F](\ringOne[F])$ by
+                \obv{prime_residue_field_half_power_eq_one_or_neg_one}.
+            Follows by \auto.
+    \end{byCase}
+\end{proof}
+
+\begin{theorem}[Euler's criterion]\label{euler_criterion}
+    Let $p$ be a prime natural number and $k\in\naturals$.
+    Suppose $p=\suc{k+k}$.
+    Let $a\in\Integers$.
+    Then $p$ divides
+        $\realSub{\ringPower{\IntegerRing}{a}{k}}{\legendreSymbol{a}{p}}$ in
+        $\IntegerRing$.
+\end{theorem}
+\begin{proof}
+    $p$ is an odd prime by \obv{odd_prime_from_half}.
+    $p\in\naturals$ by \obv{prime_natural_is_natural}.
+    $\IntegerRing$ is a ring and $\carrier[\IntegerRing]=\Integers$ by
+        \obv{integer_ring_is_ring,integer_ring_carrier}.
+    $\ringPower{\IntegerRing}{a}{k}\in\Integers$ and
+        $\legendreSymbol{a}{p}\in\Integers$ by
+        \auto{ring_power_type,legendre_symbol_values}.
+    Let $\pi=\primeResidueProjection{p}$.
+    $\apply{\pi}{\ringPower{\IntegerRing}{a}{k}}
+        =\ringPower{\PrimeResidueField{p}}{\apply{\pi}{a}}{k}
+        =\apply{\pi}{\legendreSymbol{a}{p}}$ by
+        \auto{prime_residue_projection_ops,euler_criterion_field}.
+    Follows by \auto{prime_residue_projection_kernel_iff}.
+\end{proof}
+
+\begin{theorem}[Complete multiplicativity of the Legendre symbol]\label{legendre_symbol_multiplicative}
+    Let $p$ be a prime natural number and $k\in\naturals$.
+    Suppose $p=\suc{k+k}$.
+    Let $a,b\in\Integers$.
+    Then $\legendreSymbol{\realMul{a}{b}}{p}
+        =\realMul{\legendreSymbol{a}{p}}{\legendreSymbol{b}{p}}$.
+\end{theorem}
+\begin{proof}
+    $p$ is an odd prime by \obv{odd_prime_from_half}.
+    $p\in\naturals$ by \obv{prime_natural_is_natural}.
+    Let $F=\PrimeResidueField{p}$ and $\pi=\primeResidueProjection{p}$.
+    $F$ is a field and $F$ is a commutative ring by
+        \obv{prime_residue_field_is_field,field_is_commutative_ring}.
+    $\realMul{a}{b}\in\Integers$ by \obv{integer_mul_closed}.
+    Let $u=\legendreSymbol{\realMul{a}{b}}{p}$, $v_1=\legendreSymbol{a}{p}$,
+        and $v_2=\legendreSymbol{b}{p}$.
+    $u,v_1,v_2\in\Integers$ by \obv{legendre_symbol_values}.
+    $u=0$ or $u=1$ or $u=\realNeg{1}$ by
+        \obv{legendre_symbol_values}.
+    $v_1=0$ or $v_1=1$ or $v_1=\realNeg{1}$ by
+        \obv{legendre_symbol_values}.
+    $v_2=0$ or $v_2=1$ or $v_2=\realNeg{1}$ by
+        \obv{legendre_symbol_values}.
+    Let $v=\realMul{v_1}{v_2}$.
+    $v\in\Integers$ by \obv{integer_mul_closed}.
+    Show that $v=0$ or $v=1$ or $v=\realNeg{1}$.
+    \begin{subproof}
+        $0,1,\realNeg{1}\in\reals$ by notion.
+        Follows by
+            \auto{real_mul_zero_left,real_mul_zero_right,real_mul_one_left,
+                real_mul_one_right,real_mul_neg_neg,real_mul_neg_one,
+                real_neg_one_mul}.
+    \end{subproof}
+    $\apply{\pi}{a},\apply{\pi}{b}\in\carrier[F]$ by
+        \auto{prime_residue_projection_laws,funs_type_apply}.
+    \begin{align*}
+        \apply{\pi}{u}
+            &= \ringPower{F}{\apply{\pi}{\realMul{a}{b}}}{k}
+                \explanation{by \obv{euler_criterion_field}}
+        \\
+            &= \ringPower{F}{\ringMul[F](\apply{\pi}{a},\apply{\pi}{b})}{k}
+                \explanation{by \obv{prime_residue_projection_ops}}
+        \\
+            &= \ringMul[F](\ringPower{F}{\apply{\pi}{a}}{k},
+                \ringPower{F}{\apply{\pi}{b}}{k})
+                \explanation{by \obv{commutative_ring_power_of_product}}
+        \\
+            &= \ringMul[F](\apply{\pi}{v_1},\apply{\pi}{v_2})
+                \explanation{by \obv{euler_criterion_field}}
+        \\
+            &= \apply{\pi}{v}
+                \explanation{by \obv{prime_residue_projection_ops}}
+    \end{align*}
+    Follows by \obv{prime_residue_projection_sign_injective}.
+\end{proof}
+
+\begin{theorem}[First supplement to quadratic reciprocity]\label{legendre_symbol_neg_one}
+    Let $p$ be a prime natural number and $k\in\naturals$.
+    Suppose $p=\suc{k+k}$.
+    Then $\legendreSymbol{\realNeg{1}}{p}
+        =\ringPower{\IntegerRing}{\realNeg{1}}{k}$.
+\end{theorem}
+\begin{proof}
+    $p$ is an odd prime by \obv{odd_prime_from_half}.
+    $p\in\naturals$ by \obv{prime_natural_is_natural}.
+    $\IntegerRing$ is a ring and $\carrier[\IntegerRing]=\Integers$ and
+        $\ringOne[\IntegerRing]=1$ and
+        $\ringNeg[\IntegerRing](1)=\realNeg{1}$ by
+        \obv{integer_ring_is_ring,integer_ring_carrier,integer_ring_one,
+            integer_ring_negation,integer_one}.
+    $\realNeg{1}\in\Integers$ by \obv{integer_one,integer_neg_closed}.
+    Let $u=\legendreSymbol{\realNeg{1}}{p}$ and
+        $v=\ringPower{\IntegerRing}{\realNeg{1}}{k}$.
+    $u,v\in\Integers$ by
+        \auto{legendre_symbol_values,ring_power_type}.
+    $u=0$ or $u=1$ or $u=\realNeg{1}$ by
+        \obv{legendre_symbol_values}.
+    $v=1$ or $v=\realNeg{1}$ by
+        \auto{ring_power_of_negative_one}.
+    Let $\pi=\primeResidueProjection{p}$.
+    $\apply{\pi}{u}=\ringPower{\PrimeResidueField{p}}
+            {\apply{\pi}{\realNeg{1}}}{k}
+        =\apply{\pi}{v}$ by
+        \auto{euler_criterion_field,prime_residue_projection_ops}.
+    Follows by \auto{prime_residue_projection_sign_injective}.
+\end{proof}
+
+\begin{corollary}[First supplement by residue modulo four]\label{legendre_symbol_neg_one_mod_four}
+    Let $p$ be a prime natural number and $j,k\in\naturals$.
+    Suppose $p=\suc{k+k}$.
+    Then
+    (if $k=j+j$ then $\legendreSymbol{\realNeg{1}}{p}=1$) and
+    (if $k=\suc{j+j}$ then
+        $\legendreSymbol{\realNeg{1}}{p}=\realNeg{1}$).
+\end{corollary}
+\begin{proof}
+    $\IntegerRing$ is a ring and $\carrier[\IntegerRing]=\Integers$ and
+        $\ringOne[\IntegerRing]=1$ and
+        $\ringNeg[\IntegerRing](1)=\realNeg{1}$ by
+        \obv{integer_ring_is_ring,integer_ring_carrier,integer_ring_one,
+            integer_ring_negation,integer_one}.
+    $\legendreSymbol{\realNeg{1}}{p}
+        =\ringPower{\IntegerRing}{\realNeg{1}}{k}$ by
+        \obv{legendre_symbol_neg_one}.
+    Show that if $k=j+j$ then
+        $\legendreSymbol{\realNeg{1}}{p}=1$.
+    \begin{subproof}
+        Assume $k=j+j$.
+        $\realNeg{1}\in\carrier[\IntegerRing]$ by
+            \auto{integer_one,integer_neg_closed}.
+        $\ringPower{\IntegerRing}{\realNeg{1}}{j+j}
+            =\ringMul[\IntegerRing](
+                \ringPower{\IntegerRing}{\realNeg{1}}{j},
+                \ringPower{\IntegerRing}{\realNeg{1}}{j})$ by
+            \obv{ring_power_addition}.
+        $\ringPower{\IntegerRing}{\realNeg{1}}{j}=1$ or
+            $\ringPower{\IntegerRing}{\realNeg{1}}{j}=\realNeg{1}$
+            by \auto{ring_power_of_negative_one}.
+        $\realMul{1}{1}=1$ and
+            $\realMul{\realNeg{1}}{\realNeg{1}}=1$ by
+            \auto{real_mul_one_left,real_mul_neg_neg,real_one_is_real}.
+        Follows by
+            \auto{integer_ring_multiplication,integer_one,integer_neg_closed}.
+    \end{subproof}
+    Show that if $k=\suc{j+j}$ then
+        $\legendreSymbol{\realNeg{1}}{p}=\realNeg{1}$.
+    \begin{subproof}
+        Assume $k=\suc{j+j}$.
+        $\ringPower{\IntegerRing}{\realNeg{1}}{\suc{j+j}}
+            =\realNeg{1}$ by \auto{ring_power_of_negative_one_odd}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

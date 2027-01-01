@@ -1,0 +1,2451 @@
+\import{set/universe.tex}
+\import{set/product.tex}
+\import{set/function-space.tex}
+\import{set/logical-graph.tex}
+\import{set/regularity.tex}
+\import{recursion/natural.tex}
+\import{algebra/group.tex}
+\import{order/quasiorder.tex}
+
+\section{Categories}
+
+This chapter establishes the foundations of category theory inside the
+higher-order Tarski--Grothendieck universe hierarchy.  A category is modeled as
+a carrierless record with four fields: an object set, a Hom-set family indexed
+by object pairs, an identity family indexed by objects, and a composition graph
+defined on the exact set of composable morphism pairs in mathematical
+composition order $g\circ_C f$.  Size restrictions are layered cleanly above
+the base record as locally small and small categories over a universe.
+
+\subsection{Cartesian universes and Grothendieck universes}
+
+In the prelude, the primitive universe $\cumul{N}$ is closed under transitivity,
+unions, powersets, and logical replacement, while ordered pairs expose only
+their projection and injectivity interface.  We isolate the exact closure
+properties needed to form the category of small sets and functor categories,
+and construct a concrete cartesian universe $\CartesianUniverse{N}$ containing
+any given set $N$.
+
+\begin{proposition}[Unordered pairs in a prelude universe]\label{universe_upair_closed}
+    Suppose $a\in\cumul{N}$ and $b\in\cumul{N}$.
+    Then $\upair{a}{b}\in\cumul{N}$.
+\end{proposition}
+\begin{proof}
+    Let $A=\pow{\pow{\emptyset}}$.
+    $\emptyset\in\cumul{N}$ by \obv{universe_contains_emptyset}.
+    Hence $\pow{\emptyset}\in\cumul{N}$ by \obv{universe_power_closed}.
+    Hence $A\in\cumul{N}$ by \obv{universe_power_closed}.
+    Let $f=\upair{(\emptyset,a)}{(\{\emptyset\},b)}$.
+    Show that $f$ is a function.
+    \begin{subproof}
+        $f$ is a relation by \auto{relation,pairset_iff}.
+        $\emptyset\neq\{\emptyset\}$ by \auto{singleton_iff,emptyset}.
+        $f$ is right-unique by \auto{rightunique,pairset_iff,pair_eq_iff}.
+    \end{subproof}
+    $\emptyset\in A$ and $\{\emptyset\}\in A$ by
+        \auto{pow_iff,singleton_iff,emptyset}.
+    $f\subseteq A\times\cumul{N}$ by
+        \auto{subseteq,pairset_iff,times_tuple_intro}.
+    Hence $\ran{f}\in\cumul{N}$ by \obv{universe_contains_function_range}.
+    $\ran{f}=\upair{a}{b}$ by \auto{setext,ran_iff,pairset_iff,pair_eq_iff}.
+\end{proof}
+
+\begin{definition}[Cartesian universe]\label{cartesian_universe}
+    % @doc set closed under transitivity, empty set, unions, powersets, unordered and ordered pairs, and Cartesian products
+    $U$ is a cartesian universe iff
+    \begin{itemize}
+        \item $U$ is \in-transitive
+        \item $\emptyset\in U$
+        \item for every $A\in U$ we have $\unions{A}\in U$
+        \item for every $A\in U$ we have $\pow{A}\in U$
+        \item for all $a,b\in U$ we have $\upair{a}{b}\in U$
+        \item for all $a,b\in U$ we have $(a,b)\in U$
+        \item for all $A,B\in U$ we have $A\times B\in U$
+    \end{itemize}.
+\end{definition}
+
+\begin{proposition}[Cartesian universe subset closure]\label{cartesian_universe_subset_closed}
+    Suppose $U$ is a cartesian universe.
+    Suppose $A\in U$ and $B\subseteq A$.
+    Then $B\in U$.
+\end{proposition}
+\begin{proof}
+    $\pow{A}\in U$ by \obv{cartesian_universe}.
+    $B\in\pow{A}$ by \obv{powerset_intro}.
+    $U$ is \in-transitive by \obv{cartesian_universe}.
+    Follows by \obv{transitiveset}.
+\end{proof}
+
+\begin{proposition}[Cartesian universe singleton closure]\label{cartesian_universe_singleton_closed}
+    Suppose $U$ is a cartesian universe and $a\in U$.
+    Then $\{a\}\in U$.
+\end{proposition}
+\begin{proof}
+    $\upair{a}{a}\in U$ by \obv{cartesian_universe}.
+    $\{a\}=\upair{a}{a}$ by \auto{setext,singleton_iff,pairset_iff}.
+\end{proof}
+
+\begin{proposition}[Cartesian universe function-space closure]\label{cartesian_universe_funs_closed}
+    Suppose $U$ is a cartesian universe.
+    Suppose $A\in U$ and $B\in U$.
+    Then $\funs{A}{B}\in U$.
+\end{proposition}
+\begin{proof}
+    $A\times B\in U$ by \obv{cartesian_universe}.
+    Hence $\pow{A\times B}\in U$ by \obv{cartesian_universe}.
+    $\funs{A}{B}\subseteq\rels{A}{B}$ by \obv{funs_subseteq_rels}.
+    Hence $\funs{A}{B}\subseteq\pow{A\times B}$ by \obv{rels}.
+    Follows by \obv{cartesian_universe_subset_closed}.
+\end{proof}
+
+\begin{proposition}[No universe contains itself]\label{universe_not_self_member}
+    $U\notin U$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{in_irrefl}.
+\end{proof}
+
+\begin{definition}[Grothendieck universe]\label{grothendieck_universe}
+    % @doc cartesian universe additionally closed under ranges of set-coded functions from small domains into the universe
+    $U$ is a Grothendieck universe iff
+        $U$ is a cartesian universe and
+        for every $A\in U$ we have
+            for every function $f$ such that
+                $f\subseteq A\times U$ we have $\ran{f}\in U$.
+\end{definition}
+
+\begin{proposition}[Grothendieck universe is a cartesian universe]\label{grothendieck_universe_is_cartesian}
+    Suppose $U$ is a Grothendieck universe.
+    Then $U$ is a cartesian universe.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{grothendieck_universe}.
+\end{proof}
+
+To guarantee that every set $N$ embeds into an explicit cartesian universe
+without any additional axioms, we iterate prelude universes along the natural
+numbers, adjoining Cartesian squares at each successor stage.
+
+\begin{definition}[Cartesian universe stage step]\label{cartesian_universe_stage_step}
+    % @doc step operator advancing a cumulative stage to a prelude universe containing its Cartesian square
+    % @render \mathrm{step}_{\mathcal{U}}
+    $\cartesianUniverseStepOp:\Set\to\Set\to\Set
+        =\fun{k,V:\Set}{\cumul{V\union(V\times V)}}$.
+\end{definition}
+
+\begin{definition}[Cartesian universe stage]\label{cartesian_universe_stage}
+    % @doc `k`-th cumulative stage of the cartesian universe generated by `N`
+    % @render \mathcal{U}_{#1}^{(#2)}
+    $\CartesianUniverseStage{N}{k}=
+        \Apply{\naturalRecOp}{\cumul{N},\cartesianUniverseStepOp,k}$.
+\end{definition}
+
+\begin{definition}[Generated cartesian universe]\label{generated_cartesian_universe}
+    % @doc concrete cartesian universe containing `N`, built as the union of Cartesian-closed prelude stages
+    % @render \mathcal{U}_{#1}
+    $\CartesianUniverse{N}=
+        \unions{\repl{\naturals}{\fun{k:\Set}{\CartesianUniverseStage{N}{k}}}}$.
+\end{definition}
+
+\begin{proposition}[Stage zero equation]\label{cartesian_universe_stage_zero}
+    $\CartesianUniverseStage{N}{\emptyset}=\cumul{N}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{cartesian_universe_stage,natural_recursion_zero}.
+\end{proof}
+
+\begin{proposition}[Stage successor equation]\label{cartesian_universe_stage_suc}
+    Suppose $k\in\naturals$.
+    Then $\CartesianUniverseStage{N}{\suc{k}}=
+        \cumul{\CartesianUniverseStage{N}{k}\union
+            (\CartesianUniverseStage{N}{k}\times\CartesianUniverseStage{N}{k})}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{cartesian_universe_stage,cartesian_universe_stage_step,natural_recursion_successor}.
+\end{proof}
+
+\begin{proposition}[Each stage is a prelude universe]\label{cartesian_universe_stage_is_cumul}
+    Suppose $k\in\naturals$.
+    Then there exists $M$ such that $\CartesianUniverseStage{N}{k}=\cumul{M}$.
+\end{proposition}
+\begin{proof}
+    \begin{byCase}
+        \caseOf{$k=\emptyset$.}
+            $\CartesianUniverseStage{N}{k}=\cumul{N}$ by \obv{cartesian_universe_stage_zero}.
+        \caseOf{$k\neq\emptyset$.}
+            Take $m$ such that $m$ is a natural number and $k=\suc{m}$
+                by \obv{natural_zero_or_successor}.
+            $\CartesianUniverseStage{N}{k}=
+                \cumul{\CartesianUniverseStage{N}{m}\union
+                    (\CartesianUniverseStage{N}{m}\times\CartesianUniverseStage{N}{m})}$
+                by \obv{cartesian_universe_stage_suc}.
+    \end{byCase}
+\end{proof}
+
+\begin{proposition}[Stage membership in successor stage]\label{cartesian_universe_stage_step_mem}
+    Suppose $k\in\naturals$.
+    Then $\CartesianUniverseStage{N}{k}\subseteq\CartesianUniverseStage{N}{\suc{k}}$ and
+        $\CartesianUniverseStage{N}{k}\times\CartesianUniverseStage{N}{k}
+            \in\CartesianUniverseStage{N}{\suc{k}}$.
+\end{proposition}
+\begin{proof}
+    Let $V=\CartesianUniverseStage{N}{k}$ and $W=\CartesianUniverseStage{N}{\suc{k}}$.
+    Let $S=V\union(V\times V)$.
+    $W=\cumul{S}$ by \obv{cartesian_universe_stage_suc}.
+    $S\in\cumul{S}$ by \obv{universe_contains}.
+    Hence $V\subseteq S$ and $V\times V\subseteq S$ by
+        \auto{subseteq,union_iff}.
+    Hence $V\in W$ and $V\times V\in W$ by
+        \obv{universe_contains_subset_of_member}.
+    $V\subseteq W$ by \auto{subseteq,universe_transitive}.
+\end{proof}
+
+\begin{proposition}[Monotonicity of stages under addition]\label{cartesian_universe_stage_add_mono}
+    Suppose $k\in\naturals$ and $d\in\naturals$.
+    Then $\CartesianUniverseStage{N}{k}\subseteq\CartesianUniverseStage{N}{k+d}$.
+\end{proposition}
+\begin{proof}
+    Let $A=\{m\in\naturals\mid
+        \CartesianUniverseStage{N}{k}\subseteq\CartesianUniverseStage{N}{k+m}\}$.
+    Show that $A$ is an inductive set.
+    \begin{subproof}
+        $k+\emptyset=k$ by \auto{num_addition_zero_right}.
+        $\CartesianUniverseStage{N}{k}\subseteq\CartesianUniverseStage{N}{k}$
+            by \obv{subseteq_refl}.
+        Hence $\emptyset\in A$ by \auto{omega_empty}.
+        Show that for every $m\in A$ we have $\suc{m}\in A$.
+        \begin{subproof}
+            Fix $m\in A$.
+            Hence $m\in\naturals$ and
+                $\CartesianUniverseStage{N}{k}\subseteq\CartesianUniverseStage{N}{k+m}$.
+            $k+m\in\naturals$ by \obv{num_addition_on_naturals}.
+            $\suc{m}\in\naturals$ by \obv{omega_successor}.
+            $k+\suc{m}=\suc{k+m}$ by \obv{num_addition_successor_right}.
+            $\CartesianUniverseStage{N}{k+m}\subseteq\CartesianUniverseStage{N}{\suc{k+m}}$
+                by \obv{cartesian_universe_stage_step_mem}.
+            Hence $\CartesianUniverseStage{N}{k}\subseteq\CartesianUniverseStage{N}{k+\suc{m}}$
+                by \obv{subseteq_transitive}.
+        \end{subproof}
+        Follows by \obv{inductive_set}.
+    \end{subproof}
+    Hence $d\in A$ by \obv{omega_minimal}.
+\end{proof}
+
+\begin{proposition}[Membership in the generated cartesian universe]\label{generated_cartesian_universe_iff}
+    $x\in\CartesianUniverse{N}$ iff
+        there exists $k\in\naturals$ such that $x\in\CartesianUniverseStage{N}{k}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{generated_cartesian_universe,unions_iff,logical_replacement_iff}.
+\end{proof}
+
+\begin{proposition}[Common stage for two universe elements]\label{generated_cartesian_universe_common_stage}
+    Suppose $a\in\CartesianUniverse{N}$ and $b\in\CartesianUniverse{N}$.
+    Then there exists $r\in\naturals$ such that
+        $a\in\CartesianUniverseStage{N}{r}$ and $b\in\CartesianUniverseStage{N}{r}$.
+\end{proposition}
+\begin{proof}
+    Take $m\in\naturals$ such that $a\in\CartesianUniverseStage{N}{m}$ by
+        \obv{generated_cartesian_universe_iff}.
+    Take $n\in\naturals$ such that $b\in\CartesianUniverseStage{N}{n}$ by
+        \obv{generated_cartesian_universe_iff}.
+    Let $r=m+n$.
+    $r\in\naturals$ by \obv{num_addition_on_naturals}.
+    $\CartesianUniverseStage{N}{m}\subseteq\CartesianUniverseStage{N}{m+n}$ by
+        \obv{cartesian_universe_stage_add_mono}.
+    Hence $a\in\CartesianUniverseStage{N}{r}$ by \obv{subseteq}.
+    $m+n=n+m$ by \obv{natural_addition_commutative}.
+    $\CartesianUniverseStage{N}{n}\subseteq\CartesianUniverseStage{N}{n+m}$ by
+        \obv{cartesian_universe_stage_add_mono}.
+    Hence $b\in\CartesianUniverseStage{N}{r}$ by \auto{subseteq}.
+\end{proof}
+
+\begin{theorem}[Seed containment in the generated cartesian universe]\label{cartesian_universe_contains_seed}
+    $N\in\CartesianUniverse{N}$.
+\end{theorem}
+\begin{proof}
+    $0\in\naturals$ by notion.
+    $N\in\cumul{N}$ by \obv{universe_contains}.
+    Hence $N\in\CartesianUniverseStage{N}{\emptyset}$ by \obv{cartesian_universe_stage_zero}.
+    Follows by \obv{generated_cartesian_universe_iff}.
+\end{proof}
+
+\begin{theorem}[The generated set is a cartesian universe]\label{cartesian_universe_is_cartesian_universe}
+    $\CartesianUniverse{N}$ is a cartesian universe.
+\end{theorem}
+\begin{proof}
+    Let $U=\CartesianUniverse{N}$.
+    Show that $U$ is \in-transitive.
+    \begin{subproof}
+        Show that for every $A\in U$ we have
+            for every $x\in A$ we have $x\in U$.
+        \begin{subproof}
+            Fix $A\in U$.
+            Take $k\in\naturals$ such that $A\in\CartesianUniverseStage{N}{k}$ by
+                \obv{generated_cartesian_universe_iff}.
+            Take $M$ such that $\CartesianUniverseStage{N}{k}=\cumul{M}$ by
+                \obv{cartesian_universe_stage_is_cumul}.
+            Fix $x\in A$.
+            $x\in\cumul{M}$ by \obv{universe_transitive}.
+            Hence $x\in\CartesianUniverseStage{N}{k}$.
+            Follows by \obv{generated_cartesian_universe_iff}.
+        \end{subproof}
+        Follows by \obv{transitiveset}.
+    \end{subproof}
+    Show that $\emptyset\in U$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        $\emptyset\in\cumul{N}$ by \obv{universe_contains_emptyset}.
+        Hence $\emptyset\in\CartesianUniverseStage{N}{\emptyset}$ by
+            \obv{cartesian_universe_stage_zero}.
+        Follows by \obv{generated_cartesian_universe_iff}.
+    \end{subproof}
+    Show that for every $A\in U$ we have $\unions{A}\in U$.
+    \begin{subproof}
+        Fix $A\in U$.
+        Take $k\in\naturals$ such that $A\in\CartesianUniverseStage{N}{k}$ by
+            \obv{generated_cartesian_universe_iff}.
+        Take $M$ such that $\CartesianUniverseStage{N}{k}=\cumul{M}$ by
+            \obv{cartesian_universe_stage_is_cumul}.
+        $\unions{A}\in\cumul{M}$ by \obv{universe_union_closed}.
+        Follows by \auto{generated_cartesian_universe_iff}.
+    \end{subproof}
+    Show that for every $A\in U$ we have $\pow{A}\in U$.
+    \begin{subproof}
+        Fix $A\in U$.
+        Take $k\in\naturals$ such that $A\in\CartesianUniverseStage{N}{k}$ by
+            \obv{generated_cartesian_universe_iff}.
+        Take $M$ such that $\CartesianUniverseStage{N}{k}=\cumul{M}$ by
+            \obv{cartesian_universe_stage_is_cumul}.
+        $\pow{A}\in\cumul{M}$ by \obv{universe_power_closed}.
+        Follows by \auto{generated_cartesian_universe_iff}.
+    \end{subproof}
+    Show that for all $a,b\in U$ we have $\upair{a}{b}\in U$.
+    \begin{subproof}
+        Fix $a,b\in U$.
+        Take $r\in\naturals$ such that $a\in\CartesianUniverseStage{N}{r}$ and
+            $b\in\CartesianUniverseStage{N}{r}$ by
+            \obv{generated_cartesian_universe_common_stage}.
+        Take $M$ such that $\CartesianUniverseStage{N}{r}=\cumul{M}$ by
+            \obv{cartesian_universe_stage_is_cumul}.
+        $\upair{a}{b}\in\cumul{M}$ by \obv{universe_upair_closed}.
+        Follows by \auto{generated_cartesian_universe_iff}.
+    \end{subproof}
+    Show that for all $a,b\in U$ we have $(a,b)\in U$.
+    \begin{subproof}
+        Fix $a,b\in U$.
+        Take $r\in\naturals$ such that $a\in\CartesianUniverseStage{N}{r}$ and
+            $b\in\CartesianUniverseStage{N}{r}$ by
+            \obv{generated_cartesian_universe_common_stage}.
+        $(a,b)\in\CartesianUniverseStage{N}{r}\times\CartesianUniverseStage{N}{r}$
+            by \obv{times_tuple_intro}.
+        $\CartesianUniverseStage{N}{r}\times\CartesianUniverseStage{N}{r}
+            \in\CartesianUniverseStage{N}{\suc{r}}$ by
+            \obv{cartesian_universe_stage_step_mem}.
+        $\suc{r}\in\naturals$ by \obv{omega_successor}.
+        Take $M$ such that $\CartesianUniverseStage{N}{\suc{r}}=\cumul{M}$ by
+            \obv{cartesian_universe_stage_is_cumul}.
+        $(a,b)\in\cumul{M}$ by \obv{universe_transitive}.
+        Follows by \auto{generated_cartesian_universe_iff}.
+    \end{subproof}
+    Show that for all $A,B\in U$ we have $A\times B\in U$.
+    \begin{subproof}
+        Fix $A,B\in U$.
+        Take $r\in\naturals$ such that $A\in\CartesianUniverseStage{N}{r}$ and
+            $B\in\CartesianUniverseStage{N}{r}$ by
+            \obv{generated_cartesian_universe_common_stage}.
+        Take $M$ such that $\CartesianUniverseStage{N}{r}=\cumul{M}$ by
+            \obv{cartesian_universe_stage_is_cumul}.
+        $A\subseteq\CartesianUniverseStage{N}{r}$ and
+            $B\subseteq\CartesianUniverseStage{N}{r}$ by
+            \auto{subseteq,universe_transitive}.
+        Hence $A\times B\subseteq
+            \CartesianUniverseStage{N}{r}\times\CartesianUniverseStage{N}{r}$ by
+            \auto{subseteq,times_elem_is_tuple,times_tuple_elim,times_tuple_intro}.
+        $\CartesianUniverseStage{N}{r}\times\CartesianUniverseStage{N}{r}
+            \in\CartesianUniverseStage{N}{\suc{r}}$ by
+            \obv{cartesian_universe_stage_step_mem}.
+        $\suc{r}\in\naturals$ by \obv{omega_successor}.
+        Take $M'$ such that $\CartesianUniverseStage{N}{\suc{r}}=\cumul{M'}$ by
+            \obv{cartesian_universe_stage_is_cumul}.
+        $A\times B\in\cumul{M'}$ by
+            \obv{universe_contains_subset_of_member}.
+        Follows by \auto{generated_cartesian_universe_iff}.
+    \end{subproof}
+    Follows by \obv{cartesian_universe}.
+\end{proof}
+
+\subsection{Categories, locally small categories, and small categories}
+
+We define the exact domain of composable morphism pairs for an object set and
+Hom-set family, and then declare the carrierless category record together with
+its size refinements.
+
+\begin{definition}[Composable morphism pairs]\label{cat_composable_pairs}
+    % @doc set of composable pairs `(g,f)` with `f` in `H(X,Y)` and `g` in `H(Y,Z)` for objects `X,Y,Z` in `O`
+    % @render \mathrm{Comp}(#1,#2)
+    $\CatComposable{O}{H}=
+        \{p\in(\unions{\ran{H}})\times(\unions{\ran{H}})\mid
+            \text{there exist $X,Y,Z\in O$ such that
+                $\snd{p}\in\apply{H}{(X,Y)}$ and
+                $\fst{p}\in\apply{H}{(Y,Z)}$}\}$.
+\end{definition}
+
+\begin{proposition}[Composable pair introduction]\label{cat_composable_intro}
+    Suppose $H$ is a function on $O\times O$.
+    Let $X,Y,Z\in O$.
+    Suppose $f\in\apply{H}{(X,Y)}$ and $g\in\apply{H}{(Y,Z)}$.
+    Then $(g,f)\in\CatComposable{O}{H}$.
+\end{proposition}
+\begin{proof}
+    $(X,Y)\in O\times O$ and $(Y,Z)\in O\times O$ by \obv{times_tuple_intro}.
+    Hence $(X,Y)\in\dom{H}$ and $(Y,Z)\in\dom{H}$.
+    $\apply{H}{(X,Y)}\in\ran{H}$ and $\apply{H}{(Y,Z)}\in\ran{H}$ by
+        \auto{fun_ran_iff}.
+    Hence $f\in\unions{\ran{H}}$ and $g\in\unions{\ran{H}}$ by
+        \auto{unions_iff}.
+    Hence $(g,f)\in(\unions{\ran{H}})\times(\unions{\ran{H}})$ by
+        \obv{times_tuple_intro}.
+    $\snd{(g,f)}=f$ and $\fst{(g,f)}=g$ by \obv{fst_eq,snd_eq}.
+    Follows by \auto{cat_composable_pairs}.
+\end{proof}
+
+\begin{proposition}[Composable pair elimination]\label{cat_composable_elim}
+    Suppose $p\in\CatComposable{O}{H}$.
+    Then there exist $X,Y,Z\in O$ such that
+        there exists $f\in\apply{H}{(X,Y)}$ such that
+        there exists $g\in\apply{H}{(Y,Z)}$ such that $p=(g,f)$.
+\end{proposition}
+\begin{proof}
+    $p\in(\unions{\ran{H}})\times(\unions{\ran{H}})$ by
+        \obv{cat_composable_pairs}.
+    Take $g,f$ such that $p=(g,f)$ by \auto{times_elem_is_tuple}.
+    $\fst{p}=g$ and $\snd{p}=f$ by \obv{fst_eq,snd_eq}.
+    Follows by \auto{cat_composable_pairs}.
+\end{proof}
+
+\begin{struct}[Category]\label{category}
+    % @doc carrierless record of a category with objects, Hom-set family, identities, and composition in mathematical order `g \circ f`
+    % @render[structop/1:catObj] \mathrm{Ob}(#1)
+    % @render[structop/1:catHom] \mathrm{Hom}_{#1}
+    % @render[structop/1:catId] \mathrm{id}_{#1}
+    % @render[structop/1:catComp] \mathrm{comp}_{#1}
+    A category $C$ is a record equipped with
+    \begin{enumerate}
+        \item a set $\catObj[C]$;
+        \item a set $\catHom[C]$;
+        \item a set $\catId[C]$;
+        \item a set $\catComp[C]$;
+    \end{enumerate}
+    such that
+    \begin{enumerate}
+        \item\label{cat_hom_graph}
+            $\catHom[C]$ is a function on $\catObj[C]\times\catObj[C]$.
+        \item\label{cat_id_graph}
+            $\catId[C]$ is a function on $\catObj[C]$.
+        \item\label{cat_comp_graph}
+            $\catComp[C]$ is a function on
+                $\CatComposable{\catObj[C]}{\catHom[C]}$.
+        \item\label{cat_id_type_law}
+            for every $X\in\catObj[C]$ we have
+                $\apply{\catId[C]}{X}\in\apply{\catHom[C]}{(X,X)}$.
+        \item\label{cat_comp_type_law}
+            for all $X,Y,Z\in\catObj[C]$ we have
+            for every $f\in\apply{\catHom[C]}{(X,Y)}$ we have
+            for every $g\in\apply{\catHom[C]}{(Y,Z)}$ we have
+                $\apply{\catComp[C]}{(g,f)}\in\apply{\catHom[C]}{(X,Z)}$.
+        \item\label{cat_id_left_law}
+            for all $X,Y\in\catObj[C]$ we have
+            for every $f\in\apply{\catHom[C]}{(X,Y)}$ we have
+                $\apply{\catComp[C]}{(\apply{\catId[C]}{Y},f)}=f$.
+        \item\label{cat_id_right_law}
+            for all $X,Y\in\catObj[C]$ we have
+            for every $f\in\apply{\catHom[C]}{(X,Y)}$ we have
+                $\apply{\catComp[C]}{(f,\apply{\catId[C]}{X})}=f$.
+        \item\label{cat_comp_assoc_law}
+            for all $W,X,Y,Z\in\catObj[C]$ we have
+            for every $f\in\apply{\catHom[C]}{(W,X)}$ we have
+            for every $g\in\apply{\catHom[C]}{(X,Y)}$ we have
+            for every $h\in\apply{\catHom[C]}{(Y,Z)}$ we have
+                $\apply{\catComp[C]}{(h,\apply{\catComp[C]}{(g,f)})}
+                    =\apply{\catComp[C]}{(\apply{\catComp[C]}{(h,g)},f)}$.
+    \end{enumerate}
+\end{struct}
+
+\begin{definition}[Hom-set of a category]\label{cat_hom}
+    % @doc set of morphisms from `X` to `Y` in category `C`
+    % @render \mathrm{Hom}_{#1}(#2,#3)
+    $\CatHom{C}{X}{Y}=\apply{\catHom[C]}{(X,Y)}$.
+\end{definition}
+
+\begin{abbreviation}[Underlying set of morphisms]\label{cat_morphisms}
+    % @doc union of the hom-sets of a category `C`, without source or target tags
+    % @render \mathrm{Mor}(#1)
+    $\CatMorphisms{C}=\unions{\ran{\catHom[C]}}$.
+\end{abbreviation}
+
+The set $\CatMorphisms{C}$ bounds the values of a family of arrows.
+It forgets which hom-set each value comes from. When the endpoints matter,
+we keep the assertion $f\in\CatHom{C}{X}{Y}$.
+
+\begin{lemma}[Each hom-set lies in the set of morphisms]\label{cat_hom_subset_morphisms}
+    Let $C$ be a category and $X,Y\in\catObj[C]$.
+    Then $\CatHom{C}{X}{Y}\subseteq\CatMorphisms{C}$.
+\end{lemma}
+\begin{proof}
+    $\catHom[C]$ is a function on $\catObj[C]\times\catObj[C]$ by \obv{cat_hom_graph}.
+    $(X,Y)\in\dom{\catHom[C]}$ by \obv{times_tuple_intro}.
+    $\CatHom{C}{X}{Y}\in\ran{\catHom[C]}$ by \auto{cat_hom,fun_ran_iff}.
+    Follows by \auto{subseteq,unions_iff}.
+\end{proof}
+
+\begin{classification}[Membership in the set of morphisms]\label{cat_hom_morphism}
+    Let $C$ be a category and $X,Y\in\catObj[C]$.
+    Let $f\in\CatHom{C}{X}{Y}$.
+    Then $f\in\CatMorphisms{C}$.
+\end{classification}
+\begin{proof}
+    Follows by \auto{cat_hom_subset_morphisms,subseteq}.
+\end{proof}
+
+\begin{definition}[Identity morphism]\label{cat_id}
+    % @doc identity morphism on object `X` in category `C`
+    % @render \mathrm{id}_{#2}^{#1}
+    $\CatId{C}{X}=\apply{\catId[C]}{X}$.
+\end{definition}
+
+\begin{definition}[Morphism composition]\label{cat_comp}
+    % @doc composite `g \circ_C f` of morphisms in category `C`, in mathematical order
+    % @render (#2\circ_{#1}#3)
+    $\CatComp{C}{g}{f}=\apply{\catComp[C]}{(g,f)}$.
+\end{definition}
+
+\begin{classification}[Identity morphism typing]\label{cat_id_mem}
+    Let $C$ be a category.
+    Let $X\in\catObj[C]$.
+    Then $\CatId{C}{X}\in\CatHom{C}{X}{X}$.
+\end{classification}
+\begin{proof}
+    Follows by \obv{cat_id,cat_hom,cat_id_type_law}.
+\end{proof}
+
+\begin{proposition}[Composite morphism typing]\label{cat_comp_mem}
+    Let $C$ be a category.
+    Let $X,Y,Z\in\catObj[C]$.
+    Then for all $f,g$ such that $f\in\CatHom{C}{X}{Y}$ and $g\in\CatHom{C}{Y}{Z}$ we have
+        $\CatComp{C}{g}{f}\in\CatHom{C}{X}{Z}$.
+\end{proposition}
+\begin{proof}
+    Fix $f,g$.
+    Assume $f\in\CatHom{C}{X}{Y}$ and $g\in\CatHom{C}{Y}{Z}$.
+    Follows by \obv{cat_comp,cat_hom,cat_comp_type_law}.
+\end{proof}
+
+\begin{proposition}[Left identity law]\label{cat_id_comp}
+    Let $C$ be a category.
+    Let $X,Y\in\catObj[C]$.
+    Suppose $f\in\CatHom{C}{X}{Y}$.
+    Then $\CatComp{C}{\CatId{C}{Y}}{f}=f$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{cat_comp,cat_id,cat_hom,cat_id_left_law}.
+\end{proof}
+
+\begin{proposition}[Right identity law]\label{cat_comp_id}
+    Let $C$ be a category.
+    Let $X,Y\in\catObj[C]$.
+    Suppose $f\in\CatHom{C}{X}{Y}$.
+    Then $\CatComp{C}{f}{\CatId{C}{X}}=f$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{cat_comp,cat_id,cat_hom,cat_id_right_law}.
+\end{proof}
+
+\begin{proposition}[Associativity of composition]\label{cat_comp_assoc}
+    Let $C$ be a category.
+    Then for all $W,X,Y,Z\in\catObj[C]$ we have
+        for all $f,g,h$ such that $f\in\CatHom{C}{W}{X}$ and $g\in\CatHom{C}{X}{Y}$ and $h\in\CatHom{C}{Y}{Z}$ we have
+        $\CatComp{C}{h}{\CatComp{C}{g}{f}}=
+        \CatComp{C}{\CatComp{C}{h}{g}}{f}$.
+\end{proposition}
+\begin{proof}
+    Fix $W,X,Y,Z\in\catObj[C]$.
+    Fix $f,g,h$.
+    Assume $f\in\CatHom{C}{W}{X}$ and $g\in\CatHom{C}{X}{Y}$ and $h\in\CatHom{C}{Y}{Z}$.
+    Follows by \obv{cat_comp,cat_hom,cat_comp_assoc_law}.
+\end{proof}
+
+\begin{theorem}[Exact category extensionality]\label{exact_category_extensionality}
+    Let $C,D$ be sets.
+    Suppose $C$ is an exact category and $D$ is an exact category.
+    Suppose $\catObj[C]=\catObj[D]$.
+    Suppose $\catHom[C]=\catHom[D]$.
+    Suppose $\catId[C]=\catId[D]$.
+    Suppose $\catComp[C]=\catComp[D]$.
+    Then $C=D$.
+\end{theorem}
+\begin{proof}
+    Follows by structure extensionality.
+\end{proof}
+
+\begin{theorem}[Pointwise extensionality for exact categories]\label{category_extensionality}
+    Let $C,D$ be sets.
+    Suppose $C$ is an exact category and $D$ is an exact category.
+    Suppose $\catObj[C]=\catObj[D]$.
+    Suppose for all $X,Y\in\catObj[C]$ we have
+        $\CatHom{C}{X}{Y}=\CatHom{D}{X}{Y}$.
+    Suppose for every $X\in\catObj[C]$ we have
+        $\CatId{C}{X}=\CatId{D}{X}$.
+    Suppose for all $X,Y,Z\in\catObj[C]$ we have
+        for every $f\in\CatHom{C}{X}{Y}$ we have
+        for every $g\in\CatHom{C}{Y}{Z}$ we have
+        $\CatComp{C}{g}{f}=\CatComp{D}{g}{f}$.
+    Then $C=D$.
+\end{theorem}
+\begin{proof}
+    $C$ is a category and $D$ is a category by assumption.
+    Show that $\catHom[C]=\catHom[D]$.
+    \begin{subproof}
+        $\catHom[C]$ is a function on $\catObj[C]\times\catObj[C]$ and
+            $\catHom[D]$ is a function on $\catObj[D]\times\catObj[D]$ by
+            \obv{cat_hom_graph}.
+        Hence $\dom{\catHom[C]}=\dom{\catHom[D]}$.
+        Show that for every $p\in\dom{\catHom[C]}$ we have
+            $\apply{\catHom[C]}{p}=\apply{\catHom[D]}{p}$.
+        \begin{subproof}
+            Fix $p\in\dom{\catHom[C]}$.
+            Hence $p\in\catObj[C]\times\catObj[C]$.
+            Take $X,Y\in\catObj[C]$ such that $p=(X,Y)$ by
+                \auto{times_elem_is_tuple,times_tuple_elim}.
+            Follows by \auto{cat_hom}.
+        \end{subproof}
+        Follows by \obv{funext_on_domain}.
+    \end{subproof}
+    Show that $\catId[C]=\catId[D]$.
+    \begin{subproof}
+        $\catId[C]$ is a function on $\catObj[C]$ and
+            $\catId[D]$ is a function on $\catObj[D]$ by \obv{cat_id_graph}.
+        Hence $\dom{\catId[C]}=\dom{\catId[D]}$.
+        For every $X\in\dom{\catId[C]}$ we have
+            $\apply{\catId[C]}{X}=\apply{\catId[D]}{X}$ by \auto{cat_id}.
+        Follows by \obv{funext_on_domain}.
+    \end{subproof}
+    Show that $\catComp[C]=\catComp[D]$.
+    \begin{subproof}
+        $\catComp[C]$ is a function on
+            $\CatComposable{\catObj[C]}{\catHom[C]}$ and
+            $\catComp[D]$ is a function on
+            $\CatComposable{\catObj[D]}{\catHom[D]}$ by \obv{cat_comp_graph}.
+        Hence $\dom{\catComp[C]}=\dom{\catComp[D]}$.
+        Show that for every $p\in\dom{\catComp[C]}$ we have
+            $\apply{\catComp[C]}{p}=\apply{\catComp[D]}{p}$.
+        \begin{subproof}
+            Fix $p\in\dom{\catComp[C]}$.
+            Hence $p\in\CatComposable{\catObj[C]}{\catHom[C]}$.
+            Take $X,Y,Z\in\catObj[C]$ such that
+                there exists $f\in\apply{\catHom[C]}{(X,Y)}$ such that
+                there exists $g\in\apply{\catHom[C]}{(Y,Z)}$ such that $p=(g,f)$ by
+                \obv{cat_composable_elim}.
+            Take $f\in\apply{\catHom[C]}{(X,Y)}$ such that
+                there exists $g\in\apply{\catHom[C]}{(Y,Z)}$ such that $p=(g,f)$.
+            Take $g\in\apply{\catHom[C]}{(Y,Z)}$ such that $p=(g,f)$.
+            $f\in\CatHom{C}{X}{Y}$ and $g\in\CatHom{C}{Y}{Z}$ by \obv{cat_hom}.
+            Follows by \auto{cat_comp}.
+        \end{subproof}
+        Follows by \obv{funext_on_domain}.
+    \end{subproof}
+    Follows by \obv{exact_category_extensionality}.
+\end{proof}
+
+\begin{struct}[Locally small category]\label{locally_small_category}
+    Let $U$ be a set.
+    A locally small category $C$ over $U$ is a category such that
+    \begin{enumerate}
+        \item\label{locally_small_cat_hom_small}
+            for all $X,Y\in\catObj[C]$ we have
+                $\apply{\catHom[C]}{(X,Y)}\in U$.
+    \end{enumerate}
+\end{struct}
+
+\begin{struct}[Small category]\label{small_category}
+    Let $U$ be a set.
+    A small category $C$ over $U$ is a locally small category over $U$
+    such that
+    \begin{enumerate}
+        \item\label{small_cat_obj_small}
+            $\catObj[C]\in U$.
+    \end{enumerate}
+\end{struct}
+
+\begin{proposition}[Locally small category Hom-set smallness]\label{locally_small_category_hom_small}
+    Let $U$ be a set.
+    Let $C$ be a locally small category over $U$.
+    Let $X,Y\in\catObj[C]$.
+    Then $\CatHom{C}{X}{Y}\in U$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{cat_hom,locally_small_cat_hom_small}.
+\end{proof}
+
+\begin{proposition}[Small category object smallness]\label{small_category_obj_small}
+    Let $U$ be a set.
+    Let $C$ be a small category over $U$.
+    Then $\catObj[C]\in U$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{small_cat_obj_small}.
+\end{proof}
+
+\subsection{Isomorphisms, monomorphisms, epimorphisms, and split morphisms}
+
+We now record the fundamental classes of morphisms in any category:
+isomorphisms (with unique inverses), monomorphisms, epimorphisms, and split
+monomorphisms and epimorphisms.
+
+\begin{definition}[Categorical inverse]\label{cat_is_inverse}
+    % @doc `g` is a two-sided inverse of `f` from `X` to `Y` in category `C`
+    Let $C$ be a category.
+    $g$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$ iff
+    \begin{itemize}
+        \item $X\in\catObj[C]$
+        \item $Y\in\catObj[C]$
+        \item $f\in\CatHom{C}{X}{Y}$
+        \item $g\in\CatHom{C}{Y}{X}$
+        \item $\CatComp{C}{g}{f}=\CatId{C}{X}$
+        \item $\CatComp{C}{f}{g}=\CatId{C}{Y}$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[Categorical isomorphism]\label{cat_is_iso}
+    % @doc `f` is an isomorphism from `X` to `Y` in category `C`
+    Let $C$ be a category.
+    $f$ is an isomorphism from $X$ to $Y$ in $C$ iff
+        there exists $g$ such that
+            $g$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$.
+\end{definition}
+
+\begin{definition}[Canonical inverse of an isomorphism]\label{cat_iso_inv}
+    % @doc unique two-sided inverse of an isomorphism `f` from `X` to `Y` in category `C`
+    % @render (#4)^{-1}
+    % @hide C X Y
+    Let $C$ be a category.
+    $\CatIsoInv{C}{X}{Y}{f}=
+        \choice{\{g\in\CatHom{C}{Y}{X}\mid
+            \text{$g$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$}\}}$.
+\end{definition}
+
+\begin{theorem}[Uniqueness of categorical inverses]\label{iso_inverse_unique}
+    Let $C$ be a category.
+    Suppose $g$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$ and
+        $h$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$.
+    Then $g=h$.
+\end{theorem}
+\begin{proof}
+    $X,Y\in\catObj[C]$ and $f\in\CatHom{C}{X}{Y}$ and
+        $g,h\in\CatHom{C}{Y}{X}$ by \obv{cat_is_inverse}.
+    \begin{align*}
+        g
+            &= \CatComp{C}{g}{\CatId{C}{Y}}
+                \explanation{by \obv{cat_comp_id}}
+            \\
+            &= \CatComp{C}{g}{\CatComp{C}{f}{h}}
+                \explanation{by \obv{cat_is_inverse}}
+            \\
+            &= \CatComp{C}{\CatComp{C}{g}{f}}{h}
+                \explanation{by \obv{cat_comp_assoc}}
+            \\
+            &= \CatComp{C}{\CatId{C}{X}}{h}
+                \explanation{by \obv{cat_is_inverse}}
+            \\
+            &= h
+                \explanation{by \obv{cat_id_comp}}
+    \end{align*}
+\end{proof}
+
+\begin{proposition}[Canonical inverse characterization]\label{iso_inv_is_inverse}
+    Let $C$ be a category.
+    Suppose $f$ is an isomorphism from $X$ to $Y$ in $C$.
+    Then $\CatIsoInv{C}{X}{Y}{f}$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$.
+\end{proposition}
+\begin{proof}
+    Take $g$ such that
+        $g$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$ by
+        \obv{cat_is_iso}.
+    Let $S=\{h\in\CatHom{C}{Y}{X}\mid
+        \text{$h$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$}\}$.
+    $g\in\CatHom{C}{Y}{X}$ by \obv{cat_is_inverse}.
+    Hence $g\in S$.
+    Hence $\choice{S}\in S$ by \obv{choice_member}.
+    Follows by \auto{cat_iso_inv}.
+\end{proof}
+
+\begin{proposition}[Canonical inverse equality]\label{iso_inv_eq_of_inverse}
+    Let $C$ be a category.
+    Suppose $g$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$.
+    Then $\CatIsoInv{C}{X}{Y}{f}=g$.
+\end{proposition}
+\begin{proof}
+    $f$ is an isomorphism from $X$ to $Y$ in $C$ by \obv{cat_is_iso}.
+    $\CatIsoInv{C}{X}{Y}{f}$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$
+        by \obv{iso_inv_is_inverse}.
+    Follows by \obv{iso_inverse_unique}.
+\end{proof}
+
+\begin{proposition}[Canonical inverse typing]\label{iso_inv_mem}
+    Let $C$ be a category.
+    Suppose $f$ is an isomorphism from $X$ to $Y$ in $C$.
+    Then $\CatIsoInv{C}{X}{Y}{f}\in\CatHom{C}{Y}{X}$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{iso_inv_is_inverse,cat_is_inverse}.
+\end{proof}
+
+\begin{proposition}[Left inverse cancellation]\label{iso_inv_comp}
+    Let $C$ be a category.
+    Suppose $f$ is an isomorphism from $X$ to $Y$ in $C$.
+    Then $\CatComp{C}{\CatIsoInv{C}{X}{Y}{f}}{f}=\CatId{C}{X}$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{iso_inv_is_inverse,cat_is_inverse}.
+\end{proof}
+
+\begin{proposition}[Right inverse cancellation]\label{iso_comp_inv}
+    Let $C$ be a category.
+    Suppose $f$ is an isomorphism from $X$ to $Y$ in $C$.
+    Then $\CatComp{C}{f}{\CatIsoInv{C}{X}{Y}{f}}=\CatId{C}{Y}$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{iso_inv_is_inverse,cat_is_inverse}.
+\end{proof}
+
+\begin{proposition}[Identity is an isomorphism]\label{cat_id_is_iso}
+    Let $C$ be a category.
+    Let $X\in\catObj[C]$.
+    Then $\CatId{C}{X}$ is an isomorphism from $X$ to $X$ in $C$ and
+        $\CatIsoInv{C}{X}{X}{\CatId{C}{X}}=\CatId{C}{X}$.
+\end{proposition}
+\begin{proof}
+    $\CatId{C}{X}\in\CatHom{C}{X}{X}$ by \obv{cat_id_mem}.
+    $\CatComp{C}{\CatId{C}{X}}{\CatId{C}{X}}=\CatId{C}{X}$ by
+        \obv{cat_id_comp}.
+    Hence $\CatId{C}{X}$ is a categorical inverse of $\CatId{C}{X}$ from $X$ to
+        $X$ in $C$ by \obv{cat_is_inverse}.
+    $\CatId{C}{X}$ is an isomorphism from $X$ to $X$ in $C$ by \auto{cat_is_iso}.
+    $\CatIsoInv{C}{X}{X}{\CatId{C}{X}}=\CatId{C}{X}$ by \obv{iso_inv_eq_of_inverse}.
+\end{proof}
+
+\begin{proposition}[Inverse of an isomorphism is an isomorphism]\label{cat_iso_inv_is_iso}
+    Let $C$ be a category.
+    Suppose $f$ is an isomorphism from $X$ to $Y$ in $C$.
+    Then $\CatIsoInv{C}{X}{Y}{f}$ is an isomorphism from $Y$ to $X$ in $C$ and
+        $\CatIsoInv{C}{Y}{X}{\CatIsoInv{C}{X}{Y}{f}}=f$.
+\end{proposition}
+\begin{proof}
+    Let $g=\CatIsoInv{C}{X}{Y}{f}$.
+    $g$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$ by
+        \obv{iso_inv_is_inverse}.
+    Hence $f$ is a categorical inverse of $g$ from $Y$ to $X$ in $C$ by
+        \obv{cat_is_inverse}.
+    $g$ is an isomorphism from $Y$ to $X$ in $C$ by \auto{cat_is_iso}.
+    $\CatIsoInv{C}{Y}{X}{g}=f$ by \obv{iso_inv_eq_of_inverse}.
+\end{proof}
+
+\begin{theorem}[Composition of isomorphisms]\label{cat_iso_comp}
+    Let $C$ be a category.
+    Suppose $f$ is an isomorphism from $X$ to $Y$ in $C$ and
+        $g$ is an isomorphism from $Y$ to $Z$ in $C$.
+    Then $\CatComp{C}{g}{f}$ is an isomorphism from $X$ to $Z$ in $C$ and
+        $\CatIsoInv{C}{X}{Z}{\CatComp{C}{g}{f}}=
+            \CatComp{C}{\CatIsoInv{C}{X}{Y}{f}}{\CatIsoInv{C}{Y}{Z}{g}}$.
+\end{theorem}
+\begin{proof}
+    Let $f'=\CatIsoInv{C}{X}{Y}{f}$ and $g'=\CatIsoInv{C}{Y}{Z}{g}$.
+    $X,Y,Z\in\catObj[C]$ and $f\in\CatHom{C}{X}{Y}$ and
+        $g\in\CatHom{C}{Y}{Z}$ by \obv{iso_inv_is_inverse,cat_is_inverse}.
+    $f'\in\CatHom{C}{Y}{X}$ and $g'\in\CatHom{C}{Z}{Y}$ by \obv{iso_inv_mem}.
+    $\CatComp{C}{g}{f}\in\CatHom{C}{X}{Z}$ and
+        $\CatComp{C}{f'}{g'}\in\CatHom{C}{Z}{X}$ by \obv{cat_comp_mem}.
+    Show that $\CatComp{C}{\CatComp{C}{f'}{g'}}{\CatComp{C}{g}{f}}=\CatId{C}{X}$.
+    \begin{subproof}
+        \begin{align*}
+            \CatComp{C}{\CatComp{C}{f'}{g'}}{\CatComp{C}{g}{f}}
+                &= \CatComp{C}{f'}{\CatComp{C}{g'}{\CatComp{C}{g}{f}}}
+                    \explanation{by \obv{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{f'}{\CatComp{C}{\CatComp{C}{g'}{g}}{f}}
+                    \explanation{by \obv{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{f'}{\CatComp{C}{\CatId{C}{Y}}{f}}
+                    \explanation{by \obv{iso_inv_comp}}
+                \\
+                &= \CatComp{C}{f'}{f}
+                    \explanation{by \obv{cat_id_comp}}
+                \\
+                &= \CatId{C}{X}
+                    \explanation{by \obv{iso_inv_comp}}
+        \end{align*}
+    \end{subproof}
+    Show that $\CatComp{C}{\CatComp{C}{g}{f}}{\CatComp{C}{f'}{g'}}=\CatId{C}{Z}$.
+    \begin{subproof}
+        \begin{align*}
+            \CatComp{C}{\CatComp{C}{g}{f}}{\CatComp{C}{f'}{g'}}
+                &= \CatComp{C}{g}{\CatComp{C}{f}{\CatComp{C}{f'}{g'}}}
+                    \explanation{by \obv{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{g}{\CatComp{C}{\CatComp{C}{f}{f'}}{g'}}
+                    \explanation{by \obv{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{g}{\CatComp{C}{\CatId{C}{Y}}{g'}}
+                    \explanation{by \obv{iso_comp_inv}}
+                \\
+                &= \CatComp{C}{g}{g'}
+                    \explanation{by \obv{cat_id_comp}}
+                \\
+                &= \CatId{C}{Z}
+                    \explanation{by \obv{iso_comp_inv}}
+        \end{align*}
+    \end{subproof}
+    Hence $\CatComp{C}{f'}{g'}$ is a categorical inverse of $\CatComp{C}{g}{f}$
+        from $X$ to $Z$ in $C$ by \obv{cat_is_inverse}.
+    $\CatComp{C}{g}{f}$ is an isomorphism from $X$ to $Z$ in $C$ by
+        \auto{cat_is_iso}.
+    $\CatIsoInv{C}{X}{Z}{\CatComp{C}{g}{f}}=\CatComp{C}{f'}{g'}$ by
+        \obv{iso_inv_eq_of_inverse}.
+\end{proof}
+
+\begin{definition}[Isomorphic objects]\label{cat_isomorphic}
+    % @doc objects `X` and `Y` are isomorphic in category `C`
+    Let $C$ be a category.
+    $X$ is isomorphic to $Y$ in $C$ iff
+        there exists $f$ such that $f$ is an isomorphism from $X$ to $Y$ in $C$.
+\end{definition}
+
+\begin{proposition}[Isomorphism of objects is reflexive, symmetric, and transitive]\label{cat_isomorphic_equiv}
+    Let $C$ be a category.
+    Let $X,Y,Z\in\catObj[C]$.
+    Then
+    \begin{enumerate}
+        \item $X$ is isomorphic to $X$ in $C$
+        \item if $X$ is isomorphic to $Y$ in $C$, then $Y$ is isomorphic to $X$ in $C$
+        \item if $X$ is isomorphic to $Y$ in $C$ and $Y$ is isomorphic to $Z$ in $C$, then
+            $X$ is isomorphic to $Z$ in $C$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{cat_isomorphic,cat_id_is_iso,cat_iso_inv_is_iso,cat_iso_comp}.
+\end{proof}
+
+\begin{definition}[Monomorphism]\label{cat_is_mono}
+    % @doc left-cancellable morphism `f` from `X` to `Y` in category `C`
+    Let $C$ be a category.
+    $f$ is a monomorphism from $X$ to $Y$ in $C$ iff
+    \begin{itemize}
+        \item $X\in\catObj[C]$
+        \item $Y\in\catObj[C]$
+        \item $f\in\CatHom{C}{X}{Y}$
+        \item for every $W\in\catObj[C]$ we have
+            for all $g,h\in\CatHom{C}{W}{X}$ such that
+                $\CatComp{C}{f}{g}=\CatComp{C}{f}{h}$ we have $g=h$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[Epimorphism]\label{cat_is_epi}
+    % @doc right-cancellable morphism `f` from `X` to `Y` in category `C`
+    Let $C$ be a category.
+    $f$ is an epimorphism from $X$ to $Y$ in $C$ iff
+    \begin{itemize}
+        \item $X\in\catObj[C]$
+        \item $Y\in\catObj[C]$
+        \item $f\in\CatHom{C}{X}{Y}$
+        \item for every $Z\in\catObj[C]$ we have
+            for all $g,h\in\CatHom{C}{Y}{Z}$ such that
+                $\CatComp{C}{g}{f}=\CatComp{C}{h}{f}$ we have $g=h$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[Split monomorphism]\label{cat_is_split_mono}
+    % @doc morphism `f` from `X` to `Y` in category `C` admitting a left inverse (retraction)
+    Let $C$ be a category.
+    $f$ is a split monomorphism from $X$ to $Y$ in $C$ iff
+    \begin{itemize}
+        \item $X\in\catObj[C]$
+        \item $Y\in\catObj[C]$
+        \item $f\in\CatHom{C}{X}{Y}$
+        \item there exists $r\in\CatHom{C}{Y}{X}$ such that
+            $\CatComp{C}{r}{f}=\CatId{C}{X}$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[Split epimorphism]\label{cat_is_split_epi}
+    % @doc morphism `f` from `X` to `Y` in category `C` admitting a right inverse (section)
+    Let $C$ be a category.
+    $f$ is a split epimorphism from $X$ to $Y$ in $C$ iff
+    \begin{itemize}
+        \item $X\in\catObj[C]$
+        \item $Y\in\catObj[C]$
+        \item $f\in\CatHom{C}{X}{Y}$
+        \item there exists $s\in\CatHom{C}{Y}{X}$ such that
+            $\CatComp{C}{f}{s}=\CatId{C}{Y}$
+    \end{itemize}.
+\end{definition}
+
+\begin{proposition}[Split monomorphisms are monomorphisms]\label{cat_split_mono_is_mono}
+    Let $C$ be a category.
+    Suppose $f$ is a split monomorphism from $X$ to $Y$ in $C$.
+    Then $f$ is a monomorphism from $X$ to $Y$ in $C$.
+\end{proposition}
+\begin{proof}
+    $X,Y\in\catObj[C]$ and $f\in\CatHom{C}{X}{Y}$ by \obv{cat_is_split_mono}.
+    Take $r\in\CatHom{C}{Y}{X}$ such that $\CatComp{C}{r}{f}=\CatId{C}{X}$ by
+        \obv{cat_is_split_mono}.
+    Show that for every $W\in\catObj[C]$ we have
+        for all $g,h\in\CatHom{C}{W}{X}$ such
+        that $\CatComp{C}{f}{g}=\CatComp{C}{f}{h}$ we have $g=h$.
+    \begin{subproof}
+        Fix $W\in\catObj[C]$.
+        Fix $g,h\in\CatHom{C}{W}{X}$.
+        Assume $\CatComp{C}{f}{g}=\CatComp{C}{f}{h}$.
+        \begin{align*}
+            g
+                &= \CatComp{C}{\CatId{C}{X}}{g}
+                    \explanation{by \obv{cat_id_comp}}
+                \\
+                &= \CatComp{C}{\CatComp{C}{r}{f}}{g}
+                \\
+                &= \CatComp{C}{r}{\CatComp{C}{f}{g}}
+                    \explanation{by \obv{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{r}{\CatComp{C}{f}{h}}
+                \\
+                &= \CatComp{C}{\CatComp{C}{r}{f}}{h}
+                    \explanation{by \obv{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{\CatId{C}{X}}{h}
+                \\
+                &= h
+                    \explanation{by \obv{cat_id_comp}}
+        \end{align*}
+    \end{subproof}
+    Follows by \obv{cat_is_mono}.
+\end{proof}
+
+\begin{proposition}[Split epimorphisms are epimorphisms]\label{cat_split_epi_is_epi}
+    Let $C$ be a category.
+    Suppose $f$ is a split epimorphism from $X$ to $Y$ in $C$.
+    Then $f$ is an epimorphism from $X$ to $Y$ in $C$.
+\end{proposition}
+\begin{proof}
+    $X,Y\in\catObj[C]$ and $f\in\CatHom{C}{X}{Y}$ by \obv{cat_is_split_epi}.
+    Take $s\in\CatHom{C}{Y}{X}$ such that $\CatComp{C}{f}{s}=\CatId{C}{Y}$ by
+        \obv{cat_is_split_epi}.
+    Show that for every $Z\in\catObj[C]$ we have
+        for all $g,h\in\CatHom{C}{Y}{Z}$ such
+        that $\CatComp{C}{g}{f}=\CatComp{C}{h}{f}$ we have $g=h$.
+    \begin{subproof}
+        Fix $Z\in\catObj[C]$.
+        Fix $g,h\in\CatHom{C}{Y}{Z}$.
+        Assume $\CatComp{C}{g}{f}=\CatComp{C}{h}{f}$.
+        \begin{align*}
+            g
+                &= \CatComp{C}{g}{\CatId{C}{Y}}
+                    \explanation{by \obv{cat_comp_id}}
+                \\
+                &= \CatComp{C}{g}{\CatComp{C}{f}{s}}
+                \\
+                &= \CatComp{C}{\CatComp{C}{g}{f}}{s}
+                    \explanation{by \obv{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{\CatComp{C}{h}{f}}{s}
+                \\
+                &= \CatComp{C}{h}{\CatComp{C}{f}{s}}
+                    \explanation{by \obv{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{h}{\CatId{C}{Y}}
+                \\
+                &= h
+                    \explanation{by \obv{cat_comp_id}}
+        \end{align*}
+    \end{subproof}
+    Follows by \obv{cat_is_epi}.
+\end{proof}
+
+\begin{proposition}[Isomorphisms are split monomorphisms and split epimorphisms]\label{cat_iso_is_split_mono_and_epi}
+    Let $C$ be a category.
+    Suppose $f$ is an isomorphism from $X$ to $Y$ in $C$.
+    Then $f$ is a split monomorphism from $X$ to $Y$ in $C$ and
+        $f$ is a split epimorphism from $X$ to $Y$ in $C$.
+\end{proposition}
+\begin{proof}
+    Take $g$ such that
+        $g$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$ by
+        \obv{cat_is_iso}.
+    Follows by \auto{cat_is_inverse,cat_is_split_mono,cat_is_split_epi}.
+\end{proof}
+
+\begin{corollary}[Isomorphisms are monomorphisms and epimorphisms]\label{cat_iso_is_mono_and_epi}
+    Let $C$ be a category.
+    Suppose $f$ is an isomorphism from $X$ to $Y$ in $C$.
+    Then $f$ is a monomorphism from $X$ to $Y$ in $C$ and
+        $f$ is an epimorphism from $X$ to $Y$ in $C$.
+\end{corollary}
+\begin{proof}
+    Follows by \obv{cat_iso_is_split_mono_and_epi,cat_split_mono_is_mono,cat_split_epi_is_epi}.
+\end{proof}
+
+\begin{proposition}[Split monomorphism and epimorphism implies isomorphism]\label{cat_iso_of_split_mono_and_epi}
+    Let $C$ be a category.
+    Suppose $f$ is a split monomorphism from $X$ to $Y$ in $C$ and
+        $f$ is an epimorphism from $X$ to $Y$ in $C$.
+    Then $f$ is an isomorphism from $X$ to $Y$ in $C$.
+\end{proposition}
+\begin{proof}
+    $X,Y\in\catObj[C]$ and $f\in\CatHom{C}{X}{Y}$ by \obv{cat_is_split_mono}.
+    Take $r\in\CatHom{C}{Y}{X}$ such that $\CatComp{C}{r}{f}=\CatId{C}{X}$ by
+        \obv{cat_is_split_mono}.
+    $\CatComp{C}{f}{r}\in\CatHom{C}{Y}{Y}$ by \obv{cat_comp_mem}.
+    $\CatId{C}{Y}\in\CatHom{C}{Y}{Y}$ by \obv{cat_id_mem}.
+    Show that $\CatComp{C}{\CatComp{C}{f}{r}}{f}=\CatComp{C}{\CatId{C}{Y}}{f}$.
+    \begin{subproof}
+        \begin{align*}
+            \CatComp{C}{\CatComp{C}{f}{r}}{f}
+                &= \CatComp{C}{f}{\CatComp{C}{r}{f}}
+                    \explanation{by \obv{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{f}{\CatId{C}{X}}
+                \\
+                &= f
+                    \explanation{by \obv{cat_comp_id}}
+                \\
+                &= \CatComp{C}{\CatId{C}{Y}}{f}
+                    \explanation{by \obv{cat_id_comp}}
+        \end{align*}
+    \end{subproof}
+    Hence $\CatComp{C}{f}{r}=\CatId{C}{Y}$ by \obv{cat_is_epi}.
+    Hence $r$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$ by
+        \obv{cat_is_inverse}.
+    Follows by \auto{cat_is_iso}.
+\end{proof}
+
+\begin{proposition}[Monomorphism and split epimorphism implies isomorphism]\label{cat_iso_of_mono_and_split_epi}
+    Let $C$ be a category.
+    Suppose $f$ is a monomorphism from $X$ to $Y$ in $C$ and
+        $f$ is a split epimorphism from $X$ to $Y$ in $C$.
+    Then $f$ is an isomorphism from $X$ to $Y$ in $C$.
+\end{proposition}
+\begin{proof}
+    $X,Y\in\catObj[C]$ and $f\in\CatHom{C}{X}{Y}$ by \obv{cat_is_split_epi}.
+    Take $s\in\CatHom{C}{Y}{X}$ such that $\CatComp{C}{f}{s}=\CatId{C}{Y}$ by
+        \obv{cat_is_split_epi}.
+    $\CatComp{C}{s}{f}\in\CatHom{C}{X}{X}$ by \obv{cat_comp_mem}.
+    $\CatId{C}{X}\in\CatHom{C}{X}{X}$ by \obv{cat_id_mem}.
+    Show that $\CatComp{C}{f}{\CatComp{C}{s}{f}}=\CatComp{C}{f}{\CatId{C}{X}}$.
+    \begin{subproof}
+        \begin{align*}
+            \CatComp{C}{f}{\CatComp{C}{s}{f}}
+                &= \CatComp{C}{\CatComp{C}{f}{s}}{f}
+                    \explanation{by \obv{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{\CatId{C}{Y}}{f}
+                \\
+                &= f
+                    \explanation{by \obv{cat_id_comp}}
+                \\
+                &= \CatComp{C}{f}{\CatId{C}{X}}
+                    \explanation{by \obv{cat_comp_id}}
+        \end{align*}
+    \end{subproof}
+    Hence $\CatComp{C}{s}{f}=\CatId{C}{X}$ by \obv{cat_is_mono}.
+    Hence $s$ is a categorical inverse of $f$ from $X$ to $Y$ in $C$ by
+        \obv{cat_is_inverse}.
+    Follows by \auto{cat_is_iso}.
+\end{proof}
+
+\begin{proposition}[Composition of monomorphisms]\label{cat_mono_comp}
+    Let $C$ be a category.
+    Suppose $f$ is a monomorphism from $X$ to $Y$ in $C$ and
+        $g$ is a monomorphism from $Y$ to $Z$ in $C$.
+    Then $\CatComp{C}{g}{f}$ is a monomorphism from $X$ to $Z$ in $C$.
+\end{proposition}
+\begin{proof}
+    $X,Y,Z\in\catObj[C]$ and $f\in\CatHom{C}{X}{Y}$ and
+        $g\in\CatHom{C}{Y}{Z}$ by \obv{cat_is_mono}.
+    $\CatComp{C}{g}{f}\in\CatHom{C}{X}{Z}$ by \obv{cat_comp_mem}.
+    Show that for every $W\in\catObj[C]$ we have
+        for all $u,v\in\CatHom{C}{W}{X}$ such
+        that $\CatComp{C}{\CatComp{C}{g}{f}}{u}=\CatComp{C}{\CatComp{C}{g}{f}}{v}$
+        we have $u=v$.
+    \begin{subproof}
+        Fix $W\in\catObj[C]$.
+        Fix $u,v\in\CatHom{C}{W}{X}$.
+        Assume $\CatComp{C}{\CatComp{C}{g}{f}}{u}=\CatComp{C}{\CatComp{C}{g}{f}}{v}$.
+        $\CatComp{C}{f}{u},\CatComp{C}{f}{v}\in\CatHom{C}{W}{Y}$ by
+            \obv{cat_comp_mem}.
+        $\CatComp{C}{g}{\CatComp{C}{f}{u}}=\CatComp{C}{g}{\CatComp{C}{f}{v}}$
+            by \auto{cat_comp_assoc}.
+        Hence $\CatComp{C}{f}{u}=\CatComp{C}{f}{v}$ by \obv{cat_is_mono}.
+        Follows by \obv{cat_is_mono}.
+    \end{subproof}
+    Follows by \obv{cat_is_mono}.
+\end{proof}
+
+\begin{proposition}[Composition of epimorphisms]\label{cat_epi_comp}
+    Let $C$ be a category.
+    Suppose $f$ is an epimorphism from $X$ to $Y$ in $C$ and
+        $g$ is an epimorphism from $Y$ to $Z$ in $C$.
+    Then $\CatComp{C}{g}{f}$ is an epimorphism from $X$ to $Z$ in $C$.
+\end{proposition}
+\begin{proof}
+    $X,Y,Z\in\catObj[C]$ and $f\in\CatHom{C}{X}{Y}$ and
+        $g\in\CatHom{C}{Y}{Z}$ by \obv{cat_is_epi}.
+    $\CatComp{C}{g}{f}\in\CatHom{C}{X}{Z}$ by \obv{cat_comp_mem}.
+    Show that for every $W\in\catObj[C]$ we have
+        for all $u,v\in\CatHom{C}{Z}{W}$ such
+        that $\CatComp{C}{u}{\CatComp{C}{g}{f}}=\CatComp{C}{v}{\CatComp{C}{g}{f}}$
+        we have $u=v$.
+    \begin{subproof}
+        Fix $W\in\catObj[C]$.
+        Fix $u,v\in\CatHom{C}{Z}{W}$.
+        Assume $\CatComp{C}{u}{\CatComp{C}{g}{f}}=\CatComp{C}{v}{\CatComp{C}{g}{f}}$.
+        $\CatComp{C}{u}{g},\CatComp{C}{v}{g}\in\CatHom{C}{Y}{W}$ by
+            \obv{cat_comp_mem}.
+        $\CatComp{C}{\CatComp{C}{u}{g}}{f}=\CatComp{C}{\CatComp{C}{v}{g}}{f}$
+            by \auto{cat_comp_assoc}.
+        Hence $\CatComp{C}{u}{g}=\CatComp{C}{v}{g}$ by \obv{cat_is_epi}.
+        Follows by \obv{cat_is_epi}.
+    \end{subproof}
+    Follows by \obv{cat_is_epi}.
+\end{proof}
+
+\begin{proposition}[Left factor of a monomorphism]\label{cat_mono_of_comp_mono}
+    Let $C$ be a category.
+    Let $Y\in\catObj[C]$.
+    Let $f\in\CatHom{C}{X}{Y}$ and $g\in\CatHom{C}{Y}{Z}$.
+    Suppose $\CatComp{C}{g}{f}$ is a monomorphism from $X$ to $Z$ in $C$.
+    Then $f$ is a monomorphism from $X$ to $Y$ in $C$.
+\end{proposition}
+\begin{proof}
+    $X,Z\in\catObj[C]$ by
+        \obv{cat_is_mono}.
+    Show that for every $W\in\catObj[C]$ we have
+        for all $u,v\in\CatHom{C}{W}{X}$ such
+        that $\CatComp{C}{f}{u}=\CatComp{C}{f}{v}$ we have $u=v$.
+    \begin{subproof}
+        Fix $W\in\catObj[C]$.
+        Fix $u,v\in\CatHom{C}{W}{X}$.
+        Assume $\CatComp{C}{f}{u}=\CatComp{C}{f}{v}$.
+        $\CatComp{C}{\CatComp{C}{g}{f}}{u}=\CatComp{C}{g}{\CatComp{C}{f}{u}}$
+            and
+            $\CatComp{C}{\CatComp{C}{g}{f}}{v}=\CatComp{C}{g}{\CatComp{C}{f}{v}}$
+            by \obv{cat_comp_assoc}.
+        Hence $\CatComp{C}{\CatComp{C}{g}{f}}{u}=\CatComp{C}{\CatComp{C}{g}{f}}{v}$.
+        Follows by \obv{cat_is_mono}.
+    \end{subproof}
+    Follows by \obv{cat_is_mono}.
+\end{proof}
+
+\begin{proposition}[Right factor of an epimorphism]\label{cat_epi_of_comp_epi}
+    Let $C$ be a category.
+    Let $Y\in\catObj[C]$.
+    Let $f\in\CatHom{C}{X}{Y}$ and $g\in\CatHom{C}{Y}{Z}$.
+    Suppose $\CatComp{C}{g}{f}$ is an epimorphism from $X$ to $Z$ in $C$.
+    Then $g$ is an epimorphism from $Y$ to $Z$ in $C$.
+\end{proposition}
+\begin{proof}
+    $X,Z\in\catObj[C]$ by
+        \obv{cat_is_epi}.
+    Show that for every $W\in\catObj[C]$ we have
+        for all $u,v\in\CatHom{C}{Z}{W}$ such
+        that $\CatComp{C}{u}{g}=\CatComp{C}{v}{g}$ we have $u=v$.
+    \begin{subproof}
+        Fix $W\in\catObj[C]$.
+        Fix $u,v\in\CatHom{C}{Z}{W}$.
+        Assume $\CatComp{C}{u}{g}=\CatComp{C}{v}{g}$.
+        $\CatComp{C}{u}{\CatComp{C}{g}{f}}=\CatComp{C}{\CatComp{C}{u}{g}}{f}$
+            and
+            $\CatComp{C}{v}{\CatComp{C}{g}{f}}=\CatComp{C}{\CatComp{C}{v}{g}}{f}$
+            by \obv{cat_comp_assoc}.
+        Hence $\CatComp{C}{u}{\CatComp{C}{g}{f}}=\CatComp{C}{v}{\CatComp{C}{g}{f}}$.
+        Follows by \obv{cat_is_epi}.
+    \end{subproof}
+    Follows by \obv{cat_is_epi}.
+\end{proof}
+
+\subsection{Opposite category and product category}
+
+Reversing all morphisms of a category $C$ produces the opposite category
+$\CatOp{C}$.  With exact graph domains, taking the opposite twice is strictly
+involutive on exact categories.
+
+\begin{definition}[Opposite Hom-set family]\label{cat_op_hom_graph}
+    % @doc reversed Hom-set family assigning `Hom_C(Y,X)` to `(X,Y)`
+    % @render \mathrm{Hom}^{\mathrm{op}}_{#1}
+    $\CatOpHomGraph{C}=
+        \Apply{\heteroBinaryGraphOnOp}{\catObj[C],\catObj[C],
+            \fun{X,Y:\Set}{\CatHom{C}{Y}{X}}}$.
+\end{definition}
+
+\begin{definition}[Opposite composition graph]\label{cat_op_comp_graph}
+    % @doc reversed composition graph assigning `f \circ_C g` to `(g,f)`
+    % @render \mathrm{comp}^{\mathrm{op}}_{#1}
+    $\CatOpCompGraph{C}=
+        \graphOnDomainOp{
+            \CatComposable{\catObj[C]}{\CatOpHomGraph{C}}}{p}{\CatComp{C}{\snd{p}}{\fst{p}}}$.
+\end{definition}
+
+\begin{definition}[Opposite category]\label{cat_op}
+    % @doc opposite category `C^{\mathrm{op}}` obtained by reversing all morphisms of `C`
+    % @render (#1)^{\mathrm{op}}
+    $\CatOp{C}=
+        \structure[category]{
+            \catObj=\catObj[C],
+            \catHom=\CatOpHomGraph{C},
+            \catId=\catId[C],
+            \catComp=\CatOpCompGraph{C}
+        }$.
+\end{definition}
+
+\begin{proposition}[Opposite category fields]\label{cat_op_fields}
+    \begin{enumerate}
+        \item $\catObj[\CatOp{C}]=\catObj[C]$
+        \item $\catHom[\CatOp{C}]=\CatOpHomGraph{C}$
+        \item $\catId[\CatOp{C}]=\catId[C]$
+        \item $\catComp[\CatOp{C}]=\CatOpCompGraph{C}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{cat_op,
+        categoryaggregateprojection_catObj,
+        categoryaggregateprojection_catHom,
+        categoryaggregateprojection_catId,
+        categoryaggregateprojection_catComp}.
+\end{proof}
+
+\begin{proposition}[Opposite category Hom-sets]\label{cat_op_hom}
+    Let $X,Y\in\catObj[C]$.
+    Then $\CatHom{\CatOp{C}}{X}{Y}=\CatHom{C}{Y}{X}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{cat_hom,cat_op_fields,cat_op_hom_graph,
+        logical_heterogeneous_binary_graph_on_apply}.
+\end{proof}
+
+\begin{proposition}[Opposite category identities]\label{cat_op_id}
+    $\CatId{\CatOp{C}}{X}=\CatId{C}{X}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{cat_id,cat_op_fields}.
+\end{proof}
+
+\begin{proposition}[Opposite category composition]\label{cat_op_comp}
+    Let $X,Y,Z\in\catObj[C]$.
+    Then for all $f,g$ such that $f\in\CatHom{C}{Y}{X}$ and $g\in\CatHom{C}{Z}{Y}$ we have
+        $\CatComp{\CatOp{C}}{g}{f}=\CatComp{C}{f}{g}$.
+\end{proposition}
+\begin{proof}
+    Fix $f,g$.
+    Assume $f\in\CatHom{C}{Y}{X}$ and $g\in\CatHom{C}{Z}{Y}$.
+    Let $H=\CatOpHomGraph{C}$.
+    $H$ is a function on $\catObj[C]\times\catObj[C]$ by
+        \auto{cat_op_hom_graph,logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    $\apply{H}{(X,Y)}=\CatHom{C}{Y}{X}$ and
+        $\apply{H}{(Y,Z)}=\CatHom{C}{Z}{Y}$ by
+        \auto{cat_op_hom_graph,logical_heterogeneous_binary_graph_on_apply}.
+    Hence $(g,f)\in\CatComposable{\catObj[C]}{H}$ by \obv{cat_composable_intro}.
+    Follows by \auto{cat_comp,cat_op_fields,cat_op_comp_graph,
+        logical_graph_on_domain_apply,fst_eq,snd_eq}.
+\end{proof}
+
+\begin{theorem}[The opposite of a category is an exact category]\label{cat_op_is_exact_category}
+    Let $C$ be a category.
+    Then $\CatOp{C}$ is an exact category.
+\end{theorem}
+\begin{proof}
+    Let $D=\CatOp{C}$.
+    $\catObj[D]=\catObj[C]$ and $\catHom[D]=\CatOpHomGraph{C}$ and
+        $\catId[D]=\catId[C]$ and $\catComp[D]=\CatOpCompGraph{C}$ by
+        \obv{cat_op_fields}.
+    $\catHom[D]$ is a function on $\catObj[D]\times\catObj[D]$ by
+        \auto{cat_op_hom_graph,logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    $\catId[D]$ is a function on $\catObj[D]$ by \auto{cat_id_graph}.
+    $\catComp[D]$ is a function on $\CatComposable{\catObj[D]}{\catHom[D]}$ by
+        \auto{cat_op_comp_graph,logical_graph_on_domain_function,
+            funs_is_function,funs}.
+    Show that for every $X\in\catObj[D]$ we have
+        $\apply{\catId[D]}{X}\in\apply{\catHom[D]}{(X,X)}$.
+    \begin{subproof}
+        Fix $X\in\catObj[D]$.
+        $\apply{\catId[D]}{X}=\CatId{C}{X}$ by \auto{cat_id}.
+        $\apply{\catHom[D]}{(X,X)}=\CatHom{C}{X}{X}$ by \auto{cat_hom,cat_op_hom}.
+        Follows by \obv{cat_id_mem}.
+    \end{subproof}
+    Show that for all $X,Y,Z\in\catObj[D]$ we have
+        for every $f\in\apply{\catHom[D]}{(X,Y)}$ we have
+        for every $g\in\apply{\catHom[D]}{(Y,Z)}$ we have
+        $\apply{\catComp[D]}{(g,f)}\in\apply{\catHom[D]}{(X,Z)}$.
+    \begin{subproof}
+        Fix $X,Y,Z\in\catObj[D]$.
+        Fix $f\in\apply{\catHom[D]}{(X,Y)}$.
+        Fix $g\in\apply{\catHom[D]}{(Y,Z)}$.
+        $f\in\CatHom{C}{Y}{X}$ and $g\in\CatHom{C}{Z}{Y}$ by
+            \auto{cat_hom,cat_op_hom}.
+        $\apply{\catComp[D]}{(g,f)}=\CatComp{C}{f}{g}$ by
+            \auto{cat_comp,cat_op_comp}.
+        $\apply{\catHom[D]}{(X,Z)}=\CatHom{C}{Z}{X}$ by
+            \auto{cat_hom,cat_op_hom}.
+        Follows by \obv{cat_comp_mem}.
+    \end{subproof}
+    Show that for all $X,Y\in\catObj[D]$ we have
+        for every $f\in\apply{\catHom[D]}{(X,Y)}$ we have
+        $\apply{\catComp[D]}{(\apply{\catId[D]}{Y},f)}=f$.
+    \begin{subproof}
+        Fix $X,Y\in\catObj[D]$.
+        Fix $f\in\apply{\catHom[D]}{(X,Y)}$.
+        $f\in\CatHom{C}{Y}{X}$ by \auto{cat_hom,cat_op_hom}.
+        $\apply{\catId[D]}{Y}=\CatId{C}{Y}$ by \auto{cat_id}.
+        $\CatId{C}{Y}\in\CatHom{C}{Y}{Y}$ by \obv{cat_id_mem}.
+        $\apply{\catComp[D]}{(\CatId{C}{Y},f)}=\CatComp{C}{f}{\CatId{C}{Y}}$
+            by \auto{cat_comp,cat_op_comp}.
+        Follows by \obv{cat_comp_id}.
+    \end{subproof}
+    Show that for all $X,Y\in\catObj[D]$ we have
+        for every $f\in\apply{\catHom[D]}{(X,Y)}$ we have
+        $\apply{\catComp[D]}{(f,\apply{\catId[D]}{X})}=f$.
+    \begin{subproof}
+        Fix $X,Y\in\catObj[D]$.
+        Fix $f\in\apply{\catHom[D]}{(X,Y)}$.
+        $f\in\CatHom{C}{Y}{X}$ by \auto{cat_hom,cat_op_hom}.
+        $\apply{\catId[D]}{X}=\CatId{C}{X}$ by \auto{cat_id}.
+        $\CatId{C}{X}\in\CatHom{C}{X}{X}$ by \obv{cat_id_mem}.
+        $\apply{\catComp[D]}{(f,\CatId{C}{X})}=\CatComp{C}{\CatId{C}{X}}{f}$
+            by \auto{cat_comp,cat_op_comp}.
+        Follows by \obv{cat_id_comp}.
+    \end{subproof}
+    Show that for all $W,X,Y,Z\in\catObj[D]$ we have
+        for every $f\in\apply{\catHom[D]}{(W,X)}$ we have
+        for every $g\in\apply{\catHom[D]}{(X,Y)}$ we have
+        for every $h\in\apply{\catHom[D]}{(Y,Z)}$ we have
+        $\apply{\catComp[D]}{(h,\apply{\catComp[D]}{(g,f)})}=
+            \apply{\catComp[D]}{(\apply{\catComp[D]}{(h,g)},f)}$.
+    \begin{subproof}
+        Fix $W,X,Y,Z\in\catObj[D]$.
+        Fix $f\in\apply{\catHom[D]}{(W,X)}$.
+        Fix $g\in\apply{\catHom[D]}{(X,Y)}$.
+        Fix $h\in\apply{\catHom[D]}{(Y,Z)}$.
+        $f\in\CatHom{C}{X}{W}$ and $g\in\CatHom{C}{Y}{X}$ and
+            $h\in\CatHom{C}{Z}{Y}$ by \auto{cat_hom,cat_op_hom}.
+        $\CatComp{C}{f}{g}\in\CatHom{C}{Y}{W}$ and
+            $\CatComp{C}{g}{h}\in\CatHom{C}{Z}{X}$ by \obv{cat_comp_mem}.
+        $\apply{\catComp[D]}{(g,f)}=\CatComp{C}{f}{g}$ and
+            $\apply{\catComp[D]}{(h,g)}=\CatComp{C}{g}{h}$ by
+            \auto{cat_comp,cat_op_comp}.
+        $\apply{\catComp[D]}{(h,\CatComp{C}{f}{g})}=
+            \CatComp{C}{\CatComp{C}{f}{g}}{h}$ and
+            $\apply{\catComp[D]}{(\CatComp{C}{g}{h},f)}=
+            \CatComp{C}{f}{\CatComp{C}{g}{h}}$ by \auto{cat_comp,cat_op_comp}.
+        Follows by \auto{cat_comp_assoc}.
+    \end{subproof}
+    Hence $D$ is a category by \auto{cat_op,categoryaggregateexact,category}.
+    Follows by \auto{cat_op,categoryaggregateexact}.
+\end{proof}
+
+\begin{classification}[The opposite of a category is a category]\label{cat_op_is_category}
+    Let $C$ be a category.
+    Then $\CatOp{C}$ is a category.
+\end{classification}
+\begin{proof}
+    Follows by \obv{cat_op_is_exact_category}.
+\end{proof}
+
+\begin{proposition}[Opposite preserves local smallness]\label{cat_op_locally_small}
+    Let $U$ be a set.
+    Let $C$ be a locally small category over $U$.
+    Then $\CatOp{C}$ is a locally small category over $U$.
+\end{proposition}
+\begin{proof}
+    $\CatOp{C}$ is a category by \obv{cat_op_is_category}.
+    For all $X,Y\in\catObj[\CatOp{C}]$ we have
+        $\apply{\catHom[\CatOp{C}]}{(X,Y)}\in U$ by
+        \auto{cat_op_fields,cat_hom,cat_op_hom,locally_small_category_hom_small}.
+    Follows by \auto{locally_small_category}.
+\end{proof}
+
+\begin{proposition}[Opposite preserves smallness]\label{cat_op_small}
+    Let $U$ be a set.
+    Let $C$ be a small category over $U$.
+    Then $\CatOp{C}$ is a small category over $U$.
+\end{proposition}
+\begin{proof}
+    $\CatOp{C}$ is a locally small category over $U$ by
+        \obv{cat_op_locally_small}.
+    $\catObj[\CatOp{C}]=\catObj[C]$ by \obv{cat_op_fields}.
+    $\catObj[C]\in U$ by \obv{small_category_obj_small}.
+    Follows by \auto{small_category}.
+\end{proof}
+
+\begin{theorem}[Double opposite involution]\label{cat_op_op_eq}
+    Suppose $C$ is an exact category.
+    Then $\CatOp{\CatOp{C}}=C$.
+\end{theorem}
+\begin{proof}
+    $\CatOp{C}$ is an exact category by \obv{cat_op_is_exact_category}.
+    $\CatOp{\CatOp{C}}$ is an exact category by \obv{cat_op_is_exact_category}.
+    $\catObj[\CatOp{\CatOp{C}}]=\catObj[C]$ by \obv{cat_op_fields}.
+    For all $X,Y\in\catObj[\CatOp{\CatOp{C}}]$ we have
+        $\CatHom{\CatOp{\CatOp{C}}}{X}{Y}=\CatHom{C}{X}{Y}$ by
+        \auto{cat_op_fields,cat_op_hom}.
+    For every $X\in\catObj[\CatOp{\CatOp{C}}]$ we have
+        $\CatId{\CatOp{\CatOp{C}}}{X}=\CatId{C}{X}$ by \auto{cat_op_id}.
+    Show that for all $X,Y,Z\in\catObj[\CatOp{\CatOp{C}}]$ we have
+        for every $f\in\CatHom{\CatOp{\CatOp{C}}}{X}{Y}$ we have
+        for every $g\in\CatHom{\CatOp{\CatOp{C}}}{Y}{Z}$ we have
+        $\CatComp{\CatOp{\CatOp{C}}}{g}{f}=\CatComp{C}{g}{f}$.
+    \begin{subproof}
+        Fix $X,Y,Z\in\catObj[\CatOp{\CatOp{C}}]$.
+        Fix $f\in\CatHom{\CatOp{\CatOp{C}}}{X}{Y}$.
+        Fix $g\in\CatHom{\CatOp{\CatOp{C}}}{Y}{Z}$.
+        $X,Y,Z\in\catObj[C]$ by \obv{cat_op_fields}.
+        $f\in\CatHom{C}{X}{Y}$ and $g\in\CatHom{C}{Y}{Z}$ by
+            \auto{cat_op_fields,cat_op_hom}.
+        $f\in\CatHom{\CatOp{C}}{Y}{X}$ and $g\in\CatHom{\CatOp{C}}{Z}{Y}$ by
+            \auto{cat_op_hom}.
+        $\CatComp{\CatOp{\CatOp{C}}}{g}{f}=\CatComp{\CatOp{C}}{f}{g}$ by
+            \auto{cat_op_fields,cat_op_comp}.
+        Follows by \auto{cat_op_comp}.
+    \end{subproof}
+    Follows by \obv{category_extensionality}.
+\end{proof}
+
+\begin{proposition}[Duality for monomorphisms and epimorphisms]\label{cat_op_mono_iff_epi}
+    Let $C$ be a category.
+    Then $f$ is a monomorphism from $X$ to $Y$ in $\CatOp{C}$ iff
+        $f$ is an epimorphism from $Y$ to $X$ in $C$.
+\end{proposition}
+\begin{proof}
+    $\CatOp{C}$ is a category by \obv{cat_op_is_category}.
+    Follows by \auto{cat_is_mono,cat_is_epi,cat_op_fields,cat_op_hom,cat_op_comp}.
+\end{proof}
+
+\begin{proposition}[Duality for isomorphisms]\label{cat_op_iso_iff}
+    Let $C$ be a category.
+    Then $f$ is an isomorphism from $X$ to $Y$ in $\CatOp{C}$ iff
+        $f$ is an isomorphism from $Y$ to $X$ in $C$.
+\end{proposition}
+\begin{proof}
+    $\CatOp{C}$ is a category by \obv{cat_op_is_category}.
+    Follows by \auto{cat_is_iso,cat_is_inverse,cat_op_fields,cat_op_hom,cat_op_id,cat_op_comp}.
+\end{proof}
+
+The product of two categories $C$ and $D$ has object pairs as objects and
+componentwise morphism pairs, identities, and composition.
+
+\begin{definition}[Product Hom-set family]\label{cat_prod_hom_graph}
+    % @doc Hom-set family of the product category `C \times D`
+    % @render \mathrm{Hom}^{\times}_{\row{#1,#2}}
+    $\CatProdHomGraph{C}{D}=
+        \Apply{\heteroBinaryGraphOnOp}{
+            \catObj[C]\times\catObj[D],\catObj[C]\times\catObj[D],
+            \fun{P,Q:\Set}{\CatHom{C}{\fst{P}}{\fst{Q}}\times\CatHom{D}{\snd{P}}{\snd{Q}}}}$.
+\end{definition}
+
+\begin{definition}[Product identity family]\label{cat_prod_id_graph}
+    % @doc identity morphism family of the product category `C \times D`
+    % @render \mathrm{id}^{\times}_{\row{#1,#2}}
+    $\CatProdIdGraph{C}{D}=
+        \graphOnDomainOp{
+            \catObj[C]\times\catObj[D]}{P}{(\CatId{C}{\fst{P}},\CatId{D}{\snd{P}})}$.
+\end{definition}
+
+\begin{definition}[Product composition graph]\label{cat_prod_comp_graph}
+    % @doc componentwise composition graph of the product category `C \times D`
+    % @render \mathrm{comp}^{\times}_{\row{#1,#2}}
+    $\CatProdCompGraph{C}{D}=
+        \graphOnDomainOp{
+            \CatComposable{\catObj[C]\times\catObj[D]}{\CatProdHomGraph{C}{D}}}{p}{
+                (\CatComp{C}{\fst{\fst{p}}}{\fst{\snd{p}}},
+                 \CatComp{D}{\snd{\fst{p}}}{\snd{\snd{p}}})}$.
+\end{definition}
+
+\begin{definition}[Product category]\label{cat_prod}
+    % @doc product category `C \times D` of two categories
+    % @render (#1\times#2)
+    $\CatProd{C}{D}=
+        \structure[category]{
+            \catObj=\catObj[C]\times\catObj[D],
+            \catHom=\CatProdHomGraph{C}{D},
+            \catId=\CatProdIdGraph{C}{D},
+            \catComp=\CatProdCompGraph{C}{D}
+        }$.
+\end{definition}
+
+\begin{proposition}[Product category fields]\label{cat_prod_fields}
+    \begin{enumerate}
+        \item $\catObj[\CatProd{C}{D}]=\catObj[C]\times\catObj[D]$
+        \item $\catHom[\CatProd{C}{D}]=\CatProdHomGraph{C}{D}$
+        \item $\catId[\CatProd{C}{D}]=\CatProdIdGraph{C}{D}$
+        \item $\catComp[\CatProd{C}{D}]=\CatProdCompGraph{C}{D}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{cat_prod,
+        categoryaggregateprojection_catObj,
+        categoryaggregateprojection_catHom,
+        categoryaggregateprojection_catId,
+        categoryaggregateprojection_catComp}.
+\end{proof}
+
+\begin{proposition}[Product category Hom-sets]\label{cat_prod_hom}
+    Let $X,Y\in\catObj[C]$ and $A,B\in\catObj[D]$.
+    Then $\CatHom{\CatProd{C}{D}}{(X,A)}{(Y,B)}=
+        \CatHom{C}{X}{Y}\times\CatHom{D}{A}{B}$.
+\end{proposition}
+\begin{proof}
+    $(X,A),(Y,B)\in\catObj[C]\times\catObj[D]$ by \obv{times_tuple_intro}.
+    Follows by \auto{cat_hom,cat_prod_fields,cat_prod_hom_graph,
+        logical_heterogeneous_binary_graph_on_apply,fst_eq,snd_eq}.
+\end{proof}
+
+\begin{proposition}[Product category identities]\label{cat_prod_id}
+    Let $X\in\catObj[C]$ and $A\in\catObj[D]$.
+    Then $\CatId{\CatProd{C}{D}}{(X,A)}=(\CatId{C}{X},\CatId{D}{A})$.
+\end{proposition}
+\begin{proof}
+    $(X,A)\in\catObj[C]\times\catObj[D]$ by \obv{times_tuple_intro}.
+    Follows by \auto{cat_id,cat_prod_fields,cat_prod_id_graph,
+        logical_graph_on_domain_apply,fst_eq,snd_eq}.
+\end{proof}
+
+\begin{proposition}[Product category composition]\label{cat_prod_comp}
+    Let $X,Y,Z\in\catObj[C]$.
+    Then for all $A,B,E\in\catObj[D]$ we have
+        for all $f_1,g_1,f_2,g_2$ such that $f_1\in\CatHom{C}{X}{Y}$ and $g_1\in\CatHom{C}{Y}{Z}$ and $f_2\in\CatHom{D}{A}{B}$ and $g_2\in\CatHom{D}{B}{E}$ we have
+        $\CatComp{\CatProd{C}{D}}{(g_1,g_2)}{(f_1,f_2)}=
+        (\CatComp{C}{g_1}{f_1},\CatComp{D}{g_2}{f_2})$.
+\end{proposition}
+\begin{proof}
+    Fix $A,B,E\in\catObj[D]$.
+    Fix $f_1,g_1,f_2,g_2$.
+    Assume $f_1\in\CatHom{C}{X}{Y}$ and $g_1\in\CatHom{C}{Y}{Z}$ and $f_2\in\CatHom{D}{A}{B}$ and $g_2\in\CatHom{D}{B}{E}$.
+    Let $O=\catObj[C]\times\catObj[D]$ and $H=\CatProdHomGraph{C}{D}$.
+    $H$ is a function on $O\times O$ by
+        \auto{cat_prod_hom_graph,logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    $(X,A),(Y,B),(Z,E)\in O$ by \obv{times_tuple_intro}.
+    $(f_1,f_2)\in\apply{H}{((X,A),(Y,B))}$ and
+        $(g_1,g_2)\in\apply{H}{((Y,B),(Z,E))}$ by
+        \auto{cat_hom,cat_prod_fields,cat_prod_hom,times_tuple_intro}.
+    Hence $((g_1,g_2),(f_1,f_2))\in\CatComposable{O}{H}$ by
+        \obv{cat_composable_intro}.
+    Follows by \auto{cat_comp,cat_prod_fields,cat_prod_comp_graph,
+        logical_graph_on_domain_apply,fst_eq,snd_eq}.
+\end{proof}
+
+\begin{theorem}[The product of two categories is an exact category]\label{cat_prod_is_exact_category}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Then $\CatProd{C}{D}$ is an exact category.
+\end{theorem}
+\begin{proof}
+    Let $P=\CatProd{C}{D}$.
+    $\catObj[P]=\catObj[C]\times\catObj[D]$ and
+        $\catHom[P]=\CatProdHomGraph{C}{D}$ and
+        $\catId[P]=\CatProdIdGraph{C}{D}$ and
+        $\catComp[P]=\CatProdCompGraph{C}{D}$ by \obv{cat_prod_fields}.
+    $\catHom[P]$ is a function on $\catObj[P]\times\catObj[P]$ by
+        \auto{cat_prod_hom_graph,logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    $\catId[P]$ is a function on $\catObj[P]$ by
+        \auto{cat_prod_id_graph,logical_graph_on_domain_function,
+            funs_is_function,funs}.
+    $\catComp[P]$ is a function on $\CatComposable{\catObj[P]}{\catHom[P]}$ by
+        \auto{cat_prod_comp_graph,logical_graph_on_domain_function,
+            funs_is_function,funs}.
+    Show that for every $U\in\catObj[P]$ we have
+        $\apply{\catId[P]}{U}\in\apply{\catHom[P]}{(U,U)}$.
+    \begin{subproof}
+        Fix $U\in\catObj[P]$.
+        Take $X,A$ such that $X\in\catObj[C]$ and $A\in\catObj[D]$ and
+            $U=(X,A)$ by \auto{times_elem_is_tuple,times_tuple_elim}.
+        Follows by \auto{cat_id,cat_hom,cat_prod_id,cat_prod_hom,cat_id_mem,
+            times_tuple_intro}.
+    \end{subproof}
+    Show that for all $U,V,W\in\catObj[P]$ we have
+        for every $f\in\apply{\catHom[P]}{(U,V)}$ we have
+        for every $g\in\apply{\catHom[P]}{(V,W)}$ we have
+        $\apply{\catComp[P]}{(g,f)}\in\apply{\catHom[P]}{(U,W)}$.
+    \begin{subproof}
+        Fix $U,V,W\in\catObj[P]$.
+        Fix $f\in\apply{\catHom[P]}{(U,V)}$.
+        Fix $g\in\apply{\catHom[P]}{(V,W)}$.
+        Take $X,A$ such that $X\in\catObj[C]$ and $A\in\catObj[D]$ and
+            $U=(X,A)$ by \auto{times_elem_is_tuple,times_tuple_elim}.
+        Take $Y,B$ such that $Y\in\catObj[C]$ and $B\in\catObj[D]$ and
+            $V=(Y,B)$ by \auto{times_elem_is_tuple,times_tuple_elim}.
+        Take $Z,E$ such that $Z\in\catObj[C]$ and $E\in\catObj[D]$ and
+            $W=(Z,E)$ by \auto{times_elem_is_tuple,times_tuple_elim}.
+        $f\in\CatHom{C}{X}{Y}\times\CatHom{D}{A}{B}$ and
+            $g\in\CatHom{C}{Y}{Z}\times\CatHom{D}{B}{E}$ by
+            \auto{cat_hom,cat_prod_hom}.
+        Take $f_1,f_2$ such that $f_1\in\CatHom{C}{X}{Y}$ and
+            $f_2\in\CatHom{D}{A}{B}$ and $f=(f_1,f_2)$ by
+            \auto{times_elem_is_tuple,times_tuple_elim}.
+        Take $g_1,g_2$ such that $g_1\in\CatHom{C}{Y}{Z}$ and
+            $g_2\in\CatHom{D}{B}{E}$ and $g=(g_1,g_2)$ by
+            \auto{times_elem_is_tuple,times_tuple_elim}.
+        $\CatComp{C}{g_1}{f_1}\in\CatHom{C}{X}{Z}$ and
+            $\CatComp{D}{g_2}{f_2}\in\CatHom{D}{A}{E}$ by \obv{cat_comp_mem}.
+        $\apply{\catComp[P]}{(g,f)}=
+            (\CatComp{C}{g_1}{f_1},\CatComp{D}{g_2}{f_2})$ by
+            \auto{cat_comp,cat_prod_comp}.
+        $\apply{\catHom[P]}{(U,W)}=\CatHom{C}{X}{Z}\times\CatHom{D}{A}{E}$ by
+            \auto{cat_hom,cat_prod_hom}.
+        Follows by \auto{times_tuple_intro}.
+    \end{subproof}
+    Show that for all $U,V\in\catObj[P]$ we have
+        for every $f\in\apply{\catHom[P]}{(U,V)}$ we have
+        $\apply{\catComp[P]}{(\apply{\catId[P]}{V},f)}=f$.
+    \begin{subproof}
+        Fix $U,V\in\catObj[P]$.
+        Fix $f\in\apply{\catHom[P]}{(U,V)}$.
+        Take $X,A$ such that $X\in\catObj[C]$ and $A\in\catObj[D]$ and
+            $U=(X,A)$ by \auto{times_elem_is_tuple,times_tuple_elim}.
+        Take $Y,B$ such that $Y\in\catObj[C]$ and $B\in\catObj[D]$ and
+            $V=(Y,B)$ by \auto{times_elem_is_tuple,times_tuple_elim}.
+        $f\in\CatHom{C}{X}{Y}\times\CatHom{D}{A}{B}$ by
+            \auto{cat_hom,cat_prod_hom}.
+        Take $f_1,f_2$ such that $f_1\in\CatHom{C}{X}{Y}$ and
+            $f_2\in\CatHom{D}{A}{B}$ and $f=(f_1,f_2)$ by
+            \auto{times_elem_is_tuple,times_tuple_elim}.
+        $\CatId{C}{Y}\in\CatHom{C}{Y}{Y}$ and
+            $\CatId{D}{B}\in\CatHom{D}{B}{B}$ by \obv{cat_id_mem}.
+        Follows by \auto{cat_comp,cat_id,cat_prod_id,cat_prod_comp,
+            cat_id_comp}.
+    \end{subproof}
+    Show that for all $U,V\in\catObj[P]$ we have
+        for every $f\in\apply{\catHom[P]}{(U,V)}$ we have
+        $\apply{\catComp[P]}{(f,\apply{\catId[P]}{U})}=f$.
+    \begin{subproof}
+        Fix $U,V\in\catObj[P]$.
+        Fix $f\in\apply{\catHom[P]}{(U,V)}$.
+        Take $X,A$ such that $X\in\catObj[C]$ and $A\in\catObj[D]$ and
+            $U=(X,A)$ by \auto{times_elem_is_tuple,times_tuple_elim}.
+        Take $Y,B$ such that $Y\in\catObj[C]$ and $B\in\catObj[D]$ and
+            $V=(Y,B)$ by \auto{times_elem_is_tuple,times_tuple_elim}.
+        $f\in\CatHom{C}{X}{Y}\times\CatHom{D}{A}{B}$ by
+            \auto{cat_hom,cat_prod_hom}.
+        Take $f_1,f_2$ such that $f_1\in\CatHom{C}{X}{Y}$ and
+            $f_2\in\CatHom{D}{A}{B}$ and $f=(f_1,f_2)$ by
+            \auto{times_elem_is_tuple,times_tuple_elim}.
+        $\CatId{C}{X}\in\CatHom{C}{X}{X}$ and
+            $\CatId{D}{A}\in\CatHom{D}{A}{A}$ by \obv{cat_id_mem}.
+        Follows by \auto{cat_comp,cat_id,cat_prod_id,cat_prod_comp,
+            cat_comp_id}.
+    \end{subproof}
+    Show that for all $U,V,W,T\in\catObj[P]$ we have
+        for every $f\in\apply{\catHom[P]}{(U,V)}$ we have
+        for every $g\in\apply{\catHom[P]}{(V,W)}$ we have
+        for every $h\in\apply{\catHom[P]}{(W,T)}$ we have
+        $\apply{\catComp[P]}{(h,\apply{\catComp[P]}{(g,f)})}=
+            \apply{\catComp[P]}{(\apply{\catComp[P]}{(h,g)},f)}$.
+    \begin{subproof}
+        Fix $U,V,W,T\in\catObj[P]$.
+        Fix $f\in\apply{\catHom[P]}{(U,V)}$.
+        Fix $g\in\apply{\catHom[P]}{(V,W)}$.
+        Fix $h\in\apply{\catHom[P]}{(W,T)}$.
+        Take $X,A$ such that $X\in\catObj[C]$ and $A\in\catObj[D]$ and
+            $U=(X,A)$ by \auto{times_elem_is_tuple,times_tuple_elim}.
+        Take $Y,B$ such that $Y\in\catObj[C]$ and $B\in\catObj[D]$ and
+            $V=(Y,B)$ by \auto{times_elem_is_tuple,times_tuple_elim}.
+        Take $Z,E$ such that $Z\in\catObj[C]$ and $E\in\catObj[D]$ and
+            $W=(Z,E)$ by \auto{times_elem_is_tuple,times_tuple_elim}.
+        Take $Q,K$ such that $Q\in\catObj[C]$ and $K\in\catObj[D]$ and
+            $T=(Q,K)$ by \auto{times_elem_is_tuple,times_tuple_elim}.
+        $f\in\CatHom{C}{X}{Y}\times\CatHom{D}{A}{B}$ and
+            $g\in\CatHom{C}{Y}{Z}\times\CatHom{D}{B}{E}$ and
+            $h\in\CatHom{C}{Z}{Q}\times\CatHom{D}{E}{K}$ by
+            \auto{cat_hom,cat_prod_hom}.
+        Take $f_1,f_2$ such that $f_1\in\CatHom{C}{X}{Y}$ and
+            $f_2\in\CatHom{D}{A}{B}$ and $f=(f_1,f_2)$ by
+            \auto{times_elem_is_tuple,times_tuple_elim}.
+        Take $g_1,g_2$ such that $g_1\in\CatHom{C}{Y}{Z}$ and
+            $g_2\in\CatHom{D}{B}{E}$ and $g=(g_1,g_2)$ by
+            \auto{times_elem_is_tuple,times_tuple_elim}.
+        Take $h_1,h_2$ such that $h_1\in\CatHom{C}{Z}{Q}$ and
+            $h_2\in\CatHom{D}{E}{K}$ and $h=(h_1,h_2)$ by
+            \auto{times_elem_is_tuple,times_tuple_elim}.
+        Let $u_1=\CatComp{C}{g_1}{f_1}$ and $u_2=\CatComp{D}{g_2}{f_2}$.
+        Let $v_1=\CatComp{C}{h_1}{g_1}$ and $v_2=\CatComp{D}{h_2}{g_2}$.
+        $u_1\in\CatHom{C}{X}{Z}$ and $u_2\in\CatHom{D}{A}{E}$ and
+            $v_1\in\CatHom{C}{Y}{Q}$ and $v_2\in\CatHom{D}{B}{K}$ by
+            \obv{cat_comp_mem}.
+        $\CatComp{P}{(g_1,g_2)}{(f_1,f_2)}=(u_1,u_2)$ and
+            $\CatComp{P}{(h_1,h_2)}{(g_1,g_2)}=(v_1,v_2)$ by
+            \obv{cat_prod_comp}.
+        $\CatComp{P}{(h_1,h_2)}{(u_1,u_2)}=
+            (\CatComp{C}{h_1}{u_1},\CatComp{D}{h_2}{u_2})$ and
+            $\CatComp{P}{(v_1,v_2)}{(f_1,f_2)}=
+            (\CatComp{C}{v_1}{f_1},\CatComp{D}{v_2}{f_2})$ by
+            \obv{cat_prod_comp}.
+        $\CatComp{C}{h_1}{u_1}=\CatComp{C}{v_1}{f_1}$ and
+            $\CatComp{D}{h_2}{u_2}=\CatComp{D}{v_2}{f_2}$ by
+            \obv{cat_comp_assoc}.
+        Follows by \auto{cat_comp}.
+    \end{subproof}
+    Hence $P$ is a category by \auto{cat_prod,categoryaggregateexact,category}.
+    Follows by \auto{cat_prod,categoryaggregateexact}.
+\end{proof}
+
+\begin{classification}[The product of two categories is a category]\label{cat_prod_is_category}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Then $\CatProd{C}{D}$ is a category.
+\end{classification}
+\begin{proof}
+    Follows by \obv{cat_prod_is_exact_category}.
+\end{proof}
+
+\begin{proposition}[Product preserves local smallness over a cartesian universe]\label{cat_prod_locally_small}
+    Suppose $U$ is a cartesian universe.
+    Let $C$ be a locally small category over $U$.
+    Let $D$ be a locally small category over $U$.
+    Then $\CatProd{C}{D}$ is a locally small category over $U$.
+\end{proposition}
+\begin{proof}
+    $\CatProd{C}{D}$ is a category by \obv{cat_prod_is_category}.
+    Show that for all $P,Q\in\catObj[\CatProd{C}{D}]$ we have
+        $\apply{\catHom[\CatProd{C}{D}]}{(P,Q)}\in U$.
+    \begin{subproof}
+        Fix $P,Q\in\catObj[\CatProd{C}{D}]$.
+        Take $X,A$ such that $X\in\catObj[C]$ and $A\in\catObj[D]$ and
+            $P=(X,A)$ by \auto{cat_prod_fields,times_elem_is_tuple,times_tuple_elim}.
+        Take $Y,B$ such that $Y\in\catObj[C]$ and $B\in\catObj[D]$ and
+            $Q=(Y,B)$ by \auto{cat_prod_fields,times_elem_is_tuple,times_tuple_elim}.
+        $\CatHom{C}{X}{Y}\in U$ and $\CatHom{D}{A}{B}\in U$ by
+            \obv{locally_small_category_hom_small}.
+        $\CatHom{\CatProd{C}{D}}{(X,A)}{(Y,B)}=
+            \CatHom{C}{X}{Y}\times\CatHom{D}{A}{B}$ by \obv{cat_prod_hom}.
+        Follows by \auto{cat_hom,cartesian_universe}.
+    \end{subproof}
+    Follows by \auto{locally_small_category}.
+\end{proof}
+
+\begin{proposition}[Product preserves smallness over a cartesian universe]\label{cat_prod_small}
+    Suppose $U$ is a cartesian universe.
+    Let $C$ be a small category over $U$.
+    Let $D$ be a small category over $U$.
+    Then $\CatProd{C}{D}$ is a small category over $U$.
+\end{proposition}
+\begin{proof}
+    $\CatProd{C}{D}$ is a locally small category over $U$ by
+        \obv{cat_prod_locally_small}.
+    $\catObj[C]\in U$ and $\catObj[D]\in U$ by \obv{small_category_obj_small}.
+    $\catObj[\CatProd{C}{D}]=\catObj[C]\times\catObj[D]$ by \obv{cat_prod_fields}.
+    Hence $\catObj[\CatProd{C}{D}]\in U$ by \obv{cartesian_universe}.
+    Follows by \auto{small_category}.
+\end{proof}
+
+\subsection{The category of small sets, groups, and quasiordered sets}
+
+We instantiate three canonical families of categories: the category
+$\SetCat{U}$ of sets belonging to a universe $U$, the one-object delooping
+category $\GroupCat{G}$ of a group $G$, and the thin category
+$\QuasiorderCat{P}$ of a quasiordered set $P$.
+
+\begin{definition}[Hom-set family of the category of sets]\label{set_cat_hom_graph}
+    % @doc Hom-set family assigning `\funs{X}{Y}` to `(X,Y)` for `X,Y \in U`
+    % @render \mathrm{Hom}^{\mathrm{Set}}_{#1}
+    $\SetCatHomGraph{U}=
+        \Apply{\heteroBinaryGraphOnOp}{U,U,\fun{X,Y:\Set}{\funs{X}{Y}}}$.
+\end{definition}
+
+\begin{definition}[Identity family of the category of sets]\label{set_cat_id_graph}
+    % @doc identity family assigning `\identity{X}` to `X \in U`
+    % @render \mathrm{id}^{\mathrm{Set}}_{#1}
+    $\SetCatIdGraph{U}=
+        \graphOnDomainOp{U}{X}{\identity{X}}$.
+\end{definition}
+
+\begin{definition}[Composition graph of the category of sets]\label{set_cat_comp_graph}
+    % @doc function composition graph `(g,f) \mapsto g \circ f` on composable functions in `U`
+    % @render \mathrm{comp}^{\mathrm{Set}}_{#1}
+    $\SetCatCompGraph{U}=
+        \graphOnDomainOp{
+            \CatComposable{U}{\SetCatHomGraph{U}}}{p}{\fst{p}\circ\snd{p}}$.
+\end{definition}
+
+\begin{definition}[Category of U-small sets]\label{set_cat}
+    % @doc category `\mathrm{Set}_{U}` of sets in `U` and set-coded functions between them
+    % @render \mathrm{Set}_{#1}
+    $\SetCat{U}=
+        \structure[category]{
+            \catObj=U,
+            \catHom=\SetCatHomGraph{U},
+            \catId=\SetCatIdGraph{U},
+            \catComp=\SetCatCompGraph{U}
+        }$.
+\end{definition}
+
+\begin{proposition}[Set category fields]\label{set_cat_fields}
+    \begin{enumerate}
+        \item $\catObj[\SetCat{U}]=U$
+        \item $\catHom[\SetCat{U}]=\SetCatHomGraph{U}$
+        \item $\catId[\SetCat{U}]=\SetCatIdGraph{U}$
+        \item $\catComp[\SetCat{U}]=\SetCatCompGraph{U}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{set_cat,
+        categoryaggregateprojection_catObj,
+        categoryaggregateprojection_catHom,
+        categoryaggregateprojection_catId,
+        categoryaggregateprojection_catComp}.
+\end{proof}
+
+\begin{proposition}[Set category Hom-sets]\label{set_cat_hom}
+    Let $X,Y\in U$.
+    Then $\CatHom{\SetCat{U}}{X}{Y}=\funs{X}{Y}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{cat_hom,set_cat_fields,set_cat_hom_graph,
+        logical_heterogeneous_binary_graph_on_apply}.
+\end{proof}
+
+\begin{proposition}[Set category identities]\label{set_cat_id}
+    Let $X\in U$.
+    Then $\CatId{\SetCat{U}}{X}=\identity{X}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{cat_id,set_cat_fields,set_cat_id_graph,
+        logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}[Set category composition]\label{set_cat_comp}
+    Let $X,Y,Z\in U$.
+    Then for all $f,g$ such that $f\in\funs{X}{Y}$ and $g\in\funs{Y}{Z}$ we have
+        $\CatComp{\SetCat{U}}{g}{f}=g\circ f$.
+\end{proposition}
+\begin{proof}
+    Fix $f,g$.
+    Assume $f\in\funs{X}{Y}$ and $g\in\funs{Y}{Z}$.
+    Let $H=\SetCatHomGraph{U}$.
+    $H$ is a function on $U\times U$ by
+        \auto{set_cat_hom_graph,logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    $\apply{H}{(X,Y)}=\funs{X}{Y}$ and $\apply{H}{(Y,Z)}=\funs{Y}{Z}$ by
+        \auto{set_cat_hom_graph,logical_heterogeneous_binary_graph_on_apply}.
+    Hence $(g,f)\in\CatComposable{U}{H}$ by \obv{cat_composable_intro}.
+    Follows by \auto{cat_comp,set_cat_fields,set_cat_comp_graph,
+        logical_graph_on_domain_apply,fst_eq,snd_eq}.
+\end{proof}
+
+\begin{theorem}[The category of U-small sets is an exact category]\label{set_cat_is_exact_category}
+    $\SetCat{U}$ is an exact category.
+\end{theorem}
+\begin{proof}
+    Let $S=\SetCat{U}$.
+    $\catObj[S]=U$ and $\catHom[S]=\SetCatHomGraph{U}$ and
+        $\catId[S]=\SetCatIdGraph{U}$ and $\catComp[S]=\SetCatCompGraph{U}$ by
+        \obv{set_cat_fields}.
+    $\catHom[S]$ is a function on $\catObj[S]\times\catObj[S]$ by
+        \auto{set_cat_hom_graph,logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    $\catId[S]$ is a function on $\catObj[S]$ by
+        \auto{set_cat_id_graph,logical_graph_on_domain_function,
+            funs_is_function,funs}.
+    $\catComp[S]$ is a function on $\CatComposable{\catObj[S]}{\catHom[S]}$ by
+        \auto{set_cat_comp_graph,logical_graph_on_domain_function,
+            funs_is_function,funs}.
+    Show that for every $X\in\catObj[S]$ we have
+        $\apply{\catId[S]}{X}\in\apply{\catHom[S]}{(X,X)}$.
+    \begin{subproof}
+        Fix $X\in\catObj[S]$.
+        Follows by \auto{cat_id,cat_hom,set_cat_id,set_cat_hom,id_elem_funs}.
+    \end{subproof}
+    Show that for all $X,Y,Z\in\catObj[S]$ we have
+        for every $f\in\apply{\catHom[S]}{(X,Y)}$ we have
+        for every $g\in\apply{\catHom[S]}{(Y,Z)}$ we have
+        $\apply{\catComp[S]}{(g,f)}\in\apply{\catHom[S]}{(X,Z)}$.
+    \begin{subproof}
+        Fix $X,Y,Z\in\catObj[S]$.
+        Fix $f\in\apply{\catHom[S]}{(X,Y)}$.
+        Fix $g\in\apply{\catHom[S]}{(Y,Z)}$.
+        $f\in\funs{X}{Y}$ and $g\in\funs{Y}{Z}$ by \auto{cat_hom,set_cat_hom}.
+        Follows by \auto{cat_comp,cat_hom,set_cat_comp,set_cat_hom,funs_circ}.
+    \end{subproof}
+    Show that for all $X,Y\in\catObj[S]$ we have
+        for every $f\in\apply{\catHom[S]}{(X,Y)}$ we have
+        $\apply{\catComp[S]}{(\apply{\catId[S]}{Y},f)}=f$.
+    \begin{subproof}
+        Fix $X,Y\in\catObj[S]$.
+        Fix $f\in\apply{\catHom[S]}{(X,Y)}$.
+        $f\in\funs{X}{Y}$ by \auto{cat_hom,set_cat_hom}.
+        $\identity{Y}\in\funs{Y}{Y}$ by \obv{id_elem_funs}.
+        Follows by \auto{cat_comp,cat_id,set_cat_id,set_cat_comp,
+            funs_identity_circ_left}.
+    \end{subproof}
+    Show that for all $X,Y\in\catObj[S]$ we have
+        for every $f\in\apply{\catHom[S]}{(X,Y)}$ we have
+        $\apply{\catComp[S]}{(f,\apply{\catId[S]}{X})}=f$.
+    \begin{subproof}
+        Fix $X,Y\in\catObj[S]$.
+        Fix $f\in\apply{\catHom[S]}{(X,Y)}$.
+        $f\in\funs{X}{Y}$ by \auto{cat_hom,set_cat_hom}.
+        $\identity{X}\in\funs{X}{X}$ by \obv{id_elem_funs}.
+        Follows by \auto{cat_comp,cat_id,set_cat_id,set_cat_comp,
+            funs_circ_identity_right}.
+    \end{subproof}
+    Show that for all $W,X,Y,Z\in\catObj[S]$ we have
+        for every $f\in\apply{\catHom[S]}{(W,X)}$ we have
+        for every $g\in\apply{\catHom[S]}{(X,Y)}$ we have
+        for every $h\in\apply{\catHom[S]}{(Y,Z)}$ we have
+        $\apply{\catComp[S]}{(h,\apply{\catComp[S]}{(g,f)})}=
+            \apply{\catComp[S]}{(\apply{\catComp[S]}{(h,g)},f)}$.
+    \begin{subproof}
+        Fix $W,X,Y,Z\in\catObj[S]$.
+        Fix $f\in\apply{\catHom[S]}{(W,X)}$.
+        Fix $g\in\apply{\catHom[S]}{(X,Y)}$.
+        Fix $h\in\apply{\catHom[S]}{(Y,Z)}$.
+        $f\in\funs{W}{X}$ and $g\in\funs{X}{Y}$ and $h\in\funs{Y}{Z}$ by
+            \auto{cat_hom,set_cat_hom}.
+        $g\circ f\in\funs{W}{Y}$ and $h\circ g\in\funs{X}{Z}$ by \obv{funs_circ}.
+        Follows by \auto{cat_comp,set_cat_comp,circ_assoc}.
+    \end{subproof}
+    Hence $S$ is a category by \auto{set_cat,categoryaggregateexact,category}.
+    Follows by \auto{set_cat,categoryaggregateexact}.
+\end{proof}
+
+\begin{classification}[The category of U-small sets is a category]\label{set_cat_is_category}
+    $\SetCat{U}$ is a category.
+\end{classification}
+\begin{proof}
+    Follows by \obv{set_cat_is_exact_category}.
+\end{proof}
+
+\begin{theorem}[The category of small sets is locally small over U]\label{set_cat_is_locally_small}
+    Suppose $U$ is a cartesian universe.
+    Then $\SetCat{U}$ is a locally small category over $U$.
+\end{theorem}
+\begin{proof}
+    $\SetCat{U}$ is a category by \obv{set_cat_is_category}.
+    For all $X,Y\in\catObj[\SetCat{U}]$ we have
+        $\apply{\catHom[\SetCat{U}]}{(X,Y)}\in U$ by
+        \auto{set_cat_fields,cat_hom,set_cat_hom,cartesian_universe_funs_closed}.
+    Follows by \auto{locally_small_category}.
+\end{proof}
+
+\begin{theorem}[The category of U-small sets is not U-small]\label{set_cat_not_small_over_self}
+    It is not the case that $\SetCat{U}$ is a small category over $U$.
+\end{theorem}
+\begin{proof}
+    Suppose $\SetCat{U}$ is a small category over $U$.
+    Then $\catObj[\SetCat{U}]\in U$ by \obv{small_category_obj_small}.
+    $\catObj[\SetCat{U}]=U$ by \obv{set_cat_fields}.
+    Hence $U\in U$.
+    Contradiction by \obv{universe_not_self_member}.
+\end{proof}
+
+\begin{theorem}[Isomorphisms in Set are bijections]\label{set_cat_iso_iff_bijection}
+    Let $X,Y\in U$.
+    Then $f$ is an isomorphism from $X$ to $Y$ in $\SetCat{U}$ iff
+        $f\in\bijections{X}{Y}$.
+\end{theorem}
+\begin{proof}
+    $\SetCat{U}$ is a category by \obv{set_cat_is_category}.
+    Show that if $f$ is an isomorphism from $X$ to $Y$ in $\SetCat{U}$, then
+        $f\in\bijections{X}{Y}$.
+    \begin{subproof}
+        Assume $f$ is an isomorphism from $X$ to $Y$ in $\SetCat{U}$.
+        Take $g$ such that
+            $g$ is a categorical inverse of $f$ from $X$ to $Y$ in $\SetCat{U}$
+            by \obv{cat_is_iso}.
+        $f\in\funs{X}{Y}$ and $g\in\funs{Y}{X}$ by
+            \auto{cat_is_inverse,set_cat_hom}.
+        $g\circ f=\identity{X}$ and $f\circ g=\identity{Y}$ by
+            \auto{cat_is_inverse,set_cat_id,set_cat_comp}.
+        Show that for every $x\in X$ we have $g(f(x))=x$.
+        \begin{subproof}
+            Fix $x\in X$.
+            $f$ and $g$ are functions and $\dom{f}=X$ and $\dom{g}=Y$ by
+                \obv{funs_is_function,funs}.
+            $\ran{f}\subseteq Y$ by \obv{funs_ran}.
+            $(g\circ f)(x)=g(f(x))$ by \auto{circ_apply}.
+            $(\identity{X})(x)=x$ by \obv{id_apply}.
+        \end{subproof}
+        Hence $g$ is a left inverse of $f$ by \obv{leftinverse_from_to_iff}.
+        Hence $f$ is an injection by \obv{leftinverse_implies_injection}.
+        Show that for every $y\in Y$ we have $f(g(y))=y$.
+        \begin{subproof}
+            Fix $y\in Y$.
+            $f$ and $g$ are functions and $\dom{f}=X$ and $\dom{g}=Y$ by
+                \obv{funs_is_function,funs}.
+            $\ran{g}\subseteq X$ by \obv{funs_ran}.
+            $(f\circ g)(y)=f(g(y))$ by \auto{circ_apply}.
+            $(\identity{Y})(y)=y$ by \obv{id_apply}.
+        \end{subproof}
+        Hence $g$ is a right inverse of $f$ by \obv{rightinverse_from_to_iff}.
+        Hence $f\in\surj{X}{Y}$ by \obv{rightinverse_implies_surjection}.
+        Follows by \obv{bijections}.
+    \end{subproof}
+    Show that if $f\in\bijections{X}{Y}$, then
+        $f$ is an isomorphism from $X$ to $Y$ in $\SetCat{U}$.
+    \begin{subproof}
+        Assume $f\in\bijections{X}{Y}$.
+        $f\in\funs{X}{Y}$ by \obv{bijections_to_funs}.
+        $\converse{f}\in\funs{Y}{X}$ by \obv{bijective_converse_are_funs}.
+        $\converse{f}\circ f=\identity{X}$ and
+            $f\circ\converse{f}=\identity{Y}$ by
+            \obv{bijection_converse_circ,bijection_circ_converse}.
+        $\converse{f}$ is a categorical inverse of $f$ from $X$ to $Y$ in
+            $\SetCat{U}$ by
+            \auto{cat_is_inverse,set_cat_fields,set_cat_hom,set_cat_id,set_cat_comp}.
+        Follows by \auto{cat_is_iso}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+Every group $G$ yields a one-object category $\GroupCat{G}$ (its delooping),
+whose unique object is $\emptyset$, whose morphisms are the elements of
+$\carrier[G]$, and whose composition is group multiplication.
+
+\begin{definition}[Delooping Hom-set family]\label{group_cat_hom_graph}
+    % @doc Hom-set family of the one-object category of a group `G`
+    % @render \mathrm{Hom}^{\mathrm{B}}_{#1}
+    $\GroupCatHomGraph{G}=
+        \Apply{\heteroBinaryGraphOnOp}{\{\emptyset\},\{\emptyset\},
+            \fun{X,Y:\Set}{\carrier[G]}}$.
+\end{definition}
+
+\begin{definition}[Delooping identity family]\label{group_cat_id_graph}
+    % @doc identity family of the one-object category of a group `G`
+    % @render \mathrm{id}^{\mathrm{B}}_{#1}
+    $\GroupCatIdGraph{G}=
+        \graphOnDomainOp{\{\emptyset\}}{X}{\neutral[G]}$.
+\end{definition}
+
+\begin{definition}[Delooping category of a group]\label{group_cat}
+    % @doc one-object delooping category `\mathrm{B}G` of a group `G`
+    % @render \mathrm{B}#1
+    $\GroupCat{G}=
+        \structure[category]{
+            \catObj=\{\emptyset\},
+            \catHom=\GroupCatHomGraph{G},
+            \catId=\GroupCatIdGraph{G},
+            \catComp=\mul[G]
+        }$.
+\end{definition}
+
+\begin{proposition}[Delooping category fields]\label{group_cat_fields}
+    \begin{enumerate}
+        \item $\catObj[\GroupCat{G}]=\{\emptyset\}$
+        \item $\catHom[\GroupCat{G}]=\GroupCatHomGraph{G}$
+        \item $\catId[\GroupCat{G}]=\GroupCatIdGraph{G}$
+        \item $\catComp[\GroupCat{G}]=\mul[G]$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{group_cat,
+        categoryaggregateprojection_catObj,
+        categoryaggregateprojection_catHom,
+        categoryaggregateprojection_catId,
+        categoryaggregateprojection_catComp}.
+\end{proof}
+
+\begin{proposition}[Delooping category Hom-set, identity, and composition]\label{group_cat_ops}
+    $\CatHom{\GroupCat{G}}{\emptyset}{\emptyset}=\carrier[G]$ and
+        $\CatId{\GroupCat{G}}{\emptyset}=\neutral[G]$ and
+        $\CatComp{\GroupCat{G}}{g}{f}=\mul[G](g,f)$.
+\end{proposition}
+\begin{proof}
+    $\emptyset\in\{\emptyset\}$ by \obv{singleton_intro}.
+    Follows by \auto{cat_hom,cat_id,cat_comp,group_cat_fields,
+        group_cat_hom_graph,group_cat_id_graph,
+        logical_heterogeneous_binary_graph_on_apply,
+        logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{theorem}[The delooping of a group is an exact category]\label{group_cat_is_exact_category}
+    Let $G$ be a group.
+    Then $\GroupCat{G}$ is an exact category.
+\end{theorem}
+\begin{proof}
+    Let $C=\GroupCat{G}$.
+    $G$ is a monoid and $G$ is a unital magma and $G$ is a magma by
+        \obv{group_is_monoid,monoid_is_unital_magma,monoid_is_magma}.
+    $\catObj[C]=\{\emptyset\}$ and $\catHom[C]=\GroupCatHomGraph{G}$ and
+        $\catId[C]=\GroupCatIdGraph{G}$ and $\catComp[C]=\mul[G]$ by
+        \obv{group_cat_fields}.
+    $\catHom[C]$ is a function on $\catObj[C]\times\catObj[C]$ by
+        \auto{group_cat_hom_graph,logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    $\catId[C]$ is a function on $\catObj[C]$ by
+        \auto{group_cat_id_graph,logical_graph_on_domain_function,
+            funs_is_function,funs}.
+    Show that $\CatComposable{\catObj[C]}{\catHom[C]}=
+        \carrier[G]\times\carrier[G]$.
+    \begin{subproof}
+        Show that every element of $\CatComposable{\catObj[C]}{\catHom[C]}$ is
+            an element of $\carrier[G]\times\carrier[G]$.
+        \begin{subproof}
+            Fix $p\in\CatComposable{\catObj[C]}{\catHom[C]}$.
+            Take $X,Y,Z\in\catObj[C]$ such that
+                there exists $f\in\apply{\catHom[C]}{(X,Y)}$ such that
+                there exists $g\in\apply{\catHom[C]}{(Y,Z)}$ such that $p=(g,f)$ by
+                \obv{cat_composable_elim}.
+            Take $f\in\apply{\catHom[C]}{(X,Y)}$ such that
+                there exists $g\in\apply{\catHom[C]}{(Y,Z)}$ such that $p=(g,f)$.
+            Take $g\in\apply{\catHom[C]}{(Y,Z)}$ such that $p=(g,f)$.
+            $X=\emptyset$ and $Y=\emptyset$ and $Z=\emptyset$ by
+                \obv{singleton_iff}.
+            $f\in\carrier[G]$ and $g\in\carrier[G]$ by
+                \auto{cat_hom,group_cat_ops}.
+            Follows by \obv{times_tuple_intro}.
+        \end{subproof}
+        Show that every element of $\carrier[G]\times\carrier[G]$ is an
+            element of $\CatComposable{\catObj[C]}{\catHom[C]}$.
+        \begin{subproof}
+            Fix $p\in\carrier[G]\times\carrier[G]$.
+            Take $g,f\in\carrier[G]$ such that $p=(g,f)$ by
+                \auto{times_elem_is_tuple,times_tuple_elim}.
+            $\emptyset\in\catObj[C]$ by \obv{singleton_intro}.
+            $f\in\apply{\catHom[C]}{(\emptyset,\emptyset)}$ and
+                $g\in\apply{\catHom[C]}{(\emptyset,\emptyset)}$ by
+                \auto{cat_hom,group_cat_ops}.
+            Follows by \obv{cat_composable_intro}.
+        \end{subproof}
+        Follows by \obv{setext}.
+    \end{subproof}
+    $\catComp[C]$ is a function on $\CatComposable{\catObj[C]}{\catHom[C]}$ by
+        \auto{magma_mul_graph,funs_is_function,funs}.
+    For every $X\in\catObj[C]$ we have
+        $\apply{\catId[C]}{X}\in\apply{\catHom[C]}{(X,X)}$ by
+        \auto{singleton_iff,cat_id,cat_hom,group_cat_ops,unitalmagma_type}.
+    For all $X,Y,Z\in\catObj[C]$ we have
+        for every $f\in\apply{\catHom[C]}{(X,Y)}$ we have
+        for every $g\in\apply{\catHom[C]}{(Y,Z)}$ we have
+        $\apply{\catComp[C]}{(g,f)}\in\apply{\catHom[C]}{(X,Z)}$ by
+        \auto{singleton_iff,cat_comp,cat_hom,group_cat_ops,magma_welldef}.
+    For all $X,Y\in\catObj[C]$ we have
+        for every $f\in\apply{\catHom[C]}{(X,Y)}$ we have
+        $\apply{\catComp[C]}{(\apply{\catId[C]}{Y},f)}=f$ by
+        \auto{singleton_iff,cat_comp,cat_id,cat_hom,group_cat_ops,unitalmagma_left}.
+    For all $X,Y\in\catObj[C]$ we have
+        for every $f\in\apply{\catHom[C]}{(X,Y)}$ we have
+        $\apply{\catComp[C]}{(f,\apply{\catId[C]}{X})}=f$ by
+        \auto{singleton_iff,cat_comp,cat_id,cat_hom,group_cat_ops,unitalmagma_right}.
+    For all $W,X,Y,Z\in\catObj[C]$ we have
+        for every $f\in\apply{\catHom[C]}{(W,X)}$ we have
+        for every $g\in\apply{\catHom[C]}{(X,Y)}$ we have
+        for every $h\in\apply{\catHom[C]}{(Y,Z)}$ we have
+        $\apply{\catComp[C]}{(h,\apply{\catComp[C]}{(g,f)})}=
+            \apply{\catComp[C]}{(\apply{\catComp[C]}{(h,g)},f)}$ by
+        \auto{singleton_iff,cat_comp,cat_hom,group_cat_ops,monoid_assoc}.
+    Hence $C$ is a category by \auto{group_cat,categoryaggregateexact,category}.
+    Follows by \auto{group_cat,categoryaggregateexact}.
+\end{proof}
+
+\begin{classification}[The delooping of a group is a category]\label{group_cat_is_category}
+    Let $G$ be a group.
+    Then $\GroupCat{G}$ is a category.
+\end{classification}
+\begin{proof}
+    Follows by \obv{group_cat_is_exact_category}.
+\end{proof}
+
+\begin{proposition}[Delooping category smallness]\label{group_cat_is_small}
+    Suppose $U$ is a cartesian universe.
+    Let $G$ be a group.
+    Suppose $\carrier[G]\in U$.
+    Then $\GroupCat{G}$ is a small category over $U$.
+\end{proposition}
+\begin{proof}
+    $\GroupCat{G}$ is a category by \obv{group_cat_is_category}.
+    $\emptyset\in U$ by \obv{cartesian_universe}.
+    Hence $\{\emptyset\}\in U$ by \obv{cartesian_universe_singleton_closed}.
+    $\catObj[\GroupCat{G}]=\{\emptyset\}$ by \obv{group_cat_fields}.
+    For all $X,Y\in\catObj[\GroupCat{G}]$ we have
+        $\apply{\catHom[\GroupCat{G}]}{(X,Y)}\in U$ by
+        \auto{singleton_iff,cat_hom,group_cat_ops}.
+    $\GroupCat{G}$ is a locally small category over $U$ by
+        \auto{locally_small_category}.
+    Follows by \auto{small_category}.
+\end{proof}
+
+\begin{theorem}[Every morphism in a group delooping is an isomorphism]\label{group_cat_every_morphism_iso}
+    Let $G$ be a group.
+    Let $a\in\carrier[G]$.
+    Then $a$ is an isomorphism from $\emptyset$ to $\emptyset$ in $\GroupCat{G}$
+        and $\CatIsoInv{\GroupCat{G}}{\emptyset}{\emptyset}{a}=\groupInv[G](a)$.
+\end{theorem}
+\begin{proof}
+    $\GroupCat{G}$ is a category by \obv{group_cat_is_category}.
+    $\emptyset\in\catObj[\GroupCat{G}]$ by
+        \obv{group_cat_fields,singleton_intro}.
+    $\groupInv[G](a)\in\carrier[G]$ by \obv{group_inverse_type}.
+    $\mul[G](\groupInv[G](a),a)=\neutral[G]$ and
+        $\mul[G](a,\groupInv[G](a))=\neutral[G]$ by
+        \obv{group_inverse_left,group_inverse_right}.
+    $\groupInv[G](a)$ is a categorical inverse of $a$ from $\emptyset$ to
+        $\emptyset$ in $\GroupCat{G}$ by
+        \auto{cat_is_inverse,group_cat_ops}.
+    $a$ is an isomorphism from $\emptyset$ to $\emptyset$ in $\GroupCat{G}$ by
+        \auto{cat_is_iso}.
+    $\CatIsoInv{\GroupCat{G}}{\emptyset}{\emptyset}{a}=\groupInv[G](a)$ by
+        \obv{iso_inv_eq_of_inverse}.
+\end{proof}
+
+Finally, every quasiordered set $P$ determines a thin category
+$\QuasiorderCat{P}$ whose Hom-set from $x$ to $y$ is $\{(x,y)\}\inter\leq[P]$:
+it has the single morphism $(x,y)$ when $x\orderLe{P}y$ and is empty
+otherwise.
+
+\begin{definition}[Quasiorder Hom-set family]\label{quasiorder_cat_hom_graph}
+    % @doc Hom-set family of the thin category associated to a quasiordered set `P`
+    % @render \mathrm{Hom}^{\mathrm{Cat}}_{#1}
+    $\QuasiorderCatHomGraph{P}=
+        \Apply{\heteroBinaryGraphOnOp}{\carrier[P],\carrier[P],
+            \fun{x,y:\Set}{\{(x,y)\}\inter\leq[P]}}$.
+\end{definition}
+
+\begin{definition}[Quasiorder identity family]\label{quasiorder_cat_id_graph}
+    % @doc identity family sending `x \in P` to `(x,x)`
+    % @render \mathrm{id}^{\mathrm{Cat}}_{#1}
+    $\QuasiorderCatIdGraph{P}=
+        \graphOnDomainOp{\carrier[P]}{x}{(x,x)}$.
+\end{definition}
+
+\begin{definition}[Quasiorder composition graph]\label{quasiorder_cat_comp_graph}
+    % @doc composition graph sending `((y,z),(x,y))` to `(x,z)` in the thin category of `P`
+    % @render \mathrm{comp}^{\mathrm{Cat}}_{#1}
+    $\QuasiorderCatCompGraph{P}=
+        \graphOnDomainOp{
+            \CatComposable{\carrier[P]}{\QuasiorderCatHomGraph{P}}}{p}{(\fst{\snd{p}},\snd{\fst{p}})}$.
+\end{definition}
+
+\begin{definition}[Thin category of a quasiordered set]\label{quasiorder_cat}
+    % @doc thin category `\mathrm{Cat}(P)` determined by a quasiordered set `P`
+    % @render \mathrm{Cat}(#1)
+    $\QuasiorderCat{P}=
+        \structure[category]{
+            \catObj=\carrier[P],
+            \catHom=\QuasiorderCatHomGraph{P},
+            \catId=\QuasiorderCatIdGraph{P},
+            \catComp=\QuasiorderCatCompGraph{P}
+        }$.
+\end{definition}
+
+\begin{proposition}[Quasiorder category fields]\label{quasiorder_cat_fields}
+    \begin{enumerate}
+        \item $\catObj[\QuasiorderCat{P}]=\carrier[P]$
+        \item $\catHom[\QuasiorderCat{P}]=\QuasiorderCatHomGraph{P}$
+        \item $\catId[\QuasiorderCat{P}]=\QuasiorderCatIdGraph{P}$
+        \item $\catComp[\QuasiorderCat{P}]=\QuasiorderCatCompGraph{P}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{quasiorder_cat,
+        categoryaggregateprojection_catObj,
+        categoryaggregateprojection_catHom,
+        categoryaggregateprojection_catId,
+        categoryaggregateprojection_catComp}.
+\end{proof}
+
+\begin{proposition}[Quasiorder category Hom-set membership]\label{quasiorder_cat_hom_iff}
+    Let $x,y\in\carrier[P]$.
+    Then $f\in\CatHom{\QuasiorderCat{P}}{x}{y}$ iff
+        $f=(x,y)$ and $x\orderLe{P}y$.
+\end{proposition}
+\begin{proof}
+    $\CatHom{\QuasiorderCat{P}}{x}{y}=\{(x,y)\}\inter\leq[P]$ by
+        \auto{cat_hom,quasiorder_cat_fields,quasiorder_cat_hom_graph,
+            logical_heterogeneous_binary_graph_on_apply}.
+    Follows by \auto{inter,singleton_iff}.
+\end{proof}
+
+\begin{theorem}[The thin category of a quasiordered set is an exact category]\label{quasiorder_cat_is_exact_category}
+    Let $P$ be a quasiordered set.
+    Then $\QuasiorderCat{P}$ is an exact category.
+\end{theorem}
+\begin{proof}
+    Let $C=\QuasiorderCat{P}$.
+    $\catObj[C]=\carrier[P]$ and $\catHom[C]=\QuasiorderCatHomGraph{P}$ and
+        $\catId[C]=\QuasiorderCatIdGraph{P}$ and
+        $\catComp[C]=\QuasiorderCatCompGraph{P}$ by \obv{quasiorder_cat_fields}.
+    $\catHom[C]$ is a function on $\catObj[C]\times\catObj[C]$ by
+        \auto{quasiorder_cat_hom_graph,logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    $\catId[C]$ is a function on $\catObj[C]$ by
+        \auto{quasiorder_cat_id_graph,logical_graph_on_domain_function,
+            funs_is_function,funs}.
+    $\catComp[C]$ is a function on $\CatComposable{\catObj[C]}{\catHom[C]}$ by
+        \auto{quasiorder_cat_comp_graph,logical_graph_on_domain_function,
+            funs_is_function,funs}.
+    Show that for every $x\in\catObj[C]$ we have
+        $\apply{\catId[C]}{x}\in\apply{\catHom[C]}{(x,x)}$.
+    \begin{subproof}
+        Fix $x\in\catObj[C]$.
+        $\leq[P]$ is reflexive on $\carrier[P]$ by \obv{quasiorder_refl}.
+        Hence $x\orderLe{P}x$ by \obv{reflexive_on}.
+        $\apply{\catId[C]}{x}=(x,x)$ by
+            \auto{quasiorder_cat_id_graph,logical_graph_on_domain_apply}.
+        Follows by \auto{cat_hom,quasiorder_cat_hom_iff}.
+    \end{subproof}
+    Show that for all $x,y,z\in\catObj[C]$ we have
+        for every $f\in\apply{\catHom[C]}{(x,y)}$ we have
+        for every $g\in\apply{\catHom[C]}{(y,z)}$ we have
+        $\apply{\catComp[C]}{(g,f)}=(x,z)$ and
+        $\apply{\catComp[C]}{(g,f)}\in\apply{\catHom[C]}{(x,z)}$.
+    \begin{subproof}
+        Fix $x,y,z\in\catObj[C]$.
+        Fix $f\in\apply{\catHom[C]}{(x,y)}$.
+        Fix $g\in\apply{\catHom[C]}{(y,z)}$.
+        $f=(x,y)$ and $x\orderLe{P}y$ by \auto{cat_hom,quasiorder_cat_hom_iff}.
+        $g=(y,z)$ and $y\orderLe{P}z$ by \auto{cat_hom,quasiorder_cat_hom_iff}.
+        $\leq[P]$ is transitive by \obv{quasiorder_tran}.
+        Hence $x\orderLe{P}z$ by \obv{transitive}.
+        $(g,f)\in\CatComposable{\catObj[C]}{\catHom[C]}$ by
+            \obv{cat_composable_intro}.
+        $\apply{\catComp[C]}{(g,f)}=(x,z)$ by
+            \auto{quasiorder_cat_comp_graph,logical_graph_on_domain_apply,
+                fst_eq,snd_eq}.
+        Follows by \auto{cat_hom,quasiorder_cat_hom_iff}.
+    \end{subproof}
+    Show that for all $x,y\in\catObj[C]$ we have
+        for every $f\in\apply{\catHom[C]}{(x,y)}$ we have
+        $\apply{\catComp[C]}{(\apply{\catId[C]}{y},f)}=f$.
+    \begin{subproof}
+        Fix $x,y\in\catObj[C]$.
+        Fix $f\in\apply{\catHom[C]}{(x,y)}$.
+        $f=(x,y)$ by \auto{cat_hom,quasiorder_cat_hom_iff}.
+        $\apply{\catId[C]}{y}\in\apply{\catHom[C]}{(y,y)}$.
+        $\apply{\catComp[C]}{(\apply{\catId[C]}{y},f)}=(x,y)$.
+    \end{subproof}
+    Show that for all $x,y\in\catObj[C]$ we have
+        for every $f\in\apply{\catHom[C]}{(x,y)}$ we have
+        $\apply{\catComp[C]}{(f,\apply{\catId[C]}{x})}=f$.
+    \begin{subproof}
+        Fix $x,y\in\catObj[C]$.
+        Fix $f\in\apply{\catHom[C]}{(x,y)}$.
+        $f=(x,y)$ by \auto{cat_hom,quasiorder_cat_hom_iff}.
+        $\apply{\catId[C]}{x}\in\apply{\catHom[C]}{(x,x)}$.
+        $\apply{\catComp[C]}{(f,\apply{\catId[C]}{x})}=(x,y)$.
+    \end{subproof}
+    Show that for all $w,x,y,z\in\catObj[C]$ we have
+        for every $f\in\apply{\catHom[C]}{(w,x)}$ we have
+        for every $g\in\apply{\catHom[C]}{(x,y)}$ we have
+        for every $h\in\apply{\catHom[C]}{(y,z)}$ we have
+        $\apply{\catComp[C]}{(h,\apply{\catComp[C]}{(g,f)})}=
+            \apply{\catComp[C]}{(\apply{\catComp[C]}{(h,g)},f)}$.
+    \begin{subproof}
+        Fix $w,x,y,z\in\catObj[C]$.
+        Fix $f\in\apply{\catHom[C]}{(w,x)}$.
+        Fix $g\in\apply{\catHom[C]}{(x,y)}$.
+        Fix $h\in\apply{\catHom[C]}{(y,z)}$.
+        $\apply{\catComp[C]}{(g,f)}\in\apply{\catHom[C]}{(w,y)}$ and
+            $\apply{\catComp[C]}{(h,g)}\in\apply{\catHom[C]}{(x,z)}$.
+        $\apply{\catComp[C]}{(h,\apply{\catComp[C]}{(g,f)})}=(w,z)$ and
+            $\apply{\catComp[C]}{(\apply{\catComp[C]}{(h,g)},f)}=(w,z)$.
+    \end{subproof}
+    Hence $C$ is a category by \auto{quasiorder_cat,categoryaggregateexact,category}.
+    Follows by \auto{quasiorder_cat,categoryaggregateexact}.
+\end{proof}

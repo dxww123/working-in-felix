@@ -1,0 +1,581 @@
+\import{algebra/polynomial/polynomial-add.tex}
+\import{algebra/polynomial/polynomial-neg.tex}
+\import{algebra/polynomial/finite-support-closure.tex}
+\import{algebra/polynomial/polynomial-mul.tex}
+\import{algebra/polynomial/polynomial-mul-associative.tex}
+\import{algebra/polynomial/polynomial-mul-one.tex}
+\import{algebra/polynomial/polynomial-mul-add.tex}
+\import{algebra/polynomial/polynomial-mul-commutative.tex}
+\import{algebra/polynomial/polynomial-monomial.tex}
+\import{algebra/ring.tex}
+\import{set/finitely-supported-function.tex}
+\import{set/function-space.tex}
+\import{set/logical-graph.tex}
+\import{set/support.tex}
+\import{algebra/polynomial/polynomial-mul-properties.tex}
+\import{algebra/polynomial/constant-variable.tex}
+\import{algebra/ring/power.tex}
+\import{nat.tex}
+\import{set.tex}
+
+\section{The polynomial ring in coefficient-sequence form}
+
+A polynomial over $R$ is a sequence of coefficients in $R$ with
+finite support. Addition and negation act coefficient by coefficient.
+Multiplication is convolution. The constant polynomial with value
+$1_{R}$ is the multiplicative identity, also when $R$ is the zero ring.
+
+\begin{definition}\label{polynomial_ring}
+    % @doc Polynomial ring over R with finitely supported coefficient sequences and convolution multiplication.
+    % @render #1[x]
+    $\PolynomialRing{R}=\structure[ring]{
+        \carrier=\finitelySupportedFunctions{\naturals}{
+            \carrier[R]}{\ringZero[R]},
+        \ringAdd=\Apply{\binaryGraphOnOp}{
+            \finitelySupportedFunctions{\naturals}{
+                \carrier[R]}{\ringZero[R]},
+            \finitelySupportedFunctions{\naturals}{
+                \carrier[R]}{\ringZero[R]},
+            \fun{f,g:\Set}{\supportPointwiseBinary{\naturals}{
+                \ringAdd[R]}{f}{g}}},
+        \ringZero=\naturals\times\{\ringZero[R]\},
+        \ringNeg=\graphOnDomainOp{
+            \finitelySupportedFunctions{\naturals}{
+                \carrier[R]}{\ringZero[R]}}{f}{\ringNeg[R]\circ f},
+        \ringMul=\Apply{\binaryGraphOnOp}{
+            \finitelySupportedFunctions{\naturals}{
+                \carrier[R]}{\ringZero[R]},
+            \finitelySupportedFunctions{\naturals}{
+                \carrier[R]}{\ringZero[R]},
+            \fun{f,g:\Set}{\polynomialMul{R}{f}{g}}},
+        \ringOne=\pointMass{\naturals}{\carrier[R]}{\ringZero[R]}{
+            0}{\ringOne[R]}
+    }$.
+\end{definition}
+
+\begin{proposition}\label{polynomial_ring_fields}
+    Let $R$ be a ring.
+    \begin{enumerate}
+        \item $\carrier[\PolynomialRing{R}]
+                =\finitelySupportedFunctions{\naturals}{
+                    \carrier[R]}{\ringZero[R]}$
+        \item $\ringAdd[\PolynomialRing{R}]=\Apply{\binaryGraphOnOp}{
+                \finitelySupportedFunctions{\naturals}{
+                    \carrier[R]}{\ringZero[R]},
+                \finitelySupportedFunctions{\naturals}{
+                    \carrier[R]}{\ringZero[R]},
+                \fun{f,g:\Set}{\supportPointwiseBinary{\naturals}{
+                    \ringAdd[R]}{f}{g}}}$
+        \item $\ringZero[\PolynomialRing{R}]
+                =\naturals\times\{\ringZero[R]\}$
+        \item $\ringNeg[\PolynomialRing{R}]=\graphOnDomainOp{
+                \finitelySupportedFunctions{\naturals}{
+                    \carrier[R]}{\ringZero[R]}}{f}{\ringNeg[R]\circ f}$
+        \item $\ringMul[\PolynomialRing{R}]=\Apply{\binaryGraphOnOp}{
+                \finitelySupportedFunctions{\naturals}{
+                    \carrier[R]}{\ringZero[R]},
+                \finitelySupportedFunctions{\naturals}{
+                    \carrier[R]}{\ringZero[R]},
+                \fun{f,g:\Set}{\polynomialMul{R}{f}{g}}}$
+        \item $\ringOne[\PolynomialRing{R}]
+                =\pointMass{\naturals}{\carrier[R]}{\ringZero[R]}{
+                    0}{\ringOne[R]}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{polynomial_ring,
+            ringaggregateprojection_carrier,
+            ringaggregateprojection_ringAdd,
+            ringaggregateprojection_ringZero,
+            ringaggregateprojection_ringNeg,
+            ringaggregateprojection_ringMul,
+            ringaggregateprojection_ringOne}.
+\end{proof}
+
+\begin{theorem}\label{polynomial_ring_is_exact}
+    Let $R$ be a ring.
+    Then $\PolynomialRing{R}$ is an exact ring.
+\end{theorem}
+\begin{proof}
+    Let $A=\carrier[R]$, $z=\ringZero[R]$, and
+        $P=\finitelySupportedFunctions{\naturals}{A}{z}$.
+    Let $C=\PolynomialRing{R}$.
+    $R$ is a ring by assumption.
+    $\carrier[C]=P$ by \auto{polynomial_ring_fields}.
+    $\ringAdd[C]=\Apply{\binaryGraphOnOp}{P,P,
+            \fun{f,g:\Set}{\supportPointwiseBinary{\naturals}{
+                \ringAdd[R]}{f}{g}}}$ and
+        $\ringZero[C]=\naturals\times\{z\}$ and
+        $\ringNeg[C]=\graphOnDomainOp{P}{f}{\ringNeg[R]\circ f}$ and
+        $\ringMul[C]=\Apply{\binaryGraphOnOp}{P,P,
+            \fun{f,g:\Set}{\polynomialMul{R}{f}{g}}}$ and
+        $\ringOne[C]=\pointMass{\naturals}{A}{z}{\emptyset}{
+            \ringOne[R]}$ by \auto{polynomial_ring_fields}.
+    $C=\structure[ring]{\carrier=P,\ringAdd=\ringAdd[C],
+        \ringZero=\ringZero[C],\ringNeg=\ringNeg[C],
+        \ringMul=\ringMul[C],\ringOne=\ringOne[C]}$ by
+        \auto{polynomial_ring}.
+
+    $\ringAdd[C]\in\funs{P\times P}{P}$ by
+        \auto{polynomial_ring_fields,logical_binary_graph_on_function,
+            polynomial_add_finitely_supported,
+            finitely_supported_functions_iff}.
+    $\ringZero[C]\in P$ by
+        \auto{polynomial_ring_fields,constant_zero_function_is_finitely_supported,
+            ring_zero_type}.
+    $\ringNeg[C]\in\funs{P}{P}$ by
+        \auto{polynomial_ring_fields,logical_graph_on_domain_type,
+            polynomial_neg_finitely_supported,
+            finitely_supported_functions_iff}.
+    $\ringMul[C]\in\funs{P\times P}{P}$ by
+        \auto{polynomial_ring_fields,logical_binary_graph_on_function,
+            polynomial_mul_finitely_supported,
+            finitely_supported_functions_iff}.
+    $\ringOne[C]\in P$ by
+        \auto{polynomial_ring_fields,point_mass_finitely_supported,
+            ring_zero_type,ring_one_type,omega_empty}.
+
+    For every $f,g\in P$ we have
+        $\ringAdd[C](f,g)=\supportPointwiseBinary{\naturals}{
+            \ringAdd[R]}{f}{g}$ and
+        $\ringMul[C](f,g)=\polynomialMul{R}{f}{g}$ by
+        \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+    For every $f\in P$ we have
+        $\ringNeg[C](f)=\ringNeg[R]\circ f$ by
+        \auto{polynomial_ring_fields,logical_graph_on_domain_apply}.
+    For every $n\in\naturals$ we have
+        $\apply{\ringZero[C]}{n}=z$ by
+        \auto{polynomial_ring_fields,polynomial_zero_apply}.
+    For every $f\in P$ we have
+        $f\in\funs{\naturals}{A}$ and
+        $\supportOn{\naturals}{f}{z}$ is finite by
+        \auto{finitely_supported_functions_iff}.
+
+    Show that for all $f,g,h\in P$ we have
+        $\ringAdd[C](f,\ringAdd[C](g,h))
+            =\ringAdd[C](\ringAdd[C](f,g),h)$.
+    \begin{subproof}
+        Fix $f,g,h\in P$.
+        $f,g,h\in\funs{\naturals}{A}$ by \auto.
+        $\ringAdd[C](g,h)\in P$ and $\ringAdd[C](f,g)\in P$ by
+            \auto{funs_type_apply,times_tuple_intro}.
+        $\ringAdd[C](g,h)=\supportPointwiseBinary{\naturals}{
+            \ringAdd[R]}{g}{h}$ and
+            $\ringAdd[C](f,g)=\supportPointwiseBinary{\naturals}{
+            \ringAdd[R]}{f}{g}$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+        $\ringAdd[C](f,\ringAdd[C](g,h))
+            =\supportPointwiseBinary{\naturals}{\ringAdd[R]}{f}{
+                \supportPointwiseBinary{\naturals}{\ringAdd[R]}{g}{h}}$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+        $\ringAdd[C](\ringAdd[C](f,g),h)
+            =\supportPointwiseBinary{\naturals}{\ringAdd[R]}{
+                \supportPointwiseBinary{\naturals}{\ringAdd[R]}{f}{g}}{h}$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+        Follows by \auto{polynomial_add_associative}.
+    \end{subproof}
+    For all $f,g\in P$ we have
+        $\ringAdd[C](f,g)=\ringAdd[C](g,f)$ by
+        \auto{polynomial_add_commutative}.
+    For every $f\in P$ we have
+        $\ringAdd[C](\ringZero[C],f)=f$ by
+        \auto{polynomial_add_zero}.
+    For every $f\in P$ we have
+        $\ringAdd[C](\ringNeg[C](f),f)=\ringZero[C]$ by
+        \auto{polynomial_add_neg,polynomial_add_commutative,
+            polynomial_ring_fields,logical_binary_graph_on_apply,
+            logical_graph_on_domain_apply,funs_type_apply}.
+    Show that for all $f,g,h\in P$ we have
+        $\ringMul[C](f,\ringMul[C](g,h))
+            =\ringMul[C](\ringMul[C](f,g),h)$.
+    \begin{subproof}
+        Fix $f,g,h\in P$.
+        $f,g,h\in\funs{\naturals}{A}$ by \auto.
+        $\ringMul[C](g,h)\in P$ and $\ringMul[C](f,g)\in P$ by
+            \auto{funs_type_apply,times_tuple_intro}.
+        $\ringMul[C](g,h)=\polynomialMul{R}{g}{h}$ and
+            $\ringMul[C](f,g)=\polynomialMul{R}{f}{g}$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+        $\ringMul[C](f,\ringMul[C](g,h))
+            =\polynomialMul{R}{f}{\polynomialMul{R}{g}{h}}$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+        $\ringMul[C](\ringMul[C](f,g),h)
+            =\polynomialMul{R}{\polynomialMul{R}{f}{g}}{h}$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+        Follows by \auto{polynomial_mul_associative}.
+    \end{subproof}
+    For every $f\in P$ we have
+        $\ringMul[C](\ringOne[C],f)=f$ by
+        \auto{polynomial_mul_one_left,polynomial_ring_fields,logical_binary_graph_on_apply}.
+    For every $f\in P$ we have
+        $\ringMul[C](f,\ringOne[C])=f$ by
+        \auto{polynomial_mul_one_right,polynomial_ring_fields,logical_binary_graph_on_apply}.
+    Show that for all $f,g,h\in P$ we have
+        $\ringMul[C](f,\ringAdd[C](g,h))
+            =\ringAdd[C](\ringMul[C](f,g),\ringMul[C](f,h))$.
+    \begin{subproof}
+        Fix $f,g,h\in P$.
+        $f,g,h\in\funs{\naturals}{A}$ by \auto.
+        $\ringAdd[C](g,h)\in P$ and
+            $\ringMul[C](f,g),\ringMul[C](f,h)\in P$ by
+            \auto{funs_type_apply,times_tuple_intro}.
+        $\ringAdd[C](g,h)=\supportPointwiseBinary{\naturals}{
+            \ringAdd[R]}{g}{h}$ and
+            $\ringMul[C](f,g)=\polynomialMul{R}{f}{g}$ and
+            $\ringMul[C](f,h)=\polynomialMul{R}{f}{h}$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+        $\ringMul[C](f,\ringAdd[C](g,h))
+            =\polynomialMul{R}{f}{\supportPointwiseBinary{\naturals}{
+                \ringAdd[R]}{g}{h}}$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+        $\ringAdd[C](\ringMul[C](f,g),\ringMul[C](f,h))
+            =\supportPointwiseBinary{\naturals}{\ringAdd[R]}{
+                \polynomialMul{R}{f}{g}}{\polynomialMul{R}{f}{h}}$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+        Follows by \auto{polynomial_mul_distributive_left}.
+    \end{subproof}
+    Show that for all $f,g,h\in P$ we have
+        $\ringMul[C](\ringAdd[C](f,g),h)
+            =\ringAdd[C](\ringMul[C](f,h),\ringMul[C](g,h))$.
+    \begin{subproof}
+        Fix $f,g,h\in P$.
+        $f,g,h\in\funs{\naturals}{A}$ by \auto.
+        $\ringAdd[C](f,g)\in P$ and
+            $\ringMul[C](f,h),\ringMul[C](g,h)\in P$ by
+            \auto{funs_type_apply,times_tuple_intro}.
+        $\ringAdd[C](f,g)=\supportPointwiseBinary{\naturals}{
+            \ringAdd[R]}{f}{g}$ and
+            $\ringMul[C](f,h)=\polynomialMul{R}{f}{h}$ and
+            $\ringMul[C](g,h)=\polynomialMul{R}{g}{h}$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+        $\ringMul[C](\ringAdd[C](f,g),h)
+            =\polynomialMul{R}{\supportPointwiseBinary{\naturals}{
+                \ringAdd[R]}{f}{g}}{h}$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+        $\ringAdd[C](\ringMul[C](f,h),\ringMul[C](g,h))
+            =\supportPointwiseBinary{\naturals}{\ringAdd[R]}{
+                \polynomialMul{R}{f}{h}}{\polynomialMul{R}{g}{h}}$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+        Follows by \auto{polynomial_mul_distributive_right}.
+    \end{subproof}
+
+    $C$ is a ring by \auto{ringaggregateexact,ring}.
+    Follows by \auto{ringaggregateexact}.
+\end{proof}
+
+\begin{theorem}\label{polynomial_ring_is_commutative}
+    Let $R$ be a commutative ring.
+    Then $\PolynomialRing{R}$ is a commutative ring.
+\end{theorem}
+\begin{proof}
+    Let $A=\carrier[R]$, $z=\ringZero[R]$,
+        $P=\finitelySupportedFunctions{\naturals}{A}{z}$, and
+        $C=\PolynomialRing{R}$.
+    $R$ is a ring by \auto{commutative_ring_is_ring}.
+    $C$ is a ring by \auto{polynomial_ring_is_exact}.
+    $\carrier[C]=P$ by \auto{polynomial_ring_fields}.
+    For every $f,g\in P$ we have
+        $\ringMul[C](f,g)=\polynomialMul{R}{f}{g}$ and
+        $\ringMul[C](g,f)=\polynomialMul{R}{g}{f}$ by
+        \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+    Show that for all $f,g\in P$ we have
+        $\ringMul[C](f,g)=\ringMul[C](g,f)$.
+    \begin{subproof}
+        Fix $f,g\in P$.
+        $f,g\in\funs{\naturals}{A}$ and
+            $\supportOn{\naturals}{f}{z}$ and
+            $\supportOn{\naturals}{g}{z}$ are finite by
+            \auto{finitely_supported_functions_iff}.
+        Follows by \auto{polynomial_mul_commutative}.
+    \end{subproof}
+    Follows by \auto{commutative_ring_intro}.
+\end{proof}
+
+The ring multiplication on polynomials is the convolution multiplication of coefficient
+functions.
+
+\subsection{Polynomials as coefficient sequences}
+
+A polynomial is determined by its coefficients. Membership in the
+polynomial ring gives both the type of every coefficient and the
+finiteness of the support.
+
+\begin{lemma}[Coefficient sequences and the polynomial ring]\label{polynomial_ring_carrier}
+    Let $R$ be a ring.
+    Then $\carrier[\PolynomialRing{R}]=\finitelySupportedFunctions{\naturals}{\carrier[R]}{0_{R}}$.
+\end{lemma}
+\begin{proof}
+    Follows by \obv{polynomial_ring_fields}.
+\end{proof}
+
+\begin{lemma}[Membership in the polynomial ring]\label{polynomial_ring_member_iff}
+    Let $R$ be a ring.
+    Then $p\in\carrier[\PolynomialRing{R}]$ iff
+    \begin{itemize}
+        \item $p\in\funs{\naturals}{\carrier[R]}$
+        \item $\supportOn{\naturals}{p}{0_{R}}$ is finite
+    \end{itemize}.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{polynomial_ring_carrier,finitely_supported_functions_iff}.
+\end{proof}
+
+\begin{classification}[Coefficients belong to the base ring]\label{polynomial_coefficient_type}
+    Let $R$ be a ring and $p\in\carrier[\PolynomialRing{R}]$.
+    Let $n\in\naturals$.
+    Then $p(n)\in\carrier[R]$.
+\end{classification}
+\begin{proof}
+    Follows by \obv{polynomial_ring_member_iff,funs_type_apply}.
+\end{proof}
+
+\begin{lemma}[A fixed coefficient of a family of polynomials]\label{polynomial_coefficient_family}
+    Let $R$ be a ring and $s\in\funs{I}{\carrier[\PolynomialRing{R}]}$.
+    Let $n\in\naturals$.
+    Then for every $i\in I$ we have $\apply{s(i)}{n}\in\carrier[R]$.
+\end{lemma}
+\begin{proof}
+    Fix $i\in I$.
+    $s(i)\in\carrier[\PolynomialRing{R}]$ by \obv{funs_type_apply}.
+    Follows by \obv{polynomial_coefficient_type}.
+\end{proof}
+
+\begin{lemma}[Equality of polynomials by coefficients]\label{polynomial_coefficient_extensionality}
+    Let $R$ be a ring and $p,q\in\carrier[\PolynomialRing{R}]$.
+    Suppose for every $n\in\naturals$ we have $p(n)=q(n)$.
+    Then $p=q$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{polynomial_ring_member_iff,typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{classification}\label{polynomial_constant_in_ring}
+    Let $R$ be a ring and $c\in\carrier[R]$.
+    Then $\PolynomialConstant{R}{c}\in\carrier[\PolynomialRing{R}]$.
+\end{classification}
+\begin{proof}
+    Follows by \obv{polynomial_ring_member_iff,polynomial_constant_type,polynomial_constant_finitely_supported}.
+\end{proof}
+
+\begin{classification}\label{polynomial_variable_in_ring}
+    Let $R$ be a ring.
+    Then $\PolynomialVariable{R}\in\carrier[\PolynomialRing{R}]$.
+\end{classification}
+\begin{proof}
+    Follows by \obv{polynomial_ring_member_iff,polynomial_variable_type,polynomial_variable_finitely_supported}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_monomial_in_ring}
+    Let $R$ be a ring and $A=\carrier[R]$.
+    Let $n\in\naturals$ and $c\in A$.
+    Then
+        $\pointMass{\naturals}{A}{\ringZero[R]}{n}{c}
+            \in\carrier[\PolynomialRing{R}]$.
+\end{proposition}
+\begin{proof}
+    Let $z=\ringZero[R]$.
+    $\carrier[\PolynomialRing{R}]
+        =\finitelySupportedFunctions{\naturals}{A}{z}$ by
+        \auto{polynomial_ring_fields}.
+    $z\in A$ by \auto{ring_zero_type}.
+    Follows by \auto{point_mass_finitely_supported}.
+\end{proof}
+
+\subsection{The coefficients of zero and one}
+
+\begin{lemma}\label{polynomial_ring_zero_type}
+    Let $R$ be a ring and $P=\PolynomialRing{R}$.
+    Then $\ringZero[P]\in\carrier[P]$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{polynomial_ring_is_exact,ring_zero_type}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_ring_one_type}
+    Let $R$ be a ring and $P=\PolynomialRing{R}$.
+    Then $\ringOne[P]\in\carrier[P]$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{polynomial_ring_is_exact,ring_one_type}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_ring_zero_apply}
+    Let $R$ be a ring and $P=\PolynomialRing{R}$.
+    Let $n\in\naturals$.
+    Then $\apply{\ringZero[P]}{n}=\ringZero[R]$.
+\end{lemma}
+\begin{proof}
+    $\ringZero[P]=\naturals\times\{\ringZero[R]\}$ by
+        \auto{polynomial_ring_fields}.
+    Follows by \auto{polynomial_zero_apply}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_ring_one_apply_zero}
+    Let $R$ be a ring and $P=\PolynomialRing{R}$.
+    Then $\apply{\ringOne[P]}{0}=\ringOne[R]$.
+\end{lemma}
+\begin{proof}
+    $\ringOne[R]\in\carrier[R]$ by \auto{ring_one_type}.
+    $\ringZero[R]\in\carrier[R]$ by \auto{ring_zero_type}.
+    $0\in\naturals$ by notion.
+    $\ringOne[P]=\pointMass{\naturals}{\carrier[R]}{\ringZero[R]}{
+        0}{\ringOne[R]}$ by \auto{polynomial_ring_fields}.
+    Follows by \auto{point_mass_selected}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_ring_one_apply_nonzero}
+    Let $R$ be a ring and $P=\PolynomialRing{R}$.
+    Let $n\in\naturals$.
+    Suppose $n\neq 0$.
+    Then $\apply{\ringOne[P]}{n}=\ringZero[R]$.
+\end{lemma}
+\begin{proof}
+    $\ringOne[R]\in\carrier[R]$ by \auto{ring_one_type}.
+    $\ringZero[R]\in\carrier[R]$ by \auto{ring_zero_type}.
+    $0\in\naturals$ by notion.
+    $\ringOne[P]=\pointMass{\naturals}{\carrier[R]}{\ringZero[R]}{
+        0}{\ringOne[R]}$ by \auto{polynomial_ring_fields}.
+    Follows by \auto{point_mass_other}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_support_nonempty_of_nonzero}
+    Let $R$ be a ring.
+    Let $P=\PolynomialRing{R}$.
+    Let $p\in\carrier[P]$.
+    Suppose $p\neq\ringZero[P]$.
+    Let $z=\ringZero[R]$.
+    Then $\supportOn{\naturals}{p}{z}\neq\emptyset$.
+\end{lemma}
+\begin{proof}
+    Suppose not.
+    For every $n\in\naturals$ we have $p(n)=z$ by \auto{support_on_iff,emptyset}.
+    For every $n\in\naturals$ we have $p(n)=\apply{0_{P}}{n}$ by \auto{polynomial_ring_zero_apply}.
+    Hence $p=0_{P}$ by \auto{polynomial_coefficient_extensionality,polynomial_ring_zero_type}.
+    Contradiction.
+\end{proof}
+
+\subsection{Addition and convolution}
+
+\begin{lemma}\label{polynomial_ring_add_apply}
+    Let $R$ be a ring and $P=\PolynomialRing{R}$.
+    Let $f,g\in\carrier[P]$.
+    Then $\ringAdd[P](f,g)
+        =\supportPointwiseBinary{\naturals}{\ringAdd[R]}{f}{g}$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+\end{proof}
+
+\begin{lemma}[Negation acts coefficientwise]\label{polynomial_ring_neg_apply}
+    Let $R$ be a ring and $P=\PolynomialRing{R}$.
+    Let $f\in\carrier[P]$.
+    Then $-_{P}f=\ringNeg[R]\circ f$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{polynomial_ring_fields,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{lemma}[The unit as a constant polynomial]\label{polynomial_ring_one_constant}
+    Let $R$ be a ring and $P=\PolynomialRing{R}$.
+    Then $1_{P}=\PolynomialConstant{R}{1_{R}}$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{polynomial_ring_fields,polynomial_constant}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_ring_mul_apply}
+    Let $R$ be a ring and $P=\PolynomialRing{R}$.
+    Let $f,g\in\carrier[P]$.
+    Then $\ringMul[P](f,g)=\polynomialMul{R}{f}{g}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+\end{proof}
+
+\subsection{The monomial form of a natural power of the variable}
+
+The variable is the monomial at exponent one carrying the unit.  Its natural
+powers are therefore the monomials at the corresponding exponents carrying the
+unit: the zero power is the polynomial-ring unit, and the successor step
+multiplies two monomials and adds their exponents.  The formula holds in every
+ring, including the zero ring, where both sides may be the zero family.
+
+\begin{theorem}\label{polynomial_variable_power_monomial}
+    Let $R$ be a ring and $n\in\naturals$.
+    Let $P=\PolynomialRing{R}$ and $f=\PolynomialVariable{R}$.
+    Then
+        $\ringPower{P}{f}{n}
+            =\pointMass{\naturals}{\carrier[R]}{\ringZero[R]}{n}{\ringOne[R]}$.
+\end{theorem}
+\begin{proof}
+    Let $A=\carrier[R]$.
+    Let $z=\ringZero[R]$.
+    $P$ is an exact ring by \auto{polynomial_ring_is_exact}.
+    Hence $P$ is a ring by \auto.
+    $f\in\carrier[P]$ by
+        \auto{polynomial_variable_type,
+            polynomial_variable_finitely_supported,
+            polynomial_ring_fields,finitely_supported_functions_iff}.
+    $f=\pointMass{\naturals}{A}{z}{1}{\ringOne[R]}$ by
+        \auto{polynomial_variable}.
+    Let $C=\{k\in\naturals\mid
+        \ringPower{P}{f}{k}
+            =\pointMass{\naturals}{A}{z}{k}{\ringOne[R]}\}$.
+    $\ringPower{P}{f}{0}=\ringOne[P]$ by
+        \obv{ring_power_zero}.
+    $\ringOne[P]
+        =\pointMass{\naturals}{A}{z}{0}{\ringOne[R]}$ by
+        \auto{polynomial_ring_fields}.
+    Hence
+        $\ringPower{P}{f}{0}
+            =\pointMass{\naturals}{A}{z}{0}{\ringOne[R]}$ by
+        \auto.
+    Hence $\emptyset\in C$ by \obv{omega_empty}.
+    Show that for every $k\in C$ we have $\suc{k}\in C$.
+    \begin{subproof}
+        Fix $k\in C$.
+        Hence $k$ is a natural number and
+            $\ringPower{P}{f}{k}
+                =\pointMass{\naturals}{A}{z}{k}{\ringOne[R]}$.
+        $\ringPower{P}{f}{k}\in\carrier[P]$ by
+            \obv{ring_power_type}.
+        $\ringPower{P}{f}{\suc{k}}
+            =\ringMul[P](\ringPower{P}{f}{k},f)$ by
+            \obv{ring_power_successor}.
+        $\ringMul[P](\ringPower{P}{f}{k},f)
+            =\polynomialMul{R}{\ringPower{P}{f}{k}}{f}$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply}.
+        Hence
+            $\ringPower{P}{f}{\suc{k}}
+                =\polynomialMul{R}{
+                    \pointMass{\naturals}{A}{z}{k}{\ringOne[R]}}{
+                    \pointMass{\naturals}{A}{z}{1}{
+                        \ringOne[R]}}$ by \auto.
+        $1\in\naturals$ by \auto{omega_successor,omega_empty}.
+        $\ringOne[R]\in A$ by \auto{ring_one_type}.
+        $\polynomialMul{R}{
+                \pointMass{\naturals}{A}{z}{k}{\ringOne[R]}}{
+                \pointMass{\naturals}{A}{z}{1}{
+                    \ringOne[R]}}
+            =\pointMass{\naturals}{A}{z}{
+                k+1}{
+                \ringMul[R](\ringOne[R],\ringOne[R])}$ by
+            \auto{polynomial_mul_monomial}.
+        $k+1=\suc{k}$ by
+            \auto{num_addition_successor_right,num_addition_zero_right,
+                omega_empty}.
+        $\ringMul[R](\ringOne[R],\ringOne[R])=\ringOne[R]$ by
+            \obv{ring_mul_one_left}.
+        Hence
+            $\ringPower{P}{f}{\suc{k}}
+                =\pointMass{\naturals}{A}{z}{\suc{k}}{
+                    \ringOne[R]}$ by \auto.
+        $\suc{k}$ is a natural number by \obv{omega_successor}.
+    \end{subproof}
+    Hence $C$ is an inductive set by \obv{inductive_set}.
+    Hence every natural number is an element of $C$ by
+        \obv{omega_minimal}.
+    Hence $n\in C$.
+    Follows by \auto.
+\end{proof}

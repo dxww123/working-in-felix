@@ -1,0 +1,1098 @@
+\import{algebra/representation/group-algebra.tex}
+\import{algebra/ring/r-algebra.tex}
+\import{algebra/ring/product.tex}
+\import{algebra/ring/finite-add.tex}
+\import{algebra/ring/finite-mul.tex}
+\import{algebra/ring/multiplication-notation.tex}
+\import{algebra/module/basic/endomorphism-ring.tex}
+\import{algebra/module/basic/endomorphism-scalar-hom.tex}
+\import{algebra/module/basic/scalar-cancellation.tex}
+\import{algebra/module/basic/neg-one-smul.tex}
+\import{algebra/module/span/coordinate.tex}
+\import{algebra/module/span/canonical-basis.tex}
+\import{algebra/module/dimension/dimension.tex}
+\import{algebra/module/dimension/finite-direct-sum-dimension-nary.tex}
+\import{algebra/module/matrix/matrix-product.tex}
+\import{algebra/module/matrix/matrix-product-laws.tex}
+\import{algebra/module/matrix/matrix-product-properties.tex}
+\import{algebra/module/matrix/matrix-product-scaling.tex}
+\import{algebra/module/matrix/matrix-identity.tex}
+\import{algebra/module/matrix/endomorphism-basis-matrix.tex}
+\import{cardinal/arithmetic.tex}
+\import{cardinal/reconciliation.tex}
+\import{set/logical-graph.tex}
+
+\section{Matrix algebras and finite products of algebras}
+
+For a commutative ring $R$ and a natural number $n$, the square matrix algebra
+$M_n(R)$ has carrier $\funs{n\times n}{\carrier[R]}$, pointwise addition from
+$\CoordinateModule{R}{n\times n}$, matrix multiplication, identity matrix
+$I_n$, and scalar diagonal matrices as structure map.  Over a field $K$ with
+$n \neq 0$, its centre consists precisely of the scalar matrices, and for any
+finite family of algebras $A_i$ over $K$, the product algebra $\prod_{i\in I} A_i$
+has dimension equal to the sum of the factor dimensions.
+
+\subsection{The square matrix algebra $M_n(R)$}
+
+\begin{definition}[Matrix algebra multiplication graph]\label{matrix_ring_mul_graph}
+    % @doc binary matrix multiplication graph on `funs(n × n, carrier[R])`
+    % @render \mathrm{matmul}_{\row{#1,#2}}
+    $\matrixRingMulGraph{R}{n}
+        =\Apply{\heteroBinaryGraphOnOp}{
+            \funs{n\times n}{\carrier[R]},
+            \funs{n\times n}{\carrier[R]},
+            \fun{A,B:\Set}{\matrixProduct{R}{n}{n}{n}{A}{B}}}$.
+\end{definition}
+
+\begin{definition}[Matrix algebra identity element]\label{matrix_ring_one}
+    % @doc `n × n` identity matrix over `R`
+    % @render I_{\row{#1,#2}}
+    $\matrixRingOne{R}{n}
+        =\linearMapMatrix{R}{n}{n}{\identity{\carrier[\CoordinateModule{R}{n}]}}$.
+\end{definition}
+
+\begin{definition}[Matrix algebra structure map]\label{matrix_ring_struct_map}
+    % @doc scalar diagonal embedding `c |-> c \cdot I_n` into `M_n(R)`
+    % @render \iota_{\row{M_{#2}(#1)}}
+    $\matrixRingStructMap{R}{n}
+        =\graphOnDomainOp{\carrier[R]}{c}{
+            c\bullet_{\CoordinateModule{R}{n\times n}}\matrixRingOne{R}{n}}$.
+\end{definition}
+
+\begin{definition}[Square matrix algebra]\label{matrix_ring}
+    % @doc `n × n` matrix algebra `M_n(R)` over a commutative ring `R`
+    % @render M_{#2}(#1)
+    Let $R$ be a commutative ring.
+    $\MatrixRing{R}{n}=\structure[algebra over R]{
+        \carrier=\carrier[\CoordinateModule{R}{n\times n}],
+        \ringAdd=\mul[\CoordinateModule{R}{n\times n}],
+        \ringZero=\neutral[\CoordinateModule{R}{n\times n}],
+        \ringNeg=\groupInv[\CoordinateModule{R}{n\times n}],
+        \ringMul=\matrixRingMulGraph{R}{n},
+        \ringOne=\matrixRingOne{R}{n},
+        \algStructMap=\matrixRingStructMap{R}{n}
+    }$.
+\end{definition}
+
+\begin{proposition}\label{matrix_ring_fields}
+    Let $R$ be a commutative ring and $M=\CoordinateModule{R}{n\times n}$.
+    Let $A=\MatrixRing{R}{n}$.
+    Then
+    \begin{enumerate}
+        \item $\carrier[A]=\carrier[M]$
+        \item $\ringAdd[A]=\mul[M]$
+        \item $\ringZero[A]=\neutral[M]$
+        \item $\ringNeg[A]=\groupInv[M]$
+        \item $\ringMul[A]=\matrixRingMulGraph{R}{n}$
+        \item $\ringOne[A]=\matrixRingOne{R}{n}$
+        \item $\algStructMap[A]=\matrixRingStructMap{R}{n}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{matrix_ring,
+            r_algebraaggregateprojection_carrier,
+            r_algebraaggregateprojection_ringAdd,
+            r_algebraaggregateprojection_ringZero,
+            r_algebraaggregateprojection_ringNeg,
+            r_algebraaggregateprojection_ringMul,
+            r_algebraaggregateprojection_ringOne,
+            r_algebraaggregateprojection_algStructMap}.
+\end{proof}
+
+\begin{lemma}[Distributivity of matrix multiplication over pointwise addition]\label{matrix_product_distributive}
+    Let $R$ be a ring and $n$ be a natural number.
+    Let $M=\CoordinateModule{R}{n\times n}$.
+    Let $A,B,C\in\carrier[M]$.
+    Then $\matrixProduct{R}{n}{n}{n}{A}{\vectorAdd[M](B,C)}
+            =\vectorAdd[M](\matrixProduct{R}{n}{n}{n}{A}{B},\matrixProduct{R}{n}{n}{n}{A}{C})$ and
+        $\matrixProduct{R}{n}{n}{n}{\vectorAdd[M](A,B)}{C}
+            =\vectorAdd[M](\matrixProduct{R}{n}{n}{n}{A}{C},\matrixProduct{R}{n}{n}{n}{B}{C})$.
+\end{lemma}
+\begin{proof}
+    $n$ is finite by \obv{natural_number_is_finite}.
+    $M$ is a left module over $R$ and $\carrier[M]=\funs{n\times n}{\carrier[R]}$ by
+        \auto{coordinate_module_is_exact,coordinate_module_carrier}.
+    $\vectorAdd[M](B,C),\vectorAdd[M](A,B)\in\funs{n\times n}{\carrier[R]}$ by
+        \obv{module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+    Let $P_1=\matrixProduct{R}{n}{n}{n}{A}{B}$, $P_2=\matrixProduct{R}{n}{n}{n}{A}{C}$,
+        $P_3=\matrixProduct{R}{n}{n}{n}{B}{C}$.
+    $P_1,P_2,P_3\in\funs{n\times n}{\carrier[R]}$ by \auto{matrix_product_type}.
+    Show that $\matrixProduct{R}{n}{n}{n}{A}{\vectorAdd[M](B,C)}=\vectorAdd[M](P_1,P_2)$.
+    \begin{subproof}
+        $\matrixProduct{R}{n}{n}{n}{A}{\vectorAdd[M](B,C)},\vectorAdd[M](P_1,P_2)\in\funs{n\times n}{\carrier[R]}$ by
+            \auto{matrix_product_type,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+        Show that for every $p\in n\times n$ we have
+            $\apply{\matrixProduct{R}{n}{n}{n}{A}{\vectorAdd[M](B,C)}}{p}=\apply{\vectorAdd[M](P_1,P_2)}{p}$.
+        \begin{subproof}
+            Fix $p\in n\times n$.
+            Let $r=\fst{p}$ and $c=\snd{p}$.
+            $r,c\in n$ and $p=(r,c)$ by
+                \auto{times_proj_elim,times_elem_is_tuple,pair_eq_pair_of_proj}.
+            Let $w_1=\graphOnDomainOp{n}{j}{\apply{A}{(r,j)}*_{R}\apply{B}{(j,c)}}$.
+            Let $w_2=\graphOnDomainOp{n}{j}{\apply{A}{(r,j)}*_{R}\apply{C}{(j,c)}}$.
+            Let $w_3=\graphOnDomainOp{n}{j}{\apply{A}{(r,j)}*_{R}\apply{\vectorAdd[M](B,C)}{(j,c)}}$.
+            Show that $w_1,w_2,w_3\in\funs{n}{\carrier[R]}$.
+            \begin{subproof}
+                For every $j\in n$ we have
+                    $\apply{A}{(r,j)}*_{R}\apply{B}{(j,c)}\in\carrier[R]$ and
+                    $\apply{A}{(r,j)}*_{R}\apply{C}{(j,c)}\in\carrier[R]$ and
+                    $\apply{A}{(r,j)}*_{R}\apply{\vectorAdd[M](B,C)}{(j,c)}\in\carrier[R]$ by
+                    \auto{times_tuple_intro,funs_type_apply,ring_mul_type}.
+                Follows by \auto{logical_graph_on_domain_type}.
+            \end{subproof}
+            Show that for every $j\in n$ we have $w_3(j)=w_1(j)+_{R}w_2(j)$.
+            \begin{subproof}
+                Fix $j\in n$.
+                $(r,j),(j,c)\in n\times n$ by \obv{times_tuple_intro}.
+                $\apply{\vectorAdd[M](B,C)}{(j,c)}=\apply{B}{(j,c)}+_{R}\apply{C}{(j,c)}$ by
+                    \auto{coordinate_module_add_coordinate}.
+                $\apply{A}{(r,j)},\apply{B}{(j,c)},\apply{C}{(j,c)}\in\carrier[R]$ by
+                    \auto{funs_type_apply}.
+                $w_1(j)=\apply{A}{(r,j)}*_{R}\apply{B}{(j,c)}$ and
+                    $w_2(j)=\apply{A}{(r,j)}*_{R}\apply{C}{(j,c)}$ and
+                    $w_3(j)=\apply{A}{(r,j)}*_{R}(\apply{B}{(j,c)}+_{R}\apply{C}{(j,c)})$ by
+                    \auto{logical_graph_on_domain_apply}.
+                Follows by \auto{ring_distributive_left}.
+            \end{subproof}
+            $\apply{\matrixProduct{R}{n}{n}{n}{A}{\vectorAdd[M](B,C)}}{(r,c)}
+                =\finiteSum{\AdditiveGroup{R}}{n}{w_3}$ and
+                $\apply{P_1}{(r,c)}=\finiteSum{\AdditiveGroup{R}}{n}{w_1}$ and
+                $\apply{P_2}{(r,c)}=\finiteSum{\AdditiveGroup{R}}{n}{w_2}$ by
+                \auto{matrix_product_apply}.
+            $\finiteSum{\AdditiveGroup{R}}{n}{w_3}
+                =\finiteSum{\AdditiveGroup{R}}{n}{w_1}+_{R}\finiteSum{\AdditiveGroup{R}}{n}{w_2}$ by
+                \auto{ring_finite_sum_add_values}.
+            Follows by \auto{coordinate_module_add_coordinate}.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that $\matrixProduct{R}{n}{n}{n}{\vectorAdd[M](A,B)}{C}=\vectorAdd[M](P_2,P_3)$.
+    \begin{subproof}
+        $\matrixProduct{R}{n}{n}{n}{\vectorAdd[M](A,B)}{C},\vectorAdd[M](P_2,P_3)\in\funs{n\times n}{\carrier[R]}$ by
+            \auto{matrix_product_type,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+        Show that for every $p\in n\times n$ we have
+            $\apply{\matrixProduct{R}{n}{n}{n}{\vectorAdd[M](A,B)}{C}}{p}=\apply{\vectorAdd[M](P_2,P_3)}{p}$.
+        \begin{subproof}
+            Fix $p\in n\times n$.
+            Let $r=\fst{p}$ and $c=\snd{p}$.
+            $r,c\in n$ and $p=(r,c)$ by
+                \auto{times_proj_elim,times_elem_is_tuple,pair_eq_pair_of_proj}.
+            Let $w_1=\graphOnDomainOp{n}{j}{\apply{A}{(r,j)}*_{R}\apply{C}{(j,c)}}$.
+            Let $w_2=\graphOnDomainOp{n}{j}{\apply{B}{(r,j)}*_{R}\apply{C}{(j,c)}}$.
+            Let $w_3=\graphOnDomainOp{n}{j}{\apply{\vectorAdd[M](A,B)}{(r,j)}*_{R}\apply{C}{(j,c)}}$.
+            Show that $w_1,w_2,w_3\in\funs{n}{\carrier[R]}$.
+            \begin{subproof}
+                For every $j\in n$ we have
+                    $\apply{A}{(r,j)}*_{R}\apply{C}{(j,c)}\in\carrier[R]$ and
+                    $\apply{B}{(r,j)}*_{R}\apply{C}{(j,c)}\in\carrier[R]$ and
+                    $\apply{\vectorAdd[M](A,B)}{(r,j)}*_{R}\apply{C}{(j,c)}\in\carrier[R]$ by
+                    \auto{times_tuple_intro,funs_type_apply,ring_mul_type}.
+                Follows by \auto{logical_graph_on_domain_type}.
+            \end{subproof}
+            Show that for every $j\in n$ we have $w_3(j)=w_1(j)+_{R}w_2(j)$.
+            \begin{subproof}
+                Fix $j\in n$.
+                $(r,j),(j,c)\in n\times n$ by \obv{times_tuple_intro}.
+                $\apply{\vectorAdd[M](A,B)}{(r,j)}=\apply{A}{(r,j)}+_{R}\apply{B}{(r,j)}$ by
+                    \auto{coordinate_module_add_coordinate}.
+                $\apply{A}{(r,j)},\apply{B}{(r,j)},\apply{C}{(j,c)}\in\carrier[R]$ by
+                    \auto{funs_type_apply}.
+                $w_1(j)=\apply{A}{(r,j)}*_{R}\apply{C}{(j,c)}$ and
+                    $w_2(j)=\apply{B}{(r,j)}*_{R}\apply{C}{(j,c)}$ and
+                    $w_3(j)=(\apply{A}{(r,j)}+_{R}\apply{B}{(r,j)})*_{R}\apply{C}{(j,c)}$ by
+                    \auto{logical_graph_on_domain_apply}.
+                Follows by \auto{ring_distributive_right}.
+            \end{subproof}
+            $\apply{\matrixProduct{R}{n}{n}{n}{\vectorAdd[M](A,B)}{C}}{(r,c)}
+                =\finiteSum{\AdditiveGroup{R}}{n}{w_3}$ and
+                $\apply{P_2}{(r,c)}=\finiteSum{\AdditiveGroup{R}}{n}{w_1}$ and
+                $\apply{P_3}{(r,c)}=\finiteSum{\AdditiveGroup{R}}{n}{w_2}$ by
+                \auto{matrix_product_apply}.
+            $\finiteSum{\AdditiveGroup{R}}{n}{w_3}
+                =\finiteSum{\AdditiveGroup{R}}{n}{w_1}+_{R}\finiteSum{\AdditiveGroup{R}}{n}{w_2}$ by
+                \auto{ring_finite_sum_add_values}.
+            Follows by \auto{coordinate_module_add_coordinate}.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Scalar diagonal matrix multiplication]\label{matrix_ring_struct_map_mul}
+    Let $R$ be a commutative ring and $n$ be a natural number.
+    Let $M=\CoordinateModule{R}{n\times n}$.
+    Let $a\in\carrier[R]$ and $A\in\carrier[M]$.
+    Then $\matrixProduct{R}{n}{n}{n}{\apply{\matrixRingStructMap{R}{n}}{a}}{A}=a\bullet_{M}A$ and
+        $\matrixProduct{R}{n}{n}{n}{A}{\apply{\matrixRingStructMap{R}{n}}{a}}=a\bullet_{M}A$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring and $n$ is finite by \obv{commutative_ring_is_ring,natural_number_is_finite}.
+    $M$ is a left module over $R$ and $\carrier[M]=\funs{n\times n}{\carrier[R]}$ by
+        \auto{coordinate_module_is_exact,coordinate_module_carrier}.
+    Let $I=\matrixRingOne{R}{n}$ and $D=\apply{\matrixRingStructMap{R}{n}}{a}$.
+    $I\in\funs{n\times n}{\carrier[R]}$ by \auto{matrix_ring_one,coordinate_identity_matrix_type}.
+    $D=a\bullet_{M}I$ by \auto{matrix_ring_struct_map,logical_graph_on_domain_apply}.
+    $D,a\bullet_{M}A\in\funs{n\times n}{\carrier[R]}$ by \auto{module_scalar_type}.
+    $\matrixProduct{R}{n}{n}{n}{D}{A},\matrixProduct{R}{n}{n}{n}{A}{D}\in\funs{n\times n}{\carrier[R]}$ by
+        \auto{matrix_product_type}.
+    Show that for every $p\in n\times n$ we have
+        $\apply{\matrixProduct{R}{n}{n}{n}{D}{A}}{p}=\apply{a\bullet_{M}A}{p}$ and
+        $\apply{\matrixProduct{R}{n}{n}{n}{A}{D}}{p}=\apply{a\bullet_{M}A}{p}$.
+    \begin{subproof}
+        Fix $p\in n\times n$.
+        Let $r=\fst{p}$ and $c=\snd{p}$.
+        $r,c\in n$ and $p=(r,c)$ by
+            \auto{times_proj_elim,times_elem_is_tuple,pair_eq_pair_of_proj}.
+        $\apply{a\bullet_{M}A}{(r,c)}=a*_{R}\apply{A}{(r,c)}$ by
+            \auto{coordinate_module_scalar_coordinate}.
+        $\apply{D}{(r,r)}=a$ by
+            \auto{coordinate_module_scalar_coordinate,matrix_ring_one,
+                coordinate_identity_matrix_diagonal,ring_mul_one_right,times_tuple_intro}.
+        For every $j\in n\setminus\{r\}$ we have $\apply{D}{(r,j)}=\ringZero[R]$ by
+            \auto{setminus,singleton_iff,coordinate_module_scalar_coordinate,matrix_ring_one,
+                coordinate_identity_matrix_off_diagonal,ring_mul_zero_right,times_tuple_intro}.
+        $\apply{\matrixProduct{R}{n}{n}{n}{D}{A}}{(r,c)}=\apply{D}{(r,r)}*_{R}\apply{A}{(r,c)}$ by
+            \auto{matrix_product_apply_of_row_supported_at}.
+        Show that $\apply{\matrixProduct{R}{n}{n}{n}{A}{D}}{(r,c)}=a*_{R}\apply{A}{(r,c)}$.
+        \begin{subproof}
+            Let $w=\graphOnDomainOp{n}{j}{\apply{A}{(r,j)}*_{R}\apply{D}{(j,c)}}$.
+            For every $j\in n$ we have $\apply{A}{(r,j)}*_{R}\apply{D}{(j,c)}\in\carrier[R]$ by
+                \auto{times_tuple_intro,funs_type_apply,ring_mul_type}.
+            $w\in\funs{n}{\carrier[R]}$ by \auto{logical_graph_on_domain_type}.
+            Show that for every $j\in n\setminus\{c\}$ we have $w(j)=\ringZero[R]$.
+            \begin{subproof}
+                Fix $j\in n\setminus\{c\}$.
+                $j\in n$ and $j\neq c$ by \auto{setminus,singleton_iff}.
+                $\apply{D}{(j,c)}=\ringZero[R]$ by
+                    \auto{coordinate_module_scalar_coordinate,matrix_ring_one,
+                        coordinate_identity_matrix_off_diagonal,ring_mul_zero_right,times_tuple_intro}.
+                $\apply{A}{(r,j)}\in\carrier[R]$ by \auto{times_tuple_intro,funs_type_apply}.
+                $w(j)=\apply{A}{(r,j)}*_{R}\apply{D}{(j,c)}$ by \auto{logical_graph_on_domain_apply}.
+                Follows by \auto{ring_mul_zero_right}.
+            \end{subproof}
+            $\finiteSum{\AdditiveGroup{R}}{n}{w}=w(c)$ by \auto{ring_finite_sum_single}.
+            $\apply{D}{(c,c)}=a$ by
+                \auto{coordinate_module_scalar_coordinate,matrix_ring_one,
+                    coordinate_identity_matrix_diagonal,ring_mul_one_right,times_tuple_intro}.
+            $w(c)=\apply{A}{(r,c)}*_{R}a$ by \auto{logical_graph_on_domain_apply}.
+            $\apply{A}{(r,c)}\in\carrier[R]$ by \auto{times_tuple_intro,funs_type_apply}.
+            $\apply{A}{(r,c)}*_{R}a=a*_{R}\apply{A}{(r,c)}$ by \obv{commutative_ring_mul_commutative}.
+            Follows by \auto{matrix_product_apply}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{lemma}[Distributivity of square matrix multiplication over pointwise addition]\label{matrix_ring_product_distributive}
+    Let $R$ be a ring and $n$ be a natural number.
+    Let $M=\CoordinateModule{R}{n\times n}$.
+    Let $X,Y,Z\in\funs{n\times n}{\carrier[R]}$.
+    Then $\matrixProduct{R}{n}{n}{n}{X}{\vectorAdd[M](Y,Z)}
+        =\vectorAdd[M](\matrixProduct{R}{n}{n}{n}{X}{Y},\matrixProduct{R}{n}{n}{n}{X}{Z})$ and
+        $\matrixProduct{R}{n}{n}{n}{\vectorAdd[M](X,Y)}{Z}
+        =\vectorAdd[M](\matrixProduct{R}{n}{n}{n}{X}{Z},\matrixProduct{R}{n}{n}{n}{Y}{Z})$.
+\end{lemma}
+\begin{proof}
+    $n$ is finite by \obv{natural_number_is_finite}.
+    $M$ is a left module over $R$ and $\carrier[M]=\funs{n\times n}{\carrier[R]}$ by
+        \auto{coordinate_module_is_exact,coordinate_module_carrier}.
+    $\vectorAdd[M](Y,Z),\vectorAdd[M](X,Y)\in\funs{n\times n}{\carrier[R]}$ by
+        \auto{module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+    Let $L_1=\matrixProduct{R}{n}{n}{n}{X}{\vectorAdd[M](Y,Z)}$,
+        $R_1=\vectorAdd[M](\matrixProduct{R}{n}{n}{n}{X}{Y},\matrixProduct{R}{n}{n}{n}{X}{Z})$,
+        $L_2=\matrixProduct{R}{n}{n}{n}{\vectorAdd[M](X,Y)}{Z}$, and
+        $R_2=\vectorAdd[M](\matrixProduct{R}{n}{n}{n}{X}{Z},\matrixProduct{R}{n}{n}{n}{Y}{Z})$.
+    $L_1,R_1,L_2,R_2\in\funs{n\times n}{\carrier[R]}$ by
+        \auto{matrix_product_type,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+    Show that for every $p\in n\times n$ we have
+        $\apply{L_1}{p}=\apply{R_1}{p}$ and $\apply{L_2}{p}=\apply{R_2}{p}$.
+    \begin{subproof}
+        Fix $p\in n\times n$.
+        Let $r=\fst{p}$ and $c=\snd{p}$.
+        $r,c\in n$ and $p=(r,c)$ by
+            \auto{times_proj_elim,times_elem_is_tuple,pair_eq_pair_of_proj}.
+        Show that $\apply{L_1}{(r,c)}=\apply{R_1}{(r,c)}$.
+        \begin{subproof}
+            Let $u=\graphOnDomainOp{n}{j}{\apply{X}{(r,j)}*_{R}\apply{Y}{(j,c)}}$,
+                $v=\graphOnDomainOp{n}{j}{\apply{X}{(r,j)}*_{R}\apply{Z}{(j,c)}}$, and
+                $w=\graphOnDomainOp{n}{j}{\apply{X}{(r,j)}*_{R}\apply{\vectorAdd[M](Y,Z)}{(j,c)}}$.
+            For every $j\in n$ we have
+                $\apply{X}{(r,j)}*_{R}\apply{Y}{(j,c)}\in\carrier[R]$ and
+                $\apply{X}{(r,j)}*_{R}\apply{Z}{(j,c)}\in\carrier[R]$ and
+                $\apply{X}{(r,j)}*_{R}\apply{\vectorAdd[M](Y,Z)}{(j,c)}\in\carrier[R]$ by
+                \auto{times_tuple_intro,funs_type_apply,ring_mul_type}.
+            $u,v,w\in\funs{n}{\carrier[R]}$ by \auto{logical_graph_on_domain_type}.
+            Show that for every $j\in n$ we have $w(j)=u(j)+_{R}v(j)$.
+            \begin{subproof}
+                Fix $j\in n$.
+                $(r,j),(j,c)\in n\times n$ by \obv{times_tuple_intro}.
+                $\apply{X}{(r,j)},\apply{Y}{(j,c)},\apply{Z}{(j,c)}\in\carrier[R]$ by
+                    \auto{funs_type_apply}.
+                $\apply{\vectorAdd[M](Y,Z)}{(j,c)}=\apply{Y}{(j,c)}+_{R}\apply{Z}{(j,c)}$ by
+                    \auto{coordinate_module_add_coordinate}.
+                $u(j)=\apply{X}{(r,j)}*_{R}\apply{Y}{(j,c)}$ and
+                    $v(j)=\apply{X}{(r,j)}*_{R}\apply{Z}{(j,c)}$ and
+                    $w(j)=\apply{X}{(r,j)}*_{R}\apply{\vectorAdd[M](Y,Z)}{(j,c)}$ by
+                    \auto{logical_graph_on_domain_apply}.
+                Follows by \obv{ring_distributive_left}.
+            \end{subproof}
+            $\finiteSum{\AdditiveGroup{R}}{n}{w}
+                =\finiteSum{\AdditiveGroup{R}}{n}{u}+_{R}\finiteSum{\AdditiveGroup{R}}{n}{v}$ by
+                \auto{ring_finite_sum_add_values}.
+            $\apply{R_1}{(r,c)}=\apply{\matrixProduct{R}{n}{n}{n}{X}{Y}}{(r,c)}+_{R}
+                \apply{\matrixProduct{R}{n}{n}{n}{X}{Z}}{(r,c)}$ by
+                \auto{matrix_product_type,coordinate_module_add_coordinate}.
+            Follows by \auto{matrix_product_apply}.
+        \end{subproof}
+        Show that $\apply{L_2}{(r,c)}=\apply{R_2}{(r,c)}$.
+        \begin{subproof}
+            Let $u=\graphOnDomainOp{n}{j}{\apply{X}{(r,j)}*_{R}\apply{Z}{(j,c)}}$,
+                $v=\graphOnDomainOp{n}{j}{\apply{Y}{(r,j)}*_{R}\apply{Z}{(j,c)}}$, and
+                $w=\graphOnDomainOp{n}{j}{\apply{\vectorAdd[M](X,Y)}{(r,j)}*_{R}\apply{Z}{(j,c)}}$.
+            For every $j\in n$ we have
+                $\apply{X}{(r,j)}*_{R}\apply{Z}{(j,c)}\in\carrier[R]$ and
+                $\apply{Y}{(r,j)}*_{R}\apply{Z}{(j,c)}\in\carrier[R]$ and
+                $\apply{\vectorAdd[M](X,Y)}{(r,j)}*_{R}\apply{Z}{(j,c)}\in\carrier[R]$ by
+                \auto{times_tuple_intro,funs_type_apply,ring_mul_type}.
+            $u,v,w\in\funs{n}{\carrier[R]}$ by \auto{logical_graph_on_domain_type}.
+            Show that for every $j\in n$ we have $w(j)=u(j)+_{R}v(j)$.
+            \begin{subproof}
+                Fix $j\in n$.
+                $(r,j),(j,c)\in n\times n$ by \obv{times_tuple_intro}.
+                $\apply{X}{(r,j)},\apply{Y}{(r,j)},\apply{Z}{(j,c)}\in\carrier[R]$ by
+                    \auto{funs_type_apply}.
+                $\apply{\vectorAdd[M](X,Y)}{(r,j)}=\apply{X}{(r,j)}+_{R}\apply{Y}{(r,j)}$ by
+                    \auto{coordinate_module_add_coordinate}.
+                $u(j)=\apply{X}{(r,j)}*_{R}\apply{Z}{(j,c)}$ and
+                    $v(j)=\apply{Y}{(r,j)}*_{R}\apply{Z}{(j,c)}$ and
+                    $w(j)=\apply{\vectorAdd[M](X,Y)}{(r,j)}*_{R}\apply{Z}{(j,c)}$ by
+                    \auto{logical_graph_on_domain_apply}.
+                Follows by \obv{ring_distributive_right}.
+            \end{subproof}
+            $\finiteSum{\AdditiveGroup{R}}{n}{w}
+                =\finiteSum{\AdditiveGroup{R}}{n}{u}+_{R}\finiteSum{\AdditiveGroup{R}}{n}{v}$ by
+                \auto{ring_finite_sum_add_values}.
+            $\apply{R_2}{(r,c)}=\apply{\matrixProduct{R}{n}{n}{n}{X}{Z}}{(r,c)}+_{R}
+                \apply{\matrixProduct{R}{n}{n}{n}{Y}{Z}}{(r,c)}$ by
+                \auto{matrix_product_type,coordinate_module_add_coordinate}.
+            Follows by \auto{matrix_product_apply}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{theorem}[The square matrix algebra is an exact associative algebra]\label{matrix_ring_is_exact_algebra}
+    Let $R$ be a commutative ring and $n$ be a natural number.
+    Then $\MatrixRing{R}{n}$ is an exact algebra over $R$ and
+        $\AlgToModule{R}{\MatrixRing{R}{n}}=\CoordinateModule{R}{n\times n}$.
+\end{theorem}
+\begin{proof}
+    Let $A=\MatrixRing{R}{n}$ and $M=\CoordinateModule{R}{n\times n}$.
+    $R$ is a ring and $n$ is finite by \obv{commutative_ring_is_ring,natural_number_is_finite}.
+    $M$ is an exact left module over $R$ and $\carrier[M]=\funs{n\times n}{\carrier[R]}$ by
+        \auto{coordinate_module_is_exact,coordinate_module_carrier}.
+    $M$ is a commutative group and $M$ is a group and $M$ is a monoid and
+        $M$ is a unital magma and $M$ is a magma by
+        \auto{module_is_commutative_group,commutative_group_is_group,
+            group_is_monoid,monoid_is_unital_magma,monoid_is_magma}.
+    $\carrier[A]=\carrier[M]$ and $\ringAdd[A]=\mul[M]$ and
+        $\ringZero[A]=\neutral[M]$ and $\ringNeg[A]=\groupInv[M]$ and
+        $\ringMul[A]=\matrixRingMulGraph{R}{n}$ and
+        $\ringOne[A]=\matrixRingOne{R}{n}$ and
+        $\algStructMap[A]=\matrixRingStructMap{R}{n}$ by \obv{matrix_ring_fields}.
+    $\ringAdd[A]\in\funs{\carrier[A]\times\carrier[A]}{\carrier[A]}$ by \obv{magma_mul_graph}.
+    $\ringZero[A]\in\carrier[A]$ by \obv{unitalmagma_type}.
+    $\ringNeg[A]\in\funs{\carrier[A]}{\carrier[A]}$ by \obv{group_inverse_graph}.
+    $\ringMul[A]\in\funs{\carrier[A]\times\carrier[A]}{\carrier[A]}$ by
+        \auto{matrix_ring_mul_graph,logical_heterogeneous_binary_graph_on_type,matrix_product_type}.
+    $\ringOne[A]\in\carrier[A]$ by \auto{matrix_ring_one,coordinate_identity_matrix_type}.
+    $\algStructMap[A]\in\funs{\carrier[R]}{\carrier[A]}$ by
+        \auto{matrix_ring_struct_map,logical_graph_on_domain_type,module_scalar_type}.
+    For all $X,Y\in\carrier[A]$ we have $X*_{A}Y=\matrixProduct{R}{n}{n}{n}{X}{Y}$ by
+        \auto{matrix_ring_mul_graph,logical_heterogeneous_binary_graph_on_apply}.
+    For all $X,Y,Z\in\carrier[A]$ we have
+        $X+_{A}(Y+_{A}Z)=(X+_{A}Y)+_{A}Z$ and $X+_{A}Y=Y+_{A}X$ by
+        \auto{monoid_assoc,commutative_group_commutative}.
+    For every $X\in\carrier[A]$ we have
+        $\ringZero[A]+_{A}X=X$ and $(-_{A}X)+_{A}X=\ringZero[A]$ by
+        \auto{unitalmagma_left,group_inverse_left}.
+    Show that for all $X,Y,Z\in\carrier[A]$ we have $X*_{A}(Y*_{A}Z)=(X*_{A}Y)*_{A}Z$.
+    \begin{subproof}
+        Fix $X,Y,Z\in\carrier[A]$.
+        $Y*_{A}Z=\matrixProduct{R}{n}{n}{n}{Y}{Z}$ and $X*_{A}Y=\matrixProduct{R}{n}{n}{n}{X}{Y}$ by \auto.
+        $Y*_{A}Z,X*_{A}Y\in\funs{n\times n}{\carrier[R]}$ by \auto{matrix_product_type}.
+        Follows by \auto{matrix_product_associative}.
+    \end{subproof}
+    For every $X\in\carrier[A]$ we have $\ringOne[A]*_{A}X=X$ and $X*_{A}\ringOne[A]=X$ by
+        \auto{matrix_ring_one,matrix_product_left_identity,matrix_product_right_identity}.
+    Show that for all $X,Y,Z\in\carrier[A]$ we have
+        $X*_{A}(Y+_{A}Z)=(X*_{A}Y)+_{A}(X*_{A}Z)$ and
+        $(X+_{A}Y)*_{A}Z=(X*_{A}Z)+_{A}(Y*_{A}Z)$.
+    \begin{subproof}
+        Fix $X,Y,Z\in\carrier[A]$.
+        $Y+_{A}Z,X+_{A}Y\in\funs{n\times n}{\carrier[R]}$ by \obv{magma_welldef}.
+        Follows by \auto{matrix_ring_product_distributive}.
+    \end{subproof}
+    $A$ is a ring by \auto{matrix_ring,r_algebraaggregateexact,ring}.
+    Show that $\algStructMap[A]$ is a ring homomorphism from $R$ to $A$.
+    \begin{subproof}
+        Show that for all $a,b\in\carrier[R]$ we have
+            $\algStructMap[A](a+_{R}b)=\algStructMap[A](a)+_{A}\algStructMap[A](b)$ and
+            $\algStructMap[A](a*_{R}b)=\algStructMap[A](a)*_{A}\algStructMap[A](b)$.
+        \begin{subproof}
+            Fix $a,b\in\carrier[R]$.
+            $a+_{R}b,a*_{R}b\in\carrier[R]$ by \obv{ring_add_type,ring_mul_type}.
+            $\algStructMap[A](a)=a\bullet_{M}\ringOne[A]$ and
+                $\algStructMap[A](b)=b\bullet_{M}\ringOne[A]$ and
+                $\algStructMap[A](a+_{R}b)=(a+_{R}b)\bullet_{M}\ringOne[A]$ and
+                $\algStructMap[A](a*_{R}b)=(a*_{R}b)\bullet_{M}\ringOne[A]$ by
+                \auto{matrix_ring_struct_map,logical_graph_on_domain_apply}.
+            $(a+_{R}b)\bullet_{M}\ringOne[A]=(a\bullet_{M}\ringOne[A])+_{A}(b\bullet_{M}\ringOne[A])$ by
+                \auto{module_scalar_add_distributive}.
+            $\algStructMap[A](a),\algStructMap[A](b)\in\funs{n\times n}{\carrier[R]}$ by
+                \auto{funs_type_apply}.
+            $\algStructMap[A](a)*_{A}\algStructMap[A](b)
+                =\matrixProduct{R}{n}{n}{n}{a\bullet_{M}\ringOne[A]}{\algStructMap[A](b)}$ by \auto.
+            $\matrixProduct{R}{n}{n}{n}{a\bullet_{M}\ringOne[A]}{\algStructMap[A](b)}
+                =a\bullet_{M}\algStructMap[A](b)$ by \auto{matrix_ring_struct_map_mul}.
+            $a\bullet_{M}(b\bullet_{M}\ringOne[A])=(a*_{R}b)\bullet_{M}\ringOne[A]$ by
+                \auto{module_scalar_associative}.
+            Follows by \auto.
+        \end{subproof}
+        $\algStructMap[A](\ringOne[R])=\ringOne[A]$ by
+            \auto{ring_one_type,matrix_ring_struct_map,logical_graph_on_domain_apply,module_scalar_one}.
+        $\AdditiveGroup{R}$ is a group and $\AdditiveGroup{A}$ is a group by
+            \obv{additive_group_is_exact_commutative_group,commutative_group_is_group}.
+        $\groupHom{\algStructMap[A]}{\AdditiveGroup{R}}{\AdditiveGroup{A}}$ by
+            \auto{group_hom,additive_group_fields}.
+        $\MultiplicativeMonoid{R}$ is a monoid and $\MultiplicativeMonoid{A}$ is a monoid and
+            $\MultiplicativeMonoid{R}$ is a magma and $\MultiplicativeMonoid{A}$ is a magma by
+            \obv{multiplicative_monoid_is_exact_monoid,monoid_is_magma}.
+        $\algStructMap[A]$ is a magma homomorphism from $\MultiplicativeMonoid{R}$ to
+            $\MultiplicativeMonoid{A}$ by \auto{magma_hom,multiplicative_monoid_fields}.
+        $\algStructMap[A]$ is a monoid homomorphism from $\MultiplicativeMonoid{R}$ to
+            $\MultiplicativeMonoid{A}$ by \auto{monoid_hom,multiplicative_monoid_fields}.
+        Follows by \obv{ring_hom}.
+    \end{subproof}
+    Show that for all $a,X$ such that $a\in\carrier[R]$ and $X\in\carrier[A]$ we have
+        $\algStructMap[A](a)*_{A}X=X*_{A}\algStructMap[A](a)$.
+    \begin{subproof}
+        Fix $a,X$ such that $a\in\carrier[R]$ and $X\in\carrier[A]$.
+        $\algStructMap[A](a)=a\bullet_{M}\ringOne[A]$ and $\algStructMap[A](a)\in\carrier[A]$ by
+            \auto{matrix_ring_struct_map,logical_graph_on_domain_apply,funs_type_apply}.
+        Follows by \auto{matrix_ring_struct_map_mul}.
+    \end{subproof}
+    $A$ is an exact algebra over $R$ by \auto{matrix_ring,r_algebraaggregateexact,r_algebra}.
+    Let $P=\AlgToModule{R}{A}$.
+    $P$ is an exact left module over $R$ by \auto{alg_to_module_is_exact_left_module}.
+    $\carrier[P]=\carrier[M]$ and $\mul[P]=\mul[M]$ and $\neutral[P]=\neutral[M]$ and
+        $\groupInv[P]=\groupInv[M]$ by \auto{alg_to_module_fields}.
+    Show that $\scalarMul[P]=\scalarMul[M]$.
+    \begin{subproof}
+        $\scalarMul[P],\scalarMul[M]\in\funs{\carrier[R]\times\carrier[M]}{\carrier[M]}$ by
+            \auto{module_scalar_graph}.
+        Show that for every $p\in\carrier[R]\times\carrier[M]$ we have
+            $\apply{\scalarMul[P]}{p}=\apply{\scalarMul[M]}{p}$.
+        \begin{subproof}
+            Fix $p\in\carrier[R]\times\carrier[M]$.
+            Let $a=\fst{p}$ and $X=\snd{p}$.
+            $a\in\carrier[R]$ and $X\in\carrier[M]$ and $p=(a,X)$ by
+                \auto{times_proj_elim,times_elem_is_tuple,pair_eq_pair_of_proj}.
+            $a\bullet_{P}X=\algStructMap[A](a)*_{A}X$ by \auto{algebra_map_smul_def}.
+            $\algStructMap[A](a)=a\bullet_{M}\ringOne[A]$ and $\algStructMap[A](a)\in\carrier[A]$ by
+                \auto{matrix_ring_struct_map,logical_graph_on_domain_apply,funs_type_apply}.
+            Follows by \auto{matrix_ring_struct_map_mul}.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $P=M$ by \auto{exact_left_module_extensionality}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[Dimension of the matrix algebra]\label{matrix_ring_dimension}
+    Let $K$ be a field and $n$ be a natural number.
+    Then $\AlgToModule{K}{\MatrixRing{K}{n}}$ has dimension $\naturalMul{n}{n}$ over $K$.
+\end{corollary}
+\begin{proof}
+    $K$ is a division ring and $K$ is a commutative ring and $K$ is a ring by
+        \auto{field_is_division_ring,field_is_commutative_ring,division_ring_is_ring}.
+    $n$ is finite and $n\times n$ is finite by \obv{natural_number_is_finite,finite_times}.
+    $\AlgToModule{K}{\MatrixRing{K}{n}}=\FreeModule{K}{n\times n}$ by
+        \auto{matrix_ring_is_exact_algebra,finite_coordinate_module_eq_free_module}.
+    $\FreeBasisFamily{K}{n\times n}$ forms a basis of $\FreeModule{K}{n\times n}$ over $K$
+        indexed by $n\times n$ by \obv{free_basis_family_forms_basis}.
+    $\card{n\times n}=\naturalMul{n}{n}$ by
+        \auto{cardinal_product,cardinal_product_natural_numbers}.
+    Follows by \auto{indexed_basis_dimension}.
+\end{proof}
+
+\begin{theorem}[The centre of a nonzero matrix algebra over a field consists of scalar matrices]\label{matrix_ring_centre_is_scalar}
+    Let $K$ be a field and $n$ be a natural number.
+    Suppose $n\neq 0$.
+    Let $A=\MatrixRing{K}{n}$ and $X\in\carrier[A]$.
+    Then (for every $Y\in\carrier[A]$ we have $X*_{A}Y=Y*_{A}X$) iff
+        (there exists $c\in\carrier[K]$ such that $X=\algStructMap[A](c)$).
+\end{theorem}
+\begin{proof}
+    $K$ is a division ring and $K$ is a commutative ring and $K$ is a ring by
+        \auto{field_is_division_ring,field_is_commutative_ring,division_ring_is_ring}.
+    $n$ is finite by \obv{natural_number_is_finite}.
+    $A$ is an exact algebra over $K$ and $A$ is a ring by
+        \auto{matrix_ring_is_exact_algebra,r_algebra_is_ring}.
+    Let $M=\CoordinateModule{K}{n\times n}$.
+    $\carrier[A]=\funs{n\times n}{\carrier[K]}$ by \auto{matrix_ring_fields,coordinate_module_carrier}.
+    For all $U,V\in\carrier[A]$ we have $U*_{A}V=\matrixProduct{K}{n}{n}{n}{U}{V}$ by
+        \auto{matrix_ring_fields,matrix_ring_mul_graph,logical_heterogeneous_binary_graph_on_apply}.
+    Show that if (there exists $c\in\carrier[K]$ such that $X=\algStructMap[A](c)$), then
+        for every $Y\in\carrier[A]$ we have $X*_{A}Y=Y*_{A}X$.
+    \begin{subproof}
+        Assume there exists $c\in\carrier[K]$ such that $X=\algStructMap[A](c)$.
+        Take $c\in\carrier[K]$ such that $X=\algStructMap[A](c)$.
+        Follows by \auto{r_algebra_struct_map_central}.
+    \end{subproof}
+    Show that if (for every $Y\in\carrier[A]$ we have $X*_{A}Y=Y*_{A}X$), then
+        there exists $c\in\carrier[K]$ such that $X=\algStructMap[A](c)$.
+    \begin{subproof}
+        Assume for every $Y\in\carrier[A]$ we have $X*_{A}Y=Y*_{A}X$.
+        $0\in n$ by
+            \auto{natural_number_is_ordinal,emptyset_is_ordinal,ordinal_in_trichotomy,emptyset}.
+        Let $c=\apply{X}{(0,0)}$.
+        $c\in\carrier[K]$ by \auto{times_tuple_intro,funs_type_apply}.
+        Show that $X=\algStructMap[A](c)$.
+        \begin{subproof}
+            $\algStructMap[A](c)\in\funs{n\times n}{\carrier[K]}$ by
+                \auto{r_algebra_struct_map_apply_type}.
+            Show that for every $p\in n\times n$ we have
+                $\apply{X}{p}=\apply{\algStructMap[A](c)}{p}$.
+            \begin{subproof}
+                Fix $p\in n\times n$.
+                Let $r=\fst{p}$ and $s=\snd{p}$.
+                $r,s\in n$ and $p=(r,s)$ by
+                    \auto{times_proj_elim,times_elem_is_tuple,pair_eq_pair_of_proj}.
+                \begin{byCase}
+                \caseOf{$r=s$.}
+                    Let $E=\freeBasisVector{K}{n\times n}{(0,r)}$.
+                    $(0,r)\in n\times n$ by \obv{times_tuple_intro}.
+                    $E\in\carrier[A]$ by \auto{coordinate_basis_vector_type,coordinate_module_carrier}.
+                    $X*_{A}E=E*_{A}X$ by \auto.
+                    $\apply{X*_{A}E}{(0,r)}=\apply{E*_{A}X}{(0,r)}$ by \auto.
+                    For every $j\in n\setminus\{r\}$ we have $\apply{E}{(0,j)}=\ringZero[K]$ by
+                        \auto{setminus,singleton_iff,free_basis_vector_other_coordinate,
+                            times_tuple_intro,pair_eq_iff}.
+                    $\apply{E}{(0,r)}=\ringOne[K]$ by \auto{free_basis_vector_selected_coordinate}.
+                    $\apply{E*_{A}X}{(0,r)}=\apply{E}{(0,r)}*_{K}\apply{X}{(r,r)}$ by
+                        \auto{matrix_product_apply_of_row_supported_at}.
+                    $\apply{E*_{A}X}{(0,r)}=\apply{X}{(r,r)}$ by
+                        \auto{times_tuple_intro,funs_type_apply,ring_mul_one_left}.
+                    Show that $\apply{X*_{A}E}{(0,r)}=\apply{X}{(0,0)}$.
+                    \begin{subproof}
+                        Let $w=\graphOnDomainOp{n}{j}{\apply{X}{(0,j)}*_{K}\apply{E}{(j,r)}}$.
+                        For every $j\in n$ we have $\apply{X}{(0,j)}*_{K}\apply{E}{(j,r)}\in\carrier[K]$ by
+                            \auto{times_tuple_intro,funs_type_apply,ring_mul_type}.
+                        $w\in\funs{n}{\carrier[K]}$ by \auto{logical_graph_on_domain_type}.
+                        Show that for every $j\in n\setminus\{0\}$ we have $w(j)=\ringZero[K]$.
+                        \begin{subproof}
+                            Fix $j\in n\setminus\{0\}$.
+                            $j\in n$ and $j\neq 0$ by \auto{setminus,singleton_iff}.
+                            $\apply{E}{(j,r)}=\ringZero[K]$ by
+                                \auto{free_basis_vector_other_coordinate,times_tuple_intro,pair_eq_iff}.
+                            $w(j)=\apply{X}{(0,j)}*_{K}\apply{E}{(j,r)}$ by
+                                \auto{logical_graph_on_domain_apply}.
+                            Follows by \auto{times_tuple_intro,funs_type_apply,ring_mul_zero_right}.
+                        \end{subproof}
+                        $\finiteSum{\AdditiveGroup{K}}{n}{w}=w(0)$ by \auto{ring_finite_sum_single}.
+                        $w(0)=\apply{X}{(0,0)}*_{K}\ringOne[K]$ by
+                            \auto{logical_graph_on_domain_apply}.
+                        Follows by \auto{matrix_product_apply,ring_mul_one_right}.
+                    \end{subproof}
+                    $\apply{X}{(r,r)}=c$ by \auto.
+                    $\apply{\algStructMap[A](c)}{(r,r)}=c$ by
+                        \auto{matrix_ring_fields,matrix_ring_struct_map,logical_graph_on_domain_apply,
+                            coordinate_module_scalar_coordinate,matrix_ring_one,
+                            coordinate_identity_matrix_type,coordinate_identity_matrix_diagonal,
+                            ring_mul_one_right,times_tuple_intro}.
+                    Follows by \auto.
+                \caseOf{$r\neq s$.}
+                    Let $E=\freeBasisVector{K}{n\times n}{(s,s)}$.
+                    $(s,s)\in n\times n$ by \obv{times_tuple_intro}.
+                    $E\in\carrier[A]$ by \auto{coordinate_basis_vector_type,coordinate_module_carrier}.
+                    $X*_{A}E=E*_{A}X$ by \auto.
+                    $\apply{X*_{A}E}{(r,s)}=\apply{E*_{A}X}{(r,s)}$ by \auto.
+                    Show that $\apply{E*_{A}X}{(r,s)}=\ringZero[K]$.
+                    \begin{subproof}
+                        Let $w=\graphOnDomainOp{n}{j}{\apply{E}{(r,j)}*_{K}\apply{X}{(j,s)}}$.
+                        For every $j\in n$ we have $\apply{E}{(r,j)}*_{K}\apply{X}{(j,s)}\in\carrier[K]$ by
+                            \auto{times_tuple_intro,funs_type_apply,ring_mul_type}.
+                        $w\in\funs{n}{\carrier[K]}$ by \auto{logical_graph_on_domain_type}.
+                        Show that for every $j\in n$ we have $w(j)=\ringZero[K]$.
+                        \begin{subproof}
+                            Fix $j\in n$.
+                            $(r,j)\neq(s,s)$ by \auto{pair_eq_iff}.
+                            $\apply{E}{(r,j)}=\ringZero[K]$ by
+                                \auto{free_basis_vector_other_coordinate,times_tuple_intro}.
+                            $w(j)=\apply{E}{(r,j)}*_{K}\apply{X}{(j,s)}$ by
+                                \auto{logical_graph_on_domain_apply}.
+                            Follows by \auto{times_tuple_intro,funs_type_apply,ring_mul_zero_left}.
+                        \end{subproof}
+                        Follows by \auto{matrix_product_apply,ring_finite_sum_zero}.
+                    \end{subproof}
+                    Show that $\apply{X*_{A}E}{(r,s)}=\apply{X}{(r,s)}$.
+                    \begin{subproof}
+                        Let $w=\graphOnDomainOp{n}{j}{\apply{X}{(r,j)}*_{K}\apply{E}{(j,s)}}$.
+                        For every $j\in n$ we have $\apply{X}{(r,j)}*_{K}\apply{E}{(j,s)}\in\carrier[K]$ by
+                            \auto{times_tuple_intro,funs_type_apply,ring_mul_type}.
+                        $w\in\funs{n}{\carrier[K]}$ by \auto{logical_graph_on_domain_type}.
+                        Show that for every $j\in n\setminus\{s\}$ we have $w(j)=\ringZero[K]$.
+                        \begin{subproof}
+                            Fix $j\in n\setminus\{s\}$.
+                            $j\in n$ and $j\neq s$ by \auto{setminus,singleton_iff}.
+                            $\apply{E}{(j,s)}=\ringZero[K]$ by
+                                \auto{free_basis_vector_other_coordinate,times_tuple_intro,pair_eq_iff}.
+                            $w(j)=\apply{X}{(r,j)}*_{K}\apply{E}{(j,s)}$ by
+                                \auto{logical_graph_on_domain_apply}.
+                            Follows by \auto{times_tuple_intro,funs_type_apply,ring_mul_zero_right}.
+                        \end{subproof}
+                        $\finiteSum{\AdditiveGroup{K}}{n}{w}=w(s)$ by \auto{ring_finite_sum_single}.
+                        $\apply{E}{(s,s)}=\ringOne[K]$ by \auto{free_basis_vector_selected_coordinate}.
+                        $w(s)=\apply{X}{(r,s)}*_{K}\ringOne[K]$ by \auto{logical_graph_on_domain_apply}.
+                        Follows by \auto{matrix_product_apply,times_tuple_intro,funs_type_apply,ring_mul_one_right}.
+                    \end{subproof}
+                    $\apply{X}{(r,s)}=\ringZero[K]$ by \auto.
+                    $\apply{\algStructMap[A](c)}{(r,s)}=\ringZero[K]$ by
+                        \auto{matrix_ring_fields,matrix_ring_struct_map,logical_graph_on_domain_apply,
+                            coordinate_module_scalar_coordinate,matrix_ring_one,
+                            coordinate_identity_matrix_type,coordinate_identity_matrix_off_diagonal,
+                            ring_mul_zero_right,times_tuple_intro}.
+                    Follows by \auto.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Product algebras and their centres}
+
+\begin{definition}[Product algebra structure map]\label{product_algebra_struct_map}
+    % @doc diagonal scalar embedding `c |-> (i |-> \iota_{A(i)}(c))` into a product of `K`-algebras
+    % @render \iota_{\row{\prod_{#2}#3}}
+    % @hide K
+    $\productAlgebraStructMap{K}{I}{A}
+        =\graphOnDomainOp{\carrier[K]}{c}{
+            \graphOnDomainOp{I}{i}{\algStructMap[A(i)](c)}}$.
+\end{definition}
+
+\begin{definition}[Product of algebras]\label{product_algebra}
+    % @doc product algebra `\prod_{i in I} A(i)` over a commutative ring `K`
+    % @render \prod_{#2}^{#1}#3
+    Let $K$ be a commutative ring.
+    $\ProductAlgebra{K}{I}{A}
+        =\RAlgebraOfHom{K}{\ProductRing{I}{A}}{\productAlgebraStructMap{K}{I}{A}}$.
+\end{definition}
+
+\begin{lemma}\label{rep_dependent_product_of_function}
+    Suppose $C$ is a function on $I$ and $u$ is a function on $I$.
+    Suppose for every $i\in I$ we have $u(i)\in C(i)$.
+    Then $u\in\dependentProduct{I}{C}$.
+\end{lemma}
+\begin{proof}
+    Show that for every $i\in I$ we have $u(i)\in\unions{\ran{C}}$.
+    \begin{subproof}
+        Fix $i\in I$.
+        $C(i)\in\ran{C}$ by \auto{fun_ran_iff}.
+        Follows by \auto{unions_iff}.
+    \end{subproof}
+    $u\in\funs{I}{\unions{\ran{C}}}$ by \auto{funs_intro}.
+    Follows by \auto{dependent_product_iff}.
+\end{proof}
+
+\begin{theorem}[The product of algebras is an exact algebra]\label{product_algebra_is_exact}
+    Let $K$ be a commutative ring.
+    Suppose $A$ is a function on $I$ and
+        for every $i\in I$ we have $A(i)$ is an algebra over $K$.
+    Then
+    \begin{enumerate}
+        \item $\ProductAlgebra{K}{I}{A}$ is an exact algebra over $K$
+        \item $\carrier[\ProductAlgebra{K}{I}{A}]=\carrier[\ProductRing{I}{A}]$
+        \item for all $c,i$ such that $c\in\carrier[K]$ and $i\in I$ we have
+            $\apply{\algStructMap[\ProductAlgebra{K}{I}{A}](c)}{i}=\algStructMap[A(i)](c)$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $K$ is a ring by \obv{commutative_ring_is_ring}.
+    For every $i\in I$ we have $A(i)$ is a ring by \auto{r_algebra_is_ring}.
+    Let $P=\ProductRing{I}{A}$ and $f=\productAlgebraStructMap{K}{I}{A}$.
+    $P$ is an exact ring by \auto{product_ring_is_exact}.
+    Let $G_A=\graphOnDomainOp{I}{i}{\AdditiveGroup{A(i)}}$ and
+        $C=\productMonoidCarrierFamily{I}{G_A}$.
+    $G_A$ is a function on $I$ and for every $i\in I$ we have $G_A(i)=\AdditiveGroup{A(i)}$ by
+        \obv{product_ring_reduct_families}.
+    $C$ is a function on $I$ and
+        (for every $i\in I$ we have $C(i)=\carrier[A(i)]$) and
+        $\carrier[P]=\dependentProduct{I}{C}$ by
+        \auto{product_ring_fields,product_group_fields,product_monoid_fields,
+            product_monoid_carrier_family_type,product_monoid_carrier_family_apply,
+            additive_group_fields}.
+    Let $h=\graphOnDomainOp{I}{i}{\algStructMap[A(i)]}$.
+    $h$ is a function on $I$ and for every $i\in I$ we have
+        $h(i)=\algStructMap[A(i)]$ and $h(i)$ is a ring homomorphism from $K$ to $A(i)$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs,
+            logical_graph_on_domain_apply,r_algebra_struct_map_hom}.
+    Let $m=\dependentMediator{\carrier[K]}{I}{C}{h}$.
+    $m$ is a ring homomorphism from $K$ to $P$ by \auto{product_ring_mediator_hom}.
+    Show that $f=m$.
+    \begin{subproof}
+        $m\in\funs{\carrier[K]}{\carrier[P]}$ by \obv{ring_hom_type}.
+        Show that for every $c\in\carrier[K]$ we have
+            $\graphOnDomainOp{I}{i}{\algStructMap[A(i)](c)}=m(c)$.
+        \begin{subproof}
+            Fix $c\in\carrier[K]$.
+            Let $u=\graphOnDomainOp{I}{i}{\algStructMap[A(i)](c)}$.
+            $u$ is a function on $I$ and for every $i\in I$ we have
+                $u(i)=\algStructMap[A(i)](c)$ and $u(i)\in C(i)$ by
+                \auto{logical_graph_on_domain_function,funs_is_function,funs,
+                    logical_graph_on_domain_apply,r_algebra_struct_map_apply_type}.
+            $u\in\dependentProduct{I}{C}$ by \auto{rep_dependent_product_of_function}.
+            $m(c)\in\dependentProduct{I}{C}$ by \auto{funs_type_apply}.
+            For every $i\in I$ we have $\apply{m(c)}{i}=\apply{h(i)}{c}$ by
+                \auto{dependent_mediator_coordinate,ring_hom_type}.
+            Follows by \auto{dependent_product_extensionality}.
+        \end{subproof}
+        $f\in\funs{\carrier[K]}{\carrier[P]}$ by
+            \auto{product_algebra_struct_map,logical_graph_on_domain_type,funs_type_apply}.
+        Show that for every $c\in\carrier[K]$ we have $f(c)=m(c)$.
+        \begin{subproof}
+            Fix $c\in\carrier[K]$.
+            Follows by \auto{product_algebra_struct_map,logical_graph_on_domain_apply}.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    For all $c,i$ such that $c\in\carrier[K]$ and $i\in I$ we have
+        $\apply{f(c)}{i}=\algStructMap[A(i)](c)$ by
+        \auto{product_algebra_struct_map,logical_graph_on_domain_apply}.
+    Show that for all $c,x$ such that $c\in\carrier[K]$ and $x\in\carrier[P]$ we have
+        $f(c)*_{P}x=x*_{P}f(c)$.
+    \begin{subproof}
+        Fix $c,x$ such that $c\in\carrier[K]$ and $x\in\carrier[P]$.
+        $f(c)\in\carrier[P]$ and $f(c)*_{P}x,x*_{P}f(c)\in\carrier[P]$ by
+            \auto{ring_hom_type,funs_type_apply,ring_mul_type}.
+        Show that for every $i\in I$ we have
+            $\apply{f(c)*_{P}x}{i}=\apply{x*_{P}f(c)}{i}$.
+        \begin{subproof}
+            Fix $i\in I$.
+            $x(i)\in\carrier[A(i)]$ by \auto{dependent_product_iff}.
+            $\apply{f(c)*_{P}x}{i}=\apply{f(c)}{i}*_{A(i)}x(i)$ and
+                $\apply{x*_{P}f(c)}{i}=x(i)*_{A(i)}\apply{f(c)}{i}$ by
+                \auto{product_ring_mul_coordinate}.
+            Follows by \auto{r_algebra_struct_map_central}.
+        \end{subproof}
+        Follows by \auto{dependent_product_extensionality}.
+    \end{subproof}
+    $\ProductAlgebra{K}{I}{A}$ is an exact algebra over $K$ by
+        \auto{product_algebra,r_algebra_of_hom_is_exact}.
+    Follows by \auto{product_algebra,r_algebra_of_hom_fields}.
+\end{proof}
+
+\begin{theorem}[Underlying module and dimension of a finite product algebra]\label{product_algebra_dimension}
+    Let $K$ be a field.
+    Suppose $I$ is finite and $A$ is a function on $I$ and $d\in\funs{I}{\naturals}$.
+    Suppose for every $i\in I$ we have
+        $A(i)$ is an algebra over $K$ and
+        $\AlgToModule{K}{A(i)}$ has dimension $d(i)$ over $K$.
+    Then $\AlgToModule{K}{\ProductAlgebra{K}{I}{A}}$ has dimension
+        $\finiteSum{\naturalAdditionMonoid}{I}{d}$ over $K$.
+\end{theorem}
+\begin{proof}
+    $K$ is a division ring and $K$ is a commutative ring and $K$ is a ring by
+        \auto{field_is_division_ring,field_is_commutative_ring,division_ring_is_ring}.
+    Let $B=\ProductAlgebra{K}{I}{A}$ and $M=\AlgToModule{K}{B}$.
+    $B$ is an exact algebra over $K$ by \obv{product_algebra_is_exact}.
+    $M$ is an exact left module over $K$ by \auto{alg_to_module_is_exact_left_module}.
+    Let $F=\graphOnDomainOp{I}{i}{\AlgToModule{K}{A(i)}}$.
+    $F$ is a function on $I$ and for every $i\in I$ we have
+        $F(i)=\AlgToModule{K}{A(i)}$ and $F(i)$ is an exact left module over $K$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs,
+            logical_graph_on_domain_apply,alg_to_module_is_exact_left_module}.
+    Let $Q=\ProductModule{K}{I}{F}$.
+    $Q$ is an exact left module over $K$ by \auto{product_module_is_exact}.
+    Let $G_A=\graphOnDomainOp{I}{i}{\AdditiveGroup{A(i)}}$ and
+        $G_F=\moduleAdditiveGroupFamily{I}{F}$.
+    Let $C=\productMonoidCarrierFamily{I}{G_F}$ and $z_0=\productMonoidNeutral{I}{G_F}$.
+    Show that $G_A=G_F$.
+    \begin{subproof}
+        $G_A$ is a function on $I$ and $G_F$ is a function on $I$ by
+            \auto{logical_graph_on_domain_function,funs_is_function,funs,
+                module_additive_group_family_type}.
+        Show that for every $i\in I$ we have $G_A(i)=G_F(i)$.
+        \begin{subproof}
+            Fix $i\in I$.
+            $G_A(i)=\AdditiveGroup{A(i)}$ and $G_F(i)=\ModuleAdditiveGroup{F(i)}$ by
+                \auto{logical_graph_on_domain_apply,module_additive_group_family_apply}.
+            $A(i)$ is a ring by \auto{r_algebra_is_ring}.
+            Follows by
+                \auto{additive_group_is_exact_commutative_group,
+                    module_additive_group_is_exact_commutative_group,
+                    additive_group_fields,module_additive_group_fields,alg_to_module_fields,
+                    exact_commutative_group_extensionality}.
+        \end{subproof}
+        Follows by \auto{funext_on_domain}.
+    \end{subproof}
+    $C$ is a function on $I$ and
+        (for every $i\in I$ we have $C(i)=\carrier[F(i)]$) and
+        (for every $i\in I$ we have $z_0(i)=\vectorZero[F(i)]$) and
+        $\carrier[Q]=\dependentProduct{I}{C}$ and
+        $z_0\in\dependentProduct{I}{C}$ by
+        \auto{product_module_carrier_dependent,module_product_carrier_coordinate,
+            module_additive_group_family_type,product_monoid_carrier_family_type,
+            product_monoid_neutral_coordinate,product_monoid_neutral_type,
+            module_additive_group_family_apply,module_additive_group_is_exact_commutative_group,
+            commutative_group_is_group,group_is_monoid,module_additive_group_fields}.
+    Show that $M=Q$.
+    \begin{subproof}
+        $\carrier[M]=\carrier[Q]$ and $\mul[M]=\mul[Q]$ and
+            $\neutral[M]=\neutral[Q]$ and $\groupInv[M]=\groupInv[Q]$ by
+            \auto{alg_to_module_fields,product_algebra,r_algebra_of_hom_fields,
+                product_ring_fields,product_module_fields}.
+        Show that $\scalarMul[M]=\scalarMul[Q]$.
+        \begin{subproof}
+            $\scalarMul[M],\scalarMul[Q]\in\funs{\carrier[K]\times\carrier[Q]}{\carrier[Q]}$ by
+                \auto{module_scalar_graph}.
+            Show that for every $p\in\carrier[K]\times\carrier[Q]$ we have
+                $\apply{\scalarMul[M]}{p}=\apply{\scalarMul[Q]}{p}$.
+            \begin{subproof}
+                Fix $p\in\carrier[K]\times\carrier[Q]$.
+                Let $c=\fst{p}$ and $x=\snd{p}$.
+                $c\in\carrier[K]$ and $x\in\carrier[Q]$ and $p=(c,x)$ by
+                    \auto{times_proj_elim,times_elem_is_tuple,pair_eq_pair_of_proj}.
+                $\carrier[M]=\carrier[B]$ by \obv{alg_to_module_fields}.
+                $x\in\carrier[B]$ by \auto.
+                $c\bullet_{M}x=\algStructMap[B](c)*_{B}x$ by \auto{algebra_map_smul_def}.
+                $c\bullet_{M}x,c\bullet_{Q}x\in\dependentProduct{I}{C}$ by
+                    \auto{module_scalar_type}.
+                Let $R=\ProductRing{I}{A}$.
+                $\carrier[B]=\carrier[R]$ and $\ringMul[B]=\ringMul[R]$ by
+                    \auto{product_algebra,r_algebra_of_hom_fields}.
+                For every $k\in I$ we have $A(k)$ is a ring by \auto{r_algebra_is_ring}.
+                $\algStructMap[B](c)\in\carrier[R]$ and $x\in\carrier[R]$ by
+                    \auto{r_algebra_struct_map_apply_type}.
+                Show that for every $i\in I$ we have
+                    $\apply{c\bullet_{M}x}{i}=\apply{c\bullet_{Q}x}{i}$.
+                \begin{subproof}
+                    Fix $i\in I$.
+                    $\apply{c\bullet_{Q}x}{i}=c\bullet_{F(i)}x(i)$ by
+                        \auto{product_module_scalar_coordinate}.
+                    $x(i)\in\carrier[A(i)]$ by
+                        \auto{dependent_product_iff,alg_to_module_fields}.
+                    $c\bullet_{F(i)}x(i)=\algStructMap[A(i)](c)*_{A(i)}x(i)$ by
+                        \auto{algebra_map_smul_def}.
+                    $\apply{\algStructMap[B](c)*_{R}x}{i}=\apply{\algStructMap[B](c)}{i}*_{A(i)}x(i)$ by
+                        \auto{product_ring_mul_coordinate}.
+                    $\apply{\algStructMap[B](c)*_{B}x}{i}=\apply{\algStructMap[B](c)}{i}*_{A(i)}x(i)$ by
+                        \auto.
+                    Follows by \auto{product_algebra_is_exact}.
+                \end{subproof}
+                Follows by \auto{dependent_product_extensionality}.
+            \end{subproof}
+            Follows by \auto{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \auto{exact_left_module_extensionality}.
+    \end{subproof}
+    $Q=\DirectSumModule{K}{I}{F}$ by \obv{finite_direct_sum_module_eq_product_module}.
+    Let $N=\graphOnDomainOp{I}{i}{
+        \moduleImage{\directSumModuleInclusion{K}{I}{F}{i}}{F(i)}}$.
+    Show that $N\in\funs{I}{\pow{\carrier[Q]}}$ and
+        $N$ is a direct family of submodules of $Q$ over $K$ on $I$ and
+        $\submoduleFamilySum{K}{Q}{I}{N}=\carrier[Q]$ and
+        for every $i\in I$ we have $\InducedSubmodule{K}{Q}{N(i)}$ has dimension $d(i)$ over $K$.
+    \begin{subproof}
+        Show that for every $i\in I$ we have
+            $\directSumModuleInclusion{K}{I}{F}{i}$ is a linear map from $F(i)$ to $Q$ over $K$ and
+            $\directSumModuleInclusion{K}{I}{F}{i}$ is injective and
+            $N(i)=\moduleImage{\directSumModuleInclusion{K}{I}{F}{i}}{F(i)}$ and
+            $N(i)$ is a submodule of $Q$ over $K$ and
+            $N(i)\in\pow{\carrier[Q]}$ and
+            $\InducedSubmodule{K}{Q}{N(i)}$ has dimension $d(i)$ over $K$.
+        \begin{subproof}
+            Fix $i\in I$.
+            Let $e=\directSumModuleInclusion{K}{I}{F}{i}$.
+            $e$ is a linear map from $F(i)$ to $Q$ over $K$ by
+                \auto{direct_sum_module_inclusion_linear}.
+            Show that $e$ is injective.
+            \begin{subproof}
+                $e\in\funs{\carrier[F(i)]}{\carrier[Q]}$ by \obv{linear_map_type}.
+                Show that for all $x,y\in\carrier[F(i)]$ such that $e(x)=e(y)$ we have $x=y$.
+                \begin{subproof}
+                    Fix $x,y\in\carrier[F(i)]$.
+                    Assume $e(x)=e(y)$.
+                    $e(x)=\dependentPointMass{I}{C}{z_0}{i}{x}$ and
+                        $e(y)=\dependentPointMass{I}{C}{z_0}{i}{y}$ by
+                        \auto{direct_sum_module_inclusion_apply}.
+                    $\apply{e(x)}{i}=x$ and $\apply{e(y)}{i}=y$ by
+                        \auto{dependent_point_mass_selected}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{funs_is_function,funs,injective_function}.
+            \end{subproof}
+            $e$ is a module embedding from $F(i)$ to $Q$ over $K$ by \obv{module_embedding}.
+            $N(i)=\moduleImage{e}{F(i)}$ by \auto{logical_graph_on_domain_apply}.
+            $N(i)$ is a submodule of $Q$ over $K$ by \auto{module_image_is_submodule}.
+            $N(i)\in\pow{\carrier[Q]}$ by \auto{submodule_subseteq,powerset_intro}.
+            $e$ is a module surjection from $F(i)$ to $\InducedSubmodule{K}{Q}{N(i)}$ over $K$ by
+                \auto{module_image_corestriction_is_surjection}.
+            $e$ is a module isomorphism from $F(i)$ to $\InducedSubmodule{K}{Q}{N(i)}$ over $K$ by
+                \auto{module_surjection,module_embedding_injective,bijections,module_isomorphism}.
+            $\InducedSubmodule{K}{Q}{N(i)}$ has dimension $d(i)$ over $K$ by
+                \auto{module_isomorphism_dimension_iff}.
+            Follows by \auto.
+        \end{subproof}
+        $N\in\funs{I}{\pow{\carrier[Q]}}$ by \auto{logical_graph_on_domain_type}.
+        Show that for every $i\in I$ we have for every $y\in N(i)$ we have
+            for every $j\in I$ such that $j\neq i$ we have $y(j)=\vectorZero[F(j)]$.
+        \begin{subproof}
+            Fix $i\in I$. Fix $y\in N(i)$. Fix $j\in I$ such that $j\neq i$.
+            Take $a\in\carrier[F(i)]$ such that $\apply{\directSumModuleInclusion{K}{I}{F}{i}}{a}=y$ by
+                \auto{module_image_iff}.
+            $y=\dependentPointMass{I}{C}{z_0}{i}{a}$ by \auto{direct_sum_module_inclusion_apply}.
+            Follows by \auto{dependent_point_mass_other}.
+        \end{subproof}
+        Show that for every $i\in I$ we have
+            $N(i)\inter\submoduleFamilySum{K}{Q}{I\setminus\{i\}}{N}=\{\vectorZero[Q]\}$.
+        \begin{subproof}
+            Fix $i\in I$.
+            Let $P_i=\{x\in\carrier[Q]\mid x(i)=\vectorZero[F(i)]\}$.
+            Show that $P_i$ is a submodule of $Q$ over $K$.
+            \begin{subproof}
+                $P_i\subseteq\carrier[Q]$ by \auto{logical_separation_iff,subseteq}.
+                $\vectorZero[Q]=z_0$ by
+                    \auto{product_module_fields,product_group_fields,product_monoid_fields}.
+                $\vectorZero[Q]\in P_i$ by \auto{vector_zero_type,logical_separation_iff}.
+                For all $x,y\in P_i$ we have $\vectorAdd[Q](x,y)\in P_i$ by
+                    \auto{logical_separation_iff,product_module_add_coordinate,
+                        module_is_group,group_is_monoid,monoid_is_magma,magma_welldef,
+                        monoid_is_unital_magma,unitalmagma_left,vector_zero_type}.
+                For all $c,x$ such that $c\in\carrier[K]$ and $x\in P_i$ we have $c\bullet_{Q}x\in P_i$ by
+                    \auto{logical_separation_iff,product_module_scalar_coordinate,
+                        module_scalar_type,module_scalar_vector_zero}.
+                For every $x\in P_i$ we have $\vectorNeg[Q](x)\in P_i$ by
+                    \auto{logical_separation_iff,ring_one_type,ring_neg_type,vector_neg_eq_scalar_neg_one}.
+                Follows by \auto{submodule_expanded_iff}.
+            \end{subproof}
+            For every $j\in I\setminus\{i\}$ we have $N(j)\subseteq P_i$ by
+                \auto{setminus,singleton_iff,subseteq,submodule_subseteq,logical_separation_iff}.
+            $\submoduleFamilySum{K}{Q}{I\setminus\{i\}}{N}\subseteq P_i$ by
+                \auto{submodule_family_sum_least,setminus_subseteq}.
+            $\vectorZero[Q]\in N(i)\inter\submoduleFamilySum{K}{Q}{I\setminus\{i\}}{N}$ by
+                \auto{submodule_zero,submodule_family_sum_is_submodule,setminus_subseteq,inter}.
+            Show that for every $y\in N(i)\inter\submoduleFamilySum{K}{Q}{I\setminus\{i\}}{N}$
+                we have $y=\vectorZero[Q]$.
+            \begin{subproof}
+                Fix $y\in N(i)\inter\submoduleFamilySum{K}{Q}{I\setminus\{i\}}{N}$.
+                $y\in N(i)$ and $y\in P_i$ by \auto{inter,subseteq}.
+                $y(i)=\vectorZero[F(i)]$ by \auto{logical_separation_iff}.
+                For every $j\in I$ we have $y(j)=\vectorZero[F(j)]$ by \auto.
+                $\vectorZero[Q]=z_0$ by
+                    \auto{product_module_fields,product_group_fields,product_monoid_fields}.
+                $y,\vectorZero[Q]\in\dependentProduct{I}{C}$ by
+                    \auto{submodule_subseteq,subseteq,vector_zero_type}.
+                Follows by \auto{dependent_product_extensionality}.
+            \end{subproof}
+            Follows by \auto{setext,singleton_iff}.
+        \end{subproof}
+        $N$ is a direct family of submodules of $Q$ over $K$ on $I$ by
+            \auto{direct_submodule_family}.
+        Show that $\submoduleFamilySum{K}{Q}{I}{N}=\carrier[Q]$.
+        \begin{subproof}
+            Let $S=\submoduleFamilySum{K}{Q}{I}{N}$.
+            $S$ is a submodule of $Q$ over $K$ and $S\subseteq\carrier[Q]$ by
+                \auto{submodule_family_sum_is_submodule,subseteq_refl,submodule_subseteq}.
+            Show that for every $x\in\carrier[Q]$ we have $x\in S$.
+            \begin{subproof}
+                Fix $x\in\carrier[Q]$.
+                Let $w=\graphOnDomainOp{I}{i}{\apply{\directSumModuleInclusion{K}{I}{F}{i}}{x(i)}}$.
+                Show that $w\in\funs{I}{\carrier[Q]}$ and
+                    (for every $i\in I$ we have $w(i)\in N(i)$) and
+                    (for every $i\in I$ we have $w(i)\in S$).
+                \begin{subproof}
+                    Show that for every $i\in I$ we have
+                        $\apply{\directSumModuleInclusion{K}{I}{F}{i}}{x(i)}\in N(i)$ and
+                        $\apply{\directSumModuleInclusion{K}{I}{F}{i}}{x(i)}\in S$ and
+                        $\apply{\directSumModuleInclusion{K}{I}{F}{i}}{x(i)}\in\carrier[Q]$.
+                    \begin{subproof}
+                        Fix $i\in I$.
+                        $x(i)\in\carrier[F(i)]$ by \auto{dependent_product_iff}.
+                        $\apply{\directSumModuleInclusion{K}{I}{F}{i}}{x(i)}\in N(i)$ by
+                            \auto{module_image_iff}.
+                        $N(i)\subseteq S$ by
+                            \auto{submodule_family_sum_least,submodule_family_sum_is_submodule,subseteq_refl}.
+                        Follows by \auto{subseteq}.
+                    \end{subproof}
+                    $w\in\funs{I}{\carrier[Q]}$ by \auto{logical_graph_on_domain_type}.
+                    Show that for every $i\in I$ we have $w(i)\in N(i)$ and $w(i)\in S$.
+                    \begin{subproof}
+                        Fix $i\in I$.
+                        Follows by \auto{logical_graph_on_domain_apply}.
+                    \end{subproof}
+                    Follows by \auto.
+                \end{subproof}
+                Let $y=\finiteSum{\ModuleAdditiveGroup{Q}}{I}{w}$.
+                $y\in S$ by
+                    \auto{module_additive_group_is_exact_commutative_group,
+                        submodule_additive_subgroup,module_additive_group_fields,
+                        subgroup_contains_finite_sum}.
+                $y\in\carrier[Q]$ by \obv{subseteq}.
+                Show that for every $j\in I$ we have $y(j)=x(j)$.
+                \begin{subproof}
+                    Fix $j\in I$.
+                    Let $p_j=\dependentProjection{I}{C}{j}$.
+                    $p_j$ is a linear map from $Q$ to $F(j)$ over $K$ by
+                        \auto{product_module_projection_linear}.
+                    Let $u=\graphOnDomainOp{I}{i}{p_j(w(i))}$.
+                    For every $i\in I$ we have $p_j(w(i))\in\carrier[F(j)]$ by
+                        \auto{funs_type_apply,linear_map_apply_type}.
+                    $u\in\funs{I}{\carrier[F(j)]}$ by \auto{logical_graph_on_domain_type}.
+                    For every $i\in I$ we have $u(i)=p_j(w(i))$ by \auto{logical_graph_on_domain_apply}.
+                    $p_j(y)=\finiteSum{\ModuleAdditiveGroup{F(j)}}{I}{u}$ by
+                        \auto{linear_map_finite_sum_values}.
+                    $p_j(y)=y(j)$ by \auto{dependent_projection_apply}.
+                    Show that for every $i\in I\setminus\{j\}$ we have $u(i)=\vectorZero[F(j)]$.
+                    \begin{subproof}
+                        Fix $i\in I\setminus\{j\}$.
+                        $i\in I$ and $j\neq i$ by \auto{setminus,singleton_iff}.
+                        $w(i)\in N(i)$ and $w(i)\in\carrier[Q]$ by
+                            \auto{funs_type_apply,logical_graph_on_domain_apply}.
+                        $p_j(w(i))=\apply{w(i)}{j}$ by \auto{dependent_projection_apply}.
+                        Follows by \auto.
+                    \end{subproof}
+                    $\finiteSum{\ModuleAdditiveGroup{F(j)}}{I}{u}=u(j)$ by
+                        \auto{monoid_finite_fold_neutral_extension,monoid_finite_fold_singleton,
+                            finite_sum_is_finite_fold,module_additive_group_is_exact_commutative_group,
+                            commutative_group_is_group,group_is_monoid,commutative_group_commutative,
+                            module_additive_group_fields,singleton_is_finite,singleton_subset_intro,
+                            funs_restrl,restrl_of_function_apply,funs_is_function,funs,singleton_iff}.
+                    $x(j)\in\carrier[F(j)]$ by \auto{dependent_product_iff}.
+                    $w(j)=\dependentPointMass{I}{C}{z_0}{j}{x(j)}$ by
+                        \auto{logical_graph_on_domain_apply,direct_sum_module_inclusion_apply}.
+                    $u(j)=\apply{w(j)}{j}$ by
+                        \auto{logical_graph_on_domain_apply,dependent_projection_apply,funs_type_apply}.
+                    Follows by \auto{dependent_point_mass_selected}.
+                \end{subproof}
+                $y=x$ by \auto{dependent_product_extensionality}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{subseteq,subseteq_antisymmetric}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    For every $i\in I$ we have $N(i)$ is a submodule of $Q$ over $K$ by
+        \auto{direct_submodule_family_member_submodule}.
+    $\InducedSubmodule{K}{Q}{\submoduleFamilySum{K}{Q}{I}{N}}$ has dimension
+        $\finiteSum{\naturalAdditionMonoid}{I}{d}$ over $K$ by
+        \auto{finite_direct_sum_dimension,subseteq_refl}.
+    $\InducedSubmodule{K}{Q}{\carrier[Q]}=Q$ by \auto{full_induced_submodule_eq}.
+    Follows by \auto.
+\end{proof}

@@ -1,0 +1,416 @@
+\import{algebra/polynomial/formal-derivative-homomorphism.tex}
+\import{algebra/polynomial/formal-derivative-add.tex}
+\import{algebra/polynomial/module.tex}
+\import{algebra/module/basic/linear-map.tex}
+\import{algebra/polynomial/formal-derivative.tex}
+\import{algebra/polynomial/polynomial-monomial.tex}
+\import{algebra/polynomial/finite-support-closure.tex}
+\import{algebra/ring/natural.tex}
+\import{set/function-space.tex}
+\import{algebra/polynomial/formal-derivative-mul.tex}
+\import{algebra/polynomial/polynomial-eval.tex}
+\import{algebra/polynomial/polynomial-eval-mul.tex}
+\import{algebra/polynomial/polynomial-mul.tex}
+\import{set/finitely-supported-function.tex}
+\import{algebra/polynomial/formal-derivative-leading-coefficient.tex}
+\import{algebra/polynomial/nat-degree-zero-eval-zero-iff.tex}
+
+\section{Formal derivative properties}
+
+\subsection{The formal derivative as a linear map of the polynomial module}
+
+The coefficient carrier of the polynomial module is the carrier of the
+polynomial ring, its additive operation is the coefficientwise ring addition,
+and the scalar action is constant-family scaling.  The formal derivative is
+additive by the coefficient-shift calculation and commutes with constant
+scaling because natural-number coefficients are central.  Consequently the
+original formal-derivative graph is a linear map from the polynomial module to
+itself over the coefficient ring.  No commutativity of the coefficient ring is
+required and no new derivative graph is introduced.
+
+\begin{theorem}\label{polynomial_formal_derivative_linear_map}
+    Let $R$ be a ring,
+        $P=\PolynomialRing{R}$,
+        $Q=\PolynomialModule{R}$, and
+        $\Phi=\PolynomialFormalDerivativeGraph{R}$.
+    Then $\Phi$ is a linear map from $Q$ to $Q$ over $R$.
+\end{theorem}
+\begin{proof}
+    $Q$ is a left module over $R$ by
+        \auto{polynomial_module_is_module}.
+    $\carrier[Q]=\carrier[P]$ by
+        \auto{polynomial_module_carrier}.
+    $\Phi\in\funs{\carrier[Q]}{\carrier[Q]}$ by
+        \auto{polynomial_formal_derivative_graph_type}.
+    $\groupHom{\Phi}{\ModuleAdditiveGroup{Q}}{\ModuleAdditiveGroup{Q}}$ by
+        \auto{polynomial_formal_derivative_additive_group_hom,
+            polynomial_module_additive_group}.
+    Show that for all $f,g\in\carrier[Q]$ we have
+        $\apply{\Phi}{\mul[Q](f,g)}
+            =\mul[Q](\apply{\Phi}{f},\apply{\Phi}{g})$.
+    \begin{subproof}
+        Fix $f,g\in\carrier[Q]$.
+        Follows by \auto{group_hom_mul,module_additive_group_fields}.
+    \end{subproof}
+    Show that for all $c,x$ such that
+        $c\in\carrier[R]$ and $x\in\carrier[Q]$ we have
+        $\apply{\Phi}{\scalarMul[Q](c,x)}
+            =\scalarMul[Q](c,\apply{\Phi}{x})$.
+    \begin{subproof}
+        Fix $c,x$ such that
+            $c\in\carrier[R]$ and $x\in\carrier[Q]$.
+        Let $A=\carrier[R]$ and $I=\naturals$.
+        $c\in A$ and $x\in\funs{I}{A}$ by
+            \auto{polynomial_module_carrier,polynomial_ring_member_iff}.
+        $x\in\carrier[P]$ by \auto.
+        $\scalarMul[Q](c,x)
+            =\supportPointwiseBinary{\naturals}{\ringMul[R]}{
+                \naturals\times\{c\}}{x}$ by
+            \auto{polynomial_module_scalar_apply}.
+        $\scalarMul[Q](c,x)\in\carrier[Q]$ by
+            \auto{module_scalar_graph,funs_type_apply,times_tuple_intro}.
+        $\apply{\Phi}{x}\in\carrier[Q]$ by
+            \auto{funs_type_apply,polynomial_formal_derivative_graph_type}.
+        $\polynomialFormalDerivative{R}{
+                \supportPointwiseBinary{\naturals}{\ringMul[R]}{
+                    \naturals\times\{c\}}{x}}
+            =\supportPointwiseBinary{\naturals}{\ringMul[R]}{
+                \naturals\times\{c\}}{\polynomialFormalDerivative{R}{x}}$
+            by \obv{polynomial_formal_derivative_scale}.
+        $\apply{\Phi}{x}
+            =\polynomialFormalDerivative{R}{x}$ by
+            \auto{polynomial_formal_derivative_graph_apply}.
+        $\apply{\Phi}{\scalarMul[Q](c,x)}
+            =\polynomialFormalDerivative{R}{\scalarMul[Q](c,x)}$ by
+            \auto{polynomial_formal_derivative_graph_apply}.
+        Hence $\apply{\Phi}{\scalarMul[Q](c,x)}
+            =\supportPointwiseBinary{\naturals}{\ringMul[R]}{
+                \naturals\times\{c\}}{\apply{\Phi}{x}}$ by \auto.
+        $\scalarMul[Q](c,\apply{\Phi}{x})=\supportPointwiseBinary{\naturals}{\ringMul[R]}{\naturals\times\{c\}}{\apply{\Phi}{x}}$ by \auto{polynomial_module_fields,logical_heterogeneous_binary_graph_on_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{linear_map_expanded_iff}.
+\end{proof}
+
+\subsection{Formal derivatives of monomials and constants}
+
+In the coefficient-sequence representation a constant polynomial is not the
+constant family $I\times\{c\}$: the latter has coefficient $c$ at every
+exponent, so its formal derivative is $i\mapsto\ringNatural{R}{i+1}c$.  The
+constant polynomial $c$ is instead the monomial at exponent zero.  This
+section records its zero derivative and the derivative of a positive
+monomial.  The zero coefficient family is the existing graph
+$I\times\{z\}$; its derivative is already `polynomial_formal_derivative_zero`.
+
+The positive monomial formula explains the exponent drop: differentiating
+$c x^{n+1}$ gives $(n+1)c x^n$, with the natural-number coefficient
+$\ringNatural{R}{\suc{n}}$ placed on the left.  No second polynomial
+representation is introduced; all graphs remain point masses on the same
+coefficient sequence.
+
+\begin{theorem}\label{polynomial_formal_derivative_monomial_zero}
+    Let $R$ be a ring, $A=\carrier[R]$, and $z=\ringZero[R]$.
+    Let $c\in A$.
+    Then
+        $\polynomialFormalDerivative{R}{
+            \pointMass{\naturals}{A}{z}{\emptyset}{c}}
+        =\naturals\times\{z\}$.
+\end{theorem}
+\begin{proof}
+    Let $I=\naturals$.
+    $z\in A$ by \auto{ring_zero_type}.
+    $\emptyset\in I$ by \auto{omega_empty}.
+    $\pointMass{I}{A}{z}{\emptyset}{c}\in\funs{I}{A}$ by
+        \obv{polynomial_monomial_type}.
+    $I\times\{z\}\in\funs{I}{\{z\}}$ by \obv{constant_graph_type}.
+    $\{z\}\subseteq A$ by \obv{singleton_subset_intro}.
+    $I\times\{z\}\in\funs{I}{A}$ by \obv{funs_weaken_codom}.
+    $\polynomialFormalDerivative{R}{
+        \pointMass{I}{A}{z}{\emptyset}{c}}\in\funs{I}{A}$ by
+        \auto{polynomial_formal_derivative_type}.
+    Show that for every $i\in I$ we have
+        $\apply{\polynomialFormalDerivative{R}{
+            \pointMass{I}{A}{z}{\emptyset}{c}}}{i}
+        =\apply{I\times\{z\}}{i}$.
+    \begin{subproof}
+        Fix $i\in I$.
+        $i\in\naturals$ and $\suc{i}\in I$ by \auto{omega_successor}.
+        $\suc{i}\neq\emptyset$ by \auto{suc_neq_emptyset}.
+        $\apply{\polynomialFormalDerivative{R}{
+            \pointMass{I}{A}{z}{\emptyset}{c}}}{i}
+            =\ringMul[R](\ringNatural{R}{\suc{i}},
+                \apply{\pointMass{I}{A}{z}{\emptyset}{c}}{\suc{i}})$ by
+            \obv{polynomial_formal_derivative_apply}.
+        $\apply{\pointMass{I}{A}{z}{\emptyset}{c}}{\suc{i}}=z$ by
+            \auto{polynomial_monomial_other}.
+        $\ringMul[R](\ringNatural{R}{\suc{i}},z)=z$ by
+            \auto{ring_mul_zero_right,ring_natural_type}.
+        $\apply{I\times\{z\}}{i}=z$ by \obv{polynomial_zero_apply}.
+        Follows.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{theorem}\label{polynomial_formal_derivative_monomial}
+    Let $R$ be a ring and $A=\carrier[R]$.
+    Let $n\in \naturals$ and $c\in A$.
+    Then
+        $\polynomialFormalDerivative{R}{
+            \pointMass{\naturals}{A}{\ringZero[R]}{\suc{n}}{c}}
+        =\pointMass{\naturals}{A}{\ringZero[R]}{n}{
+            \ringMul[R](\ringNatural{R}{\suc{n}},c)}$.
+\end{theorem}
+\begin{proof}
+    Let $z=\ringZero[R]$.
+    Let $I=\naturals$.
+    Let $P=\pointMass{I}{A}{z}{\suc{n}}{c}$ and
+        $Q=\pointMass{I}{A}{z}{n}{
+            \ringMul[R](\ringNatural{R}{\suc{n}},c)}$.
+    $\suc{n}\in I$ by \auto{omega_successor}.
+    $\ringNatural{R}{\suc{n}}\in A$ by \auto{ring_natural_type}.
+    $\ringMul[R](\ringNatural{R}{\suc{n}},c)\in A$ by
+        \auto{ring_natural_type,ring_mul_type}.
+    $P\in\funs{I}{A}$ by \auto{polynomial_monomial_type}.
+    $Q\in\funs{I}{A}$ by \auto{polynomial_monomial_type}.
+    $\polynomialFormalDerivative{R}{P}\in\funs{I}{A}$ by
+        \auto{polynomial_formal_derivative_type}.
+    Show that for every $i\in I$ we have
+        $\apply{\polynomialFormalDerivative{R}{P}}{i}
+            =\apply{Q}{i}$.
+    \begin{subproof}
+        Fix $i\in I$.
+        $\suc{i}\in I$ by \auto{omega_successor}.
+        $\apply{\polynomialFormalDerivative{R}{P}}{i}
+            =\ringMul[R](\ringNatural{R}{\suc{i}},
+                \apply{P}{\suc{i}})$ by
+            \obv{polynomial_formal_derivative_apply}.
+        \begin{byCase}
+            \caseOf{$i=n$.}
+                $\apply{P}{\suc{i}}=c$ by
+                    \auto{polynomial_monomial_apply}.
+                $\apply{Q}{i}
+                    =\ringMul[R](\ringNatural{R}{\suc{n}},c)$ by
+                    \auto{polynomial_monomial_apply}.
+                Follows.
+            \caseOf{$i\neq n$.}
+                Show that $\apply{P}{\suc{i}}=z$.
+                \begin{subproof}
+                    $\suc{i}\neq\suc{n}$ by \auto{suc_injective}.
+                    Follows by \auto{polynomial_monomial_other}.
+                \end{subproof}
+                Hence
+                    $\apply{\polynomialFormalDerivative{R}{P}}{i}=z$ by
+                    \auto{ring_mul_zero_right,ring_natural_type}.
+                $\apply{Q}{i}=z$ by \auto{polynomial_monomial_other}.
+                Follows.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{lemma}[Constant terms disappear under differentiation]\label{polynomial_derivative_constant}
+    Let $R$ be a ring and $P=\PolynomialRing{R}$.
+    Let $c\in\carrier[R]$.
+    Then $\polynomialFormalDerivative{R}{\PolynomialConstant{R}{c}}=0_{P}$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{polynomial_constant,polynomial_ring_fields,polynomial_formal_derivative_monomial_zero}.
+\end{proof}
+
+\begin{lemma}[Subtracting a constant preserves the derivative]\label{polynomial_derivative_sub_constant}
+    Let $R$ be a ring and $P=\PolynomialRing{R}$.
+    Let $f\in\carrier[P]$ and $c\in\carrier[R]$.
+    Then $\polynomialFormalDerivative{R}{(f+_{P}(-_{P}\PolynomialConstant{R}{c}))}
+        =\polynomialFormalDerivative{R}{f}$.
+\end{lemma}
+\begin{proof}
+    Let $C=\PolynomialConstant{R}{c}$.
+    $P$ is a ring and $C\in\carrier[P]$ by \auto{polynomial_ring_is_exact,polynomial_constant_in_ring}.
+    $\polynomialFormalDerivative{R}{-_{P}C}=0_{P}$
+        by \auto{polynomial_ring_derivative_neg,polynomial_derivative_constant,ring_neg_zero}.
+    Follows by \auto{polynomial_ring_derivative_add,polynomial_derivative_in_ring,ring_neg_type,ring_add_zero_right}.
+\end{proof}
+
+\subsection{The Leibniz rule after evaluation}
+
+Over a commutative ring we can evaluate both products in the formal
+Leibniz rule to obtain $D(fg)(x)=D(f)(x)g(x)+f(x)D(g)(x)$.
+
+\begin{lemma}\label{polynomial_formal_derivative_mul_eval_terms}
+    Let $R$ be a commutative ring, $A=\carrier[R]$, and $z=\ringZero[R]$.
+    Suppose $f,g\in\funs{\naturals}{A}$ and $\supportOn{\naturals}{f}{z}$ and
+        $\supportOn{\naturals}{g}{z}$ are finite.
+    Let $x\in A$, $D_f=\polynomialFormalDerivative{R}{f}$, and
+        $D_g=\polynomialFormalDerivative{R}{g}$.
+    Let $h=\polynomialMul{R}{f}{g}$, and
+        $D_h=\polynomialFormalDerivative{R}{h}$.
+    Then
+        $\polynomialEval{R}{D_h}{x}
+        =\ringAdd[R](
+            \polynomialEval{R}{\polynomialMul{R}{D_f}{g}}{x},
+            \polynomialEval{R}{\polynomialMul{R}{f}{D_g}}{x})$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $D_f,D_g\in\funs{\naturals}{A}$ by
+        \auto{polynomial_formal_derivative_type}.
+    $\supportOn{\naturals}{D_f}{z}$ and
+        $\supportOn{\naturals}{D_g}{z}$ are finite by
+        \auto{polynomial_formal_derivative_finite_support}.
+    $h\in\funs{\naturals}{A}$ and
+        $\supportOn{\naturals}{h}{z}$ is finite by
+        \auto{polynomial_mul_finitely_supported,
+            finitely_supported_functions_iff}.
+    $D_h\in\funs{\naturals}{A}$ by
+        \auto{polynomial_formal_derivative_type}.
+    Let $X=\polynomialMul{R}{D_f}{g}$ and
+        $Y=\polynomialMul{R}{f}{D_g}$.
+    $X\in\funs{\naturals}{A}$ and
+        $\supportOn{\naturals}{X}{z}$ is finite and
+        $Y\in\funs{\naturals}{A}$ and
+        $\supportOn{\naturals}{Y}{z}$ is finite by
+        \auto{polynomial_mul_finitely_supported,
+            finitely_supported_functions_iff}.
+    $D_h=\supportPointwiseBinary{\naturals}{\ringAdd[R]}{X}{Y}$ by
+        \auto{polynomial_formal_derivative_mul}.
+    Hence
+        $\polynomialEval{R}{D_h}{x}
+            =\polynomialEval{R}{
+                \supportPointwiseBinary{\naturals}{\ringAdd[R]}{X}{Y}}{x}$
+        by \auto.
+    $\polynomialEval{R}{
+            \supportPointwiseBinary{\naturals}{\ringAdd[R]}{X}{Y}}{x}
+        =\ringAdd[R](\polynomialEval{R}{X}{x},
+            \polynomialEval{R}{Y}{x})$ by
+        \auto{polynomial_eval_add}.
+    Follows.
+\end{proof}
+
+\begin{theorem}\label{polynomial_formal_derivative_mul_eval}
+    Let $R$ be a commutative ring, $A=\carrier[R]$, and $z=\ringZero[R]$.
+    Suppose $f,g\in\funs{\naturals}{A}$ and $\supportOn{\naturals}{f}{z}$ and
+        $\supportOn{\naturals}{g}{z}$ are finite.
+    Let $x\in A$, $D_f=\polynomialFormalDerivative{R}{f}$, and
+        $D_g=\polynomialFormalDerivative{R}{g}$.
+    Let $h=\polynomialMul{R}{f}{g}$, and
+        $D_h=\polynomialFormalDerivative{R}{h}$.
+    Then
+        $\polynomialEval{R}{D_h}{x}
+        =\ringAdd[R](
+            \ringMul[R](\polynomialEval{R}{D_f}{x},
+                \polynomialEval{R}{g}{x}),
+            \ringMul[R](\polynomialEval{R}{f}{x},
+                \polynomialEval{R}{D_g}{x}))$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $D_f,D_g\in\funs{\naturals}{A}$ by
+        \auto{polynomial_formal_derivative_type}.
+    $\supportOn{\naturals}{D_f}{z}$ and
+        $\supportOn{\naturals}{D_g}{z}$ are finite by
+        \auto{polynomial_formal_derivative_finite_support}.
+    Let $X=\polynomialMul{R}{D_f}{g}$ and
+        $Y=\polynomialMul{R}{f}{D_g}$.
+    $X\in\funs{\naturals}{A}$ and
+        $\supportOn{\naturals}{X}{z}$ is finite and
+        $Y\in\funs{\naturals}{A}$ and
+        $\supportOn{\naturals}{Y}{z}$ is finite by
+        \auto{polynomial_mul_finitely_supported,
+            finitely_supported_functions_iff}.
+    $\polynomialEval{R}{D_h}{x}
+        =\ringAdd[R](\polynomialEval{R}{X}{x},
+            \polynomialEval{R}{Y}{x})$ by
+        \auto{polynomial_formal_derivative_mul_eval_terms}.
+    $\polynomialEval{R}{X}{x}
+        =\ringMul[R](\polynomialEval{R}{D_f}{x},
+            \polynomialEval{R}{g}{x})$ by
+        \auto{polynomial_eval_mul}.
+    $\polynomialEval{R}{Y}{x}
+        =\ringMul[R](\polynomialEval{R}{f}{x},
+            \polynomialEval{R}{D_g}{x})$ by
+        \auto{polynomial_eval_mul}.
+    Follows.
+\end{proof}
+
+\subsection{Vanishing formal derivatives}
+
+Over a characteristic-zero integral domain, a finite-support polynomial has
+zero derivative exactly when its natural degree is zero.  The forward
+implication is the contrapositive of the nonzero-derivative theorem.  For the
+converse, the degree-zero representation identifies the polynomial with the
+constant carrying its leading coefficient, whose derivative is zero.
+
+\begin{theorem}\label{polynomial_formal_derivative_eq_zero_iff_nat_degree_zero}
+    Let $R$ be an integral domain and $A=\carrier[R]$.
+    Suppose $R$ has characteristic zero.
+    Let $z=\ringZero[R]$ and $f\in\funs{\naturals}{A}$.
+    Suppose $\supportOn{\naturals}{f}{z}$ is finite.
+    Then $\polynomialFormalDerivative{R}{f}=\naturals\times\{z\}$
+        if and only if $\PolynomialNatDegree{R}{f}=0$.
+\end{theorem}
+\begin{proof}
+    $R$ is a commutative ring by \auto{integral_domain}.
+    Hence $R$ is a ring by \auto{commutative_ring_is_ring}.
+    Show that $\polynomialFormalDerivative{R}{f}=\naturals\times\{z\}
+        \implies\PolynomialNatDegree{R}{f}=\emptyset$.
+    \begin{subproof}
+        Suppose $\polynomialFormalDerivative{R}{f}=\naturals\times\{z\}$.
+        $\PolynomialNatDegree{R}{f}=0$ or
+            $\PolynomialNatDegree{R}{f}\neq 0$ by \auto.
+        \begin{byCase}
+            \caseOf{$\PolynomialNatDegree{R}{f}=0$.}
+                Follows.
+            \caseOf{$\PolynomialNatDegree{R}{f}\neq 0$.}
+                $\polynomialFormalDerivative{R}{f}
+                    \neq\naturals\times\{z\}$ by
+                    \auto{polynomial_formal_derivative_ne_zero}.
+                Contradiction.
+        \end{byCase}
+    \end{subproof}
+    Show that $\PolynomialNatDegree{R}{f}=\emptyset
+        \implies\polynomialFormalDerivative{R}{f}=\naturals\times\{z\}$.
+    \begin{subproof}
+        Suppose $\PolynomialNatDegree{R}{f}=0$.
+        Let $c=\PolynomialLeadingCoefficient{R}{f}$.
+        $c\in A$ by \auto{polynomial_leading_coefficient_type}.
+        $f=\PolynomialConstant{R}{c}$ by
+            \auto{polynomial_nat_degree_zero_eq_constant}.
+        $\PolynomialConstant{R}{c}
+            =\pointMass{\naturals}{A}{z}{\emptyset}{c}$ by
+            \obv{polynomial_constant}.
+        Follows by \auto{polynomial_formal_derivative_monomial_zero}.
+    \end{subproof}
+\end{proof}
+
+\begin{corollary}\label{polynomial_formal_derivative_eq_zero_iff_constant}
+    Let $R$ be an integral domain and $A=\carrier[R]$.
+    Suppose $R$ has characteristic zero.
+    Let $z=\ringZero[R]$ and $f\in\funs{\naturals}{A}$.
+    Suppose $\supportOn{\naturals}{f}{z}$ is finite.
+    Then $\polynomialFormalDerivative{R}{f}=\naturals\times\{z\}$
+        if and only if
+        $f=\PolynomialConstant{R}{\PolynomialLeadingCoefficient{R}{f}}$.
+\end{corollary}
+\begin{proof}
+    $R$ is a commutative ring by \auto{integral_domain}.
+    Hence $R$ is a ring by \auto{commutative_ring_is_ring}.
+    Let $c=\PolynomialLeadingCoefficient{R}{f}$.
+    $c\in A$ by \auto{polynomial_leading_coefficient_type}.
+    Show that $\polynomialFormalDerivative{R}{f}=\naturals\times\{z\}
+        \implies f=\PolynomialConstant{R}{c}$.
+    \begin{subproof}
+        Suppose $\polynomialFormalDerivative{R}{f}=\naturals\times\{z\}$.
+        $\PolynomialNatDegree{R}{f}=0$ by
+            \auto{polynomial_formal_derivative_eq_zero_iff_nat_degree_zero}.
+        Follows by \auto{polynomial_nat_degree_zero_eq_constant}.
+    \end{subproof}
+    Show that $f=\PolynomialConstant{R}{c}
+        \implies\polynomialFormalDerivative{R}{f}=\naturals\times\{z\}$.
+    \begin{subproof}
+        Suppose $f=\PolynomialConstant{R}{c}$.
+        $\PolynomialNatDegree{R}{f}=0$ by
+            \auto{polynomial_nat_degree_constant}.
+        Follows by
+            \auto{polynomial_formal_derivative_eq_zero_iff_nat_degree_zero}.
+    \end{subproof}
+\end{proof}

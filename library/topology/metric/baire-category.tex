@@ -1,0 +1,1381 @@
+\import{topology/metric/metric.tex}
+\import{topology/metric/induced-topology.tex}
+\import{topology/metric/closed-ball-tolerance.tex}
+\import{topology/metric/metric-sequences.tex}
+\import{topology/spaces/topological-space.tex}
+\import{topology/spaces/opens.tex}
+\import{topology/spaces/closure.tex}
+\import{topology/spaces/interior-frontier.tex}
+\import{topology/spaces/density.tex}
+\import{topology/properties/compact-neighbourhood.tex}
+\import{topology/properties/compactness-hausdorff.tex}
+\import{topology/properties/compact-sequence-closed-tails.tex}
+\import{set/dependent-choice.tex}
+\import{set/indexed-family.tex}
+\import{set/natural-shift.tex}
+\import{real/core.tex}
+\import{real/calculation.tex}
+
+\section{Baire category theorem}
+
+A subset of a topological space is nowhere dense when the interior of its
+closure is empty, or equivalently when the complement of its closure is dense
+and open.  A topological space is a Baire space when every countable
+intersection of dense open subsets remains dense.  By complementation, this is
+equivalent to requiring that every countable union of closed sets with empty
+interior, or of nowhere-dense subsets, has empty interior; in particular, an
+inhabited Baire space cannot be covered by countably many closed sets with
+empty interior or countably many nowhere-dense sets.
+
+This module establishes the basic theory of nowhere-dense sets and Baire
+spaces, proves the Cantor-style intersection theorem for nested shrinking
+closed metric balls, and derives the Baire category theorem for both complete
+metric spaces and locally compact Hausdorff spaces.
+
+\subsection{Set-theoretic preliminaries for indexed families}
+
+Two elementary facts about indexed families recur throughout the chapter:
+a sequence of sets that shrinks at every successor step is antitone under the
+natural order, and taking relative complements converts an indexed union into
+an indexed intersection.
+
+\begin{lemma}[Antitonicity from single-step nesting]\label{antitone_natural_sequence_from_step}
+    Let $B$ be a function on $\naturals$.
+    Suppose for every $n\in\naturals$ we have $B(\suc{n})\subseteq B(n)$.
+    Then for all $m,n\in\naturals$ such that $m\natLe n$ we have
+        $B(n)\subseteq B(m)$.
+\end{lemma}
+\begin{proof}
+    Fix $m,n\in\naturals$.
+    Assume $m\natLe n$.
+    Let $D=\{d\in\naturals\mid B(m+d)\subseteq B(m)\}$.
+    $m+0=m$ by \obv{num_addition_zero_right}.
+    $\emptyset\in D$ by \auto{omega_empty,subseteq_refl}.
+    Show that for every $d\in D$ we have $\suc{d}\in D$.
+    \begin{subproof}
+        Fix $d\in D$.
+        $d\in\naturals$ and $B(m+d)\subseteq B(m)$.
+        $\suc{d}\in\naturals$ by \obv{omega_successor}.
+        $m+d\in\naturals$ by \obv{num_addition_on_naturals}.
+        $m+\suc{d}=\suc{m+d}$ by \obv{num_addition_successor_right}.
+        $B(\suc{m+d})\subseteq B(m+d)$ by \auto.
+        Hence $B(m+\suc{d})\subseteq B(m)$ by \obv{subseteq_transitive}.
+        Follows by \auto.
+    \end{subproof}
+    Hence $D$ is an inductive set by \obv{inductive_set}.
+    Hence for every $k\in\naturals$ we have $k\in D$ by \obv{omega_minimal}.
+    Take $d\in\naturals$ such that $n=m+d$ by \obv{natural_additive_difference}.
+    $d\in D$.
+    Hence $B(m+d)\subseteq B(m)$.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Union of an indexed family of subsets]\label{indexed_union_subseteq}
+    Let $F\in\funs{I}{\pow{S}}$.
+    Then $\unions{\ran{F}}\subseteq S$.
+\end{lemma}
+\begin{proof}
+    $F$ is a function and $\dom{F}=I$ by \obv{funs_is_function,funs}.
+    Show that for every $x\in\unions{\ran{F}}$ we have $x\in S$.
+    \begin{subproof}
+        Fix $x\in\unions{\ran{F}}$.
+        Take $B\in\ran{F}$ such that $x\in B$ by \obv{unions_iff}.
+        Take $i\in\dom{F}$ such that $F(i)=B$ by \obv{fun_ran_iff}.
+        $i\in I$.
+        $F(i)\in\pow{S}$ by notion.
+        $F(i)\subseteq S$ by \obv{powerset_elim}.
+        Follows by \auto{subseteq}.
+    \end{subproof}
+    Follows by \obv{subseteq}.
+\end{proof}
+
+\begin{lemma}[De Morgan law for indexed intersections]\label{indexed_complement_intersection_eq_complement_union}
+    Let $F\in\funs{I}{\pow{S}}$ and $U\in\funs{I}{\pow{S}}$.
+    Suppose for every $i\in I$ we have $U(i)=S\setminus F(i)$.
+    Then $\indexedIntersection{I}{U}{S}=S\setminus\unions{\ran{F}}$.
+\end{lemma}
+\begin{proof}
+    $F$ is a function and $\dom{F}=I$ by \obv{funs_is_function,funs}.
+    Show that for every $x$ we have
+        $x\in\indexedIntersection{I}{U}{S}$ iff
+        $x\in S\setminus\unions{\ran{F}}$.
+    \begin{subproof}
+        Fix $x$.
+        Show that if $x\in\indexedIntersection{I}{U}{S}$, then
+            $x\in S\setminus\unions{\ran{F}}$.
+        \begin{subproof}
+            Assume $x\in\indexedIntersection{I}{U}{S}$.
+            $x\in S$ and for every $i\in I$ we have $x\in U(i)$ by
+                \obv{indexed_intersection_iff}.
+            Show that $x\notin\unions{\ran{F}}$.
+            \begin{subproof}
+                Suppose not.
+                Take $B\in\ran{F}$ such that $x\in B$ by \obv{unions_iff}.
+                Take $i\in\dom{F}$ such that $F(i)=B$ by \obv{fun_ran_iff}.
+                $i\in I$.
+                $x\in U(i)$ and $U(i)=S\setminus F(i)$.
+                $x\notin F(i)$ by \auto{setminus_elim_right}.
+                Contradiction.
+            \end{subproof}
+            Follows by \obv{setminus_intro}.
+        \end{subproof}
+        Show that if $x\in S\setminus\unions{\ran{F}}$, then
+            $x\in\indexedIntersection{I}{U}{S}$.
+        \begin{subproof}
+            Assume $x\in S\setminus\unions{\ran{F}}$.
+            $x\in S$ and $x\notin\unions{\ran{F}}$ by \obv{setminus}.
+            Show that for every $i\in I$ we have $x\in U(i)$.
+            \begin{subproof}
+                Fix $i\in I$.
+                Show that $x\notin F(i)$.
+                \begin{subproof}
+                    Suppose not.
+                    $x\in\unions{\ran{F}}$ by \auto{indexed_family_member_union}.
+                    Contradiction.
+                \end{subproof}
+                $x\in S\setminus F(i)$ by \obv{setminus_intro}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \obv{indexed_intersection_iff}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by set extensionality.
+\end{proof}
+
+\subsection{Nowhere-dense subsets}
+
+A subset of a topological space is nowhere dense if its closure has empty
+interior.  Duality between interior and closure identifies empty interior of
+any subset with density of its complement, so nowhere density is equivalent to
+the complement of the closure being dense and open.
+
+\begin{definition}[Nowhere-dense subset]\label{is_nowhere_dense_in}
+    % @doc nowhere-dense subset of a topological space `X` · `A \subseteq \carrier[X]` and `\interior{\closure{A}{X}}{X} = \emptyset`
+    Let $X$ be a topological space.
+    $A$ is nowhere dense in $X$ iff
+        $A\subseteq\carrier[X]$ and
+        $\interior{\closure{A}{X}}{X}=\emptyset$.
+\end{definition}
+
+\begin{proposition}[Nowhere-dense sets lie in the carrier]\label{nowhere_dense_subseteq_carrier}
+    Let $X$ be a topological space.
+    Suppose $A$ is nowhere dense in $X$.
+    Then $A\subseteq\carrier[X]$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{is_nowhere_dense_in}.
+\end{proof}
+
+\begin{proposition}[The empty set is nowhere dense]\label{emptyset_is_nowhere_dense}
+    Let $X$ be a topological space.
+    Then $\emptyset$ is nowhere dense in $X$.
+\end{proposition}
+\begin{proof}
+    $\emptyset\subseteq\carrier[X]$ by \obv{emptyset_subseteq}.
+    $\closure{\emptyset}{X}=\emptyset$ by \obv{closure_emptyset}.
+    $\interior{\emptyset}{X}=\emptyset$ by \obv{interior_emptyset}.
+    Follows by \auto{is_nowhere_dense_in}.
+\end{proof}
+
+\begin{proposition}[Subsets of nowhere-dense sets are nowhere dense]\label{subset_of_nowhere_dense_is_nowhere_dense}
+    Let $X$ be a topological space.
+    Suppose $B$ is nowhere dense in $X$ and $A\subseteq B$.
+    Then $A$ is nowhere dense in $X$.
+\end{proposition}
+\begin{proof}
+    $B\subseteq\carrier[X]$ and $\interior{\closure{B}{X}}{X}=\emptyset$ by
+        \obv{is_nowhere_dense_in}.
+    $A\subseteq\carrier[X]$ by \obv{subseteq_transitive}.
+    $\closure{A}{X}\subseteq\closure{B}{X}$ by \obv{closure_monotone}.
+    $\closure{B}{X}\subseteq\carrier[X]$ by
+        \obv{closure_interior_frontier_is_in_carrier}.
+    $\interior{\closure{A}{X}}{X}\subseteq\interior{\closure{B}{X}}{X}$ by
+        \obv{interior_monotone}.
+    $\interior{\closure{A}{X}}{X}\subseteq\emptyset$ by \auto.
+    $\interior{\closure{A}{X}}{X}=\emptyset$ by \obv{subseteq_emptyset_iff}.
+    Follows by \obv{is_nowhere_dense_in}.
+\end{proof}
+
+\begin{proposition}[The closure of a nowhere-dense set is nowhere dense]\label{closure_of_nowhere_dense_is_nowhere_dense}
+    Let $X$ be a topological space.
+    Suppose $A$ is nowhere dense in $X$.
+    Then $\closure{A}{X}$ is nowhere dense in $X$.
+\end{proposition}
+\begin{proof}
+    $A\subseteq\carrier[X]$ and $\interior{\closure{A}{X}}{X}=\emptyset$ by
+        \obv{is_nowhere_dense_in}.
+    $\closure{A}{X}\subseteq\carrier[X]$ by
+        \obv{closure_interior_frontier_is_in_carrier}.
+    $\closure{A}{X}\in\closeds{X}$ by \obv{closure_elem_closeds}.
+    $\closure{\closure{A}{X}}{X}=\closure{A}{X}$ by
+        \obv{closure_eq_self_of_closed}.
+    $\interior{\closure{\closure{A}{X}}{X}}{X}=\emptyset$ by \auto.
+    Follows by \obv{is_nowhere_dense_in}.
+\end{proof}
+
+\begin{proposition}[Nowhere density for closed subsets]\label{closed_nowhere_dense_iff_interior_empty}
+    Let $X$ be a topological space.
+    Suppose $F$ is closed in $X$.
+    Then $F$ is nowhere dense in $X$ iff $\interior{F}{X}=\emptyset$.
+\end{proposition}
+\begin{proof}
+    $F\in\closeds{X}$ by \obv{is_closed_in}.
+    $F\subseteq\carrier[X]$ by \obv{closed_in_subseteq_carrier}.
+    $\closure{F}{X}=F$ by \obv{closure_eq_self_of_closed}.
+    Follows by \auto{is_nowhere_dense_in}.
+\end{proof}
+
+\begin{theorem}[Empty interior iff dense complement]\label{interior_empty_iff_complement_dense}
+    Let $X$ be a topological space.
+    Suppose $A\subseteq\carrier[X]$.
+    Then $\interior{A}{X}=\emptyset$ iff $\carrier[X]\setminus A$ is dense in $X$.
+\end{theorem}
+\begin{proof}
+    $\carrier[X]\setminus A\subseteq\carrier[X]$ by \obv{setminus_subseteq}.
+    $\carrier[X]\setminus\interior{A}{X}=\closure{(\carrier[X]\setminus A)}{X}$ by
+        \obv{complement_interior_eq_closure_complement}.
+    Show that if $\interior{A}{X}=\emptyset$, then
+        $\carrier[X]\setminus A$ is dense in $X$.
+    \begin{subproof}
+        Assume $\interior{A}{X}=\emptyset$.
+        $\carrier[X]\setminus\interior{A}{X}=\carrier[X]$ by
+            \auto{setminus_emptyset}.
+        Hence $\closure{(\carrier[X]\setminus A)}{X}=\carrier[X]$.
+        Follows by \obv{is_dense_in}.
+    \end{subproof}
+    Show that if $\carrier[X]\setminus A$ is dense in $X$, then
+        $\interior{A}{X}=\emptyset$.
+    \begin{subproof}
+        Assume $\carrier[X]\setminus A$ is dense in $X$.
+        $\closure{(\carrier[X]\setminus A)}{X}=\carrier[X]$ by \obv{is_dense_in}.
+        Hence $\carrier[X]\setminus\interior{A}{X}=\carrier[X]$.
+        $\interior{A}{X}\subseteq\carrier[X]$ by
+            \obv{closure_interior_frontier_is_in_carrier}.
+        Show that for every $x\in\interior{A}{X}$ we have $x\in\emptyset$.
+        \begin{subproof}
+            Fix $x\in\interior{A}{X}$.
+            $x\in\carrier[X]$ by \obv{subseteq}.
+            $x\in\carrier[X]\setminus\interior{A}{X}$.
+            $x\notin\interior{A}{X}$ by \obv{setminus_elim_right}.
+            Contradiction.
+        \end{subproof}
+        $\interior{A}{X}\subseteq\emptyset$ by \obv{subseteq}.
+        Follows by \obv{subseteq_emptyset_iff}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Complement-of-closure characterization of nowhere density]\label{nowhere_dense_iff_complement_closure_dense}
+    Let $X$ be a topological space.
+    Suppose $A\subseteq\carrier[X]$.
+    Then $A$ is nowhere dense in $X$ iff
+        $\carrier[X]\setminus\closure{A}{X}$ is dense in $X$.
+\end{theorem}
+\begin{proof}
+    $\closure{A}{X}\subseteq\carrier[X]$ by
+        \obv{closure_interior_frontier_is_in_carrier}.
+    $\interior{\closure{A}{X}}{X}=\emptyset$ iff
+        $\carrier[X]\setminus\closure{A}{X}$ is dense in $X$ by
+        \obv{interior_empty_iff_complement_dense}.
+    Follows by \auto{is_nowhere_dense_in}.
+\end{proof}
+
+\begin{corollary}[Nowhere density via dense open complement of closure]\label{nowhere_dense_iff_complement_closure_open_dense}
+    Let $X$ be a topological space.
+    Suppose $A\subseteq\carrier[X]$.
+    Then $A$ is nowhere dense in $X$ iff
+        $\carrier[X]\setminus\closure{A}{X}\in\opens[X]$ and
+        $\carrier[X]\setminus\closure{A}{X}$ is dense in $X$.
+\end{corollary}
+\begin{proof}
+    $\closure{A}{X}\in\closeds{X}$ by \obv{closure_elem_closeds}.
+    $\carrier[X]\setminus\closure{A}{X}\in\opens[X]$ by
+        \obv{closeds_complement_open}.
+    Follows by \auto{nowhere_dense_iff_complement_closure_dense}.
+\end{proof}
+
+\subsection{Baire spaces and equivalent formulations}
+
+A topological space is a Baire space when every countable intersection of dense
+open subsets is dense.  The equivalent closed-set and nowhere-dense
+formulations follow directly from the De Morgan law and the duality between
+empty interior and dense complement.
+
+\begin{definition}[Baire space]\label{is_baire_space}
+    % @doc Baire space · topological space in which every countable intersection of dense open subsets is dense
+    Let $X$ be a topological space.
+    $X$ is a Baire space iff
+        for every $U\in\funs{\naturals}{\opens[X]}$ such that
+            for every $n\in\naturals$ we have $U(n)$ is dense in $X$
+        we have $\indexedIntersection{\naturals}{U}{\carrier[X]}$ is dense in $X$.
+\end{definition}
+
+\begin{classification}\label{baire_space_is_topological}
+    Let $X$ be a Baire space.
+    Then $X$ is a topological space.
+\end{classification}
+\begin{proof}
+    Follows by \obv{is_baire_space}.
+\end{proof}
+
+\begin{proposition}[Countable intersection of dense open subsets]\label{baire_space_dense_open_intersection}
+    Let $X$ be a Baire space.
+    Let $U\in\funs{\naturals}{\opens[X]}$.
+    Suppose for every $n\in\naturals$ we have $U(n)$ is dense in $X$.
+    Then $\{x\in\carrier[X]\mid \text{for every $n\in\naturals$ we have $x\in U(n)$}\}$
+        is dense in $X$.
+\end{proposition}
+\begin{proof}
+    $\indexedIntersection{\naturals}{U}{\carrier[X]}$ is dense in $X$ by
+        \obv{is_baire_space}.
+    Follows by \obv{indexed_intersection}.
+\end{proof}
+
+\begin{lemma}[Pointwise open-set criterion for a Baire space]\label{baire_space_intro}
+    Let $X$ be a topological space.
+    Suppose for every $U\in\funs{\naturals}{\opens[X]}$ such that
+        for every $n\in\naturals$ we have $U(n)$ is dense in $X$,
+        for every $W\in\opens[X]$ such that $W$ is inhabited
+        there exists $p\in W$ such that
+            for every $n\in\naturals$ we have $p\in U(n)$.
+    Then $X$ is a Baire space.
+\end{lemma}
+\begin{proof}
+    Show that for every $U\in\funs{\naturals}{\opens[X]}$ such that
+        for every $n\in\naturals$ we have $U(n)$ is dense in $X$
+        we have $\indexedIntersection{\naturals}{U}{\carrier[X]}$ is dense in $X$.
+    \begin{subproof}
+        Fix $U\in\funs{\naturals}{\opens[X]}$.
+        Assume for every $n\in\naturals$ we have $U(n)$ is dense in $X$.
+        Let $D=\indexedIntersection{\naturals}{U}{\carrier[X]}$.
+        $D\subseteq\carrier[X]$ by \obv{indexed_intersection_subseteq}.
+        Show that for every $W\in\opens[X]$ such that $W$ is inhabited
+            we have $D\inter W$ is inhabited.
+        \begin{subproof}
+            Fix $W\in\opens[X]$.
+            Assume $W$ is inhabited.
+            Take $p\in W$ such that for every $n\in\naturals$ we have
+                $p\in U(n)$ by \auto.
+            $W\subseteq\carrier[X]$ by \obv{opens_subset_carrier}.
+            $p\in\carrier[X]$ by \obv{subseteq}.
+            $p\in D$ by \obv{indexed_intersection_iff}.
+            $p\in D\inter W$ by \obv{inter_intro}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{dense_iff_meets_inhabited_opens}.
+    \end{subproof}
+    Follows by \obv{is_baire_space}.
+\end{proof}
+
+\begin{theorem}[Countable unions of closed sets with empty interior]\label{baire_space_countable_closed_empty_interior_union}
+    Let $X$ be a Baire space.
+    Let $F\in\funs{\naturals}{\pow{\carrier[X]}}$.
+    Suppose for every $n\in\naturals$ we have
+        $F(n)$ is closed in $X$ and $\interior{F(n)}{X}=\emptyset$.
+    Then $\interior{\unions{\ran{F}}}{X}=\emptyset$.
+\end{theorem}
+\begin{proof}
+    $X$ is a topological space by notion.
+    Let $U=\{(n,\carrier[X]\setminus F(n))\mid n\in\naturals\}$.
+    $U$ is a relation by \auto{relation}.
+    $U$ is right-unique by \auto{rightunique,pair_eq_iff}.
+    $\dom{U}=\naturals$ by \auto{setext,dom_iff,pair_eq_iff}.
+    For every $n\in\naturals$ we have $U(n)=\carrier[X]\setminus F(n)$ by
+        \obv{function_apply_intro}.
+    Show that for every $n\in\naturals$ we have
+        $U(n)\in\opens[X]$ and $U(n)\in\pow{\carrier[X]}$ and
+        $U(n)$ is dense in $X$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        $F(n)$ is closed in $X$ and $\interior{F(n)}{X}=\emptyset$.
+        $F(n)\in\closeds{X}$ by \obv{is_closed_in}.
+        $F(n)\subseteq\carrier[X]$ by \obv{closed_in_subseteq_carrier}.
+        $\carrier[X]\setminus F(n)\in\opens[X]$ by \obv{closeds_complement_open}.
+        $\carrier[X]\setminus F(n)\subseteq\carrier[X]$ by \obv{setminus_subseteq}.
+        $\carrier[X]\setminus F(n)\in\pow{\carrier[X]}$ by \obv{powerset_intro}.
+        $\carrier[X]\setminus F(n)$ is dense in $X$ by
+            \obv{interior_empty_iff_complement_dense}.
+        Follows by \auto.
+    \end{subproof}
+    $U\in\funs{\naturals}{\opens[X]}$ by \auto{funs_intro}.
+    $U\in\funs{\naturals}{\pow{\carrier[X]}}$ by \auto{funs_intro}.
+    $\indexedIntersection{\naturals}{U}{\carrier[X]}$ is dense in $X$ by
+        \obv{is_baire_space}.
+    $\indexedIntersection{\naturals}{U}{\carrier[X]}
+        =\carrier[X]\setminus\unions{\ran{F}}$ by
+        \obv{indexed_complement_intersection_eq_complement_union}.
+    Hence $\carrier[X]\setminus\unions{\ran{F}}$ is dense in $X$.
+    $\unions{\ran{F}}\subseteq\carrier[X]$ by \obv{indexed_union_subseteq}.
+    Follows by \obv{interior_empty_iff_complement_dense}.
+\end{proof}
+
+\begin{theorem}[Closed-set characterization of Baire spaces]\label{baire_space_iff_countable_closed_empty_interior_union}
+    Let $X$ be a topological space.
+    Then $X$ is a Baire space iff
+        for every $F\in\funs{\naturals}{\pow{\carrier[X]}}$ such that
+            for every $n\in\naturals$ we have
+                $F(n)$ is closed in $X$ and $\interior{F(n)}{X}=\emptyset$
+        we have $\interior{\unions{\ran{F}}}{X}=\emptyset$.
+\end{theorem}
+\begin{proof}
+    Show that if $X$ is a Baire space, then
+        for every $F\in\funs{\naturals}{\pow{\carrier[X]}}$ such that
+            for every $n\in\naturals$ we have
+                $F(n)$ is closed in $X$ and $\interior{F(n)}{X}=\emptyset$
+        we have $\interior{\unions{\ran{F}}}{X}=\emptyset$.
+    \begin{subproof}
+        Assume $X$ is a Baire space.
+        Follows by \auto{baire_space_countable_closed_empty_interior_union}.
+    \end{subproof}
+    Show that if
+        for every $F\in\funs{\naturals}{\pow{\carrier[X]}}$ such that
+            for every $n\in\naturals$ we have
+                $F(n)$ is closed in $X$ and $\interior{F(n)}{X}=\emptyset$
+        we have $\interior{\unions{\ran{F}}}{X}=\emptyset$,
+        then $X$ is a Baire space.
+    \begin{subproof}
+        Assume for every $F\in\funs{\naturals}{\pow{\carrier[X]}}$ such that
+            for every $n\in\naturals$ we have
+                $F(n)$ is closed in $X$ and $\interior{F(n)}{X}=\emptyset$
+            we have $\interior{\unions{\ran{F}}}{X}=\emptyset$.
+        Show that for every $U\in\funs{\naturals}{\opens[X]}$ such that
+            for every $n\in\naturals$ we have $U(n)$ is dense in $X$
+            we have $\indexedIntersection{\naturals}{U}{\carrier[X]}$ is dense in $X$.
+        \begin{subproof}
+            Fix $U\in\funs{\naturals}{\opens[X]}$.
+            Assume for every $n\in\naturals$ we have $U(n)$ is dense in $X$.
+            Let $F=\{(n,\carrier[X]\setminus U(n))\mid n\in\naturals\}$.
+            $F$ is a relation by \auto{relation}.
+            $F$ is right-unique by \auto{rightunique,pair_eq_iff}.
+            $\dom{F}=\naturals$ by \auto{setext,dom_iff,pair_eq_iff}.
+            For every $n\in\naturals$ we have $F(n)=\carrier[X]\setminus U(n)$ by
+                \obv{function_apply_intro}.
+            Show that for every $n\in\naturals$ we have
+                $F(n)\in\pow{\carrier[X]}$ and $F(n)$ is closed in $X$ and
+                $\interior{F(n)}{X}=\emptyset$ and $U(n)=\carrier[X]\setminus F(n)$.
+            \begin{subproof}
+                Fix $n\in\naturals$.
+                $U(n)\in\opens[X]$ by notion.
+                $U(n)\subseteq\carrier[X]$ by \obv{opens_subset_carrier}.
+                $\carrier[X]\setminus U(n)\in\closeds{X}$ by
+                    \obv{complement_of_open_elem_closeds}.
+                $\carrier[X]\setminus U(n)$ is closed in $X$ by \obv{is_closed_in}.
+                $\carrier[X]\setminus U(n)\subseteq\carrier[X]$ by
+                    \obv{setminus_subseteq}.
+                $\carrier[X]\setminus U(n)\in\pow{\carrier[X]}$ by
+                    \obv{powerset_intro}.
+                $\carrier[X]\setminus(\carrier[X]\setminus U(n))=U(n)$ by
+                    \obv{double_relative_complement}.
+                $\carrier[X]\setminus F(n)=U(n)$ by \auto.
+                $\carrier[X]\setminus F(n)$ is dense in $X$ by \auto.
+                $\interior{F(n)}{X}=\emptyset$ by
+                    \auto{interior_empty_iff_complement_dense}.
+                Follows by \auto.
+            \end{subproof}
+            $F\in\funs{\naturals}{\pow{\carrier[X]}}$ by \auto{funs_intro}.
+            $\opens[X]\subseteq\pow{\carrier[X]}$ by \obv{opens_family}.
+            $U\in\funs{\naturals}{\pow{\carrier[X]}}$ by \obv{funs_weaken_codom}.
+            $\interior{\unions{\ran{F}}}{X}=\emptyset$ by \auto.
+            $\unions{\ran{F}}\subseteq\carrier[X]$ by \obv{indexed_union_subseteq}.
+            $\carrier[X]\setminus\unions{\ran{F}}$ is dense in $X$ by
+                \obv{interior_empty_iff_complement_dense}.
+            $\indexedIntersection{\naturals}{U}{\carrier[X]}
+                =\carrier[X]\setminus\unions{\ran{F}}$ by
+                \obv{indexed_complement_intersection_eq_complement_union}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{is_baire_space}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Closed-cover theorem for inhabited Baire spaces]\label{baire_space_closed_cover_has_nonempty_interior}
+    Let $X$ be a Baire space.
+    Suppose $\carrier[X]$ is inhabited.
+    Let $F\in\funs{\naturals}{\pow{\carrier[X]}}$.
+    Suppose for every $n\in\naturals$ we have $F(n)$ is closed in $X$.
+    Suppose $\carrier[X]=\unions{\ran{F}}$.
+    Then there exists $n\in\naturals$ such that $\interior{F(n)}{X}$ is inhabited.
+\end{theorem}
+\begin{proof}
+    $X$ is a topological space by notion.
+    Suppose not.
+    Show that for every $n\in\naturals$ we have $\interior{F(n)}{X}=\emptyset$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        Suppose not.
+        $\interior{F(n)}{X}$ is inhabited by \obv{nonempty_inhabited}.
+        Contradiction by \auto.
+    \end{subproof}
+    $\interior{\unions{\ran{F}}}{X}=\emptyset$ by
+        \obv{baire_space_countable_closed_empty_interior_union}.
+    Hence $\interior{\carrier[X]}{X}=\emptyset$.
+    $\interior{\carrier[X]}{X}=\carrier[X]$ by \obv{interior_carrier}.
+    Hence $\carrier[X]=\emptyset$.
+    Take $x$ such that $x\in\carrier[X]$.
+    Contradiction by \obv{emptyset}.
+\end{proof}
+
+\begin{theorem}[Countable unions of nowhere-dense subsets]\label{baire_space_countable_nowhere_dense_union_empty_interior}
+    Let $X$ be a Baire space.
+    Let $A\in\funs{\naturals}{\pow{\carrier[X]}}$.
+    Suppose for every $n\in\naturals$ we have $A(n)$ is nowhere dense in $X$.
+    Then $\interior{\unions{\ran{A}}}{X}=\emptyset$.
+\end{theorem}
+\begin{proof}
+    $X$ is a topological space by notion.
+    Let $F=\{(n,\closure{A(n)}{X})\mid n\in\naturals\}$.
+    $F$ is a relation by \auto{relation}.
+    $F$ is right-unique by \auto{rightunique,pair_eq_iff}.
+    $\dom{F}=\naturals$ by \auto{setext,dom_iff,pair_eq_iff}.
+    For every $n\in\naturals$ we have $F(n)=\closure{A(n)}{X}$ by
+        \obv{function_apply_intro}.
+    Show that for every $n\in\naturals$ we have
+        $F(n)\in\pow{\carrier[X]}$ and $F(n)$ is closed in $X$ and
+        $\interior{F(n)}{X}=\emptyset$ and $A(n)\subseteq F(n)$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        $A(n)$ is nowhere dense in $X$.
+        $A(n)\subseteq\carrier[X]$ and $\interior{\closure{A(n)}{X}}{X}=\emptyset$
+            by \obv{is_nowhere_dense_in}.
+        $\closure{A(n)}{X}$ is closed in $X$ by \obv{closure_is_closed}.
+        $\closure{A(n)}{X}\subseteq\carrier[X]$ by
+            \obv{closure_interior_frontier_is_in_carrier}.
+        $\closure{A(n)}{X}\in\pow{\carrier[X]}$ by \obv{powerset_intro}.
+        $A(n)\subseteq\closure{A(n)}{X}$ by \obv{closure_subseteq}.
+        Follows by \auto.
+    \end{subproof}
+    $F\in\funs{\naturals}{\pow{\carrier[X]}}$ by \auto{funs_intro}.
+    $\interior{\unions{\ran{F}}}{X}=\emptyset$ by
+        \obv{baire_space_countable_closed_empty_interior_union}.
+    $A$ is a function and $\dom{A}=\naturals$ by \obv{funs_is_function,funs}.
+    $F$ is a function and $\dom{F}=\naturals$ by \obv{funs_is_function,funs}.
+    Show that $\unions{\ran{A}}\subseteq\unions{\ran{F}}$.
+    \begin{subproof}
+        Show that for every $x\in\unions{\ran{A}}$ we have $x\in\unions{\ran{F}}$.
+        \begin{subproof}
+            Fix $x\in\unions{\ran{A}}$.
+            Take $B\in\ran{A}$ such that $x\in B$ by \obv{unions_iff}.
+            Take $n\in\dom{A}$ such that $A(n)=B$ by \obv{fun_ran_iff}.
+            $n\in\naturals$.
+            $x\in F(n)$ by \auto{subseteq}.
+            Follows by \auto{indexed_family_member_union}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $\unions{\ran{F}}\subseteq\carrier[X]$ by \obv{indexed_union_subseteq}.
+    $\interior{\unions{\ran{A}}}{X}\subseteq\interior{\unions{\ran{F}}}{X}$ by
+        \obv{interior_monotone}.
+    $\interior{\unions{\ran{A}}}{X}\subseteq\emptyset$ by \auto.
+    Follows by \obv{subseteq_emptyset_iff}.
+\end{proof}
+
+\begin{theorem}[Nowhere-dense characterization of Baire spaces]\label{baire_space_iff_countable_nowhere_dense_union_empty_interior}
+    Let $X$ be a topological space.
+    Then $X$ is a Baire space iff
+        for every $A\in\funs{\naturals}{\pow{\carrier[X]}}$ such that
+            for every $n\in\naturals$ we have $A(n)$ is nowhere dense in $X$
+        we have $\interior{\unions{\ran{A}}}{X}=\emptyset$.
+\end{theorem}
+\begin{proof}
+    Show that if $X$ is a Baire space, then
+        for every $A\in\funs{\naturals}{\pow{\carrier[X]}}$ such that
+            for every $n\in\naturals$ we have $A(n)$ is nowhere dense in $X$
+        we have $\interior{\unions{\ran{A}}}{X}=\emptyset$.
+    \begin{subproof}
+        Assume $X$ is a Baire space.
+        Follows by \auto{baire_space_countable_nowhere_dense_union_empty_interior}.
+    \end{subproof}
+    Show that if
+        for every $A\in\funs{\naturals}{\pow{\carrier[X]}}$ such that
+            for every $n\in\naturals$ we have $A(n)$ is nowhere dense in $X$
+        we have $\interior{\unions{\ran{A}}}{X}=\emptyset$,
+        then $X$ is a Baire space.
+    \begin{subproof}
+        Assume for every $A\in\funs{\naturals}{\pow{\carrier[X]}}$ such that
+            for every $n\in\naturals$ we have $A(n)$ is nowhere dense in $X$
+            we have $\interior{\unions{\ran{A}}}{X}=\emptyset$.
+        Show that for every $F\in\funs{\naturals}{\pow{\carrier[X]}}$ such that
+            for every $n\in\naturals$ we have
+                $F(n)$ is closed in $X$ and $\interior{F(n)}{X}=\emptyset$
+            we have $\interior{\unions{\ran{F}}}{X}=\emptyset$.
+        \begin{subproof}
+            Fix $F\in\funs{\naturals}{\pow{\carrier[X]}}$.
+            Assume for every $n\in\naturals$ we have
+                $F(n)$ is closed in $X$ and $\interior{F(n)}{X}=\emptyset$.
+            For every $n\in\naturals$ we have $F(n)$ is nowhere dense in $X$ by
+                \auto{closed_nowhere_dense_iff_interior_empty}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{baire_space_iff_countable_closed_empty_interior_union}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[Inhabited Baire spaces are not countable unions of nowhere-dense sets]\label{inhabited_baire_space_not_countable_union_of_nowhere_dense}
+    Let $X$ be a Baire space.
+    Suppose $\carrier[X]$ is inhabited.
+    Let $A\in\funs{\naturals}{\pow{\carrier[X]}}$.
+    Suppose for every $n\in\naturals$ we have $A(n)$ is nowhere dense in $X$.
+    Then $\unions{\ran{A}}\neq\carrier[X]$ and
+        $\carrier[X]\setminus\unions{\ran{A}}$ is dense in $X$.
+\end{corollary}
+\begin{proof}
+    $X$ is a topological space by notion.
+    $\interior{\unions{\ran{A}}}{X}=\emptyset$ by
+        \obv{baire_space_countable_nowhere_dense_union_empty_interior}.
+    $\unions{\ran{A}}\subseteq\carrier[X]$ by \obv{indexed_union_subseteq}.
+    $\carrier[X]\setminus\unions{\ran{A}}$ is dense in $X$ by
+        \obv{interior_empty_iff_complement_dense}.
+    Show that $\unions{\ran{A}}\neq\carrier[X]$.
+    \begin{subproof}
+        Suppose not.
+        $\interior{\carrier[X]}{X}=\emptyset$ by \auto.
+        $\interior{\carrier[X]}{X}=\carrier[X]$ by \obv{interior_carrier}.
+        Hence $\carrier[X]=\emptyset$.
+        Take $x$ such that $x\in\carrier[X]$.
+        Contradiction by \obv{emptyset}.
+    \end{subproof}
+    Follows.
+\end{proof}
+
+\subsection{Baire category theorem for complete metric spaces}
+
+In a complete metric space, any nested sequence of closed balls whose radii
+shrink at least as fast as the dyadic sequence $\realEpsilon{n}$ has a Cauchy
+sequence of centres, whose limit belongs to every ball in the sequence.
+Given a sequence of dense open sets and an inhabited open set $W$, dependent
+choice builds such a nested chain of closed balls inside $W$ and the dense
+open sets, placing their common point in the intersection.
+
+\begin{lemma}[Bounded closed ball inside a metric open set]\label{metric_open_contains_bounded_closed_ball}
+    Let $M$ be a pseudometric space.
+    Suppose $\metricOpen{M}{V}$ and $x\in V$.
+    Let $b\in\reals$.
+    Suppose $b\realGt 0$.
+    Then there exists $r\in\reals$ such that
+        $r\realGt 0$ and $r\realLe b$ and
+        $\metricClosedBall{M}{x}{r}\subseteq V$.
+\end{lemma}
+\begin{proof}
+    $x\in\carrier[M]$ by \auto{metric_open,subseteq}.
+    Take $s\in\reals$ such that $s\realGt 0$ and
+        $x\in\metricBall{M}{x}{s}$ and $\metricClosedBall{M}{x}{s}\subseteq V$ by
+        \obv{metric_open_contains_centered_closed_ball}.
+    $s\realLe b$ or $b\realLe s$ by \obv{real_le_total}.
+    \begin{byCase}
+    \caseOf{$s\realLe b$.}
+        Follows with witness $s$.
+    \caseOf{$b\realLe s$.}
+        $b\realLe b$ by \obv{real_le_reflexive}.
+        $\metricClosedBall{M}{x}{b}\subseteq\metricClosedBall{M}{x}{s}$ by
+            \obv{metric_closed_ball_monotone}.
+        $\metricClosedBall{M}{x}{b}\subseteq V$ by \obv{subseteq_transitive}.
+        Follows with witness $b$.
+    \end{byCase}
+\end{proof}
+
+\begin{theorem}[Nested shrinking closed balls in a complete metric space]\label{complete_metric_shrinking_closed_balls_intersection}
+    Let $M$ be a metric space.
+    Suppose $M$ is a complete metric space.
+    Let $c\in\funs{\naturals}{\carrier[M]}$ and $\rho\in\funs{\naturals}{\reals}$.
+    Suppose for every $n\in\naturals$ we have
+        $\rho(n)\realGe 0$ and $\rho(n)\realLe\realEpsilon{n}$ and
+        $\metricClosedBall{M}{c(\suc{n})}{\rho(\suc{n})}
+            \subseteq\metricClosedBall{M}{c(n)}{\rho(n)}$.
+    Then there exists $p\in\carrier[M]$ such that for every $n\in\naturals$
+        we have $p\in\metricClosedBall{M}{c(n)}{\rho(n)}$.
+\end{theorem}
+\begin{proof}
+    $M$ is a pseudometric space by notion.
+    Let $B=\{(n,\metricClosedBall{M}{c(n)}{\rho(n)})\mid n\in\naturals\}$.
+    $B$ is a relation by \auto{relation}.
+    $B$ is right-unique by \auto{rightunique,pair_eq_iff}.
+    $\dom{B}=\naturals$ by \auto{setext,dom_iff,pair_eq_iff}.
+    For every $n\in\naturals$ we have
+        $B(n)=\metricClosedBall{M}{c(n)}{\rho(n)}$ by \obv{function_apply_intro}.
+    Show that for all $m,n\in\naturals$ such that $m\natLe n$ we have
+        $\metricClosedBall{M}{c(n)}{\rho(n)}
+            \subseteq\metricClosedBall{M}{c(m)}{\rho(m)}$.
+    \begin{subproof}
+        For every $k\in\naturals$ we have $B(\suc{k})\subseteq B(k)$ by
+            \auto{omega_successor}.
+        For all $m,n\in\naturals$ such that $m\natLe n$ we have
+            $B(n)\subseteq B(m)$ by \obv{antitone_natural_sequence_from_step}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $N,k\in\naturals$ such that $k\natGe N$ we have
+        $c(k)\in\metricClosedBall{M}{c(N)}{\rho(N)}$ and
+        $\metricDistance[M](c(N),c(k))\realLe\rho(N)$.
+    \begin{subproof}
+        Fix $N,k\in\naturals$.
+        Assume $k\natGe N$.
+        $c(k)\in\carrier[M]$ by notion.
+        $\metricDistance[M](c(k),c(k))=0$ by
+            \obv{pseudometric_distance_self}.
+        $\rho(k)\realGe 0$.
+        $c(k)\in\metricClosedBall{M}{c(k)}{\rho(k)}$ by
+            \auto{metric_closed_ball_iff}.
+        $c(k)\in\metricClosedBall{M}{c(N)}{\rho(N)}$ by \auto{subseteq}.
+        $\metricDistance[M](c(N),c(k))\realLe\rho(N)$ by
+            \obv{metric_closed_ball_iff}.
+        Follows.
+    \end{subproof}
+    Show that $\metricCauchy{M}{c}$.
+    \begin{subproof}
+        Show that for every $e\in\reals$ such that $e\realGt 0$
+            there exists $N\in\naturals$ such that
+            for all $m,n\in\naturals$ such that $m\natGe N$ and $n\natGe N$
+            we have $\metricDistance[M](c(m),c(n))\realLt e$.
+        \begin{subproof}
+            Fix $e\in\reals$.
+            Assume $e\realGt 0$.
+            Take $K\in\naturals$ such that $\realEpsilon{K}\realLt e$ by
+                \obv{real_archimedean_epsilon}.
+            Let $N=\suc{K}$.
+            $N\in\naturals$ by \obv{omega_successor}.
+            $\realEpsilon{K}\in\reals$ and $\realEpsilon{N}\in\reals$ by
+                \obv{real_epsilon_is_real}.
+            $\realAdd{\realEpsilon{N}}{\realEpsilon{N}}=\realEpsilon{K}$ by
+                \obv{real_epsilon_halving}.
+            $\rho(N)\in\reals$ by notion.
+            $\rho(N)\realLe\realEpsilon{N}$.
+            Show that for all $m,n\in\naturals$ such that
+                $m\natGe N$ and $n\natGe N$ we have
+                $\metricDistance[M](c(m),c(n))\realLt e$.
+            \begin{subproof}
+                Fix $m,n\in\naturals$.
+                Assume $m\natGe N$ and $n\natGe N$.
+                $c(N)\in\carrier[M]$ and $c(m)\in\carrier[M]$ and
+                    $c(n)\in\carrier[M]$ by notion.
+                $\metricDistance[M](c(N),c(m))\realLe\rho(N)$ and
+                    $\metricDistance[M](c(N),c(n))\realLe\rho(N)$.
+                $\metricDistance[M](c(N),c(m))\in\reals$ and
+                    $\metricDistance[M](c(m),c(N))\in\reals$ and
+                    $\metricDistance[M](c(N),c(n))\in\reals$ and
+                    $\metricDistance[M](c(m),c(n))\in\reals$ by
+                    \obv{metric_distance_type}.
+                $\metricDistance[M](c(m),c(N))=\metricDistance[M](c(N),c(m))$ by
+                    \obv{metric_distance_symmetric}.
+                $\metricDistance[M](c(m),c(N))\realLe\realEpsilon{N}$ by
+                    \auto{real_le_transitive}.
+                $\metricDistance[M](c(N),c(n))\realLe\realEpsilon{N}$ by
+                    \obv{real_le_transitive}.
+                $\realAdd{\metricDistance[M](c(m),c(N))}
+                        {\metricDistance[M](c(N),c(n))}\in\reals$ by notion.
+                $\realAdd{\realEpsilon{N}}{\realEpsilon{N}}\in\reals$ by notion.
+                \begin{align*}
+                    \metricDistance[M](c(m),c(n))
+                        &\realLe \realAdd{\metricDistance[M](c(m),c(N))}
+                            {\metricDistance[M](c(N),c(n))}
+                            \explanation{by \obv{metric_triangle}} \\
+                        &\realLe \realAdd{\realEpsilon{N}}{\realEpsilon{N}}
+                            \explanation{by \obv{real_add_le_both}} \\
+                        &= \realEpsilon{K} \\
+                        &\realLt e
+                \end{align*}
+            \end{subproof}
+            Follows with witness $N$.
+        \end{subproof}
+        Follows by \obv{metric_cauchy_sequence}.
+    \end{subproof}
+    Take $p\in\carrier[M]$ such that $\metricConverges{M}{c}{p}$ by
+        \obv{sequentially_complete_metric_space}.
+    Show that for every $N\in\naturals$ we have
+        $p\in\metricClosedBall{M}{c(N)}{\rho(N)}$.
+    \begin{subproof}
+        Fix $N\in\naturals$.
+        $c(N)\in\carrier[M]$ and $\rho(N)\in\reals$ by notion.
+        Show that for every $k\in\naturals$ such that $k\natGe N$ we have
+            $\metricDistance[M](c(k),c(N))\realLe\rho(N)$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            Assume $k\natGe N$.
+            $c(k)\in\carrier[M]$ by notion.
+            $\metricDistance[M](c(N),c(k))\realLe\rho(N)$.
+            $\metricDistance[M](c(k),c(N))=\metricDistance[M](c(N),c(k))$ by
+                \obv{metric_distance_symmetric}.
+            Follows by \auto.
+        \end{subproof}
+        $\metricDistance[M](p,c(N))\realLe\rho(N)$ by
+            \auto{metric_limit_respects_closed_distance_bound}.
+        $\metricDistance[M](c(N),p)=\metricDistance[M](p,c(N))$ by
+            \obv{metric_distance_symmetric}.
+        $\metricDistance[M](c(N),p)\realLe\rho(N)$ by \auto.
+        Follows by \obv{metric_closed_ball_iff}.
+    \end{subproof}
+    Follows with witness $p$.
+\end{proof}
+
+\begin{theorem}[Baire category theorem for complete metric spaces]\label{complete_metric_space_is_baire}
+    Let $M$ be a metric space.
+    Suppose $M$ is a complete metric space.
+    Then $\metricTopology{M}$ is a Baire space.
+\end{theorem}
+\begin{proof}
+    $M$ is a pseudometric space by notion.
+    Let $X=\metricTopology{M}$.
+    $X$ is a topological space by notion.
+    $\carrier[X]=\carrier[M]$ by \obv{metric_topology_carrier}.
+    $\opens[X]=\metricOpens{M}$ by \obv{metric_topology_opens}.
+    Show that for every $U\in\funs{\naturals}{\opens[X]}$ such that
+        for every $n\in\naturals$ we have $U(n)$ is dense in $X$,
+        for every $W\in\opens[X]$ such that $W$ is inhabited
+        there exists $p\in W$ such that
+            for every $n\in\naturals$ we have $p\in U(n)$.
+    \begin{subproof}
+        Fix $U\in\funs{\naturals}{\opens[X]}$.
+        Assume for every $n\in\naturals$ we have $U(n)$ is dense in $X$.
+        Fix $W\in\opens[X]$.
+        Assume $W$ is inhabited.
+        Let $A=\{q\in(\naturals\times\carrier[M])\times\reals\mid
+            \snd{q}\realGt 0\land
+            \snd{q}\realLe\realEpsilon{\fst{\fst{q}}}\land
+            \metricClosedBall{M}{\snd{\fst{q}}}{\snd{q}}
+                \subseteq W\inter U(\fst{\fst{q}})\}$.
+        Let $R=\{p\in A\times A\mid
+            \fst{\fst{\snd{p}}}=\suc{\fst{\fst{\fst{p}}}}\land
+            \metricClosedBall{M}{\snd{\fst{\snd{p}}}}{\snd{\snd{p}}}
+                \subseteq\metricBall{M}{\snd{\fst{\fst{p}}}}{\snd{\fst{p}}}\}$.
+        $R$ is a binary relation on $A$ by \auto{subseteq}.
+
+        $0\in\naturals$ by notion.
+        $U(0)\in\opens[X]$ by notion.
+        $U(0)$ is dense in $X$.
+        $U(0)\inter W$ is inhabited by \obv{dense_set_meets_inhabited_open}.
+        Take $x_0$ such that $x_0\in U(0)\inter W$.
+        $x_0\in W\inter U(0)$ by \obv{inter_comm}.
+        $W\inter U(0)\in\opens[X]$ by \obv{opens_inter}.
+        $\metricOpen{M}{W\inter U(0)}$ by \auto{metric_opens_iff}.
+        $\realEpsilon{0}\in\reals$ and $\realEpsilon{0}\realGt 0$
+            by \obv{real_epsilon_is_real,real_epsilon_positive}.
+        Take $r_0\in\reals$ such that
+            $r_0\realGt 0$ and $r_0\realLe\realEpsilon{0}$ and
+            $\metricClosedBall{M}{x_0}{r_0}\subseteq W\inter U(0)$ by
+            \obv{metric_open_contains_bounded_closed_ball}.
+        $W\inter U(0)\subseteq\carrier[M]$ by \auto{metric_open}.
+        $x_0\in\carrier[M]$ by \obv{subseteq}.
+        Let $a=((\emptyset,x_0),r_0)$.
+        $(\emptyset,x_0)\in\naturals\times\carrier[M]$ by \obv{times_tuple_intro}.
+        $a\in(\naturals\times\carrier[M])\times\reals$ by \obv{times_tuple_intro}.
+        $\fst{a}=(\emptyset,x_0)$ and $\snd{a}=r_0$ by \obv{fst_eq,snd_eq}.
+        $\fst{\fst{a}}=\emptyset$ and $\snd{\fst{a}}=x_0$ by \auto{fst_eq,snd_eq}.
+        Hence $a\in A$ by \auto.
+
+        Show that for every $q\in A$ there exists $q'\in A$ such that
+            $q\mathrel{R}q'$.
+        \begin{subproof}
+            Fix $q\in A$.
+            $q\in(\naturals\times\carrier[M])\times\reals$ and
+                $\snd{q}\realGt 0$ and
+                $\snd{q}\realLe\realEpsilon{\fst{\fst{q}}}$ and
+                $\metricClosedBall{M}{\snd{\fst{q}}}{\snd{q}}
+                    \subseteq W\inter U(\fst{\fst{q}})$.
+            Let $n=\fst{\fst{q}}$ and $x=\snd{\fst{q}}$.
+            Let $r=\snd{q}$.
+            Take $u,r_1$ such that $u\in\naturals\times\carrier[M]$ and
+                $r_1\in\reals$ and $q=(u,r_1)$ by \obv{times_elem_is_tuple}.
+            Take $n_1,x_1$ such that $n_1\in\naturals$ and $x_1\in\carrier[M]$
+                and $u=(n_1,x_1)$ by \obv{times_elem_is_tuple}.
+            $n=n_1$ and $x=x_1$ and $r=r_1$ by \auto{fst_eq,snd_eq}.
+            Hence $n\in\naturals$ and $x\in\carrier[M]$ and $r\in\reals$.
+            Let $B_0=\metricBall{M}{x}{r}$.
+            $B_0\in\metricOpens{M}$ by \obv{metric_ball_is_open}.
+            $B_0\in\opens[X]$ by \auto.
+            $x\in B_0$ by \obv{metric_ball_contains_centre}.
+            Hence $B_0$ is inhabited.
+            $B_0\subseteq\metricClosedBall{M}{x}{r}$ by
+                \obv{metric_ball_subseteq_closed_ball}.
+            $\metricClosedBall{M}{x}{r}\subseteq W$ by
+                \auto{subseteq_transitive,inter_subseteq_left}.
+            $B_0\subseteq W$ by \obv{subseteq_transitive}.
+            $\suc{n}\in\naturals$ by \obv{omega_successor}.
+            $U(\suc{n})\in\opens[X]$ by notion.
+            $U(\suc{n})$ is dense in $X$.
+            $U(\suc{n})\inter B_0$ is inhabited by
+                \obv{dense_set_meets_inhabited_open}.
+            Take $x'$ such that $x'\in U(\suc{n})\inter B_0$.
+            Let $V=B_0\inter U(\suc{n})$.
+            $x'\in V$ by \obv{inter_comm}.
+            $V\in\opens[X]$ by \obv{opens_inter}.
+            $\metricOpen{M}{V}$ by \auto{metric_opens_iff}.
+            $\realEpsilon{\suc{n}}\in\reals$ and
+                $\realEpsilon{\suc{n}}\realGt 0$ by
+                \obv{real_epsilon_is_real,real_epsilon_positive}.
+            Take $r'\in\reals$ such that
+                $r'\realGt 0$ and $r'\realLe\realEpsilon{\suc{n}}$ and
+                $\metricClosedBall{M}{x'}{r'}\subseteq V$ by
+                \obv{metric_open_contains_bounded_closed_ball}.
+            $V\subseteq\carrier[M]$ by \auto{metric_open}.
+            $x'\in\carrier[M]$ by \obv{subseteq}.
+            $\metricClosedBall{M}{x'}{r'}\subseteq B_0$ by
+                \auto{subseteq_transitive,inter_subseteq_left}.
+            $\metricClosedBall{M}{x'}{r'}\subseteq W$ by \obv{subseteq_transitive}.
+            $\metricClosedBall{M}{x'}{r'}\subseteq U(\suc{n})$ by
+                \auto{subseteq_transitive,inter_subseteq_right}.
+            $\metricClosedBall{M}{x'}{r'}\subseteq W\inter U(\suc{n})$ by
+                \obv{subseteq_inter_iff}.
+            Let $q'=((\suc{n},x'),r')$.
+            $(\suc{n},x')\in\naturals\times\carrier[M]$ by \obv{times_tuple_intro}.
+            $q'\in(\naturals\times\carrier[M])\times\reals$ by
+                \obv{times_tuple_intro}.
+            $\fst{q'}=(\suc{n},x')$ and $\snd{q'}=r'$ by \obv{fst_eq,snd_eq}.
+            $\fst{\fst{q'}}=\suc{n}$ and $\snd{\fst{q'}}=x'$ by
+                \auto{fst_eq,snd_eq}.
+            Hence $q'\in A$ by \auto.
+            $(q,q')\in A\times A$ by \obv{times_tuple_intro}.
+            $\fst{(q,q')}=q$ and $\snd{(q,q')}=q'$ by \obv{fst_eq,snd_eq}.
+            Hence $(q,q')\in R$ by \auto.
+            Follows with witness $q'$.
+        \end{subproof}
+
+        Take $t\in\funs{\naturals}{A}$ such that $t(0)=a$ and
+            for every $n\in\naturals$ we have $t(n)\mathrel{R}t(\suc{n})$ by
+            \obv{dependent_choice_sequence}.
+        Show that for every $n\in\naturals$ we have $\fst{\fst{t(n)}}=n$.
+        \begin{subproof}
+            Let $I=\{n\in\naturals\mid \fst{\fst{t(n)}}=n\}$.
+            $\emptyset\in I$ by \auto{omega_empty}.
+            Show that for every $n\in I$ we have $\suc{n}\in I$.
+            \begin{subproof}
+                Fix $n\in I$.
+                $n\in\naturals$ and $\fst{\fst{t(n)}}=n$.
+                $\suc{n}\in\naturals$ by \obv{omega_successor}.
+                $(t(n),t(\suc{n}))\in R$.
+                $\fst{(t(n),t(\suc{n}))}=t(n)$ and
+                    $\snd{(t(n),t(\suc{n}))}=t(\suc{n})$ by \obv{fst_eq,snd_eq}.
+                $\fst{\fst{t(\suc{n})}}=\suc{\fst{\fst{t(n)}}}$ by \auto.
+                Hence $\fst{\fst{t(\suc{n})}}=\suc{n}$.
+                Follows by \auto.
+            \end{subproof}
+            $I$ is an inductive set by \obv{inductive_set}.
+            Follows by \auto{omega_minimal}.
+        \end{subproof}
+
+        Let $c=\{(n,\snd{\fst{t(n)}})\mid n\in\naturals\}$.
+        Let $\rho=\{(n,\snd{t(n)})\mid n\in\naturals\}$.
+        $c$ is a relation and $c$ is right-unique and $\dom{c}=\naturals$ by
+            \auto{relation,rightunique,pair_eq_iff,setext,dom_iff}.
+        $\rho$ is a relation and $\rho$ is right-unique and $\dom{\rho}=\naturals$
+            by \auto{relation,rightunique,pair_eq_iff,setext,dom_iff}.
+        For every $n\in\naturals$ we have $c(n)=\snd{\fst{t(n)}}$ and
+            $\rho(n)=\snd{t(n)}$ by \obv{function_apply_intro}.
+        Show that for every $n\in\naturals$ we have
+            $c(n)\in\carrier[M]$ and $\rho(n)\in\reals$ and
+            $\rho(n)\realGe 0$ and $\rho(n)\realLe\realEpsilon{n}$ and
+            $\metricClosedBall{M}{c(n)}{\rho(n)}\subseteq W\inter U(n)$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $t(n)\in A$ by notion.
+            $t(n)\in(\naturals\times\carrier[M])\times\reals$ and
+                $\snd{t(n)}\realGt 0$ and
+                $\snd{t(n)}\realLe\realEpsilon{\fst{\fst{t(n)}}}$ and
+                $\metricClosedBall{M}{\snd{\fst{t(n)}}}{\snd{t(n)}}
+                    \subseteq W\inter U(\fst{\fst{t(n)}})$.
+            Take $u,r_1$ such that $u\in\naturals\times\carrier[M]$ and
+                $r_1\in\reals$ and $t(n)=(u,r_1)$ by \obv{times_elem_is_tuple}.
+            Take $n_1,x_1$ such that $n_1\in\naturals$ and $x_1\in\carrier[M]$
+                and $u=(n_1,x_1)$ by \obv{times_elem_is_tuple}.
+            $\snd{\fst{t(n)}}=x_1$ and $\snd{t(n)}=r_1$ by \auto{fst_eq,snd_eq}.
+            $\snd{t(n)}\realGe 0$ by \obv{real_lt_implies_le}.
+            $\fst{\fst{t(n)}}=n$.
+            Follows by \auto.
+        \end{subproof}
+        $c\in\funs{\naturals}{\carrier[M]}$ by \auto{funs_intro}.
+        $\rho\in\funs{\naturals}{\reals}$ by \auto{funs_intro}.
+        Show that for every $n\in\naturals$ we have
+            $\metricClosedBall{M}{c(\suc{n})}{\rho(\suc{n})}
+                \subseteq\metricClosedBall{M}{c(n)}{\rho(n)}$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $(t(n),t(\suc{n}))\in R$.
+            $\fst{(t(n),t(\suc{n}))}=t(n)$ and
+                $\snd{(t(n),t(\suc{n}))}=t(\suc{n})$ by \obv{fst_eq,snd_eq}.
+            $\metricClosedBall{M}{\snd{\fst{t(\suc{n})}}}{\snd{t(\suc{n})}}
+                \subseteq\metricBall{M}{\snd{\fst{t(n)}}}{\snd{t(n)}}$ by \auto.
+            $\suc{n}\in\naturals$ by \obv{omega_successor}.
+            $\metricClosedBall{M}{c(\suc{n})}{\rho(\suc{n})}
+                \subseteq\metricBall{M}{c(n)}{\rho(n)}$ by \auto.
+            $\metricBall{M}{c(n)}{\rho(n)}
+                \subseteq\metricClosedBall{M}{c(n)}{\rho(n)}$ by
+                \obv{metric_ball_subseteq_closed_ball}.
+            Follows by \obv{subseteq_transitive}.
+        \end{subproof}
+        Take $p\in\carrier[M]$ such that for every $n\in\naturals$ we have
+            $p\in\metricClosedBall{M}{c(n)}{\rho(n)}$ by
+            \obv{complete_metric_shrinking_closed_balls_intersection}.
+        $p\in\metricClosedBall{M}{c(0)}{\rho(0)}$.
+        $p\in W\inter U(0)$ by \auto{subseteq}.
+        $p\in W$ by \obv{inter_elim_left}.
+        For every $n\in\naturals$ we have $p\in U(n)$ by
+            \auto{subseteq,inter_elim_right}.
+        Follows with witness $p$.
+    \end{subproof}
+    Follows by \obv{baire_space_intro}.
+\end{proof}
+
+\begin{corollary}[Countable intersection of dense open sets in a complete metric space]\label{complete_metric_dense_open_intersection}
+    Let $M$ be a metric space.
+    Suppose $M$ is a complete metric space.
+    Let $U\in\funs{\naturals}{\opens[\metricTopology{M}]}$.
+    Suppose for every $n\in\naturals$ we have
+        $U(n)$ is dense in $\metricTopology{M}$.
+    Then $\indexedIntersection{\naturals}{U}{\carrier[M]}$ is dense in
+        $\metricTopology{M}$.
+\end{corollary}
+\begin{proof}
+    $\metricTopology{M}$ is a Baire space by \obv{complete_metric_space_is_baire}.
+    $\carrier[\metricTopology{M}]=\carrier[M]$ by \obv{metric_topology_carrier}.
+    $\indexedIntersection{\naturals}{U}{\carrier[\metricTopology{M}]}$ is dense
+        in $\metricTopology{M}$ by \obv{is_baire_space}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[Closed covers of inhabited complete metric spaces]\label{complete_metric_closed_cover_has_nonempty_interior}
+    Let $M$ be a metric space.
+    Suppose $M$ is a complete metric space.
+    Suppose $\carrier[M]$ is inhabited.
+    Let $F\in\funs{\naturals}{\pow{\carrier[M]}}$.
+    Suppose for every $n\in\naturals$ we have $F(n)$ is closed in
+        $\metricTopology{M}$.
+    Suppose $\carrier[M]=\unions{\ran{F}}$.
+    Then there exists $n\in\naturals$ such that
+        $\interior{F(n)}{\metricTopology{M}}$ is inhabited.
+\end{corollary}
+\begin{proof}
+    $\metricTopology{M}$ is a Baire space by \obv{complete_metric_space_is_baire}.
+    $\carrier[\metricTopology{M}]=\carrier[M]$ by \obv{metric_topology_carrier}.
+    Follows by \auto{baire_space_closed_cover_has_nonempty_interior}.
+\end{proof}
+
+\begin{corollary}[Countable unions of nowhere-dense sets in complete metric spaces]\label{complete_metric_not_countable_union_of_nowhere_dense}
+    Let $M$ be a metric space.
+    Suppose $M$ is a complete metric space.
+    Suppose $\carrier[M]$ is inhabited.
+    Let $A\in\funs{\naturals}{\pow{\carrier[M]}}$.
+    Suppose for every $n\in\naturals$ we have $A(n)$ is nowhere dense in
+        $\metricTopology{M}$.
+    Then $\interior{\unions{\ran{A}}}{\metricTopology{M}}=\emptyset$ and
+        $\unions{\ran{A}}\neq\carrier[M]$.
+\end{corollary}
+\begin{proof}
+    $\metricTopology{M}$ is a Baire space by \obv{complete_metric_space_is_baire}.
+    $\carrier[\metricTopology{M}]=\carrier[M]$ by \obv{metric_topology_carrier}.
+    $\interior{\unions{\ran{A}}}{\metricTopology{M}}=\emptyset$ by
+        \auto{baire_space_countable_nowhere_dense_union_empty_interior}.
+    $\unions{\ran{A}}\neq\carrier[M]$ by
+        \auto{inhabited_baire_space_not_countable_union_of_nowhere_dense}.
+    Follows.
+\end{proof}
+
+\subsection{Baire category theorem for locally compact Hausdorff spaces}
+
+In a Hausdorff space, every compact subset is closed, so a nested sequence of
+inhabited compact subsets has a point in its intersection via any sequence of
+chosen elements and the closed-tail cluster-point theorem.  Local compactness
+supplies compact neighbourhoods inside arbitrary open sets, allowing dependent
+choice to build a nested sequence of compact neighbourhoods inside $W$ and the
+given dense open sets.
+
+\begin{theorem}[Nested inhabited compact subsets of a Hausdorff space]\label{nested_inhabited_compact_hausdorff_intersection}
+    Let $X$ be a Hausdorff space.
+    Let $K\in\funs{\naturals}{\pow{\carrier[X]}}$.
+    Suppose for every $n\in\naturals$ we have
+        $K(n)$ is compact in $X$ and $K(n)$ is inhabited and
+        $K(\suc{n})\subseteq K(n)$.
+    Then $\indexedIntersection{\naturals}{K}{\carrier[X]}$ is inhabited.
+\end{theorem}
+\begin{proof}
+    $X$ is a topological space by \obv{hausdorff_is_topological}.
+    $K$ is a function and $\dom{K}=\naturals$ by \obv{funs_is_function,funs}.
+    For all $m,n\in\naturals$ such that $m\natLe n$ we have
+        $K(n)\subseteq K(m)$ by \obv{antitone_natural_sequence_from_step}.
+    $0\in\naturals$ by notion.
+    Let $s=\{(n,\choice{K(n)})\mid n\in\naturals\}$.
+    $s$ is a relation by \auto{relation}.
+    $s$ is right-unique by \auto{rightunique,pair_eq_iff}.
+    $\dom{s}=\naturals$ by \auto{setext,dom_iff,pair_eq_iff}.
+    For every $n\in\naturals$ we have $s(n)=\choice{K(n)}$ by
+        \obv{function_apply_intro}.
+    Show that for every $n\in\naturals$ we have
+        $s(n)\in K(n)$ and $s(n)\in K(0)$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        $K(n)$ is inhabited.
+        $\choice{K(n)}\in K(n)$ by \obv{choice_in}.
+        $s(n)\in K(n)$ by \auto.
+        $\emptyset\subseteq n$ by \obv{emptyset_subseteq}.
+        $K(n)\subseteq K(0)$.
+        $s(n)\in K(0)$ by \obv{subseteq}.
+        Follows.
+    \end{subproof}
+    $s\in\funs{\naturals}{K(0)}$ by \auto{funs_intro}.
+    Show that for every $N\in\naturals$ we have
+        $\sequenceTail{s}{N}\subseteq K(N)$.
+    \begin{subproof}
+        Fix $N\in\naturals$.
+        Show that for every $y\in\sequenceTail{s}{N}$ we have $y\in K(N)$.
+        \begin{subproof}
+            Fix $y\in\sequenceTail{s}{N}$.
+            Take $m\in\naturalTail{N}$ such that $(m,y)\in s$ by
+                \auto{sequence_tail,img_iff}.
+            $m\in\naturals$ and $m\natGe N$ by \obv{natural_tail_iff}.
+            $y=s(m)$ by \auto{funs_is_function,function_apply_iff}.
+            $s(m)\in K(m)$.
+            $K(m)\subseteq K(N)$.
+            Follows by \auto{subseteq}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $K(0)$ is compact in $X$.
+    Take $x\in K(0)$ such that for all $A,N$ such that
+        $A$ is closed in $X$ and $N\in\naturals$ and
+        $\sequenceTail{s}{N}\subseteq A$ we have $x\in A$ by
+        \obv{compact_sequence_point_in_every_closed_tail_set}.
+    $K(0)\subseteq\carrier[X]$ by \obv{compact_in}.
+    $x\in\carrier[X]$ by \obv{subseteq}.
+    Show that for every $n\in\naturals$ we have $x\in K(n)$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        $K(n)$ is compact in $X$.
+        $K(n)$ is closed in $X$ by \obv{compact_subset_of_hausdorff_is_closed}.
+        $\sequenceTail{s}{n}\subseteq K(n)$.
+        Follows by \auto.
+    \end{subproof}
+    $x\in\indexedIntersection{\naturals}{K}{\carrier[X]}$ by
+        \obv{indexed_intersection_iff}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Baire category theorem for locally compact Hausdorff spaces]\label{locally_compact_hausdorff_is_baire}
+    Let $X$ be a locally compact topological space.
+    Suppose $X$ is a Hausdorff space.
+    Then $X$ is a Baire space.
+\end{theorem}
+\begin{proof}
+    Show that for every $U\in\funs{\naturals}{\opens[X]}$ such that
+        for every $n\in\naturals$ we have $U(n)$ is dense in $X$,
+        for every $W\in\opens[X]$ such that $W$ is inhabited
+        there exists $p\in W$ such that
+            for every $n\in\naturals$ we have $p\in U(n)$.
+    \begin{subproof}
+        Fix $U\in\funs{\naturals}{\opens[X]}$.
+        Assume for every $n\in\naturals$ we have $U(n)$ is dense in $X$.
+        Fix $W\in\opens[X]$.
+        Assume $W$ is inhabited.
+        Let $A=\{q\in(\naturals\times\opens[X])\times\pow{\carrier[X]}\mid
+            \text{$\snd{\fst{q}}$ is inhabited and
+                $\snd{\fst{q}}\subseteq\snd{q}$ and
+                $\snd{q}\subseteq W\inter U(\fst{\fst{q}})$ and
+                $\snd{q}$ is compact in $X$}\}$.
+        Let $R=\{p\in A\times A\mid
+            \fst{\fst{\snd{p}}}=\suc{\fst{\fst{\fst{p}}}}\land
+            \snd{\snd{p}}\subseteq\snd{\fst{\fst{p}}}\}$.
+        $R$ is a binary relation on $A$ by \auto{subseteq}.
+
+        $0\in\naturals$ by notion.
+        $U(0)\in\opens[X]$ by notion.
+        $U(0)$ is dense in $X$.
+        $U(0)\inter W$ is inhabited by \obv{dense_set_meets_inhabited_open}.
+        Take $p_0$ such that $p_0\in U(0)\inter W$.
+        $p_0\in W\inter U(0)$ by \obv{inter_comm}.
+        $W\inter U(0)\in\opens[X]$ by \obv{opens_inter}.
+        Take $V_0,K_0$ such that $V_0\in\opens[X]$ and
+            $p_0\in V_0\subseteq K_0$ and
+            $K_0\subseteq W\inter U(0)$ and
+            $K_0$ is compact in $X$ by
+            \obv{locally_compact_hausdorff_compact_neighbourhood_in_open}.
+        $V_0$ is inhabited by \auto.
+        $K_0\subseteq\carrier[X]$ by \obv{compact_in}.
+        $K_0\in\pow{\carrier[X]}$ by \obv{powerset_intro}.
+        Let $a=((\emptyset,V_0),K_0)$.
+        $(\emptyset,V_0)\in\naturals\times\opens[X]$ by \obv{times_tuple_intro}.
+        $a\in(\naturals\times\opens[X])\times\pow{\carrier[X]}$ by
+            \obv{times_tuple_intro}.
+        $\fst{a}=(\emptyset,V_0)$ and $\snd{a}=K_0$ by \obv{fst_eq,snd_eq}.
+        $\fst{\fst{a}}=\emptyset$ and $\snd{\fst{a}}=V_0$ by \auto{fst_eq,snd_eq}.
+        Hence $a\in A$ by \auto.
+
+        Show that for every $q\in A$ there exists $q'\in A$ such that
+            $q\mathrel{R}q'$.
+        \begin{subproof}
+            Fix $q\in A$.
+            $q\in(\naturals\times\opens[X])\times\pow{\carrier[X]}$ and
+                $\snd{\fst{q}}$ is inhabited and
+                $\snd{\fst{q}}\subseteq\snd{q}$ and
+                $\snd{q}\subseteq W\inter U(\fst{\fst{q}})$ and
+                $\snd{q}$ is compact in $X$.
+            Let $n=\fst{\fst{q}}$ and $V=\snd{\fst{q}}$.
+            Let $K=\snd{q}$.
+            Take $u,K_1$ such that $u\in\naturals\times\opens[X]$ and
+                $K_1\in\pow{\carrier[X]}$ and $q=(u,K_1)$ by
+                \obv{times_elem_is_tuple}.
+            Take $n_1,V_1$ such that $n_1\in\naturals$ and $V_1\in\opens[X]$
+                and $u=(n_1,V_1)$ by \obv{times_elem_is_tuple}.
+            $n=n_1$ and $V=V_1$ and $K=K_1$ by \auto{fst_eq,snd_eq}.
+            Hence $n\in\naturals$ and $V\in\opens[X]$ and $K\in\pow{\carrier[X]}$.
+            $K\subseteq W$ by \auto{subseteq_transitive,inter_subseteq_left}.
+            $V\subseteq W$ by \obv{subseteq_transitive}.
+            $\suc{n}\in\naturals$ by \obv{omega_successor}.
+            $U(\suc{n})\in\opens[X]$ by notion.
+            $U(\suc{n})$ is dense in $X$.
+            $U(\suc{n})\inter V$ is inhabited by
+                \obv{dense_set_meets_inhabited_open}.
+            Take $p'$ such that $p'\in U(\suc{n})\inter V$.
+            $p'\in V\inter U(\suc{n})$ by \obv{inter_comm}.
+            $V\inter U(\suc{n})\in\opens[X]$ by \obv{opens_inter}.
+            Take $V',K'$ such that $V'\in\opens[X]$ and
+                $p'\in V'\subseteq K'$ and
+                $K'\subseteq V\inter U(\suc{n})$ and
+                $K'$ is compact in $X$ by
+                \obv{locally_compact_hausdorff_compact_neighbourhood_in_open}.
+            $V'$ is inhabited by \auto.
+            $K'\subseteq\carrier[X]$ by \obv{compact_in}.
+            $K'\in\pow{\carrier[X]}$ by \obv{powerset_intro}.
+            $K'\subseteq V$ by \auto{subseteq_transitive,inter_subseteq_left}.
+            $K'\subseteq W$ by \obv{subseteq_transitive}.
+            $K'\subseteq U(\suc{n})$ by
+                \auto{subseteq_transitive,inter_subseteq_right}.
+            $K'\subseteq W\inter U(\suc{n})$ by \obv{subseteq_inter_iff}.
+            Let $q'=((\suc{n},V'),K')$.
+            $(\suc{n},V')\in\naturals\times\opens[X]$ by \obv{times_tuple_intro}.
+            $q'\in(\naturals\times\opens[X])\times\pow{\carrier[X]}$ by
+                \obv{times_tuple_intro}.
+            $\fst{q'}=(\suc{n},V')$ and $\snd{q'}=K'$ by \obv{fst_eq,snd_eq}.
+            $\fst{\fst{q'}}=\suc{n}$ and $\snd{\fst{q'}}=V'$ by
+                \auto{fst_eq,snd_eq}.
+            Hence $q'\in A$ by \auto.
+            $(q,q')\in A\times A$ by \obv{times_tuple_intro}.
+            $\fst{(q,q')}=q$ and $\snd{(q,q')}=q'$ by \obv{fst_eq,snd_eq}.
+            Hence $(q,q')\in R$ by \auto.
+            Follows with witness $q'$.
+        \end{subproof}
+
+        Take $t\in\funs{\naturals}{A}$ such that $t(0)=a$ and
+            for every $n\in\naturals$ we have $t(n)\mathrel{R}t(\suc{n})$ by
+            \obv{dependent_choice_sequence}.
+        Show that for every $n\in\naturals$ we have $\fst{\fst{t(n)}}=n$.
+        \begin{subproof}
+            Let $I=\{n\in\naturals\mid \fst{\fst{t(n)}}=n\}$.
+            $\emptyset\in I$ by \auto{omega_empty}.
+            Show that for every $n\in I$ we have $\suc{n}\in I$.
+            \begin{subproof}
+                Fix $n\in I$.
+                $n\in\naturals$ and $\fst{\fst{t(n)}}=n$.
+                $\suc{n}\in\naturals$ by \obv{omega_successor}.
+                $(t(n),t(\suc{n}))\in R$.
+                $\fst{(t(n),t(\suc{n}))}=t(n)$ and
+                    $\snd{(t(n),t(\suc{n}))}=t(\suc{n})$ by \obv{fst_eq,snd_eq}.
+                $\fst{\fst{t(\suc{n})}}=\suc{\fst{\fst{t(n)}}}$ by \auto.
+                Hence $\fst{\fst{t(\suc{n})}}=\suc{n}$.
+                Follows by \auto.
+            \end{subproof}
+            $I$ is an inductive set by \obv{inductive_set}.
+            Follows by \auto{omega_minimal}.
+        \end{subproof}
+
+        Let $K=\{(n,\snd{t(n)})\mid n\in\naturals\}$.
+        $K$ is a relation and $K$ is right-unique and $\dom{K}=\naturals$ by
+            \auto{relation,rightunique,pair_eq_iff,setext,dom_iff}.
+        For every $n\in\naturals$ we have $K(n)=\snd{t(n)}$ by
+            \obv{function_apply_intro}.
+        Show that for every $n\in\naturals$ we have
+            $K(n)\in\pow{\carrier[X]}$ and $K(n)$ is compact in $X$ and
+            $K(n)$ is inhabited and $K(n)\subseteq W\inter U(n)$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $t(n)\in A$ by notion.
+            $t(n)\in(\naturals\times\opens[X])\times\pow{\carrier[X]}$ and
+                $\snd{\fst{t(n)}}$ is inhabited and
+                $\snd{\fst{t(n)}}\subseteq\snd{t(n)}$ and
+                $\snd{t(n)}\subseteq W\inter U(\fst{\fst{t(n)}})$ and
+                $\snd{t(n)}$ is compact in $X$.
+            $\snd{t(n)}\subseteq\carrier[X]$ by \obv{compact_in}.
+            $\snd{t(n)}\in\pow{\carrier[X]}$ by \obv{powerset_intro}.
+            Take $y$ such that $y\in\snd{\fst{t(n)}}$.
+            $y\in\snd{t(n)}$ by \obv{subseteq}.
+            $\snd{t(n)}$ is inhabited by \auto.
+            $\fst{\fst{t(n)}}=n$.
+            Follows by \auto.
+        \end{subproof}
+        $K\in\funs{\naturals}{\pow{\carrier[X]}}$ by \auto{funs_intro}.
+        Show that for every $n\in\naturals$ we have $K(\suc{n})\subseteq K(n)$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $(t(n),t(\suc{n}))\in R$.
+            $\fst{(t(n),t(\suc{n}))}=t(n)$ and
+                $\snd{(t(n),t(\suc{n}))}=t(\suc{n})$ by \obv{fst_eq,snd_eq}.
+            $\snd{t(\suc{n})}\subseteq\snd{\fst{t(n)}}$ by \auto.
+            $t(n)\in A$ by notion.
+            $\snd{\fst{t(n)}}\subseteq\snd{t(n)}$.
+            $\snd{t(\suc{n})}\subseteq\snd{t(n)}$ by \obv{subseteq_transitive}.
+            $\suc{n}\in\naturals$ by \obv{omega_successor}.
+            Follows by \auto.
+        \end{subproof}
+        $\indexedIntersection{\naturals}{K}{\carrier[X]}$ is inhabited by
+            \obv{nested_inhabited_compact_hausdorff_intersection}.
+        Take $p$ such that $p\in\indexedIntersection{\naturals}{K}{\carrier[X]}$.
+        For every $n\in\naturals$ we have $p\in K(n)$ by
+            \obv{indexed_intersection_iff}.
+        $p\in K(0)$.
+        $p\in W\inter U(0)$ by \auto{subseteq}.
+        $p\in W$ by \obv{inter_elim_left}.
+        For every $n\in\naturals$ we have $p\in U(n)$ by
+            \auto{subseteq,inter_elim_right}.
+        Follows with witness $p$.
+    \end{subproof}
+    Follows by \obv{baire_space_intro}.
+\end{proof}
+
+\begin{corollary}[Baire category theorem for compact Hausdorff spaces]\label{compact_hausdorff_is_baire}
+    Let $X$ be a compact topological space.
+    Suppose $X$ is a Hausdorff space.
+    Then $X$ is a Baire space.
+\end{corollary}
+\begin{proof}
+    $X$ is locally compact by \obv{compact_space_is_locally_compact}.
+    Follows by \obv{locally_compact_hausdorff_is_baire}.
+\end{proof}
+
+\begin{corollary}[Countable intersection of dense open sets in a locally compact Hausdorff space]\label{locally_compact_hausdorff_dense_open_intersection}
+    Let $X$ be a locally compact topological space.
+    Suppose $X$ is a Hausdorff space.
+    Let $U\in\funs{\naturals}{\opens[X]}$.
+    Suppose for every $n\in\naturals$ we have $U(n)$ is dense in $X$.
+    Then $\indexedIntersection{\naturals}{U}{\carrier[X]}$ is dense in $X$.
+\end{corollary}
+\begin{proof}
+    $X$ is a Baire space by \obv{locally_compact_hausdorff_is_baire}.
+    Follows by \obv{is_baire_space}.
+\end{proof}
+
+\begin{corollary}[Closed covers of inhabited locally compact Hausdorff spaces]\label{locally_compact_hausdorff_closed_cover_has_nonempty_interior}
+    Let $X$ be a locally compact topological space.
+    Suppose $X$ is a Hausdorff space and $\carrier[X]$ is inhabited.
+    Let $F\in\funs{\naturals}{\pow{\carrier[X]}}$.
+    Suppose for every $n\in\naturals$ we have $F(n)$ is closed in $X$.
+    Suppose $\carrier[X]=\unions{\ran{F}}$.
+    Then there exists $n\in\naturals$ such that $\interior{F(n)}{X}$ is inhabited.
+\end{corollary}
+\begin{proof}
+    $X$ is a Baire space by \obv{locally_compact_hausdorff_is_baire}.
+    Follows by \obv{baire_space_closed_cover_has_nonempty_interior}.
+\end{proof}
+
+\begin{corollary}[Countable unions of nowhere-dense sets in locally compact Hausdorff spaces]\label{locally_compact_hausdorff_not_countable_union_of_nowhere_dense}
+    Let $X$ be a locally compact topological space.
+    Suppose $X$ is a Hausdorff space and $\carrier[X]$ is inhabited.
+    Let $A\in\funs{\naturals}{\pow{\carrier[X]}}$.
+    Suppose for every $n\in\naturals$ we have $A(n)$ is nowhere dense in $X$.
+    Then $\interior{\unions{\ran{A}}}{X}=\emptyset$ and
+        $\unions{\ran{A}}\neq\carrier[X]$.
+\end{corollary}
+\begin{proof}
+    $X$ is a Baire space by \obv{locally_compact_hausdorff_is_baire}.
+    $\interior{\unions{\ran{A}}}{X}=\emptyset$ by
+        \obv{baire_space_countable_nowhere_dense_union_empty_interior}.
+    $\unions{\ran{A}}\neq\carrier[X]$ by
+        \obv{inhabited_baire_space_not_countable_union_of_nowhere_dense}.
+    Follows.
+\end{proof}

@@ -1,0 +1,1242 @@
+\import{algebra/module/determinant/determinant-row-operations.tex}
+\import{algebra/module/determinant/determinant-laplace-split.tex}
+
+\section{Laplace expansion along an arbitrary row}
+
+In the reading order of this chapter this module follows the elementary row
+operations and precedes the uniqueness of the determinant as an alternating
+multilinear row form.  The determinant is defined by expansion along the last
+row.  Using the sign law for interchanging two rows, the expansion can be taken
+along any row: the determinant is the alternating sum over the columns of the
+entries of that row multiplied by the determinants of the minors obtained by
+deleting the row and the corresponding column.
+
+This module records the minor that deletes row $i$ and column $j$ together with
+its elementary laws.  Its rows and columns are both reindexed by the predecessor
+size, using the punctured shift already used for the columns, and deleting the
+last row recovers the minor of the Laplace recursion.  The expansion theorem is
+proved by induction on the distance of the chosen row from the last row:
+interchanging the row with its successor reverses the sign and moves the row one
+step closer to the last row, and the minor of the interchanged matrix at the new
+row position is the original minor, so the expansion at the successor position
+yields the expansion at the chosen position.
+
+\subsection{The minor deleting a row and a column}
+
+\begin{definition}\label{determinant_minor_at}
+    % @render \mathrm{minor}
+    $\determinantMinorAtOp:\Set\to\Set\to\Set\to\Set\to\Set
+        =\fun{k,A,i,j:\Set}{
+            \Apply{\heteroBinaryGraphOnOp}{k,k,\fun{a,b:\Set}{
+                \apply{A}{(\apply{\SkipMap{k}{i}}{a},
+                    \apply{\SkipMap{k}{j}}{b})}}}}$.
+\end{definition}
+
+\begin{proposition}\label{determinant_minor_at_apply}
+    Let $k,a,b$ be sets.
+    Suppose $a\in k$ and $b\in k$.
+    Let $A,i,j$ be sets.
+    Then
+        $\apply{\Apply{\determinantMinorAtOp}{k,A,i,j}}{(a,b)}
+            =\apply{A}{(\apply{\SkipMap{k}{i}}{a},
+                \apply{\SkipMap{k}{j}}{b})}$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{determinant_minor_at,
+            logical_heterogeneous_binary_graph_on_apply}.
+\end{proof}
+
+\begin{proposition}\label{determinant_minor_at_type}
+    Let $R$ be a commutative ring.
+    Let $k\in\naturals$ and $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Then for all $i,j\in\suc{k}$ we have
+        $\Apply{\determinantMinorAtOp}{k,A,i,j}
+            \in\funs{k\times k}{\carrier[R]}$.
+\end{proposition}
+\begin{proof}
+    Fix $i,j\in\suc{k}$.
+    Show that for all $a,b$ such that $a\in k$ and $b\in k$ we have
+        $\apply{A}{(\apply{\SkipMap{k}{i}}{a},
+            \apply{\SkipMap{k}{j}}{b})}\in\carrier[R]$.
+    \begin{subproof}
+        Fix $a,b$.
+        Assume $a\in k$ and $b\in k$.
+        $\apply{\SkipMap{k}{i}}{a}\in\suc{k}$ and
+            $\apply{\SkipMap{k}{j}}{b}\in\suc{k}$ by
+            \obv{determinant_punctured_shift_value}.
+        Hence $(\apply{\SkipMap{k}{i}}{a},
+            \apply{\SkipMap{k}{j}}{b})
+            \in\suc{k}\times\suc{k}$ by \obv{times_tuple_intro}.
+        Follows by \obv{funs_type_apply}.
+    \end{subproof}
+    Follows by
+        \auto{determinant_minor_at,
+            logical_heterogeneous_binary_graph_on_type}.
+\end{proof}
+
+Deleting the last row leaves the minor of the recursion, so the new operation
+extends the old one.
+
+\begin{proposition}\label{determinant_minor_at_last}
+    Let $R$ be a commutative ring and $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ and $j\in\suc{k}$.
+    Then
+        $\Apply{\determinantMinorAtOp}{k,A,k,j}
+            =\lastRowMinor{k}{A}{j}$.
+\end{proposition}
+\begin{proof}
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    $\Apply{\determinantMinorAtOp}{k,A,k,j}
+        \in\funs{k\times k}{\carrier[R]}$ by
+        \auto{determinant_minor_at_type}.
+    $\lastRowMinor{k}{A}{j}\in\funs{k\times k}{\carrier[R]}$ by
+        \auto{determinant_minor_type}.
+    Show that for every $p\in k\times k$ we have
+        $\apply{\Apply{\determinantMinorAtOp}{k,A,k,j}}{p}
+            =\apply{\lastRowMinor{k}{A}{j}}{p}$.
+    \begin{subproof}
+        Fix $p\in k\times k$.
+        Take $a,b$ such that $a\in k$ and $b\in k$ and $p=(a,b)$ by
+            \obv{times_elem_is_tuple}.
+        $\apply{\SkipMap{k}{k}}{a}=a$ by
+            \obv{determinant_punctured_shift_inside}.
+        $\apply{\Apply{\determinantMinorAtOp}{k,A,k,j}}{(a,b)}
+            =\apply{A}{(\apply{\SkipMap{k}{k}}{a},
+                \apply{\SkipMap{k}{j}}{b})}$ by
+            \obv{determinant_minor_at_apply}.
+        $\apply{\lastRowMinor{k}{A}{j}}{(a,b)}
+            =\apply{A}{(a,\apply{\SkipMap{k}{j}}{b})}$ by
+            \obv{determinant_minor_apply}.
+        Follows.
+    \end{subproof}
+    Follows by \obv{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\subsection{The summand family of the expansion}
+
+The expansion along row $i$ is the finite sum over the columns of the signed
+products of the entry of that row with the determinant of the minor deleting the
+row and the column.  We record the summand family once, so that the induction
+below can compare the summands of two matrices.
+
+\begin{definition}\label{determinant_row_expansion_family}
+    % @render E_{\mathrm{row}}
+    $\determinantExpansionFamilyOp:\Set\to\Set\to\Set\to\Set\to\Set
+        =\fun{R,k,A,i:\Set}{\graphOnDomainOp{\suc{k}}{j}{
+            \ringMul[R](\alternatingUnit{R}{i+j},
+                \ringMul[R](\apply{A}{(i,j)},
+                    \determinant{R}{k}
+                        {\Apply{\determinantMinorAtOp}{k,A,i,j}}))}}$.
+\end{definition}
+
+\begin{proposition}\label{determinant_row_expansion_family_apply}
+    Let $k,j$ be sets.
+    Suppose $j\in\suc{k}$.
+    Let $R,A,i$ be sets.
+    Then
+        $\apply{\Apply{\determinantExpansionFamilyOp}{R,k,A,i}}{j}
+            =\ringMul[R](\alternatingUnit{R}{i+j},
+                \ringMul[R](\apply{A}{(i,j)},
+                    \determinant{R}{k}
+                        {\Apply{\determinantMinorAtOp}{k,A,i,j}}))$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{determinant_row_expansion_family,
+            logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{determinant_row_expansion_family_type}
+    Let $R$ be a commutative ring and $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ and $i\in\suc{k}$.
+    Then
+        $\Apply{\determinantExpansionFamilyOp}{R,k,A,i}
+            \in\funs{\suc{k}}{\carrier[R]}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Show that for every $j\in\suc{k}$ we have
+        $\ringMul[R](\alternatingUnit{R}{i+j},
+            \ringMul[R](\apply{A}{(i,j)},
+                \determinant{R}{k}
+                    {\Apply{\determinantMinorAtOp}{k,A,i,j}}))
+            \in\carrier[R]$.
+    \begin{subproof}
+        Fix $j\in\suc{k}$.
+        $i$ and $j$ are natural numbers by
+            \obv{determinant_punctured_shift_natural}.
+        $i+j$ is a natural number by \obv{num_addition_on_naturals}.
+        $\alternatingUnit{R}{i+j}\in\carrier[R]$ by
+            \obv{determinant_sign_type}.
+        $\apply{A}{(i,j)}\in\carrier[R]$ by
+            \obv{funs_type_apply,times_tuple_intro}.
+        $\Apply{\determinantMinorAtOp}{k,A,i,j}
+            \in\funs{k\times k}{\carrier[R]}$ by
+            \obv{determinant_minor_at_type}.
+        $\determinant{R}{k}
+            {\Apply{\determinantMinorAtOp}{k,A,i,j}}\in\carrier[R]$ by
+            \auto{determinant_value_type}.
+        Follows by \obv{ring_mul_type}.
+    \end{subproof}
+    Follows by
+        \auto{determinant_row_expansion_family,
+            logical_graph_on_domain_type}.
+\end{proof}
+
+\subsection{The distance of a row from the last row}
+
+The induction below is on the number of rows below the chosen row.  Every row of
+a square matrix of size $\suc{k}$ has such a distance: the size is the row index
+plus a natural number.  We record that existence first.
+
+\begin{lemma}\label{determinant_row_distance_exists}
+    Let $k$ be a natural number.
+    Let $i\in\suc{k}$.
+    Then there exists $m\in\naturals$ such that $k=i+m$.
+\end{lemma}
+\begin{proof}
+    Let $C=\{r\in\naturals\mid
+        \text{for every $t\in\suc{r}$ there exists $m\in\naturals$ such that
+            $r=t+m$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        Show that for every $t\in1$ there exists
+            $m\in\naturals$ such that $\emptyset=t+m$.
+        \begin{subproof}
+            Fix $t\in1$.
+            $t=\emptyset$ or $t\in\emptyset$ by \obv{suc_iff}.
+            \begin{byCase}
+                \caseOf{$t=\emptyset$.}
+                    $0\in\naturals$ by notion.
+                    $\emptyset=0+0$ by
+                        \auto{num_addition_zero_right}.
+                    Follows by \auto.
+                \caseOf{$t\in\emptyset$.}
+                    Contradiction by \obv{emptyset}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \obv{omega_empty}.
+    \end{subproof}
+    Show that for every $r\in C$ we have $\suc{r}\in C$.
+    \begin{subproof}
+        Fix $r\in C$.
+        Hence $r$ is a natural number and for every $t\in\suc{r}$ there exists
+            $m\in\naturals$ such that $r=t+m$.
+        Show that for every $t\in\natPlusTwo{r}$ there exists $m\in\naturals$
+            such that $\suc{r}=t+m$.
+        \begin{subproof}
+            Fix $t\in\natPlusTwo{r}$.
+            $\natPlusTwo{r}$ is a natural number by \obv{omega_successor}.
+            Hence $\natPlusTwo{r}\subseteq\naturals$ by
+                \auto{naturals_is_transitive_set,
+                    transitiveset_iff_subseteq}.
+            Hence $t$ is a natural number by \obv{subseteq}.
+            $t=\suc{r}$ or $t\in\suc{r}$ by \obv{suc_iff}.
+            \begin{byCase}
+                \caseOf{$t=\suc{r}$.}
+                    $\suc{r}\in\naturals$ by \obv{omega_successor}.
+                    $\suc{r}=\suc{r}+0$ by
+                        \auto{num_addition_zero_right}.
+                    Follows by \auto.
+                \caseOf{$t\in\suc{r}$.}
+                    Take $m\in\naturals$ such that $r=t+m$.
+                    $r=t+m$.
+                    $\suc{r}=\suc{t+m}$ by \auto.
+                    $\suc{t+m}=t+\suc{m}$ by
+                        \auto{num_addition_successor_right}.
+                    Hence $\suc{r}=t+\suc{m}$.
+                    $\suc{m}\in\naturals$ by \obv{omega_successor}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Follows by \obv{omega_successor}.
+    \end{subproof}
+    Hence $C$ is an inductive set by \obv{inductive_set}.
+    Hence every natural number is an element of $C$ by \obv{omega_minimal}.
+    Thus $k\in C$.
+    Follows.
+\end{proof}
+\subsection{The punctured shift at two adjacent deleted indices}
+
+The minor of an interchanged matrix is compared with the original minor by
+reindexing the rows with the punctured shift of the two interchanged positions.
+We record how the two punctured shifts of $i$ and of its successor act on the
+indices below $i$, at $i$ itself, and above $i$.  These are the only facts about
+the shift that the comparison needs, and they involve no matrix.
+
+\begin{lemma}\label{determinant_shift_adjacent_inside}
+    Let $k$ be a natural number and $i\in k$.
+    Let $a\in i$.
+    Then
+        $\apply{\SkipMap{k}{i}}{a}=a$ and
+        $\apply{\SkipMap{k}{\suc{i}}}{a}=a$.
+\end{lemma}
+\begin{proof}
+    $k\subseteq\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq}.
+    $i$ is a natural number by \obv{subseteq}.
+    Hence $i$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $k$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $a\in k$ by \auto{ordinal_transitivity}.
+    Hence $a$ is a natural number by \obv{subseteq}.
+    $a\in\suc{i}$ by \auto{suc_intro_in}.
+    Follows by \auto{determinant_punctured_shift_inside}.
+\end{proof}
+
+\begin{lemma}\label{determinant_shift_adjacent_self}
+    Let $k$ be a natural number and $i\in k$.
+    Then
+        $\apply{\SkipMap{k}{i}}{i}=\suc{i}$ and
+        $\apply{\SkipMap{k}{\suc{i}}}{i}=i$.
+\end{lemma}
+\begin{proof}
+    $k\subseteq\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq}.
+    Hence $i$ is a natural number by \obv{subseteq}.
+    Hence $i$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $i\notin i$ by \obv{in_irrefl}.
+    $i\in\suc{i}$ by \obv{suc_intro_self}.
+    Follows by \auto{determinant_punctured_shift_inside,
+        determinant_punctured_shift_outside}.
+\end{proof}
+
+\begin{lemma}\label{determinant_shift_adjacent_outside}
+    Let $k$ be a natural number and $i\in k$.
+    Let $a\in k$.
+    Suppose $i\in a$.
+    Then
+        $\apply{\SkipMap{k}{i}}{a}=\suc{a}$ and
+        $\apply{\SkipMap{k}{\suc{i}}}{a}=\suc{a}$.
+\end{lemma}
+\begin{proof}
+    $k\subseteq\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq}.
+    Hence $a$ is a natural number by \obv{subseteq}.
+    Hence $a$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $i$ is a natural number by \obv{subseteq}.
+    Hence $i$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $a\notin i$ by \auto{in_irrefl,ordinal_transitivity}.
+    Show that $a\notin\suc{i}$.
+    \begin{subproof}
+        Suppose $a\in\suc{i}$.
+        $a=i$ or $a\in i$ by \auto{suc_iff}.
+        \begin{byCase}
+            \caseOf{$a=i$.}
+                Contradiction by \auto{in_irrefl}.
+            \caseOf{$a\in i$.}
+                Contradiction by \auto{in_irrefl,ordinal_transitivity}.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{determinant_punctured_shift_outside}.
+\end{proof}
+\subsection{The minor of an interchanged matrix}
+
+Interchanging two adjacent rows leaves the minor that deletes one of them
+unchanged: the minor of the interchanged matrix at the upper of the two positions
+is the minor of the original matrix at the lower position.  The rows of the two
+minors are the same rows of the original matrix in the same order; only the
+reindexing by the punctured shift differs, and the two reindexings agree after
+the interchange.
+
+The comparison needs the values of the interchanged matrix only at the two
+interchanged positions and at the position of the deleted row.  We record the
+pointwise form, with those values as hypotheses.
+
+The comparison needs the values of the interchanged matrix only at the two
+interchanged positions and at the position of the deleted row.  We record the
+three cases of the position of the deleted row separately, each with only the
+row values it uses.
+
+\begin{lemma}\label{determinant_minor_at_swap_rows_inside}
+    Let $R$ be a commutative ring.
+    Suppose $k\in\naturals$ and $A,A'\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $i\in k$.
+    Let $j\in\suc{k}$.
+    Let $a\in i$.
+    Let $b\in k$.
+    Suppose for every $d\in\suc{k}$ we have
+        $\apply{A'}{(a,d)}=\apply{A}{(a,d)}$.
+    Suppose for every $d\in\suc{k}$ we have
+        $\apply{A'}{(\suc{a},d)}=\apply{A}{(\suc{a},d)}$.
+    Then
+        $\apply{\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}}{(a,b)}
+            =\apply{\Apply{\determinantMinorAtOp}{k,A,i,j}}{(a,b)}$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $k\subseteq\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq}.
+    $i$ is a natural number by \obv{subseteq}.
+    Hence $i$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $k$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $a\in k$ by \auto{ordinal_transitivity}.
+    Hence $a$ is a natural number by \obv{subseteq}.
+    Hence $a$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $\apply{\SkipMap{k}{i}}{a}=a$ and
+        $\apply{\SkipMap{k}{\suc{i}}}{a}=a$ by
+        \auto{determinant_shift_adjacent_inside}.
+    $\apply{\SkipMap{k}{j}}{b}\in\suc{k}$ by
+        \obv{determinant_punctured_shift_value}.
+    $\apply{\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}}{(a,b)}
+        =\apply{A'}{(\apply{\SkipMap{k}{\suc{i}}}{a},
+            \apply{\SkipMap{k}{j}}{b})}$ by
+        \auto{determinant_minor_at_apply}.
+    $\apply{\Apply{\determinantMinorAtOp}{k,A,i,j}}{(a,b)}
+        =\apply{A}{(\apply{\SkipMap{k}{i}}{a},
+            \apply{\SkipMap{k}{j}}{b})}$ by
+        \auto{determinant_minor_at_apply}.
+    Hence $\apply{\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}}{(a,b)}
+        =\apply{A'}{(a,\apply{\SkipMap{k}{j}}{b})}$.
+    Hence $\apply{\Apply{\determinantMinorAtOp}{k,A,i,j}}{(a,b)}
+        =\apply{A}{(a,\apply{\SkipMap{k}{j}}{b})}$.
+    Hence $\apply{A'}{(a,\apply{\SkipMap{k}{j}}{b})}
+        =\apply{A}{(a,\apply{\SkipMap{k}{j}}{b})}$ by \auto.
+    Follows.
+\end{proof}
+
+\begin{lemma}\label{determinant_minor_at_swap_rows_outside}
+    Let $k\in\naturals$.
+    Let $i\in k$.
+    Let $a\in k$.
+    Suppose $i\in a$.
+    Let $R$ be a commutative ring.
+    Let $A,A'\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $j\in\suc{k}$.
+    Let $b\in k$.
+    Suppose for every $d\in\suc{k}$ we have
+        $\apply{A'}{(\suc{a},d)}=\apply{A}{(\suc{a},d)}$.
+    Then
+        $\apply{\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}}{(a,b)}
+            =\apply{\Apply{\determinantMinorAtOp}{k,A,i,j}}{(a,b)}$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $k\subseteq\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq}.
+    $i$ is a natural number by \obv{subseteq}.
+    Hence $i$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $k$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $a$ is a natural number by \obv{subseteq}.
+    Hence $a$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $\apply{\SkipMap{k}{i}}{a}=\suc{a}$ and
+        $\apply{\SkipMap{k}{\suc{i}}}{a}=\suc{a}$ by
+        \auto{determinant_shift_adjacent_outside}.
+    $\apply{\SkipMap{k}{j}}{b}\in\suc{k}$ by
+        \obv{determinant_punctured_shift_value}.
+    $\apply{\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}}{(a,b)}
+        =\apply{A'}{(\apply{\SkipMap{k}{\suc{i}}}{a},
+            \apply{\SkipMap{k}{j}}{b})}$ by
+        \auto{determinant_minor_at_apply}.
+    $\apply{\Apply{\determinantMinorAtOp}{k,A,i,j}}{(a,b)}
+        =\apply{A}{(\apply{\SkipMap{k}{i}}{a},
+            \apply{\SkipMap{k}{j}}{b})}$ by
+        \auto{determinant_minor_at_apply}.
+    Hence $\apply{\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}}{(a,b)}
+        =\apply{A'}{(\suc{a},\apply{\SkipMap{k}{j}}{b})}$.
+    Hence $\apply{\Apply{\determinantMinorAtOp}{k,A,i,j}}{(a,b)}
+        =\apply{A}{(\suc{a},\apply{\SkipMap{k}{j}}{b})}$.
+    Hence $\apply{A'}{(\suc{a},\apply{\SkipMap{k}{j}}{b})}
+        =\apply{A}{(\suc{a},\apply{\SkipMap{k}{j}}{b})}$ by
+        \auto.
+    Follows.
+\end{proof}
+
+\begin{lemma}\label{determinant_minor_at_swap_rows_self}
+    Let $R$ be a commutative ring and $k\in\naturals$.
+    Let $A,A'\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Suppose $i\in k$ and for every $d\in\suc{k}$ we have
+        $\apply{A'}{(i,d)}=\apply{A}{(\suc{i},d)}$.
+    Let $j\in\suc{k}$.
+    Let $b\in k$.
+    Then
+        $\apply{\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}}{(i,b)}
+            =\apply{\Apply{\determinantMinorAtOp}{k,A,i,j}}{(i,b)}$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $k\subseteq\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq}.
+    $i$ is a natural number by \obv{subseteq}.
+    Hence $i$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $\apply{\SkipMap{k}{i}}{i}=\suc{i}$ and
+        $\apply{\SkipMap{k}{\suc{i}}}{i}=i$ by
+        \auto{determinant_shift_adjacent_self}.
+    $\apply{\SkipMap{k}{j}}{b}\in\suc{k}$ by
+        \obv{determinant_punctured_shift_value}.
+    $\apply{\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}}{(i,b)}
+        =\apply{A'}{(\apply{\SkipMap{k}{\suc{i}}}{i},
+            \apply{\SkipMap{k}{j}}{b})}$ by
+        \auto{determinant_minor_at_apply}.
+    $\apply{\Apply{\determinantMinorAtOp}{k,A,i,j}}{(i,b)}
+        =\apply{A}{(\apply{\SkipMap{k}{i}}{i},
+            \apply{\SkipMap{k}{j}}{b})}$ by
+        \auto{determinant_minor_at_apply}.
+    Hence $\apply{\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}}{(i,b)}
+        =\apply{A'}{(i,\apply{\SkipMap{k}{j}}{b})}$.
+    Hence $\apply{\Apply{\determinantMinorAtOp}{k,A,i,j}}{(i,b)}
+        =\apply{A}{(\suc{i},\apply{\SkipMap{k}{j}}{b})}$.
+    Hence $\apply{A'}{(i,\apply{\SkipMap{k}{j}}{b})}
+        =\apply{A}{(\suc{i},\apply{\SkipMap{k}{j}}{b})}$ by
+        \auto.
+    Follows.
+\end{proof}
+\subsection{The matrix form of the comparison}
+
+The three pointwise comparisons combine into the equality of the two minors.  The
+minor is a graph on $k\times k$ whose entries are the entries of the matrix at
+the reindexed positions, so it suffices to compare those entries pointwise and
+then use the extensionality of the graph construction.
+
+\begin{lemma}\label{determinant_minor_at_swap_rows}
+    Let $R$ be a commutative ring and $k\in\naturals$.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $i\in k$.
+    Suppose $u\in\funs{\suc{k}}{\carrier[R]}$ and for every $d\in\suc{k}$ we have
+        $\apply{u}{d}=\apply{A}{(i,d)}$.
+    Let $j\in\suc{k}$.
+    Let $v\in\funs{\suc{k}}{\carrier[R]}$.
+    Suppose for every $d\in\suc{k}$ we have
+        $\apply{v}{d}=\apply{A}{(\suc{i},d)}$.
+    Then
+        $\Apply{\determinantMinorAtOp}{k,
+            \replaceRow{\suc{k}}
+                {\replaceRow{\suc{k}}{A}{i}{v}}{\suc{i}}{u},
+            \suc{i},j}
+            =\Apply{\determinantMinorAtOp}{k,A,i,j}$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $A'=\replaceRow{\suc{k}}
+        {\replaceRow{\suc{k}}{A}{i}{v}}{\suc{i}}{u}$.
+    $k\subseteq\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq}.
+    $i$ is a natural number by \obv{subseteq}.
+    Hence $i$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $k$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $\suc{k}$ is a natural number by \obv{omega_successor}.
+    $i\in\suc{k}$ by \auto{subseteq_self_suc_intro,subseteq}.
+    $\suc{i}\in\suc{k}$ by \auto{natural_successor_in_successor_bound}.
+    $A'\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \auto{determinant_row_replace_type}.
+    Show that for every $d\in\suc{k}$ we have
+        $\apply{A'}{(i,d)}=\apply{A}{(\suc{i},d)}$.
+    \begin{subproof}
+        Fix $d\in\suc{k}$.
+        $\apply{A'}{(i,d)}
+            =\Apply{\logicalIfSetOp}{(i=\suc{i}),\apply{u}{d},
+                \apply{\replaceRow{\suc{k}}{A}{i}{v}}{(i,d)}}$ by
+            \auto{determinant_row_replace_apply}.
+        $\apply{\replaceRow{\suc{k}}{A}{i}{v}}{(i,d)}
+            =\Apply{\logicalIfSetOp}{(i=i),\apply{v}{d},
+                \apply{A}{(i,d)}}$ by
+            \auto{determinant_row_replace_apply}.
+        Hence $\apply{A'}{(i,d)}
+            =\apply{\replaceRow{\suc{k}}{A}{i}{v}}{(i,d)}$ by
+            \auto{logical_if_set_false,suc_neq_self}.
+        Hence $\apply{A'}{(i,d)}=\apply{v}{d}$ by
+            \auto{logical_if_set_true}.
+        Follows.
+    \end{subproof}
+    Show that for all $t,d$ such that $t\in\suc{k}$ and $d\in\suc{k}$ and
+        $t\neq i$ and $t\neq\suc{i}$ we have
+        $\apply{A'}{(t,d)}=\apply{A}{(t,d)}$.
+    \begin{subproof}
+        Fix $t,d$.
+        Assume $t\in\suc{k}$ and $d\in\suc{k}$ and $t\neq i$ and
+            $t\neq\suc{i}$.
+        $\apply{A'}{(t,d)}
+            =\Apply{\logicalIfSetOp}{(t=\suc{i}),\apply{u}{d},
+                \apply{\replaceRow{\suc{k}}{A}{i}{v}}{(t,d)}}$ by
+            \auto{determinant_row_replace_apply}.
+        Hence $\apply{A'}{(t,d)}
+            =\apply{\replaceRow{\suc{k}}{A}{i}{v}}{(t,d)}$ by
+            \auto{logical_if_set_false}.
+        $\apply{\replaceRow{\suc{k}}{A}{i}{v}}{(t,d)}
+            =\Apply{\logicalIfSetOp}{(t=i),\apply{v}{d},
+                \apply{A}{(t,d)}}$ by
+            \auto{determinant_row_replace_apply}.
+        Hence $\apply{\replaceRow{\suc{k}}{A}{i}{v}}{(t,d)}
+            =\apply{A}{(t,d)}$ by \auto{logical_if_set_false}.
+        Follows.
+    \end{subproof}
+    Show that for all $a,b$ such that $a\in k$ and $b\in k$ we have
+        $\apply{\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}}{(a,b)}
+            =\apply{\Apply{\determinantMinorAtOp}{k,A,i,j}}{(a,b)}$.
+    \begin{subproof}
+        Fix $a,b$.
+        Assume $a\in k$ and $b\in k$.
+        $a$ is a natural number by \obv{subseteq}.
+        Hence $a$ is an ordinal by \obv{natural_number_is_ordinal}.
+        $a\in i$ or $i\in a$ or $a=i$ by \obv{ordinal_elem_connex}.
+        \begin{byCase}
+            \caseOf{$a\in i$.}
+                $a\in\suc{k}$ by \auto{subseteq_self_suc_intro,subseteq}.
+                $a\neq i$ by \auto{in_irrefl}.
+                Show that $a\neq\suc{i}$.
+                \begin{subproof}
+                    Suppose $a=\suc{i}$.
+                    $i\in\suc{i}$ by \obv{suc_intro_self}.
+                    Hence $i\in i$ by \auto{ordinal_transitivity}.
+                    Contradiction by \auto{in_irrefl}.
+                \end{subproof}
+                For every $d\in\suc{k}$ we have
+                    $\apply{A'}{(a,d)}=\apply{A}{(a,d)}$ by \auto.
+                $\suc{a}\in\suc{k}$ by
+                    \auto{natural_successor_in_successor_bound}.
+                Show that for every $d\in\suc{k}$ we have
+                    $\apply{A'}{(\suc{a},d)}=\apply{A}{(\suc{a},d)}$ or
+                    $\apply{\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}}{(a,b)}
+                        =\apply{\Apply{\determinantMinorAtOp}{k,A,i,j}}{(a,b)}$.
+                \begin{subproof}
+                    $\apply{\SkipMap{k}{i}}{a}=a$ and
+                        $\apply{\SkipMap{k}{\suc{i}}}{a}=a$ by
+                        \auto{determinant_shift_adjacent_inside}.
+                    $\apply{\SkipMap{k}{j}}{b}\in\suc{k}$ by
+                        \obv{determinant_punctured_shift_value}.
+                    Follows by \auto{determinant_minor_at_apply}.
+                \end{subproof}
+                Follows by \auto{determinant_minor_at_swap_rows_inside}.
+            \caseOf{$i\in a$.}
+                $\suc{a}\in\suc{k}$ by
+                    \auto{natural_successor_in_successor_bound}.
+                Show that $\suc{a}\neq i$.
+                \begin{subproof}
+                    Suppose $\suc{a}=i$.
+                    $a\in\suc{a}$ by \obv{suc_intro_self}.
+                    Hence $i\in i$ by \auto{ordinal_transitivity}.
+                    Contradiction by \auto{in_irrefl}.
+                \end{subproof}
+                Show that $\suc{a}\neq\suc{i}$.
+                \begin{subproof}
+                    Suppose $\suc{a}=\suc{i}$.
+                    Hence $a=i$ by \auto{suc_injective}.
+                    Contradiction by \auto{in_irrefl}.
+                \end{subproof}
+                For every $d\in\suc{k}$ we have
+                    $\apply{A'}{(\suc{a},d)}=\apply{A}{(\suc{a},d)}$ by \auto.
+                Follows by \auto{determinant_minor_at_swap_rows_outside}.
+            \caseOf{$a=i$.}
+                Follows by \auto{determinant_minor_at_swap_rows_self}.
+        \end{byCase}
+    \end{subproof}
+    $\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}\in\funs{k\times k}{\carrier[R]}$
+        and $\Apply{\determinantMinorAtOp}{k,A,i,j}\in\funs{k\times k}{\carrier[R]}$
+        by \auto{determinant_minor_at_type}.
+    Show that for every $p\in k\times k$ we have
+        $\apply{\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}}{p}
+            =\apply{\Apply{\determinantMinorAtOp}{k,A,i,j}}{p}$.
+    \begin{subproof}
+        Fix $p\in k\times k$.
+        Take $a,b$ such that $a\in k$ and $b\in k$ and $p=(a,b)$ by
+            \auto{times_elem_is_tuple}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \obv{typed_functions_equal_from_agreement}.
+\end{proof}
+\subsection{The cofactor sign at an adjacent row}
+
+Interchanging a row with its successor interchanges the two cofactor signs of a
+column, so the expansion at the successor row is the negative of the expansion at
+the chosen row.  This is the sign law for the cofactor index.
+
+\begin{lemma}\label{determinant_sign_adjacent}
+    Let $R$ be a commutative ring and $k$ be a natural number.
+    Let $i,j\in\suc{k}$.
+    Then
+        $\alternatingUnit{R}{\suc{i}+j}
+            =\ringNeg[R](\alternatingUnit{R}{i+j})$.
+\end{lemma}
+\begin{proof}
+    $i$ and $j$ are natural numbers by
+        \obv{determinant_punctured_shift_natural}.
+    $\suc{i}$ is a natural number by \obv{omega_successor}.
+    $\suc{i}+j$ and $i+j$ are natural numbers by
+        \obv{num_addition_on_naturals}.
+    $\alternatingUnit{R}{\suc{i}+j}
+        =\ringMul[R](\alternatingUnit{R}{\suc{i}},
+            \alternatingUnit{R}{j})$ by
+        \obv{determinant_sign_addition}.
+    $\alternatingUnit{R}{i+j}
+        =\ringMul[R](\alternatingUnit{R}{i},
+            \alternatingUnit{R}{j})$ by
+        \obv{determinant_sign_addition}.
+    $\alternatingUnit{R}{\suc{i}}
+        =\ringNeg[R](\alternatingUnit{R}{i})$ by
+        \obv{determinant_sign_successor}.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\alternatingUnit{R}{i}\in\carrier[R]$ by
+        \auto{determinant_sign_type}.
+    $\alternatingUnit{R}{j}\in\carrier[R]$ by
+        \auto{determinant_sign_type}.
+    $\ringMul[R](\ringNeg[R](\alternatingUnit{R}{i}),
+            \alternatingUnit{R}{j})
+        =\ringNeg[R](\ringMul[R](\alternatingUnit{R}{i},
+            \alternatingUnit{R}{j}))$ by
+        \auto{ring_neg_product_left}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{The expansion at the last row}
+
+The last-row recursion is the base case of the induction on the distance of the
+chosen row from the last row.  The expansion family at the last row agrees
+pointwise with the original Laplace summation family of the recursion.
+
+\begin{lemma}\label{determinant_row_expansion_last}
+    Let $R$ be a commutative ring and $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Then
+        $\determinant{R}{\suc{k}}{A}
+            =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                \Apply{\determinantExpansionFamilyOp}{R,k,A,k}}$.
+\end{lemma}
+\begin{proof}
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    $\Apply{\determinantExpansionFamilyOp}{R,k,A,k}
+        \in\funs{\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_row_expansion_family_type}.
+    $\Apply{\determinantSumFamilyOp}{R,k,\Apply{\determinantFamilyOp}{R,k},A}
+        \in\funs{\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_sum_family_of_determinant_type}.
+    Show that for every $j\in\suc{k}$ we have
+        $\apply{\Apply{\determinantExpansionFamilyOp}{R,k,A,k}}{j}
+            =\apply{\Apply{\determinantSumFamilyOp}{R,k,
+                \Apply{\determinantFamilyOp}{R,k},A}}{j}$.
+    \begin{subproof}
+        Fix $j\in\suc{k}$.
+        $\apply{\Apply{\determinantExpansionFamilyOp}{R,k,A,k}}{j}
+            =\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](\apply{A}{(k,j)},
+                    \determinant{R}{k}
+                        {\Apply{\determinantMinorAtOp}{k,A,k,j}}))$ by
+            \obv{determinant_row_expansion_family_apply}.
+        $\Apply{\determinantMinorAtOp}{k,A,k,j}
+            =\lastRowMinor{k}{A}{j}$ by
+            \obv{determinant_minor_at_last}.
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,
+                \Apply{\determinantFamilyOp}{R,k},A}}{j}
+            =\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](\apply{A}{(k,j)},
+                    \determinant{R}{k}
+                        {\lastRowMinor{k}{A}{j}}))$ by
+            \obv{determinant_sum_family_of_determinant_value}.
+        Follows by \auto.
+    \end{subproof}
+    $\Apply{\determinantExpansionFamilyOp}{R,k,A,k}
+        =\Apply{\determinantSumFamilyOp}{R,k,
+            \Apply{\determinantFamilyOp}{R,k},A}$ by
+        \obv{typed_functions_equal_from_agreement}.
+    Follows by \auto{determinant_value_successor}.
+\end{proof}
+
+\subsection{The successor step of the induction}
+
+The last-row case and the cofactor sign flip at an adjacent row move the
+expansion one row up.  The step is reused directly in the distance induction
+below.
+
+\begin{lemma}\label{determinant_row_expansion_step}
+    Let $k\in\naturals$.
+    Let $i\in\suc{k}$.
+    Suppose $\suc{i}\in\suc{k}$.
+    Let $R$ be a commutative ring.
+    Let $A,A'\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Suppose for every $d\in\suc{k}$ we have
+        $\apply{A'}{(i,d)}=\apply{A}{(\suc{i},d)}$ and
+        $\apply{A'}{(\suc{i},d)}=\apply{A}{(i,d)}$.
+    Suppose for all $t,d\in\suc{k}$ such that
+        $t\neq i$ and $t\neq\suc{i}$ we have
+        $\apply{A'}{(t,d)}=\apply{A}{(t,d)}$.
+    Suppose for every $j\in\suc{k}$ we have
+        $\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}
+            =\Apply{\determinantMinorAtOp}{k,A,i,j}$.
+    Suppose $\determinant{R}{\suc{k}}{A'}
+        =\ringNeg[R](\determinant{R}{\suc{k}}{A})$.
+    Suppose $\determinant{R}{\suc{k}}{A'}
+        =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantExpansionFamilyOp}{R,k,A',\suc{i}}}$.
+    Then
+        $\determinant{R}{\suc{k}}{A}
+            =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                \Apply{\determinantExpansionFamilyOp}{R,k,A,i}}$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\suc{k}$ is a natural number by \obv{omega_successor}.
+    $\suc{k}$ is finite by \auto{natural_number_is_finite}.
+    $\determinant{R}{\suc{k}}{A}\in\carrier[R]$ by
+        \auto{determinant_value_type}.
+    $\Apply{\determinantExpansionFamilyOp}{R,k,A',\suc{i}}
+        \in\funs{\suc{k}}{\carrier[R]}$ and
+        $\Apply{\determinantExpansionFamilyOp}{R,k,A,i}
+        \in\funs{\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_row_expansion_family_type}.
+    $\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantExpansionFamilyOp}{R,k,A,i}}
+        \in\carrier[R]$ by \obv{ring_finite_sum_type}.
+    $i\in\naturals$ by \obv{determinant_punctured_shift_natural}.
+    Show that for every $j\in\suc{k}$ we have
+        $\apply{\Apply{\determinantExpansionFamilyOp}{R,k,A',\suc{i}}}{j}
+            =\ringNeg[R](\apply{\Apply{\determinantExpansionFamilyOp}{R,k,A,i}}{j})$.
+    \begin{subproof}
+        Fix $j\in\suc{k}$.
+        $j\in\naturals$ by \obv{determinant_punctured_shift_natural}.
+        $i+j$ is a natural number by \auto{num_addition_on_naturals}.
+        $\alternatingUnit{R}{i+j}\in\carrier[R]$ by
+            \auto{determinant_sign_type}.
+        $\apply{\Apply{\determinantExpansionFamilyOp}{R,k,A',\suc{i}}}{j}
+            =\ringMul[R](\alternatingUnit{R}{\suc{i}+j},
+                \ringMul[R](\apply{A'}{(\suc{i},j)},
+                    \determinant{R}{k}
+                        {\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}}))$ by
+            \obv{determinant_row_expansion_family_apply}.
+        $\apply{\Apply{\determinantExpansionFamilyOp}{R,k,A,i}}{j}
+            =\ringMul[R](\alternatingUnit{R}{i+j},
+                \ringMul[R](\apply{A}{(i,j)},
+                    \determinant{R}{k}
+                        {\Apply{\determinantMinorAtOp}{k,A,i,j}}))$ by
+            \obv{determinant_row_expansion_family_apply}.
+        $\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}
+            =\Apply{\determinantMinorAtOp}{k,A,i,j}$ by \auto.
+        $\apply{A'}{(\suc{i},j)}=\apply{A}{(i,j)}$ by \auto.
+        $\alternatingUnit{R}{\suc{i}+j}
+            =\ringNeg[R](\alternatingUnit{R}{i+j})$ by
+            \auto{determinant_sign_adjacent}.
+        $\Apply{\determinantMinorAtOp}{k,A,i,j}
+            \in\funs{k\times k}{\carrier[R]}$ by
+            \auto{determinant_minor_at_type}.
+        $\determinant{R}{k}
+            {\Apply{\determinantMinorAtOp}{k,A,i,j}}\in\carrier[R]$ by
+            \auto{determinant_value_type}.
+        $(i,j)\in\suc{k}\times\suc{k}$ by \auto{times_tuple_intro}.
+        $\apply{A}{(i,j)}\in\carrier[R]$ by \auto{funs_type_apply}.
+        $\ringMul[R](\apply{A}{(i,j)},
+                \determinant{R}{k}
+                    {\Apply{\determinantMinorAtOp}{k,A,i,j}})\in\carrier[R]$ by
+            \auto{ring_mul_type}.
+        $\ringMul[R](\ringNeg[R](\alternatingUnit{R}{i+j}),
+                \ringMul[R](\apply{A}{(i,j)},
+                    \determinant{R}{k}
+                        {\Apply{\determinantMinorAtOp}{k,A,i,j}}))
+            =\ringNeg[R](\ringMul[R](\alternatingUnit{R}{i+j},
+                \ringMul[R](\apply{A}{(i,j)},
+                    \determinant{R}{k}
+                        {\Apply{\determinantMinorAtOp}{k,A,i,j}})))$ by
+            \auto{ring_neg_product_left}.
+        Follows by \auto.
+    \end{subproof}
+    $\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantExpansionFamilyOp}{R,k,A',\suc{i}}}
+        =\ringNeg[R](\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantExpansionFamilyOp}{R,k,A,i}})$ by
+        \auto{determinant_finite_sum_neg}.
+    $\ringNeg[R](\determinant{R}{\suc{k}}{A})
+        =\ringNeg[R](\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantExpansionFamilyOp}{R,k,A,i}})$ by \auto.
+    $\ringNeg[R](\ringNeg[R](\determinant{R}{\suc{k}}{A}))
+        =\determinant{R}{\suc{k}}{A}$ and
+        $\ringNeg[R](\ringNeg[R](\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantExpansionFamilyOp}{R,k,A,i}}))
+        =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantExpansionFamilyOp}{R,k,A,i}}$ by
+        \auto{ring_neg_involutive}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{The expansion along an arbitrary row}
+
+The expansion is proved by induction on the distance of the chosen row from the
+last row, reusing \ref{determinant_row_expansion_last} for the base case and
+\ref{determinant_row_expansion_step} for the successor step.
+
+\begin{lemma}\label{determinant_row_expansion_distance}
+    Let $R$ be a commutative ring and $m$ be a natural number.
+    Then for all $k,A,i$ such that $k$ is a natural number and $k=i+m$ and
+        $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ and $i\in\suc{k}$,
+        we have
+        $\determinant{R}{\suc{k}}{A}
+            =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                \Apply{\determinantExpansionFamilyOp}{R,k,A,i}}$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $C=\{r\in\naturals\mid
+        \text{for all $k,A,i$ such that $k$ is a natural number and $k=i+r$
+            and $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ and
+            $i\in\suc{k}$, we have
+            $\determinant{R}{\suc{k}}{A}
+                =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                    \Apply{\determinantExpansionFamilyOp}{R,k,A,i}}$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        Show that for all $k,A,i$ such that $k$ is a natural number and
+            $k=i+0$ and
+            $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ and $i\in\suc{k}$,
+            we have
+            $\determinant{R}{\suc{k}}{A}
+                =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                    \Apply{\determinantExpansionFamilyOp}{R,k,A,i}}$.
+        \begin{subproof}
+            Fix $k,A,i$.
+            Assume $k$ is a natural number and $k=i+0$ and
+                $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ and
+                $i\in\suc{k}$.
+            $i$ is a natural number by
+                \obv{determinant_punctured_shift_natural}.
+            $i+0=i$ by \auto{num_addition_zero_right}.
+            Hence $i=k$.
+            Follows by \auto{determinant_row_expansion_last}.
+        \end{subproof}
+        Follows by \obv{omega_empty}.
+    \end{subproof}
+    Show that for every $r\in C$ we have $\suc{r}\in C$.
+    \begin{subproof}
+        Fix $r\in C$.
+        Hence $r$ is a natural number and for all $k,A,i$ such that
+            $k$ is a natural number and $k=i+r$ and
+            $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ and $i\in\suc{k}$,
+            we have
+            $\determinant{R}{\suc{k}}{A}
+                =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                    \Apply{\determinantExpansionFamilyOp}{R,k,A,i}}$.
+        Show that for all $k,A,i$ such that $k$ is a natural number and
+            $k=i+\suc{r}$ and
+            $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ and $i\in\suc{k}$,
+            we have
+            $\determinant{R}{\suc{k}}{A}
+                =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                    \Apply{\determinantExpansionFamilyOp}{R,k,A,i}}$.
+        \begin{subproof}
+            Fix $k,A,i$.
+            Assume $k$ is a natural number and $k=i+\suc{r}$ and
+                $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ and
+                $i\in\suc{k}$.
+            $i$ is a natural number by
+                \obv{determinant_punctured_shift_natural}.
+            $i+\suc{r}=\suc{i+r}$ by \auto{num_addition_successor_right}.
+            Hence $k=\suc{i+r}$.
+            $\suc{k}$ is a natural number by \obv{omega_successor}.
+            Show that $i\in k$.
+            \begin{subproof}
+                $i=k$ or $i\in k$ by \obv{suc_iff}.
+                \begin{byCase}
+                    \caseOf{$i=k$.}
+                        Hence $i=\suc{i+r}$.
+                        $i+r\in\suc{i+r}$ by \obv{suc_intro_self}.
+                        $i\natLe i+r$ by
+                            \auto{natural_addition_left_subseteq_sum}.
+                        Hence $i+r\in i+r$ by \obv{subseteq}.
+                        Contradiction by \auto{in_irrefl}.
+                    \caseOf{$i\in k$.}
+                        Follows.
+                \end{byCase}
+            \end{subproof}
+            $\suc{i}\in\suc{k}$ by
+                \auto{natural_successor_in_successor_bound}.
+            $\suc{i}+r=\suc{i+r}$ by \auto{num_addition_successor_left}.
+            Hence $k=\suc{i}+r$.
+            Let $u=\graphOnDomainOp{\suc{k}}{d}{\apply{A}{(i,d)}}$.
+            Let $v=\graphOnDomainOp{\suc{k}}{d}{\apply{A}{(\suc{i},d)}}$.
+            Let $w=\graphOnDomainOp{\suc{k}}{d}{\ringAdd[R](\apply{u}{d},\apply{v}{d})}$.
+            $u\in\funs{\suc{k}}{\carrier[R]}$ and
+                $v\in\funs{\suc{k}}{\carrier[R]}$ by
+                \auto{logical_graph_on_domain_type,funs_type_apply,
+                    times_tuple_intro}.
+            Show that for every $d\in\suc{k}$ we have
+                $\ringAdd[R](\apply{u}{d},\apply{v}{d})\in\carrier[R]$.
+            \begin{subproof}
+                Fix $d\in\suc{k}$.
+                $\apply{u}{d}\in\carrier[R]$ and
+                    $\apply{v}{d}\in\carrier[R]$ by \obv{funs_type_apply}.
+                Follows by \obv{ring_add_type}.
+            \end{subproof}
+            $w\in\funs{\suc{k}}{\carrier[R]}$ by
+                \auto{logical_graph_on_domain_type}.
+            For every $d\in\suc{k}$ we have
+                $\apply{u}{d}=\apply{A}{(i,d)}$ and
+                $\apply{v}{d}=\apply{A}{(\suc{i},d)}$ and
+                $\apply{w}{d}=\ringAdd[R](\apply{u}{d},\apply{v}{d})$ by
+                \auto{logical_graph_on_domain_apply}.
+            Let $A'=\replaceRow{\suc{k}}
+                {\replaceRow{\suc{k}}{A}{i}{v}}{\suc{i}}{u}$.
+            $A'\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+                \auto{determinant_row_replace_type}.
+            Show that for every $d\in\suc{k}$ we have
+                $\apply{A'}{(i,d)}=\apply{A}{(\suc{i},d)}$ and
+                $\apply{A'}{(\suc{i},d)}=\apply{A}{(i,d)}$.
+            \begin{subproof}
+                Fix $d\in\suc{k}$.
+                $\apply{A'}{(i,d)}
+                    =\Apply{\logicalIfSetOp}{(i=\suc{i}),\apply{u}{d},
+                        \apply{\replaceRow{\suc{k}}{A}{i}{v}}{(i,d)}}$
+                    by \auto{determinant_row_replace_apply}.
+                $\apply{\replaceRow{\suc{k}}{A}{i}{v}}{(i,d)}
+                    =\Apply{\logicalIfSetOp}{(i=i),\apply{v}{d},
+                        \apply{A}{(i,d)}}$ by
+                    \auto{determinant_row_replace_apply}.
+                $\apply{A'}{(\suc{i},d)}
+                    =\Apply{\logicalIfSetOp}{(\suc{i}=\suc{i}),\apply{u}{d},
+                        \apply{\replaceRow{\suc{k}}{A}{i}{v}}{
+                            (\suc{i},d)}}$ by
+                    \auto{determinant_row_replace_apply}.
+                Follows by \auto{logical_if_set_true,logical_if_set_false,
+                    suc_neq_self}.
+            \end{subproof}
+            Show that for all $t,d\in\suc{k}$ such that
+                $t\neq i$ and $t\neq\suc{i}$ we have
+                $\apply{A'}{(t,d)}=\apply{A}{(t,d)}$.
+            \begin{subproof}
+                Fix $t,d\in\suc{k}$.
+                Assume $t\neq i$ and $t\neq\suc{i}$.
+                $\apply{A'}{(t,d)}
+                    =\Apply{\logicalIfSetOp}{(t=\suc{i}),\apply{u}{d},
+                        \apply{\replaceRow{\suc{k}}{A}{i}{v}}{(t,d)}}$
+                    by \auto{determinant_row_replace_apply}.
+                $\apply{\replaceRow{\suc{k}}{A}{i}{v}}{(t,d)}
+                    =\Apply{\logicalIfSetOp}{(t=i),\apply{v}{d},
+                        \apply{A}{(t,d)}}$ by
+                    \auto{determinant_row_replace_apply}.
+                Follows by \auto{logical_if_set_false}.
+            \end{subproof}
+            For every $j\in\suc{k}$ we have
+                $\Apply{\determinantMinorAtOp}{k,A',\suc{i},j}
+                    =\Apply{\determinantMinorAtOp}{k,A,i,j}$ by
+                \auto{determinant_minor_at_swap_rows}.
+            $\determinant{R}{\suc{k}}{A'}
+                =\ringNeg[R](\determinant{R}{\suc{k}}{A})$ by
+                \auto{determinant_adjacent_row_swap}.
+            $\determinant{R}{\suc{k}}{A'}
+                =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                    \Apply{\determinantExpansionFamilyOp}{R,k,A',\suc{i}}}$ by
+                \auto.
+            Follows by \auto{determinant_row_expansion_step}.
+        \end{subproof}
+        Follows by \obv{omega_successor}.
+    \end{subproof}
+    Hence $C$ is an inductive set by \obv{inductive_set}.
+    Hence every natural number is an element of $C$ by \obv{omega_minimal}.
+    Thus $m\in C$.
+    Follows.
+\end{proof}
+
+\begin{theorem}\label{determinant_row_expansion}
+    Let $R$ be a commutative ring and $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $i\in\suc{k}$.
+    Then
+        $\determinant{R}{\suc{k}}{A}
+            =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                \Apply{\determinantExpansionFamilyOp}{R,k,A,i}}$.
+\end{theorem}
+\begin{proof}
+    Take $m\in\naturals$ such that $k=i+m$ by
+        \obv{determinant_row_distance_exists}.
+    Follows by \auto{determinant_row_expansion_distance}.
+\end{proof}
+\subsection{Replacing the expanded row}
+
+The expansion of a matrix obtained by replacing row $i$ by a prescribed row family
+uses the minors of the original matrix: deleting row $i$ removes the replaced
+row, so the minor is unchanged.  This is the form in which the expansion is used
+to read off the cofactors of a row.
+
+\begin{definition}\label{determinant_row_expansion_family_at}
+    % @render E_{\mathrm{at}}
+    $\determinantRowExpansionFamilyAtOp:
+        \Set\to\Set\to\Set\to\Set\to\Set\to\Set
+        =\fun{R,k,A,i,x:\Set}{\graphOnDomainOp{\suc{k}}{j}{
+            \ringMul[R](\alternatingUnit{R}{i+j},
+                \ringMul[R](\apply{x}{j},
+                    \determinant{R}{k}
+                        {\Apply{\determinantMinorAtOp}{k,A,i,j}}))}}$.
+\end{definition}
+
+The family of the expansion with a prescribed row family in place of the entries
+of row $i$ is the same construction with the entry replaced by the value of that
+row family.
+
+\begin{proposition}\label{determinant_row_expansion_family_at_apply}
+    Let $k,j$ be sets.
+    Suppose $j\in\suc{k}$.
+    Let $R,A,i,x$ be sets.
+    Then
+        $\apply{\Apply{\determinantRowExpansionFamilyAtOp}{R,k,A,i,x}}{j}
+            =\ringMul[R](\alternatingUnit{R}{i+j},
+                \ringMul[R](\apply{x}{j},
+                    \determinant{R}{k}
+                        {\Apply{\determinantMinorAtOp}{k,A,i,j}}))$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{determinant_row_expansion_family_at,
+            logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{determinant_row_expansion_family_at_type}
+    Let $R$ be a commutative ring and $k\in\naturals$.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $i\in\suc{k}$.
+    Then for every $x\in\funs{\suc{k}}{\carrier[R]}$ we have
+        $\Apply{\determinantRowExpansionFamilyAtOp}{R,k,A,i,x}
+            \in\funs{\suc{k}}{\carrier[R]}$.
+\end{proposition}
+\begin{proof}
+    Fix $x\in\funs{\suc{k}}{\carrier[R]}$.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Show that for every $j\in\suc{k}$ we have
+        $\ringMul[R](\alternatingUnit{R}{i+j},
+            \ringMul[R](\apply{x}{j},
+                \determinant{R}{k}
+                    {\Apply{\determinantMinorAtOp}{k,A,i,j}}))
+            \in\carrier[R]$.
+    \begin{subproof}
+        Fix $j\in\suc{k}$.
+        $i$ and $j$ are natural numbers by
+            \obv{determinant_punctured_shift_natural}.
+        $i+j$ is a natural number by \obv{num_addition_on_naturals}.
+        $\alternatingUnit{R}{i+j}\in\carrier[R]$ by
+            \obv{determinant_sign_type}.
+        $\apply{x}{j}\in\carrier[R]$ by \obv{funs_type_apply}.
+        $\Apply{\determinantMinorAtOp}{k,A,i,j}
+            \in\funs{k\times k}{\carrier[R]}$ by
+            \obv{determinant_minor_at_type}.
+        $\determinant{R}{k}
+            {\Apply{\determinantMinorAtOp}{k,A,i,j}}\in\carrier[R]$ by
+            \obv{determinant_value_type}.
+        Follows by \obv{ring_mul_type}.
+    \end{subproof}
+    Follows by
+        \auto{determinant_row_expansion_family_at,
+            logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{lemma}\label{determinant_minor_at_row_replace}
+    Let $R$ be a commutative ring.
+    Suppose $k\in\naturals$ and $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $i\in\suc{k}$.
+    Let $j\in\suc{k}$.
+    Let $b\in\funs{\suc{k}}{\carrier[R]}$.
+    Then
+        $\Apply{\determinantMinorAtOp}{k,
+            \replaceRow{\suc{k}}{A}{i}{b},i,j}
+            =\Apply{\determinantMinorAtOp}{k,A,i,j}$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $k\subseteq\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq}.
+    $i$ is a natural number by \obv{determinant_punctured_shift_natural}.
+    Hence $i$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $\suc{k}$ is a natural number by \obv{omega_successor}.
+    $\replaceRow{\suc{k}}{A}{i}{b}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \auto{determinant_row_replace_type}.
+    Show that for all $a,c$ such that $a\in k$ and $c\in k$ we have
+        $\apply{\replaceRow{\suc{k}}{A}{i}{b}}{
+                (\apply{\SkipMap{k}{i}}{a},
+                 \apply{\SkipMap{k}{j}}{c})}
+            =\apply{A}{(\apply{\SkipMap{k}{i}}{a},
+                \apply{\SkipMap{k}{j}}{c})}$.
+    \begin{subproof}
+        Fix $a,c$.
+        Assume $a\in k$ and $c\in k$.
+        $\apply{\SkipMap{k}{i}}{a}\in\suc{k}$ and
+            $\apply{\SkipMap{k}{i}}{a}\neq i$ by
+            \auto{determinant_punctured_shift_value}.
+        $\apply{\SkipMap{k}{j}}{c}\in\suc{k}$ by
+            \auto{determinant_punctured_shift_value}.
+        $\apply{\replaceRow{\suc{k}}{A}{i}{b}}{
+                (\apply{\SkipMap{k}{i}}{a},
+                 \apply{\SkipMap{k}{j}}{c})}
+            =\Apply{\logicalIfSetOp}{
+                (\apply{\SkipMap{k}{i}}{a}=i),
+                \apply{b}{\apply{\SkipMap{k}{j}}{c}},
+                \apply{A}{(\apply{\SkipMap{k}{i}}{a},
+                    \apply{\SkipMap{k}{j}}{c})}}$ by
+            \auto{determinant_row_replace_apply}.
+        Follows by \auto{logical_if_set_false}.
+    \end{subproof}
+    Hence $\Apply{\heteroBinaryGraphOnOp}{k,k,
+            \fun{a,c:\Set}{
+                \apply{\replaceRow{\suc{k}}{A}{i}{b}}{
+                    (\apply{\SkipMap{k}{i}}{a},
+                     \apply{\SkipMap{k}{j}}{c})}}}
+        =\Apply{\heteroBinaryGraphOnOp}{k,k,
+            \fun{a,c:\Set}{
+                \apply{A}{(\apply{\SkipMap{k}{i}}{a},
+                    \apply{\SkipMap{k}{j}}{c})}}}$ by
+        \auto{logical_heterogeneous_binary_graph_on_extensional}.
+    Follows by \auto{determinant_minor_at}.
+\end{proof}
+
+\begin{theorem}\label{determinant_row_expansion_replaced}
+    Let $R$ be a commutative ring and $k\in\naturals$.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $i\in\suc{k}$.
+    Then for every $b\in\funs{\suc{k}}{\carrier[R]}$ we have
+        $\determinant{R}{\suc{k}}
+            {\replaceRow{\suc{k}}{A}{i}{b}}
+            =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                \Apply{\determinantRowExpansionFamilyAtOp}{R,k,A,i,b}}$.
+\end{theorem}
+\begin{proof}
+    Fix $b\in\funs{\suc{k}}{\carrier[R]}$.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\suc{k}$ is a natural number by \obv{omega_successor}.
+    $\replaceRow{\suc{k}}{A}{i}{b}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \auto{determinant_row_replace_type}.
+    $\determinant{R}{\suc{k}}
+        {\replaceRow{\suc{k}}{A}{i}{b}}
+        =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantExpansionFamilyOp}{R,k,
+                \replaceRow{\suc{k}}{A}{i}{b},i}}$ by
+        \obv{determinant_row_expansion}.
+    $\Apply{\determinantExpansionFamilyOp}{R,k,
+            \replaceRow{\suc{k}}{A}{i}{b},i}
+        \in\funs{\suc{k}}{\carrier[R]}$ and
+        $\Apply{\determinantRowExpansionFamilyAtOp}{R,k,A,i,b}
+        \in\funs{\suc{k}}{\carrier[R]}$ by
+        \auto{determinant_row_expansion_family_type,
+            determinant_row_expansion_family_at_type}.
+    Show that for every $j\in\suc{k}$ we have
+        $\apply{\Apply{\determinantExpansionFamilyOp}{R,k,
+                \replaceRow{\suc{k}}{A}{i}{b},i}}{j}
+            =\apply{\Apply{\determinantRowExpansionFamilyAtOp}{R,k,A,i,b}}{j}$.
+    \begin{subproof}
+        Fix $j\in\suc{k}$.
+        $\apply{\Apply{\determinantExpansionFamilyOp}{R,k,
+                \replaceRow{\suc{k}}{A}{i}{b},i}}{j}
+            =\ringMul[R](\alternatingUnit{R}{i+j},
+                \ringMul[R](
+                    \apply{\replaceRow{\suc{k}}{A}{i}{b}}{(i,j)},
+                    \determinant{R}{k}
+                        {\Apply{\determinantMinorAtOp}{k,
+                            \replaceRow{\suc{k}}{A}{i}{b},
+                            i,j}}))$ by
+            \obv{determinant_row_expansion_family_apply}.
+        $\apply{\replaceRow{\suc{k}}{A}{i}{b}}{(i,j)}
+            =\Apply{\logicalIfSetOp}{(i=i),\apply{b}{j},
+                \apply{A}{(i,j)}}$ by
+            \auto{determinant_row_replace_apply}.
+        Hence $\apply{\replaceRow{\suc{k}}{A}{i}{b}}{(i,j)}
+            =\apply{b}{j}$ by \auto{logical_if_set_true}.
+        $\Apply{\determinantMinorAtOp}{k,
+                \replaceRow{\suc{k}}{A}{i}{b},i,j}
+            =\Apply{\determinantMinorAtOp}{k,A,i,j}$ by
+            \auto{determinant_minor_at_row_replace}.
+        $\apply{\Apply{\determinantRowExpansionFamilyAtOp}{R,k,A,i,b}}{j}
+            =\ringMul[R](\alternatingUnit{R}{i+j},
+                \ringMul[R](\apply{b}{j},
+                    \determinant{R}{k}
+                        {\Apply{\determinantMinorAtOp}{k,A,i,j}}))$ by
+            \obv{determinant_row_expansion_family_at_apply}.
+        Follows.
+    \end{subproof}
+    Hence $\Apply{\determinantExpansionFamilyOp}{R,k,
+            \replaceRow{\suc{k}}{A}{i}{b},i}
+        =\Apply{\determinantRowExpansionFamilyAtOp}{R,k,A,i,b}$ by
+        \obv{typed_functions_equal_from_agreement}.
+    Follows.
+\end{proof}

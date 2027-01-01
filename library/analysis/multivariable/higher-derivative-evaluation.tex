@@ -1,0 +1,404 @@
+\import{nat/tuple-range.tex}
+\import{analysis/multivariable/iterated-frechet-derivative.tex}
+\import{analysis/frechet/chain.tex}
+\import{analysis/operator/frechet-linear.tex}
+\import{real/calculation.tex}
+
+\section{Evaluating a higher derivative}
+
+Uncurrying turns the iterated derivative at a point into a
+multilinear map. Fixing a tuple of directions gives a new
+function of the base point. Its derivative in direction $h$ is
+the next higher derivative evaluated with $h$ appended.
+
+\subsection{Multilinear and diagonal values}
+
+\begin{definition}\label{iterated_frechet_derivative_multilinear}
+    % @doc order-`k` Frechet derivative of `f` at `a` viewed as a continuous `k`-multilinear map in `L_k(M^k,N)`
+    % @render D^{#6}#5(#7)
+    % @hide M p N q
+    $\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{k}{a}
+        =\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}}
+            {\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}{a}}$.
+\end{definition}
+
+\begin{definition}\label{iterated_frechet_derivative_diagonal}
+    % @doc diagonal evaluation `D^k f(a)(h,...,h)` of the order-`k` Frechet derivative at `a` along `h`
+    % @render D^{#6}#5(#7)[#8^{#6}]
+    % @hide M p N q
+    $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{k}{a}{h}
+        =\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{k}{a}}{k\times\{h\}}$.
+\end{definition}
+
+\begin{proposition}[Bounds in each direction]\label{iterated_frechet_derivative_multilinear_basic}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $k\in\naturals$.
+    Let $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$.
+    Let $B=\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}$ and
+        $r=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{k}$.
+    Let $L=\ContinuousMultilinearModule{M}{p}{N}{q}{k}$ and
+        $s=\multilinearOperatorNorm{M}{p}{N}{q}{k}$.
+    Let $T=\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}{a}$ and
+        $F=\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{k}{a}$.
+    Then
+    \begin{enumerate}
+        \item $T\in\carrier[B]$
+        \item $F\in\carrier[L]$
+        \item $s(F)=r(T)$
+        \item for every $v\in\tuples{\carrier[M]}{k}$ we have
+            $F(v)\in\carrier[N]$ and
+            $q(F(v))\realLe\realMul{r(T)}{\multilinearProductBound{M}{p}{k}{v}}$
+        \item for every $h\in\carrier[M]$ we have
+            $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{k}{a}{h}\in\carrier[N]$ and
+            $q(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{k}{a}{h})
+                \realLe\realMul{r(T)}{\realNaturalPower{p(h)}{k}}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}
+        \in\funs{\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}}{\carrier[B]}$ by
+        \obv{iterated_frechet_derivative_type}.
+    $T\in\carrier[B]$ by \obv{funs_type_apply}.
+    $\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}$ is a module isomorphism from $B$ to $L$
+        over $\RealField$ and $s(F)=r(T)$ by
+        \auto{iterated_operator_currying_isometric_isomorphism,
+            iterated_frechet_derivative_multilinear}.
+    $F\in\carrier[L]$ by
+        \auto{module_isomorphism_is_linear_map,linear_map_apply_type,
+            iterated_frechet_derivative_multilinear}.
+    Show that for every $v\in\tuples{\carrier[M]}{k}$ we have
+        $F(v)\in\carrier[N]$ and
+        $q(F(v))\realLe\realMul{r(T)}{\multilinearProductBound{M}{p}{k}{v}}$.
+    \begin{subproof}
+        Fix $v\in\tuples{\carrier[M]}{k}$.
+        $F(v)\in\carrier[N]$ by
+            \auto{continuous_multilinear_module_carrier,continuous_multilinear_map_set_iff,
+                continuous_multilinear_map_apply_type}.
+        $q(F(v))\realLe\realMul{s(F)}{\multilinearProductBound{M}{p}{k}{v}}$ by
+            \obv{multilinear_operator_norm_evaluation_bound}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $h\in\carrier[M]$ we have
+        $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{k}{a}{h}\in\carrier[N]$ and
+        $q(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{k}{a}{h})
+            \realLe\realMul{r(T)}{\realNaturalPower{p(h)}{k}}$.
+    \begin{subproof}
+        Fix $h\in\carrier[M]$.
+        $k\times\{h\}\in\tuples{\carrier[M]}{k}$ by
+            \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom}.
+        $\multilinearProductBound{M}{p}{k}{k\times\{h\}}=\realNaturalPower{p(h)}{k}$ by
+            \auto{multilinear_product_bound_constant}.
+        Follows by \auto{iterated_frechet_derivative_diagonal}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[Domain of the top derivative]\label{cont_diff_top_derivative_domain}
+    Suppose $f$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Then $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}=\dom{f}$.
+\end{corollary}
+\begin{proof}
+    Follows by \auto{cont_diff_data,subseteq_refl,cont_diff_iterated_frechet_derivative}.
+\end{proof}
+
+\begin{corollary}[Diagonal evaluation on the original domain]\label{cont_diff_diagonal_type}
+    Suppose $f$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Let $a\in\dom{f}$ and $h\in\carrier[M]$.
+    Then $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{k}{a}{h}\in\carrier[N]$.
+\end{corollary}
+\begin{proof}
+    $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$
+        by \obv{cont_diff_top_derivative_domain}.
+    Follows by \auto{cont_diff_data,iterated_frechet_derivative_multilinear_basic}.
+\end{proof}
+
+\begin{corollary}[Positive-order derivatives on a zero increment]
+\label{iterated_frechet_derivative_diagonal_zero}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $k\in\naturals$. Suppose $k\natGt 0$.
+    Let $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$.
+    Then $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{k}{a}{\vectorZero[M]}=\vectorZero[N]$.
+\end{corollary}
+\begin{proof}
+    Let $F=\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{k}{a}$.
+    $F\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{k}]$
+        by \auto{iterated_frechet_derivative_multilinear_basic}.
+    $F$ is a continuous multilinear map of order $k$ from $M$ with norm $p$
+        to $N$ with norm $q$ by
+        \auto{continuous_multilinear_module_carrier,continuous_multilinear_map_set_iff}.
+    Let $x=\Fin{k}\times\{\vectorZero[M]\}$.
+    $\vectorZero[M]\in\carrier[M]$ by \obv{real_norm_module,vector_zero_type}.
+    $x\in\tuples{\carrier[M]}{k}$ by
+        \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom}.
+    $x(0)=\vectorZero[M]$ by \obv{constant_graph_application}.
+    $F(x)=\vectorZero[N]$ by \obv{continuous_multilinear_zero_coordinate}.
+    Follows by \auto{iterated_frechet_derivative_diagonal}.
+\end{proof}
+
+\begin{proposition}[Diagonal values at the first two orders]\label{iterated_frechet_derivative_diagonal_low_orders}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $h\in\carrier[M]$.
+    Then
+    \begin{itemize}
+        \item for every $a\in\dom{f}$ we have
+            $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{0}{a}{h}=f(a)$
+        \item for every $a\in\dom{\frechetDerivative{M}{p}{N}{q}{f}}$ we have
+            $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{1}{a}{h}
+                =\apply{\apply{\frechetDerivative{M}{p}{N}{q}{f}}{a}}{h}$
+    \end{itemize}.
+\end{proposition}
+\begin{proof}
+    Show that for every $a\in\dom{f}$ we have
+        $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{0}{a}{h}=f(a)$.
+    \begin{subproof}
+        Fix $a\in\dom{f}$.
+        $f(a)\in\carrier[N]$ by \obv{funs_type_apply}.
+        $\emptyset\times\{h\}\in\tuples{\carrier[M]}{0}$ by
+            \auto{times_empty_left,empty_domain_function_space,singleton_iff}.
+        $\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{0}}{a}=f(a)$ by
+            \obv{iterated_frechet_derivative_zero}.
+        Follows by \auto{iterated_frechet_derivative_diagonal,
+            iterated_frechet_derivative_multilinear,
+            iterated_operator_to_multilinear_zero_apply}.
+    \end{subproof}
+    Show that for every $a\in\dom{\frechetDerivative{M}{p}{N}{q}{f}}$ we have
+        $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{1}{a}{h}
+            =\apply{\apply{\frechetDerivative{M}{p}{N}{q}{f}}{a}}{h}$.
+    \begin{subproof}
+        Fix $a\in\dom{\frechetDerivative{M}{p}{N}{q}{f}}$.
+        Let $L=\apply{\frechetDerivative{M}{p}{N}{q}{f}}{a}$.
+        $\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{1}}{a}=L$ by
+            \obv{iterated_frechet_derivative_one}.
+        $L\in\carrier[\BoundedLinearModule{M}{p}{N}{q}]$ by
+            \auto{frechet_derivative_map_type,funs_type_apply}.
+        $0\in\naturals$ and $1\in\naturals$ by
+            \obv{omega_empty,omega_successor}.
+        $\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{1}}{L}
+            =\oneMultilinearOfBoundedLinear{M}{p}{N}{q}{L}$ by
+            \auto{iterated_operator_currying_order_one_compatibility}.
+        $1\times\{h\}\in\tuples{\carrier[M]}{1}$ by
+            \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom}.
+        $\apply{\oneMultilinearOfBoundedLinear{M}{p}{N}{q}{L}}{1\times\{h\}}
+            =L(h)$ by
+            \auto{one_multilinear_of_bounded_linear,logical_graph_on_domain_apply,
+                constant_graph_application,suc_intro_self}.
+        Follows by \auto{iterated_frechet_derivative_diagonal,
+            iterated_frechet_derivative_multilinear}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Differentiating with fixed directions}
+
+\begin{theorem}[Differentiation appends the new direction]\label{iterated_frechet_derivative_tuple_eval_derivative}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $k\in\naturals$ and $v\in\tuples{\carrier[M]}{k}$.
+    Let $E=\iteratedOperatorTupleEval{M}{p}{N}{q}{k}{v}$ and
+        $G=E\circ\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}$.
+    Then
+    \begin{enumerate}
+        \item $\dom{G}=\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$
+        \item $G\in\funs{\dom{G}}{\carrier[N]}$
+        \item for every $x\in\dom{G}$ we have
+            $G(x)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{k}{x}}{v}$
+        \item (for every $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}}$ we have
+            \begin{itemize}
+                \item $G$ has Frechet derivative
+                    $E\circ\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}}{a}$
+                    at $a$ from $M$ with norm $p$ to $N$ with norm $q$
+                \item for every $h\in\carrier[M]$ we have
+                    $\apply{E\circ\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}}{a}}{h}
+                        =\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\suc{k}}{a}}
+                            {\tupleAppend{k}{v}{h}}$
+            \end{itemize})
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $B=\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}$ and
+        $r=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{k}$.
+    Let $g=\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}$ and
+        $g'=\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}$.
+    $B$ is a left module over $\RealField$ and $r$ is a norm on $B$ by
+        \obv{iterated_operator_space_norm_and_successor}.
+    $\dom{g}\subseteq\carrier[M]$ and $g\in\funs{\dom{g}}{\carrier[B]}$ by
+        \obv{iterated_frechet_derivative_type}.
+    $E\in\funs{\carrier[B]}{\carrier[N]}$ and
+        (for every $S\in\carrier[B]$ we have
+            $E(S)=\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}}{S}}{v}$) and
+        $E$ is a linear map from $B$ to $N$ over $\RealField$ and
+        (for every $S\in\carrier[B]$ we have
+            $q(E(S))\realLe\realMul{\multilinearProductBound{M}{p}{k}{v}}{r(S)}$) by
+        \obv{iterated_operator_tuple_eval_bounded_linear}.
+    $G\in\funs{\dom{g}}{\carrier[N]}$ by \obv{funs_circ}.
+    $\dom{G}=\dom{g}$ by \obv{funs}.
+    $E$ is a function and $g$ is a function and $\dom{E}=\carrier[B]$ by
+        \auto{funs_is_function,funs}.
+    Show that for every $x\in\dom{G}$ we have
+        $G(x)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{k}{x}}{v}$.
+    \begin{subproof}
+        Fix $x\in\dom{G}$.
+        $g(x)\in\carrier[B]$ by \obv{funs_type_apply}.
+        $G(x)=E(g(x))$ by \auto{partial_composition_apply}.
+        Follows by \auto{iterated_frechet_derivative_multilinear}.
+    \end{subproof}
+
+    Show that for every $a\in\dom{g'}$ we have
+        $G$ has Frechet derivative $E\circ g'(a)$ at $a$
+            from $M$ with norm $p$ to $N$ with norm $q$ and
+        for every $h\in\carrier[M]$ we have
+            $\apply{E\circ g'(a)}{h}
+                =\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\suc{k}}{a}}
+                    {\tupleAppend{k}{v}{h}}$.
+    \begin{subproof}
+        Fix $a\in\dom{g'}$.
+        Let $T=g'(a)$.
+        $g'=\frechetDerivative{M}{p}{B}{r}{g}$ by \obv{iterated_frechet_derivative_successor}.
+        $g$ has Frechet derivative $T$ at $a$ from $M$ with norm $p$ to $B$ with norm $r$ by
+            \auto{frechet_derivative_map_apply_iff}.
+        $a\in\dom{g}$ by \auto{frechet_derivative_map_domain_subset,subseteq}.
+        $g(a)\in\carrier[B]$ by \obv{funs_type_apply}.
+        $\multilinearProductBound{M}{p}{k}{v}\in\reals$ and
+            $\multilinearProductBound{M}{p}{k}{v}\realGe 0$ by
+            \obv{multilinear_product_bound_type_nonnegative}.
+        $E$ has Frechet derivative $E$ at $g(a)$ from $B$ with norm $r$ to $N$ with norm $q$ by
+            \auto{bounded_linear_map_has_frechet_derivative}.
+        $G$ has Frechet derivative $E\circ T$ at $a$
+            from $M$ with norm $p$ to $N$ with norm $q$ by
+            \auto{frechet_derivative_at_chain}.
+        $\suc{k}\in\naturals$ by \obv{omega_successor}.
+        $T\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{k}}]$ by
+            \auto{iterated_frechet_derivative_type,funs_type_apply}.
+        $T$ is a linear map from $M$ to $B$ over $\RealField$ by
+            \auto{frechet_derivative_at_is_within,frechet_derivative_within_data}.
+        $T\in\funs{\carrier[M]}{\carrier[B]}$ and $T$ is a function and $\dom{T}=\carrier[M]$ by
+            \auto{linear_map_type,funs_is_function,funs}.
+        Show that for every $h\in\carrier[M]$ we have
+            $\apply{E\circ T}{h}
+                =\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\suc{k}}{a}}
+                    {\tupleAppend{k}{v}{h}}$.
+        \begin{subproof}
+            Fix $h\in\carrier[M]$.
+            $T(h)\in\carrier[B]$ by \obv{funs_type_apply}.
+            $\apply{E\circ T}{h}=E(T(h))
+                =\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}}{T(h)}}{v}$ by
+                \auto{partial_composition_apply}.
+            Let $y=\tupleAppend{k}{v}{h}$.
+            $y\in\tuples{\carrier[M]}{\suc{k}}$ and $y(k)=h$ and $\tuplePrefix{y}{k}=v$ by
+                \obv{tuple_append_type}.
+            $\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{\suc{k}}}{T}}{y}
+                =\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}}{T(y(k))}}{\tuplePrefix{y}{k}}$ by
+                \auto{iterated_operator_to_multilinear_successor_apply}.
+            Follows by \auto{iterated_frechet_derivative_multilinear}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[Differentiating on the diagonal]\label{iterated_frechet_derivative_diagonal_derivative}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $k\in\naturals$ and $h\in\carrier[M]$.
+    Let $E=\iteratedOperatorTupleEval{M}{p}{N}{q}{k}{k\times\{h\}}$ and
+        $G=E\circ\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}$.
+    Then
+    \begin{enumerate}
+        \item $\dom{G}=\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$
+        \item $G\in\funs{\dom{G}}{\carrier[N]}$
+        \item for every $x\in\dom{G}$ we have
+            $G(x)=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{k}{x}{h}$
+        \item for every $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}}$ we have
+            $G$ has Frechet derivative
+                $E\circ\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}}{a}$
+                at $a$ from $M$ with norm $p$ to $N$ with norm $q$ and
+            $\apply{E\circ\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}}{a}}{h}
+                =\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{k}}{a}{h}$
+    \end{enumerate}.
+\end{corollary}
+\begin{proof}
+    $k\times\{h\}\in\tuples{\carrier[M]}{k}$ by
+        \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom}.
+    $\tupleAppend{k}{k\times\{h\}}{h}=\suc{k}\times\{h\}$ by \obv{tuple_append_constant}.
+    Follows by \auto{iterated_frechet_derivative_tuple_eval_derivative,
+        iterated_frechet_derivative_diagonal}.
+\end{proof}
+
+\subsection{Extending an equality of evaluations}
+
+Suppose two fixed tuples give the same value of $D^m f$ at every
+point of its domain. The resulting functions are equal. Differentiate
+in the same direction to get equality at order $m+1$.
+
+\begin{lemma}[Appending a common direction preserves equality]\label{iterated_frechet_derivative_append_congruent}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $m\in\naturals$ and $u,v\in\tuples{\carrier[M]}{m}$.
+    Suppose for every $z\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{m}}$ we have
+        $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{m}{z}}{u}
+            =\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{m}{z}}{v}$.
+    Let $x\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{m}}}$ and $h\in\carrier[M]$.
+    Let $F=\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\suc{m}}{x}$.
+    Then $F(\tupleAppend{m}{u}{h})=F(\tupleAppend{m}{v}{h})$.
+\end{lemma}
+\begin{proof}
+    Let $D=\iteratedFrechetDerivative{M}{p}{N}{q}{f}{m}$ and
+        $T=\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{m}}}{x}$.
+    Let $E=\iteratedOperatorTupleEval{M}{p}{N}{q}{m}{u}$ and
+        $H=\iteratedOperatorTupleEval{M}{p}{N}{q}{m}{v}$.
+    $E\circ D,H\circ D\in\funs{\dom{D}}{\carrier[N]}$ by
+        \auto{iterated_frechet_derivative_tuple_eval_derivative}.
+    For every $z\in\dom{D}$ we have $(E\circ D)(z)=(H\circ D)(z)$ by
+        \auto{iterated_frechet_derivative_tuple_eval_derivative}.
+    Hence $E\circ D=H\circ D$ by \obv{typed_functions_equal_from_agreement}.
+    $E\circ D$ has Frechet derivative $E\circ T$ at $x$
+        from $M$ with norm $p$ to $N$ with norm $q$ and
+        $(E\circ T)(h)=F(\tupleAppend{m}{u}{h})$ by
+        \auto{iterated_frechet_derivative_tuple_eval_derivative}.
+    $H\circ D$ has Frechet derivative $H\circ T$ at $x$
+        from $M$ with norm $p$ to $N$ with norm $q$ and
+        $(H\circ T)(h)=F(\tupleAppend{m}{v}{h})$ by
+        \auto{iterated_frechet_derivative_tuple_eval_derivative}.
+    $E\circ T=H\circ T$ by \auto{frechet_derivative_at_unique}.
+    Follows.
+\end{proof}
+
+\subsection{Evaluating the final two directions}
+
+Each evaluation of the iterated operator consumes the last
+remaining entry. After two steps the first $r$ entries still form
+the original prefix.
+
+\begin{lemma}[Splitting off two directions]\label{iterated_frechet_derivative_last_two_directions}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $r\in\naturals$ and $k=\natPlusTwo{r}$.
+    Let $x\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$.
+    Let $T=\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}{x}$ and
+        $F=\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{k}{x}$.
+    Let $\Phi=\iteratedOperatorToMultilinear{M}{p}{N}{q}{r}$.
+    Let $y\in\tuples{\carrier[M]}{k}$.
+    Then $F(y)=\apply{\apply{\Phi}{\apply{T(y(\suc{r}))}{y(r)}}}{\tuplePrefix{y}{r}}$.
+\end{lemma}
+\begin{proof}
+    Let $m=\suc{r}$ and $v=\tuplePrefix{y}{m}$.
+    $m,k\in\naturals$ by \auto{omega_successor}.
+    $v\in\tuples{\carrier[M]}{m}$ and $y(m)\in\carrier[M]$ by \obv{tuple_split_eq_append}.
+    $r\in\Fin{m}$ and $r\natLe m$ and $m\natLe k$ by \obv{suc_intro_self,subseteq_self_suc_intro}.
+    $v(r)=y(r)$ and $\tuplePrefix{v}{r}=\tuplePrefix{y}{r}$ by \auto{tuple_prefix_entries,tuple_prefix_nested}.
+    Let $B=\iteratedOperatorSpaceModule{M}{p}{N}{q}{m}$ and
+        $s=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{m}$.
+    $T\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}]$
+        by \auto{iterated_frechet_derivative_multilinear_basic}.
+    $T\in\carrier[\BoundedLinearModule{M}{p}{B}{s}]$ and $s$ is a norm on $B$
+        by \auto{iterated_operator_space_norm_and_successor}.
+    $T(y(m))\in\carrier[B]$ by \auto{bounded_linear_module_carrier_iff,linear_map_apply_type}.
+    $F(y)=\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{m}}{T(y(m))}}{v}$
+        by \auto{iterated_frechet_derivative_multilinear,iterated_operator_to_multilinear_successor_apply}.
+    Follows by \auto{iterated_operator_to_multilinear_successor_apply}.
+\end{proof}

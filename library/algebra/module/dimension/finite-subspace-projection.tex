@@ -1,0 +1,756 @@
+\import{algebra/module/basic/vector-type.tex}
+\import{algebra/module/span/adapted-basis.tex}
+\import{algebra/module/span/basis-rescaling.tex}
+\import{algebra/module/projection/projection.tex}
+\import{logic/conditional.tex}
+\import{set/logical-graph.tex}
+
+\section{Projections onto finite-dimensional submodules}
+
+A finite-dimensional submodule of a finite-dimensional vector space is a
+direct summand: it has a complementary submodule, and there is a linear
+projection onto it with that complement as kernel.  The construction reads an
+adapted basis: the projection fixes the basis vectors of the submodule and
+sends the remaining basis vectors to zero, using the existing theorems that a
+linear map exists for, and is determined by, prescribed values on a basis.
+Finite-dimensionality is used only to obtain the finite adapted basis; the
+construction itself needs only that the two families are bases.
+
+\subsection{Attachment of prescribed values on a basis}
+
+The attachment value fixes the vectors of the submodule basis and sends every
+other ambient basis vector to zero.
+
+\begin{definition}\label{submodule_retraction_value}
+    % @doc prescribed values on an adapted basis · set-coded graph over `B` assigning the vector itself on `A` and the zero vector on `B` away from `A`; used to attach the identity values on a submodule basis
+    % @render r_{\row{#3,#4}}
+    % @hide R M
+    $\submoduleRetractionValue{R}{M}{A}{B}
+        =\graphOnDomainOp{B}{b}{
+                \Apply{\logicalIfSetOp}{(b\in A),b,\vectorZero[M]}}$.
+\end{definition}
+
+\begin{proposition}\label{submodule_retraction_value_on_A}
+    Suppose $A\subseteq B$ and $A\subseteq\carrier[M]$ and
+        $B\subseteq\carrier[M]$.
+    Let $a\in A$.
+    Then $\apply{\submoduleRetractionValue{R}{M}{A}{B}}{a}=a$.
+\end{proposition}
+\begin{proof}
+    $a\in B$ by \auto{subseteq}.
+    $\Apply{\logicalIfSetOp}{(a\in A),a,\vectorZero[M]}=a$ by
+        \auto{logical_if_set_true}.
+    Follows by
+        \auto{submodule_retraction_value,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{submodule_retraction_value_off_A}
+    Suppose $A\subseteq B$ and $A\subseteq\carrier[M]$ and
+        $B\subseteq\carrier[M]$.
+    Let $b\in B$.
+    Suppose $b\notin A$.
+    Then $\apply{\submoduleRetractionValue{R}{M}{A}{B}}{b}
+        =\vectorZero[M]$.
+\end{proposition}
+\begin{proof}
+    $\Apply{\logicalIfSetOp}{(b\in A),b,\vectorZero[M]}
+        =\vectorZero[M]$ by \auto{logical_if_set_false}.
+    Follows by
+        \auto{submodule_retraction_value,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{submodule_retraction_value_type}
+    Let $R$ be a ring.
+    Let $M$ be a left module over $R$.
+    Suppose $A\subseteq\carrier[M]$ and $B\subseteq\carrier[M]$ and
+        $A\subseteq B$.
+    Then $\submoduleRetractionValue{R}{M}{A}{B}
+        \in\funs{B}{\carrier[M]}$.
+\end{proposition}
+\begin{proof}
+    $\vectorZero[M]\in\carrier[M]$ by \obv{vector_zero_type}.
+    Show that for every $b\in B$ we have
+        $\Apply{\logicalIfSetOp}{(b\in A),b,\vectorZero[M]}
+            \in\carrier[M]$.
+    \begin{subproof}
+        Fix $b\in B$.
+        \begin{byCase}
+            \caseOf{$b\in A$.}
+                $b\in\carrier[M]$ by \auto{subseteq}.
+                $\Apply{\logicalIfSetOp}{(b\in A),b,\vectorZero[M]}=b$ by
+                    \auto{logical_if_set_true}.
+                Follows by \auto.
+            \caseOf{$b\notin A$.}
+                $\Apply{\logicalIfSetOp}{(b\in A),b,\vectorZero[M]}
+                    =\vectorZero[M]$ by \auto{logical_if_set_false}.
+                Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Follows by
+        \auto{submodule_retraction_value,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{definition}\label{submodule_retraction_candidate}
+    % @doc `f` is a linear endomorphism with the prescribed basis values · predicate: linearity plus agreement with the prescribed values on every vector of `B`
+    % @render \mathrm{ret}_{\row{#3,#4}}(#5)
+    % @hide K M
+    $\submoduleRetractionCandidate{K}{M}{A}{B}{f}$ iff
+        $f$ is a linear map from $M$ to $M$ over $K$ and
+        for every $b\in B$ we have
+            $f(b)=\apply{\submoduleRetractionValue{K}{M}{A}{B}}{b}$.
+\end{definition}
+
+\begin{definition}\label{submodule_retraction}
+    % @doc the linear endomorphism with the prescribed values on the ambient basis `B` · definite description over the candidate predicate; existence uses the basis-values theorem; the operator depends on the chosen basis pair `(A,B)`, not on the submodule alone, its image is the span of `A` under the adapted-basis hypotheses, and it is totalized outside them
+    % @render ρ_{\row{#3,#4}}
+    % @hide K M
+    $\submoduleRetraction{K}{M}{A}{B}
+        =\Select[\Set]{\fun{f:\Set}{
+            \submoduleRetractionCandidate{K}{M}{A}{B}{f}}}$.
+\end{definition}
+
+\begin{proposition}\label{submodule_retraction_candidate_selected}
+    Let $K$ be a ring.
+    Let $M$ be a left module over $K$.
+    Suppose $A\subseteq\carrier[M]$ and $B\subseteq\carrier[M]$ and
+        $A\subseteq B$.
+    Suppose $\identity{B}$ forms a basis of $M$ over $K$ indexed by $B$.
+    Then $\submoduleRetractionCandidate{K}{M}{A}{B}{
+        \submoduleRetraction{K}{M}{A}{B}}$.
+\end{proposition}
+\begin{proof}
+    $\submoduleRetractionValue{K}{M}{A}{B}
+        \in\funs{B}{\carrier[M]}$ by
+        \auto{submodule_retraction_value_type}.
+    $\identity{B}\in\funs{B}{\carrier[M]}$ by
+        \auto{id_elem_funs,funs_weaken_codom}.
+    Show that there exists $f$ such that
+        $\submoduleRetractionCandidate{K}{M}{A}{B}{f}$.
+    \begin{subproof}
+        Let $w=\submoduleRetractionValue{K}{M}{A}{B}$.
+        $w\in\funs{B}{\carrier[M]}$ by
+            \auto{submodule_retraction_value_type}.
+        There exists $g$ such that
+            $g$ is a linear map from $M$ to $M$ over $K$ and
+            for every $b\in B$ we have $g(b)=w(b)$ by
+            \auto{linear_map_from_indexed_basis,id_apply}.
+        Hence there exists $h$ such that
+            $\submoduleRetractionCandidate{K}{M}{A}{B}{h}$ by
+            \auto{submodule_retraction_candidate}.
+    \end{subproof}
+    Follows by \auto{submodule_retraction}.
+\end{proof}
+
+\begin{proposition}\label{submodule_retraction_linear}
+    Let $K$ be a ring.
+    Let $M$ be a left module over $K$.
+    Suppose $A\subseteq\carrier[M]$ and $B\subseteq\carrier[M]$ and
+        $A\subseteq B$.
+    Suppose $\identity{B}$ forms a basis of $M$ over $K$ indexed by $B$.
+    Then $\submoduleRetraction{K}{M}{A}{B}$ is a linear map from $M$ to
+        $M$ over $K$.
+\end{proposition}
+\begin{proof}
+    $\submoduleRetractionCandidate{K}{M}{A}{B}{
+        \submoduleRetraction{K}{M}{A}{B}}$ by
+        \auto{submodule_retraction_candidate_selected}.
+    Follows by \auto{submodule_retraction_candidate}.
+\end{proof}
+
+\begin{proposition}\label{submodule_retraction_apply}
+    Let $K$ be a ring.
+    Let $M$ be a left module over $K$.
+    Suppose $A\subseteq\carrier[M]$ and $B\subseteq\carrier[M]$ and
+        $A\subseteq B$.
+    Suppose $\identity{B}$ forms a basis of $M$ over $K$ indexed by $B$.
+    Let $b\in B$.
+    Then
+        $\apply{\submoduleRetraction{K}{M}{A}{B}}{b}
+            =\apply{\submoduleRetractionValue{K}{M}{A}{B}}{b}$.
+\end{proposition}
+\begin{proof}
+    $\submoduleRetractionCandidate{K}{M}{A}{B}{
+        \submoduleRetraction{K}{M}{A}{B}}$ by
+        \auto{submodule_retraction_candidate_selected}.
+    Follows by \auto{submodule_retraction_candidate}.
+\end{proof}
+
+\begin{proposition}\label{submodule_retraction_on_A}
+    Let $K$ be a ring.
+    Let $M$ be a left module over $K$.
+    Suppose $A\subseteq\carrier[M]$ and $B\subseteq\carrier[M]$ and
+        $A\subseteq B$.
+    Suppose $\identity{B}$ forms a basis of $M$ over $K$ indexed by $B$.
+    Let $a\in A$.
+    Then $\apply{\submoduleRetraction{K}{M}{A}{B}}{a}=a$.
+\end{proposition}
+\begin{proof}
+    $a\in B$ by \auto{subseteq}.
+    $\apply{\submoduleRetraction{K}{M}{A}{B}}{a}
+        =\apply{\submoduleRetractionValue{K}{M}{A}{B}}{a}$ by
+        \auto{submodule_retraction_apply}.
+    $\apply{\submoduleRetractionValue{K}{M}{A}{B}}{a}=a$ by
+        \auto{submodule_retraction_value_on_A}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{submodule_retraction_off_A}
+    Let $K$ be a ring.
+    Let $M$ be a left module over $K$.
+    Suppose $A\subseteq\carrier[M]$ and $B\subseteq\carrier[M]$ and
+        $A\subseteq B$.
+    Suppose $\identity{B}$ forms a basis of $M$ over $K$ indexed by $B$.
+    Let $b\in B$.
+    Suppose $b\notin A$.
+    Then $\apply{\submoduleRetraction{K}{M}{A}{B}}{b}=\vectorZero[M]$.
+\end{proposition}
+\begin{proof}
+    $\apply{\submoduleRetraction{K}{M}{A}{B}}{b}
+        =\apply{\submoduleRetractionValue{K}{M}{A}{B}}{b}$ by
+        \auto{submodule_retraction_apply}.
+    $\apply{\submoduleRetractionValue{K}{M}{A}{B}}{b}
+        =\vectorZero[M]$ by
+        \auto{submodule_retraction_value_off_A}.
+    Follows by \auto.
+\end{proof}
+\begin{proposition}\label{submodule_retraction_kernel_complement}
+    Let $K$ be a ring.
+    Let $M$ be a left module over $K$.
+    Suppose $N$ is a submodule of $M$ over $K$.
+    Suppose $f$ is a linear map from $M$ to $M$ over $K$.
+    Suppose for every $y\in\carrier[M]$ we have $f(f(y))=f(y)$.
+    Suppose $\moduleImage{f}{M}=N$.
+    Then $\moduleKernel{f}{M}$ is a submodule of $M$ over $K$ and
+        $\areSubmoduleComplements{K}{M}{N}{\moduleKernel{f}{M}}$.
+\end{proposition}
+\begin{proof}
+    $f$ is a linear projection on $M$ over $K$ by
+        \auto{linear_projection}.
+    $\moduleKernel{f}{M}$ is a submodule of $M$ over $K$ by
+        \auto{module_kernel_is_submodule}.
+    $\areSubmoduleComplements{K}{M}{
+        \moduleImage{f}{M}}{\moduleKernel{f}{M}}$ by
+        \auto{linear_projection_image_kernel_complements}.
+    Follows by \auto.
+\end{proof}
+
+
+\subsection{The retraction onto a finite-dimensional submodule}
+
+\begin{theorem}\label{finite_dimensional_submodule_retraction}
+    Let $K$ be a division ring.
+    Let $M$ be a left module over $K$.
+    Suppose $M$ is finite-dimensional over $K$.
+    Suppose $N$ is a submodule of $M$ over $K$.
+    Then there exists $f$ such that
+        $f$ is a linear map from $M$ to $M$ over $K$ and
+        for every $a\in N$ we have $f(a)=a$ and
+        for every $x\in\carrier[M]$ we have $f(x)\in N$ and
+        for every $y\in\carrier[M]$ we have $f(f(y))=f(y)$ and
+        $\moduleImage{f}{M}=N$ and
+        $\areSubmoduleComplements{K}{M}{N}{\moduleKernel{f}{M}}$.
+\end{theorem}
+\begin{proof}
+    $K$ is a ring by \auto{division_ring_is_ring}.
+    Take $A,B$ such that $A\subseteq N$ and $B\subseteq\carrier[M]$ and
+        $A$ and $B$ are finite and $A\subseteq B$ and
+        $\identity{A}$ forms a basis of $\InducedSubmodule{K}{M}{N}$ over $K$
+            indexed by $A$ and
+        $\identity{B}$ forms a basis of $M$ over $K$ indexed by $B$ by
+        \auto{finite_submodule_adapted_basis}.
+    $A\subseteq\carrier[M]$ by \auto{subseteq_transitive}.
+    $\identity{B}\in\funs{B}{\carrier[M]}$ by
+        \auto{indexed_module_basis_guards}.
+    Let $P=\InducedSubmodule{K}{M}{N}$.
+    $P$ is a left module over $K$ by \auto{induced_submodule_is_exact}.
+    $\carrier[P]=N$ by \auto{induced_submodule_carrier}.
+    % The submodule is the span of its adapted basis.
+    $\identity{A}\in\funs{A}{\carrier[P]}$ by
+        \auto{indexed_module_basis_guards}.
+    $\identity{A}$ spans $P$ over $K$ indexed by $A$ by
+        \auto{indexed_module_basis_iff}.
+    $\moduleSpan{K}{P}{A}=\carrier[P]$ by
+        \auto{indexed_module_spanning_iff_span_full,id_ran}.
+    Hence $\moduleSpan{K}{M}{A}=N$ by \auto{induced_submodule_span}.
+    % Attach the identity values on the submodule basis and zero elsewhere.
+    Let $w=\submoduleRetractionValue{K}{M}{A}{B}$.
+    $w\in\funs{B}{\carrier[M]}$ by
+        \auto{submodule_retraction_value_type}.
+    Let $f=\submoduleRetraction{K}{M}{A}{B}$.
+    $\submoduleRetractionCandidate{K}{M}{A}{B}{f}$ by
+        \auto{submodule_retraction_candidate_selected}.
+    $f$ is a linear map from $M$ to $M$ over $K$ by
+        \auto{submodule_retraction_candidate}.
+    For every $b\in B$ we have $f(b)=w(b)$ by
+        \auto{submodule_retraction_candidate}.
+    % f fixes the submodule.
+    Show that for every $a\in N$ we have $f(a)=a$.
+    \begin{subproof}
+        Fix $a\in N$.
+        Show that for every $c\in A$ we have
+            $f(c)=\apply{\identity{\carrier[M]}}{c}$.
+        \begin{subproof}
+            Fix $c\in A$.
+            $c\in B$ by \auto{subseteq}.
+            $c\in\carrier[M]$ by \auto{subseteq}.
+            $f(c)=w(c)$ by \auto.
+            $w(c)=c$ by \auto{submodule_retraction_value_on_A}.
+            Hence $f(c)=c$ by \auto.
+            Hence $f(c)=\apply{\identity{\carrier[M]}}{c}$ by
+                \auto{id_apply}.
+        \end{subproof}
+        $\identity{\carrier[M]}$ is a linear map from $M$ to $M$ over $K$ by
+            \auto{identity_linear_map}.
+        Hence for every $x\in\moduleSpan{K}{M}{A}$ we have
+            $f(x)=\apply{\identity{\carrier[M]}}{x}$ by
+            \auto{linear_maps_agree_on_span,id_apply}.
+        $a\in\moduleSpan{K}{M}{A}$ by \auto.
+        Hence $f(a)=\apply{\identity{\carrier[M]}}{a}$ by \auto.
+        $N\subseteq\carrier[M]$ by \auto{submodule_subseteq}.
+        $a\in\carrier[M]$ by \auto{subseteq}.
+        Follows by \auto{id_apply}.
+    \end{subproof}
+    % f maps every vector into the submodule.
+    Show that for every $x\in\carrier[M]$ we have $f(x)\in N$.
+    \begin{subproof}
+        $\identity{B}\in\funs{B}{\carrier[M]}$ by
+            \auto{indexed_module_basis_guards}.
+        $\identity{B}$ spans $M$ over $K$ indexed by $B$ by
+            \auto{indexed_module_basis_iff}.
+        $\moduleSpan{K}{M}{B}=\carrier[M]$ by
+            \auto{indexed_module_spanning_iff_span_full,id_ran}.
+        Show that $\img{f}{B}\subseteq N$.
+        \begin{subproof}
+            Show that for every $b\in B$ we have $f(b)\in N$.
+            \begin{subproof}
+                Fix $b\in B$.
+                $f(b)=w(b)$ by \auto.
+                \begin{byCase}
+                    \caseOf{$b\in A$.}
+                        $b\in N$ by \obv{subseteq}.
+                        $w(b)=b$ by
+                            \auto{submodule_retraction_value_on_A}.
+                        Hence $f(b)=b$ by \auto.
+                        Hence $f(b)\in N$ by \auto.
+                    \caseOf{$b\notin A$.}
+                        $w(b)=\vectorZero[M]$ by
+                            \auto{submodule_retraction_value_off_A}.
+                        Hence $f(b)=\vectorZero[M]$ by \auto.
+                        Hence $f(b)\in N$ by \auto{submodule_zero}.
+                \end{byCase}
+            \end{subproof}
+            Show that for every $y\in\img{f}{B}$ we have $y\in N$.
+            \begin{subproof}
+                Fix $y\in\img{f}{B}$.
+                $f$ is a function and $\dom{f}=\carrier[M]$ by
+                    \auto{linear_map_type,funs_elim}.
+                Take $b\in\dom{f}\inter B$ such that
+                    $y=f(b)$ by \auto{img_of_function_elim}.
+                $b\in B$ by \auto{inter_elim_right}.
+                Follows by \auto.
+            \end{subproof}
+        \end{subproof}
+        Hence $\img{f}{B}\subseteq N$ by \obv{subseteq}.
+        $N$ is a submodule of $M$ over $K$.
+        $N\subseteq\carrier[M]$ by \auto{submodule_subseteq}.
+        $\img{f}{B}\subseteq\carrier[M]$ by \auto{subseteq_transitive}.
+        Hence $\moduleSpan{K}{M}{\img{f}{B}}\subseteq N$ by
+            \auto{module_span_least}.
+        Fix $x\in\carrier[M]$.
+        $x\in\moduleSpan{K}{M}{B}$ by \auto.
+        $\img{f}{\moduleSpan{K}{M}{B}}
+            =\moduleSpan{K}{M}{\img{f}{B}}$ by
+            \auto{linear_map_image_of_span}.
+        $f$ is a function and $\dom{f}=\carrier[M]$ by
+            \auto{linear_map_type,funs_elim}.
+        $x\in\dom{f}\inter\moduleSpan{K}{M}{B}$ by \auto{inter_intro}.
+        $f(x)\in\img{f}{\moduleSpan{K}{M}{B}}$ by
+            \auto{img_of_function_intro}.
+        Hence $f(x)\in\moduleSpan{K}{M}{\img{f}{B}}$ by
+            \obv{subseteq}.
+        Hence $f(x)\in N$ by \obv{subseteq}.
+    \end{subproof}
+    % f is idempotent because it fixes the submodule it maps into.
+    Show that for every $y\in\carrier[M]$ we have $f(f(y))=f(y)$.
+    \begin{subproof}
+        Fix $y\in\carrier[M]$.
+        $f(y)\in N$ by \auto.
+        Follows by \auto.
+    \end{subproof}
+    % The image is the submodule.
+    $N\subseteq\carrier[M]$ by \auto{submodule_subseteq}.
+    Show that every element of $\moduleImage{f}{M}$ is an element of $N$.
+    \begin{subproof}
+        Fix $z\in\moduleImage{f}{M}$.
+        Take $x\in\carrier[M]$ such that $f(x)=z$ by
+            \auto{module_image_iff}.
+        $f(x)\in N$ by \auto.
+        Follows by \auto.
+    \end{subproof}
+    Hence $\moduleImage{f}{M}\subseteq N$ by \obv{subseteq}.
+    Show that every element of $N$ is an element of $\moduleImage{f}{M}$.
+    \begin{subproof}
+        Fix $a\in N$.
+        $a\in\carrier[M]$ by \auto{subseteq}.
+        $f(a)=a$ by \auto.
+        Hence $a\in\moduleImage{f}{M}$ by \auto{module_image_iff}.
+    \end{subproof}
+    Hence $N\subseteq\moduleImage{f}{M}$ by \obv{subseteq}.
+    Hence $\moduleImage{f}{M}=N$ by \auto{subseteq_antisymmetric}.
+    Hence $\areSubmoduleComplements{K}{M}{N}{\moduleKernel{f}{M}}$ by
+        \auto{submodule_retraction_kernel_complement}.
+    Follows by \auto.
+\end{proof}
+\subsection{The complement cut out by an adapted basis}
+
+\begin{definition}\label{adapted_basis_complement}
+    % @doc the complement cut out by an adapted basis · the kernel of the adapted-basis retraction; once `A⊆B` and `B` is a basis of the ambient module, it is complementary to the span of `A` (in the adapted-pair case, to the submodule); totalized outside these hypotheses
+    % @render W_{\row{#3,#4}}
+    % @hide K M
+    $\adaptedBasisComplement{K}{M}{A}{B}
+        =\moduleKernel{\submoduleRetraction{K}{M}{A}{B}}{M}$.
+\end{definition}
+
+\begin{theorem}\label{adapted_basis_retraction_image}
+    Let $K$ be a ring.
+    Let $M$ be a left module over $K$.
+    Suppose $A\subseteq\carrier[M]$ and $B\subseteq\carrier[M]$ and
+        $A\subseteq B$.
+    Suppose $\identity{B}$ forms a basis of $M$ over $K$ indexed by $B$.
+    Then
+        $\moduleImage{\submoduleRetraction{K}{M}{A}{B}}{M}
+            =\moduleSpan{K}{M}{A}$.
+\end{theorem}
+\begin{proof}
+    Let $f=\submoduleRetraction{K}{M}{A}{B}$.
+    $f$ is a linear map from $M$ to $M$ over $K$ by
+        \auto{submodule_retraction_linear}.
+    $\moduleSpan{K}{M}{A}$ is a submodule of $M$ over $K$ by
+        \auto{module_span_is_submodule}.
+    % The span of A is contained in the image.
+    Show that every element of $\moduleSpan{K}{M}{A}$ is an element of
+        $\moduleImage{f}{M}$.
+    \begin{subproof}
+        Fix $x\in\moduleSpan{K}{M}{A}$.
+        $x\in\carrier[M]$ by \auto{module_span_subseteq_carrier,subseteq}.
+        Show that for every $a\in A$ we have
+            $f(a)=\apply{\identity{\carrier[M]}}{a}$.
+        \begin{subproof}
+            Fix $a\in A$.
+            $a\in\carrier[M]$ by \auto{subseteq}.
+            $f(a)=a$ by \auto{submodule_retraction_on_A}.
+            Hence $f(a)=\apply{\identity{\carrier[M]}}{a}$ by \auto{id_apply}.
+        \end{subproof}
+        $\identity{\carrier[M]}$ is a linear map from $M$ to $M$ over
+            $K$ by \auto{identity_linear_map}.
+        Hence $f(x)=\apply{\identity{\carrier[M]}}{x}$ by
+            \obv{linear_maps_agree_on_span,id_apply}.
+        Hence $f(x)=x$ by \auto{id_apply}.
+        Hence $x\in\moduleImage{f}{M}$ by
+            \auto{module_image_iff,img_of_function_intro}.
+    \end{subproof}
+    Hence $\moduleSpan{K}{M}{A}\subseteq\moduleImage{f}{M}$ by \obv{subseteq}.
+    % Conversely, the image is spanned by the images of B, which lie in span A.
+    $\identity{B}\in\funs{B}{\carrier[M]}$ by
+        \auto{id_elem_funs,funs_weaken_codom}.
+    $\identity{B}$ spans $M$ over $K$ indexed by $B$ by
+        \auto{indexed_module_basis_iff}.
+    $\moduleSpan{K}{M}{B}=\carrier[M]$ by
+        \auto{indexed_module_spanning_iff_span_full,id_ran}.
+    $A\subseteq\moduleSpan{K}{M}{A}$ by
+        \auto{module_span_contains_generators}.
+    Show that for every $b\in B$ we have $f(b)\in\moduleSpan{K}{M}{A}$.
+    \begin{subproof}
+        Fix $b\in B$.
+        \begin{byCase}
+            \caseOf{$b\in A$.}
+                $f(b)=b$ by \auto{submodule_retraction_on_A}.
+                Hence $b\in\moduleSpan{K}{M}{A}$ by \auto{subseteq}.
+                Follows by \auto.
+            \caseOf{$b\notin A$.}
+                $f(b)=\vectorZero[M]$ by
+                    \auto{submodule_retraction_off_A}.
+                $\vectorZero[M]\in\moduleSpan{K}{M}{A}$ by
+                    \auto{module_span_is_submodule,submodule_zero}.
+                Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Show that every element of $\img{f}{B}$ is an element of
+        $\moduleSpan{K}{M}{A}$.
+    \begin{subproof}
+        Fix $y\in\img{f}{B}$.
+        $f$ is a function and $\dom{f}=\carrier[M]$ by
+            \auto{linear_map_type,funs_elim}.
+        Take $b\in\dom{f}\inter B$ such that $y=f(b)$ by
+            \auto{img_of_function_elim}.
+        $b\in B$ by \auto{inter_elim_right}.
+        Follows by \auto.
+    \end{subproof}
+    Hence $\img{f}{B}\subseteq\moduleSpan{K}{M}{A}$ by \obv{subseteq}.
+    $\moduleSpan{K}{M}{A}\subseteq\carrier[M]$ by
+        \auto{module_span_subseteq_carrier}.
+    $\img{f}{B}\subseteq\carrier[M]$ by \auto{subseteq_transitive}.
+    Hence $\moduleSpan{K}{M}{\img{f}{B}}\subseteq\moduleSpan{K}{M}{A}$ by
+        \auto{module_span_least}.
+    Show that every element of $\moduleImage{f}{M}$ is an element of
+        $\moduleSpan{K}{M}{A}$.
+    \begin{subproof}
+        Fix $z\in\moduleImage{f}{M}$.
+        $\img{f}{\moduleSpan{K}{M}{B}}
+            =\moduleSpan{K}{M}{\img{f}{B}}$ by
+            \auto{linear_map_image_of_span}.
+        Hence $z\in\img{f}{\moduleSpan{K}{M}{B}}$ by \auto{module_image}.
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    Hence $\moduleImage{f}{M}\subseteq\moduleSpan{K}{M}{A}$ by
+        \obv{subseteq}.
+    Follows by \auto{subseteq_antisymmetric}.
+\end{proof}
+
+
+
+
+
+\begin{definition}\label{adapted_basis_pair}
+    % @doc adapted basis pair for a submodule · `A` lies in `N`, `B` lies in the carrier, `A` is a subset of `B`, and the identity families on `A` and `B` are bases of the induced submodule and of the ambient module
+    % @render \mathrm{adapt}_{#2}(#3;#4,#5)
+    % @hide K
+    $\adaptedBasisPair{K}{M}{N}{A}{B}$ iff
+    \begin{itemize}
+        \item $A\subseteq N$
+        \item $B\subseteq\carrier[M]$
+        \item $A\subseteq B$
+        \item $\identity{A}$ forms a basis of $\InducedSubmodule{K}{M}{N}$ over $K$
+            indexed by $A$
+        \item $\identity{B}$ forms a basis of $M$ over $K$ indexed by $B$
+    \end{itemize}.
+\end{definition}
+
+
+\begin{theorem}\label{adapted_basis_retraction_complement_span}
+    Let $K$ be a ring.
+    Let $M$ be a left module over $K$.
+    Suppose $A\subseteq\carrier[M]$ and $B\subseteq\carrier[M]$ and
+        $A\subseteq B$.
+    Suppose $\identity{B}$ forms a basis of $M$ over $K$ indexed by $B$.
+    Then
+        $\areSubmoduleComplements{K}{M}{\moduleSpan{K}{M}{A}}{
+            \adaptedBasisComplement{K}{M}{A}{B}}$.
+\end{theorem}
+\begin{proof}
+    Let $f=\submoduleRetraction{K}{M}{A}{B}$.
+    $f$ is a linear map from $M$ to $M$ over $K$ by
+        \auto{submodule_retraction_linear}.
+    $\moduleImage{f}{M}=\moduleSpan{K}{M}{A}$ by
+        \auto{adapted_basis_retraction_image}.
+    Show that for every $y\in\moduleSpan{K}{M}{A}$ we have $f(y)=y$.
+    \begin{subproof}
+        Fix $y\in\moduleSpan{K}{M}{A}$.
+        Show that for every $a\in A$ we have
+            $f(a)=\apply{\identity{\carrier[M]}}{a}$.
+        \begin{subproof}
+            Fix $a\in A$.
+            $a\in\carrier[M]$ by \auto{subseteq}.
+            $f(a)=a$ by \auto{submodule_retraction_on_A}.
+            Hence $f(a)=\apply{\identity{\carrier[M]}}{a}$ by
+                \auto{id_apply}.
+        \end{subproof}
+        $\identity{\carrier[M]}$ is a linear map from $M$ to $M$ over $K$ by
+            \auto{identity_linear_map}.
+        Hence $f(y)=\apply{\identity{\carrier[M]}}{y}$ by
+            \obv{linear_maps_agree_on_span,id_apply}.
+        $y\in\carrier[M]$ by \auto{module_span_subseteq_carrier,subseteq}.
+        Follows by \auto{id_apply}.
+    \end{subproof}
+    Show that for every $x\in\carrier[M]$ we have $f(f(x))=f(x)$.
+    \begin{subproof}
+        Fix $x\in\carrier[M]$.
+        $f(x)\in\moduleImage{f}{M}$ by
+            \auto{module_image_iff,img_of_function_intro}.
+        Hence $f(x)\in\moduleSpan{K}{M}{A}$ by \auto.
+        Follows by \auto.
+    \end{subproof}
+    $f$ is a linear projection on $M$ over $K$ by
+        \auto{linear_projection}.
+    Hence $\areSubmoduleComplements{K}{M}{\moduleSpan{K}{M}{A}}{
+        \moduleKernel{f}{M}}$ by
+        \auto{linear_projection_image_kernel_complements}.
+    Follows by \auto{adapted_basis_complement}.
+\end{proof}
+
+
+\begin{theorem}\label{adapted_basis_retraction_complement}
+    Let $K$ be a ring.
+    Let $M$ be a left module over $K$.
+    Suppose $N$ is a submodule of $M$ over $K$.
+    Suppose $\adaptedBasisPair{K}{M}{N}{A}{B}$.
+    Then
+        $\areSubmoduleComplements{K}{M}{N}{
+            \adaptedBasisComplement{K}{M}{A}{B}}$.
+\end{theorem}
+\begin{proof}
+    $N\subseteq\carrier[M]$ by \auto{submodule_subseteq}.
+    $A\subseteq N$ and $B\subseteq\carrier[M]$ and
+        $A\subseteq B$ by \auto{adapted_basis_pair}.
+    $\identity{A}$ forms a basis of $\InducedSubmodule{K}{M}{N}$ over $K$
+        indexed by $A$ by \auto{adapted_basis_pair}.
+    $\identity{B}$ forms a basis of $M$ over $K$ indexed by $B$ by
+        \auto{adapted_basis_pair}.
+    $A\subseteq\carrier[M]$ by \auto{subseteq_transitive}.
+    % The submodule is the span of its adapted basis.
+    Let $P=\InducedSubmodule{K}{M}{N}$.
+    $P$ is a left module over $K$ by \auto{induced_submodule_is_exact}.
+    $\carrier[P]=N$ by \auto{induced_submodule_carrier}.
+    $\identity{A}\in\funs{A}{\carrier[P]}$ by
+        \auto{indexed_module_basis_guards}.
+    $\identity{A}$ spans $P$ over $K$ indexed by $A$ by
+        \auto{indexed_module_basis_iff}.
+    $\moduleSpan{K}{P}{A}=\carrier[P]$ by
+        \auto{indexed_module_spanning_iff_span_full,id_ran}.
+    Hence $\moduleSpan{K}{M}{A}=N$ by \auto{induced_submodule_span}.
+    Hence $\areSubmoduleComplements{K}{M}{\moduleSpan{K}{M}{A}}{
+        \adaptedBasisComplement{K}{M}{A}{B}}$ by
+        \auto{adapted_basis_retraction_complement_span}.
+    Follows by \auto.
+\end{proof}
+
+
+
+\begin{theorem}\label{finite_dimensional_submodule_complement_exists}
+    Let $K$ be a division ring.
+    Let $M$ be a left module over $K$.
+    Suppose $M$ is finite-dimensional over $K$.
+    Suppose $N$ is a submodule of $M$ over $K$.
+    Then there exist $A,B$ such that
+        $\adaptedBasisPair{K}{M}{N}{A}{B}$ and
+        $\areSubmoduleComplements{K}{M}{N}{
+            \adaptedBasisComplement{K}{M}{A}{B}}$.
+\end{theorem}
+\begin{proof}
+    $K$ is a ring by \auto{division_ring_is_ring}.
+    There exist $A,B$ such that
+        $A\subseteq N$ and $B\subseteq\carrier[M]$ and
+        $A$ and $B$ are finite and $A\subseteq B$ and
+        $\identity{A}$ forms a basis of $\InducedSubmodule{K}{M}{N}$ over $K$
+            indexed by $A$ and
+        $\identity{B}$ forms a basis of $M$ over $K$ indexed by $B$ by
+        \auto{finite_submodule_adapted_basis}.
+    Hence $\adaptedBasisPair{K}{M}{N}{A}{B}$ and
+        $\areSubmoduleComplements{K}{M}{N}{
+            \adaptedBasisComplement{K}{M}{A}{B}}$ by
+        \auto{adapted_basis_retraction_complement,adapted_basis_pair}.
+    Follows by \auto.
+\end{proof}
+
+
+
+\begin{proposition}\label{adapted_basis_retraction_image_N}
+    Let $K$ be a ring.
+    Let $M$ be a left module over $K$.
+    Suppose $N$ is a submodule of $M$ over $K$.
+    Suppose $\adaptedBasisPair{K}{M}{N}{A}{B}$.
+    Then
+        $\moduleImage{\submoduleRetraction{K}{M}{A}{B}}{M}=N$.
+\end{proposition}
+\begin{proof}
+    $A\subseteq N$ and $B\subseteq\carrier[M]$ and
+        $A\subseteq B$ by \auto{adapted_basis_pair}.
+    $\identity{B}$ forms a basis of $M$ over $K$ indexed by $B$ by
+        \auto{adapted_basis_pair}.
+    $A\subseteq\carrier[M]$ by \auto{subseteq_transitive}.
+    % The image is the span of the adapted basis, which is the submodule.
+    $\moduleImage{\submoduleRetraction{K}{M}{A}{B}}{M}
+        =\moduleSpan{K}{M}{A}$ by
+        \auto{adapted_basis_retraction_image}.
+    % The submodule is the span of its adapted basis.
+    $\InducedSubmodule{K}{M}{N}$ is a left module over $K$ by
+        \auto{induced_submodule_is_exact}.
+    $\carrier[\InducedSubmodule{K}{M}{N}]=N$ by
+        \auto{induced_submodule_carrier}.
+    $\identity{A}$ forms a basis of $\InducedSubmodule{K}{M}{N}$ over $K$
+        indexed by $A$ by \auto{adapted_basis_pair}.
+    $N\subseteq\carrier[M]$ by \auto{submodule_subseteq}.
+    $\identity{A}\in\funs{A}{\carrier[\InducedSubmodule{K}{M}{N}]}$ by
+        \auto{indexed_module_basis_guards}.
+    $\identity{A}$ spans $\InducedSubmodule{K}{M}{N}$ over $K$ indexed by $A$ by
+        \auto{indexed_module_basis_iff}.
+    $\moduleSpan{K}{\InducedSubmodule{K}{M}{N}}{A}
+        =\carrier[\InducedSubmodule{K}{M}{N}]$ by
+        \auto{indexed_module_spanning_iff_span_full,id_ran}.
+    Hence $\moduleSpan{K}{M}{A}=N$ by \auto{induced_submodule_span}.
+    Follows by \auto.
+\end{proof}
+
+
+\begin{proposition}\label{adapted_basis_retraction_restrl_N}
+    Let $K$ be a ring.
+    Let $M$ be a left module over $K$.
+    Suppose $N$ is a submodule of $M$ over $K$.
+    Suppose $\adaptedBasisPair{K}{M}{N}{A}{B}$.
+    Then
+        $\restrl{\submoduleRetraction{K}{M}{A}{B}}{N}=\identity{N}$.
+\end{proposition}
+\begin{proof}
+    Let $f=\submoduleRetraction{K}{M}{A}{B}$.
+    $A\subseteq N$ and $B\subseteq\carrier[M]$ and
+        $A\subseteq B$ by \auto{adapted_basis_pair}.
+    $\identity{A}$ forms a basis of $\InducedSubmodule{K}{M}{N}$ over $K$
+        indexed by $A$ by \auto{adapted_basis_pair}.
+    $\identity{B}$ forms a basis of $M$ over $K$ indexed by $B$ by
+        \auto{adapted_basis_pair}.
+    $N\subseteq\carrier[M]$ by \auto{submodule_subseteq}.
+    $A\subseteq\carrier[M]$ by \auto{subseteq_transitive}.
+    % The submodule is the span of its adapted basis.
+    Let $P=\InducedSubmodule{K}{M}{N}$.
+    $P$ is a left module over $K$ by \auto{induced_submodule_is_exact}.
+    $\carrier[P]=N$ by \auto{induced_submodule_carrier}.
+    $\identity{A}\in\funs{A}{\carrier[P]}$ by
+        \auto{indexed_module_basis_guards}.
+    $\identity{A}$ spans $P$ over $K$ indexed by $A$ by
+        \auto{indexed_module_basis_iff}.
+    $\moduleSpan{K}{P}{A}=\carrier[P]$ by
+        \auto{indexed_module_spanning_iff_span_full,id_ran}.
+    Hence $\moduleSpan{K}{M}{A}=N$ by \auto{induced_submodule_span}.
+    $f$ is a linear map from $M$ to $M$ over $K$ by
+        \auto{submodule_retraction_linear}.
+    % The retraction fixes the submodule pointwise.
+    Show that for every $x\in N$ we have $f(x)=x$.
+    \begin{subproof}
+        Fix $x\in N$.
+        Show that for every $a\in A$ we have
+            $f(a)=\apply{\identity{\carrier[M]}}{a}$.
+        \begin{subproof}
+            Fix $a\in A$.
+            $a\in\carrier[M]$ by \auto{subseteq}.
+            $f(a)=a$ by \auto{submodule_retraction_on_A}.
+            Hence $f(a)=\apply{\identity{\carrier[M]}}{a}$ by
+                \auto{id_apply}.
+        \end{subproof}
+        $\identity{\carrier[M]}$ is a linear map from $M$ to $M$ over $K$ by
+            \auto{identity_linear_map}.
+        Hence $f(x)=\apply{\identity{\carrier[M]}}{x}$ by
+            \auto{linear_maps_agree_on_span,id_apply}.
+        $x\in\carrier[M]$ by \auto{subseteq}.
+        Follows by \auto{id_apply}.
+    \end{subproof}
+    % Both sides are functions with domain N and agree pointwise.
+    $f\in\funs{\carrier[M]}{\carrier[M]}$ by \auto{linear_map_type}.
+    $\restrl{f}{N}\in\funs{N}{\carrier[M]}$ by \auto{funs_restrl}.
+    $\identity{N}\in\funs{N}{N}$ by \auto{id_elem_funs}.
+    Hence $\restrl{f}{N}$ and $\identity{N}$ are functions and
+        $\dom{\restrl{f}{N}}=N$ and $\dom{\identity{N}}=N$ by
+        \auto{funs_is_function,funs}.
+    Show that for every $x\in\dom{\restrl{f}{N}}$ we have
+        $\apply{\restrl{f}{N}}{x}=\apply{\identity{N}}{x}$.
+    \begin{subproof}
+        Fix $x\in\dom{\restrl{f}{N}}$.
+        $f$ is a function and $\dom{f}=\carrier[M]$ by \auto{funs_elim}.
+        Hence $x\in N$.
+        $\apply{\restrl{f}{N}}{x}=f(x)$ by
+            \auto{restrl_of_function_apply}.
+        $\apply{\identity{N}}{x}=x$ by \auto{id_apply}.
+        Hence $f(x)=x$ by \auto.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{funext_on_domain}.
+\end{proof}

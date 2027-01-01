@@ -1,0 +1,562 @@
+\import{algebra/group/permutation-inversions.tex}
+\import{algebra/group/permutation-adjacent.tex}
+\import{cardinal/setminus.tex}
+
+\section{Exchanging a descending pair of neighbors}
+
+When $\sigma(i)>\sigma(i+1)$, exchanging the adjacent positions
+removes the inversion $(i,i+1)$. The swap gives a bijection
+between the remaining inversions and the inversions after the
+exchange. Thus the inversion number decreases by exactly one.
+
+\subsection{Swapping adjacent positions}
+
+\begin{lemma}\label{permutation_adjacent_transposition_involutive}
+    Let $k\in\naturals$ and $i\in\Fin{k}$.
+    Suppose $\suc{i}\in\Fin{k}$.
+    Then for every $x\in\Fin{k}$ we have
+        $\apply{\swapIndices{k}{i}{\suc{i}}}{
+            \apply{\swapIndices{k}{i}{\suc{i}}}{x}}
+            =x$.
+\end{lemma}
+\begin{proof}
+    Follows by \obv{permutation_transposition_apply_apply}.
+\end{proof}
+
+\subsection{The exchanged permutation}
+
+The exchanged permutation is the composite with the adjacent transposition.  Its
+values are the values of the original permutation at the exchanged positions.
+
+\begin{lemma}\label{permutation_adjacent_composition_apply}
+    Let $k\in\naturals$ and $\sigma\in\permutations{k}$.
+    Let $i\in\Fin{k}$.
+    Suppose $\suc{i}\in\Fin{k}$.
+    Let $x\in\Fin{k}$.
+    Then
+        $\apply{\permCompose{\sigma}
+            {\swapIndices{k}{i}{\suc{i}}}}{x}
+            =\apply{\sigma}{\apply{
+                \swapIndices{k}{i}{\suc{i}}}{x}}$.
+\end{lemma}
+\begin{proof}
+    $\sigma\in\funs{k}{k}$ by \obv{bijections_to_funs}.
+    $\swapIndices{k}{i}{\suc{i}}\in\funs{k}{k}$ by \obv{permutation_transposition_funs}.
+    Follows by \auto{permutation_composition_op,funs_circ_apply}.
+\end{proof}
+
+\subsection{The exchange of a pair of indices}
+
+The exchange of the two positions acts on a pair of indices by exchanging the
+entries that are one of the two positions.  It is a graph on the product of the
+index set with itself.
+
+\begin{definition}\label{permutation_adjacent_pair_graph}
+    % @render φ_{\mathrm{adj}}
+    $\permutationAdjacentPairGraphOp:\Set\to\Set\to\Set
+        =\fun{k,i:\Set}{\graphOnDomainOp{k\times k}{p}{
+                (\apply{\swapIndices{k}{i}{\suc{i}}}{
+                    \fst{p}},
+                \apply{\swapIndices{k}{i}{\suc{i}}}{
+                    \snd{p}})}}$.
+\end{definition}
+
+\begin{abbreviation}[Exchanging positions in pairs]\label{swap_index_pair}
+    % @doc Apply the adjacent exchange to both entries of an index pair.
+    % @render \row{(s_{#2}×s_{#2})}_{#1}
+    $\swapIndexPair{k}{i}=\Apply{\permutationAdjacentPairGraphOp}{k,i}$.
+\end{abbreviation}
+
+\begin{lemma}\label{permutation_adjacent_pair_graph_apply}
+    Let $k,i$ be sets.
+    Let $p\in k\times k$.
+    Then
+        $\apply{\swapIndexPair{k}{i}}{p}
+            =(\apply{\swapIndices{k}{i}{\suc{i}}}{
+                    \fst{p}},
+                \apply{\swapIndices{k}{i}{\suc{i}}}{
+                    \snd{p}})$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{permutation_adjacent_pair_graph,
+        logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{lemma}\label{permutation_adjacent_pair_graph_involutive}
+    Let $k\in\naturals$ and $i\in\Fin{k}$.
+    Suppose $\suc{i}\in\Fin{k}$.
+    Then for every $p\in k\times k$ we have
+        $\apply{\swapIndexPair{k}{i}}{
+            \apply{\swapIndexPair{k}{i}}{p}}=p$.
+\end{lemma}
+\begin{proof}
+    Let $\tau=\swapIndices{k}{i}{\suc{i}}$.
+    Let $s=\swapIndexPair{k}{i}$.
+    Fix $p\in k\times k$.
+    $\fst{p}\in\Fin{k}$ and $\snd{p}\in\Fin{k}$ by \auto{fst_type,snd_type}.
+    $\apply{\tau}{\fst{p}}\in\Fin{k}$ and $\apply{\tau}{\snd{p}}\in\Fin{k}$ by
+        \auto{permutation_transposition_funs,funs_type_apply}.
+    $\apply{\tau}{\apply{\tau}{\fst{p}}}=\fst{p}$ and
+        $\apply{\tau}{\apply{\tau}{\snd{p}}}=\snd{p}$ by
+        \auto{permutation_adjacent_transposition_involutive}.
+    $\apply{s}{p}=(\apply{\tau}{\fst{p}},\apply{\tau}{\snd{p}})$ by
+        \auto{permutation_adjacent_pair_graph_apply}.
+    $\apply{s}{(\apply{\tau}{\fst{p}},\apply{\tau}{\snd{p}})}
+        =(\apply{\tau}{\apply{\tau}{\fst{p}}},
+            \apply{\tau}{\apply{\tau}{\snd{p}}})$ by
+        \auto{permutation_adjacent_pair_graph_apply,times_tuple_intro}.
+    Follows by \auto{pair_eq_iff,times_elem_is_tuple}.
+\end{proof}
+
+\subsection{The exchange carries one inversion set onto the other}
+
+Exchanging the two positions of a descended pair carries the inversion set of the
+exchanged permutation onto the inversion set of the original permutation with the
+descended pair deleted.  The value condition is preserved by the involution, so
+only the order of the two entries needs a case distinction.
+
+\begin{lemma}\label{permutation_adjacent_pair_graph_maps}
+    Let $k\in\naturals$ and $\sigma\in\permutations{k}$.
+    Let $i\in\Fin{k}$.
+    Suppose $\suc{i}\in\Fin{k}$.
+    Let $p\in\inversionSet{k}{\sigma}$.
+    Suppose $p\neq(i,\suc{i})$.
+    Then
+        $\apply{\swapIndexPair{k}{i}}{p}
+            \in\inversionSet{k}
+                {\permCompose{\sigma}
+                    {\swapIndices{k}{i}{\suc{i}}}}$.
+\end{lemma}
+\begin{proof}
+    Let $a=\fst{p}$ and $b=\snd{p}$.
+    $p\in k\times k$ and $a\in b$ and
+        $\apply{\sigma}{b}\in\apply{\sigma}{a}$ by
+        \auto{permutation_inversion_set_member}.
+    $a\in\Fin{k}$ and $b\in\Fin{k}$ by \auto{fst_type,snd_type}.
+    $a\in\naturals$ and $b\in\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq}.
+    $a$ is an ordinal and $b$ is an ordinal by
+        \auto{natural_number_is_ordinal}.
+    $i\in\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq}.
+    $i$ is an ordinal by \auto{natural_number_is_ordinal}.
+    Let $\tau=\swapIndices{k}{i}{\suc{i}}$.
+    Let $s=\swapIndexPair{k}{i}$.
+    $s(p)=(\apply{\tau}{a},\apply{\tau}{b})$ by
+        \auto{permutation_adjacent_pair_graph_apply}.
+    $\apply{\tau}{a}\in\Fin{k}$ and $\apply{\tau}{b}\in\Fin{k}$ by
+        \auto{permutation_transposition_funs,funs_type_apply}.
+    $i\neq\suc{i}$ by \auto{suc_neq_self}.
+    Show that $\apply{\tau}{a}\in\apply{\tau}{b}$.
+    \begin{subproof}
+        $\apply{\tau}{a}=\Apply{\logicalIfSetOp}{(a=i),\suc{i},
+            \Apply{\logicalIfSetOp}{(a=\suc{i}),i,a}}$ and
+            $\apply{\tau}{b}=\Apply{\logicalIfSetOp}{(b=i),\suc{i},
+                \Apply{\logicalIfSetOp}{(b=\suc{i}),i,b}}$ by
+            \auto{permutation_transposition_apply}.
+        \begin{byCase}
+            \caseOf{$a=i$.}
+                $\apply{\tau}{a}=\suc{i}$ by \auto{logical_if_set_true}.
+                Show that $b\neq\suc{i}$.
+                \begin{subproof}
+                    Suppose $b=\suc{i}$.
+                    Hence $p=(i,\suc{i})$ by
+                        \auto{fst_eq,snd_eq,times_elem_is_tuple}.
+                    Contradiction.
+                \end{subproof}
+                \begin{byCase}
+                    \caseOf{$b=i$.}
+                        Hence $a=b$.
+                        Contradiction by \auto{in_asymmetric}.
+                    \caseOf{$b\neq i$.}
+                        $\apply{\tau}{b}=\Apply{\logicalIfSetOp}{
+                            (b=\suc{i}),i,b}$ by
+                            \auto{logical_if_set_false}.
+                        $\apply{\tau}{b}=b$ by
+                            \auto{logical_if_set_false}.
+                        $\suc{i}\natLe b$ by
+                            \auto{ordinal_suc_subseteq}.
+                        $\suc{i}$ is an ordinal by \auto{suc_ordinal}.
+                        $\suc{i}\in b$ or $\suc{i}=b$ by
+                            \auto{ordinal_subseteq_implies_elem_or_eq}.
+                        Hence $\suc{i}\in b$ by \auto.
+                        Follows.
+                \end{byCase}
+            \caseOf{$a\neq i$.}
+                $\apply{\tau}{a}=\Apply{\logicalIfSetOp}{(a=\suc{i}),i,a}$
+                    by \auto{logical_if_set_false}.
+                \begin{byCase}
+                    \caseOf{$a=\suc{i}$.}
+                        $\apply{\tau}{a}=i$ by
+                            \auto{logical_if_set_true}.
+                        $i\natLt\suc{i}$ by \obv{suc_intro_self}.
+                        Hence $i\in b$ by \auto{ordinal_transitivity}.
+                        Hence $b\neq i$ by \auto{in_asymmetric}.
+                        $\apply{\tau}{b}=\Apply{\logicalIfSetOp}{
+                            (b=\suc{i}),i,b}$ by
+                            \auto{logical_if_set_false}.
+                        Show that $b\neq\suc{i}$.
+                        \begin{subproof}
+                            Suppose $b=\suc{i}$.
+                            Hence $a=b$.
+                            Contradiction by \auto{in_asymmetric}.
+                        \end{subproof}
+                        $\apply{\tau}{b}=b$ by
+                            \auto{logical_if_set_false}.
+                        Follows.
+                    \caseOf{$a\neq\suc{i}$.}
+                        $\apply{\tau}{a}=a$ by
+                            \auto{logical_if_set_false}.
+                        \begin{byCase}
+                            \caseOf{$b=i$.}
+                                $\apply{\tau}{b}=\suc{i}$ by
+                                    \auto{logical_if_set_true}.
+                                $a\in i$ by \auto.
+                                $i\natLt\suc{i}$ by \obv{suc_intro_self}.
+                                $\suc{i}\in\naturals$ by
+                                    \auto{naturals_is_transitive_set,
+                                        transitiveset_iff_subseteq,subseteq}.
+                                Hence $\suc{i}$ is an ordinal by
+                                    \obv{natural_number_is_ordinal}.
+                                Hence $a\in\suc{i}$ by
+                                    \auto{ordinal_transitivity}.
+                                Follows.
+                            \caseOf{$b\neq i$.}
+                                $\apply{\tau}{b}=\Apply{\logicalIfSetOp}{
+                                    (b=\suc{i}),i,b}$ by
+                                    \auto{logical_if_set_false}.
+                                \begin{byCase}
+                                    \caseOf{$b=\suc{i}$.}
+                                        $\apply{\tau}{b}=i$ by
+                                            \auto{logical_if_set_true}.
+                                        $a=i$ or $a\in i$ by \auto{suc_iff}.
+                                        Hence $a\in i$ by \auto.
+                                        Follows.
+                                    \caseOf{$b\neq\suc{i}$.}
+                                        $\apply{\tau}{b}=b$ by
+                                            \auto{logical_if_set_false}.
+                                        Follows.
+                                \end{byCase}
+                        \end{byCase}
+                \end{byCase}
+        \end{byCase}
+    \end{subproof}
+    Let $\rho=\permCompose{\sigma}{\tau}$.
+    Show that $\apply{\rho}{\apply{\tau}{b}}\in
+        \apply{\rho}{\apply{\tau}{a}}$.
+    \begin{subproof}
+        $\apply{\rho}{\apply{\tau}{b}}=\apply{\sigma}{b}$ and
+            $\apply{\rho}{\apply{\tau}{a}}=\apply{\sigma}{a}$ by
+            \auto{permutation_adjacent_composition_apply,
+                permutation_adjacent_transposition_involutive}.
+        Follows.
+    \end{subproof}
+    Hence $s(p)\in\inversionSet{k}{\rho}$ by
+        \auto{permutation_inversion_set_member,times_tuple_intro}.
+    Follows.
+\end{proof}
+
+\begin{lemma}\label{permutation_adjacent_pair_graph_maps_back}
+    Let $k\in\naturals$ and $\sigma\in\permutations{k}$.
+    Let $i\in\Fin{k}$.
+    Suppose $\suc{i}\in\Fin{k}$.
+    Suppose $\sigma(i)\natGt\sigma(\suc{i})$.
+    Let $q\in\inversionSet{k}
+        {\permCompose{\sigma}
+            {\swapIndices{k}{i}{\suc{i}}}}$.
+    Then
+        $\apply{\swapIndexPair{k}{i}}{q}
+            \in\inversionSet{k}{\sigma}$ and
+        $\apply{\swapIndexPair{k}{i}}{q}
+            \neq(i,\suc{i})$.
+\end{lemma}
+\begin{proof}
+    Let $\tau=\swapIndices{k}{i}{\suc{i}}$.
+    Let $\rho=\permCompose{\sigma}{\tau}$.
+    Let $s=\swapIndexPair{k}{i}$.
+    $i\neq\suc{i}$ by \auto{suc_neq_self}.
+    $\tau\in\permutations{k}$ by
+        \auto{permutation_transposition_is_bijection}.
+    $\rho\in\permutations{k}$ by
+        \auto{bijection_circ,permutation_composition_op}.
+    Show that $\permCompose{\rho}{\tau}=\sigma$.
+    \begin{subproof}
+        Show that for every $x\in\Fin{k}$ we have
+            $\apply{\permCompose{\rho}{\tau}}{x}
+                =\apply{\sigma}{x}$.
+        \begin{subproof}
+            Fix $x\in\Fin{k}$.
+            $\tau\in\funs{k}{k}$ by \auto{bijections_to_funs}.
+            $\apply{\tau}{x}\in\Fin{k}$ by \auto{funs_type_apply}.
+            $\apply{\rho}{\apply{\tau}{x}}
+                =\apply{\sigma}{\apply{\tau}{\apply{\tau}{x}}}$ by
+                \auto{permutation_adjacent_composition_apply}.
+            $\apply{\sigma}{\apply{\tau}{\apply{\tau}{x}}}
+                =\apply{\sigma}{x}$ by
+                \auto{permutation_adjacent_transposition_involutive}.
+            $\apply{\permCompose{\rho}{\tau}}{x}
+                =\apply{\rho}{\apply{\tau}{x}}$ by
+                \auto{permutation_adjacent_composition_apply}.
+            Hence $\apply{\rho}{\apply{\tau}{x}}=\apply{\sigma}{x}$.
+            Hence $\apply{\permCompose{\rho}{\tau}}{x}
+                =\apply{\sigma}{x}$.
+        \end{subproof}
+        $\permCompose{\rho}{\tau}\in\permutations{k}$ by
+            \auto{bijection_circ,permutation_composition_op}.
+        $\permCompose{\rho}{\tau}\in\funs{k}{k}$ by
+            \auto{bijections_to_funs}.
+        $\sigma\in\funs{k}{k}$ by \auto{bijections_to_funs}.
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that
+        $(i,\suc{i})\notin\inversionSet{k}{\rho}$.
+    \begin{subproof}
+        Suppose $(i,\suc{i})\in\inversionSet{k}{\rho}$.
+        Hence $\apply{\rho}{\suc{i}}\in\apply{\rho}{i}$ by
+            \auto{permutation_inversion_set_member}.
+        $\apply{\tau}{i}=\suc{i}$ by \auto{permutation_transposition_at_first}.
+        $\apply{\tau}{\suc{i}}=i$ by \auto{permutation_transposition_at_second}.
+        Hence $\apply{\sigma}{i}\in\apply{\sigma}{\suc{i}}$ by
+            \auto{permutation_adjacent_composition_apply,
+                permutation_adjacent_transposition_involutive}.
+        Contradiction by \auto{in_asymmetric}.
+    \end{subproof}
+    Hence $s(q)\in\inversionSet{k}
+        {\permCompose{\rho}{\tau}}$ by
+        \auto{permutation_adjacent_pair_graph_maps}.
+    Hence $s(q)\in\inversionSet{k}{\sigma}$.
+    Show that $s(q)\neq(i,\suc{i})$.
+    \begin{subproof}
+        Suppose $s(q)=(i,\suc{i})$.
+        $q\in k\times k$ by \auto{permutation_inversion_set_member}.
+        $\snd{q}\in\Fin{k}$ and $\fst{q}\in\Fin{k}$ by \auto{fst_type,snd_type}.
+        $s(q)=(\apply{\tau}{\fst{q}},\apply{\tau}{\snd{q}})$ by
+            \auto{permutation_adjacent_pair_graph_apply}.
+        Hence $\apply{\tau}{\fst{q}}=i$ and
+            $\apply{\tau}{\snd{q}}=\suc{i}$ by \auto{pair_eq_iff}.
+        Hence $\fst{q}=\suc{i}$ and $\snd{q}=i$ by
+            \auto{permutation_adjacent_transposition_involutive,
+                permutation_transposition_at_first,
+                permutation_transposition_at_second}.
+        Hence $\fst{q}\in\snd{q}$ by
+            \auto{permutation_inversion_set_member}.
+        Hence $\suc{i}\in i$.
+        Hence $i\natLt\suc{i}$ by \obv{suc_intro_self}.
+        Contradiction by \auto{in_asymmetric}.
+    \end{subproof}
+    Follows.
+\end{proof}
+
+\subsection{The count decreases by one}
+
+The exchange is a bijection of the product of the index set with itself.  It
+carries the inversion set of the original permutation with the descended pair
+deleted onto the inversion set of the exchanged permutation, so the exchanged
+permutation has exactly one inversion fewer.
+
+\subsubsection{The exchange is a function}
+
+The exchange sends a pair to the pair of the exchanged entries, so it is a
+function from the product of the index set to itself.
+
+\begin{lemma}\label{permutation_adjacent_pair_graph_funs}
+    Let $k\in\naturals$ and $i\in\Fin{k}$.
+    Suppose $\suc{i}\in\Fin{k}$.
+    Then
+        $\swapIndexPair{k}{i}
+            \in\funs{k\times k}{k\times k}$.
+\end{lemma}
+\begin{proof}
+    Let $\tau=\swapIndices{k}{i}{\suc{i}}$.
+    Let $s=\swapIndexPair{k}{i}$.
+    $s=\graphOnDomainOp{k\times k}{p}{(\apply{\tau}{\fst{p}},\apply{\tau}{\snd{p}})}$ by
+        \auto{permutation_adjacent_pair_graph}.
+    Hence $s$ is a function by
+        \auto{logical_graph_on_domain_function,funs_is_function}.
+    Hence $\dom{s}=k\times k$ by \auto{logical_graph_on_domain_dom}.
+    Show that for every $p\in k\times k$ we have $s(p)\in k\times k$.
+    \begin{subproof}
+        Fix $p\in k\times k$.
+        $\fst{p}\in\Fin{k}$ and $\snd{p}\in\Fin{k}$ by \auto{fst_type,snd_type}.
+        $\apply{\tau}{\fst{p}}\in\Fin{k}$ and $\apply{\tau}{\snd{p}}\in\Fin{k}$ by
+            \auto{permutation_transposition_funs,funs_type_apply}.
+        $\apply{s}{p}=(\apply{\tau}{\fst{p}},\apply{\tau}{\snd{p}})$ by
+            \auto{permutation_adjacent_pair_graph_apply}.
+        Follows by \auto{times_tuple_intro}.
+    \end{subproof}
+    Hence $s$ is a function to $k\times k$.
+    Follows by \auto{funs_intro}.
+\end{proof}
+
+\subsubsection{The exchange is a bijection}
+
+The exchange is its own inverse, so it is injective, and every pair is the image
+of its own exchange, so it is surjective.
+
+\begin{lemma}\label{permutation_adjacent_pair_graph_bijection}
+    Let $k\in\naturals$ and $i\in\Fin{k}$.
+    Suppose $\suc{i}\in\Fin{k}$.
+    Then
+        $\swapIndexPair{k}{i}
+            \in\bijections{k\times k}{k\times k}$.
+\end{lemma}
+\begin{proof}
+    Let $s=\swapIndexPair{k}{i}$.
+    $s\in\funs{k\times k}{k\times k}$ by \obv{permutation_adjacent_pair_graph_funs}.
+    For every $p\in k\times k$ we have $s(s(p))=p$ by \obv{permutation_adjacent_pair_graph_involutive}.
+    Follows by \obv{involution_is_bijection}.
+\end{proof}
+
+\subsubsection{The exchange carries the inversion sets onto each other}
+
+Deleting the descended pair from the inversion set and exchanging the two
+positions of every remaining pair gives exactly the inversion set of the
+exchanged permutation.
+
+\begin{lemma}\label{permutation_adjacent_pair_graph_image}
+    Let $k\in\naturals$ and $\sigma\in\permutations{k}$.
+    Let $i\in\Fin{k}$.
+    Suppose $\suc{i}\in\Fin{k}$.
+    Suppose $\sigma(i)\natGt\sigma(\suc{i})$.
+    Then
+        $\img{\swapIndexPair{k}{i}}{
+            \inversionSet{k}{\sigma}
+                \setminus\{(i,\suc{i})\}}
+            =\inversionSet{k}
+                {\permCompose{\sigma}
+                    {\swapIndices{k}{i}{\suc{i}}}}$.
+\end{lemma}
+\begin{proof}
+    Let $s=\swapIndexPair{k}{i}$.
+    $s\in\funs{k\times k}{k\times k}$ by
+        \auto{permutation_adjacent_pair_graph_funs}.
+    Hence $s$ is a function and $\dom{s}=k\times k$ by \auto{funs_elim}.
+    Let $\tau=\swapIndices{k}{i}{\suc{i}}$.
+    Let $\rho=\permCompose{\sigma}{\tau}$.
+    Let $I=\inversionSet{k}{\sigma}$.
+    Let $J=\inversionSet{k}{\rho}$.
+    Let $A=I\setminus\{(i,\suc{i})\}$.
+    Show that for every $y\in\img{s}{A}$ we have $y\in J$.
+    \begin{subproof}
+        Fix $y\in\img{s}{A}$.
+        Take $a\in A$ such that $y=\apply{s}{a}$ by
+            \auto{img_iff,function_apply_iff}.
+        $a\in I$ and $a\notin\{(i,\suc{i})\}$ by
+            \auto{setminus_elim_left,setminus_elim_right}.
+        Hence $a\neq(i,\suc{i})$ by \auto{singleton_iff}.
+        Hence $y\in J$ by \auto{permutation_adjacent_pair_graph_maps}.
+    \end{subproof}
+    Show that for every $q\in J$ we have $q\in\img{s}{A}$.
+    \begin{subproof}
+        Fix $q\in J$.
+        $q\in k\times k$ by \auto{permutation_inversion_set_member,subseteq}.
+        $\apply{s}{q}\in I$ and
+            $\apply{s}{q}\neq(i,\suc{i})$ by
+            \auto{permutation_adjacent_pair_graph_maps_back}.
+        Hence $\apply{s}{q}\in A$ by \auto{setminus_intro}.
+        $\apply{s}{q}\in k\times k$ by \auto{funs_type_apply}.
+        $q=\apply{s}{\apply{s}{q}}$ by
+            \auto{permutation_adjacent_pair_graph_involutive}.
+        $(\apply{s}{q},q)\in s$ by \auto{function_apply_iff}.
+        Follows by \auto{img_elem_intro}.
+    \end{subproof}
+    Follows by \auto{setext}.
+\end{proof}
+
+\begin{lemma}[Adjacent descent]\label{permutation_inversion_set_descended_pair}
+    Let $k\in\naturals$ and $\sigma\in\permutations{k}$.
+    Let $i\in\Fin{k}$. Suppose $\suc{i}\in\Fin{k}$.
+    Suppose $\sigma(i)\natGt\sigma(\suc{i})$.
+    Then $(i,\suc{i})\in\inversionSet{k}{\sigma}$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{permutation_inversion_pair_iff,suc_intro_self}.
+\end{proof}
+
+\subsubsection{The cardinality of a singleton pair}
+
+A set with one ordered pair as its only element has cardinality one.
+
+\begin{lemma}\label{card_singleton_pair}
+    Let $a,b$ be sets.
+    Then $\card{\{(a,b)\}}=1$.
+\end{lemma}
+\begin{proof}
+    Follows by \obv{card_singleton}.
+\end{proof}
+
+\subsubsection{The count of the exchanged permutation}
+
+The exchange is a bijection, so the two inversion sets have the same cardinality,
+and deleting the descended pair lowers the cardinality of the original inversion
+set by exactly one.
+
+\begin{theorem}[Removing an adjacent descent subtracts one inversion]\label{permutation_inversion_count_adjacent_descent}
+    Let $k\in\naturals$ and $\sigma\in\permutations{k}$.
+    Let $i\in\Fin{k}$.
+    Suppose $\suc{i}\in\Fin{k}$.
+    Suppose $\sigma(i)\natGt\sigma(\suc{i})$.
+    Then
+        $\inversionNumber{k}{\permCompose{\sigma}{\swapIndices{k}{i}{\suc{i}}}}+1
+            =\inversionNumber{k}{\sigma}$.
+\end{theorem}
+\begin{proof}
+    Let $I=\inversionSet{k}{\sigma}$ and $A=I\setminus\{(i,\suc{i})\}$.
+    $I$ is finite by \obv{permutation_inversion_set_finite}.
+    $(i,\suc{i})\in I$ by \obv{permutation_inversion_set_descended_pair}.
+    Hence $\card{A}+1=\card{I}$ by \obv{finite_card_remove_one}.
+    Let $\rho=\permCompose{\sigma}{\swapIndices{k}{i}{\suc{i}}}$.
+    Let $s=\swapIndexPair{k}{i}$.
+    $s\in\bijections{k\times k}{k\times k}$ by \obv{permutation_adjacent_pair_graph_bijection}.
+    $\img{s}{A}=\inversionSet{k}{\rho}$ by \obv{permutation_adjacent_pair_graph_image}.
+    $I\subseteq k\times k$ by \auto{permutation_inversion_set,subseteq}.
+    $A\subseteq k\times k$ by \auto{setminus_subseteq,subseteq_transitive}.
+    $A$ is finite by \auto{setminus_subseteq,subseteq_finite_is_finite}.
+    Hence $\card{\inversionSet{k}{\rho}}=\card{A}$ by \obv{finite_card_bijective_image}.
+    Follows by \auto{permutation_inversion_count}.
+\end{proof}
+
+\begin{lemma}\label{permutation_adjacent_right_composition_involution}
+    Let $k\in\naturals$ and $\sigma\in\permutations{k}$.
+    Let $i\in\Fin{k}$.
+    Suppose $\suc{i}\in\Fin{k}$.
+    Then
+        $\left(\sigma\circ
+            \swapIndices{k}{i}{\suc{i}}\right)
+            \circ\swapIndices{k}{i}{\suc{i}}
+            =\sigma$.
+\end{lemma}
+\begin{proof}
+    Let $s=\swapIndices{k}{i}{\suc{i}}$.
+    $s\circ s=\identity{k}$ by \obv{permutation_transposition_involution}.
+    $\sigma\circ\identity{k}=\sigma$ by \auto{funs_circ_identity_right,bijections_to_funs}.
+    Follows by \auto{circ_assoc}.
+\end{proof}
+
+\subsection{The shorter permutation}
+
+\begin{lemma}[Sorting one adjacent descent]\label{permutation_adjacent_descent_reduction}
+    Let $k\in\naturals$ and $\sigma\in\permutations{k}$.
+    Let $i\in\Fin{k}$.
+    Suppose $\suc{i}\in\Fin{k}$ and $\sigma(i)\natGt\sigma(\suc{i})$.
+    Let $s=\adjacentSwap{k}{i}$ and $\rho=\sigma\circ s$.
+    Then
+    \begin{enumerate}
+        \item $\rho\in\permutations{k}$
+        \item $\rho\circ s=\sigma$
+        \item $\inversionNumber{k}{\rho}\natLt\inversionNumber{k}{\sigma}$
+        \item $\suc{\inversionNumber{k}{\rho}}=\inversionNumber{k}{\sigma}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $s\in\permutations{k}$ by \obv{permutation_adjacent_swap_type}.
+    Hence $\rho\in\permutations{k}$ by \obv{bijection_circ}.
+    $s=\swapIndices{k}{i}{\suc{i}}$ by \obv{permutation_adjacent_swap_op}.
+    $\rho\circ s=\sigma$ by \obv{permutation_adjacent_right_composition_involution}.
+    Let $m=\inversionNumber{k}{\rho}$.
+    $m\in\naturals$ by \obv{permutation_inversion_count_type}.
+    $m+1=\inversionNumber{k}{\sigma}$ by
+        \auto{permutation_inversion_count_adjacent_descent,permutation_composition_op}.
+    $m+1=\suc{m}$ by \auto{omega_empty,num_addition_successor_right,num_addition_zero_right}.
+    Follows by \auto{suc_intro_self}.
+\end{proof}

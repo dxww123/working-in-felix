@@ -1,0 +1,2492 @@
+\import{number-theory/local/absolute-values-ostrowski.tex}
+\import{number-theory/residue/integer-residue-coprime-inverse.tex}
+\import{nat/power-base-values.tex}
+\import{algebra/ring/discrete-valuation-ring.tex}
+\import{algebra/ring/quotient.tex}
+\import{algebra/ring/quotient-lift.tex}
+\import{topology/algebraic/metric-ring.tex}
+\import{topology/properties/compactness.tex}
+\import{set/iteration.tex}
+
+\section{The ring of p-adic integers as an inverse limit}
+
+We construct the ring of $p$-adic integers $\PadicInverseLimit{p}$ for a prime
+natural number $p$ as the projective limit of canonical remainder sequences
+modulo $p^{k+1}$ ($k\in\naturals$).  Componentwise modular arithmetic yields a
+commutative ring and integral domain whose units are precisely the sequences
+with nonzero reduction modulo $p$, and whose nonzero elements factor uniquely
+as $p^v\cdot u$ with $v\in\naturals$ and $u$ a unit.  Consequently
+$\PadicInverseLimit{p}$ is a discrete valuation ring with uniformizer $p$ and
+quotients $\QuotientRing{\PadicInverseLimit{p}}{(p^n)}\cong\QuotientRing{\IntegerRing}{(p^n)}$.
+Equipped with the $p$-adic ultrametric $d_p(x,y)=p^{-v(x-y)}$, it is a
+complete metric space, a commutative topological ring, and compact via a direct
+finite-branching cover argument.
+
+\subsection{Coherent p-adic remainder sequences and ring structure}
+
+\begin{definition}[Carrier of the p-adic inverse limit]\label{padic_inverse_limit_carrier}
+    % @doc carrier of the projective limit lim_{n>=1} Z/p^n Z · coherent sequences x in funs(N,N) with x(k)<p^{k+1} and x(k+1) = x(k) mod p^{k+1}
+    % @render \mathrm{Lim}_{#1}
+    $\PadicInverseLimitCarrier{p}=\{x\in\funs{\naturals}{\naturals}\mid
+        \text{for every $k\in\naturals$ we have
+            $x(k)\in\naturalPow{p}{\suc{k}}$ and
+            $\naturalRemainder{x(\suc{k})}{\naturalPow{p}{\suc{k}}}=x(k)$}\}$.
+\end{definition}
+
+\begin{definition}[Valuation of a p-adic integer sequence]\label{padic_inverse_limit_val}
+    % @doc natural $p$-adic valuation on $\mathrm{Lim}_p$ · least $k\in\naturals$ with $x(k)\neq 0$, totalized as $0$ at the zero sequence
+    % @render v_{#1}^{\mathrm{lim}}(#2)
+    $\PadicInverseLimitVal{p}{x}=\Apply{\logicalIfSetOp}{x=\naturals\times\{0\},0,
+        \choice{\{k\in\naturals\mid\text{$x(k)\neq0$ and
+            for every $j\in\Fin{k}$ we have $x(j)=0$}\}}}$.
+\end{definition}
+
+\begin{definition}[p-adic norm on the inverse limit]\label{padic_inverse_limit_abs}
+    % @doc $p$-adic absolute value on $\mathrm{Lim}_p$ · $0$ at the zero sequence and $p^{-v_p(x)}$ otherwise
+    % @render |#2|_{#1}^{\mathrm{lim}}
+    $\PadicInverseLimitAbs{p}{x}=\Apply{\logicalIfSetOp}{x=\naturals\times\{0\},0,
+        \realDiv{1}{\monoidPower{\MultiplicativeMonoid{\RealField}}{p}{
+            \PadicInverseLimitVal{p}{x}}}}$.
+\end{definition}
+
+\begin{definition}[Projective limit ring of p-adic integers]\label{padic_inverse_limit}
+    % @doc ring of p-adic integers constructed as lim_{n>=1} Z/p^n Z · equipped with componentwise modular ring operations, the p-adic ultrametric, and its metric topology
+    % @render ℤ_{#1}^{\mathrm{lim}}
+    $\PadicInverseLimit{p}=\structure[metric topological ring]{
+        \carrier=\PadicInverseLimitCarrier{p},
+        \ringAdd=\graphOnDomainOp{
+            \PadicInverseLimitCarrier{p}\times\PadicInverseLimitCarrier{p}}{q}{\graphOnDomainOp{\naturals}{k}{
+                \naturalRemainder{\apply{\fst{q}}{k}+\apply{\snd{q}}{k}}{
+                    \naturalPow{p}{\suc{k}}}}},
+        \ringZero=\naturals\times\{0\},
+        \ringNeg=\graphOnDomainOp{\PadicInverseLimitCarrier{p}}{x}{\graphOnDomainOp{\naturals}{k}{
+                \Apply{\logicalIfSetOp}{x(k)=0,0,
+                    \naturalDifference{\naturalPow{p}{\suc{k}}}{x(k)}}}},
+        \ringMul=\graphOnDomainOp{
+            \PadicInverseLimitCarrier{p}\times\PadicInverseLimitCarrier{p}}{q}{\graphOnDomainOp{\naturals}{k}{
+                \naturalRemainder{\naturalMul{\apply{\fst{q}}{k}}{\apply{\snd{q}}{k}}}{
+                    \naturalPow{p}{\suc{k}}}}},
+        \ringOne=\naturals\times\{1\},
+        \metricDistance=\graphOnDomainOp{
+            \PadicInverseLimitCarrier{p}\times\PadicInverseLimitCarrier{p}}{q}{\PadicInverseLimitAbs{p}{
+                \graphOnDomainOp{\naturals}{k}{
+                    \naturalRemainder{
+                        \apply{\fst{q}}{k}+
+                        \Apply{\logicalIfSetOp}{\apply{\snd{q}}{k}=0,0,
+                            \naturalDifference{\naturalPow{p}{\suc{k}}}{\apply{\snd{q}}{k}}}}{
+                        \naturalPow{p}{\suc{k}}}}}},
+        \opens=\metricOpens{\structure[metric space]{
+            \carrier=\PadicInverseLimitCarrier{p},
+            \metricDistance=\graphOnDomainOp{
+                \PadicInverseLimitCarrier{p}\times\PadicInverseLimitCarrier{p}}{q}{\PadicInverseLimitAbs{p}{
+                    \graphOnDomainOp{\naturals}{k}{
+                        \naturalRemainder{
+                            \apply{\fst{q}}{k}+
+                            \Apply{\logicalIfSetOp}{\apply{\snd{q}}{k}=0,0,
+                                \naturalDifference{\naturalPow{p}{\suc{k}}}{\apply{\snd{q}}{k}}}}{
+                            \naturalPow{p}{\suc{k}}}}}}}}}$.
+\end{definition}
+
+\begin{lemma}[Modular compatibility of natural remainders for prime powers]\label{prime_power_remainder_tower}
+    Let $p\in\naturals$.
+    Suppose $p$ is a prime natural number.
+    Let $k\in\naturals$.
+    Then
+    \begin{enumerate}
+        \item $\naturalPow{p}{\suc{k}}\in\naturals$
+        \item $\naturalPow{p}{\suc{k}}\neq0$ and $\naturalPow{p}{\suc{k}}\natGt 1$
+        \item $\naturalPow{p}{\suc{k}}$ divides $\naturalPow{p}{\natPlusTwo{k}}$ as natural numbers
+        \item for every $a\in\naturals$ we have
+            $\naturalRemainder{\naturalRemainder{a}{\naturalPow{p}{\natPlusTwo{k}}}}{\naturalPow{p}{\suc{k}}}=
+                \naturalRemainder{a}{\naturalPow{p}{\suc{k}}}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $p\neq\emptyset$ and $p\natGt 1$ by
+        \auto{prime_natural_not_zero,prime_natural_greater_one}.
+    Let $m_1=\naturalPow{p}{\suc{k}}$ and $m_2=\naturalPow{p}{\natPlusTwo{k}}$.
+    $m_1\in\naturals$ and $m_2=\naturalMul{m_1}{p}$ and
+        $m_1\neq\emptyset$ and $m_2\neq\emptyset$ by
+        \auto{omega_successor,natural_power_type,natural_power_nonzero,natural_power_successor}.
+    Show that $\naturalPow{p}{\suc{k}}\natGt 1$.
+    \begin{subproof}
+        $\naturalPow{p}{\suc{k}}=\naturalMul{\naturalPow{p}{k}}{p}$ and
+            $\naturalPow{p}{k}\neq\emptyset$ by
+            \auto{natural_power_successor,natural_power_nonzero}.
+        Take $r\in\naturals$ such that $\naturalPow{p}{k}=\suc{r}$ by
+            \auto{natural_zero_or_successor,natural_power_type}.
+        $\naturalPow{p}{\suc{k}}=\naturalMul{r}{p}+p$ and $p\natLe\naturalPow{p}{\suc{k}}$ by
+            \auto{natural_multiplication_successor_left,natural_addition_commutative,natural_addition_left_subseteq_sum,natural_multiplication_closed}.
+        Follows by \auto{subseteq}.
+    \end{subproof}
+    $\naturalPow{p}{\suc{k}}$ divides $\naturalPow{p}{\natPlusTwo{k}}$ as natural numbers by
+        \auto{natural_divisibility,natural_power_successor,natural_power_type,omega_successor}.
+    Show that for every $a\in\naturals$ we have
+        $\naturalRemainder{\naturalRemainder{a}{\naturalPow{p}{\natPlusTwo{k}}}}{\naturalPow{p}{\suc{k}}}=
+            \naturalRemainder{a}{\naturalPow{p}{\suc{k}}}$.
+    \begin{subproof}
+        Fix $a\in\naturals$.
+        Take $q\in\naturals$ such that
+            $a=\naturalMul{q}{\naturalPow{p}{\natPlusTwo{k}}}+\naturalRemainder{a}{\naturalPow{p}{\natPlusTwo{k}}}$ by
+            \auto{natural_remainder_specification,natural_power_type,natural_power_nonzero,omega_successor}.
+        Let $r=\naturalRemainder{a}{\naturalPow{p}{\natPlusTwo{k}}}$.
+        $r\in\naturals$ by
+            \auto{natural_remainder_specification,natural_power_type,natural_power_nonzero,omega_successor}.
+        $a=r+\naturalMul{\naturalMul{q}{p}}{\naturalPow{p}{\suc{k}}}$ by
+            \auto{natural_power_successor,natural_multiplication_associative,natural_multiplication_commutative,natural_addition_commutative,natural_multiplication_closed,natural_power_type,omega_successor}.
+        Follows by \auto{natural_remainder_add_multiple,natural_multiplication_closed,natural_power_type,omega_successor}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Commutative ring structure of the p-adic inverse limit]\label{padic_inverse_limit_ring}
+    Let $p\in\naturals$.
+    Suppose $p$ is a prime natural number.
+    Let $R=\PadicInverseLimit{p}$.
+    Then
+    \begin{enumerate}
+        \item $R$ is a commutative ring
+        \item $\carrier[R]=\PadicInverseLimitCarrier{p}$
+        \item $0_{R}=\naturals\times\{0\}$
+        \item $1_{R}=\naturals\times\{1\}$
+        \item (for all $x,y\in\carrier[R]$ we have for every $k\in\naturals$ we have
+            \begin{itemize}
+                \item $\apply{x+_{R}y}{k}=\naturalRemainder{x(k)+y(k)}{\naturalPow{p}{\suc{k}}}$
+                \item $\apply{x*_{R}y}{k}=\naturalRemainder{\naturalMul{x(k)}{y(k)}}{\naturalPow{p}{\suc{k}}}$
+                \item $\apply{-_{R}x}{k}=\Apply{\logicalIfSetOp}{x(k)=0,0,
+                    \naturalDifference{\naturalPow{p}{\suc{k}}}{x(k)}}$
+            \end{itemize})
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $C=\PadicInverseLimitCarrier{p}$, $z_0=\naturals\times\{\emptyset\}$, and
+        $o_0=\naturals\times\{1\}$.
+    $p\neq\emptyset$ and $p\natGt 1$ by
+        \auto{prime_natural_not_zero,prime_natural_greater_one}.
+    Show that $z_0\in C$ and $o_0\in C$.
+    \begin{subproof}
+        $z_0\in\funs{\naturals}{\naturals}$ and $o_0\in\funs{\naturals}{\naturals}$ by
+            \auto{constant_graph_type,omega_empty,omega_successor,singleton_subset_intro,funs_weaken_codom}.
+        Show that for every $k\in\naturals$ we have
+            $z_0(k)\in\naturalPow{p}{\suc{k}}$ and
+            $\naturalRemainder{z_0(\suc{k})}{\naturalPow{p}{\suc{k}}}=z_0(k)$ and
+            $o_0(k)\in\naturalPow{p}{\suc{k}}$ and
+            $\naturalRemainder{o_0(\suc{k})}{\naturalPow{p}{\suc{k}}}=o_0(k)$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            $z_0(k)=\emptyset$ and $z_0(\suc{k})=\emptyset$ and
+                $o_0(k)=1$ and $o_0(\suc{k})=1$ by
+                \auto{constant_graph_application,omega_successor}.
+            $\emptyset\in\naturalPow{p}{\suc{k}}$ and $\naturalPow{p}{\suc{k}}\natGt 1$ by
+                \auto{prime_power_remainder_tower,natural_nonzero_contains_zero}.
+            $\naturalRemainder{0}{\naturalPow{p}{\suc{k}}}=\emptyset$ and
+                $\naturalRemainder{1}{\naturalPow{p}{\suc{k}}}=1$ by
+                \auto{natural_remainder_of_member,prime_power_remainder_tower,omega_empty,omega_successor}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{padic_inverse_limit_carrier,logical_separation_iff}.
+    \end{subproof}
+    Show that for all $x,y\in C$ we have
+        $\graphOnDomainOp{\naturals}{k}{
+            \naturalRemainder{x(k)+y(k)}{\naturalPow{p}{\suc{k}}}}\in C$ and
+        $\graphOnDomainOp{\naturals}{k}{
+            \naturalRemainder{\naturalMul{x(k)}{y(k)}}{\naturalPow{p}{\suc{k}}}}\in C$ and
+        $\graphOnDomainOp{\naturals}{k}{
+            \Apply{\logicalIfSetOp}{x(k)=\emptyset,\emptyset,
+                \naturalDifference{\naturalPow{p}{\suc{k}}}{x(k)}}}\in C$.
+    \begin{subproof}
+        Fix $x,y\in C$.
+        $x,y\in\funs{\naturals}{\naturals}$ by
+            \auto{padic_inverse_limit_carrier,logical_separation_iff}.
+        Let $s=\graphOnDomainOp{\naturals}{k}{
+                \naturalRemainder{x(k)+y(k)}{\naturalPow{p}{\suc{k}}}}$,
+            $m=\graphOnDomainOp{\naturals}{k}{
+                \naturalRemainder{\naturalMul{x(k)}{y(k)}}{\naturalPow{p}{\suc{k}}}}$, and
+            $g=\graphOnDomainOp{\naturals}{k}{
+                \Apply{\logicalIfSetOp}{x(k)=\emptyset,\emptyset,
+                    \naturalDifference{\naturalPow{p}{\suc{k}}}{x(k)}}}$.
+        Show that $s\in C$ and $m\in C$.
+        \begin{subproof}
+            For every $k\in\naturals$ we have
+                $s(k)\natLt\naturalPow{p}{\suc{k}}$ and $m(k)\in\naturalPow{p}{\suc{k}}$ and
+                $s(k)\in\naturals$ and $m(k)\in\naturals$ by
+                \auto{logical_graph_on_domain_apply,natural_remainder_specification,prime_power_remainder_tower,num_addition_on_naturals,natural_multiplication_closed,funs_type_apply,naturals_is_transitive_set,transitiveset}.
+            Show that for every $k\in\naturals$ we have
+                $\naturalRemainder{s(\suc{k})}{\naturalPow{p}{\suc{k}}}=s(k)$ and
+                $\naturalRemainder{m(\suc{k})}{\naturalPow{p}{\suc{k}}}=m(k)$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                $\naturalRemainder{x(\suc{k})}{\naturalPow{p}{\suc{k}}}=x(k)$ and
+                    $\naturalRemainder{y(\suc{k})}{\naturalPow{p}{\suc{k}}}=y(k)$ by
+                    \auto{padic_inverse_limit_carrier,logical_separation_iff}.
+                $\naturalRemainder{s(\suc{k})}{\naturalPow{p}{\suc{k}}}=
+                    \naturalRemainder{x(\suc{k})+y(\suc{k})}{\naturalPow{p}{\suc{k}}}=
+                    \naturalRemainder{x(k)+y(k)}{\naturalPow{p}{\suc{k}}}=s(k)$ by
+                    \auto{logical_graph_on_domain_apply,omega_successor,prime_power_remainder_tower,natural_remainder_add_remainders,num_addition_on_naturals,funs_type_apply}.
+                $\naturalRemainder{m(\suc{k})}{\naturalPow{p}{\suc{k}}}=
+                    \naturalRemainder{\naturalMul{x(\suc{k})}{y(\suc{k})}}{\naturalPow{p}{\suc{k}}}=
+                    \naturalRemainder{\naturalMul{x(k)}{y(k)}}{\naturalPow{p}{\suc{k}}}=m(k)$ by
+                    \auto{logical_graph_on_domain_apply,omega_successor,prime_power_remainder_tower,natural_remainder_mul_remainders,natural_multiplication_closed,funs_type_apply}.
+                Follows by \auto.
+            \end{subproof}
+            $s\in\funs{\naturals}{\ran{s}}$ by
+                \auto{logical_graph_on_domain_function}.
+            Hence $s$ is a function and $\dom{s}=\naturals$ by \auto{funs_elim}.
+            $s$ is a function to $\naturals$ by \auto.
+            $s\in\funs{\naturals}{\naturals}$ by \obv{funs_intro}.
+            $m\in\funs{\naturals}{\ran{m}}$ by
+                \auto{logical_graph_on_domain_function}.
+            Hence $m$ is a function and $\dom{m}=\naturals$ by \auto{funs_elim}.
+            $m$ is a function to $\naturals$ by \auto.
+            $m\in\funs{\naturals}{\naturals}$ by \obv{funs_intro}.
+            Follows by \auto{padic_inverse_limit_carrier,logical_separation_iff}.
+        \end{subproof}
+        Show that $g\in C$.
+        \begin{subproof}
+            Show that for every $k\in\naturals$ we have
+                $g(k)\natLt\naturalPow{p}{\suc{k}}$ and $g(k)\in\naturals$ and
+                $\naturalRemainder{x(k)+g(k)}{\naturalPow{p}{\suc{k}}}=\emptyset$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                $x(k)\in\naturalPow{p}{\suc{k}}$ and $x(k)\in\naturals$ by
+                    \auto{padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply}.
+                \begin{byCase}
+                \caseOf{$x(k)=\emptyset$.}
+                    $g(k)=\emptyset$ by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                    $\emptyset\in\naturalPow{p}{\suc{k}}$ and
+                        $\naturalRemainder{x(k)+g(k)}{\naturalPow{p}{\suc{k}}}=\emptyset$ by
+                        \auto{prime_power_remainder_tower,natural_nonzero_contains_zero,num_addition_zero_right,natural_remainder_zero,omega_empty}.
+                    Follows by \auto{omega_empty}.
+                \caseOf{$x(k)\neq\emptyset$.}
+                    Let $d=\naturalDifference{\naturalPow{p}{\suc{k}}}{x(k)}$.
+                    $x(k)\natLe\naturalPow{p}{\suc{k}}$ and $d\in\naturals$ and
+                        $\naturalPow{p}{\suc{k}}=x(k)+d$ by
+                        \auto{natural_difference_specification,ordinal_elem_implies_subseteq,natural_number_is_ordinal,prime_power_remainder_tower}.
+                    $\emptyset\in x(k)$ and $d\in\naturalPow{p}{\suc{k}}$ by
+                        \auto{natural_nonzero_contains_zero,natural_addition_member_add_right,num_addition_zero_left,omega_empty}.
+                    $g(k)=d$ by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+                    $x(k)+g(k)=\naturalMul{1}{\naturalPow{p}{\suc{k}}}+\emptyset$ by
+                        \auto{natural_multiplication_one_left,num_addition_zero_right,prime_power_remainder_tower}.
+                    $\naturalRemainder{x(k)+g(k)}{\naturalPow{p}{\suc{k}}}=\emptyset$ by
+                        \auto{natural_remainder_of_division,prime_power_remainder_tower,natural_nonzero_contains_zero,omega_empty,omega_successor}.
+                    Follows by \auto.
+                \end{byCase}
+            \end{subproof}
+            Show that for every $k\in\naturals$ we have
+                $\naturalRemainder{g(\suc{k})}{\naturalPow{p}{\suc{k}}}=g(k)$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                Let $m_k=\naturalPow{p}{\suc{k}}$ and $r_g=\naturalRemainder{g(\suc{k})}{m_k}$.
+                $m_k\in\naturals$ and $m_k\neq\emptyset$ and $x(k)\in m_k$ and $x(k)\in\naturals$ and
+                    $x(\suc{k})\in\naturals$ and $g(\suc{k})\in\naturals$ and
+                    $r_g\in\naturals$ and $r_g\natLt m_k$ by
+                    \auto{natural_remainder_specification,prime_power_remainder_tower,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,omega_successor}.
+                $\naturalRemainder{x(k)+r_g}{m_k}=\naturalRemainder{x(\suc{k})+g(\suc{k})}{m_k}$ by
+                    \auto{natural_remainder_add_remainders,padic_inverse_limit_carrier,logical_separation_iff,omega_successor}.
+                $\naturalRemainder{x(\suc{k})+g(\suc{k})}{m_k}=
+                    \naturalRemainder{\naturalRemainder{x(\suc{k})+g(\suc{k})}{\naturalPow{p}{\natPlusTwo{k}}}}{m_k}=\emptyset$ by
+                    \auto{prime_power_remainder_tower,natural_remainder_zero,num_addition_on_naturals,omega_successor}.
+                Show that $r_g=g(k)$.
+                \begin{subproof}
+                    \begin{byCase}
+                    \caseOf{$x(k)=\emptyset$.}
+                        $r_g=\naturalRemainder{r_g}{m_k}=\naturalRemainder{x(k)+r_g}{m_k}=\emptyset$ by
+                            \auto{num_addition_zero_left,natural_remainder_of_member}.
+                        $g(k)=\emptyset$ by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                        Follows by \auto.
+                    \caseOf{$x(k)\neq\emptyset$.}
+                        Take $x_0\in\naturals$ such that $x(k)=\suc{x_0}$ by
+                            \auto{natural_zero_or_successor}.
+                        $x(k)+r_g\neq\emptyset$ by
+                            \auto{natural_addition_commutative,num_addition_successor_right,suc_intro_self,emptyset}.
+                        $x(k)+r_g\in x(k)+m_k$ and $x(k)+m_k\in m_k+m_k$ by
+                            \auto{natural_addition_member_add_left,natural_addition_member_add_right}.
+                        $x(k)+r_g\in m_k+m_k$ by
+                            \auto{ordinal_transitivity,natural_number_is_ordinal,num_addition_on_naturals}.
+                        $m_k+m_k=\naturalMul{2}{m_k}$ by
+                            \auto{natural_multiplication_successor_left,natural_multiplication_one_left,omega_empty,omega_successor}.
+                        Take $q\in\naturals$ such that $x(k)+r_g=\naturalMul{q}{m_k}+\emptyset$ by
+                            \auto{natural_remainder_specification,num_addition_on_naturals}.
+                        $x(k)+r_g=\naturalMul{q}{m_k}$ by
+                            \auto{num_addition_zero_right,natural_multiplication_closed}.
+                        $q\neq\emptyset$ by \auto{natural_multiplication_zero_left}.
+                        Show that $q\in\Fin{2}$.
+                        \begin{subproof}
+                            Suppose not.
+                            $2\in\naturals$ and $q\natGe 2$ by
+                                \auto{omega_empty,omega_successor,ordinal_in_trichotomy,ordinal_elem_implies_subseteq,subseteq_refl,natural_number_is_ordinal}.
+                            $\naturalMul{2}{m_k}\natLe\naturalMul{q}{m_k}$ by
+                                \auto{natural_multiplication_subseteq_left}.
+                            $x(k)+r_g\in x(k)+r_g$ by \auto{subseteq}.
+                            Contradiction by \auto{in_irrefl}.
+                        \end{subproof}
+                        $q=1$ by
+                            \auto{suc_iff,emptyset}.
+                        $x(k)+r_g=m_k$ by \auto{natural_multiplication_one_left}.
+                        $r_g=\naturalDifference{m_k}{x(k)}=g(k)$ by
+                            \auto{natural_difference_eq,ordinal_elem_implies_subseteq,natural_number_is_ordinal,logical_graph_on_domain_apply,logical_if_set_false}.
+                        Follows by \auto.
+                    \end{byCase}
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{padic_inverse_limit_carrier,logical_separation_iff,logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $\carrier[R]=C$ and $0_{R}=z_0$ and $1_{R}=o_0$ by
+        \auto{padic_inverse_limit,
+            metric_topological_ringaggregateprojection_carrier,
+            metric_topological_ringaggregateprojection_ringZero,
+            metric_topological_ringaggregateprojection_ringOne}.
+    Show that $\ringAdd[R]\in\funs{C\times C}{C}$ and
+        $\ringMul[R]\in\funs{C\times C}{C}$ and
+        $\ringNeg[R]\in\funs{C}{C}$.
+    \begin{subproof}
+        For every $q\in C\times C$ we have $\fst{q}\in C$ and $\snd{q}\in C$ by
+            \auto{fst_type,snd_type}.
+        Follows by \auto{padic_inverse_limit,
+            metric_topological_ringaggregateprojection_ringAdd,
+            metric_topological_ringaggregateprojection_ringMul,
+            metric_topological_ringaggregateprojection_ringNeg,
+            logical_graph_on_domain_type}.
+    \end{subproof}
+    Show that for all $x,y\in C$ we have for every $k\in\naturals$ we have
+        $\apply{x+_{R}y}{k}=\naturalRemainder{x(k)+y(k)}{\naturalPow{p}{\suc{k}}}$ and
+        $\apply{x*_{R}y}{k}=\naturalRemainder{\naturalMul{x(k)}{y(k)}}{\naturalPow{p}{\suc{k}}}$ and
+        $\apply{-_{R}x}{k}=\Apply{\logicalIfSetOp}{x(k)=\emptyset,\emptyset,
+            \naturalDifference{\naturalPow{p}{\suc{k}}}{x(k)}}$.
+    \begin{subproof}
+        Fix $x,y\in C$. Fix $k\in\naturals$.
+        Let $f_s=\graphOnDomainOp{\naturals}{j}{
+            \naturalRemainder{\apply{\fst{(x,y)}}{j}+\apply{\snd{(x,y)}}{j}}{\naturalPow{p}{\suc{j}}}}$,
+            $f_m=\graphOnDomainOp{\naturals}{j}{
+            \naturalRemainder{\naturalMul{\apply{\fst{(x,y)}}{j}}{\apply{\snd{(x,y)}}{j}}}{\naturalPow{p}{\suc{j}}}}$, and
+            $f_g=\graphOnDomainOp{\naturals}{j}{
+            \Apply{\logicalIfSetOp}{x(j)=\emptyset,\emptyset,
+                \naturalDifference{\naturalPow{p}{\suc{j}}}{x(j)}}}$.
+        $x+_{R}y=f_s$ by
+            \auto{padic_inverse_limit,metric_topological_ringaggregateprojection_ringAdd,logical_graph_on_domain_apply,times_tuple_intro}.
+        $x*_{R}y=f_m$ by
+            \auto{padic_inverse_limit,metric_topological_ringaggregateprojection_ringMul,logical_graph_on_domain_apply,times_tuple_intro}.
+        $-_{R}x=f_g$ by
+            \auto{padic_inverse_limit,metric_topological_ringaggregateprojection_ringNeg,logical_graph_on_domain_apply}.
+        $\apply{f_s}{k}=\naturalRemainder{\apply{\fst{(x,y)}}{k}+\apply{\snd{(x,y)}}{k}}{\naturalPow{p}{\suc{k}}}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\apply{f_m}{k}=\naturalRemainder{\naturalMul{\apply{\fst{(x,y)}}{k}}{\apply{\snd{(x,y)}}{k}}}{\naturalPow{p}{\suc{k}}}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\apply{f_g}{k}=\Apply{\logicalIfSetOp}{x(k)=\emptyset,\emptyset,\naturalDifference{\naturalPow{p}{\suc{k}}}{x(k)}}$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{fst_eq,snd_eq}.
+    \end{subproof}
+    Show that for all $x,y,z\in C$ we have
+        $x+_{R}(y+_{R}z)=(x+_{R}y)+_{R}z$ and
+        $x+_{R}y=y+_{R}x$ and
+        $x*_{R}(y*_{R}z)=(x*_{R}y)*_{R}z$ and
+        $x*_{R}y=y*_{R}x$ and
+        $x*_{R}(y+_{R}z)=(x*_{R}y)+_{R}(x*_{R}z)$ and
+        $(x+_{R}y)*_{R}z=(x*_{R}z)+_{R}(y*_{R}z)$.
+    \begin{subproof}
+        Fix $x,y,z\in C$.
+        $x+_{R}y\in C$ and $y+_{R}x\in C$ and $y+_{R}z\in C$ and
+            $x*_{R}y\in C$ and $y*_{R}x\in C$ and $y*_{R}z\in C$ and $x*_{R}z\in C$ by
+            \auto{funs_type_apply,times_tuple_intro}.
+        $x+_{R}(y+_{R}z)\in C$ and $(x+_{R}y)+_{R}z\in C$ and
+            $x*_{R}(y*_{R}z)\in C$ and $(x*_{R}y)*_{R}z\in C$ and
+            $x*_{R}(y+_{R}z)\in C$ and $(x*_{R}y)+_{R}(x*_{R}z)\in C$ and
+            $(x+_{R}y)*_{R}z\in C$ and $(x*_{R}z)+_{R}(y*_{R}z)\in C$ by
+            \auto{funs_type_apply,times_tuple_intro}.
+        Show that for every $k\in\naturals$ we have
+            $\apply{x+_{R}(y+_{R}z)}{k}=\apply{(x+_{R}y)+_{R}z}{k}$ and
+            $\apply{x+_{R}y}{k}=\apply{y+_{R}x}{k}$ and
+            $\apply{x*_{R}(y*_{R}z)}{k}=\apply{(x*_{R}y)*_{R}z}{k}$ and
+            $\apply{x*_{R}y}{k}=\apply{y*_{R}x}{k}$ and
+            $\apply{x*_{R}(y+_{R}z)}{k}=\apply{(x*_{R}y)+_{R}(x*_{R}z)}{k}$ and
+            $\apply{(x+_{R}y)*_{R}z}{k}=\apply{(x*_{R}z)+_{R}(y*_{R}z)}{k}$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            Let $m_k=\naturalPow{p}{\suc{k}}$.
+            $m_k\in\naturals$ and $x(k),y(k),z(k)\in\naturals$ by
+                \auto{prime_power_remainder_tower,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply}.
+            $\apply{x+_{R}(y+_{R}z)}{k}=\naturalRemainder{x(k)+(y(k)+z(k))}{m_k}=\apply{(x+_{R}y)+_{R}z}{k}$ by
+                \auto{natural_remainder_add_remainders,natural_remainder_of_member,natural_addition_associative,num_addition_on_naturals,padic_inverse_limit_carrier,logical_separation_iff}.
+            $\apply{x+_{R}y}{k}=\apply{y+_{R}x}{k}$ by
+                \auto{natural_addition_commutative}.
+            $\apply{x*_{R}(y*_{R}z)}{k}=\naturalRemainder{\naturalMul{x(k)}{\naturalMul{y(k)}{z(k)}}}{m_k}=\apply{(x*_{R}y)*_{R}z}{k}$ by
+                \auto{natural_remainder_mul_remainders,natural_remainder_of_member,natural_multiplication_associative,natural_multiplication_closed,padic_inverse_limit_carrier,logical_separation_iff}.
+            $\apply{x*_{R}y}{k}=\apply{y*_{R}x}{k}$ by
+                \auto{natural_multiplication_commutative}.
+            $\apply{x*_{R}(y+_{R}z)}{k}=\naturalRemainder{\naturalMul{x(k)}{y(k)+z(k)}}{m_k}=\apply{(x*_{R}y)+_{R}(x*_{R}z)}{k}$ by
+                \auto{natural_remainder_add_remainders,natural_remainder_mul_remainders,natural_remainder_of_member,natural_multiplication_distributive_left,num_addition_on_naturals,natural_multiplication_closed,padic_inverse_limit_carrier,logical_separation_iff}.
+            $\apply{(x+_{R}y)*_{R}z}{k}=\naturalRemainder{\naturalMul{x(k)+y(k)}{z(k)}}{m_k}=\apply{(x*_{R}z)+_{R}(y*_{R}z)}{k}$ by
+                \auto{natural_remainder_add_remainders,natural_remainder_mul_remainders,natural_remainder_of_member,natural_multiplication_distributive_right,num_addition_on_naturals,natural_multiplication_closed,padic_inverse_limit_carrier,logical_separation_iff}.
+            Follows by \auto.
+        \end{subproof}
+        For every $w\in C$ we have $w\in\funs{\naturals}{\naturals}$ by
+            \auto{padic_inverse_limit_carrier,logical_separation_iff}.
+        $x+_{R}(y+_{R}z)=(x+_{R}y)+_{R}z$ by \auto{typed_functions_equal_from_agreement}.
+        $x+_{R}y=y+_{R}x$ by \auto{typed_functions_equal_from_agreement}.
+        $x*_{R}(y*_{R}z)=(x*_{R}y)*_{R}z$ by \auto{typed_functions_equal_from_agreement}.
+        $x*_{R}y=y*_{R}x$ by \auto{typed_functions_equal_from_agreement}.
+        $x*_{R}(y+_{R}z)=(x*_{R}y)+_{R}(x*_{R}z)$ by \auto{typed_functions_equal_from_agreement}.
+        $(x+_{R}y)*_{R}z=(x*_{R}z)+_{R}(y*_{R}z)$ by \auto{typed_functions_equal_from_agreement}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $x\in C$ we have
+        $0_{R}+_{R}x=x$ and $(-_{R}x)+_{R}x=0_{R}$ and
+        $1_{R}*_{R}x=x$ and $x*_{R}1_{R}=x$.
+    \begin{subproof}
+        Fix $x\in C$.
+        $-_{R}x\in C$ and $0_{R}+_{R}x\in C$ and $(-_{R}x)+_{R}x\in C$ and
+            $1_{R}*_{R}x\in C$ and $x*_{R}1_{R}\in C$ by
+            \auto{funs_type_apply,times_tuple_intro}.
+        Show that for every $k\in\naturals$ we have
+            $\apply{0_{R}+_{R}x}{k}=x(k)$ and
+            $\apply{1_{R}*_{R}x}{k}=x(k)$ and
+            $\apply{x*_{R}1_{R}}{k}=x(k)$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            $x(k)\in\naturalPow{p}{\suc{k}}$ and $x(k)\in\naturals$ and
+                $\apply{0_{R}}{k}=\emptyset$ and $\apply{1_{R}}{k}=1$ by
+                \auto{constant_graph_application,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply}.
+            Follows by \auto{num_addition_zero_left,natural_multiplication_one_left,natural_multiplication_one_right,natural_remainder_of_member,prime_power_remainder_tower}.
+        \end{subproof}
+        Show that for every $k\in\naturals$ we have $\apply{(-_{R}x)+_{R}x}{k}=\apply{0_{R}}{k}$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            Let $m_k=\naturalPow{p}{\suc{k}}$.
+            $m_k\in\naturals$ and $m_k\neq\emptyset$ and $x(k)\in m_k$ and $x(k)\in\naturals$ and
+                $\apply{0_{R}}{k}=\emptyset$ by
+                \auto{constant_graph_application,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,prime_power_remainder_tower}.
+            \begin{byCase}
+            \caseOf{$x(k)=\emptyset$.}
+                $\apply{-_{R}x}{k}=\emptyset$ by \auto{logical_if_set_true}.
+                Follows by \auto{num_addition_zero_left,natural_remainder_zero,omega_empty}.
+            \caseOf{$x(k)\neq\emptyset$.}
+                $\apply{-_{R}x}{k}=\naturalDifference{m_k}{x(k)}$ by \auto{logical_if_set_false}.
+                $\apply{-_{R}x}{k}+x(k)=m_k=\naturalMul{1}{m_k}+\emptyset$ by
+                    \auto{natural_difference_specification,natural_addition_commutative,ordinal_elem_implies_subseteq,natural_number_is_ordinal,natural_multiplication_one_left,num_addition_zero_right}.
+                Follows by \auto{natural_remainder_of_division,natural_nonzero_contains_zero,omega_empty,omega_successor}.
+            \end{byCase}
+        \end{subproof}
+        For every $w\in C$ we have $w\in\funs{\naturals}{\naturals}$ by
+            \auto{padic_inverse_limit_carrier,logical_separation_iff}.
+        $0_{R}+_{R}x=x$ by \auto{typed_functions_equal_from_agreement}.
+        $(-_{R}x)+_{R}x=0_{R}$ by \auto{typed_functions_equal_from_agreement}.
+        $1_{R}*_{R}x=x$ by \auto{typed_functions_equal_from_agreement}.
+        $x*_{R}1_{R}=x$ by \auto{typed_functions_equal_from_agreement}.
+        Follows by \auto.
+    \end{subproof}
+    $R$ is a ring by \auto{padic_inverse_limit,metric_topological_ringaggregateexact,ring}.
+    $R$ is a commutative ring by \auto{commutative_ring}.
+    Follows by \auto.
+\end{proof}
+
+\begin{classification}\label{padic_inverse_limit_is_ring_classification}
+    Let $p\in\naturals$.
+    Suppose $p$ is a prime natural number.
+    Then $\PadicInverseLimit{p}$ is a ring.
+\end{classification}
+\begin{proof}
+    Follows by \obv{padic_inverse_limit_ring,commutative_ring_is_ring}.
+\end{proof}
+
+\begin{lemma}[Reduction of compatible residues]\label{padic_inverse_limit_reductions}
+    Let $p\in\naturals$.
+    Suppose $p$ is a prime natural number.
+    Let $R=\PadicInverseLimit{p}$ and $C=\PadicInverseLimitCarrier{p}$.
+    Then (for every $x\in C$ we have for all $a,b\in\naturals$ such that $a\natLe b$ we have
+            $\naturalRemainder{x(b)}{\naturalPow{p}{\suc{a}}}=x(a)$) and
+        (for every $n\in\naturals$ we have for every $k\in\naturals$ we have
+            $\apply{\ringNatural{R}{n}}{k}=\naturalRemainder{n}{\naturalPow{p}{\suc{k}}}$).
+\end{lemma}
+\begin{proof}
+    Let $z_0=\naturals\times\{\emptyset\}$ and
+        $o_0=\naturals\times\{1\}$.
+    $p\neq\emptyset$ and $p\natGt 1$ by
+        \auto{prime_natural_not_zero,prime_natural_greater_one}.
+    $R$ is a commutative ring and $\carrier[R]=C$ and $0_{R}=z_0$ and $1_{R}=o_0$ and
+        (for all $x,y\in C$ we have for every $k\in\naturals$ we have
+            $\apply{x+_{R}y}{k}=\naturalRemainder{x(k)+y(k)}{\naturalPow{p}{\suc{k}}}$ and
+            $\apply{x*_{R}y}{k}=\naturalRemainder{\naturalMul{x(k)}{y(k)}}{\naturalPow{p}{\suc{k}}}$ and
+            $\apply{-_{R}x}{k}=\Apply{\logicalIfSetOp}{x(k)=\emptyset,\emptyset,
+                \naturalDifference{\naturalPow{p}{\suc{k}}}{x(k)}}$) by
+        \obv{padic_inverse_limit_ring}.
+    Show that for every $x\in C$ we have for all $a,b\in\naturals$ such that $a\natLe b$ we have
+        $\naturalRemainder{x(b)}{\naturalPow{p}{\suc{a}}}=x(a)$.
+    \begin{subproof}
+        Fix $x\in C$. Fix $a\in\naturals$.
+        Let $Q_x=\{d\in\naturals\mid\naturalRemainder{x(a+d)}{\naturalPow{p}{\suc{a}}}=x(a)\}$.
+        $\emptyset\in Q_x$ by
+            \auto{omega_empty,logical_separation_iff,num_addition_zero_right,padic_inverse_limit_carrier,prime_power_remainder_tower,natural_remainder_of_member,funs_type_apply}.
+        Show that for every $d\in Q_x$ we have $\suc{d}\in Q_x$.
+        \begin{subproof}
+            Fix $d\in Q_x$.
+            $d\in\naturals$ and $a+d\in\naturals$ and $a+\suc{d}=\suc{a+d}$ by
+                \auto{logical_separation_iff,num_addition_on_naturals,num_addition_successor_right}.
+            $x(a+d)=\naturalRemainder{x(\suc{a+d})}{\naturalPow{p}{\suc{a+d}}}$ by
+                \auto{padic_inverse_limit_carrier,logical_separation_iff}.
+            Show that $\suc{a}\natLe\suc{a+d}$.
+            \begin{subproof}
+                It suffices to show that for every $t\in\suc{a}$ we have $t\in\suc{a+d}$ by \obv{subseteq}.
+                Fix $t\in\suc{a}$.
+                $a\natLe a+d$ and ($t\natLt a$ or $t=a$) by
+                    \auto{natural_addition_left_subseteq_sum,suc_iff}.
+                $a\in a+d$ or $a=a+d$ by
+                    \auto{ordinal_in_trichotomy,ordinal_elem_implies_subseteq,in_asymmetric,natural_number_is_ordinal,subseteq}.
+                Follows by \auto{suc_iff,subseteq}.
+            \end{subproof}
+            $\naturalPow{p}{\suc{a}}$ divides $\naturalPow{p}{\suc{a+d}}$ as natural numbers by
+                \auto{prime_power_divisibility_of_exponent_le,omega_successor}.
+            Take $t\in\naturals$ such that $\naturalPow{p}{\suc{a+d}}=\naturalMul{\naturalPow{p}{\suc{a}}}{t}$ by
+                \auto{natural_divisibility}.
+            Take $q\in\naturals$ such that $x(\suc{a+d})=\naturalMul{q}{\naturalPow{p}{\suc{a+d}}}+x(a+d)$ by
+                \auto{natural_remainder_specification,prime_power_remainder_tower,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,omega_successor}.
+            $x(\suc{a+d})=x(a+d)+\naturalMul{\naturalMul{q}{t}}{\naturalPow{p}{\suc{a}}}$ by
+                \auto{natural_multiplication_associative,natural_multiplication_commutative,natural_addition_commutative,natural_multiplication_closed,prime_power_remainder_tower,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply}.
+            $\naturalRemainder{x(\suc{a+d})}{\naturalPow{p}{\suc{a}}}=\naturalRemainder{x(a+d)}{\naturalPow{p}{\suc{a}}}=x(a)$ by
+                \auto{natural_remainder_add_multiple,natural_multiplication_closed,prime_power_remainder_tower,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply}.
+            Follows by \auto{logical_separation_iff,omega_successor}.
+        \end{subproof}
+        $Q_x=\naturals$ by
+            \auto{omega_minimal,inductive_set,subseteq_antisymmetric,subseteq,logical_separation_iff}.
+        Fix $b\in\naturals$. Assume $a\natLe b$.
+        Let $d=\naturalDifference{b}{a}$.
+        $d\in\naturals$ and $b=a+d$ by \auto{natural_difference_specification}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for every $n\in\naturals$ we have for every $k\in\naturals$ we have
+        $\apply{\ringNatural{R}{n}}{k}=\naturalRemainder{n}{\naturalPow{p}{\suc{k}}}$.
+    \begin{subproof}
+        Let $P_n=\{n\in\naturals\mid\text{for every $k\in\naturals$ we have
+            $\apply{\ringNatural{R}{n}}{k}=\naturalRemainder{n}{\naturalPow{p}{\suc{k}}}$}\}$.
+        Show that $\emptyset\in P_n$.
+        \begin{subproof}
+            For every $k\in\naturals$ we have
+                $\apply{\ringNatural{R}{0}}{k}=\emptyset=\naturalRemainder{0}{\naturalPow{p}{\suc{k}}}$ by
+                \auto{ring_natural_zero,commutative_ring_is_ring,constant_graph_application,natural_remainder_zero,prime_power_remainder_tower}.
+            Follows by \auto{omega_empty,logical_separation_iff}.
+        \end{subproof}
+        Show that for every $n\in P_n$ we have $\suc{n}\in P_n$.
+        \begin{subproof}
+            Fix $n\in P_n$.
+            $n\in\naturals$ and $\suc{n}\in\naturals$ and $\ringNatural{R}{n}\in C$ and $1_{R}\in C$ by
+                \auto{logical_separation_iff,omega_successor,ring_natural_type,ring_one_type,commutative_ring_is_ring}.
+            Show that for every $k\in\naturals$ we have
+                $\apply{\ringNatural{R}{\suc{n}}}{k}=\naturalRemainder{\suc{n}}{\naturalPow{p}{\suc{k}}}$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                $\ringNatural{R}{\suc{n}}=\ringNatural{R}{n}+_{R}1_{R}$ by
+                    \auto{ring_natural_successor,commutative_ring_is_ring}.
+                $\apply{\ringNatural{R}{\suc{n}}}{k}=
+                    \naturalRemainder{\naturalRemainder{n}{\naturalPow{p}{\suc{k}}}+1}{\naturalPow{p}{\suc{k}}}$ by
+                    \auto{logical_separation_iff,constant_graph_application}.
+                $\naturalRemainder{1}{\naturalPow{p}{\suc{k}}}=1$ by
+                    \auto{natural_remainder_of_member,prime_power_remainder_tower,omega_empty,omega_successor}.
+                $\naturalRemainder{\naturalRemainder{n}{\naturalPow{p}{\suc{k}}}+1}{\naturalPow{p}{\suc{k}}}=
+                    \naturalRemainder{n+1}{\naturalPow{p}{\suc{k}}}=
+                    \naturalRemainder{\suc{n}}{\naturalPow{p}{\suc{k}}}$ by
+                    \auto{natural_remainder_add_remainders,num_addition_successor_right,num_addition_zero_right,omega_empty,omega_successor,prime_power_remainder_tower}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $P_n=\naturals$ by
+            \auto{omega_minimal,inductive_set,subseteq_antisymmetric,subseteq,logical_separation_iff}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Units detected modulo the prime]\label{padic_inverse_limit_unit_criterion}
+    Let $p\in\naturals$.
+    Suppose $p$ is a prime natural number.
+    Let $R=\PadicInverseLimit{p}$ and $C=\PadicInverseLimitCarrier{p}$.
+    Then for every $x\in C$ we have
+        ($x$ is a unit of $\MultiplicativeMonoid{R}$ iff $x(\emptyset)\neq\emptyset$).
+\end{lemma}
+\begin{proof}
+    Let $z_0=\naturals\times\{\emptyset\}$ and
+        $o_0=\naturals\times\{1\}$.
+    $p\neq\emptyset$ and $p\natGt 1$ by
+        \auto{prime_natural_not_zero,prime_natural_greater_one}.
+    $R$ is a commutative ring and $\carrier[R]=C$ and $0_{R}=z_0$ and $1_{R}=o_0$ and
+        (for all $x,y\in C$ we have for every $k\in\naturals$ we have
+            $\apply{x+_{R}y}{k}=\naturalRemainder{x(k)+y(k)}{\naturalPow{p}{\suc{k}}}$ and
+            $\apply{x*_{R}y}{k}=\naturalRemainder{\naturalMul{x(k)}{y(k)}}{\naturalPow{p}{\suc{k}}}$ and
+            $\apply{-_{R}x}{k}=\Apply{\logicalIfSetOp}{x(k)=\emptyset,\emptyset,
+                \naturalDifference{\naturalPow{p}{\suc{k}}}{x(k)}}$) by
+        \obv{padic_inverse_limit_ring}.
+    For every $x\in C$ we have for all $a,b\in\naturals$ such that $a\natLe b$ we have
+        $\naturalRemainder{x(b)}{\naturalPow{p}{\suc{a}}}=x(a)$ by
+        \auto{padic_inverse_limit_reductions}.
+    Fix $x\in C$.
+    Show that if $x$ is a unit of $\MultiplicativeMonoid{R}$ then $x(\emptyset)\neq\emptyset$.
+    \begin{subproof}
+        Assume $x$ is a unit of $\MultiplicativeMonoid{R}$.
+        Take $y\in C$ such that $x*_{R}y=1_{R}$ by
+            \auto{ring_unit_iff,commutative_ring_is_ring}.
+        Suppose $x(\emptyset)=\emptyset$.
+        $\apply{1_{R}}{\emptyset}=1$ by \auto{constant_graph_application,omega_empty}.
+        $y(\emptyset)\in\naturals$ and $\naturalMul{0}{y(\emptyset)}=\emptyset$ by
+            \auto{padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,omega_empty,natural_multiplication_zero_left}.
+        $\apply{x*_{R}y}{\emptyset}=\naturalRemainder{0}{\naturalPow{p}{1}}=\emptyset$ by
+            \auto{natural_remainder_zero,prime_power_remainder_tower,omega_empty}.
+        $1=\emptyset$ by \auto.
+        Contradiction by \auto{suc_intro_self,emptyset}.
+    \end{subproof}
+    Show that if $x(\emptyset)\neq\emptyset$ then $x$ is a unit of $\MultiplicativeMonoid{R}$.
+    \begin{subproof}
+        Assume $x(\emptyset)\neq\emptyset$.
+        Show that for every $k\in\naturals$ there exists $u\in\naturalPow{p}{\suc{k}}$
+            such that $\naturalRemainder{\naturalMul{x(k)}{u}}{\naturalPow{p}{\suc{k}}}=1$
+            and (for every $u'\in\naturalPow{p}{\suc{k}}$ such that
+                $\naturalRemainder{\naturalMul{x(k)}{u'}}{\naturalPow{p}{\suc{k}}}=1$
+                we have $u'=u$).
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            Let $m_k=\naturalPow{p}{\suc{k}}$.
+            $m_k\in\naturals$ and $m_k\neq\emptyset$ and $m_k\natGt 1$ and
+                $x(k)\in m_k$ and $x(k)\in\naturals$ and $\naturalPow{p}{1}=p$ by
+                \auto{prime_power_remainder_tower,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,natural_power_successor,natural_power_zero,natural_multiplication_one_left,omega_empty,omega_successor}.
+            $\naturalRemainder{x(k)}{p}=x(\emptyset)$ by
+                \auto{emptyset_subseteq,omega_empty}.
+            It is not the case that $p$ divides $x(k)$ as natural numbers by
+                \auto{natural_remainder_zero_iff_divides}.
+            $x(k)$ is coprime to $p$ as natural numbers by
+                \auto{natural_prime_coprime_of_not_divides}.
+            $\naturalPow{x(k)}{1}=x(k)$ by
+                \auto{natural_power_successor,natural_power_zero,natural_multiplication_one_left,omega_empty,omega_successor}.
+            $x(k)$ is coprime to $m_k$ as natural numbers by
+                \auto{natural_coprime_powers,omega_empty,omega_successor}.
+            Take $u\in\Fin{m_k}$ such that
+                $\naturalMul{u}{x(k)}$ is congruent to $1$ modulo $m_k$
+                as natural numbers by \auto{natural_coprime_inverse_representative}.
+            $u\in\naturals$ by \auto{naturals_is_transitive_set,transitiveset}.
+            $\naturalRemainder{\naturalMul{u}{x(k)}}{m_k}=
+                \naturalRemainder{1}{m_k}$ by \auto{natural_congruence}.
+            $\naturalRemainder{1}{m_k}=1$ by
+                \auto{natural_remainder_of_member,omega_empty,omega_successor}.
+            $\naturalMul{x(k)}{u}=\naturalMul{u}{x(k)}$ by
+                \auto{natural_multiplication_commutative}.
+            $\naturalRemainder{\naturalMul{x(k)}{u}}{m_k}=1$ by \auto.
+            Show that for every $u'\in\Fin{m_k}$ such that
+                $\naturalRemainder{\naturalMul{x(k)}{u'}}{m_k}=1$
+                we have $u'=u$.
+            \begin{subproof}
+                Fix $u'\in\Fin{m_k}$.
+                Assume $\naturalRemainder{\naturalMul{x(k)}{u'}}{m_k}=1$.
+                $u'\in\naturals$ by \auto{naturals_is_transitive_set,transitiveset}.
+                $u'=\naturalRemainder{u'}{m_k}$ and $u=\naturalRemainder{u}{m_k}$ by
+                    \auto{natural_remainder_of_member}.
+                $\naturalRemainder{u'}{m_k}=
+                    \naturalRemainder{\naturalMul{u'}{\naturalRemainder{\naturalMul{x(k)}{u}}{m_k}}}{m_k}=
+                    \naturalRemainder{\naturalMul{u'}{\naturalMul{x(k)}{u}}}{m_k}$ by
+                    \auto{natural_multiplication_one_right,natural_remainder_mul_remainders,natural_remainder_idempotent,natural_multiplication_closed}.
+                $\naturalRemainder{\naturalMul{u'}{\naturalMul{x(k)}{u}}}{m_k}=
+                    \naturalRemainder{\naturalMul{\naturalMul{x(k)}{u'}}{u}}{m_k}=
+                    \naturalRemainder{\naturalMul{\naturalRemainder{\naturalMul{x(k)}{u'}}{m_k}}{u}}{m_k}=
+                    \naturalRemainder{u}{m_k}$ by
+                    \auto{natural_multiplication_associative,natural_multiplication_commutative,natural_multiplication_one_left,natural_remainder_mul_remainders,natural_remainder_idempotent,natural_multiplication_closed}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Let $y=\graphOnDomainOp{\naturals}{k}{
+            \choice{\{u\in\naturalPow{p}{\suc{k}}\mid
+                \naturalRemainder{\naturalMul{x(k)}{u}}{\naturalPow{p}{\suc{k}}}=1\}}}$.
+        Show that for every $k\in\naturals$ we have
+            $y(k)\natLt\naturalPow{p}{\suc{k}}$ and $y(k)\in\naturals$ and
+            $\naturalRemainder{\naturalMul{x(k)}{y(k)}}{\naturalPow{p}{\suc{k}}}=1$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            Let $U_k=\{u\in\naturalPow{p}{\suc{k}}\mid
+                \naturalRemainder{\naturalMul{x(k)}{u}}{\naturalPow{p}{\suc{k}}}=1\}$.
+            Take $u_0\in\naturalPow{p}{\suc{k}}$ such that
+                $\naturalRemainder{\naturalMul{x(k)}{u_0}}{\naturalPow{p}{\suc{k}}}=1$ by \auto.
+            $u_0\in U_k$ by \auto{logical_separation_iff}.
+            $\choice{U_k}\in U_k$ by \obv{choice_in}.
+            $y(k)=\choice{U_k}$ by \auto{logical_graph_on_domain_apply}.
+            Follows by \auto{logical_separation_iff,prime_power_remainder_tower,naturals_is_transitive_set,transitiveset}.
+        \end{subproof}
+        Show that $y\in C$.
+        \begin{subproof}
+            $y\in\funs{\naturals}{\ran{y}}$ by
+                \auto{logical_graph_on_domain_function}.
+            Hence $y$ is a function and $\dom{y}=\naturals$ by \auto{funs_elim}.
+            $y$ is a function to $\naturals$ by \auto.
+            $y\in\funs{\naturals}{\naturals}$ by \obv{funs_intro}.
+            Show that for every $k\in\naturals$ we have
+                $\naturalRemainder{y(\suc{k})}{\naturalPow{p}{\suc{k}}}=y(k)$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                Let $m_k=\naturalPow{p}{\suc{k}}$ and $u'=\naturalRemainder{y(\suc{k})}{m_k}$.
+                $u'\in\naturals$ and $u'\natLt m_k$ by
+                    \auto{natural_remainder_specification,prime_power_remainder_tower,omega_successor}.
+                $x(\suc{k}),y(\suc{k}),m_k\in\naturals$ by
+                    \auto{padic_inverse_limit_carrier,logical_separation_iff,
+                        funs_type_apply,omega_successor,prime_power_remainder_tower}.
+                $\naturalRemainder{x(\suc{k})}{m_k}=x(k)$ by
+                    \auto{padic_inverse_limit_carrier,logical_separation_iff}.
+                $\naturalRemainder{\naturalMul{x(\suc{k})}{y(\suc{k})}}{m_k}=
+                    \naturalRemainder{\naturalMul{\naturalRemainder{x(\suc{k})}{m_k}}
+                        {\naturalRemainder{y(\suc{k})}{m_k}}}{m_k}$ by
+                    \obv{natural_remainder_mul_remainders}.
+                $\naturalRemainder{\naturalMul{x(k)}{u'}}{m_k}=
+                    \naturalRemainder{\naturalMul{x(\suc{k})}{y(\suc{k})}}{m_k}$ by \auto.
+                $\naturalRemainder{\naturalMul{x(\suc{k})}{y(\suc{k})}}{m_k}=
+                    \naturalRemainder{\naturalRemainder{\naturalMul{x(\suc{k})}{y(\suc{k})}}{\naturalPow{p}{\natPlusTwo{k}}}}{m_k}$ by
+                    \auto{prime_power_remainder_tower,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,natural_multiplication_closed,omega_successor}.
+                $\naturalRemainder{\naturalMul{x(k)}{u'}}{m_k}=\naturalRemainder{1}{m_k}=1$ by
+                    \auto{natural_remainder_of_member,prime_power_remainder_tower,omega_empty,omega_successor}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{padic_inverse_limit_carrier,logical_separation_iff}.
+        \end{subproof}
+        Show that $x*_{R}y=1_{R}$ and $y*_{R}x=1_{R}$.
+        \begin{subproof}
+            $x*_{R}y\in\funs{\naturals}{\naturals}$ and $1_{R}\in\funs{\naturals}{\naturals}$ by
+                \auto{ring_mul_type,ring_one_type,commutative_ring_is_ring,padic_inverse_limit_carrier,logical_separation_iff}.
+            For every $k\in\naturals$ we have $\apply{x*_{R}y}{k}=1=\apply{1_{R}}{k}$ by
+                \auto{constant_graph_application}.
+            $x*_{R}y=1_{R}$ by \auto{typed_functions_equal_from_agreement}.
+            $y*_{R}x=1_{R}$ by \auto{commutative_ring_mul_commutative}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{ring_unit_iff,commutative_ring_is_ring}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Factorization by the uniformizer]\label{padic_inverse_limit_factorization}
+    Let $p\in\naturals$.
+    Suppose $p$ is a prime natural number.
+    Let $R=\PadicInverseLimit{p}$ and $\pi=\ringNatural{R}{p}$.
+    Let $C=\PadicInverseLimitCarrier{p}$.
+    Then
+    \begin{enumerate}
+        \item for every $x\in C$ such that $x(\emptyset)=\emptyset$ there exists $y\in C$
+            such that $x=\pi*_{R}y$ and
+            (for every $k\in\naturals$ we have $x(\suc{k})=\naturalMul{p}{y(k)}$)
+        \item for every $x\in C\setminus\{0_{R}\}$ we have
+            $\PadicInverseLimitVal{p}{x}\in\naturals$ and
+            $\apply{x}{\PadicInverseLimitVal{p}{x}}\neq\emptyset$ and
+            (for every $j\in\PadicInverseLimitVal{p}{x}$ we have $x(j)=\emptyset$)
+        \item for every $v\in\naturals$ we have for every $w\in C\setminus\{0_{R}\}$
+            such that $\PadicInverseLimitVal{p}{w}=v$ there exists $u\in C$ such that
+                $u$ is a unit of $\MultiplicativeMonoid{R}$ and
+                $w=\ringPower{R}{\pi}{v}*_{R}u$
+        \item for every $n\in\naturals$ we have for every $k\in\naturals$ we have
+            $\apply{\ringPower{R}{\pi}{n}}{k}=\naturalRemainder{\naturalPow{p}{n}}{\naturalPow{p}{\suc{k}}}$
+        \item for every $n\in\naturals$ we have for every $u$ such that
+            $u$ is a unit of $\MultiplicativeMonoid{R}$ we have
+            $\ringPower{R}{\pi}{n}*_{R}u\neq 0_{R}$ and
+            $\PadicInverseLimitVal{p}{\ringPower{R}{\pi}{n}*_{R}u}=n$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $z_0=\naturals\times\{\emptyset\}$ and
+        $o_0=\naturals\times\{1\}$.
+    $p\neq\emptyset$ and $p\natGt 1$ by
+        \auto{prime_natural_not_zero,prime_natural_greater_one}.
+    $R$ is a commutative ring and $\carrier[R]=C$ and $0_{R}=z_0$ and $1_{R}=o_0$ and
+        (for all $x,y\in C$ we have for every $k\in\naturals$ we have
+            $\apply{x+_{R}y}{k}=\naturalRemainder{x(k)+y(k)}{\naturalPow{p}{\suc{k}}}$ and
+            $\apply{x*_{R}y}{k}=\naturalRemainder{\naturalMul{x(k)}{y(k)}}{\naturalPow{p}{\suc{k}}}$ and
+            $\apply{-_{R}x}{k}=\Apply{\logicalIfSetOp}{x(k)=\emptyset,\emptyset,
+                \naturalDifference{\naturalPow{p}{\suc{k}}}{x(k)}}$) by
+        \obv{padic_inverse_limit_ring}.
+    For every $x\in C$ we have for all $a,b\in\naturals$ such that $a\natLe b$ we have
+        $\naturalRemainder{x(b)}{\naturalPow{p}{\suc{a}}}=x(a)$ by
+        \auto{padic_inverse_limit_reductions}.
+    For every $n\in\naturals$ we have for every $k\in\naturals$ we have
+        $\apply{\ringNatural{R}{n}}{k}=\naturalRemainder{n}{\naturalPow{p}{\suc{k}}}$ by
+        \auto{padic_inverse_limit_reductions}.
+    For every $x\in C$ we have
+        ($x$ is a unit of $\MultiplicativeMonoid{R}$ iff $x(\emptyset)\neq\emptyset$) by
+        \auto{padic_inverse_limit_unit_criterion}.
+    Show that for every $x\in C$ such that $x(\emptyset)=\emptyset$ there exists $y\in C$
+        such that $x=\pi*_{R}y$ and
+        (for every $k\in\naturals$ we have $x(\suc{k})=\naturalMul{p}{y(k)}$).
+    \begin{subproof}
+        Fix $x\in C$.
+        Assume $x(\emptyset)=\emptyset$.
+        Show that for every $k\in\naturals$ there exists $q\in\naturalPow{p}{\suc{k}}$
+            such that $x(\suc{k})=\naturalMul{p}{q}$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            $x(\suc{k})\in\naturals$ and $x(\suc{k})\in\naturalPow{p}{\natPlusTwo{k}}$ and
+                $\naturalPow{p}{1}=p$ by
+                \auto{padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,omega_successor,natural_power_successor,natural_power_zero,natural_multiplication_one_left,omega_empty}.
+            $\naturalRemainder{x(\suc{k})}{p}=x(\emptyset)=\emptyset$ by
+                \auto{emptyset_subseteq,omega_empty,omega_successor}.
+            $p$ divides $x(\suc{k})$ as natural numbers by
+                \auto{natural_remainder_zero_iff_divides}.
+            Take $q\in\naturals$ such that $x(\suc{k})=\naturalMul{p}{q}$ by
+                \auto{natural_divisibility}.
+            Show that $q\natLt\naturalPow{p}{\suc{k}}$.
+            \begin{subproof}
+                Suppose not.
+                $\naturalPow{p}{\suc{k}}\natLe q$ by
+                    \auto{prime_power_remainder_tower,ordinal_in_trichotomy,ordinal_elem_implies_subseteq,subseteq_refl,natural_number_is_ordinal}.
+                $\naturalMul{\naturalPow{p}{\suc{k}}}{p}\natLe\naturalMul{q}{p}$ by
+                    \auto{natural_multiplication_subseteq_left,prime_power_remainder_tower}.
+                $\naturalPow{p}{\natPlusTwo{k}}\natLe x(\suc{k})$ by
+                    \auto{natural_power_successor,natural_multiplication_commutative,prime_power_remainder_tower,omega_successor}.
+                $x(\suc{k})\in x(\suc{k})$ by \auto{subseteq}.
+                Contradiction by \auto{in_irrefl}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Let $y=\graphOnDomainOp{\naturals}{k}{
+            \choice{\{q\in\naturalPow{p}{\suc{k}}\mid x(\suc{k})=\naturalMul{p}{q}\}}}$.
+        Show that for every $k\in\naturals$ we have
+            $\choice{\{q\in\naturalPow{p}{\suc{k}}\mid x(\suc{k})=\naturalMul{p}{q}\}}\in\naturalPow{p}{\suc{k}}$ and
+            $\choice{\{q\in\naturalPow{p}{\suc{k}}\mid x(\suc{k})=\naturalMul{p}{q}\}}\in\naturals$ and
+            $y(k)\in\naturalPow{p}{\suc{k}}$ and $y(k)\in\naturals$ and
+            $x(\suc{k})=\naturalMul{p}{y(k)}$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            Let $Q_k=\{q\in\naturalPow{p}{\suc{k}}\mid x(\suc{k})=\naturalMul{p}{q}\}$.
+            Take $q_0\in\naturalPow{p}{\suc{k}}$ such that $x(\suc{k})=\naturalMul{p}{q_0}$ by \auto.
+            $q_0\in Q_k$ by \auto{logical_separation_iff}.
+            $\choice{Q_k}\in Q_k$ by \obv{choice_in}.
+            $y(k)=\choice{Q_k}$ by \auto{logical_graph_on_domain_apply}.
+            Follows by \auto{logical_separation_iff,prime_power_remainder_tower,naturals_is_transitive_set,transitiveset}.
+        \end{subproof}
+        Show that $y\in C$.
+        \begin{subproof}
+            $y\in\funs{\naturals}{\naturals}$ by \auto{logical_graph_on_domain_type}.
+            Show that for every $k\in\naturals$ we have
+                $\naturalRemainder{y(\suc{k})}{\naturalPow{p}{\suc{k}}}=y(k)$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                Let $m_k=\naturalPow{p}{\suc{k}}$ and $r_y=\naturalRemainder{y(\suc{k})}{m_k}$.
+                $m_k\in\naturals$ and $m_k\neq\emptyset$ and $r_y\in\naturals$ and $r_y\natLt m_k$ by
+                    \auto{prime_power_remainder_tower,natural_remainder_specification,omega_successor}.
+                Take $q_1\in\naturals$ such that $y(\suc{k})=\naturalMul{q_1}{m_k}+r_y$ by
+                    \auto{natural_remainder_specification,omega_successor}.
+                $x(\natPlusTwo{k})=\naturalMul{p}{y(\suc{k})}$ by \auto{omega_successor}.
+                $\naturalMul{p}{y(\suc{k})}=\naturalMul{p}{\naturalMul{q_1}{m_k}}+\naturalMul{p}{r_y}$ by
+                    \auto{natural_multiplication_distributive_left,natural_multiplication_closed}.
+                $\naturalMul{p}{\naturalMul{q_1}{m_k}}=\naturalMul{q_1}{\naturalPow{p}{\natPlusTwo{k}}}$ by
+                    \auto{natural_multiplication_associative,natural_multiplication_commutative,natural_power_successor,omega_successor}.
+                $x(\natPlusTwo{k})=\naturalMul{q_1}{\naturalPow{p}{\natPlusTwo{k}}}+\naturalMul{p}{r_y}$ by \auto.
+                $\naturalMul{p}{r_y}\in\naturalPow{p}{\natPlusTwo{k}}$ by
+                    \auto{natural_power_successor,natural_multiplication_commutative,natural_multiplication_strict_of_subseteq_left,subseteq_refl,prime_power_remainder_tower,omega_successor}.
+                $x(\suc{k})=\naturalRemainder{x(\natPlusTwo{k})}{\naturalPow{p}{\natPlusTwo{k}}}$ by
+                    \auto{padic_inverse_limit_carrier,logical_separation_iff,omega_successor}.
+                $\naturalRemainder{x(\natPlusTwo{k})}{\naturalPow{p}{\natPlusTwo{k}}}=\naturalMul{p}{r_y}$ by
+                    \auto{natural_remainder_of_division,prime_power_remainder_tower,natural_power_type,natural_multiplication_closed,omega_successor}.
+                $\naturalMul{p}{y(k)}=\naturalMul{p}{r_y}$ by \auto.
+                Follows by \auto{natural_multiplication_cancel_left}.
+            \end{subproof}
+            Follows by \auto{padic_inverse_limit_carrier,logical_separation_iff}.
+        \end{subproof}
+        Show that $x=\pi*_{R}y$.
+        \begin{subproof}
+            $\pi\in C$ and $\pi*_{R}y\in C$ and $x\in\funs{\naturals}{\naturals}$ and
+                $\pi*_{R}y\in\funs{\naturals}{\naturals}$ by
+                \auto{ring_natural_type,ring_mul_type,commutative_ring_is_ring,padic_inverse_limit_carrier,logical_separation_iff}.
+            Show that for every $k\in\naturals$ we have $x(k)=\apply{\pi*_{R}y}{k}$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                $\pi(k)=\naturalRemainder{p}{\naturalPow{p}{\suc{k}}}$ by \auto.
+                $\apply{\pi*_{R}y}{k}=\naturalRemainder{\naturalMul{\pi(k)}{y(k)}}{\naturalPow{p}{\suc{k}}}=
+                    \naturalRemainder{\naturalMul{p}{y(k)}}{\naturalPow{p}{\suc{k}}}$ by
+                    \auto{natural_remainder_mul_reduce_left,prime_power_remainder_tower}.
+                $\naturalRemainder{x(\suc{k})}{\naturalPow{p}{\suc{k}}}=x(k)$ by
+                    \auto{padic_inverse_limit_carrier,logical_separation_iff}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $x\in C\setminus\{0_{R}\}$ we have
+        $\PadicInverseLimitVal{p}{x}\in\naturals$ and
+        $\apply{x}{\PadicInverseLimitVal{p}{x}}\neq\emptyset$ and
+        (for every $j\in\PadicInverseLimitVal{p}{x}$ we have $x(j)=\emptyset$).
+    \begin{subproof}
+        Fix $x\in C\setminus\{0_{R}\}$.
+        $x\in C$ and $x\neq z_0$ by \auto{setminus,singleton_iff}.
+        Let $S_x=\{k\in\naturals\mid x(k)\neq\emptyset\}$.
+        $S_x\neq\emptyset$ by
+            \auto{padic_inverse_limit_carrier,logical_separation_iff,constant_graph_type,constant_graph_application,singleton_subset_intro,funs_weaken_codom,omega_empty,typed_functions_equal_from_agreement,emptyset,setext}.
+        Take $a_1$ such that $a_1\in S_x$ by \auto{setext,emptyset}.
+        Take $k_0\in S_x$ such that $k_0\notmeets S_x$ by \obv{regularity_aux}.
+        For every $j\in S_x$ we have $j\notin k_0$ by \auto{disjoint}.
+        $k_0\in\naturals$ and $x(k_0)\neq\emptyset$ and
+            (for every $j\in\Fin{k_0}$ we have $x(j)=\emptyset$) by
+            \auto{logical_separation_iff,naturals_is_transitive_set,transitiveset}.
+        Let $M_x=\{k\in\naturals\mid\text{$x(k)\neq\emptyset$ and for every $j\in\Fin{k}$ we have $x(j)=\emptyset$}\}$.
+        $k_0\in M_x$ by \auto{logical_separation_iff}.
+        $\choice{M_x}\in M_x$ by \obv{choice_in}.
+        $\PadicInverseLimitVal{p}{x}=\choice{M_x}$ by \auto{padic_inverse_limit_val,logical_if_set_false}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for every $v\in\naturals$ we have for every $w\in C\setminus\{0_{R}\}$
+        such that $\PadicInverseLimitVal{p}{w}=v$ there exists $u\in C$ such that
+            $u$ is a unit of $\MultiplicativeMonoid{R}$ and
+            $w=\ringPower{R}{\pi}{v}*_{R}u$.
+    \begin{subproof}
+        Let $P_v=\{v\in\naturals\mid\text{for every $w\in C\setminus\{0_{R}\}$ such that
+            $\PadicInverseLimitVal{p}{w}=v$ there exists $u\in C$ such that
+                $u$ is a unit of $\MultiplicativeMonoid{R}$ and
+                $w=\ringPower{R}{\pi}{v}*_{R}u$}\}$.
+        Show that $\emptyset\in P_v$.
+        \begin{subproof}
+            Show that for every $w\in C\setminus\{0_{R}\}$ such that
+                $\PadicInverseLimitVal{p}{w}=\emptyset$ there exists $u\in C$ such that
+                    $u$ is a unit of $\MultiplicativeMonoid{R}$ and
+                    $w=\ringPower{R}{\pi}{0}*_{R}u$.
+            \begin{subproof}
+                Fix $w\in C\setminus\{0_{R}\}$.
+                Assume $\PadicInverseLimitVal{p}{w}=\emptyset$.
+                $w\in C$ and $w(\emptyset)\neq\emptyset$ by \auto{setminus,singleton_iff}.
+                $w$ is a unit of $\MultiplicativeMonoid{R}$ and
+                    $w=\ringPower{R}{\pi}{0}*_{R}w$ by
+                    \auto{ring_power_zero,ring_mul_one_left,commutative_ring_is_ring}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{omega_empty,logical_separation_iff}.
+        \end{subproof}
+        Show that for every $v\in P_v$ we have $\suc{v}\in P_v$.
+        \begin{subproof}
+            Fix $v\in P_v$.
+            $v\in\naturals$ and $\suc{v}\in\naturals$ by
+                \auto{logical_separation_iff,omega_successor}.
+            Show that for every $w\in C\setminus\{0_{R}\}$ such that
+                $\PadicInverseLimitVal{p}{w}=\suc{v}$ there exists $u\in C$ such that
+                    $u$ is a unit of $\MultiplicativeMonoid{R}$ and
+                    $w=\ringPower{R}{\pi}{\suc{v}}*_{R}u$.
+            \begin{subproof}
+                Fix $w\in C\setminus\{0_{R}\}$.
+                Assume $\PadicInverseLimitVal{p}{w}=\suc{v}$.
+                $w\in C$ and $\emptyset\in\suc{v}$ and $w(\emptyset)=\emptyset$ by
+                    \auto{setminus,singleton_iff,natural_nonzero_contains_zero,suc_intro_self,emptyset}.
+                Take $y\in C$ such that $w=\pi*_{R}y$ and
+                    (for every $k\in\naturals$ we have $w(\suc{k})=\naturalMul{p}{y(k)}$) by \auto.
+                $y(v)\neq\emptyset$ and $y\neq 0_{R}$ by
+                    \auto{natural_multiplication_zero_right,constant_graph_application}.
+                Show that for every $j\in\Fin{v}$ we have $y(j)=\emptyset$.
+                \begin{subproof}
+                    Fix $j\in\Fin{v}$.
+                    $j\in\naturals$ and $y(j)\in\naturals$ and $\suc{j}\natLe v$ by
+                        \auto{naturals_is_transitive_set,transitiveset,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,ordinal_suc_subseteq,natural_number_is_ordinal}.
+                    $\suc{j}\in v$ or $\suc{j}=v$ by
+                        \auto{ordinal_in_trichotomy,ordinal_elem_implies_subseteq,in_asymmetric,natural_number_is_ordinal,omega_successor,subseteq}.
+                    $\suc{j}\in\suc{v}$ by \auto{suc_iff}.
+                    $w(\suc{j})=\emptyset$ by \auto.
+                    $\naturalMul{p}{y(j)}=\emptyset$ by \auto.
+                    Follows by \auto{natural_multiplication_zero_iff,prime_natural_not_zero}.
+                \end{subproof}
+                $\PadicInverseLimitVal{p}{y}=v$ by
+                    \auto{setminus,singleton_iff,ordinal_in_trichotomy,natural_number_is_ordinal}.
+                Take $u\in C$ such that $u$ is a unit of $\MultiplicativeMonoid{R}$ and
+                    $y=\ringPower{R}{\pi}{v}*_{R}u$ by
+                    \auto{logical_separation_iff,setminus,singleton_iff}.
+                $w=\ringPower{R}{\pi}{\suc{v}}*_{R}u$ by
+                    \auto{ring_power_successor,ring_mul_associative_proposition,commutative_ring_mul_commutative,commutative_ring_is_ring,ring_natural_type,ring_power_type}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $P_v=\naturals$ by
+            \auto{omega_minimal,inductive_set,subseteq_antisymmetric,subseteq,logical_separation_iff}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for every $n\in\naturals$ we have for every $k\in\naturals$ we have
+        $\apply{\ringPower{R}{\pi}{n}}{k}=\naturalRemainder{\naturalPow{p}{n}}{\naturalPow{p}{\suc{k}}}$.
+    \begin{subproof}
+        Let $P_p=\{n\in\naturals\mid\text{for every $k\in\naturals$ we have
+            $\apply{\ringPower{R}{\pi}{n}}{k}=\naturalRemainder{\naturalPow{p}{n}}{\naturalPow{p}{\suc{k}}}$}\}$.
+        Show that $\emptyset\in P_p$.
+        \begin{subproof}
+            For every $k\in\naturals$ we have
+                $\apply{\ringPower{R}{\pi}{0}}{k}=1=
+                \naturalRemainder{\naturalPow{p}{0}}{\naturalPow{p}{\suc{k}}}$ by
+                \auto{ring_power_zero,commutative_ring_is_ring,natural_power_zero,constant_graph_application,natural_remainder_of_member,prime_power_remainder_tower,omega_empty,omega_successor}.
+            Follows by \auto{omega_empty,logical_separation_iff}.
+        \end{subproof}
+        Show that for every $n\in P_p$ we have $\suc{n}\in P_p$.
+        \begin{subproof}
+            Fix $n\in P_p$.
+            $n\in\naturals$ and $\suc{n}\in\naturals$ and $\pi\in C$ and $\ringPower{R}{\pi}{n}\in C$ by
+                \auto{logical_separation_iff,omega_successor,ring_natural_type,ring_power_type,commutative_ring_is_ring}.
+            Show that for every $k\in\naturals$ we have
+                $\apply{\ringPower{R}{\pi}{\suc{n}}}{k}=
+                    \naturalRemainder{\naturalPow{p}{\suc{n}}}{\naturalPow{p}{\suc{k}}}$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                $\ringPower{R}{\pi}{\suc{n}}=\ringPower{R}{\pi}{n}*_{R}\pi$ by
+                    \auto{ring_power_successor,commutative_ring_is_ring}.
+                $\apply{\ringPower{R}{\pi}{\suc{n}}}{k}=
+                    \naturalRemainder{\naturalMul{\naturalRemainder{\naturalPow{p}{n}}{\naturalPow{p}{\suc{k}}}}{\naturalRemainder{p}{\naturalPow{p}{\suc{k}}}}}{\naturalPow{p}{\suc{k}}}=
+                    \naturalRemainder{\naturalMul{\naturalPow{p}{n}}{p}}{\naturalPow{p}{\suc{k}}}=
+                    \naturalRemainder{\naturalPow{p}{\suc{n}}}{\naturalPow{p}{\suc{k}}}$ by
+                    \auto{logical_separation_iff,natural_remainder_mul_remainders,natural_power_successor,natural_power_type,prime_power_remainder_tower}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $P_p=\naturals$ by
+            \auto{omega_minimal,inductive_set,subseteq_antisymmetric,subseteq,logical_separation_iff}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for every $n\in\naturals$ we have for every $u$ such that
+        $u$ is a unit of $\MultiplicativeMonoid{R}$ we have
+        $\ringPower{R}{\pi}{n}*_{R}u\neq 0_{R}$ and
+        $\PadicInverseLimitVal{p}{\ringPower{R}{\pi}{n}*_{R}u}=n$.
+    \begin{subproof}
+        Fix $n\in\naturals$. Fix $u$.
+        Assume $u$ is a unit of $\MultiplicativeMonoid{R}$.
+        $u\in C$ and $u(\emptyset)\neq\emptyset$ by
+            \auto{monoid_unit_in_carrier,multiplicative_monoid_fields}.
+        Let $w=\ringPower{R}{\pi}{n}*_{R}u$.
+        $\pi\in C$ and $\ringPower{R}{\pi}{n}\in C$ and $w\in C$ by
+            \auto{ring_natural_type,ring_power_type,ring_mul_type,commutative_ring_is_ring}.
+        Show that $w(n)\neq\emptyset$ and for every $j\in\Fin{n}$ we have $w(j)=\emptyset$.
+        \begin{subproof}
+            Show that for every $j\in\Fin{n}$ we have $w(j)=\emptyset$.
+            \begin{subproof}
+                Fix $j\in\Fin{n}$.
+                $j\in\naturals$ and $\suc{j}\natLe n$ and $u(j)\in\naturals$ by
+                    \auto{naturals_is_transitive_set,transitiveset,ordinal_suc_subseteq,natural_number_is_ordinal,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply}.
+                $\naturalPow{p}{\suc{j}}$ divides $\naturalPow{p}{n}$ as natural numbers by
+                    \auto{prime_power_divisibility_of_exponent_le,omega_successor}.
+                $\apply{\ringPower{R}{\pi}{n}}{j}=\emptyset$ by
+                    \auto{natural_remainder_zero_iff_divides,natural_power_type,prime_power_remainder_tower}.
+                $w(j)=\naturalRemainder{\naturalMul{0}{u(j)}}{\naturalPow{p}{\suc{j}}}=\emptyset$ by
+                    \auto{natural_multiplication_zero_left,natural_remainder_zero,prime_power_remainder_tower}.
+                Follows by \auto.
+            \end{subproof}
+            $u(n)\in\naturals$ and $\naturalPow{p}{1}=p$ and
+                $\naturalRemainder{u(n)}{p}=u(\emptyset)$ by
+                \auto{padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,natural_power_successor,natural_power_zero,natural_multiplication_one_left,omega_empty,omega_successor,emptyset_subseteq}.
+            It is not the case that $p$ divides $u(n)$ as natural numbers by
+                \auto{natural_remainder_zero_iff_divides}.
+            $w(n)=\naturalRemainder{\naturalMul{\naturalRemainder{\naturalPow{p}{n}}{\naturalPow{p}{\suc{n}}}}{u(n)}}{\naturalPow{p}{\suc{n}}}=
+                \naturalRemainder{\naturalMul{\naturalPow{p}{n}}{u(n)}}{\naturalPow{p}{\suc{n}}}$ by
+                \auto{natural_remainder_mul_remainders,natural_remainder_of_member,natural_power_type,prime_power_remainder_tower,padic_inverse_limit_carrier,logical_separation_iff}.
+            Show that $w(n)\neq\emptyset$.
+            \begin{subproof}
+                Suppose not.
+                $\naturalPow{p}{\suc{n}}$ divides $\naturalMul{\naturalPow{p}{n}}{u(n)}$ as natural numbers by
+                    \auto{natural_remainder_zero_iff_divides,natural_multiplication_closed,natural_power_type,prime_power_remainder_tower}.
+                Take $t\in\naturals$ such that $\naturalMul{\naturalPow{p}{n}}{u(n)}=\naturalMul{\naturalPow{p}{\suc{n}}}{t}$ by
+                    \auto{natural_divisibility}.
+                $\naturalMul{\naturalPow{p}{n}}{u(n)}=\naturalMul{\naturalPow{p}{n}}{\naturalMul{p}{t}}$ by
+                    \auto{natural_power_successor,natural_multiplication_associative,natural_power_type}.
+                $u(n)=\naturalMul{p}{t}$ by
+                    \auto{natural_multiplication_cancel_left,natural_power_type,natural_power_nonzero,natural_multiplication_closed}.
+                $p$ divides $u(n)$ as natural numbers by \auto{natural_divisibility}.
+                Contradiction.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        $w\neq 0_{R}$ and $\PadicInverseLimitVal{p}{w}=n$ by
+            \auto{constant_graph_application,setminus,singleton_iff,ordinal_in_trichotomy,natural_number_is_ordinal}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Integral domain, DVR, and quotient structure of the p-adic inverse limit]\label{padic_inverse_limit_dvr_structure}
+    Let $p\in\naturals$.
+    Suppose $p$ is a prime natural number.
+    Let $R=\PadicInverseLimit{p}$ and $\pi=\ringNatural{R}{p}$.
+    Then
+    \begin{enumerate}
+        \item $R$ is a commutative ring
+        \item $R$ is an integral domain
+        \item $R$ is a valuation ring
+        \item $R$ is a Noetherian ring
+        \item $R$ is a principal ideal domain
+        \item $\LocalRingMaximalIdeal{R}\neq\{0_{R}\}$
+        \item $\carrier[R]=\PadicInverseLimitCarrier{p}$
+        \item $0_{R}=\naturals\times\{0\}$
+        \item $1_{R}=\naturals\times\{1\}$
+        \item for all $x,y\in\carrier[R]$ we have for every $k\in\naturals$ we have
+            $\apply{x+_{R}y}{k}=\naturalRemainder{x(k)+y(k)}{\naturalPow{p}{\suc{k}}}$ and
+            $\apply{x*_{R}y}{k}=\naturalRemainder{\naturalMul{x(k)}{y(k)}}{\naturalPow{p}{\suc{k}}}$ and
+            $\apply{-_{R}x}{k}=\Apply{\logicalIfSetOp}{x(k)=0,0,
+                \naturalDifference{\naturalPow{p}{\suc{k}}}{x(k)}}$
+        \item for every $n\in\naturals$ we have for every $k\in\naturals$ we have
+            $\apply{\ringNatural{R}{n}}{k}=\naturalRemainder{n}{\naturalPow{p}{\suc{k}}}$
+        \item for every $x\in\carrier[R]$ we have
+            ($x$ is a unit of $\MultiplicativeMonoid{R}$ iff $x(0)\neq0$)
+        \item for every $x\in\carrier[R]\setminus\{0_{R}\}$ we have
+            $\PadicInverseLimitVal{p}{x}\in\naturals$ and
+            $\apply{x}{\PadicInverseLimitVal{p}{x}}\neq0$ and
+            (for every $j\in\PadicInverseLimitVal{p}{x}$ we have $x(j)=0$) and
+            there exists $u\in\carrier[R]$ such that
+                $u$ is a unit of $\MultiplicativeMonoid{R}$ and
+                $x=\ringPower{R}{\pi}{\PadicInverseLimitVal{p}{x}}*_{R}u$
+        \item for every $n\in\naturals$ we have for every $u$ such that
+            $u$ is a unit of $\MultiplicativeMonoid{R}$ we have
+            $\ringPower{R}{\pi}{n}*_{R}u\neq 0_{R}$ and
+            $\PadicInverseLimitVal{p}{\ringPower{R}{\pi}{n}*_{R}u}=n$
+        \item $\LocalRingMaximalIdeal{R}=\principalIdeal{R}{\pi}$
+        \item for every $n\in\naturals\setminus\{0\}$ we have
+            $\principalIdeal{R}{\ringPower{R}{\pi}{n}}=
+                \{x\in\carrier[R]\mid x(\natPred{n})=0\}$ and
+            there exists $\psi$ such that $\psi$ is a ring isomorphism from
+                $\QuotientRing{R}{\principalIdeal{R}{\ringPower{R}{\pi}{n}}}$ to
+                $\QuotientRing{\IntegerRing}{\principalIdeal{\IntegerRing}{\naturalPow{p}{n}}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $C=\PadicInverseLimitCarrier{p}$, $z_0=\naturals\times\{\emptyset\}$, and
+        $o_0=\naturals\times\{1\}$.
+    $p\neq\emptyset$ and $p\natGt 1$ by
+        \auto{prime_natural_not_zero,prime_natural_greater_one}.
+    $R$ is a commutative ring and $\carrier[R]=C$ and $0_{R}=z_0$ and $1_{R}=o_0$ and
+        (for all $x,y\in C$ we have for every $k\in\naturals$ we have
+            $\apply{x+_{R}y}{k}=\naturalRemainder{x(k)+y(k)}{\naturalPow{p}{\suc{k}}}$ and
+            $\apply{x*_{R}y}{k}=\naturalRemainder{\naturalMul{x(k)}{y(k)}}{\naturalPow{p}{\suc{k}}}$ and
+            $\apply{-_{R}x}{k}=\Apply{\logicalIfSetOp}{x(k)=\emptyset,\emptyset,
+                \naturalDifference{\naturalPow{p}{\suc{k}}}{x(k)}}$) by
+        \obv{padic_inverse_limit_ring}.
+    For every $x\in C$ we have for all $a,b\in\naturals$ such that $a\natLe b$ we have
+        $\naturalRemainder{x(b)}{\naturalPow{p}{\suc{a}}}=x(a)$ by
+        \auto{padic_inverse_limit_reductions}.
+    For every $n\in\naturals$ we have for every $k\in\naturals$ we have
+        $\apply{\ringNatural{R}{n}}{k}=\naturalRemainder{n}{\naturalPow{p}{\suc{k}}}$ by
+        \auto{padic_inverse_limit_reductions}.
+    For every $x\in C$ we have
+        ($x$ is a unit of $\MultiplicativeMonoid{R}$ iff $x(\emptyset)\neq\emptyset$) by
+        \auto{padic_inverse_limit_unit_criterion}.
+    For every $x\in C\setminus\{0_{R}\}$ we have
+        $\PadicInverseLimitVal{p}{x}\in\naturals$ and
+        $\apply{x}{\PadicInverseLimitVal{p}{x}}\neq\emptyset$ and
+        (for every $j\in\PadicInverseLimitVal{p}{x}$ we have $x(j)=\emptyset$) by
+        \auto{padic_inverse_limit_factorization}.
+    For every $v\in\naturals$ we have for every $w\in C\setminus\{0_{R}\}$
+        such that $\PadicInverseLimitVal{p}{w}=v$ there exists $u\in C$ such that
+            $u$ is a unit of $\MultiplicativeMonoid{R}$ and
+            $w=\ringPower{R}{\pi}{v}*_{R}u$ by
+        \auto{padic_inverse_limit_factorization}.
+    For every $n\in\naturals$ we have for every $k\in\naturals$ we have
+        $\apply{\ringPower{R}{\pi}{n}}{k}=\naturalRemainder{\naturalPow{p}{n}}{\naturalPow{p}{\suc{k}}}$ by
+        \auto{padic_inverse_limit_factorization}.
+    For every $n\in\naturals$ we have for every $u$ such that
+        $u$ is a unit of $\MultiplicativeMonoid{R}$ we have
+        $\ringPower{R}{\pi}{n}*_{R}u\neq 0_{R}$ and
+        $\PadicInverseLimitVal{p}{\ringPower{R}{\pi}{n}*_{R}u}=n$ by
+        \auto{padic_inverse_limit_factorization}.
+    Show that $R$ is an integral domain and $R$ is a valuation ring and
+        $R$ is a Noetherian ring and $R$ is a principal ideal domain and
+        (for every $n\in\naturals$ we have for every $u$ such that
+            $u$ is a unit of $\MultiplicativeMonoid{R}$ we have
+            $\ringPower{R}{\pi}{n}*_{R}u\neq 0_{R}$ and
+            $\PadicInverseLimitVal{p}{\ringPower{R}{\pi}{n}*_{R}u}=n$) and
+        $\LocalRingMaximalIdeal{R}=\principalIdeal{R}{\pi}$ and
+        $\LocalRingMaximalIdeal{R}\neq\{0_{R}\}$.
+    \begin{subproof}
+        $1_{R}\neq 0_{R}$ by
+            \auto{constant_graph_application,omega_empty,suc_intro_self,emptyset}.
+        Show that for all $x,y\in C$ such that $x\neq 0_{R}$ and $y\neq 0_{R}$ we have
+            $x*_{R}y\neq 0_{R}$.
+        \begin{subproof}
+            Fix $x,y\in C$. Assume $x\neq 0_{R}$ and $y\neq 0_{R}$.
+            Let $v_1=\PadicInverseLimitVal{p}{x}$ and $v_2=\PadicInverseLimitVal{p}{y}$.
+            $v_1\in\naturals$ and $v_2\in\naturals$ by \auto{setminus,singleton_iff}.
+            Take $u_1\in C$ such that $u_1$ is a unit of $\MultiplicativeMonoid{R}$ and
+                $x=\ringPower{R}{\pi}{v_1}*_{R}u_1$ by \auto{setminus,singleton_iff}.
+            Take $u_2\in C$ such that $u_2$ is a unit of $\MultiplicativeMonoid{R}$ and
+                $y=\ringPower{R}{\pi}{v_2}*_{R}u_2$ by \auto{setminus,singleton_iff}.
+            Take $w_1\in C$ such that $u_1*_{R}w_1=1_{R}$ by
+                \auto{ring_unit_iff,commutative_ring_is_ring}.
+            Take $w_2\in C$ such that $u_2*_{R}w_2=1_{R}$ by
+                \auto{ring_unit_iff,commutative_ring_is_ring}.
+            $(u_1*_{R}u_2)*_{R}(w_2*_{R}w_1)=1_{R}$ and $(w_2*_{R}w_1)*_{R}(u_1*_{R}u_2)=1_{R}$ by
+                \auto{ring_mul_associative_proposition,commutative_ring_mul_commutative,ring_mul_one_right,ring_mul_type,commutative_ring_is_ring}.
+            $u_1*_{R}u_2$ is a unit of $\MultiplicativeMonoid{R}$ by
+                \auto{ring_unit_iff,ring_mul_type,commutative_ring_is_ring}.
+            $\ringPower{R}{\pi}{v_1+v_2}=\ringPower{R}{\pi}{v_1}*_{R}\ringPower{R}{\pi}{v_2}$ by
+                \auto{ring_power_addition,ring_natural_type,commutative_ring_is_ring}.
+            $\ringPower{R}{\pi}{v_1}\in C$ and $\ringPower{R}{\pi}{v_2}\in C$ by
+                \auto{commutative_ring_is_ring,ring_natural_type,ring_power_type}.
+            $x*_{R}y=(\ringPower{R}{\pi}{v_1}*_{R}u_1)*_{R}(\ringPower{R}{\pi}{v_2}*_{R}u_2)$ by \auto.
+            Hence $x*_{R}y=(\ringPower{R}{\pi}{v_1}*_{R}\ringPower{R}{\pi}{v_2})*_{R}(u_1*_{R}u_2)$ by
+                \auto{ring_mul_four_commute}.
+            $x*_{R}y=\ringPower{R}{\pi}{v_1+v_2}*_{R}(u_1*_{R}u_2)$ by \auto.
+            Follows by \auto{num_addition_on_naturals}.
+        \end{subproof}
+        $R$ is an integral domain by
+            \auto{integral_domain,commutative_ring_is_ring}.
+        Show that $R$ is a valuation ring.
+        \begin{subproof}
+            Show that for all $x,y\in C$ we have ($x$ divides $y$ in $R$ or $y$ divides $x$ in $R$).
+            \begin{subproof}
+                Fix $x,y\in C$.
+                \begin{byCase}
+                \caseOf{$x=0_{R}$.}
+                    $y*_{R}0_{R}=x$ by \auto{ring_mul_zero_right,commutative_ring_is_ring}.
+                    $y$ divides $x$ in $R$ by \auto{ring_divisibility_iff_cofactor,ring_zero_type,commutative_ring_is_ring}.
+                    Follows by \auto.
+                \caseOf{$y=0_{R}$.}
+                    $x*_{R}0_{R}=y$ by \auto{ring_mul_zero_right,commutative_ring_is_ring}.
+                    $x$ divides $y$ in $R$ by \auto{ring_divisibility_iff_cofactor,ring_zero_type,commutative_ring_is_ring}.
+                    Follows by \auto.
+                \caseOf{$x\neq 0_{R}$ and $y\neq 0_{R}$.}
+                    Let $v_1=\PadicInverseLimitVal{p}{x}$ and $v_2=\PadicInverseLimitVal{p}{y}$.
+                    $v_1\in\naturals$ and $v_2\in\naturals$ by \auto{setminus,singleton_iff}.
+                    Take $u_1\in C$ such that $u_1$ is a unit of $\MultiplicativeMonoid{R}$ and
+                        $x=\ringPower{R}{\pi}{v_1}*_{R}u_1$ by \auto{setminus,singleton_iff}.
+                    Take $u_2\in C$ such that $u_2$ is a unit of $\MultiplicativeMonoid{R}$ and
+                        $y=\ringPower{R}{\pi}{v_2}*_{R}u_2$ by \auto{setminus,singleton_iff}.
+                    $v_1\natLe v_2$ or $v_2\natLe v_1$ by
+                        \auto{natural_order_trichotomy,natural_lt_implies_le,subseteq_refl}.
+                    \begin{byCase}
+                    \caseOf{$v_1\natLe v_2$.}
+                        Take $w_1\in C$ such that $u_1*_{R}w_1=1_{R}$ by
+                            \auto{ring_unit_iff,commutative_ring_is_ring}.
+                        Let $d=\naturalDifference{v_2}{v_1}$ and $c=\ringPower{R}{\pi}{d}*_{R}(w_1*_{R}u_2)$.
+                        $d\in\naturals$ and $v_2=v_1+d$ and $\ringPower{R}{\pi}{v_2}=\ringPower{R}{\pi}{v_1}*_{R}\ringPower{R}{\pi}{d}$ and $c\in C$ by
+                            \auto{natural_difference_specification,ring_power_addition,ring_natural_type,ring_power_type,ring_mul_type,commutative_ring_is_ring}.
+                        $u_1*_{R}c=\ringPower{R}{\pi}{d}*_{R}(u_1*_{R}(w_1*_{R}u_2))$ by
+                            \auto{ring_mul_associative_proposition,commutative_ring_mul_commutative,ring_natural_type,ring_power_type,ring_mul_type,commutative_ring_is_ring}.
+                        $x*_{R}c=\ringPower{R}{\pi}{v_1}*_{R}(\ringPower{R}{\pi}{d}*_{R}(u_1*_{R}(w_1*_{R}u_2)))$ by
+                            \auto{ring_mul_associative_proposition,ring_natural_type,ring_power_type,ring_mul_type,commutative_ring_is_ring}.
+                        $x*_{R}c=(\ringPower{R}{\pi}{v_1}*_{R}\ringPower{R}{\pi}{d})*_{R}((u_1*_{R}w_1)*_{R}u_2)$ by
+                            \auto{ring_mul_associative_proposition,ring_natural_type,ring_power_type,ring_mul_type,commutative_ring_is_ring}.
+                        $x*_{R}c=y$ by
+                            \auto{ring_mul_one_left,ring_natural_type,ring_power_type,commutative_ring_is_ring}.
+                        $x$ divides $y$ in $R$ by \auto{ring_divisibility_iff_cofactor}.
+                        Follows by \auto.
+                    \caseOf{$v_2\natLe v_1$.}
+                        Take $w_2\in C$ such that $u_2*_{R}w_2=1_{R}$ by
+                            \auto{ring_unit_iff,commutative_ring_is_ring}.
+                        Let $d=\naturalDifference{v_1}{v_2}$ and $c=\ringPower{R}{\pi}{d}*_{R}(w_2*_{R}u_1)$.
+                        $d\in\naturals$ and $v_1=v_2+d$ and $\ringPower{R}{\pi}{v_1}=\ringPower{R}{\pi}{v_2}*_{R}\ringPower{R}{\pi}{d}$ and $c\in C$ by
+                            \auto{natural_difference_specification,ring_power_addition,ring_natural_type,ring_power_type,ring_mul_type,commutative_ring_is_ring}.
+                        $u_2*_{R}c=\ringPower{R}{\pi}{d}*_{R}(u_2*_{R}(w_2*_{R}u_1))$ by
+                            \auto{ring_mul_associative_proposition,commutative_ring_mul_commutative,ring_natural_type,ring_power_type,ring_mul_type,commutative_ring_is_ring}.
+                        $y*_{R}c=\ringPower{R}{\pi}{v_2}*_{R}(\ringPower{R}{\pi}{d}*_{R}(u_2*_{R}(w_2*_{R}u_1)))$ by
+                            \auto{ring_mul_associative_proposition,ring_natural_type,ring_power_type,ring_mul_type,commutative_ring_is_ring}.
+                        $y*_{R}c=(\ringPower{R}{\pi}{v_2}*_{R}\ringPower{R}{\pi}{d})*_{R}((u_2*_{R}w_2)*_{R}u_1)$ by
+                            \auto{ring_mul_associative_proposition,ring_natural_type,ring_power_type,ring_mul_type,commutative_ring_is_ring}.
+                        $y*_{R}c=x$ by
+                            \auto{ring_mul_one_left,ring_natural_type,ring_power_type,commutative_ring_is_ring}.
+                        $y$ divides $x$ in $R$ by \auto{ring_divisibility_iff_cofactor}.
+                        Follows by \auto.
+                    \end{byCase}
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{valuation_ring_iff_total_divisibility}.
+        \end{subproof}
+        Show that for every $I$ such that $I$ is an ideal of $R$ there exists $d\in\carrier[R]$ such that
+            $I=\principalIdeal{R}{d}$.
+        \begin{subproof}
+            Fix $I$. Assume $I$ is an ideal of $R$.
+            $I\subseteq C$ and $0_{R}\in I$ by
+                \auto{ideal,two_sided_ideal,left_ideal_subseteq_carrier,left_ideal_additive_subgroup,subgroup_neutral,additive_group_fields,commutative_ring_is_ring}.
+            \begin{byCase}
+            \caseOf{$I=\{0_{R}\}$.}
+                $I=\principalIdeal{R}{0_{R}}$ by
+                    \auto{principal_ideal_zero,commutative_ring_is_ring}.
+                Follows by \auto{ring_zero_type,commutative_ring_is_ring}.
+            \caseOf{$I\neq\{0_{R}\}$.}
+                Let $V_I=\{\PadicInverseLimitVal{p}{x}\mid x\in I\setminus\{0_{R}\}\}$.
+                Take $x_I$ such that $x_I\in I$ and $x_I\neq 0_{R}$ by
+                    \auto{singleton_iff,setext}.
+                $\PadicInverseLimitVal{p}{x_I}\in V_I$ by \auto{setminus,singleton_iff}.
+                Take $v_0\in V_I$ such that $v_0\notmeets V_I$ by \obv{regularity_aux}.
+                For every $v\in V_I$ we have $v\notin v_0$ by \auto{disjoint}.
+                Take $x_0\in I\setminus\{0_{R}\}$ such that $v_0=\PadicInverseLimitVal{p}{x_0}$ by \auto.
+                $x_0\in C$ and $x_0\neq 0_{R}$ and $v_0\in\naturals$ by
+                    \auto{setminus,singleton_iff,subseteq}.
+                Take $u_0\in C$ such that $u_0$ is a unit of $\MultiplicativeMonoid{R}$ and
+                    $x_0=\ringPower{R}{\pi}{v_0}*_{R}u_0$ by \auto{setminus,singleton_iff}.
+                Take $w_0\in C$ such that $u_0*_{R}w_0=1_{R}$ by
+                    \auto{ring_unit_iff,commutative_ring_is_ring}.
+                $\ringPower{R}{\pi}{v_0}=w_0*_{R}x_0\in I$ by
+                    \auto{ring_mul_associative_proposition,commutative_ring_mul_commutative,ring_mul_one_right,commutative_ring_is_ring,ring_natural_type,ring_power_type,ideal,two_sided_ideal,left_ideal_expanded_iff,setminus,singleton_iff}.
+                Show that $I=\principalIdeal{R}{\ringPower{R}{\pi}{v_0}}$.
+                \begin{subproof}
+                    Show that $\principalIdeal{R}{\ringPower{R}{\pi}{v_0}}\subseteq I$.
+                    \begin{subproof}
+                        It suffices to show that for every $y\in\principalIdeal{R}{\ringPower{R}{\pi}{v_0}}$ we have $y\in I$ by \obv{subseteq}.
+                        Fix $y\in\principalIdeal{R}{\ringPower{R}{\pi}{v_0}}$.
+                        $\ringPower{R}{\pi}{v_0}\in C$ by
+                            \auto{ring_power_type,ring_natural_type,commutative_ring_is_ring}.
+                        $\principalIdeal{R}{\ringPower{R}{\pi}{v_0}}=\{\ringPower{R}{\pi}{v_0}*_{R}c\mid c\in C\}$ by
+                            \auto{principal_ideal_eq_multiple_carrier}.
+                        Take $c\in C$ such that $y=\ringPower{R}{\pi}{v_0}*_{R}c$ by \auto.
+                        Follows by \auto{commutative_ring_mul_commutative,ideal,two_sided_ideal,left_ideal_expanded_iff,ring_power_type,ring_natural_type,commutative_ring_is_ring}.
+                    \end{subproof}
+                    Show that $I\subseteq\principalIdeal{R}{\ringPower{R}{\pi}{v_0}}$.
+                    \begin{subproof}
+                        It suffices to show that for every $y\in I$ we have $y\in\principalIdeal{R}{\ringPower{R}{\pi}{v_0}}$ by \obv{subseteq}.
+                        Fix $y\in I$.
+                        \begin{byCase}
+                        \caseOf{$y=0_{R}$.}
+                            Follows by \auto{principal_ideal_eq_multiple_carrier,ring_mul_zero_right,ring_zero_type,ring_power_type,ring_natural_type,commutative_ring_is_ring}.
+                        \caseOf{$y\neq 0_{R}$.}
+                            Let $v=\PadicInverseLimitVal{p}{y}$.
+                            $y\in C$ and $v\in\naturals$ and $v\in V_I$ by
+                                \auto{setminus,singleton_iff,subseteq}.
+                            $v_0\natLe v$ by
+                                \auto{natural_order_trichotomy,natural_lt_implies_le,subseteq_refl}.
+                            Take $u\in C$ such that $u$ is a unit of $\MultiplicativeMonoid{R}$ and
+                                $y=\ringPower{R}{\pi}{v}*_{R}u$ by \auto{setminus,singleton_iff}.
+                            Let $d=\naturalDifference{v}{v_0}$.
+                            $d\in\naturals$ and $v=v_0+d$ and
+                                $y=\ringPower{R}{\pi}{v_0}*_{R}(\ringPower{R}{\pi}{d}*_{R}u)$ by
+                                \auto{natural_difference_specification,ring_power_addition,ring_mul_associative_proposition,ring_natural_type,ring_power_type,ring_mul_type,commutative_ring_is_ring}.
+                            $\ringPower{R}{\pi}{v_0}\in C$ and $\ringPower{R}{\pi}{d}*_{R}u\in C$ by
+                                \auto{ring_power_type,ring_natural_type,ring_mul_type,commutative_ring_is_ring}.
+                            $\principalIdeal{R}{\ringPower{R}{\pi}{v_0}}=
+                                \{\ringPower{R}{\pi}{v_0}*_{R}c\mid c\in C\}$ by
+                                \auto{principal_ideal_eq_multiple_carrier}.
+                            Follows by \auto.
+                        \end{byCase}
+                    \end{subproof}
+                    Follows by \obv{subseteq_antisymmetric}.
+                \end{subproof}
+                $\ringPower{R}{\pi}{v_0}\in C$ by
+                    \auto{ring_power_type,ring_natural_type,commutative_ring_is_ring}.
+                Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        $R$ is a principal ideal domain and $R$ is a Noetherian ring by
+            \auto{pid_is_noetherian_ring}.
+        Show that $\LocalRingMaximalIdeal{R}=\principalIdeal{R}{\pi}$ and
+            $\LocalRingMaximalIdeal{R}\neq\{0_{R}\}$.
+        \begin{subproof}
+            $R$ is a local ring and $\LocalRingMaximalIdeal{R}=\RingNonunits{R}$ by
+                \auto{valuation_ring_is_local,local_ring_maximal_ideal_eq_nonunits}.
+            For every $x\in C$ we have ($x\in\LocalRingMaximalIdeal{R}$ iff it is not the case that $x$ is a unit of $\MultiplicativeMonoid{R}$) by
+                \auto{ring_nonunits_iff,commutative_ring_is_ring}.
+            Show that for every $x\in C$ we have
+                ($x\in\principalIdeal{R}{\pi}$ iff $x(\emptyset)=\emptyset$).
+            \begin{subproof}
+                Fix $x\in C$.
+                Show that if $x\in\principalIdeal{R}{\pi}$ then $x(\emptyset)=\emptyset$.
+                \begin{subproof}
+                    Assume $x\in\principalIdeal{R}{\pi}$.
+                    Take $c\in C$ such that $x=\pi*_{R}c$ by
+                        \auto{principal_ideal_eq_multiple_carrier,ring_natural_type,commutative_ring_is_ring}.
+                    $\pi(\emptyset)=\naturalRemainder{p}{\naturalPow{p}{1}}=\emptyset$ by
+                        \auto{natural_power_successor,natural_power_zero,natural_multiplication_one_left,natural_multiplication_one_right,omega_empty,omega_successor,natural_remainder_zero_iff_divides,natural_divisibility}.
+                    $x(\emptyset)=\naturalRemainder{\naturalMul{0}{c(\emptyset)}}{\naturalPow{p}{1}}=\emptyset$ by
+                        \auto{natural_multiplication_zero_left,natural_remainder_zero,prime_power_remainder_tower,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,omega_empty,ring_natural_type,commutative_ring_is_ring}.
+                    Follows by \auto.
+                \end{subproof}
+                Show that if $x(\emptyset)=\emptyset$ then $x\in\principalIdeal{R}{\pi}$.
+                \begin{subproof}
+                    Assume $x(\emptyset)=\emptyset$.
+                    Take $y\in C$ such that $x=\pi*_{R}y$ by
+                        \auto{padic_inverse_limit_factorization}.
+                    $\pi\in C$ by \auto{ring_natural_type,commutative_ring_is_ring}.
+                    $\principalIdeal{R}{\pi}=\{\pi*_{R}c\mid c\in C\}$ by
+                        \auto{principal_ideal_eq_multiple_carrier}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            $\LocalRingMaximalIdeal{R}\subseteq C$ and $\principalIdeal{R}{\pi}\subseteq C$ by
+                \auto{ring_nonunits_iff,principal_ideal_is_ideal,ideal,two_sided_ideal,left_ideal_subseteq_carrier,ring_natural_type,commutative_ring_is_ring,subseteq}.
+            $\LocalRingMaximalIdeal{R}=\principalIdeal{R}{\pi}$ by
+                \auto{subseteq,setext}.
+            $1_{R}$ is a unit of $\MultiplicativeMonoid{R}$ by
+                \auto{ring_unit_iff,ring_mul_one_left,ring_one_type,commutative_ring_is_ring}.
+            $\pi=\ringPower{R}{\pi}{1}*_{R}1_{R}\neq 0_{R}$ by
+                \auto{ring_power_one,ring_mul_one_right,ring_natural_type,omega_empty,omega_successor,commutative_ring_is_ring}.
+            $\pi\in\principalIdeal{R}{\pi}$ by
+                \auto{principal_ideal_eq_multiple_carrier,ring_mul_one_right,ring_one_type,ring_natural_type,commutative_ring_is_ring}.
+            Follows by \auto{singleton_iff}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $n\in\naturals\setminus\{0\}$ we have
+        $\principalIdeal{R}{\ringPower{R}{\pi}{n}}=
+            \{x\in C\mid x(\natPred{n})=\emptyset\}$ and
+        there exists $\psi$ such that $\psi$ is a ring isomorphism from
+            $\QuotientRing{R}{\principalIdeal{R}{\ringPower{R}{\pi}{n}}}$ to
+            $\QuotientRing{\IntegerRing}{\principalIdeal{\IntegerRing}{\naturalPow{p}{n}}}$.
+    \begin{subproof}
+        Fix $n\in\naturals\setminus\{0\}$.
+        $n\in\naturals$ and $n\neq\emptyset$ by \auto{setminus,singleton_iff}.
+        Let $k=\natPred{n}$ and $m=\naturalPow{p}{n}$.
+        $k\in\naturals$ and $n=\suc{k}$ and $m\in\naturals$ and $m\neq\emptyset$ by
+            \auto{natural_successor_of_predecessor,natural_power_type,natural_power_nonzero,prime_natural_not_zero}.
+        Show that $\principalIdeal{R}{\ringPower{R}{\pi}{n}}=\{x\in C\mid x(k)=\emptyset\}$.
+        \begin{subproof}
+            Show that for every $x\in C$ we have
+                ($x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$ iff $x(k)=\emptyset$).
+            \begin{subproof}
+                Fix $x\in C$.
+                \begin{byCase}
+                \caseOf{$x=0_{R}$.}
+                    $0_{R}\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$ and $x(k)=\emptyset$ by
+                        \auto{principal_ideal_eq_multiple_carrier,ring_mul_zero_right,ring_zero_type,ring_power_type,ring_natural_type,commutative_ring_is_ring,constant_graph_application}.
+                    Follows by \auto.
+                \caseOf{$x\neq 0_{R}$.}
+                    Let $v=\PadicInverseLimitVal{p}{x}$.
+                    $v\in\naturals$ by \auto{setminus,singleton_iff}.
+                    Take $u\in C$ such that $u$ is a unit of $\MultiplicativeMonoid{R}$ and
+                        $x=\ringPower{R}{\pi}{v}*_{R}u$ by \auto{setminus,singleton_iff}.
+                    Show that $x(k)=\emptyset$ iff $n\natLe v$.
+                    \begin{subproof}
+                        Show that if $n\natLe v$ then $x(k)=\emptyset$.
+                        \begin{subproof}
+                            Assume $n\natLe v$.
+                            $k\natLt v$ by \auto{suc_intro_self,subseteq}.
+                            Follows by \auto{setminus,singleton_iff}.
+                        \end{subproof}
+                        Show that if $x(k)=\emptyset$ then $n\natLe v$.
+                        \begin{subproof}
+                            Assume $x(k)=\emptyset$.
+                            Suppose not.
+                            $v\in\suc{k}$ and $v\natLe k$ by
+                                \auto{ordinal_in_trichotomy,ordinal_elem_implies_subseteq,subseteq_refl,natural_number_is_ordinal,suc_iff}.
+                            $x(v)=\naturalRemainder{x(k)}{\naturalPow{p}{\suc{v}}}=\emptyset$ by
+                                \auto{natural_remainder_zero,prime_power_remainder_tower}.
+                            Contradiction by \auto{setminus,singleton_iff}.
+                        \end{subproof}
+                        Follows by \auto.
+                    \end{subproof}
+                    Show that $x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$ iff $n\natLe v$.
+                    \begin{subproof}
+                        Show that if $n\natLe v$ then $x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$.
+                        \begin{subproof}
+                            Assume $n\natLe v$.
+                            Let $d=\naturalDifference{v}{n}$.
+                            $d\in\naturals$ and $v=n+d$ and
+                                $x=\ringPower{R}{\pi}{n}*_{R}(\ringPower{R}{\pi}{d}*_{R}u)$ by
+                                \auto{natural_difference_specification,ring_power_addition,ring_mul_associative_proposition,ring_natural_type,ring_power_type,ring_mul_type,commutative_ring_is_ring}.
+                            $\ringPower{R}{\pi}{n}\in C$ and $\ringPower{R}{\pi}{d}*_{R}u\in C$ by
+                                \auto{ring_power_type,ring_natural_type,ring_mul_type,commutative_ring_is_ring}.
+                            $\principalIdeal{R}{\ringPower{R}{\pi}{n}}=
+                                \{\ringPower{R}{\pi}{n}*_{R}c\mid c\in C\}$ by
+                                \auto{principal_ideal_eq_multiple_carrier}.
+                            Follows by \auto.
+                        \end{subproof}
+                        Show that if $x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$ then $n\natLe v$.
+                        \begin{subproof}
+                            Assume $x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$.
+                            Take $c\in C$ such that $x=\ringPower{R}{\pi}{n}*_{R}c$ by
+                                \auto{principal_ideal_eq_multiple_carrier,ring_power_type,ring_natural_type,commutative_ring_is_ring}.
+                            $c\neq 0_{R}$ by \auto{ring_mul_zero_right,ring_power_type,ring_natural_type,commutative_ring_is_ring}.
+                            Let $v_c=\PadicInverseLimitVal{p}{c}$.
+                            $v_c\in\naturals$ by \auto{setminus,singleton_iff}.
+                            Take $u_c\in C$ such that $u_c$ is a unit of $\MultiplicativeMonoid{R}$ and
+                                $c=\ringPower{R}{\pi}{v_c}*_{R}u_c$ by \auto{setminus,singleton_iff}.
+                            $x=\ringPower{R}{\pi}{n+v_c}*_{R}u_c$ by
+                                \auto{ring_power_addition,ring_mul_associative_proposition,ring_natural_type,ring_power_type,commutative_ring_is_ring}.
+                            $v=n+v_c$ by \auto{num_addition_on_naturals}.
+                            Follows by \auto{natural_addition_left_subseteq_sum}.
+                        \end{subproof}
+                        Follows by \auto.
+                    \end{subproof}
+                    Follows by \auto.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{logical_separation_iff,principal_ideal_is_ideal,ideal,two_sided_ideal,left_ideal_subseteq_carrier,ring_power_type,ring_natural_type,commutative_ring_is_ring,subseteq,setext}.
+        \end{subproof}
+        Let $I_R=\principalIdeal{R}{\ringPower{R}{\pi}{n}}$,
+            $I_Z=\principalIdeal{\IntegerRing}{m}$,
+            $Q_Z=\QuotientRing{\IntegerRing}{I_Z}$, and
+            $q_Z=\groupQuotientProjection{\AdditiveGroup{\IntegerRing}}{I_Z}$.
+        $\IntegerRing$ is a commutative ring and $\IntegerRing$ is a ring and
+            $\carrier[\IntegerRing]=\Integers$ and $m\in\Integers$ and
+            $I_Z$ is a two-sided ideal of $\IntegerRing$ and $I_R$ is a two-sided ideal of $R$ and
+            $Q_Z$ is a ring and $q_Z$ is a ring homomorphism from $\IntegerRing$ to $Q_Z$ and
+            $q_Z\in\surj{\Integers}{\carrier[Q_Z]}$ and $\ringKernel{q_Z}{\IntegerRing}=I_Z$ by
+            \auto{integer_ring_is_commutative_ring,integer_ring_is_ring,integer_ring_carrier,natural_is_integer,principal_ideal_is_ideal,ideal,ring_power_type,ring_natural_type,commutative_ring_is_ring,quotient_ring_projection_hom,quotient_ring_projection_surjective,ring_surjection,quotient_ring_projection_kernel,ring_hom_target_ring}.
+        Show that for all $a,b\in\naturals$ we have
+            ($q_Z(a)=q_Z(b)$ iff $\naturalRemainder{a}{m}=\naturalRemainder{b}{m}$) and
+            $q_Z(\naturalRemainder{a}{m})=q_Z(a)$.
+        \begin{subproof}
+            Fix $a,b\in\naturals$.
+            $q_Z(a)=q_Z(b)$ iff
+                $a$ is congruent to $b$ modulo $m$ as natural numbers by
+                \auto{integer_natural_quotient_projection_eq_iff}.
+            $\naturalRemainder{a}{m}\in\naturals$ by \auto{natural_remainder_type}.
+            $a$ is congruent to $\naturalRemainder{a}{m}$ modulo $m$ as natural numbers by
+                \auto{natural_congruence_remainder}.
+            $q_Z(a)=q_Z(\naturalRemainder{a}{m})$ by
+                \auto{integer_natural_quotient_projection_eq_iff}.
+            Follows by \auto{natural_congruence}.
+        \end{subproof}
+        Let $f=\graphOnDomainOp{C}{x}{q_Z(x(k))}$.
+        Show that $f$ is a ring homomorphism from $R$ to $Q_Z$ and
+            $f\in\surj{C}{\carrier[Q_Z]}$ and $\ringKernel{f}{R}=I_R$.
+        \begin{subproof}
+            $f\in\funs{C}{\carrier[Q_Z]}$ and
+                (for every $x\in C$ we have $f(x)=q_Z(x(k))$) by
+                \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,ring_hom_apply_type,natural_is_integer,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply}.
+            Show that for all $x,y\in C$ we have $f(x+_{R}y)=f(x)+_{Q_Z}f(y)$ and
+                $f(x*_{R}y)=f(x)*_{Q_Z}f(y)$.
+            \begin{subproof}
+                Fix $x,y\in C$.
+                $x(k)\in\naturals$ and $y(k)\in\naturals$ and $x+_{R}y\in C$ and $x*_{R}y\in C$ by
+                    \auto{padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,ring_add_type,ring_mul_type,commutative_ring_is_ring}.
+                $f(x+_{R}y)=q_Z(\naturalRemainder{x(k)+y(k)}{m})=q_Z(x(k)+y(k))=f(x)+_{Q_Z}f(y)$ by
+                    \auto{real_nat_add,ring_hom_add,integer_ring_addition,natural_is_integer,num_addition_on_naturals}.
+                $f(x*_{R}y)=q_Z(\naturalRemainder{\naturalMul{x(k)}{y(k)}}{m})=q_Z(\naturalMul{x(k)}{y(k)})=f(x)*_{Q_Z}f(y)$ by
+                    \auto{real_nat_mul,ring_hom_mul,integer_ring_multiplication,natural_is_integer,natural_multiplication_closed}.
+                Follows by \auto.
+            \end{subproof}
+            $\apply{1_{R}}{k}=1$ and $1=1_{\IntegerRing}$ and $f(1_{R})=1_{Q_Z}$ by
+                \auto{constant_graph_application,integer_ring_one,ring_hom_one,ring_one_type,commutative_ring_is_ring}.
+            $f$ is a ring homomorphism from $R$ to $Q_Z$ by
+                \auto{ring_hom,group_hom,monoid_hom,magma_hom,group_is_monoid,monoid_is_unital_magma,monoid_is_magma,additive_group_is_exact_commutative_group,multiplicative_monoid_is_exact_monoid,commutative_group_is_group,additive_group_fields,multiplicative_monoid_fields,commutative_ring_is_ring}.
+            Show that $f\in\surj{C}{\carrier[Q_Z]}$.
+            \begin{subproof}
+                Show that for every $y\in\carrier[Q_Z]$ there exists $x\in C$ such that $f(x)=y$.
+                \begin{subproof}
+                    Fix $y\in\carrier[Q_Z]$.
+                    Take $z\in\Integers$ such that $q_Z(z)=y$ by \auto{surj,funs_is_function,funs}.
+                    Let $z_n=\intAbs{z}$.
+                    $z_n\in\naturals$ and ($z=z_n$ or $z=\realNeg{z_n}$) by
+                        \auto{int_abs_spec,real_abs_of_nonneg,real_abs_of_nonpos,real_le_total,real_le_iff,real_neg_involutive,integer_is_real,real_zero_is_real}.
+                    \begin{byCase}
+                    \caseOf{$z=z_n$.}
+                        Let $x=\ringNatural{R}{z_n}$.
+                        $x\in C$ and $f(x)=q_Z(\naturalRemainder{z_n}{m})=q_Z(z)=y$ by
+                            \auto{ring_natural_type,commutative_ring_is_ring}.
+                        Follows by \auto.
+                    \caseOf{$z=\realNeg{z_n}$.}
+                        Let $x = -_{R}\ringNatural{R}{z_n}$.
+                        $x\in C$ and $f(x) = -_{Q_Z}f(\ringNatural{R}{z_n}) = -_{Q_Z}q_Z(z_n)=q_Z(z)=y$ by
+                            \auto{ring_natural_type,ring_neg_type,ring_hom_neg,integer_ring_negation,natural_is_integer,commutative_ring_is_ring}.
+                        Follows by \auto.
+                    \end{byCase}
+                \end{subproof}
+                Follows by \auto{surj,funs_is_function,funs}.
+            \end{subproof}
+            Show that $\ringKernel{f}{R}=I_R$.
+            \begin{subproof}
+                Show that for every $x\in C$ we have ($x\in\ringKernel{f}{R}$ iff $x(k)=\emptyset$).
+                \begin{subproof}
+                    Fix $x\in C$.
+                    $x(k)\in\naturals$ and $x(k)\in m$ and $\naturalRemainder{x(k)}{m}=x(k)$ and
+                        $\naturalRemainder{0}{m}=\emptyset$ and $q_Z(0)=0_{Q_Z}$ by
+                        \auto{padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,natural_remainder_of_member,natural_remainder_zero,integer_ring_zero,ring_hom_zero,omega_empty}.
+                    $x\in\ringKernel{f}{R}$ iff $q_Z(x(k))=q_Z(0)$ by
+                        \auto{ring_kernel_iff}.
+                    Follows by \auto{omega_empty}.
+                \end{subproof}
+                Follows by \auto{ring_kernel_iff,logical_separation_iff,subseteq,setext}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Let $\psi=\ringQuotientLift{f}{R}{I_R}$.
+        $I_R\subseteq\ringKernel{f}{R}$ by \obv{subseteq_refl}.
+        $\psi$ is a ring homomorphism from $\QuotientRing{R}{I_R}$ to $Q_Z$ and
+            $\psi$ is injective and
+            $\psi\in\surj{\carrier[\QuotientRing{R}{I_R}]}{\carrier[Q_Z]}$ by
+            \auto{ring_quotient_lift_hom,ring_quotient_lift_injective_iff,ring_quotient_lift_surjective_iff}.
+        $\psi$ is a ring isomorphism from $\QuotientRing{R}{I_R}$ to $Q_Z$ by
+            \auto{ring_isomorphism,ring_hom_type,bijections}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Metric completeness, topological ring structure, and compactness}
+
+\begin{lemma}[The absolute value on the inverse limit]\label{padic_inverse_limit_abs_laws}
+    Let $p\in\naturals$.
+    Suppose $p$ is a prime natural number.
+    Let $R=\PadicInverseLimit{p}$.
+    Then for all $x,y\in\carrier[R]$ we have
+        \begin{enumerate}
+            \item $\PadicInverseLimitAbs{p}{x}\in\reals$
+            \item $\PadicInverseLimitAbs{p}{x}\realGe 0$
+            \item $\PadicInverseLimitAbs{p}{x}=0$ iff $x=0_{R}$
+            \item $\PadicInverseLimitAbs{p}{-_{R}x}=\PadicInverseLimitAbs{p}{x}$
+            \item $\PadicInverseLimitAbs{p}{x*_{R}y}=
+                \realMul{\PadicInverseLimitAbs{p}{x}}{\PadicInverseLimitAbs{p}{y}}$
+            \item $\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{x}$ or
+                $\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{y}$
+            \item $\apply{\metricDistance[R]}{(x,y)}=\PadicInverseLimitAbs{p}{x+_{R}(-_{R}y)}$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $\pi=\ringNatural{R}{p}$ and $L_R=\MultiplicativeMonoid{\RealField}$.
+    Let $C=\PadicInverseLimitCarrier{p}$.
+    $p\neq\emptyset$ and $p\natGt 1$ and $p\realGt 1$ and
+        $p\realGt 0$ and
+        $R$ is a commutative ring and $R$ is an integral domain and
+        $R$ is a ring and $\carrier[R]=C$ and $0_{R}=\naturals\times\{\emptyset\}$ and
+        $1_{R}=\naturals\times\{1\}$ and
+        $\RealField$ is a ring and $L_R$ is a monoid and $\carrier[L_R]=\reals$ and $\neutral[L_R]=1$ by
+        \auto{prime_natural_not_zero,prime_natural_greater_one,real_nat_lt_iff,real_lt_transitive,real_zero_lt_one,real_one_is_real,real_zero_is_real,natural_is_integer,integer_is_real,omega_empty,omega_successor,padic_inverse_limit_dvr_structure,commutative_ring_is_ring,real_field_is_field,field_is_commutative_ring,multiplicative_monoid_is_exact_monoid,multiplicative_monoid_fields,real_field_carrier,real_field_one}.
+    Show that for all $x,y\in C$ we have
+        $\PadicInverseLimitAbs{p}{x}\in\reals$ and
+        $\PadicInverseLimitAbs{p}{x}\realGe 0$ and
+        ($\PadicInverseLimitAbs{p}{x}=0$ iff $x=0_{R}$) and
+        $\PadicInverseLimitAbs{p}{-_{R}x}=\PadicInverseLimitAbs{p}{x}$ and
+        $\PadicInverseLimitAbs{p}{x*_{R}y}=
+            \realMul{\PadicInverseLimitAbs{p}{x}}{\PadicInverseLimitAbs{p}{y}}$ and
+        ($\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{x}$ or
+            $\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{y}$) and
+        $\apply{\metricDistance[R]}{(x,y)}=\PadicInverseLimitAbs{p}{x+_{R}(-_{R}y)}$.
+    \begin{subproof}
+        Show that for all $a,b\in\naturals$ we have
+            (if $a\natLe b$ then
+                $\realDiv{1}{\monoidPower{L_R}{p}{b}}\realLe
+                    \realDiv{1}{\monoidPower{L_R}{p}{a}}$).
+        \begin{subproof}
+            Fix $a,b\in\naturals$. Assume $a\natLe b$.
+            Let $d=\naturalDifference{b}{a}$.
+            $d\in\naturals$ and $b=a+d$ by \auto{natural_difference_specification}.
+            $\monoidPower{L_R}{p}{a}\in\reals$ and
+                $\monoidPower{L_R}{p}{d}\in\reals$ and
+                $\monoidPower{L_R}{p}{a}\realGt 0$ and
+                $\monoidPower{L_R}{p}{d}\realGe 1$ by
+                \auto{real_monoid_power_order_properties,real_monoid_power_monotone,monoid_power_neutral,real_le_iff,real_zero_lt_one,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real}.
+            $\monoidPower{L_R}{p}{b}=\realMul{\monoidPower{L_R}{p}{a}}{\monoidPower{L_R}{p}{d}}$ by
+                \auto{monoid_power_addition,multiplicative_monoid_fields,real_field_multiplication,monoid_power_type,natural_is_integer,integer_is_real}.
+            $\monoidPower{L_R}{p}{a}\realLe\monoidPower{L_R}{p}{b}$ by
+                \auto{real_nonneg_mul_le_left,real_mul_one_right,real_le_iff,real_one_is_real,real_zero_is_real}.
+            $\monoidPower{L_R}{p}{b}\realGt 0$ and
+                $\monoidPower{L_R}{p}{b}\in\reals$ by
+                \auto{real_monoid_power_order_properties,natural_is_integer,integer_is_real,real_zero_is_real}.
+            $\realMul{\realDiv{1}{\monoidPower{L_R}{p}{b}}}{\monoidPower{L_R}{p}{a}}\realLe
+                \realMul{\realDiv{1}{\monoidPower{L_R}{p}{b}}}{\monoidPower{L_R}{p}{b}}=1$ by
+                \auto{real_nonneg_mul_le_left,real_div_positive,real_div_closed,real_div_cancel_right,real_le_iff,real_lt_irreflexive,real_zero_lt_one,real_one_is_real,real_zero_is_real}.
+            Follows by \auto{real_div_le_div_right,real_mul_div_cancel,real_mul_closed,real_div_closed,real_lt_irreflexive,real_one_is_real,real_zero_is_real}.
+        \end{subproof}
+        Fix $x,y\in C$.
+        $\PadicInverseLimitAbs{p}{x}\in\reals$ and
+            $\PadicInverseLimitAbs{p}{x}\realGe 0$ and
+            ($\PadicInverseLimitAbs{p}{x}=0$ iff $x=0_{R}$) by
+            \auto{padic_inverse_limit_abs,logical_if_set_true,logical_if_set_false,padic_inverse_limit_dvr_structure,real_monoid_power_order_properties,real_div_closed,real_div_positive,real_lt_irreflexive,real_le_iff,real_le_reflexive,real_zero_lt_one,real_one_is_real,real_zero_is_real,natural_is_integer,integer_is_real,setminus,singleton_iff}.
+        $\PadicInverseLimitAbs{p}{y}\in\reals$ by
+            \auto{padic_inverse_limit_abs,logical_if_set_true,logical_if_set_false,padic_inverse_limit_dvr_structure,real_monoid_power_order_properties,real_div_closed,real_one_is_real,real_zero_is_real,natural_is_integer,integer_is_real,setminus,singleton_iff}.
+        Show that $\PadicInverseLimitAbs{p}{-_{R}x}=\PadicInverseLimitAbs{p}{x}$.
+        \begin{subproof}
+            \begin{byCase}
+            \caseOf{$x=0_{R}$.}
+                $-_{R}x=0_{R}$ by \auto{ring_neg_zero}.
+                Follows by \auto.
+            \caseOf{$x\neq 0_{R}$.}
+                $-_{R}x\in C$ and $-_{R}x\neq 0_{R}$ by
+                    \auto{ring_neg_type,ring_neg_involutive,ring_neg_zero}.
+                For every $k\in\naturals$ we have ($\apply{-_{R}x}{k}=\emptyset$ iff $x(k)=\emptyset$) by
+                    \auto{padic_inverse_limit_dvr_structure,logical_if_set_true,logical_if_set_false,natural_difference_positive,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,prime_power_remainder_tower,omega_empty,emptyset}.
+                $\PadicInverseLimitVal{p}{-_{R}x}=\PadicInverseLimitVal{p}{x}$ by
+                    \auto{padic_inverse_limit_dvr_structure,setminus,singleton_iff,ordinal_in_trichotomy,natural_number_is_ordinal}.
+                Follows by \auto{padic_inverse_limit_abs,logical_if_set_false}.
+            \end{byCase}
+        \end{subproof}
+        Show that $\PadicInverseLimitAbs{p}{x*_{R}y}=
+            \realMul{\PadicInverseLimitAbs{p}{x}}{\PadicInverseLimitAbs{p}{y}}$.
+        \begin{subproof}
+            \begin{byCase}
+            \caseOf{$x=0_{R}$.}
+                $x*_{R}y=0_{R}$ and $\PadicInverseLimitAbs{p}{x}=0$ by
+                    \auto{ring_mul_zero_left,padic_inverse_limit_abs,logical_if_set_true}.
+                Follows by \auto{padic_inverse_limit_abs,logical_if_set_true,real_mul_zero_left}.
+            \caseOf{$y=0_{R}$.}
+                $x*_{R}y=0_{R}$ and $\PadicInverseLimitAbs{p}{y}=0$ by
+                    \auto{ring_mul_zero_right,padic_inverse_limit_abs,logical_if_set_true}.
+                Follows by \auto{padic_inverse_limit_abs,logical_if_set_true,real_mul_zero_right}.
+            \caseOf{$x\neq 0_{R}$ and $y\neq 0_{R}$.}
+                Let $v_1=\PadicInverseLimitVal{p}{x}$ and $v_2=\PadicInverseLimitVal{p}{y}$.
+                $v_1\in\naturals$ and $v_2\in\naturals$ by \auto{padic_inverse_limit_dvr_structure,setminus,singleton_iff}.
+                Take $u_1\in C$ such that $u_1$ is a unit of $\MultiplicativeMonoid{R}$ and
+                    $x=\ringPower{R}{\pi}{v_1}*_{R}u_1$ by
+                    \auto{padic_inverse_limit_dvr_structure,setminus,singleton_iff}.
+                Take $u_2\in C$ such that $u_2$ is a unit of $\MultiplicativeMonoid{R}$ and
+                    $y=\ringPower{R}{\pi}{v_2}*_{R}u_2$ by
+                    \auto{padic_inverse_limit_dvr_structure,setminus,singleton_iff}.
+                $x*_{R}y\neq 0_{R}$ by \auto{integral_domain_no_zero_divisors}.
+                Take $w_1\in C$ such that $u_1*_{R}w_1=1_{R}$ by \auto{ring_unit_iff}.
+                Take $w_2\in C$ such that $u_2*_{R}w_2=1_{R}$ by \auto{ring_unit_iff}.
+                $u_1*_{R}u_2$ is a unit of $\MultiplicativeMonoid{R}$ by
+                    \auto{ring_unit_iff,ring_mul_associative_proposition,commutative_ring_mul_commutative,ring_mul_one_right,ring_mul_type}.
+                $\ringPower{R}{\pi}{v_1+v_2}=\ringPower{R}{\pi}{v_1}*_{R}\ringPower{R}{\pi}{v_2}$ by
+                    \auto{ring_power_addition,ring_natural_type}.
+                $x*_{R}y=\ringPower{R}{\pi}{v_1}*_{R}(\ringPower{R}{\pi}{v_2}*_{R}(u_1*_{R}u_2))=
+                    \ringPower{R}{\pi}{v_1+v_2}*_{R}(u_1*_{R}u_2)$ by
+                    \auto{ring_mul_associative_proposition,commutative_ring_mul_commutative,ring_natural_type,ring_power_type,ring_mul_type}.
+                $\PadicInverseLimitVal{p}{x*_{R}y}=v_1+v_2$ by
+                    \auto{padic_inverse_limit_dvr_structure,num_addition_on_naturals}.
+                $\monoidPower{L_R}{p}{v_1+v_2}=\realMul{\monoidPower{L_R}{p}{v_1}}{\monoidPower{L_R}{p}{v_2}}$ by
+                    \auto{monoid_power_addition,multiplicative_monoid_fields,real_field_multiplication,monoid_power_type,natural_is_integer,integer_is_real}.
+                $\realDiv{1}{\monoidPower{L_R}{p}{v_1}}=\realReciprocal{\monoidPower{L_R}{p}{v_1}}$ and
+                    $\realDiv{1}{\monoidPower{L_R}{p}{v_2}}=\realReciprocal{\monoidPower{L_R}{p}{v_2}}$ and
+                    $\realDiv{1}{\monoidPower{L_R}{p}{v_1+v_2}}=\realReciprocal{\realMul{\monoidPower{L_R}{p}{v_1}}{\monoidPower{L_R}{p}{v_2}}}$ by
+                    \auto{real_div_def,real_mul_one_left,real_reciprocal_closed,real_monoid_power_order_properties,real_mul_closed,natural_is_integer,integer_is_real,real_one_is_real}.
+                $\realDiv{1}{\monoidPower{L_R}{p}{v_1+v_2}}=
+                    \realMul{\realDiv{1}{\monoidPower{L_R}{p}{v_1}}}{\realDiv{1}{\monoidPower{L_R}{p}{v_2}}}$ by
+                    \auto{real_reciprocal_mul,real_monoid_power_order_properties,real_lt_irreflexive,natural_is_integer,integer_is_real,real_zero_is_real}.
+                Follows by \auto{padic_inverse_limit_abs,logical_if_set_false}.
+            \end{byCase}
+        \end{subproof}
+        Show that $\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{x}$ or
+            $\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{y}$.
+        \begin{subproof}
+            \begin{byCase}
+            \caseOf{$x=0_{R}$.}
+                $x+_{R}y=y$ by \auto{ring_add_zero_left}.
+                Follows by \auto{real_le_reflexive,padic_inverse_limit_abs,logical_if_set_true,logical_if_set_false,padic_inverse_limit_dvr_structure,real_monoid_power_order_properties,real_div_closed,real_one_is_real,real_zero_is_real,natural_is_integer,integer_is_real,setminus,singleton_iff}.
+            \caseOf{$y=0_{R}$.}
+                $x+_{R}y=x$ by \auto{ring_add_zero_right}.
+                Follows by \auto{real_le_reflexive}.
+            \caseOf{$x+_{R}y=0_{R}$.}
+                $\PadicInverseLimitAbs{p}{x+_{R}y}=0$ by \auto{padic_inverse_limit_abs,logical_if_set_true}.
+                Follows by \auto.
+            \caseOf{$x\neq 0_{R}$ and $y\neq 0_{R}$ and $x+_{R}y\neq 0_{R}$.}
+                Let $v_1=\PadicInverseLimitVal{p}{x}$, $v_2=\PadicInverseLimitVal{p}{y}$, and
+                    $v_3=\PadicInverseLimitVal{p}{x+_{R}y}$.
+                $v_1\in\naturals$ and $v_2\in\naturals$ and $v_3\in\naturals$ by
+                    \auto{padic_inverse_limit_dvr_structure,ring_add_type,setminus,singleton_iff}.
+                $v_1\natLe v_2$ or $v_2\natLe v_1$ by
+                    \auto{natural_order_trichotomy,natural_lt_implies_le,subseteq_refl}.
+                Show that for every $j\in\naturals$ such that $j\natLt v_1$ and $j\natLt v_2$ we have
+                    $\apply{x+_{R}y}{j}=\emptyset$.
+                \begin{subproof}
+                    Fix $j\in\naturals$. Assume $j\natLt v_1$ and $j\natLt v_2$.
+                    $x(j)=\emptyset$ and $y(j)=\emptyset$ by
+                        \auto{padic_inverse_limit_dvr_structure,setminus,singleton_iff}.
+                    $\apply{x+_{R}y}{j}=\naturalRemainder{\emptyset+\emptyset}{\naturalPow{p}{\suc{j}}}=\emptyset$ by
+                        \auto{padic_inverse_limit_dvr_structure,num_addition_zero_left,natural_remainder_zero,prime_power_remainder_tower,omega_empty}.
+                    Follows by \auto.
+                \end{subproof}
+                Show that $v_1\natLe v_3$ or $v_2\natLe v_3$.
+                \begin{subproof}
+                    \begin{byCase}
+                    \caseOf{$v_1\natLe v_2$.}
+                        Show that $v_1\natLe v_3$.
+                        \begin{subproof}
+                            Suppose not.
+                            $v_3\natLt v_1$ and $v_3\natLt v_2$ by
+                                \auto{ordinal_in_trichotomy,ordinal_elem_implies_subseteq,subseteq_refl,natural_number_is_ordinal,subseteq}.
+                            $\apply{x+_{R}y}{v_3}=\emptyset$ by \auto.
+                            Contradiction by \auto{padic_inverse_limit_dvr_structure,ring_add_type,setminus,singleton_iff}.
+                        \end{subproof}
+                        Follows by \auto.
+                    \caseOf{$v_2\natLe v_1$.}
+                        Show that $v_2\natLe v_3$.
+                        \begin{subproof}
+                            Suppose not.
+                            $v_3\natLt v_2$ and $v_3\natLt v_1$ by
+                                \auto{ordinal_in_trichotomy,ordinal_elem_implies_subseteq,subseteq_refl,natural_number_is_ordinal,subseteq}.
+                            $\apply{x+_{R}y}{v_3}=\emptyset$ by \auto.
+                            Contradiction by \auto{padic_inverse_limit_dvr_structure,ring_add_type,setminus,singleton_iff}.
+                        \end{subproof}
+                        Follows by \auto.
+                    \end{byCase}
+                \end{subproof}
+                $\PadicInverseLimitAbs{p}{x}=\realDiv{1}{\monoidPower{L_R}{p}{v_1}}$ and
+                    $\PadicInverseLimitAbs{p}{y}=\realDiv{1}{\monoidPower{L_R}{p}{v_2}}$ and
+                    $\PadicInverseLimitAbs{p}{x+_{R}y}=\realDiv{1}{\monoidPower{L_R}{p}{v_3}}$ by
+                    \auto{padic_inverse_limit_abs,logical_if_set_false}.
+                Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Show that $\apply{\metricDistance[R]}{(x,y)}=\PadicInverseLimitAbs{p}{x+_{R}(-_{R}y)}$.
+        \begin{subproof}
+            $\metricDistance[R]=\graphOnDomainOp{C\times C}{q}{
+                \PadicInverseLimitAbs{p}{\graphOnDomainOp{\naturals}{k}{
+                    \naturalRemainder{\apply{\fst{q}}{k}+\Apply{\logicalIfSetOp}{\apply{\snd{q}}{k}=\emptyset,\emptyset,
+                        \naturalDifference{\naturalPow{p}{\suc{k}}}{\apply{\snd{q}}{k}}}}{\naturalPow{p}{\suc{k}}}}}}$ by
+                \auto{padic_inverse_limit,metric_topological_ringaggregateprojection_metricDistance}.
+            Let $h_{xy}=\graphOnDomainOp{\naturals}{k}{
+                \naturalRemainder{
+                    \apply{\fst{(x,y)}}{k}+
+                    \Apply{\logicalIfSetOp}{\apply{\snd{(x,y)}}{k}=\emptyset,\emptyset,
+                        \naturalDifference{\naturalPow{p}{\suc{k}}}{\apply{\snd{(x,y)}}{k}}}}{
+                    \naturalPow{p}{\suc{k}}}}$.
+            $(x,y)\in C\times C$ by \obv{times_tuple_intro}.
+            $\apply{\metricDistance[R]}{(x,y)}=\PadicInverseLimitAbs{p}{h_{xy}}$ by
+                \auto{logical_graph_on_domain_apply}.
+            For every $k\in\naturals$ we have
+                $\naturalRemainder{\apply{\fst{(x,y)}}{k}+\Apply{\logicalIfSetOp}{\apply{\snd{(x,y)}}{k}=\emptyset,\emptyset,\naturalDifference{\naturalPow{p}{\suc{k}}}{\apply{\snd{(x,y)}}{k}}}}{\naturalPow{p}{\suc{k}}}\in\naturals$ by
+                \auto{natural_remainder_type,num_addition_on_naturals,logical_if_set_true,logical_if_set_false,natural_difference_specification,ordinal_elem_implies_subseteq,natural_number_is_ordinal,prime_power_remainder_tower,padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,fst_eq,snd_eq,omega_empty}.
+            $h_{xy}\in\funs{\naturals}{\naturals}$ and $x+_{R}(-_{R}y)\in\funs{\naturals}{\naturals}$ by
+                \auto{logical_graph_on_domain_type,padic_inverse_limit_carrier,logical_separation_iff,ring_add_type,ring_neg_type}.
+            For every $k\in\naturals$ we have $\apply{h_{xy}}{k}=\apply{x+_{R}(-_{R}y)}{k}$ by
+                \auto{logical_graph_on_domain_apply,fst_eq,snd_eq,padic_inverse_limit_dvr_structure,ring_neg_type}.
+            $h_{xy}=x+_{R}(-_{R}y)$ by \auto{typed_functions_equal_from_agreement}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Metric space and topological ring structure of the p-adic inverse limit]\label{padic_inverse_limit_metric_and_topological}
+    Let $p\in\naturals$.
+    Suppose $p$ is a prime natural number.
+    Let $R=\PadicInverseLimit{p}$, $\pi=\ringNatural{R}{p}$, and
+        $L_R=\MultiplicativeMonoid{\RealField}$.
+    Then
+    \begin{enumerate}
+        \item $R$ is a metric space
+        \item $R$ is a topological space
+        \item $\opens[R]=\metricOpens{R}$
+        \item $R$ is a commutative topological ring
+        \item for all $x,y\in\carrier[R]$ we have
+            $\apply{\metricDistance[R]}{(x,y)}=\PadicInverseLimitAbs{p}{x+_{R}(-_{R}y)}$ and
+            $\PadicInverseLimitAbs{p}{x*_{R}y}=
+                \realMul{\PadicInverseLimitAbs{p}{x}}{\PadicInverseLimitAbs{p}{y}}$ and
+            ($\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{x}$ or
+                $\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{y}$)
+        \item for every $x\in\carrier[R]$ we have for every $n\in\naturals$ we have
+            $\PadicInverseLimitAbs{p}{x}\realLe
+                \realDiv{1}{\monoidPower{L_R}{p}{n}}$ iff
+            $x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $C=\PadicInverseLimitCarrier{p}$.
+    $p\neq\emptyset$ and $p\natGt 1$ and $p\realGt 1$ and
+        $p\realGt 0$ and
+        $R$ is a commutative ring and $R$ is an integral domain and
+        $R$ is a ring and $\carrier[R]=C$ and $0_{R}=\naturals\times\{\emptyset\}$ and
+        $1_{R}=\naturals\times\{1\}$ and
+        $\RealField$ is a ring and $L_R$ is a monoid and $\carrier[L_R]=\reals$ and $\neutral[L_R]=1$ by
+        \auto{prime_natural_not_zero,prime_natural_greater_one,real_nat_lt_iff,real_lt_transitive,real_zero_lt_one,real_one_is_real,real_zero_is_real,natural_is_integer,integer_is_real,omega_empty,omega_successor,padic_inverse_limit_dvr_structure,commutative_ring_is_ring,real_field_is_field,field_is_commutative_ring,multiplicative_monoid_is_exact_monoid,multiplicative_monoid_fields,real_field_carrier,real_field_one}.
+    For all $x,y\in C$ we have
+        $\PadicInverseLimitAbs{p}{x}\in\reals$ and
+        $\PadicInverseLimitAbs{p}{x}\realGe 0$ and
+        ($\PadicInverseLimitAbs{p}{x}=0$ iff $x=0_{R}$) and
+        $\PadicInverseLimitAbs{p}{-_{R}x}=\PadicInverseLimitAbs{p}{x}$ and
+        $\PadicInverseLimitAbs{p}{x*_{R}y}=
+            \realMul{\PadicInverseLimitAbs{p}{x}}{\PadicInverseLimitAbs{p}{y}}$ and
+        ($\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{x}$ or
+            $\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{y}$) and
+        $\apply{\metricDistance[R]}{(x,y)}=\PadicInverseLimitAbs{p}{x+_{R}(-_{R}y)}$ by
+        \auto{padic_inverse_limit_abs_laws}.
+    Show that for every $x\in C$ we have for every $n\in\naturals$ we have
+        ($\PadicInverseLimitAbs{p}{x}\realLe
+            \realDiv{1}{\monoidPower{L_R}{p}{n}}$ iff
+            $x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$).
+    \begin{subproof}
+        Fix $x\in C$. Fix $n\in\naturals$.
+        \begin{byCase}
+        \caseOf{$x=0_{R}$.}
+            $\PadicInverseLimitAbs{p}{x}=0$ and
+                $\realDiv{1}{\monoidPower{L_R}{p}{n}}\realGe 0$ by
+                \auto{padic_inverse_limit_abs,logical_if_set_true,real_div_positive,real_monoid_power_order_properties,real_zero_lt_one,real_le_iff,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real}.
+            $x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$ by
+                \auto{principal_ideal_eq_multiple_carrier,ring_mul_zero_right,ring_zero_type,ring_power_type,ring_natural_type}.
+            Follows by \auto.
+        \caseOf{$x\neq 0_{R}$.}
+            \begin{byCase}
+            \caseOf{$n=\emptyset$.}
+                $\ringPower{R}{\pi}{n}=1_{R}$ and $\monoidPower{L_R}{p}{n}=1$ by
+                    \auto{ring_power_zero,monoid_power_zero,ring_natural_type,natural_is_integer,integer_is_real}.
+                $x\in\principalIdeal{R}{1_{R}}$ by
+                    \auto{principal_ideal_eq_multiple_carrier,ring_mul_one_left,ring_one_type}.
+                Let $v=\PadicInverseLimitVal{p}{x}$.
+                $v\in\naturals$ and $\monoidPower{L_R}{p}{v}\realGe 1$ and
+                    $\monoidPower{L_R}{p}{v}\realGt 0$ by
+                    \auto{padic_inverse_limit_dvr_structure,setminus,singleton_iff,real_monoid_power_order_properties,real_monoid_power_monotone,monoid_power_neutral,real_le_iff,real_zero_lt_one,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real}.
+                $\PadicInverseLimitAbs{p}{x}=\realDiv{1}{\monoidPower{L_R}{p}{v}}\realLe 1=\realDiv{1}{1}$ by
+                    \auto{padic_inverse_limit_abs,logical_if_set_false,real_div_le_iff,real_mul_one_left,real_div_one,real_one_is_real,real_zero_is_real,real_monoid_power_order_properties,natural_is_integer,integer_is_real}.
+                Follows by \auto.
+            \caseOf{$n\neq\emptyset$.}
+                Let $v=\PadicInverseLimitVal{p}{x}$.
+                $v\in\naturals$ by \auto{padic_inverse_limit_dvr_structure,setminus,singleton_iff}.
+                Show that $\PadicInverseLimitAbs{p}{x}\realLe
+                    \realDiv{1}{\monoidPower{L_R}{p}{n}}$ iff $n\natLe v$.
+                \begin{subproof}
+                    $\PadicInverseLimitAbs{p}{x}=\realDiv{1}{\monoidPower{L_R}{p}{v}}$ by
+                        \auto{padic_inverse_limit_abs,logical_if_set_false}.
+                    Show that if $n\natLe v$ then
+                        $\realDiv{1}{\monoidPower{L_R}{p}{v}}\realLe
+                            \realDiv{1}{\monoidPower{L_R}{p}{n}}$.
+                    \begin{subproof}
+                        Assume $n\natLe v$.
+                        Let $d=\naturalDifference{v}{n}$.
+                        $d\in\naturals$ and $v=n+d$ and
+                            $\monoidPower{L_R}{p}{v}=\realMul{\monoidPower{L_R}{p}{n}}{\monoidPower{L_R}{p}{d}}$ and
+                            $\monoidPower{L_R}{p}{d}\realGe 1$ and
+                            $\monoidPower{L_R}{p}{n}\realLe\monoidPower{L_R}{p}{v}$ by
+                            \auto{natural_difference_specification,monoid_power_addition,multiplicative_monoid_fields,real_field_multiplication,real_monoid_power_order_properties,real_monoid_power_monotone,monoid_power_neutral,real_nonneg_mul_le_left,real_mul_one_right,real_le_iff,real_zero_lt_one,monoid_power_type,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real}.
+                        $\realMul{\realDiv{1}{\monoidPower{L_R}{p}{v}}}{\monoidPower{L_R}{p}{n}}\realLe
+                            \realMul{\realDiv{1}{\monoidPower{L_R}{p}{v}}}{\monoidPower{L_R}{p}{v}}=1$ by
+                            \auto{real_nonneg_mul_le_left,real_div_positive,real_div_closed,real_div_cancel_right,real_le_iff,real_lt_irreflexive,real_zero_lt_one,real_monoid_power_order_properties,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real}.
+                        Follows by \auto{real_div_le_div_right,real_mul_div_cancel,real_mul_closed,real_div_closed,real_monoid_power_order_properties,real_lt_irreflexive,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real}.
+                    \end{subproof}
+                    Show that if $\realDiv{1}{\monoidPower{L_R}{p}{v}}\realLe
+                        \realDiv{1}{\monoidPower{L_R}{p}{n}}$ then $n\natLe v$.
+                    \begin{subproof}
+                        Assume $\realDiv{1}{\monoidPower{L_R}{p}{v}}\realLe
+                            \realDiv{1}{\monoidPower{L_R}{p}{n}}$.
+                        Suppose not.
+                        $v\natLt n$ by
+                            \auto{natural_order_trichotomy,natural_lt_implies_le,subseteq_refl}.
+                        Let $d=\naturalDifference{n}{v}$.
+                        $d\in\naturals$ and $n=v+d$ and $d\neq\emptyset$ by
+                            \auto{natural_difference_specification,natural_difference_positive,ordinal_elem_implies_subseteq,natural_number_is_ordinal,omega_empty,emptyset}.
+                        Take $d_0\in\naturals$ such that $d=\suc{d_0}$ by \auto{natural_zero_or_successor}.
+                        $\monoidPower{L_R}{p}{d}=\realMul{\monoidPower{L_R}{p}{d_0}}{p}$ and
+                            $\monoidPower{L_R}{p}{d_0}\realGe 1$ and
+                            $\monoidPower{L_R}{p}{d}\realGt 1$ by
+                            \auto{monoid_power_successor,multiplicative_monoid_fields,real_field_multiplication,real_monoid_power_order_properties,real_monoid_power_monotone,monoid_power_neutral,real_nonneg_mul_le_right,real_mul_one_left,real_lt_le_transitive,real_le_iff,real_zero_lt_one,monoid_power_type,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real}.
+                        $\monoidPower{L_R}{p}{n}=\realMul{\monoidPower{L_R}{p}{v}}{\monoidPower{L_R}{p}{d}}$ and
+                            $\monoidPower{L_R}{p}{v}\realLt\monoidPower{L_R}{p}{n}$ by
+                            \auto{monoid_power_addition,multiplicative_monoid_fields,real_field_multiplication,real_pos_mul_lt_left,real_mul_one_right,real_monoid_power_order_properties,monoid_power_type,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real}.
+                        $\realMul{\realDiv{1}{\monoidPower{L_R}{p}{n}}}{\monoidPower{L_R}{p}{v}}\realLt
+                            \realMul{\realDiv{1}{\monoidPower{L_R}{p}{n}}}{\monoidPower{L_R}{p}{n}}=1$ by
+                            \auto{real_pos_mul_lt_left,real_div_positive,real_div_closed,real_div_cancel_right,real_zero_lt_one,real_lt_irreflexive,real_monoid_power_order_properties,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real}.
+                        $\realDiv{1}{\monoidPower{L_R}{p}{n}}\realLt\realDiv{1}{\monoidPower{L_R}{p}{v}}$ by
+                            \auto{real_div_lt_div_right,real_mul_div_cancel,real_mul_closed,real_div_closed,real_monoid_power_order_properties,real_lt_irreflexive,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real}.
+                        Contradiction by
+                            \auto{real_le_lt_transitive,real_lt_irreflexive,real_div_closed,real_monoid_power_order_properties,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real}.
+                    \end{subproof}
+                    Follows by \auto.
+                \end{subproof}
+                Show that $x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$ iff $n\natLe v$.
+                \begin{subproof}
+                    Let $k=\natPred{n}$.
+                    $k\in\naturals$ and $n=\suc{k}$ and
+                        $\principalIdeal{R}{\ringPower{R}{\pi}{n}}=\{w\in C\mid w(k)=\emptyset\}$ by
+                        \auto{natural_successor_of_predecessor,padic_inverse_limit_dvr_structure,setminus,singleton_iff}.
+                    Show that if $n\natLe v$ then $x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$.
+                    \begin{subproof}
+                        Assume $n\natLe v$.
+                        $k\natLt v$ by \auto{suc_intro_self,subseteq}.
+                        $x(k)=\emptyset$ by \auto{padic_inverse_limit_dvr_structure,setminus,singleton_iff}.
+                        Follows by \auto{logical_separation_iff}.
+                    \end{subproof}
+                    Show that if $x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$ then $n\natLe v$.
+                    \begin{subproof}
+                        Assume $x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$.
+                        $x(k)=\emptyset$ by \auto{logical_separation_iff}.
+                        Take $c\in C$ such that $x=\ringPower{R}{\pi}{n}*_{R}c$ by
+                            \auto{principal_ideal_eq_multiple_carrier,ring_power_type,ring_natural_type}.
+                        $c\neq 0_{R}$ by \auto{ring_mul_zero_right,ring_power_type,ring_natural_type}.
+                        Let $v_c=\PadicInverseLimitVal{p}{c}$.
+                        $v_c\in\naturals$ by \auto{padic_inverse_limit_dvr_structure,setminus,singleton_iff}.
+                        Take $u_c\in C$ such that $u_c$ is a unit of $\MultiplicativeMonoid{R}$ and
+                            $c=\ringPower{R}{\pi}{v_c}*_{R}u_c$ by
+                            \auto{padic_inverse_limit_dvr_structure,setminus,singleton_iff}.
+                        $x=\ringPower{R}{\pi}{n+v_c}*_{R}u_c$ by
+                            \auto{ring_power_addition,ring_mul_associative_proposition,ring_natural_type,ring_power_type}.
+                        $v=n+v_c$ by \auto{padic_inverse_limit_dvr_structure,num_addition_on_naturals}.
+                        Follows by \auto{natural_addition_left_subseteq_sum}.
+                    \end{subproof}
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto.
+            \end{byCase}
+        \end{byCase}
+    \end{subproof}
+    Show that $R$ is a metric space and $R$ is a topological space and $\opens[R]=\metricOpens{R}$.
+    \begin{subproof}
+        $\metricDistance[R]=\graphOnDomainOp{C\times C}{q}{
+            \PadicInverseLimitAbs{p}{\graphOnDomainOp{\naturals}{k}{
+                \naturalRemainder{\apply{\fst{q}}{k}+\Apply{\logicalIfSetOp}{\apply{\snd{q}}{k}=\emptyset,\emptyset,
+                    \naturalDifference{\naturalPow{p}{\suc{k}}}{\apply{\snd{q}}{k}}}}{\naturalPow{p}{\suc{k}}}}}}$ by
+            \auto{padic_inverse_limit,metric_topological_ringaggregateprojection_metricDistance}.
+        Show that for every $q\in C\times C$ we have
+            $\PadicInverseLimitAbs{p}{\graphOnDomainOp{\naturals}{k}{
+                \naturalRemainder{\apply{\fst{q}}{k}+\Apply{\logicalIfSetOp}{\apply{\snd{q}}{k}=\emptyset,\emptyset,\naturalDifference{\naturalPow{p}{\suc{k}}}{\apply{\snd{q}}{k}}}}{\naturalPow{p}{\suc{k}}}}}\in\reals$.
+        \begin{subproof}
+            Fix $q\in C\times C$.
+            Let $x=\fst{q}$ and $y=\snd{q}$.
+            $x\in C$ and $y\in C$ and $q=(x,y)$ by \auto{fst_type,snd_type,times_elem_is_tuple}.
+            $\apply{\metricDistance[R]}{(x,y)}=\PadicInverseLimitAbs{p}{x+_{R}(-_{R}y)}\in\reals$ by
+                \auto{ring_add_type,ring_neg_type}.
+            $\apply{\metricDistance[R]}{q}\in\reals$ by \auto.
+            Follows by \auto{logical_graph_on_domain_apply}.
+        \end{subproof}
+        $\metricDistance[R]\in\funs{C\times C}{\reals}$ by
+            \auto{logical_graph_on_domain_type}.
+        For all $x,y\in C$ we have $\apply{\metricDistance[R]}{(x,y)}\realGe 0$ and
+            $\apply{\metricDistance[R]}{(x,x)}=0$ and
+            ($\apply{\metricDistance[R]}{(x,y)}=0$ iff $x=y$) and
+            $\apply{\metricDistance[R]}{(x,y)}=\apply{\metricDistance[R]}{(y,x)}$ by
+            \auto{ring_add_inverse_right,ring_add_associative_proposition,ring_add_commutative_proposition,ring_add_zero_right,ring_neg_add,ring_neg_involutive,ring_add_type,ring_neg_type}.
+        Show that for all $x,y,z\in C$ we have
+            $\apply{\metricDistance[R]}{(x,z)}\realLe\realAdd{\apply{\metricDistance[R]}{(x,y)}}{\apply{\metricDistance[R]}{(y,z)}}$.
+        \begin{subproof}
+            Fix $x,y,z\in C$.
+            $\apply{\metricDistance[R]}{(x,y)}\in\reals$ and
+                $\apply{\metricDistance[R]}{(y,z)}\in\reals$ and
+                $\apply{\metricDistance[R]}{(x,z)}\in\reals$ and
+                $\apply{\metricDistance[R]}{(x,y)}\realGe 0$ and
+                $\apply{\metricDistance[R]}{(y,z)}\realGe 0$ by
+                \auto{ring_add_type,ring_neg_type}.
+            $x+_{R}(-_{R}z)=(x+_{R}(-_{R}y))+_{R}(y+_{R}(-_{R}z))$ by
+                \auto{ring_add_associative_proposition,ring_add_commutative_proposition,ring_add_inverse_left,ring_add_zero_right,ring_add_type,ring_neg_type}.
+            $\apply{\metricDistance[R]}{(x,z)}\realLe\apply{\metricDistance[R]}{(x,y)}$ or
+                $\apply{\metricDistance[R]}{(x,z)}\realLe\apply{\metricDistance[R]}{(y,z)}$ by
+                \auto{ring_add_type,ring_neg_type}.
+            $\apply{\metricDistance[R]}{(x,y)}\realLe\realAdd{\apply{\metricDistance[R]}{(x,y)}}{\apply{\metricDistance[R]}{(y,z)}}$ and
+                $\apply{\metricDistance[R]}{(y,z)}\realLe\realAdd{\apply{\metricDistance[R]}{(x,y)}}{\apply{\metricDistance[R]}{(y,z)}}$ by
+                \auto{real_add_le_right,real_add_le_left,real_add_zero_left,real_add_zero_right,real_zero_is_real}.
+            Follows by \auto{real_le_transitive,real_add_closed}.
+        \end{subproof}
+        For every $x\in C$ we have $\apply{\metricDistance[R]}{(x,x)}=0$ by \auto.
+        $R$ is a pseudometric space by
+            \auto{padic_inverse_limit,metric_topological_ringaggregateexact,pseudometric_space}.
+        $R$ is a metric space by \auto{padic_inverse_limit,metric_topological_ringaggregateexact,metric_space}.
+        Let $M_0=\structure[metric space]{\carrier=C,\metricDistance=\metricDistance[R]}$.
+        $\carrier[M_0]=C$ and $\metricDistance[M_0]=\metricDistance[R]$ and
+            $\opens[R]=\metricOpens{M_0}$ by
+            \auto{padic_inverse_limit,metric_topological_ringaggregateprojection_metricDistance,metric_topological_ringaggregateprojection_opens,metric_spaceaggregateprojection_carrier,metric_spaceaggregateprojection_metricDistance}.
+        For all $x,r$ we have $\metricBall{M_0}{x}{r}=\metricBall{R}{x}{r}$ by
+            \auto{metric_ball,setext,logical_separation_iff}.
+        For every $U$ we have ($\metricOpen{M_0}{U}$ iff $\metricOpen{R}{U}$) by
+            \auto{metric_open}.
+        $\metricOpens{M_0}=\metricOpens{R}$ by \auto{metric_opens,setext,logical_separation_iff}.
+        $\opens[R]=\metricOpens{R}$ by \auto.
+        $\opens[R]$ is a topology on $C$ by \auto{metric_opens_form_topology,metric_is_pseudometric_space}.
+        $R$ is a topological space by
+            \auto{padic_inverse_limit,metric_topological_ringaggregateexact,topological_space,topology_family}.
+        Follows by \auto.
+    \end{subproof}
+    Show that $R$ is a commutative topological ring.
+    \begin{subproof}
+        Show that $\AdditiveTopologicalGroup{R}$ is a topological group.
+        \begin{subproof}
+            Let $G=\AdditiveTopologicalGroup{R}$.
+            $\carrier[G]=C$ and $\mul[G]=\ringAdd[R]$ and $\neutral[G]=0_{R}$ and
+                $\groupInv[G]=\ringNeg[R]$ and $\opens[G]=\opens[R]$ by
+                \obv{additive_topological_group_fields}.
+            $G$ is a group by
+                \auto{additive_topological_group,topological_groupaggregateexact,group,monoid,unitalmagma,magma,ring,ring_add_zero_right,ring_add_inverse_right}.
+            $G$ is a topological space by
+                \auto{additive_topological_group,topological_groupaggregateexact,topological_space}.
+            Show that for all $x,y,U$ such that $x,y\in C$ and $U\in\opens[R]$ and $x+_{R}y\in U$
+                there exist $V,W\in\opens[R]$ such that $x\in V$ and $y\in W$ and
+                (for all $v,w$ such that $v\in V$ and $w\in W$ we have $v+_{R}w\in U$).
+            \begin{subproof}
+                Fix $x,y,U$. Assume $x,y\in C$ and $U\in\opens[R]$ and $x+_{R}y\in U$.
+                $\metricOpen{R}{U}$ by \auto{metric_opens_iff}.
+                Take $r\in\reals$ such that $r\realGt 0$ and $\metricBall{R}{x+_{R}y}{r}\subseteq U$ by
+                    \auto{metric_open,ring_add_type}.
+                Let $V=\metricBall{R}{x}{r}$ and $W=\metricBall{R}{y}{r}$.
+                $V\in\opens[R]$ and $W\in\opens[R]$ and $x\in V$ and $y\in W$ by
+                    \auto{metric_ball_is_open,metric_ball_contains_centre,metric_is_pseudometric_space}.
+                Show that for all $v,w$ such that $v\in V$ and $w\in W$ we have $v+_{R}w\in U$.
+                \begin{subproof}
+                    Fix $v,w$. Assume $v\in V$ and $w\in W$.
+                    $v\in C$ and $w\in C$ and
+                        $\PadicInverseLimitAbs{p}{x+_{R}(-_{R}v)}\realLt r$ and
+                        $\PadicInverseLimitAbs{p}{y+_{R}(-_{R}w)}\realLt r$ by
+                        \auto{metric_ball_iff}.
+                    $(x+_{R}y)+_{R}(-_{R}(v+_{R}w))=(x+_{R}(-_{R}v))+_{R}(y+_{R}(-_{R}w))$ by
+                        \auto{ring_add_associative_proposition,ring_add_commutative_proposition,ring_neg_add,ring_add_type,ring_neg_type}.
+                    $\PadicInverseLimitAbs{p}{(x+_{R}y)+_{R}(-_{R}(v+_{R}w))}\realLt r$ by
+                        \auto{real_le_lt_transitive,ring_add_type,ring_neg_type}.
+                    $v+_{R}w\in\metricBall{R}{x+_{R}y}{r}$ by \auto{metric_ball_iff,ring_add_type}.
+                    Follows by \auto{subseteq}.
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            Show that for every $U\in\opens[R]$ we have $\InversePreimage{G}{U}\in\opens[R]$.
+            \begin{subproof}
+                Fix $U\in\opens[R]$.
+                $\metricOpen{R}{U}$ by \auto{metric_opens_iff}.
+                $\InversePreimage{G}{U}\subseteq C$ by \auto{inverse_preimage,logical_separation_iff,subseteq}.
+                Show that for every $x\in\InversePreimage{G}{U}$ there exists $r\in\reals$ such that
+                    $r\realGt 0$ and $\metricBall{R}{x}{r}\subseteq\InversePreimage{G}{U}$.
+                \begin{subproof}
+                    Fix $x\in\InversePreimage{G}{U}$.
+                    $x\in C$ and $-_{R}x\in U$ by \auto{inverse_preimage,logical_separation_iff}.
+                    Take $r\in\reals$ such that $r\realGt 0$ and $\metricBall{R}{-_{R}x}{r}\subseteq U$ by
+                        \auto{metric_open}.
+                    Show that $\metricBall{R}{x}{r}\subseteq\InversePreimage{G}{U}$.
+                    \begin{subproof}
+                        It suffices to show that for every $v\in\metricBall{R}{x}{r}$ we have
+                            $v\in\InversePreimage{G}{U}$ by \obv{subseteq}.
+                        Fix $v\in\metricBall{R}{x}{r}$.
+                        $v\in C$ and $\PadicInverseLimitAbs{p}{x+_{R}(-_{R}v)}\realLt r$ by \auto{metric_ball_iff}.
+                        $(-_{R}x)+_{R}(-_{R}(-_{R}v)) = -_{R}(x+_{R}(-_{R}v))$ by
+                            \auto{ring_neg_add,ring_neg_involutive,ring_add_type,ring_neg_type}.
+                        $\apply{\metricDistance[R]}{(-_{R}x, -_{R}v)}=\PadicInverseLimitAbs{p}{-_{R}(x+_{R}(-_{R}v))}$ by
+                            \auto{ring_neg_type}.
+                        $\apply{\metricDistance[R]}{(-_{R}x, -_{R}v)}=\PadicInverseLimitAbs{p}{x+_{R}(-_{R}v)}\realLt r$ by
+                            \auto{ring_add_type,ring_neg_type}.
+                        $-_{R}v\in\metricBall{R}{-_{R}x}{r}$ by \auto{metric_ball_iff,ring_neg_type}.
+                        $-_{R}v\in U$ by \auto{subseteq}.
+                        Follows by \auto{inverse_preimage,logical_separation_iff}.
+                    \end{subproof}
+                    Follows by \auto.
+                \end{subproof}
+                $\metricOpen{R}{\InversePreimage{G}{U}}$ by \auto{metric_open}.
+                Follows by \auto{metric_opens_iff}.
+            \end{subproof}
+            Follows by \auto{additive_topological_group,topological_groupaggregateexact,topological_group,additive_topological_group_fields}.
+        \end{subproof}
+        Show that for all $x,y,U$ such that $x,y\in C$ and $U\in\opens[R]$ and
+            $x*_{R}y\in U$ there exist $V,W\in\opens[R]$ such that $x\in V$ and $y\in W$ and
+            (for all $v,w$ such that $v\in V$ and $w\in W$ we have $v*_{R}w\in U$).
+        \begin{subproof}
+            Fix $x,y,U$. Assume $x,y\in C$ and $U\in\opens[R]$ and $x*_{R}y\in U$.
+            $\metricOpen{R}{U}$ by \auto{metric_opens_iff}.
+            Take $r\in\reals$ such that $r\realGt 0$ and
+                $\metricBall{R}{x*_{R}y}{r}\subseteq U$ by
+                \auto{metric_open,ring_mul_type}.
+            Let $r_1=\Apply{\logicalIfSetOp}{r\realLe 1,r,1}$.
+            $r_1\in\reals$ and $r_1\realGt 0$ and $r_1\realLe 1$ and
+                $r_1\realLe r$ by
+                \auto{logical_if_set_true,logical_if_set_false,real_le_total,real_le_reflexive,real_zero_lt_one,real_one_is_real}.
+            Let $V=\metricBall{R}{x}{r_1}$ and $W=\metricBall{R}{y}{r_1}$.
+            $V\in\opens[R]$ and $W\in\opens[R]$ and $x\in V$ and $y\in W$ by
+                \auto{metric_ball_is_open,metric_ball_contains_centre,metric_is_pseudometric_space}.
+            Show that for all $v,w$ such that $v\in V$ and $w\in W$ we have $v*_{R}w\in U$.
+            \begin{subproof}
+                Fix $v,w$. Assume $v\in V$ and $w\in W$.
+                $v\in C$ and $w\in C$ and
+                    $\PadicInverseLimitAbs{p}{x+_{R}(-_{R}v)}\realLt r_1$ and
+                    $\PadicInverseLimitAbs{p}{y+_{R}(-_{R}w)}\realLt r_1$ by
+                    \auto{metric_ball_iff}.
+                $\PadicInverseLimitAbs{p}{v+_{R}(-_{R}x)}\realLt r_1$ and
+                    $\PadicInverseLimitAbs{p}{w+_{R}(-_{R}y)}\realLt r_1$ by
+                    \auto{ring_neg_add,ring_neg_involutive,ring_add_commutative_proposition,ring_add_type,ring_neg_type}.
+                $\pi\in C$ and $\ringPower{R}{\pi}{0}=1_{R}$ by
+                    \auto{ring_natural_type,ring_power_zero}.
+                $\principalIdeal{R}{\ringPower{R}{\pi}{0}}=C$ by \auto{principal_ideal_one}.
+                $\monoidPower{L_R}{p}{0}=1$ by
+                    \auto{monoid_power_zero,natural_is_integer,integer_is_real}.
+                $\realDiv{1}{\monoidPower{L_R}{p}{0}}=1$ by
+                    \auto{real_div_one,real_one_is_real}.
+                $\PadicInverseLimitAbs{p}{v}\realLe 1$ and
+                    $\PadicInverseLimitAbs{p}{y}\realLe 1$ by
+                    \auto{omega_empty}.
+                $v*_{R}(w+_{R}(-_{R}y))=v*_{R}w+_{R}(-_{R}(v*_{R}y))$ and
+                    $(v+_{R}(-_{R}x))*_{R}y=v*_{R}y+_{R}(-_{R}(x*_{R}y))$ by
+                    \auto{ring_distributive_left_proposition,ring_distributive_right_proposition,ring_neg_product_left,ring_neg_product_right,ring_neg_type}.
+                $(v*_{R}w+_{R}(-_{R}(v*_{R}y)))+_{R}(v*_{R}y+_{R}(-_{R}(x*_{R}y)))=
+                    v*_{R}w+_{R}(((-_{R}(v*_{R}y))+_{R}(v*_{R}y))+_{R}(-_{R}(x*_{R}y)))=
+                    v*_{R}w+_{R}(-_{R}(x*_{R}y))$ by
+                    \auto{ring_add_associative_proposition,ring_add_inverse_left,ring_add_zero_left,ring_add_type,ring_neg_type,ring_mul_type}.
+                $v*_{R}w+_{R}(-_{R}(x*_{R}y))=
+                    (v*_{R}(w+_{R}(-_{R}y)))+_{R}((v+_{R}(-_{R}x))*_{R}y)$ by \auto.
+                Let $t_1=v*_{R}(w+_{R}(-_{R}y))$ and $t_2=(v+_{R}(-_{R}x))*_{R}y$.
+                $t_1\in C$ and $t_2\in C$ by \auto{ring_mul_type,ring_add_type,ring_neg_type}.
+                $\PadicInverseLimitAbs{p}{t_1}=\realMul{\PadicInverseLimitAbs{p}{v}}{\PadicInverseLimitAbs{p}{w+_{R}(-_{R}y)}}\realLe\PadicInverseLimitAbs{p}{w+_{R}(-_{R}y)}$ and
+                    $\PadicInverseLimitAbs{p}{t_2}=\realMul{\PadicInverseLimitAbs{p}{v+_{R}(-_{R}x)}}{\PadicInverseLimitAbs{p}{y}}\realLe\PadicInverseLimitAbs{p}{v+_{R}(-_{R}x)}$ by
+                    \auto{real_nonneg_mul_le_left,real_nonneg_mul_le_right,real_mul_one_left,real_mul_one_right,ring_add_type,ring_neg_type,real_one_is_real}.
+                $\PadicInverseLimitAbs{p}{t_1}\realLt r_1$ and $\PadicInverseLimitAbs{p}{t_2}\realLt r_1$ by
+                    \auto{real_le_lt_transitive,ring_add_type,ring_neg_type}.
+                $\PadicInverseLimitAbs{p}{t_1+_{R}t_2}\realLe\PadicInverseLimitAbs{p}{t_1}$ or
+                    $\PadicInverseLimitAbs{p}{t_1+_{R}t_2}\realLe\PadicInverseLimitAbs{p}{t_2}$ by \auto.
+                $\PadicInverseLimitAbs{p}{v*_{R}w+_{R}(-_{R}(x*_{R}y))}\realLt r_1$ by
+                    \auto{real_le_lt_transitive,ring_add_type}.
+                $\apply{\metricDistance[R]}{(x*_{R}y,v*_{R}w)}=\apply{\metricDistance[R]}{(v*_{R}w,x*_{R}y)}\realLt r$ by
+                    \auto{metric_distance_symmetric,real_lt_le_transitive,ring_mul_type,ring_add_type,ring_neg_type}.
+                $v*_{R}w\in\metricBall{R}{x*_{R}y}{r}$ by
+                    \auto{metric_ball_iff,ring_mul_type}.
+                Follows by \auto{subseteq}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{commutative_topological_ring,topological_ring}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{classification}[The inverse limit has its metric topology]\label{padic_inverse_limit_metric_topological_ring}
+    Let $p$ be a prime natural number.
+    Then $\PadicInverseLimit{p}$ is a metric topological ring.
+\end{classification}
+\begin{proof}
+    $p\in\naturals$ by \obv{prime_natural_is_natural}.
+    Let $R=\PadicInverseLimit{p}$.
+    $R$ is a commutative topological ring and $R$ is a metric space and
+        $\opens[R]=\metricOpens{R}$ by \obv{padic_inverse_limit_metric_and_topological}.
+    $R$ is a topological ring by \obv{commutative_topological_ring_is_topological_ring}.
+    Follows by \obv{metric_topological_ring_intro}.
+\end{proof}
+
+\begin{classification}\label{padic_inverse_limit_is_metric_space_classification}
+    Let $p\in\naturals$.
+    Suppose $p$ is a prime natural number.
+    Then $\PadicInverseLimit{p}$ is a metric space.
+\end{classification}
+\begin{proof}
+    Follows by \obv{padic_inverse_limit_metric_and_topological}.
+\end{proof}
+
+\begin{classification}\label{padic_inverse_limit_is_topological_space_classification}
+    Let $p\in\naturals$.
+    Suppose $p$ is a prime natural number.
+    Then $\PadicInverseLimit{p}$ is a topological space.
+\end{classification}
+\begin{proof}
+    Follows by \obv{padic_inverse_limit_metric_and_topological}.
+\end{proof}
+
+\begin{theorem}[Metric completeness, topological ring structure, and compactness of the p-adic inverse limit]\label{padic_inverse_limit_topological_and_compact}
+    Let $p\in\naturals$.
+    Suppose $p$ is a prime natural number.
+    Let $R=\PadicInverseLimit{p}$, $\pi=\ringNatural{R}{p}$, and
+        $L_R=\MultiplicativeMonoid{\RealField}$.
+    Then
+    \begin{enumerate}
+        \item $R$ is a metric space
+        \item $R$ is a complete metric space
+        \item $R$ is a commutative topological ring
+        \item $R$ is compact
+        \item for all $x,y\in\carrier[R]$ we have
+            $\apply{\metricDistance[R]}{(x,y)}=\PadicInverseLimitAbs{p}{x+_{R}(-_{R}y)}$ and
+            $\PadicInverseLimitAbs{p}{x*_{R}y}=
+                \realMul{\PadicInverseLimitAbs{p}{x}}{\PadicInverseLimitAbs{p}{y}}$ and
+            ($\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{x}$ or
+                $\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{y}$)
+        \item for every $x\in\carrier[R]$ we have for every $n\in\naturals$ we have
+            $\PadicInverseLimitAbs{p}{x}\realLe
+                \realDiv{1}{\monoidPower{L_R}{p}{n}}$ iff
+            $x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $C=\PadicInverseLimitCarrier{p}$.
+    $p\neq\emptyset$ and $p\natGt 1$ and $p\realGt 1$ and $p\realGt 0$ by \auto{prime_natural_not_zero,prime_natural_greater_one,real_nat_lt_iff,real_lt_transitive,real_zero_lt_one,real_one_is_real,real_zero_is_real,natural_is_integer,integer_is_real,omega_empty,omega_successor}.
+    $R$ is a commutative ring and $R$ is an integral domain and $R$ is a ring and $\carrier[R]=C$ and $0_{R}=\naturals\times\{\emptyset\}$ and $1_{R}=\naturals\times\{1\}$ and $R$ is a metric space and $R$ is a topological space and $\opens[R]=\metricOpens{R}$ and $R$ is a commutative topological ring by \auto{padic_inverse_limit_ring,padic_inverse_limit_dvr_structure,padic_inverse_limit_metric_and_topological,commutative_ring_is_ring}.
+    (for all $x,y\in C$ we have $\apply{\metricDistance[R]}{(x,y)}=\PadicInverseLimitAbs{p}{x+_{R}(-_{R}y)}$ and $\PadicInverseLimitAbs{p}{x*_{R}y}=\realMul{\PadicInverseLimitAbs{p}{x}}{\PadicInverseLimitAbs{p}{y}}$ and ($\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{x}$ or $\PadicInverseLimitAbs{p}{x+_{R}y}\realLe\PadicInverseLimitAbs{p}{y}$)) and (for every $x\in C$ we have for every $n\in\naturals$ we have $\PadicInverseLimitAbs{p}{x}\realLe\realDiv{1}{\monoidPower{L_R}{p}{n}}$ iff $x\in\principalIdeal{R}{\ringPower{R}{\pi}{n}}$) by \auto{padic_inverse_limit_metric_and_topological}.
+    $\RealField$ is a ring and $L_R$ is a monoid and $\carrier[L_R]=\reals$ and $\neutral[L_R]=1$ by \auto{real_field_is_field,field_is_commutative_ring,commutative_ring_is_ring,multiplicative_monoid_is_exact_monoid,multiplicative_monoid_fields,real_field_carrier,real_field_one}.
+    Show that for every $\epsilon\in\reals$ such that $\epsilon\realGt 0$ there exists $k\in\naturals$ such that $\realDiv{1}{\monoidPower{L_R}{p}{\suc{k}}}\realLt\epsilon$.
+    \begin{subproof}
+        Fix $\epsilon\in\reals$. Assume $\epsilon\realGt 0$.
+        Let $C_0=\realDiv{1}{\epsilon}$ and $e_0=\realSub{p}{1}$.
+        $C_0\in\reals$ and $C_0\realGt 0$ and $e_0\in\reals$ and $e_0\realGt 0$ and $\realAdd{1}{e_0}=p$ by \auto{real_div_closed,real_div_positive,real_zero_lt_one,real_sub_closed,real_sub_pos_iff,real_add_sub_cancel_left,real_add_commutative,real_one_is_real,real_zero_is_real,natural_is_integer,integer_is_real}.
+        Take $k\in\naturals$ such that $k\neq\emptyset$ and $\realMul{\realAdd{k}{1}}{C_0}\realLt\monoidPower{L_R}{p}{k}$ by \auto{real_linear_eventually_le_exponential}.
+        $\realAdd{k}{1}\realGe 1$ by \auto{real_nat_nonneg,real_add_le_left,real_add_zero_left,natural_is_real,real_one_is_real,real_zero_is_real}.
+        $C_0\realLe\realMul{\realAdd{k}{1}}{C_0}$ by \auto{real_nonneg_mul_le_right,real_mul_one_left,real_le_iff,real_add_closed,natural_is_real,real_one_is_real,real_zero_is_real}.
+        $C_0\realLt\monoidPower{L_R}{p}{k}$ and $\monoidPower{L_R}{p}{k}\realLe\monoidPower{L_R}{p}{\suc{k}}$ and $C_0\realLt\monoidPower{L_R}{p}{\suc{k}}$ by \auto{real_le_lt_transitive,real_lt_le_transitive,monoid_power_successor,multiplicative_monoid_fields,real_field_multiplication,real_monoid_power_order_properties,real_nonneg_mul_le_left,real_mul_one_right,real_le_iff,monoid_power_type,real_mul_closed,real_add_closed,natural_is_real,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real}.
+        $1=\realMul{C_0}{\epsilon}\realLt\realMul{\monoidPower{L_R}{p}{\suc{k}}}{\epsilon}$ by \auto{real_div_cancel_right,real_pos_mul_lt_right,real_lt_irreflexive,real_monoid_power_order_properties,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real,omega_successor}.
+        $\realDiv{1}{\monoidPower{L_R}{p}{\suc{k}}}\realLt\epsilon$ by \auto{real_div_lt_div_right,real_mul_div_cancel,real_mul_commutative,real_mul_closed,real_monoid_power_order_properties,real_lt_irreflexive,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real,omega_successor}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $u,w\in C$ we have for every $k\in\naturals$ we have ($u(k)=w(k)$ iff $u+_{R}(-_{R}w)\in\principalIdeal{R}{\ringPower{R}{\pi}{\suc{k}}}$).
+    \begin{subproof}
+        Fix $u,w\in C$. Fix $k\in\naturals$.
+        $\suc{k}\in\naturals\setminus\{0\}$ and $\natPred{\suc{k}}=k$ and $\principalIdeal{R}{\ringPower{R}{\pi}{\suc{k}}}=\{z\in C\mid z(k)=\emptyset\}$ by \auto{omega_successor,suc_intro_self,emptyset,setminus,singleton_iff,natural_successor_of_predecessor,suc_injective,padic_inverse_limit_dvr_structure}.
+        Show that if $u(k)=w(k)$ then $\apply{u+_{R}(-_{R}w)}{k}=\emptyset$.
+        \begin{subproof}
+            Assume $u(k)=w(k)$.
+            $\apply{u+_{R}(-_{R}w)}{k}=\naturalRemainder{w(k)+\apply{-_{R}w}{k}}{\naturalPow{p}{\suc{k}}}=\apply{w+_{R}(-_{R}w)}{k}=\apply{0_{R}}{k}=\emptyset$ by \auto{padic_inverse_limit_ring,padic_inverse_limit_dvr_structure,ring_add_inverse_right,ring_neg_type,constant_graph_application}.
+            Follows by \auto.
+        \end{subproof}
+        Show that if $\apply{u+_{R}(-_{R}w)}{k}=\emptyset$ then $u(k)=w(k)$.
+        \begin{subproof}
+            Assume $\apply{u+_{R}(-_{R}w)}{k}=\emptyset$.
+            $u=(u+_{R}(-_{R}w))+_{R}w$ by \auto{ring_add_associative_proposition,ring_add_inverse_left,ring_add_zero_right,ring_neg_type}.
+            $u(k)=\naturalRemainder{\emptyset+w(k)}{\naturalPow{p}{\suc{k}}}$ by \auto{padic_inverse_limit_ring,ring_add_type,ring_neg_type}.
+            $\naturalRemainder{\emptyset+w(k)}{\naturalPow{p}{\suc{k}}}=w(k)$ by \auto{padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply,num_addition_zero_left,natural_remainder_of_member,prime_power_remainder_tower}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff,ring_add_type,ring_neg_type}.
+    \end{subproof}
+    Show that $R$ is a complete metric space.
+    \begin{subproof}
+        Show that for every $s$ such that $\metricCauchy{R}{s}$ there exists $x\in C$ such that $\metricConverges{R}{s}{x}$.
+        \begin{subproof}
+            Fix $s$. Assume $\metricCauchy{R}{s}$.
+            $s\in\funs{\naturals}{C}$ by \auto{metric_cauchy_sequence}.
+            Show that for every $k\in\naturals$ there exists $N\in\naturals$ such that for all $i,j\in\naturals$ such that $i\natGe N$ and $j\natGe N$ we have $\apply{s(i)}{k}=\apply{s(j)}{k}$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                Let $\epsilon=\realDiv{1}{\monoidPower{L_R}{p}{\suc{k}}}$.
+                $\epsilon\in\reals$ and $\epsilon\realGt 0$ by \auto{real_div_closed,real_div_positive,real_zero_lt_one,real_monoid_power_order_properties,real_lt_irreflexive,natural_is_integer,integer_is_real,real_one_is_real,real_zero_is_real,omega_successor}.
+                Take $N\in\naturals$ such that for all $i,j\in\naturals$ such that $i\natGe N$ and $j\natGe N$ we have $\apply{\metricDistance[R]}{(s(i),s(j))}\realLt\epsilon$ by \auto{metric_cauchy_sequence}.
+                Show that for all $i,j\in\naturals$ such that $i\natGe N$ and $j\natGe N$ we have $\apply{s(i)}{k}=\apply{s(j)}{k}$.
+                \begin{subproof}
+                    Fix $i,j\in\naturals$. Assume $i\natGe N$ and $j\natGe N$.
+                    $s(i)\in C$ and $s(j)\in C$ and $s(i)+_{R}(-_{R}s(j))\in C$ by \auto{funs_type_apply,ring_add_type,ring_neg_type}.
+                    $\PadicInverseLimitAbs{p}{s(i)+_{R}(-_{R}s(j))}\realLe\epsilon$ by \auto{real_le_iff}.
+                    $s(i)+_{R}(-_{R}s(j))\in\principalIdeal{R}{\ringPower{R}{\pi}{\suc{k}}}$ by \auto{omega_successor}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            Let $x=\graphOnDomainOp{\naturals}{k}{\choice{\{a\in\naturalPow{p}{\suc{k}}\mid\text{there exists $N\in\naturals$ such that for every $i\in\naturals$ such that $i\natGe N$ we have $\apply{s(i)}{k}=a$}\}}}$.
+            Show that for every $k\in\naturals$ we have $x(k)\natLt\naturalPow{p}{\suc{k}}$ and $x(k)\in\naturals$ and $\choice{\{a\in\naturalPow{p}{\suc{k}}\mid\text{there exists $N\in\naturals$ such that for every $i\in\naturals$ such that $i\natGe N$ we have $\apply{s(i)}{k}=a$}\}}\in\naturals$ and there exists $N\in\naturals$ such that for every $i\in\naturals$ such that $i\natGe N$ we have $\apply{s(i)}{k}=x(k)$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                Let $A_k=\{a\in\naturalPow{p}{\suc{k}}\mid\text{there exists $N\in\naturals$ such that for every $i\in\naturals$ such that $i\natGe N$ we have $\apply{s(i)}{k}=a$}\}$.
+                Take $N_0\in\naturals$ such that for all $i,j\in\naturals$ such that $i\natGe N_0$ and $j\natGe N_0$ we have $\apply{s(i)}{k}=\apply{s(j)}{k}$ by \auto.
+                $\apply{s(N_0)}{k}\in A_k$ by \auto{logical_separation_iff,padic_inverse_limit_carrier,funs_type_apply,subseteq_refl}.
+                $\choice{A_k}\in A_k$ by \obv{choice_in}.
+                $x(k)=\choice{A_k}$ by \auto{logical_graph_on_domain_apply}.
+                Follows by \auto{logical_separation_iff,prime_power_remainder_tower,naturals_is_transitive_set,transitiveset}.
+            \end{subproof}
+            Show that $x\in C$.
+            \begin{subproof}
+                $x\in\funs{\naturals}{\naturals}$ by \auto{logical_graph_on_domain_type}.
+                Show that for every $k\in\naturals$ we have $\naturalRemainder{x(\suc{k})}{\naturalPow{p}{\suc{k}}}=x(k)$.
+                \begin{subproof}
+                    Fix $k\in\naturals$.
+                    Take $N_1\in\naturals$ such that for every $i\in\naturals$ such that $i\natGe N_1$ we have $\apply{s(i)}{k}=x(k)$ by \auto.
+                    Take $N_2\in\naturals$ such that for every $i\in\naturals$ such that $i\natGe N_2$ we have $\apply{s(i)}{\suc{k}}=x(\suc{k})$ by \auto{omega_successor}.
+                    $N_1\natLe N_2$ or $N_2\natLe N_1$ by \auto{natural_order_trichotomy,natural_lt_implies_le,subseteq_refl}.
+                    Take $i_0\in\naturals$ such that $i_0\natGe N_1$ and $i_0\natGe N_2$ by \auto{subseteq_refl}.
+                    Follows by \auto{padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply}.
+                \end{subproof}
+                Follows by \auto{padic_inverse_limit_carrier,logical_separation_iff}.
+            \end{subproof}
+            Show that $\metricConverges{R}{s}{x}$.
+            \begin{subproof}
+                Show that for every $\epsilon\in\reals$ such that $\epsilon\realGt 0$ there exists $N\in\naturals$ such that for every $i\in\naturals$ such that $i\natGe N$ we have $s(i)\in\metricBall{R}{x}{\epsilon}$.
+                \begin{subproof}
+                    Fix $\epsilon\in\reals$. Assume $\epsilon\realGt 0$.
+                    Take $k\in\naturals$ such that $\realDiv{1}{\monoidPower{L_R}{p}{\suc{k}}}\realLt\epsilon$ by \auto.
+                    Take $N\in\naturals$ such that for every $i\in\naturals$ such that $i\natGe N$ we have $\apply{s(i)}{k}=x(k)$ by \auto.
+                    Show that for every $i\in\naturals$ such that $i\natGe N$ we have $s(i)\in\metricBall{R}{x}{\epsilon}$.
+                    \begin{subproof}
+                        Fix $i\in\naturals$. Assume $i\natGe N$.
+                        $s(i)\in C$ and $x+_{R}(-_{R}s(i))\in\principalIdeal{R}{\ringPower{R}{\pi}{\suc{k}}}$ by \auto{funs_type_apply}.
+                        $\apply{\metricDistance[R]}{(x,s(i))}\realLe\realDiv{1}{\monoidPower{L_R}{p}{\suc{k}}}$ by \auto{ring_add_type,ring_neg_type,omega_successor}.
+                        Follows by \auto{metric_ball_iff,real_le_lt_transitive,metric_distance_type,real_div_closed,real_monoid_power_order_properties,natural_is_integer,integer_is_real,real_one_is_real,omega_successor}.
+                    \end{subproof}
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{metric_convergence}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{sequentially_complete_metric_space}.
+    \end{subproof}
+    Show that $R$ is compact.
+    \begin{subproof}
+        Show that for every open cover $U_c$ of $R$ there exists a finite set $D$ such that $D\subseteq U_c$ and $D$ covers $C$.
+        \begin{subproof}
+            Fix $U_c$. Assume $U_c$ is an open cover of $R$.
+            Suppose not.
+            Let $P_b=\graphOnDomainOp{\naturals\times\naturals}{q}{\{x\in C\mid x(\fst{q})=\snd{q}\}}$.
+            For all $k,a\in\naturals$ we have $P_b((k,a))=\{x\in C\mid x(k)=a\}$ by \auto{logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq,logical_separation_iff,setext}.
+            Let $S_b=\{q\in\naturals\times\naturals\mid\text{$\snd{q}\in\naturalPow{p}{\suc{\fst{q}}}$ and it is not the case that there exists a finite set $D$ such that $D\subseteq U_c$ and $D$ covers $P_b(q)$}\}$.
+            Show that there exists $a_0\in\Fin{p}$ such that $(\emptyset,a_0)\in S_b$.
+            \begin{subproof}
+                Suppose not.
+                Show that for every $a\in\Fin{p}$ there exists a finite set $D_a$ such that $D_a\subseteq U_c$ and $D_a$ covers $P_b((\emptyset,a))$.
+                \begin{subproof}
+                    Fix $a\in\Fin{p}$.
+                    $a\in\naturals$ and $\naturalPow{p}{1}=p$ and $(\emptyset,a)\in\naturals\times\naturals$ and $(\emptyset,a)\notin S_b$ by \auto{naturals_is_transitive_set,transitiveset,natural_power_successor,natural_power_zero,natural_multiplication_one_left,omega_empty,omega_successor,times_tuple_intro}.
+                    Follows by \auto{logical_separation_iff,fst_eq,snd_eq}.
+                \end{subproof}
+                Let $f_D=\graphOnDomainOp{p}{a}{\choice{\{D\in\pow{U_c}\mid\text{$D$ is finite and $D$ covers $P_b((\emptyset,a))$}\}}}$.
+                Show that $f_D\in\funs{p}{\pow{U_c}}$ and for every $a\in\Fin{p}$ we have $f_D(a)$ is finite and $f_D(a)\subseteq U_c$ and $f_D(a)$ covers $P_b((\emptyset,a))$.
+                \begin{subproof}
+                    Show that for every $a\in\Fin{p}$ we have $\choice{\{D\in\pow{U_c}\mid\text{$D$ is finite and $D$ covers $P_b((\emptyset,a))$}\}}\in\pow{U_c}$ and $f_D(a)$ is finite and $f_D(a)\subseteq U_c$ and $f_D(a)$ covers $P_b((\emptyset,a))$.
+                    \begin{subproof}
+                        Fix $a\in\Fin{p}$.
+                        Let $K_a=\{D\in\pow{U_c}\mid\text{$D$ is finite and $D$ covers $P_b((\emptyset,a))$}\}$.
+                        Take $D_a$ such that $D_a$ is finite and $D_a\subseteq U_c$ and $D_a$ covers $P_b((\emptyset,a))$ by \auto.
+                        $D_a\in K_a$ by \auto{logical_separation_iff,pow_iff,subseteq}.
+                        $\choice{K_a}\in K_a$ by \obv{choice_in}.
+                        $f_D(a)=\choice{K_a}$ by \auto{logical_graph_on_domain_apply}.
+                        Follows by \auto{logical_separation_iff,pow_iff,subseteq}.
+                    \end{subproof}
+                    Follows by \auto{logical_graph_on_domain_type}.
+                \end{subproof}
+                Let $D_0=\unions{\img{f_D}{p}}$.
+                $p$ is finite and $\img{f_D}{p}$ is finite and (for every $D\in\img{f_D}{p}$ we have $D$ is finite and $D\subseteq U_c$) by \auto{natural_number_is_finite,finite_function_image,funs_is_function,funs,subseteq_refl,img_of_function_elim,inter_elim_right}.
+                $D_0$ is finite and $D_0\subseteq U_c$ by \auto{unions_of_finite_family_is_finite,unions_iff,subseteq}.
+                Show that $D_0$ covers $C$.
+                \begin{subproof}
+                    Fix $y\in C$.
+                    $y(\emptyset)\in p$ and $y(\emptyset)\in\naturals$ and $y\in P_b((\emptyset,y(\emptyset)))$ by \auto{padic_inverse_limit_carrier,logical_separation_iff,natural_power_successor,natural_power_zero,natural_multiplication_one_left,omega_empty,omega_successor,funs_type_apply}.
+                    Take $U\in f_D(y(\emptyset))$ such that $y\in U$ by \auto.
+                    $f_D(y(\emptyset))\in\img{f_D}{p}$ and $U\in D_0$ by \auto{img_of_function_intro,inter_intro,funs_is_function,funs,unions_iff}.
+                    Follows by \auto.
+                \end{subproof}
+                Contradiction by \auto.
+            \end{subproof}
+            Take $a_0\in\Fin{p}$ such that $(\emptyset,a_0)\in S_b$ by \auto.
+            Show that for every $q\in S_b$ there exists $a'\in\naturalPow{p}{\natPlusTwo{\fst{q}}}$ such that $\naturalRemainder{a'}{\naturalPow{p}{\suc{\fst{q}}}}=\snd{q}$ and $(\suc{\fst{q}},a')\in S_b$.
+            \begin{subproof}
+                Fix $q\in S_b$.
+                Let $k=\fst{q}$ and $a=\snd{q}$.
+                $k\in\naturals$ and $a\in\naturalPow{p}{\suc{k}}$ and $a\in\naturals$ and $q=(k,a)$ by \auto{logical_separation_iff,fst_type,snd_type,times_elem_is_tuple,prime_power_remainder_tower,naturals_is_transitive_set,transitiveset}.
+                Suppose not.
+                Let $E_q=\{a'\in\naturalPow{p}{\natPlusTwo{k}}\mid\naturalRemainder{a'}{\naturalPow{p}{\suc{k}}}=a\}$.
+                $E_q$ is finite by \auto{logical_separation_iff,subseteq,prime_power_remainder_tower,omega_successor,natural_number_is_finite,subseteq_finite_is_finite}.
+                Show that for every $a'\in E_q$ there exists a finite set $D'$ such that $D'\subseteq U_c$ and $D'$ covers $P_b((\suc{k},a'))$.
+                \begin{subproof}
+                    Fix $a'\in E_q$.
+                    $a'\in\naturalPow{p}{\natPlusTwo{k}}$ and $a'\in\naturals$ and $(\suc{k},a')\in\naturals\times\naturals$ and $(\suc{k},a')\notin S_b$ by \auto{logical_separation_iff,prime_power_remainder_tower,omega_successor,naturals_is_transitive_set,transitiveset,times_tuple_intro}.
+                    Follows by \auto{logical_separation_iff,fst_eq,snd_eq}.
+                \end{subproof}
+                Let $g_D=\graphOnDomainOp{E_q}{a'}{\choice{\{D\in\pow{U_c}\mid\text{$D$ is finite and $D$ covers $P_b((\suc{k},a'))$}\}}}$.
+                Show that $g_D\in\funs{E_q}{\pow{U_c}}$ and for every $a'\in E_q$ we have $g_D(a')$ is finite and $g_D(a')\subseteq U_c$ and $g_D(a')$ covers $P_b((\suc{k},a'))$.
+                \begin{subproof}
+                    Show that for every $a'\in E_q$ we have $\choice{\{D\in\pow{U_c}\mid\text{$D$ is finite and $D$ covers $P_b((\suc{k},a'))$}\}}\in\pow{U_c}$ and $g_D(a')$ is finite and $g_D(a')\subseteq U_c$ and $g_D(a')$ covers $P_b((\suc{k},a'))$.
+                    \begin{subproof}
+                        Fix $a'\in E_q$.
+                        Let $K_{a'}=\{D\in\pow{U_c}\mid\text{$D$ is finite and $D$ covers $P_b((\suc{k},a'))$}\}$.
+                        Take $D'$ such that $D'$ is finite and $D'\subseteq U_c$ and $D'$ covers $P_b((\suc{k},a'))$ by \auto.
+                        $D'\in K_{a'}$ by \auto{logical_separation_iff,pow_iff,subseteq}.
+                        $\choice{K_{a'}}\in K_{a'}$ by \obv{choice_in}.
+                        $g_D(a')=\choice{K_{a'}}$ by \auto{logical_graph_on_domain_apply}.
+                        Follows by \auto{logical_separation_iff,pow_iff,subseteq}.
+                    \end{subproof}
+                    Follows by \auto{logical_graph_on_domain_type}.
+                \end{subproof}
+                Let $D_1=\unions{\img{g_D}{E_q}}$.
+                $\img{g_D}{E_q}$ is finite and (for every $D\in\img{g_D}{E_q}$ we have $D$ is finite and $D\subseteq U_c$) by \auto{finite_function_image,funs_is_function,funs,subseteq_refl,img_of_function_elim,inter_elim_right}.
+                $D_1$ is finite and $D_1\subseteq U_c$ by \auto{unions_of_finite_family_is_finite,unions_iff,subseteq}.
+                Show that $D_1$ covers $P_b(q)$.
+                \begin{subproof}
+                    Fix $y\in P_b(q)$.
+                    $y\in C$ and $y(k)=a$ by \auto{logical_separation_iff}.
+                    $y(\suc{k})\in\naturalPow{p}{\natPlusTwo{k}}$ and $y(\suc{k})\in\naturals$ and $y(\suc{k})\in E_q$ and $y\in P_b((\suc{k},y(\suc{k})))$ by \auto{logical_separation_iff,padic_inverse_limit_carrier,funs_type_apply,omega_successor}.
+                    Take $U\in g_D(y(\suc{k}))$ such that $y\in U$ by \auto.
+                    $g_D(y(\suc{k}))\in\img{g_D}{E_q}$ and $U\in D_1$ by \auto{img_of_function_intro,inter_intro,funs_is_function,funs,unions_iff}.
+                    Follows by \auto.
+                \end{subproof}
+                Contradiction by \auto{logical_separation_iff}.
+            \end{subproof}
+            Let $F_t=\graphOnDomainOp{S_b}{q}{(\suc{\fst{q}},\choice{\{a'\in\naturalPow{p}{\natPlusTwo{\fst{q}}}\mid\naturalRemainder{a'}{\naturalPow{p}{\suc{\fst{q}}}}=\snd{q}\land(\suc{\fst{q}},a')\in S_b\}})}$.
+            Show that $F_t\in\funs{S_b}{S_b}$ and for every $q\in S_b$ we have $\fst{F_t(q)}=\suc{\fst{q}}$ and $\snd{F_t(q)}\in\naturalPow{p}{\natPlusTwo{\fst{q}}}$ and $\naturalRemainder{\snd{F_t(q)}}{\naturalPow{p}{\suc{\fst{q}}}}=\snd{q}$ and $F_t(q)\in S_b$.
+            \begin{subproof}
+                Show that for every $q\in S_b$ we have $(\suc{\fst{q}},\choice{\{a'\in\naturalPow{p}{\natPlusTwo{\fst{q}}}\mid\naturalRemainder{a'}{\naturalPow{p}{\suc{\fst{q}}}}=\snd{q}\land(\suc{\fst{q}},a')\in S_b\}})\in S_b$ and $\fst{F_t(q)}=\suc{\fst{q}}$ and $\snd{F_t(q)}\in\naturalPow{p}{\natPlusTwo{\fst{q}}}$ and $\naturalRemainder{\snd{F_t(q)}}{\naturalPow{p}{\suc{\fst{q}}}}=\snd{q}$ and $F_t(q)\in S_b$.
+                \begin{subproof}
+                    Fix $q\in S_b$.
+                    Let $B_q=\{a'\in\naturalPow{p}{\natPlusTwo{\fst{q}}}\mid\naturalRemainder{a'}{\naturalPow{p}{\suc{\fst{q}}}}=\snd{q}\land(\suc{\fst{q}},a')\in S_b\}$.
+                    Take $a'\in\naturalPow{p}{\natPlusTwo{\fst{q}}}$ such that $\naturalRemainder{a'}{\naturalPow{p}{\suc{\fst{q}}}}=\snd{q}$ and $(\suc{\fst{q}},a')\in S_b$ by \auto.
+                    $a'\in B_q$ by \auto{logical_separation_iff}.
+                    $\choice{B_q}\in B_q$ by \obv{choice_in}.
+                    $F_t(q)=(\suc{\fst{q}},\choice{B_q})$ by \auto{logical_graph_on_domain_apply}.
+                    Follows by \auto{logical_separation_iff,fst_eq,snd_eq}.
+                \end{subproof}
+                Follows by \auto{logical_graph_on_domain_type}.
+            \end{subproof}
+            Let $x=\graphOnDomainOp{\naturals}{k}{\snd{\iterationAt{F_t}{(\emptyset,a_0)}{k}}}$.
+            Show that for every $k\in\naturals$ we have $\iterationAt{F_t}{(\emptyset,a_0)}{k}\in S_b$ and $\fst{\iterationAt{F_t}{(\emptyset,a_0)}{k}}=k$.
+            \begin{subproof}
+                Let $P_i=\{k\in\naturals\mid\iterationAt{F_t}{(\emptyset,a_0)}{k}\in S_b\land\fst{\iterationAt{F_t}{(\emptyset,a_0)}{k}}=k\}$.
+                $\emptyset\in P_i$ by \auto{omega_empty,logical_separation_iff,iteration_at_zero,fst_eq}.
+                For every $k\in P_i$ we have $\suc{k}\in P_i$ by \auto{logical_separation_iff,omega_successor,iteration_at_successor}.
+                $P_i=\naturals$ by \auto{omega_minimal,inductive_set,subseteq_antisymmetric,subseteq,logical_separation_iff}.
+                Follows by \auto{logical_separation_iff}.
+            \end{subproof}
+            Show that $x\in C$ and for every $k\in\naturals$ we have $(k,x(k))\in S_b$.
+            \begin{subproof}
+                For every $k\in\naturals$ we have $\snd{\iterationAt{F_t}{(\emptyset,a_0)}{k}}\in\naturals$ and $x(k)=\snd{\iterationAt{F_t}{(\emptyset,a_0)}{k}}$ and $(k,x(k))=\iterationAt{F_t}{(\emptyset,a_0)}{k}\in S_b$ and $x(k)\in\naturalPow{p}{\suc{k}}$ by \auto{logical_graph_on_domain_apply,logical_separation_iff,times_elem_is_tuple,snd_type}.
+                $x\in\funs{\naturals}{\naturals}$ by \auto{logical_graph_on_domain_type}.
+                For every $k\in\naturals$ we have $\naturalRemainder{x(\suc{k})}{\naturalPow{p}{\suc{k}}}=x(k)$ by \auto{iteration_at_successor,omega_successor}.
+                Follows by \auto{padic_inverse_limit_carrier,logical_separation_iff}.
+            \end{subproof}
+            Take $U\in U_c$ such that $x\in U$ by \auto{open_cover,unions_iff,subseteq}.
+            $U\in\opens[R]$ by \auto{open_cover,subseteq}.
+            $\metricOpen{R}{U}$ by \auto{metric_opens_iff}.
+            Take $r\in\reals$ such that $r\realGt 0$ and $\metricBall{R}{x}{r}\subseteq U$ by \auto{metric_open}.
+            Take $k\in\naturals$ such that $\realDiv{1}{\monoidPower{L_R}{p}{\suc{k}}}\realLt r$ by \auto.
+            Show that $P_b((k,x(k)))\subseteq U$.
+            \begin{subproof}
+                $x(k)\in\naturals$ by \auto{padic_inverse_limit_carrier,logical_separation_iff,funs_type_apply}.
+                $P_b((k,x(k)))=\{z\in C\mid z(k)=x(k)\}$ by \auto.
+                It suffices to show that for every $y\in P_b((k,x(k)))$ we have $y\in U$ by \obv{subseteq}.
+                Fix $y\in P_b((k,x(k)))$.
+                $y\in\{z\in C\mid z(k)=x(k)\}$ by \auto.
+                $y\in C$ and $y(k)=x(k)$ by \auto{logical_separation_iff}.
+                $x+_{R}(-_{R}y)\in\principalIdeal{R}{\ringPower{R}{\pi}{\suc{k}}}$ by \auto.
+                $\apply{\metricDistance[R]}{(x,y)}\realLe\realDiv{1}{\monoidPower{L_R}{p}{\suc{k}}}$ by \auto{ring_add_type,ring_neg_type,omega_successor}.
+                $y\in\metricBall{R}{x}{r}$ by \auto{metric_ball_iff,real_le_lt_transitive,metric_distance_type,real_div_closed,real_monoid_power_order_properties,natural_is_integer,integer_is_real,real_one_is_real,omega_successor}.
+                Follows by \auto{subseteq}.
+            \end{subproof}
+            $\{U\}$ is finite and $\{U\}\subseteq U_c$ and $\{U\}$ covers $P_b((k,x(k)))$ by \auto{singleton_is_finite,singleton_iff,subseteq,unions_iff}.
+            Contradiction by \auto{logical_separation_iff}.
+        \end{subproof}
+        Follows by \auto{is_compact}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

@@ -1,0 +1,184 @@
+\import{nat/tuple-operations.tex}
+\import{nat/division-remainder-zero.tex}
+\import{nat/finite-sum.tex}
+\import{nat/power.tex}
+
+\section{Value of a string of digits}
+
+In a tuple of length $n$ the digit in position $i$ contributes
+$a(i)r^i$. We number positions from the units digit upwards.
+For a positive base and digits below $r$, the value is less than
+$r^n$ and determines the tuple once its length is fixed.
+
+\begin{abbreviation}[Value in base r]\label{natural_positional_value}
+    % @doc Sum of the digits a(i) times r to the power i, starting at position zero.
+    % @render \mathrm{val}_{\row{#1,#2}}(#3)
+    $\positionalValue{r}{n}{a}=\finiteSum{\naturalAdditionMonoid}{n}
+        {\graphOnDomainOp{n}{i}{\naturalMul{a(i)}{\naturalPow{r}{i}}}}$.
+\end{abbreviation}
+
+\begin{lemma}[Weighted digits]\label{natural_positional_value_type}
+    Let $r,n\in\naturals$ and $a\in\tuples{\naturals}{n}$.
+    Let $f=\graphOnDomainOp{n}{i}{\naturalMul{a(i)}{\naturalPow{r}{i}}}$.
+    Then $f\in\tuples{\naturals}{n}$ and $\positionalValue{r}{n}{a}\in\naturals$.
+\end{lemma}
+\begin{proof}
+    For every $i\in\Fin{n}$ we have $\naturalMul{a(i)}{\naturalPow{r}{i}}\in\naturals$ by
+        \auto{natural_number_element_is_natural,funs_type_apply,natural_power_type,natural_multiplication_closed}.
+    $f\in\tuples{\naturals}{n}$ by \auto{logical_graph_on_domain_type}.
+    Follows by \auto{natural_number_is_finite,natural_finite_sum_type}.
+\end{proof}
+
+\begin{lemma}[Separating the most significant digit]\label{natural_positional_value_split}
+    Let $r,m\in\naturals$ and $a\in\tuples{\naturals}{\suc{m}}$.
+    Let $u=\tuplePrefix{a}{m}$.
+    Then
+    \begin{enumerate}
+        \item $u\in\tuples{\naturals}{m}$ and $a(m)\in\naturals$
+        \item for every $i\in\Fin{m}$ we have $u(i)=a(i)$
+        \item $\positionalValue{r}{\suc{m}}{a}=
+            \naturalMul{a(m)}{\naturalPow{r}{m}}+\positionalValue{r}{m}{u}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $n=\suc{m}$.
+    $n\in\naturals$ and $m\natLe n$ and $m\in\Fin{n}$ by
+        \obv{omega_successor,subseteq_self_suc_intro,suc_intro_self}.
+    $u\in\tuples{\naturals}{m}$ and $a(m)\in\naturals$ by \obv{tuple_split_eq_append}.
+    For every $i\in\Fin{m}$ we have $u(i)=a(i)$ by \obv{tuple_prefix_entries}.
+    Let $f=\graphOnDomainOp{n}{i}{\naturalMul{a(i)}{\naturalPow{r}{i}}}$
+        and $g=\graphOnDomainOp{m}{i}{\naturalMul{u(i)}{\naturalPow{r}{i}}}$.
+    $f\in\tuples{\naturals}{n}$ and $g\in\tuples{\naturals}{m}$ by \obv{natural_positional_value_type}.
+    $\tuplePrefix{f}{m}\in\tuples{\naturals}{m}$ by \obv{tuple_prefix_entries}.
+    For every $i\in\Fin{m}$ we have $\apply{\tuplePrefix{f}{m}}{i}=g(i)$
+        by \auto{tuple_prefix_entries,logical_graph_on_domain_apply,subseteq}.
+    $\tuplePrefix{f}{m}=g$ by \auto{typed_functions_equal_from_agreement}.
+    $m$ is finite and $m\notin\Fin{m}$ and $n=\cons{m}{m}$
+        by \auto{natural_number_is_finite,in_irrefl,suc_iff,cons_iff,setext}.
+    $\positionalValue{r}{n}{a}=\positionalValue{r}{m}{u}+f(m)$ by
+        \auto{natural_finite_sum_fresh_adjoin}.
+    $f(m)=\naturalMul{a(m)}{\naturalPow{r}{m}}$ by \auto{logical_graph_on_domain_apply}.
+    $\positionalValue{r}{m}{u}\in\naturals$ and $f(m)\in\naturals$ by
+        \obv{natural_positional_value_type,funs_type_apply}.
+    Follows by \auto{natural_addition_commutative}.
+\end{proof}
+
+\begin{theorem}[Bound on the value of n digits]\label{natural_positional_value_bound}
+    Let $r,n\in\naturals$ and $a\in\tuples{\naturals}{n}$.
+    Suppose $r\neq 0$ and for every $i\in\Fin{n}$ we have $a(i)\natLt r$.
+    Then $\positionalValue{r}{n}{a}\natLt\naturalPow{r}{n}$.
+\end{theorem}
+\begin{proof}
+    Let $C=\{m\in\naturals\mid
+        \text{for every $b\in\tuples{\naturals}{m}$ such that
+            (for every $i\in\Fin{m}$ we have $b(i)\natLt r$)
+            we have $\positionalValue{r}{m}{b}\natLt\naturalPow{r}{m}$}\}$.
+    Show that $0\in C$.
+    \begin{subproof}
+        For every $b\in\tuples{\naturals}{0}$ we have $\positionalValue{r}{0}{b}=0$
+            by \auto{natural_positional_value_type,natural_finite_sum_empty,omega_empty}.
+        Follows by \auto{omega_empty,natural_power_zero,suc_intro_self}.
+    \end{subproof}
+    Show that for every $m\in C$ we have $\suc{m}\in C$.
+    \begin{subproof}
+        Fix $m\in C$.
+        $m,\suc{m}\in\naturals$ by \auto{omega_successor}.
+        Show that for every $b\in\tuples{\naturals}{\suc{m}}$ such that
+            (for every $i\in\indicesThrough{m}$ we have $b(i)\natLt r$)
+            we have $\positionalValue{r}{\suc{m}}{b}\natLt\naturalPow{r}{\suc{m}}$.
+        \begin{subproof}
+            Fix $b\in\tuples{\naturals}{\suc{m}}$.
+            Assume for every $i\in\indicesThrough{m}$ we have $b(i)\natLt r$.
+            Let $u=\tuplePrefix{b}{m}$ and $p=\naturalPow{r}{m}$.
+            $u\in\tuples{\naturals}{m}$ and $b(m)\in\naturals$ by \obv{natural_positional_value_split}.
+            For every $i\in\Fin{m}$ we have $u(i)\natLt r$ by
+                \auto{natural_positional_value_split,suc_intro_in}.
+            $\positionalValue{r}{m}{u}\natLt p$ by \auto.
+            $\positionalValue{r}{m}{u}\in\naturals$ and $p\in\naturals$ by
+                \obv{natural_positional_value_type,natural_power_type}.
+            $b(m)\natLt r$ by \auto{suc_intro_self}.
+            $\naturalMul{b(m)}{p}+\positionalValue{r}{m}{u}\natLt\naturalMul{r}{p}$
+                by \obv{natural_quotient_remainder_bound}.
+            $\naturalPow{r}{\suc{m}}=\naturalMul{r}{p}$ by
+                \auto{natural_power_successor,natural_multiplication_commutative}.
+            Follows by \auto{natural_positional_value_split}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    $n\in C$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Recovering the digits}
+
+For a tuple of length $m+1$, divide its value by $r^m$. The
+most significant digit is the quotient. The other $m$ digits
+form a prefix whose value is the remainder.
+
+\begin{lemma}[Quotient and remainder at the highest position]\label{natural_positional_value_division}
+    Let $r,m\in\naturals$ and $a\in\tuples{\naturals}{\suc{m}}$.
+    Suppose $r\neq 0$ and for every $i\in\indicesThrough{m}$ we have $a(i)\natLt r$.
+    Let $u=\tuplePrefix{a}{m}$ and $t=\positionalValue{r}{m}{u}$.
+    Then
+    \begin{enumerate}
+        \item $u\in\tuples{\naturals}{m}$ and for every $i\in\Fin{m}$ we have $u(i)\natLt r$
+        \item $a(m),t\in\naturals$ and $t\natLt\naturalPow{r}{m}$
+        \item $\positionalValue{r}{\suc{m}}{a}=\naturalMul{a(m)}{\naturalPow{r}{m}}+t$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $u\in\tuples{\naturals}{m}$ and $a(m)\in\naturals$ by \obv{natural_positional_value_split}.
+    For every $i\in\Fin{m}$ we have $u(i)\natLt r$ by \auto{natural_positional_value_split,suc_intro_in}.
+    $t\in\naturals$ and $t\natLt\naturalPow{r}{m}$ by
+        \auto{natural_positional_value_type,natural_positional_value_bound}.
+    Follows by \auto{natural_positional_value_split}.
+\end{proof}
+
+\begin{theorem}[Uniqueness at a fixed length]\label{natural_positional_value_injective}
+    Let $r,n\in\naturals$ and $a,b\in\tuples{\naturals}{n}$.
+    Suppose $r\neq 0$.
+    Suppose for every $i\in\Fin{n}$ we have $a(i)\natLt r$ and $b(i)\natLt r$.
+    Suppose $\positionalValue{r}{n}{a}=\positionalValue{r}{n}{b}$.
+    Then $a=b$.
+\end{theorem}
+\begin{proof}
+    Let $C=\{m\in\naturals\mid
+        \text{for all $u,v\in\tuples{\naturals}{m}$ such that
+            (for every $i\in\Fin{m}$ we have $u(i)\natLt r$ and $v(i)\natLt r$) and
+            $\positionalValue{r}{m}{u}=\positionalValue{r}{m}{v}$ we have $u=v$}\}$.
+    $0\in C$ by \auto{omega_empty,empty_domain_function_space,singleton_iff}.
+    Show that for every $m\in C$ we have $\suc{m}\in C$.
+    \begin{subproof}
+        Fix $m\in C$.
+        $m,\suc{m}\in\naturals$ by \auto{omega_successor}.
+        Show that for all $u,v\in\tuples{\naturals}{\suc{m}}$ such that
+            (for every $i\in\indicesThrough{m}$ we have $u(i)\natLt r$ and $v(i)\natLt r$) and
+            $\positionalValue{r}{\suc{m}}{u}=\positionalValue{r}{\suc{m}}{v}$ we have $u=v$.
+        \begin{subproof}
+            Fix $u,v\in\tuples{\naturals}{\suc{m}}$.
+            Assume for every $i\in\indicesThrough{m}$ we have $u(i)\natLt r$ and $v(i)\natLt r$.
+            Assume $\positionalValue{r}{\suc{m}}{u}=\positionalValue{r}{\suc{m}}{v}$.
+            Let $x=\tuplePrefix{u}{m}$ and $y=\tuplePrefix{v}{m}$.
+            Let $s=\positionalValue{r}{m}{x}$ and $t=\positionalValue{r}{m}{y}$.
+            Let $p=\naturalPow{r}{m}$ and $z=\positionalValue{r}{\suc{m}}{u}$.
+            $p,z\in\naturals$ and $p\neq 0$ by
+                \obv{natural_positional_value_type,natural_power_type,natural_power_nonzero}.
+            $x,y\in\tuples{\naturals}{m}$ and
+                (for every $i\in\Fin{m}$ we have $x(i)\natLt r$ and $y(i)\natLt r$)
+                by \auto{natural_positional_value_division}.
+            $u(m),v(m),s,t\in\naturals$ and $s\natLt p$ and $t\natLt p$
+                by \auto{natural_positional_value_division}.
+            $z=\naturalMul{u(m)}{p}+s$ and $z=\naturalMul{v(m)}{p}+t$
+                by \auto{natural_positional_value_division}.
+            $u(m)=v(m)$ and $s=t$ by
+                \auto{natural_division_unique_quotient,natural_division_unique_remainder}.
+            Hence $x=y$ by \auto.
+            Follows by \auto{tuple_split_eq_append}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    $n\in C$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}

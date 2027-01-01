@@ -1,0 +1,380 @@
+\import{algebra/homology/chain-complex.tex}
+\import{algebra/homology/homology-group.tex}
+\import{algebra/homology/chain-map.tex}
+\import{algebra/homology/chain-map-functor.tex}
+\import{algebra/homology/chain-homotopy.tex}
+
+\section{Bundled chain complex records}
+
+A chain complex record is a carrierless `record` bundling the degreewise family
+of commutative groups and the degreewise family of differentials satisfying
+$d^{n+1}\circ d^n=0$.  Cycles, boundaries, homology groups, chain maps,
+chain homotopies, and induced homology homomorphisms then take complex records
+as single arguments while bridging transparently to the indexed predicate
+$\chainComplex{C}{d}$.
+
+\subsection{The chain-complex record}
+
+\begin{struct}\label{chain_complex_record}
+    % @doc degreewise commutative groups and square-zero differentials of a chain complex record `K`
+    % @render[structop/1:chainGroups] C_{#1}
+    % @render[structop/1:chainDifferentials] d_{#1}
+    A chain complex record $K$ is a record equipped with
+    \begin{enumerate}
+        \item a set $\chainGroups[K]$;
+        \item a set $\chainDifferentials[K]$;
+    \end{enumerate}
+    such that
+    \begin{enumerate}
+        \item\label{chain_complex_record_law}
+            $\chainComplex{\chainGroups[K]}{\chainDifferentials[K]}$.
+    \end{enumerate}
+\end{struct}
+
+\begin{theorem}\label{exact_chain_complex_record_extensionality}
+    Let $K,L$ be sets.
+    Suppose $K$ is an exact chain complex record and
+        $L$ is an exact chain complex record.
+    Suppose $\chainGroups[K]=\chainGroups[L]$.
+    Suppose $\chainDifferentials[K]=\chainDifferentials[L]$.
+    Then $K=L$.
+\end{theorem}
+\begin{proof}
+    Follows by structure extensionality.
+\end{proof}
+
+\begin{definition}\label{chain_complex_on}
+    % @doc exact chain-complex record bundling group family `C` and differential family `d`
+    % @render (#1,#2)
+    $\ChainComplexOn{C}{d}=
+        \structure[chain complex record]{
+            \chainGroups=C,
+            \chainDifferentials=d
+        }$.
+\end{definition}
+
+\begin{proposition}\label{chain_complex_on_fields}
+    Let $K=\ChainComplexOn{C}{d}$.
+    Then $\chainGroups[K]=C$ and $\chainDifferentials[K]=d$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{chain_complex_on,
+        chain_complex_recordaggregateprojection_chainGroups,
+        chain_complex_recordaggregateprojection_chainDifferentials}.
+\end{proof}
+
+\begin{theorem}\label{chain_complex_on_is_exact}
+    Suppose $\chainComplex{C}{d}$.
+    Then $\ChainComplexOn{C}{d}$ is an exact chain complex record.
+\end{theorem}
+\begin{proof}
+    Let $K=\ChainComplexOn{C}{d}$.
+    $\chainGroups[K]=C$ and $\chainDifferentials[K]=d$ by
+        \obv{chain_complex_on_fields}.
+    $K$ is a chain complex record by
+        \auto{chain_complex_on,chain_complex_recordaggregateexact,
+            chain_complex_record}.
+    Follows by \auto{chain_complex_on,chain_complex_recordaggregateexact}.
+\end{proof}
+
+\begin{classification}\label{chain_complex_on_is_record}
+    Suppose $\chainComplex{C}{d}$.
+    Then $\ChainComplexOn{C}{d}$ is a chain complex record.
+\end{classification}
+\begin{proof}
+    Follows by \obv{chain_complex_on_is_exact}.
+\end{proof}
+
+\begin{proposition}\label{chain_complex_record_degree_laws}
+    Let $K$ be a chain complex record.
+    Let $n\in\naturals$.
+    Then
+    \begin{enumerate}
+        \item $\apply{\chainGroups[K]}{n}$ is a commutative group
+        \item $\groupHom{\apply{\chainDifferentials[K]}{n}}
+            {\apply{\chainGroups[K]}{n}}{\apply{\chainGroups[K]}{\suc{n}}}$
+        \item for every $x\in\carrier[\apply{\chainGroups[K]}{n}]$ we have
+            $\apply{\apply{\chainDifferentials[K]}{\suc{n}}}
+                {\apply{\apply{\chainDifferentials[K]}{n}}{x}}
+                =\neutral[\apply{\chainGroups[K]}{\suc{\suc{n}}}]$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\chainComplex{\chainGroups[K]}{\chainDifferentials[K]}$ by
+        \obv{chain_complex_record_law}.
+    Follows by \auto{chain_complex_group,chain_complex_differential_hom,
+        chain_complex_square_zero}.
+\end{proof}
+
+\subsection{Bundled cycles, boundaries, and cohomology groups}
+
+\begin{definition}\label{complex_cycles}
+    % @doc cycle carrier of chain complex record `K` in degree `n`
+    % @render \mathrm{car}(Z^{#2}(#1))
+    $\ComplexCycles{K}{n}=\chainCycles{\chainGroups[K]}{\chainDifferentials[K]}{n}$.
+\end{definition}
+
+\begin{definition}\label{complex_cycle_group}
+    % @doc cycle subgroup of chain complex record `K` in degree `n`
+    % @render Z^{#2}(#1)
+    $\ComplexCycleGroup{K}{n}=\chainCycleGroup{\chainGroups[K]}{\chainDifferentials[K]}{n}$.
+\end{definition}
+
+\begin{definition}\label{complex_boundaries}
+    % @doc boundary subgroup carrier of chain complex record `K` in degree `n+1`
+    % @render B^{\row{#2+1}}(#1)
+    $\ComplexBoundaries{K}{n}=\chainBoundaries{\chainGroups[K]}{\chainDifferentials[K]}{n}$.
+\end{definition}
+
+\begin{definition}\label{complex_homology_group}
+    % @doc cohomology group of chain complex record `K` in degree `n+1`
+    % @render H^{\row{#2+1}}(#1)
+    $\ComplexHomologyGroup{K}{n}=\chainHomologyGroup{\chainGroups[K]}{\chainDifferentials[K]}{n}$.
+\end{definition}
+
+\begin{definition}\label{complex_homology_group_zero}
+    % @doc degree-zero cohomology group of chain complex record `K`
+    % @render H^{0}(#1)
+    $\ComplexHomologyGroupZero{K}=\chainHomologyGroupZero{\chainGroups[K]}{\chainDifferentials[K]}$.
+\end{definition}
+
+\begin{theorem}\label{complex_homology_group_commutative}
+    Let $K$ be a chain complex record.
+    Let $n\in\naturals$.
+    Then $\ComplexHomologyGroup{K}{n}$ is an exact commutative group and
+        $\ComplexHomologyGroupZero{K}$ is an exact commutative group.
+\end{theorem}
+\begin{proof}
+    $\chainComplex{\chainGroups[K]}{\chainDifferentials[K]}$ by
+        \obv{chain_complex_record_law}.
+    Follows by \auto{complex_homology_group,complex_homology_group_zero,
+        chain_homology_group_commutative,chain_homology_group_zero_commutative}.
+\end{proof}
+
+\begin{definition}\label{complex_homology_projection}
+    % @doc quotient projection onto degree `n+1` cohomology of chain complex record `K`
+    % @render q_{#1}^{\row{#2+1}}
+    $\ComplexHomologyProjection{K}{n}=
+        \chainHomologyProjection{\chainGroups[K]}{\chainDifferentials[K]}{n}$.
+\end{definition}
+
+\begin{definition}\label{complex_homology_projection_zero}
+    % @doc quotient projection onto degree-zero cohomology of chain complex record `K`
+    % @render q_{#1}^{0}
+    $\ComplexHomologyProjectionZero{K}=
+        \chainHomologyProjectionZero{\chainGroups[K]}{\chainDifferentials[K]}$.
+\end{definition}
+
+\begin{theorem}\label{complex_homology_projection_hom}
+    Let $K$ be a chain complex record.
+    Let $n\in\naturals$.
+    Then $\groupHom{\ComplexHomologyProjection{K}{n}}
+            {\ComplexCycleGroup{K}{\suc{n}}}{\ComplexHomologyGroup{K}{n}}$ and
+        $\groupHom{\ComplexHomologyProjectionZero{K}}
+            {\ComplexCycleGroup{K}{0}}{\ComplexHomologyGroupZero{K}}$.
+\end{theorem}
+\begin{proof}
+    $\chainComplex{\chainGroups[K]}{\chainDifferentials[K]}$ by
+        \obv{chain_complex_record_law}.
+    Follows by \auto{complex_cycle_group,complex_homology_group,
+        complex_homology_group_zero,complex_homology_projection,
+        complex_homology_projection_zero,chain_homology_degree_projection_hom,
+        chain_homology_degree_projection_zero_hom}.
+\end{proof}
+
+\begin{theorem}\label{complex_homology_projection_zero_iso}
+    Let $K$ be a chain complex record.
+    Then $\groupIsomorphism{\ComplexHomologyProjectionZero{K}}
+        {\ComplexCycleGroup{K}{0}}{\ComplexHomologyGroupZero{K}}$.
+\end{theorem}
+\begin{proof}
+    $\chainComplex{\chainGroups[K]}{\chainDifferentials[K]}$ by
+        \obv{chain_complex_record_law}.
+    Follows by \auto{complex_cycle_group,complex_homology_group_zero,
+        complex_homology_projection_zero,
+        chain_homology_degree_projection_zero_iso}.
+\end{proof}
+
+\begin{proposition}\label{complex_homology_representative_zero}
+    Let $K$ be a chain complex record.
+    Let $n\in\naturals$ and $x\in\ComplexCycles{K}{\suc{n}}$.
+    Then $\apply{\ComplexHomologyProjection{K}{n}}{x}
+            =\neutral[\ComplexHomologyGroup{K}{n}]$ iff
+        $x\in\ComplexBoundaries{K}{n}$.
+\end{proposition}
+\begin{proof}
+    $\chainComplex{\chainGroups[K]}{\chainDifferentials[K]}$ by
+        \obv{chain_complex_record_law}.
+    Follows by \auto{complex_cycles,complex_boundaries,complex_homology_group,
+        complex_homology_projection,chain_homology_representative_zero}.
+\end{proof}
+
+\subsection{Bundled chain maps, functoriality, and homotopy invariance}
+
+\begin{definition}\label{complex_chain_map}
+    % @doc chain map between bundled chain complex records `K` and `L`
+    $f$ is a chain map from $K$ to $L$ iff
+    \begin{itemize}
+        \item $K$ is a chain complex record
+        \item $L$ is a chain complex record
+        \item $\chainMap{\chainGroups[K]}{\chainDifferentials[K]}
+            {\chainGroups[L]}{\chainDifferentials[L]}{f}$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}\label{complex_chain_homotopy}
+    % @doc chain homotopy `h` from chain map `f` to `g` between bundled chain complex records `K` and `L`
+    $h$ is a chain homotopy from $f$ to $g$ between $K$ and $L$ iff
+    \begin{itemize}
+        \item $K$ is a chain complex record
+        \item $L$ is a chain complex record
+        \item $\chainHomotopy{\chainGroups[K]}{\chainDifferentials[K]}
+            {\chainGroups[L]}{\chainDifferentials[L]}{f}{g}{h}$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}\label{complex_identity_map}
+    % @doc identity chain map on bundled chain complex record `K`
+    % @render \mathrm{id}_{#1}
+    $\ComplexIdentityMap{K}=\chainIdentityMap{\chainGroups[K]}$.
+\end{definition}
+
+\begin{definition}\label{complex_composition_map}
+    % @doc composition of chain maps `f` from `K` to `L` and `g` from `L` to `M`
+    % @render (#5\circ#4)
+    % @hide K L M
+    $\ComplexCompositionMap{K}{L}{M}{f}{g}=
+        \chainCompositionMap{\chainGroups[K]}{\chainGroups[L]}{\chainGroups[M]}{f}{g}$.
+\end{definition}
+
+\begin{definition}\label{induced_homology_map}
+    % @doc induced homomorphism in degree `n+1` cohomology for chain map `f` from `K` to `L`
+    % @render H^{\row{#4+1}}(#3)
+    % @hide K L
+    $\InducedHomologyMap{K}{L}{f}{n}=
+        \chainHomologyMap{\chainGroups[K]}{\chainDifferentials[K]}
+            {\chainGroups[L]}{\chainDifferentials[L]}{f}{n}$.
+\end{definition}
+
+\begin{definition}\label{induced_homology_map_zero}
+    % @doc induced homomorphism in degree-zero cohomology for chain map `f` from `K` to `L`
+    % @render H^{0}(#3)
+    % @hide K L
+    $\InducedHomologyMapZero{K}{L}{f}=
+        \chainHomologyMapZero{\chainGroups[K]}{\chainDifferentials[K]}
+            {\chainGroups[L]}{\chainDifferentials[L]}{f}$.
+\end{definition}
+
+\begin{theorem}\label{complex_identity_is_chain_map}
+    Let $K$ be a chain complex record.
+    Then $\ComplexIdentityMap{K}$ is a chain map from $K$ to $K$.
+\end{theorem}
+\begin{proof}
+    $\chainComplex{\chainGroups[K]}{\chainDifferentials[K]}$ by
+        \obv{chain_complex_record_law}.
+    Follows by \auto{complex_chain_map,complex_identity_map,chain_identity_chain_map}.
+\end{proof}
+
+\begin{theorem}\label{complex_composition_is_chain_map}
+    Suppose $f$ is a chain map from $K$ to $L$ and
+        $g$ is a chain map from $L$ to $M$.
+    Then $\ComplexCompositionMap{K}{L}{M}{f}{g}$ is a chain map from $K$ to $M$.
+\end{theorem}
+\begin{proof}
+    Follows by \auto{complex_chain_map,complex_composition_map,
+        chain_composition_chain_map}.
+\end{proof}
+
+\begin{theorem}\label{induced_homology_map_hom}
+    Suppose $f$ is a chain map from $K$ to $L$.
+    Let $n\in\naturals$.
+    Then $\groupHom{\InducedHomologyMap{K}{L}{f}{n}}
+            {\ComplexHomologyGroup{K}{n}}{\ComplexHomologyGroup{L}{n}}$ and
+        $\groupHom{\InducedHomologyMapZero{K}{L}{f}}
+            {\ComplexHomologyGroupZero{K}}{\ComplexHomologyGroupZero{L}}$.
+\end{theorem}
+\begin{proof}
+    Follows by \auto{complex_chain_map,complex_homology_group,
+        complex_homology_group_zero,induced_homology_map,
+        induced_homology_map_zero,chain_homology_map_hom,
+        chain_homology_map_zero_hom}.
+\end{proof}
+
+\begin{theorem}\label{induced_homology_identity}
+    Let $K$ be a chain complex record.
+    Let $n\in\naturals$.
+    Then $\InducedHomologyMap{K}{K}{\ComplexIdentityMap{K}}{n}
+            =\identity{\carrier[\ComplexHomologyGroup{K}{n}]}$ and
+        $\InducedHomologyMapZero{K}{K}{\ComplexIdentityMap{K}}
+            =\identity{\carrier[\ComplexHomologyGroupZero{K}]}$.
+\end{theorem}
+\begin{proof}
+    $\chainComplex{\chainGroups[K]}{\chainDifferentials[K]}$ by
+        \obv{chain_complex_record_law}.
+    Follows by \auto{complex_identity_map,complex_homology_group,
+        complex_homology_group_zero,induced_homology_map,
+        induced_homology_map_zero,chain_homology_identity,
+        chain_homology_zero_identity}.
+\end{proof}
+
+\begin{theorem}\label{induced_homology_composition}
+    Suppose $f$ is a chain map from $K$ to $L$ and
+        $g$ is a chain map from $L$ to $M$.
+    Let $n\in\naturals$.
+    Then $\InducedHomologyMap{K}{M}{\ComplexCompositionMap{K}{L}{M}{f}{g}}{n}
+            =\InducedHomologyMap{L}{M}{g}{n}\circ\InducedHomologyMap{K}{L}{f}{n}$ and
+        $\InducedHomologyMapZero{K}{M}{\ComplexCompositionMap{K}{L}{M}{f}{g}}
+            =\InducedHomologyMapZero{L}{M}{g}\circ\InducedHomologyMapZero{K}{L}{f}$.
+\end{theorem}
+\begin{proof}
+    Follows by \auto{complex_chain_map,complex_composition_map,
+        induced_homology_map,induced_homology_map_zero,
+        chain_homology_composition,chain_homology_zero_composition}.
+\end{proof}
+
+\begin{proposition}\label{induced_homology_map_representative}
+    Suppose $f$ is a chain map from $K$ to $L$.
+    Let $n\in\naturals$ and $x\in\ComplexCycles{K}{\suc{n}}$.
+    Then $\apply{\InducedHomologyMap{K}{L}{f}{n}}
+            {\apply{\ComplexHomologyProjection{K}{n}}{x}}
+        =\apply{\ComplexHomologyProjection{L}{n}}
+            {\apply{f(\suc{n})}{x}}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{complex_chain_map,complex_cycles,
+        complex_homology_projection,induced_homology_map,
+        chain_homology_map_representative}.
+\end{proof}
+
+\begin{proposition}\label{induced_homology_map_zero_representative}
+    Suppose $f$ is a chain map from $K$ to $L$.
+    Let $x\in\ComplexCycles{K}{0}$.
+    Then $\apply{\InducedHomologyMapZero{K}{L}{f}}
+            {\apply{\ComplexHomologyProjectionZero{K}}{x}}
+        =\apply{\ComplexHomologyProjectionZero{L}}
+            {\apply{f(0)}{x}}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{complex_chain_map,complex_cycles,
+        complex_homology_projection_zero,induced_homology_map_zero,
+        chain_homology_map_zero_representative}.
+\end{proof}
+
+\begin{theorem}\label{induced_homology_homotopy_invariant}
+    Suppose $h$ is a chain homotopy from $f$ to $g$ between $K$ and $L$.
+    Let $n\in\naturals$.
+    Then $\InducedHomologyMap{K}{L}{f}{n}=\InducedHomologyMap{K}{L}{g}{n}$.
+\end{theorem}
+\begin{proof}
+    Follows by \auto{complex_chain_homotopy,induced_homology_map,
+        chain_homotopy_induced_homology}.
+\end{proof}
+
+\begin{theorem}\label{induced_homology_zero_homotopy_invariant}
+    Suppose $h$ is a chain homotopy from $f$ to $g$ between $K$ and $L$.
+    Then $\InducedHomologyMapZero{K}{L}{f}=\InducedHomologyMapZero{K}{L}{g}$.
+\end{theorem}
+\begin{proof}
+    Follows by \auto{complex_chain_homotopy,induced_homology_map_zero,
+        chain_homotopy_induced_homology_zero}.
+\end{proof}

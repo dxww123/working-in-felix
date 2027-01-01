@@ -1,0 +1,1721 @@
+\import{analysis/multivariable/taylor-theorem.tex}
+\import{analysis/frechet/segment-continuity.tex}
+\import{analysis/frechet/add.tex}
+\import{analysis/frechet/scale.tex}
+\import{analysis/frechet/chain.tex}
+\import{analysis/frechet/constant.tex}
+\import{analysis/frechet/restrict.tex}
+\import{analysis/asymptotics/basic.tex}
+\import{analysis/frechet/asymptotic-derivative.tex}
+\import{analysis/norm/normed-curve-lipschitz.tex}
+\import{analysis/norm/real-normed-space-frechet.tex}
+\import{analysis/operator/frechet-linear.tex}
+\import{analysis/real/differentiation/derivative-rules/derivative-chain.tex}
+\import{analysis/real/series/power/power-applications.tex}
+\import{topology/metric/metric-continuity.tex}
+\import{topology/constructions/subspace-continuity.tex}
+\import{topology/real/real-order-intervals.tex}
+\import{real/calculation.tex}
+
+\section{Peano remainder for Taylor's theorem}
+
+Under the sharp pointwise hypothesis that $a$ lies in the domain of the
+order-$\suc{m}$ iterated Fréchet derivative $D^{\suc{m}}f$ (that is, $f$ is
+$m$-times Fréchet differentiable on a neighbourhood of $a$ and $D^m f$ is
+Fréchet differentiable at $a$, with no continuity assumption on $D^{\suc{m}}f$),
+the remainder $f(a+h) - T_{\suc{m}}(f,a)(h)$ is $o(\|h\|^{\suc{m}})$ as
+$h\to 0$. We establish this by induction on the order using the radial derivative
+of the Taylor polynomial and the normed-curve mean value bound, then package the
+conclusion in the library's asymptotic little-$o$ interface, for $C^k$ maps of
+arbitrary order $k\in\naturals$, for bundled real normed spaces, and on the real
+line.
+
+\subsection{Homogeneity and radial derivative of the Taylor polynomial}
+
+\begin{lemma}[Homogeneity of iterated diagonal derivatives]\label{taylor_polynomial_homogeneity_term}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $j\in\naturals$.
+    Let $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}$,
+        $h\in\carrier[M]$, and $t\in\reals$.
+    Then $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{\scalarMul[M](t,h)}
+        =\scalarMul[N](\realNaturalPower{t}{j},
+            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h})$.
+\end{lemma}
+\begin{proof}
+    $M$ is a left module over $\RealField$ and $N$ is a left module over $\RealField$ and
+        $\RealField$ is a commutative ring and $\RealField$ is a ring and
+        $\carrier[\RealField]=\reals$ by
+        \auto{real_norm_module,real_field_commutative_ring,commutative_ring_is_ring,
+            real_field_carrier}.
+    $j$ is finite by \obv{natural_number_is_finite}.
+    Let $B=\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{j}{a}$.
+    $B\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{j}]$ by
+        \auto{iterated_frechet_derivative_multilinear_basic}.
+    $B$ is a multilinear map from $j\times\{M\}$ indexed by $j$ to $N$ over $\RealField$ by
+        \auto{continuous_multilinear_module_carrier,continuous_multilinear_map_set_iff,
+            continuous_multilinear_map}.
+    Let $c_f=j\times\{t\}$, $u=j\times\{h\}$, and $v=j\times\{\scalarMul[M](t,h)\}$.
+    $\scalarMul[M](t,h)\in\carrier[M]$ by \auto{module_scalar_type}.
+    $c_f\in\funs{j}{\reals}$ and $u\in\funs{j}{\carrier[M]}$ and $v\in\funs{j}{\carrier[M]}$ by
+        \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom}.
+    Let $x_0=\graphOnDomainOp{j}{i}{\scalarMul[M](c_f(i),u(i))}$.
+    $x_0\in\funs{j}{\carrier[M]}$ and
+        $B(x_0)=\scalarMul[N](\finiteProduct{\MultiplicativeMonoid{\RealField}}{j}{c_f},B(u))$ by
+        \auto{multilinear_map_scale_all_slots}.
+    For every $i\in j$ we have $x_0(i)=v(i)$ by
+        \auto{logical_graph_on_domain_apply,constant_graph_application}.
+    $x_0=v$ by \auto{typed_functions_equal_from_agreement}.
+    For every $i\in j$ we have $c_f(i)=t$ by \auto{constant_graph_application}.
+    $\finiteProduct{\MultiplicativeMonoid{\RealField}}{j}{c_f}=\realNaturalPower{t}{j}$ by
+        \auto{finite_product,real_multiplicative_monoid_data,
+            monoid_finite_fold_constant_eq_card_power,card_of_natural_number}.
+    Follows by \auto{iterated_frechet_derivative_diagonal}.
+\end{proof}
+
+\begin{lemma}[Derivative of a scaled monomial vector curve]\label{real_power_vector_scale_frechet_derivative}
+    Suppose $q$ is a norm on $N$.
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $p_0=\realMapAbs{\reals}{\identity{\reals}}$.
+    Let $n\in\naturals$, $c\in\reals$, $v\in\carrier[N]$, and $t\in\reals$.
+    Let $\phi=\graphOnDomainOp{\reals}{s}{
+        \scalarMul[N](\realMul{c}{\realNaturalPower{s}{\suc{n}}},v)}$.
+    Then $\phi\in\funs{\reals}{\carrier[N]}$ and
+        $\phi$ has Frechet derivative
+            $\affineLineMap{N}{\vectorZero[N]}{
+                \scalarMul[N](\realMul{c}{\realMul{\suc{n}}{\realNaturalPower{t}{n}}},v)}$
+        at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$.
+\end{lemma}
+\begin{proof}
+    $N$ is a left module over $\RealField$ and $\RealField$ is a ring and
+        $\carrier[\RealField]=\reals$ by
+        \auto{real_norm_module,module_scalar_ring,real_field_carrier}.
+    $p_0$ is a norm on $R_0$ and $\carrier[R_0]=\reals$ by
+        \auto{real_scalar_absolute_value_is_norm,left_regular_module_carrier,real_field_carrier}.
+    $\suc{n}\in\naturals$ by \obv{omega_successor}.
+    Let $w=\graphOnDomainOp{\reals}{s}{\realMul{c}{\realNaturalPower{s}{\suc{n}}}}$.
+    Show that for every $s\in\reals$ we have
+        $\realMul{c}{\realNaturalPower{s}{\suc{n}}}\in\reals$ and
+        $\scalarMul[N](\realMul{c}{\realNaturalPower{s}{\suc{n}}},v)\in\carrier[N]$.
+    \begin{subproof}
+        Fix $s\in\reals$.
+        $\realNaturalPower{s}{\suc{n}}\in\reals$ by \auto{real_power_type}.
+        $\realMul{c}{\realNaturalPower{s}{\suc{n}}}\in\reals$ by \auto{real_mul_closed}.
+        Follows by \auto{module_scalar_type}.
+    \end{subproof}
+    $w\in\funs{\reals}{\reals}$ and $\phi\in\funs{\reals}{\carrier[N]}$ by
+        \auto{logical_graph_on_domain_type}.
+    Let $a=\realMul{c}{\realMul{\suc{n}}{\realNaturalPower{t}{n}}}$.
+    $\suc{n}\in\reals$ and $\realNaturalPower{t}{n}\in\reals$ and $a\in\reals$ by
+        \auto{natural_is_real,real_power_type,real_mul_closed}.
+    $w$ has real derivative $a$ at $t$ by \auto{real_positive_monomial_has_derivative}.
+    Take $L$ such that
+        $w$ has Frechet derivative $L$ at $t$ from $R_0$ with norm $p_0$ to $R_0$ with norm $p_0$ and
+        $L(1)=a$ by \auto{has_real_derivative_at}.
+    $L$ is a linear map from $R_0$ to $R_0$ over $\RealField$ by
+        \auto{frechet_derivative_at_is_within,frechet_derivative_within_data}.
+    Let $A=\affineLineMap{N}{\vectorZero[N]}{v}$.
+    $A$ is a linear map from $R_0$ to $N$ over $\RealField$ and
+        (for every $s\in\reals$ we have $A(s)=\scalarMul[N](s,v)$) by
+        \auto{affine_line_map_zero_origin_linear,affine_line_map_zero_origin_apply}.
+    $q(v)\in\reals$ and $q(v)\realGe 0$ by
+        \auto{real_norm_graph,funs_type_apply,real_norm_nonnegative}.
+    Show that for every $s\in\carrier[R_0]$ we have $q(A(s))\realLe\realMul{q(v)}{p_0(s)}$.
+    \begin{subproof}
+        Fix $s\in\carrier[R_0]$.
+        $p_0(s)=\abs{s}$ by \auto{real_map_abs_apply,id_elem_funs,id_apply}.
+        $q(A(s))=q(\scalarMul[N](s,v))=\realMul{\abs{s}}{q(v)}=\realMul{q(v)}{p_0(s)}$ by
+            \auto{real_norm_scalar,real_mul_commutative,real_abs_closed}.
+        Follows by \auto{real_le_reflexive,real_mul_closed,real_abs_closed}.
+    \end{subproof}
+    $A\in\boundedLinearMapSet{R_0}{p_0}{N}{q}$ by \auto{bounded_linear_map_set_iff}.
+    $w(t)\in\reals$ by \obv{funs_type_apply}.
+    $A$ has Frechet derivative $A$ at $w(t)$ from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+        \auto{bounded_linear_map_has_frechet_derivative}.
+    $A\circ w$ has Frechet derivative $A\circ L$ at $t$
+        from $R_0$ with norm $p_0$ to $N$ with norm $q$ by \auto{frechet_derivative_at_chain}.
+    $A\in\funs{\reals}{\carrier[N]}$ by \auto{linear_map_type}.
+    $A\circ w\in\funs{\reals}{\carrier[N]}$ by \obv{funs_circ}.
+    Show that for every $s\in\reals$ we have $\apply{A\circ w}{s}=\phi(s)$.
+    \begin{subproof}
+        Fix $s\in\reals$.
+        $w(s)=\realMul{c}{\realNaturalPower{s}{\suc{n}}}$ and $w(s)\in\reals$ by
+            \auto{logical_graph_on_domain_apply,funs_type_apply}.
+        $\apply{A\circ w}{s}=A(w(s))=\scalarMul[N](w(s),v)=\phi(s)$ by
+            \auto{partial_composition_apply,funs,funs_is_function,logical_graph_on_domain_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $A\circ w=\phi$ by \auto{typed_functions_equal_from_agreement}.
+    Let $K=\affineLineMap{N}{\vectorZero[N]}{\scalarMul[N](a,v)}$.
+    $\scalarMul[N](a,v)\in\carrier[N]$ by \auto{module_scalar_type}.
+    $L\in\funs{\reals}{\reals}$ and $K\in\funs{\reals}{\carrier[N]}$ and
+        $A\circ L\in\funs{\reals}{\carrier[N]}$ by
+        \auto{linear_map_type,affine_line_map_zero_origin_linear,funs_circ}.
+    Show that for every $s\in\reals$ we have $\apply{A\circ L}{s}=K(s)$.
+    \begin{subproof}
+        Fix $s\in\reals$.
+        $s=\scalarMul[R_0](s,1)$ by
+            \auto{real_regular_scalar,real_mul_one_right,real_one_is_real}.
+        $L(s)=\scalarMul[R_0](s,L(1))=\realMul{s}{a}$ by
+            \auto{linear_map_scalar,real_regular_scalar,real_one_is_real}.
+        $L(s)\in\reals$ by \obv{real_mul_closed}.
+        $\apply{A\circ L}{s}=A(L(s))=\scalarMul[N](\realMul{s}{a},v)
+            =\scalarMul[N](s,\scalarMul[N](a,v))=K(s)$ by
+            \auto{partial_composition_apply,funs,funs_is_function,
+                real_field_multiplication,module_scalar_associative,
+                affine_line_map_zero_origin_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $A\circ L=K$ by \auto{typed_functions_equal_from_agreement}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Radial derivative of a Taylor polynomial]\label{taylor_polynomial_radial_derivative}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $m\in\naturals$.
+    Let $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{m}}}$ and
+        $h\in\carrier[M]$.
+    Let $B_1=\BoundedLinearModule{M}{p}{N}{q}$, $r_1=\operatorNorm{M}{p}{N}{q}$, and
+        $g=\frechetDerivative{M}{p}{N}{q}{f}$.
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $p_0=\realMapAbs{\reals}{\identity{\reals}}$.
+    Let $P=\graphOnDomainOp{\reals}{t}{
+        \taylorPolynomial{M}{p}{N}{q}{f}{\suc{m}}{a}{\scalarMul[M](t,h)}}$.
+    Then
+    \begin{enumerate}
+        \item $a\in\dom{\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{g}{m}}$
+        \item $P\in\funs{\reals}{\carrier[N]}$ and $P(0)=f(a)$
+        \item $P(1)=\taylorPolynomial{M}{p}{N}{q}{f}{\suc{m}}{a}{h}$
+        \item for every $t\in\reals$ we have
+            $\taylorPolynomial{M}{p}{B_1}{r_1}{g}{m}{a}{\scalarMul[M](t,h)}\in\carrier[B_1]$ and
+            $P$ has Frechet derivative
+                $\affineLineMap{N}{\vectorZero[N]}{
+                    \apply{\taylorPolynomial{M}{p}{B_1}{r_1}{g}{m}{a}{\scalarMul[M](t,h)}}{h}}$
+            at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $M$ is a left module over $\RealField$ and $N$ is a left module over $\RealField$ and
+        $N$ is a unital magma and $N$ is a magma and $\RealField$ is a ring and
+        $\carrier[\RealField]=\reals$ by
+        \auto{real_norm_module,module_is_group,group_is_monoid,monoid_is_unital_magma,
+            monoid_is_magma,module_scalar_ring,real_field_carrier}.
+    $p_0$ is a norm on $R_0$ and $\carrier[R_0]=\reals$ by
+        \auto{real_scalar_absolute_value_is_norm,left_regular_module_carrier,real_field_carrier}.
+    $r_1$ is a norm on $B_1$ and $B_1$ is a left module over $\RealField$ by
+        \auto{operator_norm_is_norm,real_norm_module}.
+    $\dom{g}\subseteq\carrier[M]$ and $g\in\funs{\dom{g}}{\carrier[B_1]}$ by
+        \auto{frechet_derivative_map_domain_subset,subseteq_transitive,frechet_derivative_map_type}.
+    $0,1\in\reals$ by notion.
+    Let $C=\{k\in\naturals\mid
+        \text{if $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}}$,
+        then for every $Q$ such that
+            $Q=\graphOnDomainOp{\reals}{t}{
+                \taylorPolynomial{M}{p}{N}{q}{f}{\suc{k}}{a}{\scalarMul[M](t,h)}}$
+        we have
+            $a\in\dom{\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{g}{k}}$ and
+            $Q\in\funs{\reals}{\carrier[N]}$ and
+            $Q(0)=f(a)$ and
+            $Q(1)=\taylorPolynomial{M}{p}{N}{q}{f}{\suc{k}}{a}{h}$ and
+            (for every $t\in\reals$ we have
+                $\taylorPolynomial{M}{p}{B_1}{r_1}{g}{k}{a}{\scalarMul[M](t,h)}\in\carrier[B_1]$ and
+                $Q$ has Frechet derivative
+                    $\affineLineMap{N}{\vectorZero[N]}{
+                        \apply{\taylorPolynomial{M}{p}{B_1}{r_1}{g}{k}{a}{\scalarMul[M](t,h)}}{h}}$
+                at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$)}\}$.
+
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ and $1\in\naturals$ by
+            \auto{omega_empty,omega_successor}.
+        Show that if $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{1}}$,
+            then for every $Q$ such that
+                $Q=\graphOnDomainOp{\reals}{t}{
+                    \taylorPolynomial{M}{p}{N}{q}{f}{1}{a}{\scalarMul[M](t,h)}}$
+            we have
+                $a\in\dom{\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{g}{\emptyset}}$ and
+                $Q\in\funs{\reals}{\carrier[N]}$ and
+                $Q(0)=f(a)$ and
+                $Q(1)=\taylorPolynomial{M}{p}{N}{q}{f}{1}{a}{h}$ and
+                (for every $t\in\reals$ we have
+                    $\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\emptyset}{a}{\scalarMul[M](t,h)}\in\carrier[B_1]$ and
+                    $Q$ has Frechet derivative
+                        $\affineLineMap{N}{\vectorZero[N]}{
+                            \apply{\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\emptyset}{a}{\scalarMul[M](t,h)}}{h}}$
+                    at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$).
+        \begin{subproof}
+        Assume $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{1}}$.
+        Fix $Q$.
+        Assume $Q=\graphOnDomainOp{\reals}{t}{
+            \taylorPolynomial{M}{p}{N}{q}{f}{1}{a}{\scalarMul[M](t,h)}}$.
+        $\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{g}{\emptyset}
+            =\iteratedFrechetDerivative{M}{p}{N}{q}{f}{1}$ by
+            \auto{iterated_frechet_derivative_shift}.
+        $a\in\dom{\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{g}{\emptyset}}$ and
+            $a\in\dom{g}$ and $a\in\dom{f}$ by
+            \auto{iterated_frechet_derivative_zero,frechet_derivative_map_domain_subset,subseteq}.
+        $g(a)\in\carrier[B_1]$ and $f(a)\in\carrier[N]$ by \obv{funs_type_apply}.
+        $g(a)$ is a linear map from $M$ to $N$ over $\RealField$ and
+            $\apply{g(a)}{h}\in\carrier[N]$ by
+            \auto{bounded_linear_module_carrier_iff,linear_map_type,funs_type_apply}.
+        Let $K_0=\reals\times\{f(a)\}$ and
+            $K_1=\graphOnDomainOp{\reals}{t}{
+                \scalarMul[N](\realMul{1}{\realNaturalPower{t}{1}},
+                    \apply{g(a)}{h})}$.
+        $K_0\in\funs{\reals}{\carrier[N]}$ by
+            \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom}.
+        $K_1\in\funs{\reals}{\carrier[N]}$ by \auto{real_power_vector_scale_frechet_derivative}.
+        Let $Q_0=\moduleMapAdd{N}{\reals}{K_0}{K_1}$.
+        $Q_0\in\funs{\reals}{\carrier[N]}$ by \auto{module_map_add_type,funs_type_apply}.
+        Show that for every $t\in\reals$ we have
+            $\taylorPolynomial{M}{p}{N}{q}{f}{1}{a}{\scalarMul[M](t,h)}\in\carrier[N]$ and
+            $\taylorPolynomial{M}{p}{N}{q}{f}{1}{a}{\scalarMul[M](t,h)}=Q_0(t)$ and
+            $\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\emptyset}{a}{\scalarMul[M](t,h)}=g(a)$.
+        \begin{subproof}
+            Fix $t\in\reals$.
+            Let $u=\scalarMul[M](t,h)$.
+            $u\in\carrier[M]$ by \auto{module_scalar_type}.
+            $\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\emptyset}{a}{u}=g(a)$ by
+                \auto{taylor_polynomial_basic}.
+            $\taylorPolynomial{M}{p}{N}{q}{f}{\emptyset}{a}{u}=f(a)$ by
+                \auto{taylor_polynomial_basic}.
+            $\naturalFactorial{1}=1$ and
+                $\realReciprocal{1}=1$ by
+                \auto{natural_factorial_zero,real_factorial_successor,
+                    real_mul_one_right,real_reciprocal_one}.
+            $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{1}{a}{u}
+                =\apply{g(a)}{u}=\scalarMul[N](t,\apply{g(a)}{h})$ by
+                \auto{iterated_frechet_derivative_diagonal_low_orders,linear_map_scalar}.
+            $\taylorPolynomial{M}{p}{N}{q}{f}{1}{a}{u}
+                =\vectorAdd[N](f(a),\scalarMul[N](1,\scalarMul[N](t,\apply{g(a)}{h})))
+                =\vectorAdd[N](f(a),\scalarMul[N](t,\apply{g(a)}{h}))$ by
+                \auto{taylor_polynomial_basic,module_scalar_one,real_field_one,
+                    module_scalar_type}.
+            $\realMul{1}{\realNaturalPower{t}{1}}=t$ by
+                \auto{real_power_one,real_mul_one_left}.
+            $K_0(t)=f(a)$ and $K_1(t)=\scalarMul[N](t,\apply{g(a)}{h})$ by
+                \auto{constant_graph_application,logical_graph_on_domain_apply}.
+            $Q_0(t)=\vectorAdd[N](f(a),\scalarMul[N](t,\apply{g(a)}{h}))$ by
+                \auto{module_map_add_apply}.
+            Follows by \auto{funs_type_apply}.
+        \end{subproof}
+        $Q\in\funs{\reals}{\carrier[N]}$ by \auto{logical_graph_on_domain_type}.
+        For every $t\in\reals$ we have $Q(t)=Q_0(t)$ by \auto{logical_graph_on_domain_apply}.
+        $Q=Q_0$ by \auto{typed_functions_equal_from_agreement}.
+        $\scalarMul[M](0,h)=\vectorZero[M]$ and
+            $\scalarMul[M](1,h)=h$ by
+            \auto{module_scalar_zero,module_scalar_one,real_field_zero,real_field_one}.
+        $Q(0)=f(a)$ and
+            $Q(1)=\taylorPolynomial{M}{p}{N}{q}{f}{1}{a}{h}$ by
+            \auto{logical_graph_on_domain_apply,taylor_polynomial_basic}.
+        Show that for every $t\in\reals$ we have
+            $\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\emptyset}{a}{\scalarMul[M](t,h)}\in\carrier[B_1]$ and
+            $Q$ has Frechet derivative
+                $\affineLineMap{N}{\vectorZero[N]}{
+                    \apply{\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\emptyset}{a}{\scalarMul[M](t,h)}}{h}}$
+            at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$.
+        \begin{subproof}
+            Fix $t\in\reals$.
+            $K_0$ has Frechet derivative $\reals\times\{\vectorZero[N]\}$ at $t$
+                from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+                \auto{constant_map_has_frechet_derivative}.
+            $\realMul{1}{\realMul{1}{\realNaturalPower{t}{0}}}
+                =1$ by
+                \auto{real_power_zero,real_mul_one_left,real_mul_one_right}.
+            $\scalarMul[N](1,\apply{g(a)}{h})=\apply{g(a)}{h}$ by
+                \auto{module_scalar_one,real_field_one}.
+            $K_1$ has Frechet derivative $\affineLineMap{N}{\vectorZero[N]}{\apply{g(a)}{h}}$ at $t$
+                from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+                \auto{real_power_vector_scale_frechet_derivative}.
+            $\dom{K_0}\inter\dom{K_1}=\reals$ by \auto{funs,inter_idempotent}.
+            $Q_0$ has Frechet derivative
+                $\moduleMapAdd{N}{\reals}{\reals\times\{\vectorZero[N]\}}
+                    {\affineLineMap{N}{\vectorZero[N]}{\apply{g(a)}{h}}}$
+                at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+                \auto{frechet_derivative_at_add}.
+            Let $L_1=\affineLineMap{N}{\vectorZero[N]}{\apply{g(a)}{h}}$ and
+                $L_2=\moduleMapAdd{N}{\reals}{\reals\times\{\vectorZero[N]\}}{L_1}$.
+            $L_1\in\funs{\reals}{\carrier[N]}$ and
+                $\reals\times\{\vectorZero[N]\}\in\funs{\reals}{\carrier[N]}$ and
+                $L_2\in\funs{\reals}{\carrier[N]}$ by
+                \auto{affine_line_map_zero_origin_linear,linear_map_type,
+                    constant_graph_type,singleton_subset_intro,funs_weaken_codom,
+                    unitalmagma,module_map_add_type,funs_type_apply}.
+            Show that for every $s\in\reals$ we have $L_2(s)=L_1(s)$.
+            \begin{subproof}
+                Fix $s\in\reals$.
+                $L_1(s)\in\carrier[N]$ by \obv{funs_type_apply}.
+                $L_2(s)=\vectorAdd[N](\vectorZero[N],L_1(s))=L_1(s)$ by
+                    \auto{module_map_add_apply,constant_graph_application,unitalmagma_left}.
+                Follows by \auto.
+            \end{subproof}
+            $L_2=L_1$ by \auto{typed_functions_equal_from_agreement}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $k\in C$ we have $\suc{k}\in C$.
+    \begin{subproof}
+        Fix $k\in C$.
+        $k\in\naturals$ and $\suc{k}\in\naturals$ and $\natPlusTwo{k}\in\naturals$ by
+            \auto{omega_successor}.
+        Show that if $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\natPlusTwo{k}}}$,
+            then for every $Q'$ such that
+                $Q'=\graphOnDomainOp{\reals}{t}{
+                    \taylorPolynomial{M}{p}{N}{q}{f}{\natPlusTwo{k}}{a}{\scalarMul[M](t,h)}}$
+            we have
+                $a\in\dom{\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{g}{\suc{k}}}$ and
+                $Q'\in\funs{\reals}{\carrier[N]}$ and
+                $Q'(0)=f(a)$ and
+                $Q'(1)=\taylorPolynomial{M}{p}{N}{q}{f}{\natPlusTwo{k}}{a}{h}$ and
+                (for every $t\in\reals$ we have
+                    $\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\suc{k}}{a}{\scalarMul[M](t,h)}\in\carrier[B_1]$ and
+                    $Q'$ has Frechet derivative
+                        $\affineLineMap{N}{\vectorZero[N]}{
+                            \apply{\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\suc{k}}{a}{\scalarMul[M](t,h)}}{h}}$
+                    at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$).
+        \begin{subproof}
+        Assume $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\natPlusTwo{k}}}$.
+        Fix $Q'$.
+        Assume $Q'=\graphOnDomainOp{\reals}{t}{
+            \taylorPolynomial{M}{p}{N}{q}{f}{\natPlusTwo{k}}{a}{\scalarMul[M](t,h)}}$.
+        $\suc{k}\natLe\natPlusTwo{k}$ by
+            \auto{ordinal_elem_implies_subseteq,natural_number_is_ordinal,suc_iff}.
+        $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}}$ by
+            \auto{iterated_frechet_derivative_domain_mono,subseteq}.
+        $\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{g}{\suc{k}}
+            =\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\natPlusTwo{k}}$ by
+            \auto{iterated_frechet_derivative_shift}.
+        $a\in\dom{\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{g}{\suc{k}}}$ by \auto.
+        Let $Q=\graphOnDomainOp{\reals}{t}{
+            \taylorPolynomial{M}{p}{N}{q}{f}{\suc{k}}{a}{\scalarMul[M](t,h)}}$.
+        $a\in\dom{\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{g}{k}}$ and
+            $Q\in\funs{\reals}{\carrier[N]}$ and
+            $Q(0)=f(a)$ and
+            $Q(1)=\taylorPolynomial{M}{p}{N}{q}{f}{\suc{k}}{a}{h}$ and
+            (for every $t\in\reals$ we have
+                $\taylorPolynomial{M}{p}{B_1}{r_1}{g}{k}{a}{\scalarMul[M](t,h)}\in\carrier[B_1]$ and
+                $Q$ has Frechet derivative
+                    $\affineLineMap{N}{\vectorZero[N]}{
+                        \apply{\taylorPolynomial{M}{p}{B_1}{r_1}{g}{k}{a}{\scalarMul[M](t,h)}}{h}}$
+                at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$) by \auto.
+        Let $v=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\natPlusTwo{k}}{a}{h}$ and
+            $c=\invFactorial{\natPlusTwo{k}}$.
+        $v\in\carrier[N]$ by \auto{iterated_frechet_derivative_multilinear_basic}.
+        $\natPlusTwo{k},c,\invFactorial{\suc{k}}\in\reals$ by
+            \auto{real_reciprocal_factorial,natural_is_real}.
+        $\realMul{c}{\natPlusTwo{k}}=\invFactorial{\suc{k}}$
+            by \obv{real_reciprocal_factorial_cancel}.
+        Let $\phi=\graphOnDomainOp{\reals}{t}{
+            \scalarMul[N](\realMul{c}{\realNaturalPower{t}{\natPlusTwo{k}}},v)}$.
+        $\phi\in\funs{\reals}{\carrier[N]}$ by \auto{real_power_vector_scale_frechet_derivative}.
+        Let $Q_0=\moduleMapAdd{N}{\reals}{Q}{\phi}$.
+        $Q_0\in\funs{\reals}{\carrier[N]}$ by \auto{module_map_add_type,funs_type_apply}.
+        Show that for every $t\in\reals$ we have
+            $\taylorPolynomial{M}{p}{N}{q}{f}{\natPlusTwo{k}}{a}{\scalarMul[M](t,h)}\in\carrier[N]$ and
+            $\taylorPolynomial{M}{p}{N}{q}{f}{\natPlusTwo{k}}{a}{\scalarMul[M](t,h)}=Q_0(t)$.
+        \begin{subproof}
+            Fix $t\in\reals$.
+            Let $u=\scalarMul[M](t,h)$.
+            $u\in\carrier[M]$ and $\realNaturalPower{t}{\natPlusTwo{k}}\in\reals$ by
+                \auto{module_scalar_type,real_power_type}.
+            $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\natPlusTwo{k}}{a}{u}
+                =\scalarMul[N](\realNaturalPower{t}{\natPlusTwo{k}},v)$ by
+                \auto{taylor_polynomial_homogeneity_term}.
+            $\scalarMul[N](c,\scalarMul[N](\realNaturalPower{t}{\natPlusTwo{k}},v))
+                =\scalarMul[N](\realMul{c}{\realNaturalPower{t}{\natPlusTwo{k}}},v)$ by
+                \auto{module_scalar_associative,real_field_multiplication}.
+            $\taylorPolynomial{M}{p}{N}{q}{f}{\natPlusTwo{k}}{a}{u}
+                =\vectorAdd[N](Q(t),\phi(t))=Q_0(t)$ by
+                \auto{taylor_polynomial_basic,logical_graph_on_domain_apply,module_map_add_apply}.
+            Follows by \auto{funs_type_apply}.
+        \end{subproof}
+        $Q'\in\funs{\reals}{\carrier[N]}$ by \auto{logical_graph_on_domain_type}.
+        For every $t\in\reals$ we have $Q'(t)=Q_0(t)$ by \auto{logical_graph_on_domain_apply}.
+        $Q'=Q_0$ by \auto{typed_functions_equal_from_agreement}.
+        $\scalarMul[M](0,h)=\vectorZero[M]$ and
+            $\scalarMul[M](1,h)=h$ by
+            \auto{module_scalar_zero,module_scalar_one,real_field_zero,real_field_one}.
+        $Q'(0)=f(a)$ and
+            $Q'(1)=\taylorPolynomial{M}{p}{N}{q}{f}{\natPlusTwo{k}}{a}{h}$ by
+            \auto{logical_graph_on_domain_apply,taylor_polynomial_basic}.
+
+        Show that for every $t\in\reals$ we have
+            $\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\suc{k}}{a}{\scalarMul[M](t,h)}\in\carrier[B_1]$ and
+            $Q'$ has Frechet derivative
+                $\affineLineMap{N}{\vectorZero[N]}{
+                    \apply{\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\suc{k}}{a}{\scalarMul[M](t,h)}}{h}}$
+            at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$.
+        \begin{subproof}
+            Fix $t\in\reals$.
+            Let $u=\scalarMul[M](t,h)$.
+            $u\in\carrier[M]$ and $\realNaturalPower{t}{\suc{k}}\in\reals$ by
+                \auto{module_scalar_type,real_power_type}.
+            Let $T_k=\taylorPolynomial{M}{p}{B_1}{r_1}{g}{k}{a}{u}$ and
+                $T_s=\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\suc{k}}{a}{u}$.
+            $T_k\in\carrier[B_1]$ by \auto.
+            Let $W=\iteratedFrechetDerivativeDiagonal{M}{p}{B_1}{r_1}{g}{\suc{k}}{a}{h}$ and
+                $W_t=\iteratedFrechetDerivativeDiagonal{M}{p}{B_1}{r_1}{g}{\suc{k}}{a}{u}$.
+            $W\in\carrier[B_1]$ and $W_t\in\carrier[B_1]$ by
+                \auto{iterated_frechet_derivative_multilinear_basic}.
+            $W_t=\scalarMul[B_1](\realNaturalPower{t}{\suc{k}},W)$ by
+                \auto{taylor_polynomial_homogeneity_term}.
+            Let $W_1=\scalarMul[B_1](\invFactorial{\suc{k}},W_t)$.
+            $W_1\in\carrier[B_1]$ by \auto{module_scalar_type}.
+            $T_s=\vectorAdd[B_1](T_k,W_1)$ and $T_s\in\carrier[B_1]$ by
+                \auto{taylor_polynomial_basic}.
+            Let $G=\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\natPlusTwo{k}}$.
+            $G(a)\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\natPlusTwo{k}}]$ by
+                \auto{iterated_frechet_derivative_type,funs_type_apply}.
+            $v=\apply{W}{h}$ by
+                \auto{iterated_frechet_derivative_diagonal,
+                    iterated_frechet_derivative_multilinear,
+                    iterated_operator_to_multilinear_diagonal_shift,
+                    iterated_frechet_derivative_shift}.
+            $\apply{W_1}{h}=\scalarMul[N](\invFactorial{\suc{k}},
+                \scalarMul[N](\realNaturalPower{t}{\suc{k}},v))
+                =\scalarMul[N](\realMul{\invFactorial{\suc{k}}}{\realNaturalPower{t}{\suc{k}}},v)$ by
+                \auto{bounded_linear_module_scale_apply,module_scalar_associative,
+                    real_field_multiplication}.
+            $\realMul{c}{\realMul{\natPlusTwo{k}}{\realNaturalPower{t}{\suc{k}}}}
+                =\realMul{\invFactorial{\suc{k}}}{\realNaturalPower{t}{\suc{k}}}$ by
+                \auto{real_mul_associative}.
+            $\phi$ has Frechet derivative
+                $\affineLineMap{N}{\vectorZero[N]}{\apply{W_1}{h}}$
+                at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+                \auto{real_power_vector_scale_frechet_derivative}.
+            $\dom{Q}\inter\dom{\phi}=\reals$ by \auto{funs,inter_idempotent}.
+            Let $L_1=\affineLineMap{N}{\vectorZero[N]}{\apply{T_k}{h}}$,
+                $L_2=\affineLineMap{N}{\vectorZero[N]}{\apply{W_1}{h}}$, and
+                $L_3=\affineLineMap{N}{\vectorZero[N]}{\apply{T_s}{h}}$.
+            $Q_0$ has Frechet derivative $\moduleMapAdd{N}{\reals}{L_1}{L_2}$ at $t$
+                from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+                \auto{frechet_derivative_at_add}.
+            $T_k$ is a linear map from $M$ to $N$ over $\RealField$ and
+                $W_1$ is a linear map from $M$ to $N$ over $\RealField$ and
+                $T_s$ is a linear map from $M$ to $N$ over $\RealField$ by
+                \auto{bounded_linear_module_carrier_iff}.
+            $T_k,W_1,T_s\in\funs{\carrier[M]}{\carrier[N]}$ by \auto{linear_map_type}.
+            $\apply{T_k}{h}\in\carrier[N]$ and $\apply{W_1}{h}\in\carrier[N]$ and
+                $\apply{T_s}{h}\in\carrier[N]$ and
+                $\apply{T_s}{h}=\vectorAdd[N](\apply{T_k}{h},\apply{W_1}{h})$ by
+                \auto{funs_type_apply,bounded_linear_module_add_apply}.
+            $L_1,L_2,L_3\in\funs{\reals}{\carrier[N]}$ by
+                \auto{affine_line_map_zero_origin_linear,linear_map_type}.
+            $\moduleMapAdd{N}{\reals}{L_1}{L_2}\in\funs{\reals}{\carrier[N]}$ by
+                \auto{module_map_add_type,funs_type_apply}.
+            Show that for every $s\in\reals$ we have
+                $\apply{\moduleMapAdd{N}{\reals}{L_1}{L_2}}{s}=L_3(s)$.
+            \begin{subproof}
+                Fix $s\in\reals$.
+                $\apply{\moduleMapAdd{N}{\reals}{L_1}{L_2}}{s}
+                    =\vectorAdd[N](\scalarMul[N](s,\apply{T_k}{h}),\scalarMul[N](s,\apply{W_1}{h}))
+                    =\scalarMul[N](s,\vectorAdd[N](\apply{T_k}{h},\apply{W_1}{h}))
+                    =L_3(s)$ by
+                    \auto{module_map_add_apply,affine_line_map_zero_origin_apply,
+                        module_scalar_vector_distributive}.
+                Follows by \auto.
+            \end{subproof}
+            $\moduleMapAdd{N}{\reals}{L_1}{L_2}=L_3$ by
+                \auto{typed_functions_equal_from_agreement}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    $C$ is an inductive set by \obv{inductive_set}.
+    $m\in C$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Sharp pointwise Peano remainder}
+
+We first isolate the inductive step that lifts a Peano remainder estimate for
+$g = Df$ at order $\suc{m}$ to a Peano remainder estimate for $f$ at order
+$\natPlusTwo{m}$ via the mean value bound on the radial error curve
+$t\mapsto f(a+th) - T_{\natPlusTwo{m}}(f,a)(th)$.
+
+\begin{lemma}[Inductive step for the Peano remainder]\label{taylor_peano_remainder_inductive_step}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $m\in\naturals$.
+    Let $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\natPlusTwo{m}}}$.
+    Let $B_1=\BoundedLinearModule{M}{p}{N}{q}$, $r_1=\operatorNorm{M}{p}{N}{q}$, and
+        $g=\frechetDerivative{M}{p}{N}{q}{f}$.
+    Let $e,d\in\reals$.
+    Suppose $e\realGt 0$ and $d\realGt 0$.
+    Suppose for every $u\in\carrier[M]$ we have if $p(u)\realLt d$, then
+        $\vectorAdd[M](a,u)\in\dom{g}$ and
+        $r_1(g(\vectorAdd[M](a,u))-_{B_1}\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\suc{m}}{a}{u})
+            \realLe\realMul{e}{\realNaturalPower{p(u)}{\suc{m}}}$.
+    Then for every $h\in\carrier[M]$ we have if $p(h)\realLt d$, then
+        $\vectorAdd[M](a,h)\in\dom{f}$ and
+        $q(f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{\natPlusTwo{m}}{a}{h})
+            \realLe\realMul{e}{\realNaturalPower{p(h)}{\natPlusTwo{m}}}$.
+\end{lemma}
+\begin{proof}
+    $\suc{m}\in\naturals$ and $\natPlusTwo{m}\in\naturals$ by \auto{omega_successor}.
+    $M$ is a left module over $\RealField$ and $N$ is a left module over $\RealField$ and
+        $M$ is a commutative group and $M$ is a group and $M$ is a semigroup and
+        $M$ is a unital magma and $M$ is a magma and
+        $N$ is a commutative group and $N$ is a group and $N$ is a semigroup and
+        $N$ is a magma and $N$ is a unital magma and
+        $\RealField$ is a ring and $\carrier[\RealField]=\reals$ by
+        \auto{real_norm_module,module_is_commutative_group,module_is_group,group_is_monoid,
+            monoid_implies_semigroup,monoid_is_unital_magma,monoid_is_magma,
+            module_scalar_ring,real_field_carrier}.
+    $r_1$ is a norm on $B_1$ and $B_1$ is a left module over $\RealField$ and
+        $B_1$ is a group and $B_1$ is a magma by
+        \auto{operator_norm_is_norm,real_norm_module,module_is_group,group_is_monoid,
+            monoid_is_magma}.
+    $\dom{g}\subseteq\dom{f}$ and $\dom{g}\subseteq\carrier[M]$ and
+        $g\in\funs{\dom{g}}{\carrier[B_1]}$ by
+        \auto{frechet_derivative_map_domain_subset,subseteq_transitive,frechet_derivative_map_type}.
+    $a\in\dom{f}$ and $a\in\carrier[M]$ by
+        \auto{omega_empty,iterated_frechet_derivative_domain_mono,iterated_frechet_derivative_zero,
+            emptyset_subseteq,subseteq}.
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $p_0=\realMapAbs{\reals}{\identity{\reals}}$.
+    $p_0$ is a norm on $R_0$ and $\carrier[R_0]=\reals$ and
+        $\metricTopology{\realNormMetric{R_0}{p_0}}=\RealTopology$ by
+        \auto{real_scalar_absolute_value_is_norm,left_regular_module_carrier,
+            real_field_carrier,real_scalar_norm_metric_topology}.
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ by
+        \auto{real_topology_is_topological_space,real_topology_carrier}.
+    Let $X=\metricTopology{\realNormMetric{M}{p}}$ and
+        $Y=\metricTopology{\realNormMetric{N}{q}}$.
+    $X$ is a topological space and $Y$ is a topological space and
+        $\carrier[X]=\carrier[M]$ and $\carrier[Y]=\carrier[N]$ by
+        \auto{real_norm_metric_is_metric,metric_is_pseudometric_space,
+            metric_topology_is_topological_space,metric_topology_carrier,real_norm_metric_fields}.
+    Let $B_0=\metricBall{\realNormMetric{M}{p}}{a}{d}$.
+    $B_0\in\opens[X]$ and $B_0\subseteq\carrier[M]$ by
+        \auto{real_norm_metric_is_metric,metric_is_pseudometric_space,
+            metric_ball_is_open,metric_topology_opens,metric_ball_subset_carrier,
+            real_norm_metric_fields}.
+    Show that for every $y\in B_0$ we have $y\in\dom{g}$.
+    \begin{subproof}
+        Fix $y\in B_0$.
+        $y\in\carrier[M]$ and $p(\vectorAdd[M](a,\vectorNeg[M](y)))\realLt d$ by
+            \auto{real_norm_metric_ball_iff}.
+        Let $u=y-_{M}a$.
+        $u\in\carrier[M]$ by \auto{group_inverse_type,magma_welldef}.
+        $p(u)=p(\vectorAdd[M](a,\vectorNeg[M](y)))$ by
+            \auto{real_norm_difference_symmetric}.
+        $p(u)\realLt d$ by \auto.
+        $\vectorAdd[M](a,u)=y$ by
+            \auto{commutative_group_commutative,semigroup_assoc,group_inverse_left,
+                unitalmagma_right,group_inverse_type,magma_welldef}.
+        Follows by \auto.
+    \end{subproof}
+    $B_0\subseteq\dom{g}$ and $B_0\subseteq\dom{f}$ by \auto{subseteq,subseteq_transitive}.
+
+    Fix $h\in\carrier[M]$.
+    Assume $p(h)\realLt d$.
+    $\vectorAdd[M](a,h)\in\dom{g}$ and $\vectorAdd[M](a,h)\in\dom{f}$ by \auto{subseteq}.
+    $p(h)\in\reals$ and $p(h)\realGe 0$ by
+        \auto{real_norm_graph,funs_type_apply,real_norm_nonnegative}.
+    Let $\gamma=\affineLineMap{M}{a}{h}$ and
+        $L_0=\affineLineMap{M}{\vectorZero[M]}{h}$.
+    $\gamma\in\funs{\reals}{\carrier[M]}$ and $\gamma$ is a function and $\dom{\gamma}=\reals$ and
+        $\gamma$ is continuous from $\RealTopology$ to $X$ by
+        \auto{affine_line_map_type,funs,funs_is_function,affine_line_map_continuous}.
+    $L_0$ is a linear map from $R_0$ to $M$ over $\RealField$ and $L_0(1)=h$ by
+        \auto{affine_line_map_zero_origin_linear,affine_line_map_zero_origin_at_one}.
+    For every $t\in\reals$ we have
+        $\gamma$ has Frechet derivative $L_0$ at $t$ from $R_0$ with norm $p_0$ to $M$ with norm $p$ by
+        \auto{affine_line_map_has_frechet_derivative}.
+
+    Let $P=\graphOnDomainOp{\reals}{t}{
+        \taylorPolynomial{M}{p}{N}{q}{f}{\natPlusTwo{m}}{a}{\scalarMul[M](t,h)}}$.
+    $a\in\dom{\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{g}{\suc{m}}}$ and
+        $P\in\funs{\reals}{\carrier[N]}$ and
+        $P(0)=f(a)$ and
+        $P(1)=\taylorPolynomial{M}{p}{N}{q}{f}{\natPlusTwo{m}}{a}{h}$ and
+        (for every $t\in\reals$ we have
+            $\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\suc{m}}{a}{\scalarMul[M](t,h)}\in\carrier[B_1]$ and
+            $P$ has Frechet derivative
+                $\affineLineMap{N}{\vectorZero[N]}{
+                    \apply{\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\suc{m}}{a}{\scalarMul[M](t,h)}}{h}}$
+            at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$) by
+        \auto{taylor_polynomial_radial_derivative}.
+
+    Let $Q=\moduleMapScale{N}{\reals}{\realNeg{1}}{P}$,
+        $W=\dom{f\circ\gamma}$, and
+        $u=\moduleMapAdd{N}{W}{f\circ\gamma}{Q}$.
+    $0,1,\realNeg{1}\in\reals$ by
+        \auto{real_zero_is_real,real_one_is_real,real_neg_closed}.
+    $Q\in\funs{\reals}{\carrier[N]}$ and $\dom{Q}=\reals$ by
+        \auto{module_map_scale_type,funs_type_apply,funs}.
+    For every $t\in W$ we have $t\in\reals$ by
+        \auto{partial_composition_domain_iff,funs_is_function,funs}.
+    $W\subseteq\reals$ by \auto{subseteq}.
+    $f\circ\gamma\in\funs{W}{\carrier[N]}$ by
+        \auto{partial_composition_type,funs_is_function,funs}.
+    $W\inter\reals=W$ by \auto{inter,subseteq,setext}.
+    $u\in\funs{W}{\carrier[N]}$ and $\dom{u}=W$ by
+        \auto{module_map_add_type,funs_type_apply,subseteq,funs}.
+    Show that for every $t\in W$ we have
+        $u(t)=f(\gamma(t))-_{N}P(t)$.
+    \begin{subproof}
+        Fix $t\in W$.
+        $t\in\reals$ and $\gamma(t)\in\dom{f}$ by
+            \auto{subseteq,partial_composition_domain_iff,funs_is_function}.
+        $\apply{f\circ\gamma}{t}=f(\gamma(t))$ by
+            \auto{partial_composition_apply,funs_is_function}.
+        $P(t)\in\carrier[N]$ by \obv{funs_type_apply}.
+        $Q(t)=\scalarMul[N](\realNeg{1},P(t))=\vectorNeg[N](P(t))$ by
+            \auto{module_map_scale_apply,module_scalar_negation,module_scalar_one,
+                real_field_negation,real_field_one}.
+        Follows by \auto{module_map_add_apply}.
+    \end{subproof}
+
+    Let $V=\preimg{\gamma}{B_0}$.
+    $V\in\opens[\RealTopology]$ by \auto{continuous_map}.
+    $V\subseteq\reals$ by \auto{opens_type,pow_iff,subseteq}.
+    Show that for every $t\in V$ we have
+        $t\in W$ and $\gamma(t)\in B_0$ and $\gamma(t)\in\dom{g}$ and
+        there exists $H$ such that
+            $u$ has Frechet derivative $H$ at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$ and
+            $H(1)=\apply{g(\gamma(t))-_{B_1}
+                \taylorPolynomial{M}{p}{B_1}{r_1}{g}{\suc{m}}{a}{\scalarMul[M](t,h)}}{h}$.
+    \begin{subproof}
+        Fix $t\in V$.
+        $t\in\reals$ and $\gamma(t)\in B_0$ by \auto{function_preimage_iff,funs_is_function,funs}.
+        $\gamma(t)\in\dom{g}$ and $\gamma(t)\in\dom{f}$ by \auto{subseteq}.
+        $t\in W$ by \auto{partial_composition_domain_iff,funs_is_function}.
+        $f$ has Frechet derivative $g(\gamma(t))$ at $\gamma(t)$
+            from $M$ with norm $p$ to $N$ with norm $q$ by
+            \auto{frechet_derivative_map_apply_iff}.
+        $f\circ\gamma$ has Frechet derivative $g(\gamma(t))\circ L_0$ at $t$
+            from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+            \auto{frechet_derivative_at_chain}.
+        Let $T_t=\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\suc{m}}{a}{\scalarMul[M](t,h)}$,
+            $L_1=\affineLineMap{N}{\vectorZero[N]}{\apply{T_t}{h}}$,
+            $L_2=\moduleMapScale{N}{\reals}{\realNeg{1}}{L_1}$, and
+            $H=\moduleMapAdd{N}{\reals}{g(\gamma(t))\circ L_0}{L_2}$.
+        $T_t\in\carrier[B_1]$ and $g(\gamma(t))\in\carrier[B_1]$ by
+            \auto{funs_type_apply}.
+        $P$ has Frechet derivative $L_1$ at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$ by \auto.
+        $Q$ has Frechet derivative $L_2$ at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+            \auto{frechet_derivative_at_neg,funs}.
+        $u$ has Frechet derivative $H$ at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+            \auto{frechet_derivative_at_add,funs}.
+        $g(\gamma(t))$ is a linear map from $M$ to $N$ over $\RealField$ and
+            $T_t$ is a linear map from $M$ to $N$ over $\RealField$ by
+            \auto{bounded_linear_module_carrier_iff}.
+        $g(\gamma(t))\in\funs{\carrier[M]}{\carrier[N]}$ and
+            $T_t\in\funs{\carrier[M]}{\carrier[N]}$ and
+            $L_0\in\funs{\reals}{\carrier[M]}$ by
+            \auto{linear_map_type,affine_line_map_zero_origin_linear}.
+        $\apply{T_t}{h}\in\carrier[N]$ by \auto{funs_type_apply}.
+        $L_1\in\funs{\reals}{\carrier[N]}$ by
+            \auto{affine_line_map_zero_origin_linear,linear_map_type}.
+        $L_2\in\funs{\reals}{\carrier[N]}$ by
+            \auto{module_map_scale_type,funs_type_apply}.
+        $\apply{g(\gamma(t))\circ L_0}{1}=\apply{g(\gamma(t))}{h}$ by
+            \auto{partial_composition_apply,funs,funs_is_function}.
+        $L_1(1)=\apply{T_t}{h}$ by \auto{affine_line_map_zero_origin_at_one}.
+        $L_2(1)=\scalarMul[N](\realNeg{1},\apply{T_t}{h})
+            =\vectorNeg[N](\apply{T_t}{h})$ by
+            \auto{module_map_scale_apply,module_scalar_negation,module_scalar_one,
+                real_field_negation,real_field_one}.
+        $H(1)=\apply{g(\gamma(t))}{h}-_{N}\apply{T_t}{h}$ by
+            \auto{module_map_add_apply}.
+        $\vectorNeg[B_1](T_t)=\scalarMul[B_1](\realNeg{1},T_t)$ by
+            \auto{module_scalar_negation,module_scalar_one,real_field_negation,real_field_one}.
+        $\apply{\vectorNeg[B_1](T_t)}{h}=\scalarMul[N](\realNeg{1},\apply{T_t}{h})
+            =\vectorNeg[N](\apply{T_t}{h})$ by
+            \auto{bounded_linear_module_scale_apply,module_scalar_negation,module_scalar_one,
+                real_field_negation,real_field_one}.
+        $\vectorNeg[B_1](T_t)\in\carrier[B_1]$ by \auto{group_inverse_type}.
+        $\apply{g(\gamma(t))-_{B_1}T_t}{h}=\apply{g(\gamma(t))}{h}-_{N}\apply{T_t}{h}$ by
+            \auto{bounded_linear_module_add_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $V\subseteq W$ by \auto{subseteq}.
+
+    Let $I=\realClosedInterval{0}{1}$ and
+        $T=\realClosedIntervalTopology{0}{1}$.
+    $I\subseteq\reals$ by \auto{real_unit_interval_eq_closed_interval,real_unit_interval_subset_reals}.
+    Show that for every $t\in I$ we have $t\in V$.
+    \begin{subproof}
+        Fix $t\in I$.
+        $t\in\reals$ and $t\realGe 0$ and $t\realLe 1$ by
+            \auto{real_closed_interval_member_iff}.
+        $\abs{t}=t$ by \auto{real_abs_of_nonneg}.
+        $\gamma(t)=\vectorAdd[M](a,\scalarMul[M](t,h))$ and $\gamma(t)\in\carrier[M]$ by
+            \auto{affine_line_map_apply,funs_type_apply}.
+        $\scalarMul[M](t,h)\in\carrier[M]$ by \auto{module_scalar_type}.
+        $\gamma(t)-_{M}a=\scalarMul[M](t,h)$ by
+            \auto{commutative_group_commutative,semigroup_assoc,group_inverse_right,
+                unitalmagma_right,group_inverse_type,magma_welldef}.
+        $p(\vectorAdd[M](a,\vectorNeg[M](\gamma(t))))=p(\gamma(t)-_{M}a)
+            =p(\scalarMul[M](t,h))=\realMul{t}{p(h)}$ by
+            \auto{real_norm_difference_symmetric,real_norm_scalar}.
+        $\realMul{t}{p(h)}\realLe\realMul{1}{p(h)}=p(h)$ by
+            \auto{real_nonneg_mul_le_right,real_mul_one_left}.
+        $p(\vectorAdd[M](a,\vectorNeg[M](\gamma(t))))\realLt d$ by
+            \auto{real_le_lt_transitive,real_mul_closed}.
+        $\gamma(t)\in B_0$ by \auto{real_norm_metric_ball_iff}.
+        Follows by \auto{function_preimage_iff,funs_is_function,funs}.
+    \end{subproof}
+    $I\subseteq V$ and $I\subseteq W$ by \auto{subseteq,subseteq_transitive}.
+
+    Let $u_V=\restrl{u}{V}$ and $k=\restrl{u}{I}$.
+    $u_V\in\funs{V}{\carrier[N]}$ and $\dom{u_V}=V$ by \auto{funs_restrl,funs}.
+    $k\in\funs{I}{\carrier[N]}$ and $\dom{k}=I$ by \auto{funs_restrl,funs}.
+    Show that for every $t\in\dom{u_V}$ we have
+        $u_V$ is Frechet differentiable at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$.
+    \begin{subproof}
+        Fix $t\in\dom{u_V}$.
+        $t\in V$ by \auto.
+        Take $H$ such that $u$ has Frechet derivative $H$ at $t$
+            from $R_0$ with norm $p_0$ to $N$ with norm $q$ by \auto.
+        $u_V$ has Frechet derivative $H$ at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+            \auto{frechet_derivative_at_restrict_open}.
+        Follows by \auto{frechet_differentiable_at}.
+    \end{subproof}
+    $u_V$ is continuous from $\subspaceTopology{\RealTopology}{V}$ to $Y$ by
+        \auto{frechet_differentiable_continuous}.
+    $\restrl{u_V}{I}=k$ by \auto{restrl_restrl,inter,subseteq,setext}.
+    $k$ is continuous from $T$ to $Y$ by
+        \auto{continuous_restriction_from_subspace,real_closed_interval_topology}.
+
+    Let $C_0=\realMul{e}{\realNaturalPower{p(h)}{\natPlusTwo{m}}}$.
+    $\realNaturalPower{p(h)}{\suc{m}}\in\reals$ and
+        $\realNaturalPower{p(h)}{\natPlusTwo{m}}\in\reals$ and $C_0\in\reals$ and
+        $\realNaturalPower{p(h)}{\natPlusTwo{m}}\realGe 0$ and
+        $C_0\realGe 0$ by
+        \auto{real_power_type,real_power_nonnegative,real_mul_closed,
+            real_mul_nonneg_nonneg,real_le_iff}.
+
+    Show that for every $t\in\realOpenInterval{0}{1}$ there exists $H$ such that
+        $k$ has Frechet derivative $H$ at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$ and
+        $q(H(1))\realLe C_0$.
+    \begin{subproof}
+        Fix $t\in\realOpenInterval{0}{1}$.
+        $t\in\reals$ and $t\realGt 0$ and $t\realLt 1$ by
+            \auto{real_open_interval_member_iff}.
+        $t\realGe 0$ and $t\realLe 1$ and $t\in I$ and $t\in V$ by
+            \auto{real_le_iff,real_closed_interval_member_iff,subseteq}.
+        Take $H$ such that
+            $u$ has Frechet derivative $H$ at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$ and
+            $H(1)=\apply{g(\gamma(t))-_{B_1}
+                \taylorPolynomial{M}{p}{B_1}{r_1}{g}{\suc{m}}{a}{\scalarMul[M](t,h)}}{h}$ by \auto.
+        $\realOpenInterval{0}{1}\in\opens[\RealTopology]$ and
+            $\realOpenInterval{0}{1}\subseteq I$ by
+            \auto{real_open_interval_is_open,real_open_interval_subset_closed_interval}.
+        $I\in\neighbourhoods{t}{\metricTopology{\realNormMetric{R_0}{p_0}}}$ by
+            \auto{neighbourhoods,pow_iff,subseteq}.
+        $k$ has Frechet derivative $H$ at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+            \auto{frechet_derivative_at_restrict_neighbourhood}.
+
+        Let $z=\scalarMul[M](t,h)$,
+            $T_t=\taylorPolynomial{M}{p}{B_1}{r_1}{g}{\suc{m}}{a}{z}$, and
+            $D_t=g(\gamma(t))-_{B_1}T_t$.
+        $z\in\carrier[M]$ and $\gamma(t)=\vectorAdd[M](a,z)$ by
+            \auto{module_scalar_type,affine_line_map_apply}.
+        $T_t\in\carrier[B_1]$ and $g(\gamma(t))\in\carrier[B_1]$ and $D_t\in\carrier[B_1]$ by
+            \auto{funs_type_apply,group_inverse_type,magma_welldef}.
+        $\abs{t}=t$ by \auto{real_abs_of_nonneg}.
+        $p(z)=\realMul{t}{p(h)}$ and $p(z)\in\reals$ and $p(z)\realGe 0$ by
+            \auto{real_norm_scalar,real_norm_graph,funs_type_apply,real_norm_nonnegative}.
+        $p(z)\realLe\realMul{1}{p(h)}=p(h)$ and $p(z)\realLt d$ by
+            \auto{real_nonneg_mul_le_right,real_mul_one_left,real_le_lt_transitive}.
+        $r_1(D_t)\in\reals$ and $q(H(1))\in\reals$ by
+            \auto{real_norm_graph,funs_type_apply,bounded_linear_module_carrier_iff,linear_map_type}.
+        $r_1(D_t)\realLe\realMul{e}{\realNaturalPower{p(z)}{\suc{m}}}$ by \auto.
+        $q(H(1))\realLe\realMul{r_1(D_t)}{p(h)}$ by
+            \auto{operator_norm_evaluation_bound}.
+        $\realNaturalPower{t}{\suc{m}}\in\reals$ and $\realNaturalPower{p(z)}{\suc{m}}\in\reals$ and
+            $\realNaturalPower{t}{\suc{m}}\realLe 1$ by
+            \auto{real_power_type,real_power_le_one}.
+        $\realNaturalPower{p(z)}{\suc{m}}
+            =\realMul{\realNaturalPower{t}{\suc{m}}}{\realNaturalPower{p(h)}{\suc{m}}}$ by
+            \auto{real_power_product}.
+        $\realNaturalPower{p(h)}{\natPlusTwo{m}}
+            =\realMul{\realNaturalPower{p(h)}{\suc{m}}}{p(h)}$ by
+            \auto{real_power_successor}.
+        $\realMul{r_1(D_t)}{p(h)}\in\reals$ and
+            $\realMul{\realMul{e}{\realNaturalPower{p(z)}{\suc{m}}}}{p(h)}\in\reals$ and
+            $\realMul{\realNaturalPower{t}{\suc{m}}}{C_0}\in\reals$ and
+            $\realMul{1}{C_0}\in\reals$ by \auto{real_mul_closed}.
+        \begin{align*}
+            q(H(1))
+            &\realLe \realMul{r_1(D_t)}{p(h)}
+                \explanation{by \auto} \\
+            &\realLe \realMul{\realMul{e}{\realNaturalPower{p(z)}{\suc{m}}}}{p(h)}
+                \explanation{by \auto{real_nonneg_mul_le_right,real_mul_closed}} \\
+            &= \realMul{\realNaturalPower{t}{\suc{m}}}{C_0}
+                \explanation{by \auto{real_mul_associative,real_mul_commutative,real_mul_closed}} \\
+            &\realLe \realMul{1}{C_0}
+                \explanation{by \auto{real_nonneg_mul_le_right}} \\
+            &= C_0
+                \explanation{by \auto{real_mul_one_left}}
+        \end{align*}
+        Follows by \auto.
+    \end{subproof}
+
+    $0\realLe 1$ by \auto{real_zero_lt_one,real_le_iff}.
+    $q(k(1)-_{N}k(0))\realLe\realMul{C_0}{\realAdd{1}{\realNeg{0}}}$ by
+        \auto{real_normed_curve_mean_value_bound}.
+    $\realMul{C_0}{\realAdd{1}{\realNeg{0}}}=C_0$ by
+        \auto{real_neg_zero,real_add_zero_right,real_mul_one_right}.
+    $0\in I$ and $1\in I$ by
+        \auto{real_closed_interval_member_iff,real_le_reflexive}.
+    $\gamma(0)=a$ and $\gamma(1)=\vectorAdd[M](a,h)$ by
+        \auto{affine_line_map_at_zero,affine_line_map_at_one}.
+    $f(a)\in\carrier[N]$ and $f(\vectorAdd[M](a,h))\in\carrier[N]$ and
+        $P(1)\in\carrier[N]$ by \obv{funs_type_apply}.
+    $k(0)=u(0)=f(a)-_{N}f(a)=\vectorZero[N]$ by
+        \auto{restrl_apply,subseteq,group_inverse_right}.
+    $k(1)=u(1)=f(\vectorAdd[M](a,h))-_{N}P(1)$ by
+        \auto{restrl_apply,subseteq}.
+    $k(1)\in\carrier[N]$ by \obv{funs_type_apply}.
+    $k(1)-_{N}k(0)=k(1)$ by
+        \auto{group_inverse_neutral,unitalmagma_right}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Sharp pointwise Peano remainder]\label{taylor_peano_remainder_pointwise_estimate}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $m\in\naturals$.
+    Let $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{m}}}$.
+    Then for every $e\in\reals$ we have if $e\realGt 0$, then
+        there exists $d\in\reals$ such that $d\realGt 0$ and
+            for every $h\in\carrier[M]$ we have if $p(h)\realLt d$, then
+                $\vectorAdd[M](a,h)\in\dom{f}$ and
+                $q(f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{\suc{m}}{a}{h})
+                    \realLe\realMul{e}{\realNaturalPower{p(h)}{\suc{m}}}$.
+\end{theorem}
+\begin{proof}
+    $M$ is a left module over $\RealField$ and $M$ is a commutative group and
+        $M$ is a group and $M$ is a semigroup and $M$ is a unital magma and
+        $M$ is a magma by
+        \auto{real_norm_module,module_is_commutative_group,module_is_group,group_is_monoid,
+            monoid_implies_semigroup,monoid_is_unital_magma,monoid_is_magma}.
+    Let $C=\{k\in\naturals\mid
+        \text{for all $N_0,q_0,f_0,a_0$ such that
+            $q_0$ is a norm on $N_0$ and
+            $\dom{f_0}\subseteq\carrier[M]$ and
+            $f_0\in\funs{\dom{f_0}}{\carrier[N_0]}$ and
+            $a_0\in\dom{\iteratedFrechetDerivative{M}{p}{N_0}{q_0}{f_0}{\suc{k}}}$
+        we have
+            for every $e\in\reals$ we have
+                if $e\realGt 0$, then
+                there exists $d\in\reals$ such that $d\realGt 0$ and
+                    for every $h\in\carrier[M]$ we have
+                        if $p(h)\realLt d$, then
+                            $\vectorAdd[M](a_0,h)\in\dom{f_0}$ and
+                            $q_0(f_0(\vectorAdd[M](a_0,h))-_{N_0}
+                                \taylorPolynomial{M}{p}{N_0}{q_0}{f_0}{\suc{k}}{a_0}{h})
+                                \realLe\realMul{e}{\realNaturalPower{p(h)}{\suc{k}}}$}\}$.
+
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ and $1\in\naturals$ by
+            \auto{omega_empty,omega_successor}.
+        Show that for all $N_0,q_0,f_0,a_0$ such that
+            $q_0$ is a norm on $N_0$ and $\dom{f_0}\subseteq\carrier[M]$ and
+            $f_0\in\funs{\dom{f_0}}{\carrier[N_0]}$ and
+            $a_0\in\dom{\iteratedFrechetDerivative{M}{p}{N_0}{q_0}{f_0}{1}}$
+            we have for every $e\in\reals$ we have if $e\realGt 0$, then
+                there exists $d\in\reals$ such that $d\realGt 0$ and
+                    for every $h\in\carrier[M]$ we have if $p(h)\realLt d$, then
+                        $\vectorAdd[M](a_0,h)\in\dom{f_0}$ and
+                        $q_0(f_0(\vectorAdd[M](a_0,h))-_{N_0}
+                            \taylorPolynomial{M}{p}{N_0}{q_0}{f_0}{1}{a_0}{h})
+                            \realLe\realMul{e}{\realNaturalPower{p(h)}{1}}$.
+        \begin{subproof}
+        Fix $N_0,q_0,f_0,a_0$.
+        Assume $q_0$ is a norm on $N_0$ and $\dom{f_0}\subseteq\carrier[M]$ and
+            $f_0\in\funs{\dom{f_0}}{\carrier[N_0]}$ and
+            $a_0\in\dom{\iteratedFrechetDerivative{M}{p}{N_0}{q_0}{f_0}{1}}$.
+        Fix $e\in\reals$.
+        Assume $e\realGt 0$.
+        $N_0$ is a left module over $\RealField$ and $N_0$ is a commutative group and
+            $N_0$ is a group and $N_0$ is a semigroup and $N_0$ is a magma by
+            \auto{real_norm_module,module_is_commutative_group,module_is_group,
+                group_is_monoid,monoid_implies_semigroup,monoid_is_magma}.
+        Let $g_0=\frechetDerivative{M}{p}{N_0}{q_0}{f_0}$.
+        $a_0\in\dom{g_0}$ and $a_0\in\dom{f_0}$ and $a_0\in\carrier[M]$ by
+            \auto{iterated_frechet_derivative_one,frechet_derivative_map_domain_subset,subseteq}.
+        Let $L=g_0(a_0)$.
+        $f_0$ has Frechet derivative $L$ at $a_0$ from $M$ with norm $p$ to $N_0$ with norm $q_0$ by
+            \auto{frechet_derivative_map_apply_iff}.
+        $f_0$ has Frechet derivative $L$ at $a_0$ within $\dom{f_0}$
+            from $M$ with norm $p$ to $N_0$ with norm $q_0$ by
+            \obv{frechet_derivative_at_is_within}.
+        Take $r_0\in\reals$ such that $r_0\realGt 0$ and
+            for every $y\in\carrier[M]$ we have if $p(y-_{M}a_0)\realLt r_0$, then $y\in\dom{f_0}$ by
+            \auto{has_frechet_derivative_at}.
+        Take $d_1\in\reals$ such that $d_1\realGt 0$ and
+            for every $y\in\dom{f_0}$ we have if $p(y-_{M}a_0)\realLt d_1$, then
+                $q_0((f_0(y)-_{N_0}f_0(a_0))-_{N_0}L(y-_{M}a_0))\realLe\realMul{e}{p(y-_{M}a_0)}$ by
+            \auto{frechet_derivative_within_remainder}.
+        Show that there exists $d\in\reals$ such that $d\realGt 0$ and
+            $d\realLe r_0$ and $d\realLe d_1$.
+        \begin{subproof}
+            $r_0\realLe d_1$ or $d_1\realLe r_0$ by \obv{real_le_total}.
+            \begin{byCase}
+                \caseOf{$r_0\realLe d_1$.}
+                    $r_0\realLe r_0$ by \obv{real_le_reflexive}.
+                    Follows by \auto.
+                \caseOf{$d_1\realLe r_0$.}
+                    $d_1\realLe d_1$ by \obv{real_le_reflexive}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Take $d\in\reals$ such that $d\realGt 0$ and $d\realLe r_0$ and $d\realLe d_1$.
+        Show that for every $h\in\carrier[M]$ we have if $p(h)\realLt d$, then
+            $\vectorAdd[M](a_0,h)\in\dom{f_0}$ and
+            $q_0(f_0(\vectorAdd[M](a_0,h))-_{N_0}
+                \taylorPolynomial{M}{p}{N_0}{q_0}{f_0}{1}{a_0}{h})
+                \realLe\realMul{e}{\realNaturalPower{p(h)}{1}}$.
+        \begin{subproof}
+            Fix $h\in\carrier[M]$.
+            Assume $p(h)\realLt d$.
+            Let $y=\vectorAdd[M](a_0,h)$.
+            $y\in\carrier[M]$ by \auto{magma_welldef}.
+            $y-_{M}a_0=h$ by
+                \auto{commutative_group_commutative,semigroup_assoc,group_inverse_right,
+                    unitalmagma_right,group_inverse_type,magma_welldef}.
+            $p(h)\in\reals$ by \auto{real_norm_graph,funs_type_apply}.
+            $p(y-_{M}a_0)\realLt r_0$ and $p(y-_{M}a_0)\realLt d_1$ by
+                \auto{real_lt_le_transitive}.
+            $y\in\dom{f_0}$ by \auto.
+            $q_0((f_0(y)-_{N_0}f_0(a_0))-_{N_0}L(h))\realLe\realMul{e}{p(h)}$ by \auto.
+            $\naturalFactorial{1}=1$ and $\realReciprocal{1}=1$ by
+                \auto{natural_factorial_zero,real_factorial_successor,
+                    real_one_is_real,real_mul_one_right,real_reciprocal_one}.
+            $f_0(y)\in\carrier[N_0]$ and $f_0(a_0)\in\carrier[N_0]$ and
+                $L\in\carrier[\BoundedLinearModule{M}{p}{N_0}{q_0}]$ and
+                $L(h)\in\carrier[N_0]$ by
+                \auto{funs_type_apply,frechet_derivative_map_value_type,
+                    bounded_linear_module_carrier_iff,linear_map_type}.
+            $\taylorPolynomial{M}{p}{N_0}{q_0}{f_0}{1}{a_0}{h}
+                =\vectorAdd[N_0](f_0(a_0),L(h))$ by
+                \auto{taylor_polynomial_basic,iterated_frechet_derivative_diagonal_low_orders,
+                    module_scalar_one,real_field_one}.
+            $\vectorNeg[N_0](\vectorAdd[N_0](f_0(a_0),L(h)))
+                =\vectorAdd[N_0](\vectorNeg[N_0](f_0(a_0)),\vectorNeg[N_0](L(h)))$ by
+                \auto{commutative_group_inverse_product}.
+            $f_0(y)-_{N_0}\vectorAdd[N_0](f_0(a_0),L(h))
+                =(f_0(y)-_{N_0}f_0(a_0))-_{N_0}L(h)$ by
+                \auto{semigroup_assoc,group_inverse_type}.
+            $\realNaturalPower{p(h)}{1}=p(h)$ by \auto{real_power_one}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $k\in C$ we have $\suc{k}\in C$.
+    \begin{subproof}
+        Fix $k\in C$.
+        $k\in\naturals$ and $\suc{k}\in\naturals$ and $\natPlusTwo{k}\in\naturals$ by
+            \auto{omega_successor}.
+        Show that for all $N_0,q_0,f_0,a_0$ such that
+            $q_0$ is a norm on $N_0$ and $\dom{f_0}\subseteq\carrier[M]$ and
+            $f_0\in\funs{\dom{f_0}}{\carrier[N_0]}$ and
+            $a_0\in\dom{\iteratedFrechetDerivative{M}{p}{N_0}{q_0}{f_0}{\natPlusTwo{k}}}$
+            we have for every $e\in\reals$ we have if $e\realGt 0$, then
+                there exists $d\in\reals$ such that $d\realGt 0$ and
+                    for every $h\in\carrier[M]$ we have if $p(h)\realLt d$, then
+                        $\vectorAdd[M](a_0,h)\in\dom{f_0}$ and
+                        $q_0(f_0(\vectorAdd[M](a_0,h))-_{N_0}
+                            \taylorPolynomial{M}{p}{N_0}{q_0}{f_0}{\natPlusTwo{k}}{a_0}{h})
+                            \realLe\realMul{e}{\realNaturalPower{p(h)}{\natPlusTwo{k}}}$.
+        \begin{subproof}
+        Fix $N_0,q_0,f_0,a_0$.
+        Assume $q_0$ is a norm on $N_0$ and $\dom{f_0}\subseteq\carrier[M]$ and
+            $f_0\in\funs{\dom{f_0}}{\carrier[N_0]}$ and
+            $a_0\in\dom{\iteratedFrechetDerivative{M}{p}{N_0}{q_0}{f_0}{\natPlusTwo{k}}}$.
+        Fix $e\in\reals$.
+        Assume $e\realGt 0$.
+        Let $B_1=\BoundedLinearModule{M}{p}{N_0}{q_0}$,
+            $r_1=\operatorNorm{M}{p}{N_0}{q_0}$, and
+            $g_0=\frechetDerivative{M}{p}{N_0}{q_0}{f_0}$.
+        $r_1$ is a norm on $B_1$ and $\dom{g_0}\subseteq\carrier[M]$ and
+            $g_0\in\funs{\dom{g_0}}{\carrier[B_1]}$ by
+            \auto{operator_norm_is_norm,frechet_derivative_map_domain_subset,
+                subseteq_transitive,frechet_derivative_map_type}.
+        $a_0\in\dom{\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{g_0}{\suc{k}}}$ by
+            \auto{iterated_frechet_derivative_shift}.
+        Take $d\in\reals$ such that $d\realGt 0$ and
+            for every $u\in\carrier[M]$ we have if $p(u)\realLt d$, then
+                $\vectorAdd[M](a_0,u)\in\dom{g_0}$ and
+                $r_1(g_0(\vectorAdd[M](a_0,u))-_{B_1}
+                    \taylorPolynomial{M}{p}{B_1}{r_1}{g_0}{\suc{k}}{a_0}{u})
+                    \realLe\realMul{e}{\realNaturalPower{p(u)}{\suc{k}}}$ by \auto.
+        For every $h\in\carrier[M]$ we have if $p(h)\realLt d$, then
+            $\vectorAdd[M](a_0,h)\in\dom{f_0}$ and
+            $q_0(f_0(\vectorAdd[M](a_0,h))-_{N_0}
+                \taylorPolynomial{M}{p}{N_0}{q_0}{f_0}{\natPlusTwo{k}}{a_0}{h})
+                \realLe\realMul{e}{\realNaturalPower{p(h)}{\natPlusTwo{k}}}$ by
+            \auto{taylor_peano_remainder_inductive_step}.
+        Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    $C$ is an inductive set by \obv{inductive_set}.
+    $m\in C$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Little-o Peano remainder, real normed spaces, and the real line}
+
+\begin{theorem}[Pointwise little-o Peano remainder]\label{taylor_peano_remainder_pointwise_little_o}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $m\in\naturals$.
+    Let $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{m}}}$.
+    Let $U=\{h\in\carrier[M]\mid\vectorAdd[M](a,h)\in\dom{f}\}$.
+    Let $E=\graphOnDomainOp{U}{h}{
+        f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{\suc{m}}{a}{h}}$.
+    Let $r=\graphOnDomainOp{U}{h}{\realNaturalPower{p(h)}{\suc{m}}}$.
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $p_0=\realMapAbs{\reals}{\identity{\reals}}$.
+    Let $F=\filterTrace{\carrier[M]}
+        {\neighbourhoods{\vectorZero[M]}{\metricTopology{\realNormMetric{M}{p}}}}{U}$.
+    Then
+    \begin{enumerate}
+        \item $U\in\neighbourhoods{\vectorZero[M]}{\metricTopology{\realNormMetric{M}{p}}}$
+        \item $E\in\funs{U}{\carrier[N]}$
+        \item $r\in\funs{U}{\reals}$
+        \item $\littleOAlong{U}{F}{N}{q}{R_0}{p_0}{E}{r}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\suc{m}\in\naturals$ by \obv{omega_successor}.
+    $M$ is a left module over $\RealField$ and $N$ is a left module over $\RealField$ and
+        $M$ is a group and $M$ is a unital magma and $N$ is a group and $N$ is a magma by
+        \auto{real_norm_module,module_is_group,group_is_monoid,monoid_is_unital_magma,
+            monoid_is_magma}.
+    $p_0$ is a norm on $R_0$ and $\carrier[R_0]=\reals$ by
+        \auto{real_scalar_absolute_value_is_norm,left_regular_module_carrier,real_field_carrier}.
+    Let $X=\metricTopology{\realNormMetric{M}{p}}$.
+    $X$ is a topological space and $\carrier[X]=\carrier[M]$ by
+        \auto{real_norm_metric_is_metric,metric_is_pseudometric_space,
+            metric_topology_is_topological_space,metric_topology_carrier,real_norm_metric_fields}.
+    $\vectorZero[M]\in\carrier[M]$ by \auto{unitalmagma}.
+    For every $h\in U$ we have $h\in\carrier[M]$ by \auto.
+    $U\subseteq\carrier[M]$ by \auto{subseteq}.
+    $\neighbourhoods{\vectorZero[M]}{X}$ is a filter on $\carrier[M]$ and
+        $F$ is a filter on $U$ by
+        \auto{neighbourhoods_is_filter,filter_trace_is_filter}.
+
+    Show that for every $h\in U$ we have
+        $f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{\suc{m}}{a}{h}\in\carrier[N]$ and
+        $\realNaturalPower{p(h)}{\suc{m}}\in\reals$.
+    \begin{subproof}
+        Fix $h\in U$.
+        $h\in\carrier[M]$ and $\vectorAdd[M](a,h)\in\dom{f}$ by \auto.
+        $f(\vectorAdd[M](a,h))\in\carrier[N]$ and
+            $\taylorPolynomial{M}{p}{N}{q}{f}{\suc{m}}{a}{h}\in\carrier[N]$ by
+            \auto{funs_type_apply,taylor_polynomial_basic}.
+        $p(h)\in\reals$ by \auto{real_norm_graph,funs_type_apply}.
+        Follows by \auto{group_inverse_type,magma_welldef,real_power_type}.
+    \end{subproof}
+    $E\in\funs{U}{\carrier[N]}$ and $r\in\funs{U}{\reals}$ by
+        \auto{logical_graph_on_domain_type}.
+
+    Show that for every $e\in\reals$ we have if $e\realGt 0$, then
+        there exists $A\in F$ such that
+            for every $h\in A$ we have $q(E(h))\realLe\realMul{e}{p_0(r(h))}$.
+    \begin{subproof}
+        Fix $e\in\reals$.
+        Assume $e\realGt 0$.
+        Take $d\in\reals$ such that $d\realGt 0$ and
+            for every $h\in\carrier[M]$ we have if $p(h)\realLt d$, then
+                $\vectorAdd[M](a,h)\in\dom{f}$ and
+                $q(f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{\suc{m}}{a}{h})
+                    \realLe\realMul{e}{\realNaturalPower{p(h)}{\suc{m}}}$ by
+            \auto{taylor_peano_remainder_pointwise_estimate}.
+        Let $B=\metricBall{\realNormMetric{M}{p}}{\vectorZero[M]}{d}$.
+        $B\in\opens[X]$ and $\vectorZero[M]\in B$ and $B\subseteq\carrier[M]$ by
+            \auto{real_norm_metric_is_metric,metric_is_pseudometric_space,
+                metric_ball_is_open,metric_topology_opens,metric_ball_contains_centre,
+                metric_ball_subset_carrier,real_norm_metric_fields}.
+        Show that for every $h\in B$ we have
+            $h\in U$ and $q(E(h))\realLe\realMul{e}{p_0(r(h))}$.
+        \begin{subproof}
+            Fix $h\in B$.
+            $h\in\carrier[M]$ and $p(\vectorAdd[M](\vectorZero[M],\vectorNeg[M](h)))\realLt d$ by
+                \auto{real_norm_metric_ball_iff}.
+            $p(\vectorAdd[M](\vectorZero[M],\vectorNeg[M](h)))
+                =p(\vectorNeg[M](h))=p(h)$ by
+                \auto{unitalmagma_left,group_inverse_type,real_norm_negation}.
+            $p(h)\realLt d$ by \auto.
+            $\vectorAdd[M](a,h)\in\dom{f}$ and $h\in U$ by \auto.
+            $E(h)=f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{\suc{m}}{a}{h}$ and
+                $r(h)=\realNaturalPower{p(h)}{\suc{m}}$ by \auto{logical_graph_on_domain_apply}.
+            $p(h)\in\reals$ and $p(h)\realGe 0$ by
+                \auto{real_norm_graph,funs_type_apply,real_norm_nonnegative}.
+            $r(h)\in\reals$ and $r(h)\realGe 0$ by
+                \auto{real_power_type,real_power_nonnegative}.
+            $p_0(r(h))=\abs{r(h)}=r(h)$ by
+                \auto{real_map_abs_apply,id_elem_funs,id_apply,real_abs_of_nonneg}.
+            Follows by \auto.
+        \end{subproof}
+        $B\subseteq U$ by \auto{subseteq}.
+        $B\in\neighbourhoods{\vectorZero[M]}{X}$ by
+            \auto{neighbourhoods,pow_iff,subseteq,subseteq_refl}.
+        $U\inter B\subseteq B$ by \auto{inter,subseteq}.
+        $B\in F$ by \auto{filter_trace_mem_intro}.
+        Follows by \auto.
+    \end{subproof}
+    Show that $U\in\neighbourhoods{\vectorZero[M]}{X}$.
+    \begin{subproof}
+        $0\realLt 1$ and $1\in\reals$ by
+            \auto{real_zero_lt_one,real_one_is_real}.
+        Take $d\in\reals$ such that $d\realGt 0$ and
+            for every $h\in\carrier[M]$ we have if $p(h)\realLt d$, then
+                $\vectorAdd[M](a,h)\in\dom{f}$ by
+            \auto{taylor_peano_remainder_pointwise_estimate}.
+        Let $B=\metricBall{\realNormMetric{M}{p}}{\vectorZero[M]}{d}$.
+        $B\in\opens[X]$ and $\vectorZero[M]\in B$ and $B\subseteq\carrier[M]$ by
+            \auto{real_norm_metric_is_metric,metric_is_pseudometric_space,
+                metric_ball_is_open,metric_topology_opens,metric_ball_contains_centre,
+                metric_ball_subset_carrier,real_norm_metric_fields}.
+        Show that for every $h\in B$ we have $h\in U$.
+        \begin{subproof}
+            Fix $h\in B$.
+            $h\in\carrier[M]$ and $p(\vectorAdd[M](\vectorZero[M],\vectorNeg[M](h)))\realLt d$ by
+                \auto{real_norm_metric_ball_iff}.
+            $p(h)=p(\vectorNeg[M](h))=p(\vectorAdd[M](\vectorZero[M],\vectorNeg[M](h)))\realLt d$ by
+                \auto{unitalmagma_left,group_inverse_type,real_norm_negation}.
+            $\vectorAdd[M](a,h)\in\dom{f}$ by \auto.
+            Follows by \auto.
+        \end{subproof}
+        $B\subseteq U$ by \auto{subseteq}.
+        Follows by \auto{neighbourhoods,pow_iff,subseteq}.
+    \end{subproof}
+    $\littleOAlong{U}{F}{N}{q}{R_0}{p_0}{E}{r}$ by \auto{little_o_along_of_estimates}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Peano remainder for Ck maps]\label{taylor_peano_remainder_cont_diff}
+    Suppose $f$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Let $a\in\dom{f}$.
+    Let $U=\{h\in\carrier[M]\mid\vectorAdd[M](a,h)\in\dom{f}\}$.
+    Let $E=\graphOnDomainOp{U}{h}{
+        f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{h}}$.
+    Let $r=\graphOnDomainOp{U}{h}{\realNaturalPower{p(h)}{k}}$.
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $p_0=\realMapAbs{\reals}{\identity{\reals}}$.
+    Let $F=\filterTrace{\carrier[M]}
+        {\neighbourhoods{\vectorZero[M]}{\metricTopology{\realNormMetric{M}{p}}}}{U}$.
+    Then
+    \begin{enumerate}
+        \item $E\in\funs{U}{\carrier[N]}$
+        \item $r\in\funs{U}{\reals}$
+        \item $\littleOAlong{U}{F}{N}{q}{R_0}{p_0}{E}{r}$
+        \item for every $e\in\reals$ we have if $e\realGt 0$, then
+            there exists $d\in\reals$ such that $d\realGt 0$ and
+                for every $h\in U$ we have if $p(h)\realLt d$, then
+                    $q(f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{h})
+                        \realLe\realMul{e}{\realNaturalPower{p(h)}{k}}$
+        \item if $\dom{f}\in\opens[\metricTopology{\realNormMetric{M}{p}}]$ or $k\neq\emptyset$,
+            then $U\in\neighbourhoods{\vectorZero[M]}{\metricTopology{\realNormMetric{M}{p}}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $k\in\naturals$ and $p$ is a norm on $M$ and $q$ is a norm on $N$ and
+        $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$ by
+        \obv{cont_diff_data}.
+    $k=\emptyset$ or there exists $m\in\naturals$ such that $k=\suc{m}$ by
+        \obv{natural_zero_or_successor}.
+    \begin{byCase}
+        \caseOf{$k=\emptyset$.}
+            $M$ is a left module over $\RealField$ and $N$ is a left module over $\RealField$ and
+                $M$ is a commutative group and $M$ is a group and $M$ is a semigroup and
+                $M$ is a unital magma and $M$ is a magma and
+                $N$ is a group and $N$ is a magma by
+                \auto{real_norm_module,module_is_commutative_group,module_is_group,
+                    group_is_monoid,monoid_implies_semigroup,monoid_is_unital_magma,monoid_is_magma}.
+            $p_0$ is a norm on $R_0$ and $\carrier[R_0]=\reals$ by
+                \auto{real_scalar_absolute_value_is_norm,left_regular_module_carrier,
+                    real_field_carrier}.
+            Let $X=\metricTopology{\realNormMetric{M}{p}}$,
+                $Y=\metricTopology{\realNormMetric{N}{q}}$, and
+                $S=\subspaceTopology{X}{\dom{f}}$.
+            $X$ is a topological space and $Y$ is a topological space and
+                $S$ is a topological space and $\carrier[X]=\carrier[M]$ and
+                $\carrier[Y]=\carrier[N]$ and $\carrier[S]=\dom{f}$ by
+                \auto{real_norm_metric_is_metric,metric_is_pseudometric_space,
+                    metric_topology_is_topological_space,subspace_topology_is_topological_space,
+                    metric_topology_carrier,real_norm_metric_fields,
+                    subspace_topology_carrier_of_subset}.
+            $f$ is continuous from $S$ to $Y$ by \auto{cont_diff_zero_iff}.
+            $a\in\carrier[M]$ and $\vectorZero[M]\in\carrier[M]$ by
+                \auto{subseteq,unitalmagma}.
+            For every $h\in U$ we have $h\in\carrier[M]$ by \auto.
+            $U\subseteq\carrier[M]$ by \auto{subseteq}.
+            $\neighbourhoods{\vectorZero[M]}{X}$ is a filter on $\carrier[M]$ and
+                $F$ is a filter on $U$ by
+                \auto{neighbourhoods_is_filter,filter_trace_is_filter}.
+            Show that for every $h\in U$ we have
+                $f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{\emptyset}{a}{h}\in\carrier[N]$ and
+                $\realNaturalPower{p(h)}{0}=1$.
+            \begin{subproof}
+                Fix $h\in U$.
+                $h\in\carrier[M]$ and $\vectorAdd[M](a,h)\in\dom{f}$ by \auto.
+                $f(\vectorAdd[M](a,h))\in\carrier[N]$ and $f(a)\in\carrier[N]$ by
+                    \obv{funs_type_apply}.
+                $\taylorPolynomial{M}{p}{N}{q}{f}{\emptyset}{a}{h}=f(a)$ by
+                    \auto{taylor_polynomial_basic}.
+                $p(h)\in\reals$ by \auto{real_norm_graph,funs_type_apply}.
+                $\realNaturalPower{p(h)}{0}=1$ by \auto{real_power_zero}.
+                Follows by \auto{group_inverse_type,magma_welldef}.
+            \end{subproof}
+            $E\in\funs{U}{\carrier[N]}$ and $r\in\funs{U}{\reals}$ by
+                \auto{logical_graph_on_domain_type,real_one_is_real}.
+            Show that for every $e\in\reals$ we have if $e\realGt 0$, then
+                there exists $d\in\reals$ such that $d\realGt 0$ and
+                    for every $h\in U$ we have if $p(h)\realLt d$, then
+                        $q(f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{\emptyset}{a}{h})
+                            \realLe\realMul{e}{\realNaturalPower{p(h)}{0}}$.
+            \begin{subproof}
+                Fix $e\in\reals$.
+                Assume $e\realGt 0$.
+                $f\in\funs{\carrier[S]}{\carrier[\realNormMetric{N}{q}]}$ by
+                    \auto{real_norm_metric_fields}.
+                Take $W\in\opens[S]$ such that $a\in W$ and
+                    for every $y\in W$ we have
+                        $f(y)\in\metricBall{\realNormMetric{N}{q}}{f(a)}{e}$ by
+                    \auto{real_norm_metric_is_metric,metric_is_pseudometric_space,
+                        metric_continuous_iff_local_balls}.
+                Take $W_0\in\opens[X]$ such that $W=W_0\inter\carrier[S]$ by
+                    \auto{subspace_open_elim}.
+                $a\in W_0$ by \auto{inter}.
+                $\metricOpen{\realNormMetric{M}{p}}{W_0}$ by
+                    \auto{metric_topology_opens,metric_opens_mem_elim}.
+                Take $d\in\reals$ such that $d\realGt 0$ and
+                    $\metricBall{\realNormMetric{M}{p}}{a}{d}\subseteq W_0$ by
+                    \auto{metric_open}.
+                Show that for every $h\in U$ we have if $p(h)\realLt d$, then
+                    $q(f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{\emptyset}{a}{h})
+                        \realLe\realMul{e}{\realNaturalPower{p(h)}{0}}$.
+                \begin{subproof}
+                    Fix $h\in U$.
+                    Assume $p(h)\realLt d$.
+                    $h\in\carrier[M]$ and $\vectorAdd[M](a,h)\in\dom{f}$ by \auto.
+                    Let $y=\vectorAdd[M](a,h)$.
+                    $y\in\carrier[M]$ by \auto{magma_welldef}.
+                    $y-_{M}a=h$ by
+                        \auto{commutative_group_commutative,semigroup_assoc,group_inverse_right,
+                            unitalmagma_right,group_inverse_type,magma_welldef}.
+                    $p(\vectorAdd[M](a,\vectorNeg[M](y)))=p(y-_{M}a)=p(h)\realLt d$ by
+                        \auto{real_norm_difference_symmetric}.
+                    $y\in\metricBall{\realNormMetric{M}{p}}{a}{d}$ by
+                        \auto{real_norm_metric_ball_iff}.
+                    $y\in W_0$ and $y\in W$ by \auto{subseteq,inter}.
+                    $f(y)\in\metricBall{\realNormMetric{N}{q}}{f(a)}{e}$ by \auto.
+                    $f(a)\in\carrier[N]$ and $f(y)\in\carrier[N]$ by \obv{funs_type_apply}.
+                    $\metricDistance[\realNormMetric{N}{q}](f(a),f(y))\realLt e$ by
+                        \auto{metric_ball_iff}.
+                    $q(f(y)-_{N}f(a))=q(\vectorAdd[N](f(a),\vectorNeg[N](f(y))))
+                        =\metricDistance[\realNormMetric{N}{q}](f(a),f(y))\realLt e$ by
+                        \auto{real_norm_difference_symmetric,real_norm_metric_distance}.
+                    $\taylorPolynomial{M}{p}{N}{q}{f}{\emptyset}{a}{h}=f(a)$ by
+                        \auto{taylor_polynomial_basic}.
+                    $p(h)\in\reals$ and $\realNaturalPower{p(h)}{0}=1$ by
+                        \auto{real_norm_graph,funs_type_apply,real_power_zero}.
+                    $\realMul{e}{1}=e$ by \obv{real_mul_one_right}.
+                    Follows by \auto{real_le_iff}.
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            Show that for every $e\in\reals$ we have if $e\realGt 0$, then
+                there exists $A\in F$ such that
+                    for every $h\in A$ we have $q(E(h))\realLe\realMul{e}{p_0(r(h))}$.
+            \begin{subproof}
+                Fix $e\in\reals$.
+                Assume $e\realGt 0$.
+                Take $d\in\reals$ such that $d\realGt 0$ and
+                    for every $h\in U$ we have if $p(h)\realLt d$, then
+                        $q(f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{\emptyset}{a}{h})
+                            \realLe\realMul{e}{\realNaturalPower{p(h)}{0}}$ by \auto.
+                Let $B=\metricBall{\realNormMetric{M}{p}}{\vectorZero[M]}{d}$ and $A=U\inter B$.
+                $B\in\opens[X]$ and $\vectorZero[M]\in B$ and $B\subseteq\carrier[M]$ by
+                    \auto{real_norm_metric_is_metric,metric_is_pseudometric_space,
+                        metric_ball_is_open,metric_topology_opens,metric_ball_contains_centre,
+                        metric_ball_subset_carrier,real_norm_metric_fields}.
+                $B\in\neighbourhoods{\vectorZero[M]}{X}$ by
+                    \auto{neighbourhoods,pow_iff,subseteq,subseteq_refl}.
+                $A\subseteq U$ and $U\inter B\subseteq A$ by \auto{inter,subseteq,subseteq_refl}.
+                $A\in F$ by \auto{filter_trace_mem_intro}.
+                Show that for every $h\in A$ we have $q(E(h))\realLe\realMul{e}{p_0(r(h))}$.
+                \begin{subproof}
+                    Fix $h\in A$.
+                    $h\in U$ and $h\in B$ by \auto{inter}.
+                    $h\in\carrier[M]$ and $p(\vectorAdd[M](\vectorZero[M],\vectorNeg[M](h)))\realLt d$ by
+                        \auto{real_norm_metric_ball_iff}.
+                    $p(h)=p(\vectorNeg[M](h))=p(\vectorAdd[M](\vectorZero[M],\vectorNeg[M](h)))\realLt d$ by
+                        \auto{unitalmagma_left,group_inverse_type,real_norm_negation}.
+                    $E(h)=f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{\emptyset}{a}{h}$ and
+                        $r(h)=1$ by \auto{logical_graph_on_domain_apply}.
+                    $p_0(r(h))=\abs{1}=1$ by
+                        \auto{real_map_abs_apply,id_elem_funs,id_apply,real_abs_of_nonneg,
+                            real_zero_lt_one,real_le_iff,real_one_is_real}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            $\littleOAlong{U}{F}{N}{q}{R_0}{p_0}{E}{r}$ by \auto{little_o_along_of_estimates}.
+            Show that if $\dom{f}\in\opens[X]$ or $k\neq\emptyset$, then
+                $U\in\neighbourhoods{\vectorZero[M]}{X}$.
+            \begin{subproof}
+                Assume $\dom{f}\in\opens[X]$ or $k\neq\emptyset$.
+                $\dom{f}\in\opens[X]$ by \auto.
+                $\metricOpen{\realNormMetric{M}{p}}{\dom{f}}$ by
+                    \auto{metric_topology_opens,metric_opens_mem_elim}.
+                Take $d\in\reals$ such that $d\realGt 0$ and
+                    $\metricBall{\realNormMetric{M}{p}}{a}{d}\subseteq\dom{f}$ by
+                    \auto{metric_open}.
+                Let $B=\metricBall{\realNormMetric{M}{p}}{\vectorZero[M]}{d}$.
+                $B\in\opens[X]$ and $\vectorZero[M]\in B$ and $B\subseteq\carrier[M]$ by
+                    \auto{real_norm_metric_is_metric,metric_is_pseudometric_space,
+                        metric_ball_is_open,metric_topology_opens,metric_ball_contains_centre,
+                        metric_ball_subset_carrier,real_norm_metric_fields}.
+                Show that for every $h\in B$ we have $h\in U$.
+                \begin{subproof}
+                    Fix $h\in B$.
+                    $h\in\carrier[M]$ and $p(\vectorAdd[M](\vectorZero[M],\vectorNeg[M](h)))\realLt d$ by
+                        \auto{real_norm_metric_ball_iff}.
+                    $p(h)=p(\vectorNeg[M](h))=p(\vectorAdd[M](\vectorZero[M],\vectorNeg[M](h)))\realLt d$ by
+                        \auto{unitalmagma_left,group_inverse_type,real_norm_negation}.
+                    Let $y=\vectorAdd[M](a,h)$.
+                    $y\in\carrier[M]$ by \auto{magma_welldef}.
+                    $y-_{M}a=h$ by
+                        \auto{commutative_group_commutative,semigroup_assoc,group_inverse_right,
+                            unitalmagma_right,group_inverse_type,magma_welldef}.
+                    $p(\vectorAdd[M](a,\vectorNeg[M](y)))=p(y-_{M}a)=p(h)\realLt d$ by
+                        \auto{real_norm_difference_symmetric}.
+                    $y\in\metricBall{\realNormMetric{M}{p}}{a}{d}$ by
+                        \auto{real_norm_metric_ball_iff}.
+                    $y\in\dom{f}$ by \auto{subseteq}.
+                    Follows by \auto.
+                \end{subproof}
+                $B\subseteq U$ by \auto{subseteq}.
+                Follows by \auto{neighbourhoods,pow_iff,subseteq}.
+            \end{subproof}
+            Follows by \auto.
+
+        \caseOf{there exists $m\in\naturals$ such that $k=\suc{m}$.}
+            Take $m\in\naturals$ such that $k=\suc{m}$.
+            $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}=\dom{f}$ by
+                \auto{cont_diff_iterated_frechet_derivative,subseteq_refl}.
+            $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{m}}}$ by \auto.
+            $U\in\neighbourhoods{\vectorZero[M]}{\metricTopology{\realNormMetric{M}{p}}}$ and
+                $E\in\funs{U}{\carrier[N]}$ and $r\in\funs{U}{\reals}$ and
+                $\littleOAlong{U}{F}{N}{q}{R_0}{p_0}{E}{r}$ by
+                \auto{taylor_peano_remainder_pointwise_little_o}.
+            Show that for every $e\in\reals$ we have if $e\realGt 0$, then
+                there exists $d\in\reals$ such that $d\realGt 0$ and
+                    for every $h\in U$ we have if $p(h)\realLt d$, then
+                        $q(f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{h})
+                            \realLe\realMul{e}{\realNaturalPower{p(h)}{k}}$.
+            \begin{subproof}
+                Fix $e\in\reals$.
+                Assume $e\realGt 0$.
+                Take $d\in\reals$ such that $d\realGt 0$ and
+                    for every $h\in\carrier[M]$ we have if $p(h)\realLt d$, then
+                        $\vectorAdd[M](a,h)\in\dom{f}$ and
+                        $q(f(\vectorAdd[M](a,h))-_{N}\taylorPolynomial{M}{p}{N}{q}{f}{\suc{m}}{a}{h})
+                            \realLe\realMul{e}{\realNaturalPower{p(h)}{\suc{m}}}$ by
+                    \auto{taylor_peano_remainder_pointwise_estimate}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+    \end{byCase}
+\end{proof}
+
+\begin{corollary}[Peano remainder on real normed spaces]\label{real_normed_space_taylor_peano_remainder}
+    Let $E,F$ be real normed spaces.
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $p_0=\realMapAbs{\reals}{\identity{\reals}}$.
+    Then
+    \begin{enumerate}
+        \item for all $m,f,a,U,E_1,r_1,\Phi$ such that
+            \begin{itemize}
+                \item $m\in\naturals$
+                \item $\dom{f}\subseteq\carrier[E]$
+                \item $f\in\funs{\dom{f}}{\carrier[F]}$
+                \item $a\in\dom{\iteratedFrechetDerivative{E}{\norm[E]}{F}{\norm[F]}{f}{\suc{m}}}$
+                \item $U=\{h\in\carrier[E]\mid\vectorAdd[E](a,h)\in\dom{f}\}$
+                \item $E_1=\graphOnDomainOp{U}{h}{
+                    f(\vectorAdd[E](a,h))-_{F}\normedTaylorPolynomial{E}{F}{f}{\suc{m}}{a}{h}}$
+                \item $r_1=\graphOnDomainOp{U}{h}{\realNaturalPower{\normValue{E}{h}}{\suc{m}}}$
+                \item $\Phi=\filterTrace{\carrier[E]}{\neighbourhoods{\vectorZero[E]}{\NormedTopology{E}}}{U}$
+            \end{itemize}
+            we have
+                $U\in\neighbourhoods{\vectorZero[E]}{\NormedTopology{E}}$ and
+                $\littleOAlong{U}{\Phi}{F}{\norm[F]}{R_0}{p_0}{E_1}{r_1}$
+        \item for all $k,f,a,U,E_2,r_2,\Phi$ such that
+            \begin{itemize}
+                \item $f$ is $k$ times continuously Frechet differentiable from $E$ to $F$
+                \item $a\in\dom{f}$
+                \item $U=\{h\in\carrier[E]\mid\vectorAdd[E](a,h)\in\dom{f}\}$
+                \item $E_2=\graphOnDomainOp{U}{h}{
+                    f(\vectorAdd[E](a,h))-_{F}\normedTaylorPolynomial{E}{F}{f}{k}{a}{h}}$
+                \item $r_2=\graphOnDomainOp{U}{h}{\realNaturalPower{\normValue{E}{h}}{k}}$
+                \item $\Phi=\filterTrace{\carrier[E]}{\neighbourhoods{\vectorZero[E]}{\NormedTopology{E}}}{U}$
+            \end{itemize}
+            we have
+                $\littleOAlong{U}{\Phi}{F}{\norm[F]}{R_0}{p_0}{E_2}{r_2}$ and
+                (if $\dom{f}\in\opens[\NormedTopology{E}]$ or $k\neq\emptyset$,
+                    then $U\in\neighbourhoods{\vectorZero[E]}{\NormedTopology{E}}$)
+    \end{enumerate}.
+\end{corollary}
+\begin{proof}
+    $\norm[E]$ is a norm on $E$ and $\norm[F]$ is a norm on $F$ and
+        $\NormedTopology{E}=\metricTopology{\realNormMetric{E}{\norm[E]}}$ by
+        \auto{real_normed_space_is_norm,normed_space_topology,normed_space_metric}.
+    Show that for all $m,f,a,U,E_1,r_1,\Phi$ such that
+        $m\in\naturals$ and $\dom{f}\subseteq\carrier[E]$ and
+        $f\in\funs{\dom{f}}{\carrier[F]}$ and
+        $a\in\dom{\iteratedFrechetDerivative{E}{\norm[E]}{F}{\norm[F]}{f}{\suc{m}}}$ and
+        $U=\{h\in\carrier[E]\mid\vectorAdd[E](a,h)\in\dom{f}\}$ and
+        $E_1=\graphOnDomainOp{U}{h}{
+            f(\vectorAdd[E](a,h))-_{F}\normedTaylorPolynomial{E}{F}{f}{\suc{m}}{a}{h}}$ and
+        $r_1=\graphOnDomainOp{U}{h}{\realNaturalPower{\normValue{E}{h}}{\suc{m}}}$ and
+        $\Phi=\filterTrace{\carrier[E]}{\neighbourhoods{\vectorZero[E]}{\NormedTopology{E}}}{U}$
+    we have
+        $U\in\neighbourhoods{\vectorZero[E]}{\NormedTopology{E}}$ and
+        $\littleOAlong{U}{\Phi}{F}{\norm[F]}{R_0}{p_0}{E_1}{r_1}$.
+    \begin{subproof}
+        Fix $m,f,a,U,E_1,r_1,\Phi$.
+        Assume $m\in\naturals$ and $\dom{f}\subseteq\carrier[E]$ and
+            $f\in\funs{\dom{f}}{\carrier[F]}$ and
+            $a\in\dom{\iteratedFrechetDerivative{E}{\norm[E]}{F}{\norm[F]}{f}{\suc{m}}}$ and
+            $U=\{h\in\carrier[E]\mid\vectorAdd[E](a,h)\in\dom{f}\}$ and
+            $E_1=\graphOnDomainOp{U}{h}{
+                f(\vectorAdd[E](a,h))-_{F}\normedTaylorPolynomial{E}{F}{f}{\suc{m}}{a}{h}}$ and
+            $r_1=\graphOnDomainOp{U}{h}{\realNaturalPower{\normValue{E}{h}}{\suc{m}}}$ and
+            $\Phi=\filterTrace{\carrier[E]}{\neighbourhoods{\vectorZero[E]}{\NormedTopology{E}}}{U}$.
+        $\Phi=\filterTrace{\carrier[E]}
+            {\neighbourhoods{\vectorZero[E]}{\metricTopology{\realNormMetric{E}{\norm[E]}}}}{U}$ by
+            \auto.
+        $U\in\neighbourhoods{\vectorZero[E]}{\metricTopology{\realNormMetric{E}{\norm[E]}}}$ and
+            $\littleOAlong{U}{\Phi}{F}{\norm[F]}{R_0}{p_0}{E_1}{r_1}$ by
+            \auto{taylor_peano_remainder_pointwise_little_o}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $k,f,a,U,E_2,r_2,\Phi$ such that
+        $f$ is $k$ times continuously Frechet differentiable from $E$ to $F$ and
+        $a\in\dom{f}$ and
+        $U=\{h\in\carrier[E]\mid\vectorAdd[E](a,h)\in\dom{f}\}$ and
+        $E_2=\graphOnDomainOp{U}{h}{
+            f(\vectorAdd[E](a,h))-_{F}\normedTaylorPolynomial{E}{F}{f}{k}{a}{h}}$ and
+        $r_2=\graphOnDomainOp{U}{h}{\realNaturalPower{\normValue{E}{h}}{k}}$ and
+        $\Phi=\filterTrace{\carrier[E]}{\neighbourhoods{\vectorZero[E]}{\NormedTopology{E}}}{U}$
+    we have
+        $\littleOAlong{U}{\Phi}{F}{\norm[F]}{R_0}{p_0}{E_2}{r_2}$ and
+        (if $\dom{f}\in\opens[\NormedTopology{E}]$ or $k\neq\emptyset$,
+            then $U\in\neighbourhoods{\vectorZero[E]}{\NormedTopology{E}}$).
+    \begin{subproof}
+        Fix $k,f,a,U,E_2,r_2,\Phi$.
+        Assume $f$ is $k$ times continuously Frechet differentiable from $E$ to $F$ and
+            $a\in\dom{f}$ and
+            $U=\{h\in\carrier[E]\mid\vectorAdd[E](a,h)\in\dom{f}\}$ and
+            $E_2=\graphOnDomainOp{U}{h}{
+                f(\vectorAdd[E](a,h))-_{F}\normedTaylorPolynomial{E}{F}{f}{k}{a}{h}}$ and
+            $r_2=\graphOnDomainOp{U}{h}{\realNaturalPower{\normValue{E}{h}}{k}}$ and
+            $\Phi=\filterTrace{\carrier[E]}{\neighbourhoods{\vectorZero[E]}{\NormedTopology{E}}}{U}$.
+        $f$ is $k$ times continuously Frechet differentiable from $E$ with norm $\norm[E]$
+            to $F$ with norm $\norm[F]$ by \obv{normed_cont_diff}.
+        $\Phi=\filterTrace{\carrier[E]}
+            {\neighbourhoods{\vectorZero[E]}{\metricTopology{\realNormMetric{E}{\norm[E]}}}}{U}$ by
+            \auto.
+        Follows by \auto{taylor_peano_remainder_cont_diff}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Real-line Taylor's theorem with Peano remainder]\label{real_taylor_peano_remainder}
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $q_0=\realMapAbs{\reals}{\identity{\reals}}$.
+    Suppose $\dom{f}\subseteq\reals$ and $f\in\funs{\dom{f}}{\reals}$.
+    Let $m\in\naturals$.
+    Let $a\in\dom{\iteratedFrechetDerivative{R_0}{q_0}{R_0}{q_0}{f}{\suc{m}}}$.
+    Let $U=\{h\in\reals\mid\realAdd{a}{h}\in\dom{f}\}$.
+    Let $E=\graphOnDomainOp{U}{h}{
+        \realSub{f(\realAdd{a}{h})}{\realTaylorPolynomial{f}{\suc{m}}{a}{h}}}$ and
+        $r=\graphOnDomainOp{U}{h}{\realNaturalPower{\abs{h}}{\suc{m}}}$.
+    Let $F=\filterTrace{\reals}{\neighbourhoods{0}{\RealTopology}}{U}$.
+    Then
+    \begin{enumerate}
+        \item $U\in\neighbourhoods{0}{\RealTopology}$
+        \item $E\in\funs{U}{\reals}$
+        \item $r\in\funs{U}{\reals}$
+        \item $\littleOAlong{U}{F}{R_0}{q_0}{R_0}{q_0}{E}{r}$
+        \item for every $e\in\reals$ we have if $e\realGt 0$, then
+            there exists $d\in\reals$ such that $d\realGt 0$ and
+                for every $h\in\reals$ we have if $\abs{h}\realLt d$, then
+                    $\realAdd{a}{h}\in\dom{f}$ and
+                    $\abs{E(h)}\realLe\realMul{e}{\realNaturalPower{\abs{h}}{\suc{m}}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\suc{m}\in\naturals$ and $\natPlusTwo{m}\in\naturals$ by \auto{omega_successor}.
+    $q_0$ is a norm on $R_0$ and $\carrier[R_0]=\reals$ and
+        $\vectorZero[R_0]=0$ and
+        $\metricTopology{\realNormMetric{R_0}{q_0}}=\RealTopology$ by
+        \auto{real_scalar_absolute_value_is_norm,left_regular_module_carrier,
+            real_field_carrier,real_regular_zero,real_scalar_norm_metric_topology}.
+    $\RealField$ is a ring by
+        \auto{real_field_commutative_ring,commutative_ring_is_ring}.
+    $\ModuleAdditiveGroup{R_0}=\AdditiveGroup{\RealField}$ by
+        \auto{left_regular_module_additive_group}.
+    $a\in\dom{f}$ and $a\in\reals$ by
+        \auto{omega_empty,iterated_frechet_derivative_domain_mono,
+            iterated_frechet_derivative_zero,emptyset_subseteq,subseteq}.
+    $1\in\reals$ by notion.
+    Let $U_0=\{h\in\carrier[R_0]\mid\vectorAdd[R_0](a,h)\in\dom{f}\}$.
+    Show that $U=U_0$.
+    \begin{subproof}
+        Show that for every $h$ we have $h\in U$ iff $h\in U_0$.
+        \begin{subproof}
+            Fix $h$.
+            If $h\in\reals$, then $\vectorAdd[R_0](a,h)=\realAdd{a}{h}$ by
+                \auto{real_regular_addition}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{setext}.
+    \end{subproof}
+
+    Let $E_0=\graphOnDomainOp{U_0}{h}{
+        f(\vectorAdd[R_0](a,h))-_{R_0}
+            \taylorPolynomial{R_0}{q_0}{R_0}{q_0}{f}{\suc{m}}{a}{h}}$ and
+        $r_0=\graphOnDomainOp{U_0}{h}{\realNaturalPower{q_0(h)}{\suc{m}}}$.
+    $U_0\in\neighbourhoods{\vectorZero[R_0]}{\metricTopology{\realNormMetric{R_0}{q_0}}}$ and
+        $E_0\in\funs{U_0}{\carrier[R_0]}$ and
+        $r_0\in\funs{U_0}{\reals}$ and
+        $\littleOAlong{U_0}{F}{R_0}{q_0}{R_0}{q_0}{E_0}{r_0}$ by
+        \auto{taylor_peano_remainder_pointwise_little_o}.
+
+    Show that for every $h\in U$ we have
+        $\taylorPolynomial{R_0}{q_0}{R_0}{q_0}{f}{\suc{m}}{a}{h}
+            =\realTaylorPolynomial{f}{\suc{m}}{a}{h}$ and
+        $q_0(h)=\abs{h}$.
+    \begin{subproof}
+        Fix $h\in U$.
+        $h\in\reals$ by \auto.
+        $q_0(h)=\abs{h}$ by \auto{real_map_abs_apply,id_elem_funs,id_apply}.
+        Let $u_1=\graphOnDomainOp{\natPlusTwo{m}}{j}{
+            \scalarMul[R_0](\invFactorial{j},
+                \iteratedFrechetDerivativeDiagonal{R_0}{q_0}{R_0}{q_0}{f}{j}{a}{h})}$.
+        Let $u_2=\graphOnDomainOp{\natPlusTwo{m}}{j}{
+            \realMul{\invFactorial{j}}{
+                \realMul{\iteratedRealDerivative{f}{j}{a}}{\realNaturalPower{h}{j}}}}$.
+        Show that for every $j\in\natPlusTwo{m}$ we have
+            $\realMul{\invFactorial{j}}{
+                \realMul{\iteratedRealDerivative{f}{j}{a}}{\realNaturalPower{h}{j}}}\in\reals$ and
+            $\scalarMul[R_0](\invFactorial{j},
+                \iteratedFrechetDerivativeDiagonal{R_0}{q_0}{R_0}{q_0}{f}{j}{a}{h})
+                =\realMul{\invFactorial{j}}{
+                    \realMul{\iteratedRealDerivative{f}{j}{a}}{\realNaturalPower{h}{j}}}$.
+        \begin{subproof}
+            Fix $j\in\natPlusTwo{m}$.
+            $j\in\naturals$ and $j\natLe\suc{m}$ by
+                \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq,
+                    suc_iff,subseteq_refl,ordinal_elem_implies_subseteq,natural_number_is_ordinal}.
+            $a\in\dom{\iteratedFrechetDerivative{R_0}{q_0}{R_0}{q_0}{f}{j}}$ by
+                \auto{iterated_frechet_derivative_domain_mono,subseteq}.
+            $\scalarMul[R_0](h,1)=h$ by
+                \auto{real_regular_scalar,real_mul_one_right}.
+            $\iteratedFrechetDerivativeDiagonal{R_0}{q_0}{R_0}{q_0}{f}{j}{a}{h}
+                =\scalarMul[R_0](\realNaturalPower{h}{j},\iteratedRealDerivative{f}{j}{a})$ by
+                \auto{taylor_polynomial_homogeneity_term,iterated_real_derivative}.
+            $\iteratedRealDerivative{f}{j}{a}\in\reals$ and
+                $\invFactorial{j}\in\reals$ and
+                $\realNaturalPower{h}{j}\in\reals$ by
+                \auto{iterated_real_derivative,iterated_frechet_derivative_multilinear_basic,
+                    real_reciprocal_factorial,
+                    real_power_type}.
+            Follows by \auto{real_regular_scalar,real_mul_commutative,real_mul_closed}.
+        \end{subproof}
+        $u_1\in\funs{\natPlusTwo{m}}{\reals}$ and $u_2\in\funs{\natPlusTwo{m}}{\reals}$ by
+            \auto{logical_graph_on_domain_type}.
+        For every $j\in\natPlusTwo{m}$ we have $u_1(j)=u_2(j)$ by
+            \auto{logical_graph_on_domain_apply}.
+        $u_1=u_2$ by \auto{typed_functions_equal_from_agreement}.
+        Follows by \auto{taylor_polynomial,real_taylor_polynomial,module_sum_over,real_sum_over}.
+    \end{subproof}
+
+    Show that $E=E_0$ and $r=r_0$.
+    \begin{subproof}
+        Show that for every $h\in U$ we have $E_0(h)\in\reals$ and $r_0(h)\in\reals$ and
+            $E_0(h)=\realSub{f(\realAdd{a}{h})}{\realTaylorPolynomial{f}{\suc{m}}{a}{h}}$ and
+            $r_0(h)=\realNaturalPower{\abs{h}}{\suc{m}}$.
+        \begin{subproof}
+            Fix $h\in U$.
+            $h\in\reals$ and $\realAdd{a}{h}\in\dom{f}$ by \auto.
+            Let $T_h=\taylorPolynomial{R_0}{q_0}{R_0}{q_0}{f}{\suc{m}}{a}{h}$.
+            $f(\realAdd{a}{h})\in\reals$ and $T_h\in\reals$ by
+                \auto{funs_type_apply,taylor_polynomial_basic}.
+            $T_h=\realTaylorPolynomial{f}{\suc{m}}{a}{h}$ and
+                $q_0(h)=\abs{h}$ by \auto.
+            $\vectorAdd[R_0](a,h)=\realAdd{a}{h}$ by \auto{real_regular_addition}.
+            $E_0(h)=f(\realAdd{a}{h})-_{R_0}T_h$ and
+                $r_0(h)=\realNaturalPower{q_0(h)}{\suc{m}}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $E_0(h)\in\reals$ and $r_0(h)\in\reals$ by \auto{funs_type_apply}.
+            $E_0(h)=\realAdd{f(\realAdd{a}{h})}{\realNeg{T_h}}$ by
+                \auto{real_regular_addition,real_regular_negation,real_neg_closed}.
+            Follows by \auto.
+        \end{subproof}
+        $E\in\funs{U}{\reals}$ and $r\in\funs{U}{\reals}$ by
+            \auto{logical_graph_on_domain_type}.
+        For every $h\in U$ we have $E(h)=E_0(h)$ and $r(h)=r_0(h)$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+
+    Show that for every $e\in\reals$ we have if $e\realGt 0$, then
+        there exists $d\in\reals$ such that $d\realGt 0$ and
+            for every $h\in\reals$ we have if $\abs{h}\realLt d$, then
+                $\realAdd{a}{h}\in\dom{f}$ and
+                $\abs{E(h)}\realLe\realMul{e}{\realNaturalPower{\abs{h}}{\suc{m}}}$.
+    \begin{subproof}
+        Fix $e\in\reals$.
+        Assume $e\realGt 0$.
+        Take $d\in\reals$ such that $d\realGt 0$ and
+            for every $h\in\carrier[R_0]$ we have if $q_0(h)\realLt d$, then
+                $\vectorAdd[R_0](a,h)\in\dom{f}$ and
+                $q_0(f(\vectorAdd[R_0](a,h))-_{R_0}
+                    \taylorPolynomial{R_0}{q_0}{R_0}{q_0}{f}{\suc{m}}{a}{h})
+                    \realLe\realMul{e}{\realNaturalPower{q_0(h)}{\suc{m}}}$ by
+            \auto{taylor_peano_remainder_pointwise_estimate}.
+        Show that for every $h\in\reals$ we have if $\abs{h}\realLt d$, then
+            $\realAdd{a}{h}\in\dom{f}$ and
+            $\abs{E(h)}\realLe\realMul{e}{\realNaturalPower{\abs{h}}{\suc{m}}}$.
+        \begin{subproof}
+            Fix $h\in\reals$.
+            Assume $\abs{h}\realLt d$.
+            $q_0(h)=\abs{h}$ and $\vectorAdd[R_0](a,h)=\realAdd{a}{h}$ by
+                \auto{real_map_abs_apply,id_elem_funs,id_apply,real_regular_addition}.
+            $\realAdd{a}{h}\in\dom{f}$ and $h\in U$ by \auto.
+            $E(h)=E_0(h)=f(\vectorAdd[R_0](a,h))-_{R_0}
+                \taylorPolynomial{R_0}{q_0}{R_0}{q_0}{f}{\suc{m}}{a}{h}$ and
+                $E(h)\in\reals$ by \auto{logical_graph_on_domain_apply,funs_type_apply}.
+            $q_0(E(h))=\abs{E(h)}$ by \auto{real_map_abs_apply,id_elem_funs,id_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

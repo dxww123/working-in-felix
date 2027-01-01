@@ -1,0 +1,942 @@
+\import{nat/increasing-tuples.tex}
+\import{set/finite-function-space.tex}
+\import{combinatorics/face-indices.tex}
+\import{nat/index-shifts.tex}
+\import{logic/conditional.tex}
+\import{order/well-order.tex}
+\import{set/finite.tex}
+\import{set/logical-graph.tex}
+
+\section{Ordered simplices}
+
+Choose a strictly increasing list of $p+1$ vertices in a linearly
+ordered set. This is an ordered $p$-simplex. Deleting one vertex gives
+a face. Inserting a new vertex in order recovers a simplex of one
+higher dimension. The insertion position counts the vertices below it.
+
+\begin{definition}[Order on the first m indices]\label{fin_strict_order}
+    % @doc Strict order on the indices below m.
+    % @render <_{#1}
+    $\FinStrictOrder{m}=\{w\in\Fin{m}\times\Fin{m}\mid \fst{w}\natLt\snd{w}\}$.
+\end{definition}
+
+\begin{definition}[Ordered p-simplices]\label{ordered_simplices}
+    % @doc strictly `R`-increasing functions `\alpha : (p+1) -> I`
+    % @render \Delta^{#3}_{#1,#2}
+    $\OrderedSimplices{I}{R}{p}=
+        \{\alpha\in\funs{\indicesThrough{p}}{I}\mid
+            \text{for all $j,k\in\indicesThrough{p}$ such that $j\natLt k$ we have
+                $\apply{\alpha}{j}\mathrel{R}\apply{\alpha}{k}$}\}$.
+\end{definition}
+
+\begin{definition}[Simplicial face map]\label{simplex_face}
+    % @doc face map deleting index `r` from a `(p+1)`-simplex `\alpha`, yielding a `p`-simplex
+    % @render \partial^{#1}_{#2}(#3)
+    $\SimplexFace{p}{r}{\alpha}=
+        \graphOnDomainOp{\indicesThrough{p}}{j}{\Apply{\logicalIfSetOp}{j\natLt r,\apply{\alpha}{j},\apply{\alpha}{\suc{j}}}}$.
+\end{definition}
+
+\begin{definition}[Simplicial insertion position]\label{simplex_insert_pos}
+    % @doc unique position `r \in \suc{\suc{p}}` counting indices `j \in \suc{p}` with `\alpha(j) R k`
+    % @render \mathrm{pos}_{#3}(#4,#5)
+    % @hide I R
+    $\SimplexInsertPos{I}{R}{p}{k}{\alpha}=
+        \{j\in\indicesThrough{p}\mid \apply{\alpha}{j}\mathrel{R}k\}$.
+\end{definition}
+
+\begin{definition}[Simplicial insertion map]\label{simplex_insert}
+    % @doc `(p+1)`-simplex inserting `k \in I \setminus \ran{\alpha}` at position `\SimplexInsertPos{I}{R}{p}{k}{\alpha}`
+    % @render \mathrm{ins}_{#3}(#4,#5)
+    % @hide I R
+    $\SimplexInsert{I}{R}{p}{k}{\alpha}=
+        \graphOnDomainOp{\indicesThrough{\suc{p}}}{j}{\Apply{\logicalIfSetOp}{
+                j\natLt\SimplexInsertPos{I}{R}{p}{k}{\alpha},
+                \apply{\alpha}{j},
+                \Apply{\logicalIfSetOp}{
+                    j=\SimplexInsertPos{I}{R}{p}{k}{\alpha},
+                    k,
+                    \apply{\alpha}{\natPred{j}}}}}$.
+\end{definition}
+
+\begin{proposition}[Ordered simplices are injective]\label{ordered_simplices_injective}
+    Suppose $R$ is a strict linear order on $I$.
+    Let $p\in\naturals$ and $\alpha\in\OrderedSimplices{I}{R}{p}$.
+    Then $\alpha\in\funs{\indicesThrough{p}}{I}$ and $\alpha$ is injective.
+\end{proposition}
+\begin{proof}
+    $R$ is a strict order and $R$ is asymmetric by \obv{strict_linear_order}.
+    $\alpha\in\funs{\indicesThrough{p}}{I}$ by \obv{ordered_simplices}.
+    $\alpha$ is a function and $\dom{\alpha}=\suc{p}$ by \obv{funs_is_function,funs_elim}.
+    Show that for all $j,k\in\indicesThrough{p}$ such that $\apply{\alpha}{j}=\apply{\alpha}{k}$ we have $j=k$.
+    \begin{subproof}
+        Fix $j,k\in\indicesThrough{p}$.
+        Assume $\apply{\alpha}{j}=\apply{\alpha}{k}$.
+        Suppose not.
+        $j\neq k$.
+        $j\in\naturals$ and $k\in\naturals$ by \obv{nat_ordinal_order_helpers}.
+        $j$ is an ordinal and $k$ is an ordinal by \obv{natural_number_is_ordinal}.
+        $j\natLt k$ or $k\natLt j$ by \auto{ordinal_elem_or_subseteq,subseteq_antisymmetric}.
+        \begin{byCase}
+            \caseOf{$j\in\Fin{k}$.}
+                $\apply{\alpha}{j}\mathrel{R}\apply{\alpha}{k}$ by \auto{ordered_simplices}.
+                $\apply{\alpha}{j}\mathrel{R}\apply{\alpha}{j}$.
+                Contradiction by \auto{asymmetric}.
+            \caseOf{$k\in\Fin{j}$.}
+                $\apply{\alpha}{k}\mathrel{R}\apply{\alpha}{j}$ by \auto{ordered_simplices}.
+                $\apply{\alpha}{k}\mathrel{R}\apply{\alpha}{k}$.
+                Contradiction by \auto{asymmetric}.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{injective_function,function_apply_iff}.
+\end{proof}
+
+\subsection{Face maps and simplicial identities}
+
+\begin{lemma}[Reading a face through its vertex indices]\label{simplex_face_via_skip}
+    Let $p\in\naturals$ and $r\in\indicesThrough{\suc{p}}$.
+    Let $j\in\indicesThrough{p}$.
+    Then $\apply{\SimplexFace{p}{r}{\alpha}}{j}
+        =\apply{\alpha}{\apply{\SimplexSkip{p}{r}}{j}}$.
+\end{lemma}
+\begin{proof}
+    $\suc{p},\natPlusTwo{p}\in\naturals$ and $r,j\in\naturals$ by
+        \auto{omega_successor,finite_indices_member_iff}.
+    $j$ is an ordinal and $r$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $\apply{\SimplexFace{p}{r}{\alpha}}{j}
+        =\Apply{\logicalIfSetOp}{j\natLt r,\apply{\alpha}{j},\apply{\alpha}{\suc{j}}}$ by
+        \auto{simplex_face,logical_graph_on_domain_apply}.
+    $j\natLt r$ or $r\natLe j$ by \obv{ordinal_elem_or_subseteq}.
+    Follows by \auto{simplex_skip_props,logical_if_set_true,logical_if_set_false}.
+\end{proof}
+
+\begin{theorem}[Properties of simplicial face maps]\label{simplex_face_props}
+    Suppose $R$ is a strict linear order on $I$.
+    Let $p\in\naturals$, $r\in\indicesThrough{\suc{p}}$, and $\alpha\in\OrderedSimplices{I}{R}{\suc{p}}$.
+    Let $\beta=\SimplexFace{p}{r}{\alpha}$.
+    Then
+    \begin{enumerate}
+        \item $\beta\in\OrderedSimplices{I}{R}{p}$
+        \item for every $j\in\indicesThrough{p}$ such that $j\in\Fin{r}$ we have $\apply{\beta}{j}=\apply{\alpha}{j}$
+        \item for every $j\in\indicesThrough{p}$ such that $r\natLe j$ we have $\apply{\beta}{j}=\apply{\alpha}{\suc{j}}$
+        \item $\ran{\beta}=\ran{\alpha}\setminus\{\apply{\alpha}{r}\}$
+        \item $\ran{\beta}\subseteq\ran{\alpha}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\suc{p}\in\naturals$ and $\suc{\suc{p}}\in\naturals$ by \obv{omega_successor}.
+    $r\in\naturals$ by \obv{nat_ordinal_order_helpers}.
+    $r$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $\alpha\in\funs{\suc{\suc{p}}}{I}$ and $\alpha$ is injective by
+        \obv{ordered_simplices_injective}.
+    $\alpha$ is a function and $\dom{\alpha}=\suc{\suc{p}}$ by \obv{funs_is_function,funs_elim}.
+    Show that for every $j\in\indicesThrough{p}$ we have
+        $j\in\indicesThrough{\suc{p}}$ and $\suc{j}\in\indicesThrough{\suc{p}}$ and
+        (if $j\in\Fin{r}$ then $\apply{\beta}{j}=\apply{\alpha}{j}$) and
+        (if $r\natLe j$ then $\apply{\beta}{j}=\apply{\alpha}{\suc{j}}$) and
+        $\apply{\beta}{j}\in I$.
+    \begin{subproof}
+        Fix $j\in\indicesThrough{p}$.
+        $j\in\naturals$ by \obv{nat_ordinal_order_helpers}.
+        $j$ is an ordinal by \obv{natural_number_is_ordinal}.
+        $j\in\indicesThrough{\suc{p}}$ by \obv{suc_iff}.
+        $\suc{j}\in\indicesThrough{\suc{p}}$ by \obv{nat_ordinal_order_helpers}.
+        $\apply{\beta}{j}=\Apply{\logicalIfSetOp}{j\natLt r,\apply{\alpha}{j},\apply{\alpha}{\suc{j}}}$ by
+            \auto{simplex_face,logical_graph_on_domain_apply}.
+        If $j\in\Fin{r}$ then $\apply{\beta}{j}=\apply{\alpha}{j}$ by \obv{logical_if_set_true}.
+        If $r\natLe j$ then $j\notin\Fin{r}$ by \auto{subseteq,in_irrefl}.
+        Hence if $r\natLe j$ then $\apply{\beta}{j}=\apply{\alpha}{\suc{j}}$ by
+            \obv{logical_if_set_false}.
+        $j\natLt r$ or $r\natLe j$ by \obv{ordinal_elem_or_subseteq}.
+        Follows by \auto{funs_type_apply}.
+    \end{subproof}
+    $\beta\in\funs{\indicesThrough{p}}{I}$ by
+        \auto{simplex_face,logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    Show that for all $j,k\in\indicesThrough{p}$ such that $j\in\Fin{k}$ we have
+        $\apply{\beta}{j}\mathrel{R}\apply{\beta}{k}$.
+    \begin{subproof}
+        Fix $j,k\in\indicesThrough{p}$.
+        Assume $j\natLt k$.
+        $j\in\naturals$ and $k\in\naturals$ by \obv{nat_ordinal_order_helpers}.
+        $j$ is an ordinal and $k$ is an ordinal by \obv{natural_number_is_ordinal}.
+        $j\natLt r$ or $r\natLe j$ by \obv{ordinal_elem_or_subseteq}.
+        $k\natLt r$ or $r\natLe k$ by \obv{ordinal_elem_or_subseteq}.
+        \begin{byCase}
+            \caseOf{$k\natLt r$.}
+                $j\natLt r$ by \obv{ordinal_transitivity}.
+                $\apply{\beta}{j}=\apply{\alpha}{j}$ and $\apply{\beta}{k}=\apply{\alpha}{k}$.
+                Follows by \auto{ordered_simplices}.
+            \caseOf{$r\natLe k$ and $j\in\Fin{r}$.}
+                $\apply{\beta}{j}=\apply{\alpha}{j}$ and $\apply{\beta}{k}=\apply{\alpha}{\suc{k}}$.
+                $j\in\Fin{\suc{k}}$ by \obv{suc_iff}.
+                Follows by \auto{ordered_simplices}.
+            \caseOf{$r\natLe k$ and $r\natLe j$.}
+                $\apply{\beta}{j}=\apply{\alpha}{\suc{j}}$ and $\apply{\beta}{k}=\apply{\alpha}{\suc{k}}$.
+                $\suc{j}\in\Fin{\suc{k}}$ by \obv{nat_ordinal_order_helpers}.
+                Follows by \auto{ordered_simplices}.
+        \end{byCase}
+    \end{subproof}
+    $\beta\in\OrderedSimplices{I}{R}{p}$ by \auto{ordered_simplices}.
+    $\beta$ is a function and $\dom{\beta}=\suc{p}$ by \obv{funs_is_function,funs_elim}.
+    Show that $\ran{\beta}=\ran{\alpha}\setminus\{\apply{\alpha}{r}\}$.
+    \begin{subproof}
+        Show that for every $y$ we have
+            $y\in\ran{\beta}$ iff $y\in\ran{\alpha}\setminus\{\apply{\alpha}{r}\}$.
+        \begin{subproof}
+            Fix $y$.
+            Show that if $y\in\ran{\beta}$ then $y\in\ran{\alpha}\setminus\{\apply{\alpha}{r}\}$.
+            \begin{subproof}
+                Assume $y\in\ran{\beta}$.
+                Take $j\in\indicesThrough{p}$ such that $y=\apply{\beta}{j}$ by \auto{ran_iff,function_apply_iff}.
+                $j\in\naturals$ and $j$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+                $j\natLt r$ or $r\natLe j$ by \obv{ordinal_elem_or_subseteq}.
+                \begin{byCase}
+                    \caseOf{$j\in\Fin{r}$.}
+                        $y=\apply{\alpha}{j}$ and $j\neq r$ by \auto{in_irrefl}.
+                        $y\in\ran{\alpha}$ by \auto{ran_iff,function_apply_iff}.
+                        $y\neq\apply{\alpha}{r}$ by \auto{injective_function,function_apply_iff}.
+                        Follows by \auto{setminus,singleton_iff}.
+                    \caseOf{$r\natLe j$.}
+                        $y=\apply{\alpha}{\suc{j}}$.
+                        $r\in\Fin{\suc{j}}$ by \obv{nat_ordinal_order_helpers}.
+                        $\suc{j}\neq r$ by \auto{in_irrefl}.
+                        $y\in\ran{\alpha}$ by \auto{ran_iff,function_apply_iff}.
+                        $y\neq\apply{\alpha}{r}$ by \auto{injective_function,function_apply_iff}.
+                        Follows by \auto{setminus,singleton_iff}.
+                \end{byCase}
+            \end{subproof}
+            Show that if $y\in\ran{\alpha}\setminus\{\apply{\alpha}{r}\}$ then $y\in\ran{\beta}$.
+            \begin{subproof}
+                Assume $y\in\ran{\alpha}\setminus\{\apply{\alpha}{r}\}$.
+                $y\in\ran{\alpha}$ and $y\neq\apply{\alpha}{r}$ by \auto{setminus,singleton_iff}.
+                Take $t\in\indicesThrough{\suc{p}}$ such that $y=\apply{\alpha}{t}$ by \auto{ran_iff,function_apply_iff}.
+                $t\neq r$ by \auto.
+                $t\in\naturals$ and $t$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+                $t\natLt r$ or $r\natLt t$ by \auto{ordinal_elem_or_subseteq,subseteq_antisymmetric}.
+                \begin{byCase}
+                    \caseOf{$t\natLt r$.}
+                        $r\natLe\suc{p}$ by \obv{nat_ordinal_order_helpers}.
+                        $t\in\indicesThrough{p}$ by \obv{subseteq}.
+                        $y=\apply{\beta}{t}$.
+                        Follows by \auto{ran_iff,function_apply_iff}.
+                    \caseOf{$r\natLt t$.}
+                        Let $j=\natPred{t}$.
+                        $j\in\naturals$ and $t=\suc{j}$ and $r\natLe j$ by
+                            \obv{nat_ordinal_order_helpers}.
+                        $\suc{j}\in\indicesThrough{\suc{p}}$.
+                        Hence $j\in\indicesThrough{p}$ by \obv{nat_ordinal_order_helpers}.
+                        $y=\apply{\beta}{j}$.
+                        Follows by \auto{ran_iff,function_apply_iff}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{setext}.
+    \end{subproof}
+    $\ran{\beta}\subseteq\ran{\alpha}$ by \auto{setminus,subseteq}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Simplicial face identity]\label{simplex_face_simplicial_id}
+    Let $p\in\naturals$ and $r_1,s\in\indicesThrough{\suc{p}}$.
+    Suppose $r_1\natLe s$.
+    Then $\SimplexFace{p}{r_1}{\SimplexFace{\suc{p}}{\suc{s}}{\alpha}}=
+        \SimplexFace{p}{s}{\SimplexFace{\suc{p}}{r_1}{\alpha}}$.
+\end{theorem}
+\begin{proof}
+    Let $u=\SimplexSkip{p}{r_1}$ and $v=\SimplexSkip{p}{s}$.
+    Let $w=\SimplexSkip{\suc{p}}{\suc{s}}$ and $z=\SimplexSkip{\suc{p}}{r_1}$.
+    $\suc{p},\natPlusTwo{p},\natPlusThree{p}\in\naturals$ by \obv{omega_successor}.
+    $\suc{s},r_1\in\natPlusThree{p}$ by \auto{natural_successor_in_successor_bound,suc_iff,finite_indices_member_iff}.
+    $u,v\in\funs{\indicesThrough{p}}{\natPlusTwo{p}}$ and
+        $w,z\in\funs{\natPlusTwo{p}}{\natPlusThree{p}}$ and
+        $w\circ u=z\circ v$ by \auto{simplex_skip_props}.
+    Let $L=\SimplexFace{p}{r_1}{\SimplexFace{\suc{p}}{\suc{s}}{\alpha}}$ and
+        $R_0=\SimplexFace{p}{s}{\SimplexFace{\suc{p}}{r_1}{\alpha}}$.
+    $L$ is a function and $\dom{L}=\indicesThrough{p}$ and
+        $R_0$ is a function and $\dom{R_0}=\indicesThrough{p}$ by
+        \auto{simplex_face,logical_graph_on_domain_function,funs_is_function,funs_elim}.
+    Show that for every $j\in\indicesThrough{p}$ we have $L(j)=R_0(j)$.
+    \begin{subproof}
+        Fix $j\in\indicesThrough{p}$.
+        $u(j),v(j)\in\natPlusTwo{p}$ by \obv{funs_type_apply}.
+        $w(u(j))=\apply{w\circ u}{j}=\apply{z\circ v}{j}=z(v(j))$ by
+            \auto{circ_apply,funs_is_function,funs,funs_ran}.
+        $L(j)=\apply{\SimplexFace{\suc{p}}{\suc{s}}{\alpha}}{u(j)}
+            =\apply{\alpha}{w(u(j))}$ by \auto{simplex_face_via_skip}.
+        $R_0(j)=\apply{\SimplexFace{\suc{p}}{r_1}{\alpha}}{v(j)}
+            =\apply{\alpha}{z(v(j))}$ by \auto{simplex_face_via_skip}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \obv{funext_on_domain}.
+\end{proof}
+
+\begin{corollary}[Simplicial face identity in strict inequality form]\label{simplex_face_simplicial_id_lt}
+    Let $p\in\naturals$ and $r_1,r_2\in\Fin{\suc{\suc{\suc{p}}}}$.
+    Suppose $r_1\natLt r_2$.
+    Then
+    \begin{enumerate}
+        \item $\natPred{r_2}\in\indicesThrough{\suc{p}}$
+        \item $r_2=\suc{\natPred{r_2}}$
+        \item $r_1\natLe\natPred{r_2}$
+        \item $\SimplexFace{p}{r_1}{\SimplexFace{\suc{p}}{r_2}{\alpha}}=
+            \SimplexFace{p}{\natPred{r_2}}{\SimplexFace{\suc{p}}{r_1}{\alpha}}$
+    \end{enumerate}.
+\end{corollary}
+\begin{proof}
+    $\suc{p}\in\naturals$ and $\suc{\suc{p}}\in\naturals$ and $\suc{\suc{\suc{p}}}\in\naturals$ by
+        \obv{omega_successor}.
+    $r_1\in\naturals$ and $r_2\in\naturals$ by \obv{nat_ordinal_order_helpers}.
+    $\natPred{r_2}\in\naturals$ and $r_2=\suc{\natPred{r_2}}$ and $r_1\natLe\natPred{r_2}$ by
+        \obv{nat_ordinal_order_helpers}.
+    $\natPred{r_2}\in\indicesThrough{\suc{p}}$ by \auto{nat_ordinal_order_helpers}.
+    $r_1\in\indicesThrough{\suc{p}}$ by \auto{nat_ordinal_order_helpers,subseteq,suc_iff,ordinal_transitivity,natural_number_is_ordinal}.
+    Follows by \auto{simplex_face_simplicial_id}.
+\end{proof}
+
+\subsection{Insertion maps and homotopy commutation identities}
+
+\begin{proposition}[Properties of simplicial insertion position]\label{simplex_insert_pos_props}
+    Suppose $R$ is a strict linear order on $I$.
+    Let $p\in\naturals$, $\alpha\in\OrderedSimplices{I}{R}{p}$, and $k\in I$.
+    Suppose $k\notin\ran{\alpha}$.
+    Let $r=\SimplexInsertPos{I}{R}{p}{k}{\alpha}$.
+    Then
+        $r\in\indicesThrough{\suc{p}}$ and
+        for every $j\in\indicesThrough{p}$ we have
+            ($j\in\Fin{r}$ iff $\apply{\alpha}{j}\mathrel{R}k$) and
+            ($r\natLe j$ iff $k\mathrel{R}\apply{\alpha}{j}$).
+\end{proposition}
+\begin{proof}
+    $R$ is a strict order and $R$ is transitive and $R$ is asymmetric by
+        \obv{strict_linear_order}.
+    $\alpha\in\funs{\indicesThrough{p}}{I}$ by \obv{ordered_simplices}.
+    $\alpha$ is a function and $\dom{\alpha}=\suc{p}$ by \obv{funs_is_function,funs_elim}.
+    $\suc{p}\in\naturals$ by \obv{omega_successor}.
+    $\suc{p}$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $r\natLe\suc{p}$ by \auto{simplex_insert_pos,subseteq}.
+    Show that for every $j\in\indicesThrough{p}$ we have
+        ($j\in\Fin{r}$ iff $\apply{\alpha}{j}\mathrel{R}k$).
+    \begin{subproof}
+        Fix $j\in\indicesThrough{p}$.
+        Follows by \auto{simplex_insert_pos}.
+    \end{subproof}
+    Show that $r$ is \in-transitive.
+    \begin{subproof}
+        Show that for all $i,j$ such that $i\natLt j$ and $j\natLt r$ we have $i\natLt r$.
+        \begin{subproof}
+            Fix $i,j$.
+            Assume $i\natLt j$ and $j\in\Fin{r}$.
+            $j\in\indicesThrough{p}$ and $\apply{\alpha}{j}\mathrel{R}k$ by \auto{simplex_insert_pos}.
+            $i\in\indicesThrough{p}$ by \auto{ordinal,transitiveset}.
+            $\apply{\alpha}{i}\mathrel{R}\apply{\alpha}{j}$ by \auto{ordered_simplices}.
+            $\apply{\alpha}{i}\mathrel{R}k$ by \obv{transitive}.
+            Follows by \auto{simplex_insert_pos}.
+        \end{subproof}
+        Follows by \obv{transitiveset}.
+    \end{subproof}
+    Show that $r$ is an ordinal.
+    \begin{subproof}
+        For every $j\in\Fin{r}$ we have $j\in\indicesThrough{p}$ and $j$ is \in-transitive by
+            \auto{subseteq,ordinal}.
+        Follows by \obv{ordinal}.
+    \end{subproof}
+    $r\in\indicesThrough{p}$ or $r=\suc{p}$ by \auto{ordinal_elem_or_subseteq,subseteq_antisymmetric}.
+    $r\in\indicesThrough{\suc{p}}$ by \obv{suc_iff}.
+    Show that for every $j\in\indicesThrough{p}$ we have $r\natLe j$ iff $k\mathrel{R}\apply{\alpha}{j}$.
+    \begin{subproof}
+        Fix $j\in\indicesThrough{p}$.
+        $j\in\naturals$ and $j$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+        $\apply{\alpha}{j}\in I$ by \obv{funs_type_apply}.
+        $\apply{\alpha}{j}\in\ran{\alpha}$ by \auto{ran_iff,function_apply_iff}.
+        $\apply{\alpha}{j}\neq k$ by \auto.
+        Show that if $r\natLe j$ then $k\mathrel{R}\apply{\alpha}{j}$.
+        \begin{subproof}
+            Assume $r\natLe j$.
+            $j\notin\Fin{r}$ by \auto{subseteq,in_irrefl}.
+            Not $\apply{\alpha}{j}\mathrel{R}k$.
+            Follows by \auto{strict_linear_order,connex}.
+        \end{subproof}
+        Show that if $k\mathrel{R}\apply{\alpha}{j}$ then $r\natLe j$.
+        \begin{subproof}
+            Assume $k\mathrel{R}\apply{\alpha}{j}$.
+            Not $\apply{\alpha}{j}\mathrel{R}k$ by \auto{asymmetric}.
+            $j\notin\Fin{r}$.
+            Follows by \obv{ordinal_elem_or_subseteq}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Properties of simplicial insertion]\label{simplex_insert_props}
+    Suppose $R$ is a strict linear order on $I$.
+    Let $p\in\naturals$, $\alpha\in\OrderedSimplices{I}{R}{p}$, and $k\in I$.
+    Suppose $k\notin\ran{\alpha}$.
+    Let $r=\SimplexInsertPos{I}{R}{p}{k}{\alpha}$ and $\gamma=\SimplexInsert{I}{R}{p}{k}{\alpha}$.
+    Then
+    \begin{enumerate}
+        \item $\gamma\in\OrderedSimplices{I}{R}{\suc{p}}$
+        \item for every $j\in\Fin{r}$ we have $\apply{\gamma}{j}=\apply{\alpha}{j}$
+        \item $\apply{\gamma}{r}=k$
+        \item for every $j\in\indicesThrough{p}$ such that $r\natLe j$ we have $\apply{\gamma}{\suc{j}}=\apply{\alpha}{j}$
+        \item $\ran{\gamma}=\cons{k}{\ran{\alpha}}$
+        \item $\SimplexFace{p}{r}{\gamma}=\alpha$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $R$ is a strict order and $R$ is transitive by \obv{strict_linear_order}.
+    $\suc{p}\in\naturals$ and $\suc{\suc{p}}\in\naturals$ by \obv{omega_successor}.
+    $\alpha\in\funs{\indicesThrough{p}}{I}$ by \obv{ordered_simplices}.
+    $\alpha$ is a function and $\dom{\alpha}=\suc{p}$ by \obv{funs_is_function,funs_elim}.
+    $r\in\indicesThrough{\suc{p}}$ by \obv{simplex_insert_pos_props}.
+    $r\in\naturals$ and $r\natLe\suc{p}$ by \obv{nat_ordinal_order_helpers}.
+    $r$ is an ordinal by \obv{natural_number_is_ordinal}.
+    Show that for every $j\in\Fin{r}$ we have $j\in\indicesThrough{p}$ and $j\in\indicesThrough{\suc{p}}$ and
+        $\apply{\gamma}{j}=\apply{\alpha}{j}$ and $\apply{\gamma}{j}\in I$.
+    \begin{subproof}
+        Fix $j\in\Fin{r}$.
+        $j\in\indicesThrough{p}$ by \obv{subseteq}.
+        $j\in\indicesThrough{\suc{p}}$ by \obv{suc_iff}.
+        $\apply{\gamma}{j}=\apply{\alpha}{j}$ by
+            \auto{simplex_insert,logical_graph_on_domain_apply,logical_if_set_true}.
+        Follows by \obv{funs_type_apply}.
+    \end{subproof}
+    $r\notin\Fin{r}$ by \obv{in_irrefl}.
+    $\apply{\gamma}{r}=k$ by
+        \auto{simplex_insert,logical_graph_on_domain_apply,logical_if_set_false,logical_if_set_true}.
+    Show that for every $j\in\indicesThrough{p}$ such that $r\natLe j$ we have
+        $\suc{j}\in\indicesThrough{\suc{p}}$ and $r\in\Fin{\suc{j}}$ and $\apply{\gamma}{\suc{j}}=\apply{\alpha}{j}$ and
+        $\apply{\gamma}{\suc{j}}\in I$.
+    \begin{subproof}
+        Fix $j\in\indicesThrough{p}$.
+        Assume $r\natLe j$.
+        $j\in\naturals$ by \obv{nat_ordinal_order_helpers}.
+        $\suc{j}\in\naturals$ and $\suc{j}\in\indicesThrough{\suc{p}}$ and $r\in\Fin{\suc{j}}$ and $\natPred{\suc{j}}=j$ by
+            \obv{omega_successor,nat_ordinal_order_helpers}.
+        $\suc{j}\neq r$ and $\suc{j}\notin\Fin{r}$ by
+            \auto{in_irrefl,ordinal_transitivity}.
+        $\apply{\gamma}{\suc{j}}=\apply{\alpha}{j}$ by
+            \auto{simplex_insert,logical_graph_on_domain_apply,logical_if_set_false}.
+        Follows by \obv{funs_type_apply}.
+    \end{subproof}
+    Show that for every $t\in\indicesThrough{\suc{p}}$ we have $\apply{\gamma}{t}\in I$.
+    \begin{subproof}
+        Fix $t\in\indicesThrough{\suc{p}}$.
+        $t\in\naturals$ and $t$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+        $t\natLt r$ or $t=r$ or $r\natLt t$ by \auto{ordinal_elem_or_subseteq,subseteq_antisymmetric}.
+        \begin{byCase}
+            \caseOf{$t\natLt r$.}
+                Follows by \auto.
+            \caseOf{$t=r$.}
+                Follows by \auto.
+            \caseOf{$r\natLt t$.}
+                Let $j=\natPred{t}$.
+                $j\in\naturals$ and $t=\suc{j}$ and $r\natLe j$ by \obv{nat_ordinal_order_helpers}.
+                $j\in\indicesThrough{p}$ by \auto{nat_ordinal_order_helpers}.
+                Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    $\gamma\in\funs{\suc{\suc{p}}}{I}$ by
+        \auto{simplex_insert,logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    Show that for all $t_1,t_2\in\indicesThrough{\suc{p}}$ such that $t_1\in\Fin{t_2}$ we have
+        $\apply{\gamma}{t_1}\mathrel{R}\apply{\gamma}{t_2}$.
+    \begin{subproof}
+        Fix $t_1,t_2\in\indicesThrough{\suc{p}}$.
+        Assume $t_1\natLt t_2$.
+        $t_1\in\naturals$ and $t_2\in\naturals$ by \obv{nat_ordinal_order_helpers}.
+        $t_1$ is an ordinal and $t_2$ is an ordinal by \obv{natural_number_is_ordinal}.
+        $t_2\natLt r$ or $t_2=r$ or $r\natLt t_2$ by \auto{ordinal_elem_or_subseteq,subseteq_antisymmetric}.
+        \begin{byCase}
+            \caseOf{$t_2\natLt r$.}
+                $t_1\natLt r$ by \obv{ordinal_transitivity}.
+                $\apply{\gamma}{t_1}=\apply{\alpha}{t_1}$ and $\apply{\gamma}{t_2}=\apply{\alpha}{t_2}$.
+                Follows by \auto{ordered_simplices}.
+            \caseOf{$t_2=r$.}
+                $t_1\in\Fin{r}$.
+                $\apply{\gamma}{t_1}=\apply{\alpha}{t_1}$ and $\apply{\gamma}{t_2}=k$.
+                Follows by \auto{simplex_insert_pos_props}.
+            \caseOf{$r\natLt t_2$.}
+                Let $m_2=\natPred{t_2}$.
+                $m_2\in\naturals$ and $t_2=\suc{m_2}$ and $r\natLe m_2$ and $m_2\in\indicesThrough{p}$ by
+                    \auto{nat_ordinal_order_helpers}.
+                $\apply{\gamma}{t_2}=\apply{\alpha}{m_2}$ and $k\mathrel{R}\apply{\alpha}{m_2}$ by
+                    \auto{simplex_insert_pos_props}.
+                $t_1\natLt r$ or $t_1=r$ or $r\natLt t_1$ by \auto{ordinal_elem_or_subseteq,subseteq_antisymmetric}.
+                \begin{byCase}
+                    \caseOf{$t_1\in\Fin{r}$.}
+                        $\apply{\gamma}{t_1}=\apply{\alpha}{t_1}$ and $\apply{\alpha}{t_1}\mathrel{R}k$ by
+                            \auto{simplex_insert_pos_props}.
+                        Follows by \obv{transitive}.
+                    \caseOf{$t_1=r$.}
+                        $\apply{\gamma}{t_1}=k$.
+                        Follows by \auto.
+                    \caseOf{$r\natLt t_1$.}
+                        Let $m_1=\natPred{t_1}$.
+                        $m_1\in\naturals$ and $t_1=\suc{m_1}$ and $r\natLe m_1$ and $m_1\in\indicesThrough{p}$ by
+                            \auto{nat_ordinal_order_helpers}.
+                        $m_1\natLt m_2$ by \auto{nat_ordinal_order_helpers}.
+                        $\apply{\gamma}{t_1}=\apply{\alpha}{m_1}$.
+                        Follows by \auto{ordered_simplices}.
+                \end{byCase}
+        \end{byCase}
+    \end{subproof}
+    $\gamma\in\OrderedSimplices{I}{R}{\suc{p}}$ by \auto{ordered_simplices}.
+    $\gamma$ is a function and $\dom{\gamma}=\suc{\suc{p}}$ by \obv{funs_is_function,funs_elim}.
+    Show that $\SimplexFace{p}{r}{\gamma}=\alpha$.
+    \begin{subproof}
+        Let $\delta=\SimplexFace{p}{r}{\gamma}$.
+        $\delta\in\OrderedSimplices{I}{R}{p}$ by \obv{simplex_face_props}.
+        $\delta\in\funs{\indicesThrough{p}}{I}$ by \obv{ordered_simplices}.
+        Show that for every $j\in\indicesThrough{p}$ we have $\apply{\delta}{j}=\apply{\alpha}{j}$.
+        \begin{subproof}
+            Fix $j\in\indicesThrough{p}$.
+            $j\in\naturals$ and $j$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+            $j\natLt r$ or $r\natLe j$ by \obv{ordinal_elem_or_subseteq}.
+            \begin{byCase}
+                \caseOf{$j\in\Fin{r}$.}
+                    $\apply{\delta}{j}=\apply{\gamma}{j}=\apply{\alpha}{j}$ by \obv{simplex_face_props}.
+                    Follows.
+                \caseOf{$r\natLe j$.}
+                    $\apply{\delta}{j}=\apply{\gamma}{\suc{j}}=\apply{\alpha}{j}$ by \obv{simplex_face_props}.
+                    Follows.
+            \end{byCase}
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $\ran{\alpha}=\ran{\SimplexFace{p}{r}{\gamma}}=\ran{\gamma}\setminus\{k\}$ by \auto{simplex_face_props}.
+    $k\in\ran{\gamma}$ by \auto{ran_iff,function_apply_iff}.
+    $\ran{\gamma}=\cons{k}{\ran{\alpha}}$ by \auto{setext,cons_iff,setminus,singleton_iff}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Face-insertion commutation and recovery identities]\label{simplex_insert_face_commute}
+    Suppose $R$ is a strict linear order on $I$.
+    Let $p\in\naturals$, $\alpha\in\OrderedSimplices{I}{R}{\suc{p}}$, and $k\in I$.
+    Then
+    \begin{enumerate}
+        \item if $k\notin\ran{\alpha}$ then
+            for every $q\in\indicesThrough{\suc{p}}$ we have
+                $k\notin\ran{\SimplexFace{p}{q}{\alpha}}$ and
+                (if $q\in\SimplexInsertPos{I}{R}{\suc{p}}{k}{\alpha}$ then
+                    $\SimplexInsertPos{I}{R}{\suc{p}}{k}{\alpha}=
+                        \suc{\SimplexInsertPos{I}{R}{p}{k}{\SimplexFace{p}{q}{\alpha}}}$ and
+                    $\SimplexFace{\suc{p}}{q}{\SimplexInsert{I}{R}{\suc{p}}{k}{\alpha}}=
+                        \SimplexInsert{I}{R}{p}{k}{\SimplexFace{p}{q}{\alpha}}$) and
+                (if $\SimplexInsertPos{I}{R}{\suc{p}}{k}{\alpha}\natLe q$ then
+                    $\SimplexInsertPos{I}{R}{p}{k}{\SimplexFace{p}{q}{\alpha}}=
+                        \SimplexInsertPos{I}{R}{\suc{p}}{k}{\alpha}$ and
+                    $\SimplexFace{\suc{p}}{\suc{q}}{\SimplexInsert{I}{R}{\suc{p}}{k}{\alpha}}=
+                        \SimplexInsert{I}{R}{p}{k}{\SimplexFace{p}{q}{\alpha}}$)
+        \item if $k\in\ran{\alpha}$ then
+            there exists $q_0\in\indicesThrough{\suc{p}}$ such that
+                $\apply{\alpha}{q_0}=k$ and
+                $k\notin\ran{\SimplexFace{p}{q_0}{\alpha}}$ and
+                $\SimplexInsertPos{I}{R}{p}{k}{\SimplexFace{p}{q_0}{\alpha}}=q_0$ and
+                $\SimplexInsert{I}{R}{p}{k}{\SimplexFace{p}{q_0}{\alpha}}=\alpha$ and
+                for every $q\in\indicesThrough{\suc{p}}$ such that $q\neq q_0$ we have
+                    $k\in\ran{\SimplexFace{p}{q}{\alpha}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\suc{p}\in\naturals$ and $\suc{\suc{p}}\in\naturals$ and $\suc{\suc{\suc{p}}}\in\naturals$ by
+        \obv{omega_successor}.
+    $\alpha\in\funs{\suc{\suc{p}}}{I}$ and $\alpha$ is injective by \obv{ordered_simplices_injective}.
+    $\alpha$ is a function and $\dom{\alpha}=\suc{\suc{p}}$ by \obv{funs_is_function,funs_elim}.
+    Show that if $k\notin\ran{\alpha}$ then
+        for every $q\in\indicesThrough{\suc{p}}$ we have
+            $k\notin\ran{\SimplexFace{p}{q}{\alpha}}$ and
+            (if $q\in\SimplexInsertPos{I}{R}{\suc{p}}{k}{\alpha}$ then
+                $\SimplexInsertPos{I}{R}{\suc{p}}{k}{\alpha}=
+                    \suc{\SimplexInsertPos{I}{R}{p}{k}{\SimplexFace{p}{q}{\alpha}}}$ and
+                $\SimplexFace{\suc{p}}{q}{\SimplexInsert{I}{R}{\suc{p}}{k}{\alpha}}=
+                    \SimplexInsert{I}{R}{p}{k}{\SimplexFace{p}{q}{\alpha}}$) and
+            (if $\SimplexInsertPos{I}{R}{\suc{p}}{k}{\alpha}\natLe q$ then
+                $\SimplexInsertPos{I}{R}{p}{k}{\SimplexFace{p}{q}{\alpha}}=
+                    \SimplexInsertPos{I}{R}{\suc{p}}{k}{\alpha}$ and
+                $\SimplexFace{\suc{p}}{\suc{q}}{\SimplexInsert{I}{R}{\suc{p}}{k}{\alpha}}=
+                    \SimplexInsert{I}{R}{p}{k}{\SimplexFace{p}{q}{\alpha}}$).
+    \begin{subproof}
+        Assume $k\notin\ran{\alpha}$.
+        Let $r=\SimplexInsertPos{I}{R}{\suc{p}}{k}{\alpha}$ and
+            $\gamma=\SimplexInsert{I}{R}{\suc{p}}{k}{\alpha}$.
+        $r\in\Fin{\suc{\suc{\suc{p}}}}$ and $\gamma\in\OrderedSimplices{I}{R}{\suc{\suc{p}}}$ by
+            \obv{simplex_insert_pos_props,simplex_insert_props}.
+        $r\in\naturals$ and $r$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+        Fix $q\in\indicesThrough{\suc{p}}$.
+        $q\in\naturals$ and $q$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+        Let $\beta=\SimplexFace{p}{q}{\alpha}$.
+        $\beta\in\OrderedSimplices{I}{R}{p}$ and $\ran{\beta}\subseteq\ran{\alpha}$ by
+            \obv{simplex_face_props}.
+        $k\notin\ran{\beta}$ by \auto{subseteq}.
+        Let $r_q=\SimplexInsertPos{I}{R}{p}{k}{\beta}$ and
+            $\delta=\SimplexInsert{I}{R}{p}{k}{\beta}$.
+        $r_q\in\indicesThrough{\suc{p}}$ and $\delta\in\OrderedSimplices{I}{R}{\suc{p}}$ by
+            \obv{simplex_insert_pos_props,simplex_insert_props}.
+        $r_q\in\naturals$ and $r_q$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+        Show that if $q\natLt r$ then
+            $r=\suc{r_q}$ and $\SimplexFace{\suc{p}}{q}{\gamma}=\delta$.
+        \begin{subproof}
+            Assume $q\natLt r$.
+            Let $u=\natPred{r}$.
+            $u\in\naturals$ and $r=\suc{u}$ and $q\natLe u$ by \obv{nat_ordinal_order_helpers}.
+            $u$ is an ordinal by \obv{natural_number_is_ordinal}.
+            $u\in\indicesThrough{\suc{p}}$ by \auto{nat_ordinal_order_helpers}.
+            Show that $r_q=u$.
+            \begin{subproof}
+                Show that for every $j$ we have $j\natLt r_q$ iff $j\natLt u$.
+                \begin{subproof}
+                    Fix $j$.
+                    $r_q\natLe\suc{p}$ and $u\natLe\suc{p}$ by \obv{nat_ordinal_order_helpers}.
+                    Show that if $j\in\indicesThrough{p}$ then ($j\natLt r_q$ iff $j\natLt u$).
+                    \begin{subproof}
+                        Assume $j\in\indicesThrough{p}$.
+                        $j\in\naturals$ and $j$ is an ordinal by
+                            \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+                        $j\natLt q$ or $q\natLe j$ by \obv{ordinal_elem_or_subseteq}.
+                        \begin{byCase}
+                            \caseOf{$j\natLt q$.}
+                                $j\natLt u$ by \obv{subseteq}.
+                                $j\natLt r$ by \obv{suc_iff}.
+                                $\apply{\beta}{j}=\apply{\alpha}{j}$ by \obv{simplex_face_props}.
+                                $\apply{\alpha}{j}\mathrel{R}k$ by
+                                    \auto{simplex_insert_pos_props,suc_iff}.
+                                $j\natLt r_q$ by \obv{simplex_insert_pos_props}.
+                                Follows by \auto.
+                            \caseOf{$q\natLe j$.}
+                                $\suc{j}\in\indicesThrough{\suc{p}}$ by \obv{nat_ordinal_order_helpers}.
+                                $\apply{\beta}{j}=\apply{\alpha}{\suc{j}}$ by \obv{simplex_face_props}.
+                                $j\in\Fin{r_q}$ iff $\apply{\alpha}{\suc{j}}\mathrel{R}k$ by
+                                    \auto{simplex_insert_pos_props}.
+                                $\apply{\alpha}{\suc{j}}\mathrel{R}k$ iff $\suc{j}\in\Fin{\suc{u}}$ by
+                                    \auto{simplex_insert_pos_props}.
+                                Follows by \obv{nat_ordinal_order_helpers}.
+                        \end{byCase}
+                    \end{subproof}
+                    Follows by \auto{subseteq}.
+                \end{subproof}
+                Follows by \obv{setext}.
+            \end{subproof}
+            $r=\suc{r_q}$.
+            Let $L=\SimplexFace{\suc{p}}{q}{\gamma}$.
+            $q\in\Fin{\suc{\suc{\suc{p}}}}$ by \obv{suc_iff}.
+            $L\in\OrderedSimplices{I}{R}{\suc{p}}$ by \obv{simplex_face_props}.
+            $L\in\funs{\suc{\suc{p}}}{I}$ and $\delta\in\funs{\suc{\suc{p}}}{I}$ by \obv{ordered_simplices}.
+            Show that for every $j\in\indicesThrough{\suc{p}}$ we have $\apply{L}{j}=\apply{\delta}{j}$.
+            \begin{subproof}
+                Fix $j\in\indicesThrough{\suc{p}}$.
+                $j\in\naturals$ and $j$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+                $j\natLt r_q$ or $j=r_q$ or $r_q\natLt j$ by \auto{ordinal_elem_or_subseteq,subseteq_antisymmetric}.
+                \begin{byCase}
+                    \caseOf{$j\natLt r_q$.}
+                        $j\in\indicesThrough{p}$ by \auto{nat_ordinal_order_helpers,subseteq}.
+                        $\apply{\delta}{j}=\apply{\beta}{j}$ by \obv{simplex_insert_props}.
+                        $j\natLt q$ or $q\natLe j$ by \obv{ordinal_elem_or_subseteq}.
+                        \begin{byCase}
+                            \caseOf{$j\natLt q$.}
+                                $j\natLt r$ by \obv{suc_iff}.
+                                $\apply{L}{j}=\apply{\gamma}{j}=\apply{\alpha}{j}=\apply{\beta}{j}$ by
+                                    \obv{simplex_face_props,simplex_insert_props}.
+                                Follows.
+                            \caseOf{$q\natLe j$.}
+                                $\suc{j}\natLt r$ by \obv{nat_ordinal_order_helpers}.
+                                $\apply{L}{j}=\apply{\gamma}{\suc{j}}=\apply{\alpha}{\suc{j}}=\apply{\beta}{j}$ by
+                                    \obv{simplex_face_props,simplex_insert_props}.
+                                Follows.
+                        \end{byCase}
+                    \caseOf{$j=r_q$.}
+                        $q\natLe j$ by \auto.
+                        $\suc{j}=r$.
+                        $\apply{L}{j}=\apply{\gamma}{\suc{j}}=\apply{\gamma}{r}=k=\apply{\delta}{r_q}$ by
+                            \auto{simplex_face_props,simplex_insert_props}.
+                        Follows.
+                    \caseOf{$r_q\natLt j$.}
+                        Let $m=\natPred{j}$.
+                        $m\in\naturals$ and $j=\suc{m}$ and $r_q\natLe m$ and $m\in\indicesThrough{p}$ by
+                            \auto{nat_ordinal_order_helpers}.
+                        $q\natLe m$ by \auto{subseteq_transitive}.
+                        $q\natLe j$ by \auto{suc_iff,subseteq,ordinal_transitivity,natural_number_is_ordinal}.
+                        $r\in\Fin{\suc{j}}$ by \auto{nat_ordinal_order_helpers}.
+                        $r\natLe j$ by \auto{nat_ordinal_order_helpers}.
+                        $\apply{L}{j}=\apply{\gamma}{\suc{j}}=\apply{\alpha}{j}=\apply{\alpha}{\suc{m}}=
+                            \apply{\beta}{m}=\apply{\delta}{\suc{m}}$ by
+                            \auto{simplex_face_props,simplex_insert_props}.
+                        Follows.
+                \end{byCase}
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Show that if $r\natLe q$ then
+            $r_q=r$ and $\SimplexFace{\suc{p}}{\suc{q}}{\gamma}=\delta$.
+        \begin{subproof}
+            Assume $r\natLe q$.
+            Show that $r_q=r$.
+            \begin{subproof}
+                Show that for every $j$ we have $j\natLt r_q$ iff $j\natLt r$.
+                \begin{subproof}
+                    Fix $j$.
+                    $r_q\natLe\suc{p}$ by \obv{nat_ordinal_order_helpers}.
+                    $q\natLe\suc{p}$ by \obv{nat_ordinal_order_helpers}.
+                    $r\natLe\suc{p}$ by \obv{subseteq_transitive}.
+                    Show that if $j\in\indicesThrough{p}$ then ($j\natLt r_q$ iff $j\natLt r$).
+                    \begin{subproof}
+                        Assume $j\in\indicesThrough{p}$.
+                        $j\in\naturals$ and $j$ is an ordinal by
+                            \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+                        $j\natLt q$ or $q\natLe j$ by \obv{ordinal_elem_or_subseteq}.
+                        \begin{byCase}
+                            \caseOf{$j\in\Fin{q}$.}
+                                $\apply{\beta}{j}=\apply{\alpha}{j}$ by \obv{simplex_face_props}.
+                                Follows by \auto{simplex_insert_pos_props,suc_iff}.
+                            \caseOf{$q\natLe j$.}
+                                $r\natLe j$ by \obv{subseteq_transitive}.
+                                $j\notin\Fin{r}$ by \auto{subseteq,in_irrefl}.
+                                $\suc{j}\in\indicesThrough{\suc{p}}$ by \obv{nat_ordinal_order_helpers}.
+                                $r\natLe\suc{j}$ by \auto{suc_iff,subseteq}.
+                                $\suc{j}\notin\Fin{r}$ by \auto{subseteq,in_irrefl}.
+                                $\apply{\beta}{j}=\apply{\alpha}{\suc{j}}$ by \obv{simplex_face_props}.
+                                Not $\apply{\alpha}{\suc{j}}\mathrel{R}k$ by \auto{simplex_insert_pos_props}.
+                                $j\notin\Fin{r_q}$ by \auto{simplex_insert_pos_props}.
+                                Follows by \auto.
+                        \end{byCase}
+                    \end{subproof}
+                    Follows by \auto{subseteq}.
+                \end{subproof}
+                Follows by \obv{setext}.
+            \end{subproof}
+            Let $L=\SimplexFace{\suc{p}}{\suc{q}}{\gamma}$.
+            $\suc{q}\in\Fin{\suc{\suc{\suc{p}}}}$ by \obv{nat_ordinal_order_helpers}.
+            $L\in\OrderedSimplices{I}{R}{\suc{p}}$ by \obv{simplex_face_props}.
+            $L\in\funs{\suc{\suc{p}}}{I}$ and $\delta\in\funs{\suc{\suc{p}}}{I}$ by \obv{ordered_simplices}.
+            Show that for every $j\in\indicesThrough{\suc{p}}$ we have $\apply{L}{j}=\apply{\delta}{j}$.
+            \begin{subproof}
+                Fix $j\in\indicesThrough{\suc{p}}$.
+                $j\in\naturals$ and $j$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+                $j\natLt r$ or $j=r$ or $r\natLt j$ by \auto{ordinal_elem_or_subseteq,subseteq_antisymmetric}.
+                \begin{byCase}
+                    \caseOf{$j\natLt r$.}
+                        $j\natLt q$ by \obv{subseteq}.
+                        $j\in\Fin{\suc{q}}$ by \obv{suc_iff}.
+                        $j\in\indicesThrough{p}$ by \auto{nat_ordinal_order_helpers,subseteq}.
+                        $\apply{L}{j}=\apply{\gamma}{j}=\apply{\alpha}{j}=\apply{\beta}{j}=\apply{\delta}{j}$ by
+                            \auto{simplex_face_props,simplex_insert_props}.
+                        Follows.
+                    \caseOf{$j=r$.}
+                        $j\in\Fin{\suc{q}}$ by \auto{nat_ordinal_order_helpers}.
+                        $\apply{L}{j}=\apply{\gamma}{r}=k=\apply{\delta}{r_q}$ by
+                            \auto{simplex_face_props,simplex_insert_props}.
+                        Follows.
+                    \caseOf{$r\natLt j$.}
+                        Let $m=\natPred{j}$.
+                        $m\in\naturals$ and $j=\suc{m}$ and $r\natLe m$ and $m\in\indicesThrough{p}$ by
+                            \auto{nat_ordinal_order_helpers}.
+                        $m$ is an ordinal by \obv{natural_number_is_ordinal}.
+                        $m\natLt q$ or $q\natLe m$ by \obv{ordinal_elem_or_subseteq}.
+                        \begin{byCase}
+                            \caseOf{$m\natLt q$.}
+                                $j\in\Fin{\suc{q}}$ and $m\in\indicesThrough{\suc{p}}$ by \auto{nat_ordinal_order_helpers,suc_iff}.
+                                $\apply{L}{j}=\apply{\gamma}{\suc{m}}$ by \auto{simplex_face_props}.
+                                $\apply{\gamma}{\suc{m}}=\apply{\alpha}{m}$ by \auto{simplex_insert_props}.
+                                $\apply{\alpha}{m}=\apply{\beta}{m}$ by \auto{simplex_face_props}.
+                                $\apply{\beta}{m}=\apply{\delta}{\suc{m}}$ by \auto{simplex_insert_props}.
+                                Follows by \auto.
+                            \caseOf{$q\natLe m$.}
+                                $\suc{q}\in\Fin{\suc{j}}$ by \auto{nat_ordinal_order_helpers}.
+                                $\suc{q}\natLe j$ by \auto{omega_successor,nat_ordinal_order_helpers}.
+                                $r\natLe j$ by \obv{ordinal_elem_implies_subseteq}.
+                                $\apply{L}{j}=\apply{\gamma}{\suc{j}}$ by \auto{simplex_face_props}.
+                                $\apply{\gamma}{\suc{j}}=\apply{\alpha}{j}$ by \auto{simplex_insert_props}.
+                                $\apply{\alpha}{\suc{m}}=\apply{\beta}{m}$ by \auto{simplex_face_props}.
+                                $\apply{\beta}{m}=\apply{\delta}{\suc{m}}$ by \auto{simplex_insert_props}.
+                                Follows by \auto.
+                        \end{byCase}
+                \end{byCase}
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that if $k\in\ran{\alpha}$ then
+        there exists $q_0\in\indicesThrough{\suc{p}}$ such that
+            $\apply{\alpha}{q_0}=k$ and
+            $k\notin\ran{\SimplexFace{p}{q_0}{\alpha}}$ and
+            $\SimplexInsertPos{I}{R}{p}{k}{\SimplexFace{p}{q_0}{\alpha}}=q_0$ and
+            $\SimplexInsert{I}{R}{p}{k}{\SimplexFace{p}{q_0}{\alpha}}=\alpha$ and
+            for every $q\in\indicesThrough{\suc{p}}$ such that $q\neq q_0$ we have
+                $k\in\ran{\SimplexFace{p}{q}{\alpha}}$.
+    \begin{subproof}
+        Assume $k\in\ran{\alpha}$.
+        Take $q_0\in\indicesThrough{\suc{p}}$ such that $\apply{\alpha}{q_0}=k$ by \auto{ran_iff,function_apply_iff}.
+        $q_0\in\naturals$ and $q_0$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+        Let $\beta_0=\SimplexFace{p}{q_0}{\alpha}$.
+        $\beta_0\in\OrderedSimplices{I}{R}{p}$ and $\ran{\beta_0}=\ran{\alpha}\setminus\{k\}$ by
+            \auto{simplex_face_props}.
+        $k\notin\ran{\beta_0}$ by \auto{setminus,singleton_iff}.
+        Show that $\SimplexInsertPos{I}{R}{p}{k}{\beta_0}=q_0$.
+        \begin{subproof}
+            Let $r_0=\SimplexInsertPos{I}{R}{p}{k}{\beta_0}$.
+            $r_0\natLe\suc{p}$ and $q_0\natLe\suc{p}$ by
+                \obv{simplex_insert_pos_props,nat_ordinal_order_helpers}.
+            Show that for every $j$ we have $j\natLt r_0$ iff $j\natLt q_0$.
+            \begin{subproof}
+                Fix $j$.
+                Show that if $j\in\indicesThrough{p}$ then ($j\natLt r_0$ iff $j\natLt q_0$).
+                \begin{subproof}
+                    Assume $j\in\indicesThrough{p}$.
+                    $j\in\naturals$ and $j$ is an ordinal by
+                        \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+                    $j\natLt q_0$ or $q_0\natLe j$ by \obv{ordinal_elem_or_subseteq}.
+                    \begin{byCase}
+                        \caseOf{$j\in\Fin{q_0}$.}
+                            $\apply{\beta_0}{j}=\apply{\alpha}{j}$ by \obv{simplex_face_props}.
+                            $\apply{\alpha}{j}\mathrel{R}\apply{\alpha}{q_0}$ by
+                                \auto{ordered_simplices,suc_iff}.
+                            $j\natLt r_0$ by \auto{simplex_insert_pos_props}.
+                            Follows by \auto.
+                        \caseOf{$q_0\natLe j$.}
+                            $j\notin\Fin{q_0}$ by \auto{subseteq,in_irrefl}.
+                            $\suc{j}\in\indicesThrough{\suc{p}}$ and $q_0\in\Fin{\suc{j}}$ by \obv{nat_ordinal_order_helpers}.
+                            $\apply{\beta_0}{j}=\apply{\alpha}{\suc{j}}$ by \obv{simplex_face_props}.
+                            $k\mathrel{R}\apply{\beta_0}{j}$ by \auto{ordered_simplices}.
+                            $r_0\natLe j$ by \obv{simplex_insert_pos_props}.
+                            $j\notin\Fin{r_0}$ by \auto{subseteq,in_irrefl}.
+                            Follows by \auto.
+                    \end{byCase}
+                \end{subproof}
+                Follows by \auto{subseteq}.
+            \end{subproof}
+            Follows by \obv{setext}.
+        \end{subproof}
+        Let $\gamma_0=\SimplexInsert{I}{R}{p}{k}{\beta_0}$.
+        $\gamma_0\in\OrderedSimplices{I}{R}{\suc{p}}$ and $\gamma_0\in\funs{\suc{\suc{p}}}{I}$ by
+            \obv{simplex_insert_props,ordered_simplices}.
+        Show that for every $j\in\indicesThrough{\suc{p}}$ we have $\apply{\gamma_0}{j}=\apply{\alpha}{j}$.
+        \begin{subproof}
+            Fix $j\in\indicesThrough{\suc{p}}$.
+            $j\in\naturals$ and $j$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+            $j\natLt q_0$ or $j=q_0$ or $q_0\natLt j$ by \auto{ordinal_elem_or_subseteq,subseteq_antisymmetric}.
+            \begin{byCase}
+                \caseOf{$j\natLt q_0$.}
+                    $j\in\indicesThrough{p}$ by \auto{nat_ordinal_order_helpers,subseteq}.
+                    $\apply{\gamma_0}{j}=\apply{\beta_0}{j}=\apply{\alpha}{j}$ by
+                        \auto{simplex_insert_props,simplex_face_props}.
+                    Follows.
+                \caseOf{$j=q_0$.}
+                    $\apply{\gamma_0}{q_0}=k=\apply{\alpha}{q_0}$ by \auto{simplex_insert_props}.
+                    Follows.
+                \caseOf{$q_0\natLt j$.}
+                    Let $m=\natPred{j}$.
+                    $m\in\naturals$ and $j=\suc{m}$ and $q_0\natLe m$ and $m\in\indicesThrough{p}$ by
+                        \auto{nat_ordinal_order_helpers}.
+                    $\apply{\gamma_0}{\suc{m}}=\apply{\beta_0}{m}=\apply{\alpha}{\suc{m}}$ by
+                        \auto{simplex_insert_props,simplex_face_props}.
+                    Follows.
+            \end{byCase}
+        \end{subproof}
+        $\gamma_0=\alpha$ by \obv{typed_functions_equal_from_agreement}.
+        Show that for every $q\in\indicesThrough{\suc{p}}$ such that $q\neq q_0$ we have
+            $k\in\ran{\SimplexFace{p}{q}{\alpha}}$.
+        \begin{subproof}
+            Fix $q\in\indicesThrough{\suc{p}}$.
+            Assume $q\neq q_0$.
+            $\apply{\alpha}{q}\neq k$ by \auto{injective_function,function_apply_iff}.
+            $\ran{\SimplexFace{p}{q}{\alpha}}=\ran{\alpha}\setminus\{\apply{\alpha}{q}\}$ by
+                \obv{simplex_face_props}.
+            Follows by \auto{setminus,singleton_iff}.
+        \end{subproof}
+        Follows with witness $q_0$ by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Finiteness and standard finite linear orders}
+
+\begin{proposition}[Ordered simplices over a finite set are finite]\label{ordered_simplices_finite}
+    Suppose $I$ is finite.
+    Let $p\in\naturals$.
+    Then $\OrderedSimplices{I}{R}{p}$ is finite.
+\end{proposition}
+\begin{proof}
+    $\suc{p}$ is finite by \auto{omega_successor,natural_number_is_finite}.
+    $\funs{\indicesThrough{p}}{I}$ is finite by \obv{finite_function_space_is_finite}.
+    $\OrderedSimplices{I}{R}{p}\subseteq\funs{\indicesThrough{p}}{I}$ by \auto{ordered_simplices,subseteq}.
+    Follows by \obv{subseteq_finite_is_finite}.
+\end{proof}
+
+\subsection{The ordered set of the first m indices}
+
+On a finite initial interval the order condition says exactly that
+the tuple is increasing. There are no simplices if there are too
+few vertices. Using every vertex gives a unique simplex.
+
+\begin{lemma}[Comparison of two finite indices]\label{fin_strict_order_iff}
+    $a\mathrel{\FinStrictOrder{m}}b$ iff
+        $a\in\Fin{m}$ and $b\in\Fin{m}$ and $a\natLt b$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{fin_strict_order,times_tuple_intro,times_tuple_elim,fst_eq,snd_eq}.
+\end{proof}
+
+\begin{lemma}[Ordered simplices are increasing tuples]\label{ordered_simplices_increasing_tuples}
+    Let $m,p\in\naturals$.
+    Then $\OrderedSimplices{m}{\FinStrictOrder{m}}{p}=\increasingTuples{\suc{p}}{m}$.
+\end{lemma}
+\begin{proof}
+    Let $R=\FinStrictOrder{m}$.
+    Show that for every $\alpha$ we have $\alpha\in\OrderedSimplices{m}{R}{p}$ iff
+        $\alpha\in\increasingTuples{\suc{p}}{m}$.
+    \begin{subproof}
+        Fix $\alpha$.
+        Follows by \auto{ordered_simplices,increasing_index_tuples_iff,fin_strict_order_iff,funs_type_apply}.
+    \end{subproof}
+    Follows by \auto{setext}.
+\end{proof}
+
+\begin{theorem}[Increasing enumerations of finite index sets]\label{fin_strict_order_props}
+    Let $m,p\in\naturals$.
+    Then
+    \begin{enumerate}
+        \item $\FinStrictOrder{m}$ is a strict linear order on $m$
+        \item for all $a,b$ we have $a\mathrel{\FinStrictOrder{m}}b$ iff $a\in\Fin{m}$ and $b\in\Fin{m}$ and $a\natLt b$
+        \item $\OrderedSimplices{m}{\FinStrictOrder{m}}{p}$ is finite
+        \item if $m\natLe p$ then $\OrderedSimplices{m}{\FinStrictOrder{m}}{p}=\emptyset$
+        \item if $m=\suc{p}$ then $\OrderedSimplices{m}{\FinStrictOrder{m}}{p}=\{\identity{\suc{p}}\}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $R=\FinStrictOrder{m}$.
+    For all $a,b$ we have $a\mathrel{R}b$ iff $a\in\Fin{m}$ and $b\in\Fin{m}$ and $a\natLt b$
+        by \obv{fin_strict_order_iff}.
+    $R\subseteq m\times m$ by \auto{fin_strict_order,subseteq}.
+    $R$ is a relation and $R$ is a binary relation on $m$ by
+        \auto{fin_strict_order,relation,times_elem_is_tuple,rels_intro}.
+    Show that $R$ is transitive and $R$ is asymmetric and
+        for all $a,b\in\Fin{m}$ such that $a\neq b$ we have $a\mathrel{R}b$ or $b\mathrel{R}a$.
+    \begin{subproof}
+        For every $x\in\Fin{m}$ we have $x\in\naturals$ and $x$ is an ordinal by
+            \auto{naturals_is_transitive_set,transitiveset,natural_number_is_ordinal}.
+        $R$ is transitive by \auto{transitive,ordinal_transitivity}.
+        $R$ is asymmetric by \auto{asymmetric,ordinal_transitivity,in_irrefl}.
+        For all $a,b\in\Fin{m}$ such that $a\neq b$ we have $a\mathrel{R}b$ or $b\mathrel{R}a$ by
+            \auto{ordinal_elem_or_subseteq,subseteq_antisymmetric}.
+        Follows by \auto.
+    \end{subproof}
+    $R$ is a strict linear order on $m$ by \auto{strict_linear_order,connex}.
+    $m$ is finite and $\suc{p}\in\naturals$ by \obv{natural_number_is_finite,omega_successor}.
+    $\OrderedSimplices{m}{R}{p}$ is finite by \obv{ordered_simplices_finite}.
+    $\OrderedSimplices{m}{R}{p}=\increasingTuples{\suc{p}}{m}$ by \obv{ordered_simplices_increasing_tuples}.
+    If $m\natLe p$ then $\suc{p}\natGt m$ by \auto{nat_ordinal_order_helpers}.
+    Follows by \auto{increasing_index_tuples_empty,increasing_index_tuples_full}.
+\end{proof}
+
+\begin{corollary}[A lower dimensional simplex misses a vertex]\label{ordered_simplex_omits_vertex}
+    Let $n,p\in\naturals$ and $R=\FinStrictOrder{\indicesThrough{n}}$.
+    Suppose $p\natLt n$.
+    Let $\alpha\in\OrderedSimplices{\indicesThrough{n}}{R}{p}$.
+    Then there exists $j\in\indicesThrough{n}$ such that $j\notin\ran{\alpha}$.
+\end{corollary}
+\begin{proof}
+    $\suc{p},\suc{n}\in\naturals$ and $\suc{p}\natLt\suc{n}$
+        by \obv{omega_successor,natural_successors_strict_order}.
+    $\alpha\in\increasingTuples{\suc{p}}{\suc{n}}$ by \auto{ordered_simplices_increasing_tuples}.
+    Follows by \obv{increasing_index_tuple_omits_index}.
+\end{proof}

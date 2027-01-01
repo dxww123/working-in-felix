@@ -1,0 +1,323 @@
+\import{set/matrix-entries.tex}
+\import{algebra/ordered/finite-sums/sum-over.tex}
+\import{algebra/ring/finite-union.tex}
+\import{nat/indices.tex}
+\import{real/core.tex}
+\import{algebra/module/determinant/determinant-alternation.tex}
+\import{algebra/ring/finite.tex}
+\import{algebra/module/matrix/matrix-column-lift.tex}
+\import{algebra/module/matrix/linear-map-matrix-composition.tex}
+\import{algebra/module/determinant/determinant-invertible.tex}
+\import{algebra/ring/division-units.tex}
+\import{euclidean/real-coordinate-linear-continuity.tex}
+
+\section{Real matrices acting on coordinate spaces}
+
+A matrix with $m$ rows and $n$ columns acts from $\mathbb{R}^n$ to
+$\mathbb{R}^m$. Its columns are the images of the coordinate vectors,
+and each row gives one coordinate of the result. The column index set
+$n$ must be finite for the row sums. The row index set $m$ can be
+arbitrary.
+
+\begin{abbreviation}\label{real_matrices}
+    % @doc real matrices with rows indexed by m and columns by n, represented as functions on the product
+    % @render ℝ^{\row{#1\times#2}}
+    $\realMatrices{m}{n}=\funs{m\times n}{\reals}$.
+\end{abbreviation}
+
+\begin{abbreviation}\label{real_determinant}
+    % @doc the determinant of a real square matrix of size n
+    % @render \mathrm{det}_{#1}(#2)
+    $\realDet{n}{A}=\determinant{\RealField}{n}{A}$.
+\end{abbreviation}
+
+\begin{abbreviation}\label{real_matrix_product}
+    % @doc the product of a real d by m matrix and a real m by n matrix for finite m
+    % @render (#4\,#5)
+    % @hide d m n
+    $\realMatMul{d}{m}{n}{B}{A}=\matrixProduct{\RealField}{n}{m}{d}{B}{A}$.
+\end{abbreviation}
+
+\begin{definition}\label{real_coordinate_matrix_map}
+    % @doc the linear map from n input coordinates to m output coordinates with matrix A
+    % @render \row{\mathrm{Lin}_{\row{#1,#2}}(#3)}
+    $\realCoordinateMatrixMap{n}{m}{A}
+        =\freeModuleLift{\RealField}{n}{\CoordinateModule{\RealField}{m}}{\matrixColumnFamily{n}{m}{A}}$.
+\end{definition}
+
+\begin{abbreviation}\label{real_matrix_vector_product}
+    % @doc the application of a real matrix with row set m and finite column set n to a vector on n
+    % @render #3\,#4
+    % @hide m n
+    $\realMatVec{m}{n}{A}{x}=\apply{\realCoordinateMatrixMap{n}{m}{A}}{x}$.
+\end{abbreviation}
+
+\begin{lemma}[An entry of a rectangular product]\label{real_matmul_entry}
+    Let $m$ be a finite set, $i\in d$, and $j\in n$.
+    Let $A\in\realMatrices{d}{m}$ and $B\in\realMatrices{m}{n}$.
+    Then $\matrixEntry{\realMatMul{d}{m}{n}{A}{B}}{i}{j}
+        =\RealSumOver{m}{k}{\realMul{\matrixEntry{A}{i}{k}}{\matrixEntry{B}{k}{j}}}$.
+\end{lemma}
+\begin{proof}
+    Let $R=\RealField$ and $P=\realMatMul{d}{m}{n}{A}{B}$.
+    Let $a=\graphOnDomainOp{m}{k}{\ringMul[R](\matrixEntry{A}{i}{k},\matrixEntry{B}{k}{j})}$ and
+        $b=\graphOnDomainOp{m}{k}{\realMul{\matrixEntry{A}{i}{k}}{\matrixEntry{B}{k}{j}}}$.
+    For every $k\in m$ we have $\matrixEntry{A}{i}{k},\matrixEntry{B}{k}{j}\in\reals$
+        by \auto{times_tuple_intro,funs_type_apply}.
+    For every $k\in m$ we have $\ringMul[R](\matrixEntry{A}{i}{k},\matrixEntry{B}{k}{j})
+        =\realMul{\matrixEntry{A}{i}{k}}{\matrixEntry{B}{k}{j}}$ by \obv{real_field_multiplication}.
+    $a=b$ by \auto{logical_graph_on_domain_extensional}.
+    $\matrixEntry{P}{i}{j}=\realFiniteSum{m}{a}$ by \obv{matrix_product_apply}.
+    Follows by \auto{real_sum_over}.
+\end{proof}
+
+\begin{proposition}\label{real_coordinate_matrix_map_linear}
+    Suppose $n$ is finite.
+    Let $A\in\realMatrices{m}{n}$.
+    Then $\realCoordinateMatrixMap{n}{m}{A}$ is a linear map from
+        $\CoordinateModule{\RealField}{n}$ to $\CoordinateModule{\RealField}{m}$ over $\RealField$.
+\end{proposition}
+\begin{proof}
+    $\RealField$ is a ring by \obv{real_field_commutative_ring,commutative_ring_is_ring}.
+    $\carrier[\RealField]=\reals$ by \obv{real_field_carrier}.
+    Follows by \auto{real_coordinate_matrix_map,matrix_column_lift_linear}.
+\end{proof}
+
+\begin{proposition}\label{real_coordinate_matrix_map_type}
+    Suppose $n$ is finite.
+    Let $A\in\realMatrices{m}{n}$.
+    Then $\realCoordinateMatrixMap{n}{m}{A}\in\funs{\realVectors{n}}{\realVectors{m}}$.
+\end{proposition}
+\begin{proof}
+    Let $F=\realCoordinateMatrixMap{n}{m}{A}$.
+    Let $M=\CoordinateModule{\RealField}{n}$ and $N=\CoordinateModule{\RealField}{m}$.
+    $F$ is a linear map from $M$ to $N$ over $\RealField$ by \obv{real_coordinate_matrix_map_linear}.
+    $F\in\funs{\carrier[M]}{\carrier[N]}$ by \obv{linear_map_type}.
+    $\carrier[M]=\realVectors{n}$ and $\carrier[N]=\realVectors{m}$ by \obv{real_coordinate_module_carrier}.
+    Follows.
+\end{proof}
+
+\begin{theorem}[A matrix acts by taking row sums]\label{real_coordinate_matrix_map_coordinate}
+    Suppose $n$ is finite.
+    Let $A\in\realMatrices{m}{n}$.
+    Let $x\in\realVectors{n}$ and $j\in m$.
+    Let $F=\realCoordinateMatrixMap{n}{m}{A}$.
+    Let $w=\graphOnDomainOp{n}{i}{\realMul{A(j,i)}{x(i)}}$.
+    Then $w\in\realVectors{n}$ and $\apply{F(x)}{j}=\realFiniteSum{n}{w}$.
+\end{theorem}
+\begin{proof}
+    Let $R=\RealField$ and $C=\carrier[R]$.
+    Let $M=\CoordinateModule{R}{n}$ and $N=\CoordinateModule{R}{m}$.
+    $R$ is a commutative ring and $R$ is a ring by
+        \obv{real_field_commutative_ring,commutative_ring_is_ring}.
+    $C=\reals$ and $\carrier[M]=\realVectors{n}$ by
+        \obv{real_field_carrier,real_coordinate_module_carrier}.
+    $A\in\funs{m\times n}{C}$ and $x\in\carrier[M]$.
+    $F$ is a linear map from $M$ to $N$ over $R$ by \obv{real_coordinate_matrix_map_linear}.
+    $F=\freeModuleLift{R}{n}{N}{\matrixColumnFamily{n}{m}{A}}$ by \obv{real_coordinate_matrix_map}.
+    $\linearMapMatrix{R}{n}{m}{F}=A$ by \auto{matrix_of_column_lift}.
+    Let $v=\graphOnDomainOp{n}{i}{\ringMul[R](x(i),A(j,i))}$.
+    $\apply{F(x)}{j}=\realFiniteSum{n}{v}$ by
+        \auto{linear_map_matrix_coordinate_formula}.
+    For every $i\in n$ we have $x(i)\in C$ and $A(j,i)\in C$ by
+        \auto{times_tuple_intro,funs_type_apply}.
+    For every $i\in n$ we have $\ringMul[R](x(i),A(j,i))\in C$ by \obv{ring_mul_type}.
+    $v\in\funs{n}{C}$ by \auto{logical_graph_on_domain_type}.
+    For every $i\in n$ we have
+        $\ringMul[R](x(i),A(j,i))=\ringMul[R](A(j,i),x(i))$ by
+        \obv{commutative_ring_mul_commutative}.
+    For every $i\in n$ we have
+        $\ringMul[R](A(j,i),x(i))=\realMul{A(j,i)}{x(i)}$ by
+        \obv{real_field_multiplication}.
+    For every $i\in n$ we have $\realMul{A(j,i)}{x(i)}\in C$ by \auto.
+    $w\in\funs{n}{C}$ by \auto{logical_graph_on_domain_type}.
+    For every $i\in n$ we have $v(i)=\ringMul[R](x(i),A(j,i))$ and
+        $w(i)=\realMul{A(j,i)}{x(i)}$ by \auto{logical_graph_on_domain_apply}.
+    $v=w$ by \auto{typed_functions_equal_from_agreement}.
+    Follows.
+\end{proof}
+
+\begin{corollary}[A coordinate of a matrix-vector product]\label{real_matvec_row_sum}
+    Let $n$ be a finite set.
+    Let $A\in\realMatrices{m}{n}$, $x\in\realVectors{n}$, and $i\in m$.
+    Then $\apply{\realMatVec{m}{n}{A}{x}}{i}
+        =\RealSumOver{n}{j}{\realMul{A(i,j)}{x(j)}}$.
+\end{corollary}
+\begin{proof}
+    Let $w=\graphOnDomainOp{n}{j}{\realMul{A(i,j)}{x(j)}}$.
+    $\apply{\realMatVec{m}{n}{A}{x}}{i}=\realFiniteSum{n}{w}$
+        by \obv{real_coordinate_matrix_map_coordinate}.
+    Follows by \obv{real_sum_over}.
+\end{proof}
+
+\begin{proposition}\label{real_coordinate_matrix_map_continuous}
+    Let $n,m$ be finite sets.
+    Let $A\in\realMatrices{m}{n}$.
+    Then $\realCoordinateMatrixMap{n}{m}{A}$ is continuous from
+        $\RealCoordinateSpace{n}$ to $\RealCoordinateSpace{m}$.
+\end{proposition}
+\begin{proof}
+    $\realCoordinateMatrixMap{n}{m}{A}$ is a linear map from
+        $\CoordinateModule{\RealField}{n}$ to $\CoordinateModule{\RealField}{m}$ over $\RealField$ by
+        \obv{real_coordinate_matrix_map_linear}.
+    Follows by \obv{real_coordinate_linear_map_continuous}.
+\end{proof}
+
+\subsection{Compositions and inverses}
+
+\begin{theorem}\label{real_coordinate_matrix_map_product}
+    Let $n,m$ be finite sets.
+    Let $A\in\realMatrices{m}{n}$ and $B\in\realMatrices{d}{m}$.
+    Then $\realCoordinateMatrixMap{n}{d}{\realMatMul{d}{m}{n}{B}{A}}
+        =\realCoordinateMatrixMap{m}{d}{B}\circ\realCoordinateMatrixMap{n}{m}{A}$.
+\end{theorem}
+\begin{proof}
+    $\RealField$ is a commutative ring by \obv{real_field_commutative_ring}.
+    $\carrier[\RealField]=\reals$ by \obv{real_field_carrier}.
+    Follows by \auto{real_coordinate_matrix_map,matrix_column_lift_of_product}.
+\end{proof}
+
+\begin{theorem}[A nonsingular matrix acts by a homeomorphism]\label{real_coordinate_matrix_map_homeomorphism}
+    Let $n$ be a natural number.
+    Let $A\in\realMatrices{n}{n}$.
+    Suppose $\realDet{n}{A}\neq 0$.
+    Then $\realCoordinateMatrixMap{n}{n}{A}$ is a homeomorphism from
+        $\RealCoordinateSpace{n}$ to $\RealCoordinateSpace{n}$.
+\end{theorem}
+\begin{proof}
+    Let $R=\RealField$ and $M=\CoordinateModule{R}{n}$.
+    Let $F=\realCoordinateMatrixMap{n}{n}{A}$ and $d=\determinant{R}{n}{A}$.
+    $R$ is a commutative ring by \obv{real_field_commutative_ring}.
+    $R$ is a field by \obv{real_field_ordered,ordered_field_is_field}.
+    $R$ is a division ring by \obv{field_is_division_ring}.
+    $\carrier[R]=\reals$ and $\ringZero[R]=0$ by
+        \obv{real_field_carrier,real_field_zero}.
+    $A\in\funs{n\times n}{\carrier[R]}$ and $d\neq\ringZero[R]$.
+    $d\in\carrier[R]$ by \obv{determinant_value_type}.
+    Hence $d$ is a unit of $\MultiplicativeMonoid{R}$ by \auto{division_ring_unit_iff_nonzero}.
+    $A$ is an invertible matrix over $R$ of size $n$ by \obv{determinant_unit_implies_matrix_invertible}.
+    $F$ is a module isomorphism from $M$ to $M$ over $R$ by
+        \auto{real_coordinate_matrix_map,invertible_matrix_column_lift_is_isomorphism}.
+    $n$ is finite by \obv{natural_number_is_finite}.
+    Follows by \auto{real_coordinate_module_isomorphism_homeomorphism}.
+\end{proof}
+
+\begin{corollary}\label{real_coordinate_matrix_map_nonsingular}
+    Let $n$ be a natural number.
+    Let $A\in\realMatrices{n}{n}$.
+    Suppose $\realDet{n}{A}\neq 0$.
+    Let $D=\realVectors{n}$ and $P=\RealCoordinateSpace{n}$.
+    Let $F=\realCoordinateMatrixMap{n}{n}{A}$.
+    Then $F\in\bijections{D}{D}$ and $F$ is continuous from $P$ to $P$ and
+        $\converse{F}$ is continuous from $P$ to $P$.
+\end{corollary}
+\begin{proof}
+    $F$ is a homeomorphism from $P$ to $P$ by \obv{real_coordinate_matrix_map_homeomorphism}.
+    $\carrier[P]=D$ by \obv{real_coordinate_space_carrier}.
+    Follows by \auto{homeomorphism}.
+\end{proof}
+
+\subsection{Separating the last coordinate}
+
+For a matrix whose last row vanishes before the diagonal, the last
+output coordinate is a scalar multiple of the last input coordinate.
+In the leading block, the contribution from the last column is added
+to the product of the leading square and the leading input block.
+
+\begin{theorem}[The two parts of a triangular block matrix action]\label{real_coordinate_matrix_map_last_row_diagonal}
+    Let $k$ be a natural number and $n=\suc{k}$.
+    Let $A\in\realMatrices{n}{n}$.
+    Suppose for every $j\in\Fin{k}$ we have $A(k,j)=0$.
+    Let $B=\restrl{A}{k\times k}$ and $C=\restrl{A}{k\times\{k\}}$.
+    Let $F=\realCoordinateMatrixMap{n}{n}{A}$ and $G=\realCoordinateMatrixMap{k}{k}{B}$.
+    Let $H=\realCoordinateMatrixMap{\{k\}}{k}{C}$ and $d=\functionDiagonal{\{k\}}{\reals}$.
+    Let $x\in\realVectors{n}$.
+    Let $z=\tuplePrefix{x}{k}$ and $r=x(k)$.
+    Then
+    \begin{enumerate}
+        \item $\tuplePrefix{F(x)}{k}=\realMapAdd{k}{G(z)}{H(d(r))}$
+        \item $\apply{F(x)}{k}=\realMul{A(k,k)}{r}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $R=\RealField$.
+    Let $S=\{k\}$ and $D=\realVectors{k}$.
+    $R$ is a ring and $\carrier[R]=\reals$ and $\ringZero[R]=0$ by
+        \auto{real_field_commutative_ring,commutative_ring_is_ring,real_field_carrier,real_field_zero}.
+    $\Fin{k}$ is finite and $\Fin{n}$ is finite and $S$ is finite by
+        \obv{finite_indices_last_split}.
+    $\Fin{k}\subseteq\Fin{n}$ and
+        $S\subseteq\Fin{n}$ and $k\in S$ and $k\in\Fin{n}$ by
+        \obv{finite_indices_last_split}.
+    $k\times k\subseteq n\times n$ and $k\times S\subseteq n\times n$ by
+        \auto{times_subseteq_left,times_subseteq_right,subseteq_transitive}.
+    $B\in\realMatrices{k}{k}$ and $C\in\realMatrices{k}{S}$ and $z\in D$ by \auto{funs_restrl}.
+    $A$ is a function and $x$ is a function and $\dom{A}=n\times n$ and $\dom{x}=n$ by \auto{funs_is_function,funs_elim}.
+    $r\in\reals$ by \obv{funs_type_apply}.
+    $d\in\funs{\reals}{\funs{S}{\reals}}$ and $d(r)\in\funs{S}{\reals}$ by
+        \auto{function_diagonal_type,funs_type_apply}.
+    $\apply{d(r)}{k}=r$ by \obv{function_diagonal_coordinate}.
+    $F\in\funs{\realVectors{n}}{\realVectors{n}}$ and $G\in\funs{D}{D}$ and
+        $H\in\funs{\funs{S}{\reals}}{D}$ by \auto{real_coordinate_matrix_map_type}.
+    Let $u=\tuplePrefix{F(x)}{k}$ and $v=\realMapAdd{k}{G(z)}{H(d(r))}$.
+    $F(x)\in\realVectors{n}$ and $G(z),H(d(r))\in D$ by \obv{funs_type_apply}.
+    $u,v\in D$ by \auto{funs_restrl,real_map_add_type}.
+    $F(x)$ is a function and $\dom{F(x)}=n$ by \auto{funs_is_function,funs_elim}.
+    Show that for every $i\in\Fin{k}$ we have $u(i)=v(i)$.
+    \begin{subproof}
+        Fix $i\in\Fin{k}$.
+        $i\in\Fin{n}$ by \auto{subseteq}.
+        Let $w=\graphOnDomainOp{n}{j}{\realMul{A(i,j)}{x(j)}}$.
+        Let $p=\graphOnDomainOp{k}{j}{\realMul{B(i,j)}{z(j)}}$.
+        Let $q=\graphOnDomainOp{S}{j}{\realMul{C(i,j)}{\apply{d(r)}{j}}}$.
+        $w\in\realVectors{n}$ and $\apply{F(x)}{i}=\realFiniteSum{\Fin{n}}{w}$ by
+            \auto{real_coordinate_matrix_map_coordinate}.
+        $p\in\realVectors{k}$ and $\apply{G(z)}{i}=\realFiniteSum{\Fin{k}}{p}$ by
+            \auto{real_coordinate_matrix_map_coordinate}.
+        $q\in\funs{S}{\reals}$ and $\apply{H(d(r))}{i}=\realFiniteSum{S}{q}$ by
+            \auto{real_coordinate_matrix_map_coordinate}.
+        $w$ is a function and $\dom{w}=n$ by \auto{funs_is_function,funs_elim}.
+        $\tuplePrefix{w}{k}\in\realVectors{k}$ by \obv{funs_restrl}.
+        Show that for every $j\in\Fin{k}$ we have $\apply{\tuplePrefix{w}{k}}{j}=p(j)$.
+        \begin{subproof}
+            Fix $j\in\Fin{k}$.
+            $(i,j)\in k\times k$ by \obv{times_tuple_intro}.
+            $j\in\Fin{n}$ by \auto{subseteq}.
+            $B(i,j)=A(i,j)$ and $z(j)=x(j)$ and $\apply{\tuplePrefix{w}{k}}{j}=w(j)$ by
+                \auto{restrl_of_function_apply}.
+            $w(j)=\realMul{A(i,j)}{x(j)}$ and $p(j)=\realMul{B(i,j)}{z(j)}$ by
+                \auto{logical_graph_on_domain_apply}.
+            Follows.
+        \end{subproof}
+        $\tuplePrefix{w}{k}=p$ by \auto{typed_functions_equal_from_agreement}.
+        $(i,k)\in k\times S$ by \obv{times_tuple_intro}.
+        $C(i,k)=A(i,k)$ by \obv{restrl_of_function_apply}.
+        $w(k)=\realMul{A(i,k)}{r}$ and $q(k)=\realMul{C(i,k)}{\apply{d(r)}{k}}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\realFiniteSum{S}{q}=q(k)$ by \auto{ring_finite_sum_single,setminus_self}.
+        $\realFiniteSum{\Fin{n}}{w}=\ringAdd[R](\realFiniteSum{\Fin{k}}{p},w(k))$ by
+            \auto{ring_finite_sum_last}.
+        $w(k)\in\reals$ and $\apply{G(z)}{i}\in\reals$ by \obv{funs_type_apply}.
+        $\apply{F(x)}{i}=\realAdd{\apply{G(z)}{i}}{\apply{H(d(r))}{i}}$ by
+            \auto{real_field_addition}.
+        $u(i)=\apply{F(x)}{i}$ by \obv{restrl_of_function_apply}.
+        $v(i)=\realAdd{\apply{G(z)}{i}}{\apply{H(d(r))}{i}}$ by \obv{real_map_add_apply}.
+        Follows.
+    \end{subproof}
+    $u=v$ by \auto{typed_functions_equal_from_agreement}.
+    Let $w=\graphOnDomainOp{n}{j}{\realMul{A(k,j)}{x(j)}}$.
+    $w\in\realVectors{n}$ and $\apply{F(x)}{k}=\realFiniteSum{\Fin{n}}{w}$ by
+        \auto{real_coordinate_matrix_map_coordinate}.
+    Show that for every $j\in\Fin{n}\setminus S$ we have $w(j)=\ringZero[R]$.
+    \begin{subproof}
+        Fix $j\in\Fin{n}\setminus S$.
+        $j\in\Fin{n}$ and $j\neq k$ by \auto{setminus,singleton_iff}.
+        $j\in\Fin{k}$ by \auto{suc_iff}.
+        $x(j)\in\reals$ by \obv{funs_type_apply}.
+        $w(j)=\realMul{A(k,j)}{x(j)}$ by \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{real_mul_zero_left}.
+    \end{subproof}
+    $\realFiniteSum{\Fin{n}}{w}=w(k)$ by \auto{ring_finite_sum_single}.
+    $w(k)=\realMul{A(k,k)}{r}$ by \auto{logical_graph_on_domain_apply}.
+    Follows.
+\end{proof}

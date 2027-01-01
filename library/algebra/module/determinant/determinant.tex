@@ -1,0 +1,547 @@
+\import{nat/skip-index.tex}
+\import{algebra/ring/alternating-unit.tex}
+\import{algebra/module/matrix/matrix-scalar.tex}
+\import{algebra/ring/finite.tex}
+\import{algebra/ring/power.tex}
+\import{logic/conditional.tex}
+\import{recursion/natural.tex}
+\import{set/finite-ordinal.tex}
+\import{set/logical-graph.tex}
+\import{set/suc.tex}
+
+\section{Determinants of square matrices}
+
+Let $A$ be an $n$ by $n$ matrix over a commutative ring $R$.
+The rows and columns have indices in $\Fin{n}$. A matrix of size
+zero has determinant one. For $n=k+1$ expand along the last row,
+whose index is $k$. Each minor has the first $k$ rows and omits
+one column. Only the columns need to be renumbered.
+
+The recursion defines a value for any inputs. The expansion and
+scalar laws below require a matrix over the specified ring of the
+specified size.
+
+\subsection{Deleting one column index}
+
+The remaining columns of a matrix of size $k+1$ are indexed by
+$\Fin{k}$. The map $\SkipMap{k}{j}$ identifies them with the
+original columns other than $j$. Its inverse is the coordinate
+shift of \ref{skip_index_properties}.
+
+\begin{proposition}[Column after deletion]\label{determinant_punctured_shift_apply}
+    Let $k,j,b$ be sets.
+    Suppose $b\in\Fin{k}$.
+    Then
+        $\apply{\SkipMap{k}{j}}{b}
+            =\SkipIndex{j}{b}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{skip_map_apply}.
+\end{proof}
+
+\begin{proposition}[Columns before the deletion]\label{determinant_punctured_shift_inside}
+    Let $k,j,b$ be sets.
+    Suppose $b\in\Fin{k}$ and $b\natLt j$.
+    Then $\apply{\SkipMap{k}{j}}{b}=b$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{skip_map_before}.
+\end{proof}
+
+\begin{proposition}[Columns after the deletion]\label{determinant_punctured_shift_outside}
+    Let $k,j,b$ be sets.
+    Suppose $b\in\Fin{k}$ and $b\notin\Fin{j}$.
+    Then $\apply{\SkipMap{k}{j}}{b}=\suc{b}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{skip_map_after}.
+\end{proof}
+
+Every index of the punctured shift stays in the enlarged ordinal and avoids
+the deleted index. The two following facts reduce the case analyses to the
+basic behaviour of natural numbers as ordinals.
+
+\begin{proposition}[The deleted column is a natural index]\label{determinant_punctured_shift_natural}
+    Let $k$ be a natural number and $j\in\indicesThrough{k}$.
+    Then $j$ is a natural number.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{natural_index_bound}.
+\end{proof}
+
+\begin{proposition}[Bound on a column index]\label{determinant_punctured_shift_subseteq}
+    Let $k$ be a natural number and $j\in\indicesThrough{k}$.
+    Then $j\natLe k$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{natural_index_bound}.
+\end{proof}
+
+\begin{proposition}[The shifted column avoids the deleted one]\label{determinant_punctured_shift_value}
+    Let $k$ be a natural number and $j\in\indicesThrough{k}$.
+    Let $b\in\Fin{k}$.
+    Then $\apply{\SkipMap{k}{j}}{b}\in\indicesThrough{k}$ and
+        $\apply{\SkipMap{k}{j}}{b}\neq j$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{skip_index_properties}.
+\end{proof}
+
+\begin{proposition}[Distinct columns have distinct indices]\label{determinant_punctured_shift_injective}
+    Let $k$ be a natural number and $j\in\indicesThrough{k}$.
+    Let $b,b'\in\Fin{k}$.
+    Suppose $\apply{\SkipMap{k}{j}}{b}
+        =\apply{\SkipMap{k}{j}}{b'}$.
+    Then $b=b'$.
+\end{proposition}
+\begin{proof}
+    Let $d=\SkipMap{k}{j}$.
+    $d\in\bijections{\Fin{k}}{\indicesThrough{k}\setminus\{j\}}$ by
+        \auto{skip_index_properties}.
+    $b=\apply{\converse{d}}{d(b)}$ and $b'=\apply{\converse{d}}{d(b')}$ by
+        \auto{bijection_converse_apply_left}.
+    Follows by \auto.
+\end{proof}
+
+Surjectivity is the only step that needs ordinal trichotomy. If $t\notin j$
+and $t\neq j$, then $j\in t$ by connexity of ordinals, so $t$ is nonempty
+and is the successor of its predecessor $d=\natPred{t}$; then $d\notin j$,
+so the punctured shift sends $d$ to $\suc{d}=t$.
+
+\begin{proposition}[Every retained column occurs]\label{determinant_punctured_shift_surjective}
+    Let $k$ be a natural number and $j\in\indicesThrough{k}$.
+    Let $t\in\indicesThrough{k}\setminus\{j\}$.
+    Then there exists $b\in\Fin{k}$ such that
+        $\apply{\SkipMap{k}{j}}{b}=t$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{suc_skip_coord_bijection}.
+\end{proof}
+
+\subsection{Minors obtained by deleting one column}
+
+In the Laplace recursion the minor is formed by deleting the last row, the
+row indexed by $k$, and the column indexed by $j$. Its rows are therefore
+indexed directly by $k$, and only the columns are reindexed, with the
+punctured shift of the remaining columns. The result has size $k$.
+
+\begin{definition}\label{determinant_minor}
+    % @render \mathrm{minor}
+    $\determinantMinorOp:\Set\to\Set\to\Set\to\Set
+        =\fun{k,A,j:\Set}{
+            \Apply{\heteroBinaryGraphOnOp}{k,k,
+                \fun{a,b:\Set}{
+                \apply{A}{(a,\apply{\SkipMap{k}{j}}{b})}}}}$.
+\end{definition}
+
+\begin{abbreviation}[Submatrix after deleting the last row and one column]\label{matrix_last_row_minor}
+    % @doc Square submatrix of A obtained by removing the last row k and column j, with indices starting at zero.
+    % @render \mathrm{minor}_{\row{#1,#3}}(#2)
+    $\lastRowMinor{k}{A}{j}=\Apply{\determinantMinorOp}{k,A,j}$.
+\end{abbreviation}
+
+\begin{proposition}\label{determinant_minor_apply}
+    Let $k,a,b$ be sets.
+    Suppose $a\in k$ and $b\in k$.
+    Let $A,j$ be sets.
+    Then
+        $\apply{\lastRowMinor{k}{A}{j}}{(a,b)}
+            =\apply{A}{(a,\apply{\SkipMap{k}{j}}{b})}$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{determinant_minor,logical_heterogeneous_binary_graph_on_apply}.
+\end{proof}
+
+\begin{proposition}\label{determinant_minor_type}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number and $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $j\in\suc{k}$.
+    Then $\lastRowMinor{k}{A}{j}\in\funs{k\times k}{\carrier[R]}$.
+\end{proposition}
+\begin{proof}
+    Show that for all $a,b$ such that $a\in k$ and $b\in k$ we have
+        $\apply{A}{(a,\apply{\SkipMap{k}{j}}{b})}
+            \in\carrier[R]$.
+    \begin{subproof}
+        Fix $a,b$.
+        Assume $a\in k$ and $b\in k$.
+        $\apply{\SkipMap{k}{j}}{b}\in\suc{k}$ by
+            \obv{determinant_punctured_shift_value}.
+        $k\natLe\suc{k}$ by \obv{subseteq_self_suc_intro}.
+        $a\in\suc{k}$ by \obv{subseteq}.
+        Hence $(a,\apply{\SkipMap{k}{j}}{b})
+            \in\suc{k}\times\suc{k}$ by \obv{times_tuple_intro}.
+        Follows by \obv{funs_type_apply}.
+    \end{subproof}
+    Follows by
+        \auto{determinant_minor,logical_heterogeneous_binary_graph_on_type}.
+\end{proof}
+
+\subsection{The determinant by Laplace expansion}
+
+The zero-size determinant is one. At size $\suc{k}$, we expand along the row
+indexed by $k$: the entry there is multiplied by the signed determinant of the
+minor deleting that row and the corresponding column. The sign is the usual
+alternating sign $(-1)^{k+j}$, written with the natural power of minus one.
+
+\begin{definition}\label{determinant_zero_graph}
+    % @render \mathrm{det}_{0}
+    $\determinantZeroGraphOp:\Set\to\Set
+        =\fun{R:\Set}{
+            \graphOnDomainOp{\funs{\emptyset\times\emptyset}{\carrier[R]}}{A}{\ringOne[R]}}$.
+\end{definition}
+
+\begin{definition}\label{determinant_sum_family}
+    % @render S_{\mathrm{det}}
+    $\determinantSumFamilyOp:\Set\to\Set\to\Set\to\Set\to\Set
+        =\fun{R,k,p:\Set}{\fun{A:\Set}{
+            \graphOnDomainOp{\suc{k}}{j}{
+                \ringMul[R](
+                    \alternatingUnit{R}{k+j},
+                    \ringMul[R](
+                        \apply{A}{(k,j)},
+                        \apply{p}{\lastRowMinor{k}{A}{j}}))}}}$.
+\end{definition}
+
+\begin{definition}\label{determinant_step_graph}
+    % @render \mathrm{step}_{\mathrm{det}}
+    $\determinantStepGraphOp:\Set\to\Set\to\Set\to\Set
+        =\fun{R,k,p:\Set}{
+            \graphOnDomainOp{\funs{\suc{k}\times\suc{k}}{\carrier[R]}}{A}{
+                    \finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                        \Apply{\determinantSumFamilyOp}{R,k,p,A}}}}$.
+\end{definition}
+
+\begin{definition}\label{determinant_family}
+    % @render \mathrm{det}_{\mathrm{fam}}
+    $\determinantFamilyOp:\Set\to\Set\to\Set
+        =\fun{R:\Set}{\fun{n:\Set}{
+            \Apply{\naturalRecOp}
+                {\Apply{\determinantZeroGraphOp}{R},
+                \Apply{\determinantStepGraphOp}{R},n}}}$.
+\end{definition}
+
+\begin{definition}\label{determinant_value}
+    % @render \mathrm{det}
+    $\determinantValueOp:\Set\to\Set\to\Set\to\Set
+        =\fun{R,n,A:\Set}{
+            \apply{\Apply{\determinantFamilyOp}{R,n}}{A}}$.
+\end{definition}
+
+\begin{abbreviation}[Determinant]\label{matrix_determinant}
+    % @doc Determinant of a square matrix A of size n over R.
+    % @render \mathrm{det}_{\row{#1,#2}}(#3)
+    $\determinant{R}{n}{A}=\Apply{\determinantValueOp}{R,n,A}$.
+\end{abbreviation}
+
+\begin{proposition}\label{determinant_family_zero}
+    Let $R$ be a set.
+    Then $\Apply{\determinantFamilyOp}{R,\emptyset}
+        =\Apply{\determinantZeroGraphOp}{R}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{determinant_family,natural_recursion_zero}.
+\end{proof}
+
+\begin{proposition}\label{determinant_family_successor}
+    Let $R$ be a set and $k$ be a natural number.
+    Then
+        $\Apply{\determinantFamilyOp}{R,\suc{k}}
+            =\Apply{\determinantStepGraphOp}{R,k,
+                \Apply{\determinantFamilyOp}{R,k}}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{determinant_family,natural_recursion_successor}.
+\end{proof}
+
+\begin{proposition}\label{determinant_value_zero_size}
+    Let $R$ be a commutative ring and
+        $A\in\funs{\emptyset\times\emptyset}{\carrier[R]}$.
+    Then $\determinant{R}{\emptyset}{A}=\ringOne[R]$.
+\end{proposition}
+\begin{proof}
+    $\Apply{\determinantFamilyOp}{R,\emptyset}
+        =\Apply{\determinantZeroGraphOp}{R}$ by
+        \obv{determinant_family_zero}.
+    Follows by
+        \auto{determinant_value,determinant_zero_graph,
+            logical_graph_on_domain_apply}.
+\end{proof}
+
+\subsection{Signed summands and powers of minus one}
+
+The sign of the $(k,j)$th term is the natural power of minus one. Powers of
+minus one are always one or minus one, and two equal factors multiply to one.
+
+\begin{proposition}\label{determinant_sign_type}
+    Let $R$ be a commutative ring and $m$ be a natural number.
+    Then $\alternatingUnit{R}{m}\in\carrier[R]$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{commutative_ring_is_ring,alternating_unit_type}.
+\end{proof}
+
+\begin{proposition}[Multiplying signs]\label{determinant_sign_addition}
+    Let $R$ be a commutative ring and $m,n$ be natural numbers.
+    Then $\alternatingUnit{R}{m+n}
+        =\ringMul[R](\alternatingUnit{R}{m},
+            \alternatingUnit{R}{n})$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{commutative_ring_is_ring,alternating_unit_add}.
+\end{proof}
+
+\begin{proposition}[Sign of an even index]\label{determinant_sign_double}
+    Let $R$ be a commutative ring and $k$ be a natural number.
+    Then $\alternatingUnit{R}{k+k}=\ringOne[R]$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{commutative_ring_is_ring,alternating_unit_double}.
+\end{proof}
+
+\begin{proposition}\label{determinant_sum_family_value}
+    Let $k,j$ be sets.
+    Suppose $j\in\suc{k}$.
+    Let $R,p,A$ be sets.
+    Then
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,p,A}}{j}
+            =\ringMul[R](
+                \alternatingUnit{R}{k+j},
+                \ringMul[R](\apply{A}{(k,j)},
+                    \apply{p}{\lastRowMinor{k}{A}{j}}))$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{determinant_sum_family,logical_graph_on_domain_apply}.
+\end{proof}
+
+\subsection{Laplace expansion along the last row}
+
+The defining equation records the expansion that the recursion performs at
+each successor size.
+
+\begin{theorem}\label{determinant_value_successor}
+    Let $R$ be a commutative ring and $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Then
+        $\determinant{R}{\suc{k}}{A}
+            =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                \Apply{\determinantSumFamilyOp}{R,k,
+                    \Apply{\determinantFamilyOp}{R,k},A}}$.
+\end{theorem}
+\begin{proof}
+    $\Apply{\determinantFamilyOp}{R,\suc{k}}
+        =\Apply{\determinantStepGraphOp}{R,k,
+            \Apply{\determinantFamilyOp}{R,k}}$ by
+        \obv{determinant_family_successor}.
+    Follows by
+        \auto{determinant_value,determinant_step_graph,
+            logical_graph_on_domain_apply}.
+\end{proof}
+
+\subsection{Typing the signed summand family}
+
+The signed summand at $j$ is the product of three scalars: the sign, the
+$k$-th row entry $\apply{A}{(k,j)}$, and the previous determinant value
+at the minor. The same summand expression appears below in three roles: as
+the value of the family at a point, as the graph whose values are being
+typed, and in the definitional equation for the family. We prove the
+pointwise typing claim first; the graph typing is then the general set-domain
+graph theorem, and the last step only unfolds the definition.
+
+\begin{lemma}\label{determinant_sum_family_type}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number and $p$ be a set.
+    Suppose for every $C\in\funs{k\times k}{\carrier[R]}$ we have
+        $\apply{p}{C}\in\carrier[R]$.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Then $\Apply{\determinantSumFamilyOp}{R,k,p,A}
+        \in\funs{\suc{k}}{\carrier[R]}$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Show that for every $x\in\suc{k}$ we have
+        $\Apply{\fun{j:\Set}{
+            \ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](\apply{A}{(k,j)},
+                    \apply{p}{\lastRowMinor{k}{A}{j}}))}}{x}
+            \in\carrier[R]$.
+    \begin{subproof}
+        Fix $x\in\suc{k}$.
+        $x$ is a natural number by
+            \obv{determinant_punctured_shift_natural}.
+        $k+x$ is a natural number by \obv{num_addition_on_naturals}.
+        $k\in\suc{k}$ by \obv{suc_intro_self}.
+        $\apply{A}{(k,x)}\in\carrier[R]$ by
+            \obv{funs_type_apply,times_tuple_intro}.
+        $\lastRowMinor{k}{A}{x}
+            \in\funs{k\times k}{\carrier[R]}$ by
+            \obv{determinant_minor_type}.
+        Hence $\apply{p}{\lastRowMinor{k}{A}{x}}
+            \in\carrier[R]$.
+        $\alternatingUnit{R}{k+x}\in\carrier[R]$ by
+            \obv{determinant_sign_type}.
+        $\ringMul[R](\apply{A}{(k,x)},
+                \apply{p}{\lastRowMinor{k}{A}{x}})
+            \in\carrier[R]$ by \obv{ring_mul_type}.
+        $\ringMul[R](\alternatingUnit{R}{k+x},
+                \ringMul[R](\apply{A}{(k,x)},
+                    \apply{p}{\lastRowMinor{k}{A}{x}}))
+            \in\carrier[R]$ by \obv{ring_mul_type}.
+        Follows.
+    \end{subproof}
+    Hence
+        $\graphOnDomainOp{\suc{k}}{j}{\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](\apply{A}{(k,j)},
+                    \apply{p}{\lastRowMinor{k}{A}{j}}))}
+            \in\funs{\suc{k}}{\carrier[R]}$ by
+        \obv{logical_graph_on_domain_type}.
+    $\Apply{\determinantSumFamilyOp}{R,k,p,A}
+        =\graphOnDomainOp{\suc{k}}{j}{\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](\apply{A}{(k,j)},
+                    \apply{p}{\lastRowMinor{k}{A}{j}}))}$ by
+        \obv{determinant_sum_family}.
+    Follows.
+\end{proof}
+
+\subsection{The determinant of a typed matrix is a scalar}
+
+The determinant value of a typed matrix is an element of the scalar carrier.
+The recursion is read as a family of total set terms, so the proof is an
+induction on the size: the successor value is a finite sum of scalars, and the
+ring-level finite-sum typing turns that sum back into a scalar. The induction step
+also records that every value of the previous determinant graph at a typed
+minor is a scalar, which is what the summand typing needs.
+
+\begin{theorem}\label{determinant_value_type}
+    Let $R$ be a commutative ring.
+    Let $n$ be a natural number and $A\in\funs{n\times n}{\carrier[R]}$.
+    Then $\determinant{R}{n}{A}\in\carrier[R]$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $C=\{k\in\naturals\mid
+        \text{for every $B\in\funs{k\times k}{\carrier[R]}$ we have
+            $\determinant{R}{k}{B}\in\carrier[R]$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        Show that for every $B\in\funs{\emptyset\times\emptyset}{\carrier[R]}$
+            we have $\determinant{R}{\emptyset}{B}\in\carrier[R]$.
+        \begin{subproof}
+            Fix $B\in\funs{\emptyset\times\emptyset}{\carrier[R]}$.
+            $\determinant{R}{\emptyset}{B}=\ringOne[R]$ by
+                \obv{determinant_value_zero_size}.
+            $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+            Follows.
+        \end{subproof}
+        Follows by \obv{omega_empty}.
+    \end{subproof}
+    Show that for every $k\in C$ we have $\suc{k}\in C$.
+    \begin{subproof}
+        Fix $k\in C$.
+        Hence $k$ is a natural number and for every
+            $B\in\funs{k\times k}{\carrier[R]}$ we have
+            $\determinant{R}{k}{B}\in\carrier[R]$.
+        Show that for every $B\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$
+            we have $\determinant{R}{\suc{k}}{B}\in\carrier[R]$.
+        \begin{subproof}
+            Fix $B\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+            $\determinant{R}{\suc{k}}{B}
+                =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                    \Apply{\determinantSumFamilyOp}{R,k,
+                        \Apply{\determinantFamilyOp}{R,k},B}}$ by
+                \obv{determinant_value_successor}.
+            Show that for every $D\in\funs{k\times k}{\carrier[R]}$ we have
+                $\apply{\Apply{\determinantFamilyOp}{R,k}}{D}
+                    \in\carrier[R]$.
+            \begin{subproof}
+                Fix $D\in\funs{k\times k}{\carrier[R]}$.
+                $\determinant{R}{k}{D}\in\carrier[R]$.
+                $\apply{\Apply{\determinantFamilyOp}{R,k}}{D}
+                    =\determinant{R}{k}{D}$ by
+                    \obv{determinant_value}.
+                Follows.
+            \end{subproof}
+            $\Apply{\determinantSumFamilyOp}{R,k,
+                    \Apply{\determinantFamilyOp}{R,k},B}
+                \in\funs{\suc{k}}{\carrier[R]}$ by
+                \obv{determinant_sum_family_type}.
+            $\suc{k}$ is a natural number by \obv{omega_successor}.
+            Hence $\suc{k}$ is finite by \obv{natural_number_is_finite}.
+            $\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                    \Apply{\determinantSumFamilyOp}{R,k,
+                        \Apply{\determinantFamilyOp}{R,k},B}}
+                \in\carrier[R]$ by \obv{ring_finite_sum_type}.
+            Follows.
+        \end{subproof}
+        Follows by \obv{omega_successor}.
+    \end{subproof}
+    Hence $C$ is an inductive set by \obv{inductive_set}.
+    Hence every natural number is an element of $C$ by \obv{omega_minimal}.
+    Thus $n\in C$.
+    Follows.
+\end{proof}
+
+\subsection{The identity matrix}
+
+The identity matrix and its entry laws come from the matrix scalar module.
+Here we prove that deleting the last row and the last column leaves the
+identity matrix of the predecessor size.
+
+\begin{proposition}\label{determinant_minor_identity}
+    Let $R$ be a commutative ring and $k$ be a natural number.
+    Then
+        $\lastRowMinor{k}
+            {\identityMatrix{R}{\suc{k}}}{k}
+            =\identityMatrix{R}{k}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\identityMatrix{R}{\suc{k}}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_identity_type}.
+    $\lastRowMinor{k}
+        {\identityMatrix{R}{\suc{k}}}{k}
+        \in\funs{k\times k}{\carrier[R]}$ by
+        \obv{determinant_minor_type,suc_intro_self}.
+    $\identityMatrix{R}{k}
+        \in\funs{k\times k}{\carrier[R]}$ by
+        \obv{determinant_identity_type}.
+    Show that for every $p\in k\times k$ we have
+        $\apply{\lastRowMinor{k}
+            {\identityMatrix{R}{\suc{k}}}{k}}{p}
+            =\apply{\identityMatrix{R}{k}}{p}$.
+    \begin{subproof}
+        Fix $p\in k\times k$.
+        Take $a,b$ such that $a\in k$ and $b\in k$ and $p=(a,b)$ by
+            \obv{times_elem_is_tuple}.
+        $\apply{\SkipMap{k}{k}}{b}=b$ by
+            \obv{determinant_punctured_shift_inside}.
+        $(a,\apply{\SkipMap{k}{k}}{b})=(a,b)$ by
+            \obv{pair_eq_iff}.
+        $\apply{\lastRowMinor{k}
+            {\identityMatrix{R}{\suc{k}}}{k}}{(a,b)}
+            =\apply{\identityMatrix{R}{\suc{k}}}
+                {(a,\apply{\SkipMap{k}{k}}{b})}$ by
+            \auto{determinant_minor_apply}.
+        $k\natLe\suc{k}$ by \obv{subseteq_self_suc_intro}.
+        $a\in\suc{k}$ by \obv{subseteq}.
+        $b\in\suc{k}$ by \obv{subseteq}.
+        \begin{byCase}
+            \caseOf{$a=b$.}
+                $\apply{\identityMatrix{R}{\suc{k}}}{(a,a)}
+                    =\ringOne[R]$ and
+                $\apply{\identityMatrix{R}{k}}{(a,a)}
+                    =\ringOne[R]$ by
+                    \obv{determinant_identity_diagonal}.
+            \caseOf{$a\neq b$.}
+                $\apply{\identityMatrix{R}{\suc{k}}}{(a,b)}
+                    =\ringZero[R]$ and
+                $\apply{\identityMatrix{R}{k}}{(a,b)}
+                    =\ringZero[R]$ by
+                    \obv{determinant_identity_off_diagonal}.
+        \end{byCase}
+    \end{subproof}
+    Follows by \obv{typed_functions_equal_from_agreement,
+        determinant_minor_type,determinant_identity_type}.
+\end{proof}

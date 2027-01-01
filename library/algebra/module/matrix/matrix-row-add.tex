@@ -1,0 +1,289 @@
+\import{algebra/module/matrix/matrix-invertibility.tex}
+\import{algebra/module/matrix/matrix-scalar.tex}
+\import{algebra/ring/finite-add.tex}
+\import{set/finitely-supported-function.tex}
+
+\section{Adding multiples of rows}
+
+An update replaces each row $r$ of $A$ by that row plus a left
+multiple of row $\sigma(r)$. All the entries on the right are read
+from the original matrix. Taking a multiplier supported at just
+one index gives an elementary row addition.
+
+\subsection{Simultaneous updates}
+
+\begin{abbreviation}[Simultaneous row additions]\label{matrix_row_updates}
+    % @doc Add to each row r of A the row selected by the map s, multiplied on the left by the coefficient at r.
+    % @render \mathrm{rows}_{\row{#5,#6}}(#4)
+    % @hide R m n
+    $\rowUpdates{R}{m}{n}{A}{s}{b}=\graphOnDomainOp{n\times m}{p}{
+        \ringAdd[R](\apply{A}{(\fst{p},\snd{p})},
+            \ringMul[R](\apply{b}{\fst{p}},\apply{A}{(\apply{s}{\fst{p}},\snd{p})}))}$.
+\end{abbreviation}
+
+\begin{lemma}[Entries of the updated matrix]\label{matrix_row_add_value}
+    Let $j\in n$ and $i\in m$.
+    Then $\apply{\rowUpdates{R}{m}{n}{A}{s}{b}}{(j,i)}
+        =\ringAdd[R](A((j,i)),\ringMul[R](b(j),A((s(j),i))))$.
+\end{lemma}
+\begin{proof}
+    $(j,i)\in n\times m$ by \obv{times_tuple_intro}.
+    Follows by \auto{logical_graph_on_domain_apply,fst_eq,snd_eq}.
+\end{proof}
+
+The selection map keeps the chosen row index in the row set. Ring
+multiplication and addition then keep every updated entry in the scalar
+carrier, with the exact matrix domain supplied by the graph construction.
+
+\begin{proposition}\label{matrix_row_add_type}
+    Let $R$ be a ring.
+    Let $A\in\funs{n\times m}{\carrier[R]}$.
+    Let $\lambda\in\funs{n}{\carrier[R]}$.
+    Let $\sigma\in\funs{n}{n}$.
+    Let $A'=\rowUpdates{R}{m}{n}{A}{\sigma}{\lambda}$.
+    Then $A'\in\funs{n\times m}{\carrier[R]}$.
+\end{proposition}
+\begin{proof}
+    Show that for every $p\in n\times m$ we have
+        $\ringAdd[R](\apply{A}{(\fst{p},\snd{p})},
+            \ringMul[R](\apply{\lambda}{\fst{p}},
+                \apply{A}{(\apply{\sigma}{\fst{p}},\snd{p})}))
+            \in\carrier[R]$.
+    \begin{subproof}
+        Fix $p\in n\times m$.
+        $\fst{p}\in n$ and $\snd{p}\in m$ by \obv{fst_type,snd_type}.
+        $\apply{\sigma}{\fst{p}}\in n$ by \obv{funs_type_apply}.
+        $(\fst{p},\snd{p})\in n\times m$ and
+            $(\apply{\sigma}{\fst{p}},\snd{p})\in n\times m$ by
+            \obv{times_tuple_intro}.
+        $\apply{A}{(\fst{p},\snd{p})},
+            \apply{A}{(\apply{\sigma}{\fst{p}},\snd{p})},
+            \apply{\lambda}{\fst{p}}\in\carrier[R]$ by
+            \obv{funs_type_apply}.
+        $\ringMul[R](\apply{\lambda}{\fst{p}},
+            \apply{A}{(\apply{\sigma}{\fst{p}},\snd{p})})
+            \in\carrier[R]$ by \obv{ring_mul_type}.
+        Follows by \obv{ring_add_type}.
+    \end{subproof}
+    Follows by \auto{logical_graph_on_domain_type}.
+\end{proof}
+
+\subsection{A simultaneous row addition as a left matrix product}
+
+Applying the same update to the identity produces a left multiplier.
+The two scalar summand families are evaluated separately, so the
+selected row may equal the row being updated. No invertibility or
+commutativity of scalar multiplication is required.
+
+\begin{theorem}[Applying all row updates at once]\label{matrix_row_add_eq_left_product}
+    Let $R$ be a ring.
+    Suppose $m,n\in\naturals$ and $A\in\funs{n\times m}{\carrier[R]}$.
+    Let $\lambda\in\funs{n}{\carrier[R]}$ and $\sigma\in\funs{n}{n}$.
+    Let $I=\identityMatrix{R}{n}$.
+    Let $A'=\rowUpdates{R}{m}{n}{A}{\sigma}{\lambda}$.
+    Let $E=\rowUpdates{R}{n}{n}{I}{\sigma}{\lambda}$.
+    Then $A'=\matrixProduct{R}{m}{n}{n}{E}{A}$.
+\end{theorem}
+\begin{proof}
+    Let $C=\carrier[R]$.
+    Let $z=\ringZero[R]$ and $u=\ringOne[R]$.
+    Let $T=\matrixProduct{R}{m}{n}{n}{E}{A}$.
+    $n$ is finite by \auto{natural_number_is_finite}.
+    $I\in\funs{n\times n}{C}$ by \auto{determinant_identity_type}.
+    $A'\in\funs{n\times m}{C}$ and $E\in\funs{n\times n}{C}$ by \auto{matrix_row_add_type}.
+    $T\in\funs{n\times m}{C}$ by \auto{matrix_product_type}.
+    Show that for every $p\in n\times m$ we have $A'(p)=T(p)$.
+    \begin{subproof}
+        Fix $p\in n\times m$.
+        Take $r,c$ such that $r\in n$ and $c\in m$ and $p=(r,c)$ by \auto{times_elem_is_tuple}.
+        Let $s=\sigma(r)$ and $b=\lambda(r)$.
+        $s\in n$ and $b\in C$ by \auto{funs_type_apply}.
+        Let $f=\graphOnDomainOp{n}{k}{
+            \ringMul[R](I((r,k)),A((k,c)))}$.
+        Let $g=\graphOnDomainOp{n}{k}{
+            \ringMul[R](\ringMul[R](b,I((s,k))),A((k,c)))}$.
+        Let $h=\graphOnDomainOp{n}{k}{
+            \ringMul[R](E((r,k)),A((k,c)))}$.
+        Show that for every $k\in n$ we have
+            $A((k,c)),I((r,k)),I((s,k)),E((r,k))\in C$.
+        \begin{subproof}
+            Fix $k\in n$.
+            $(k,c)\in n\times m$ and $(r,k),(s,k)\in n\times n$ by \auto{times_tuple_intro}.
+            Follows by \auto{funs_type_apply}.
+        \end{subproof}
+        $f,g,h\in\funs{n}{C}$ by \auto{ring_mul_type,logical_graph_on_domain_type}.
+        Show that for every $k\in n$ we have $h(k)=\ringAdd[R](f(k),g(k))$.
+        \begin{subproof}
+            Fix $k\in n$.
+            Let $x=I((r,k))$.
+            Let $y=\ringMul[R](b,I((s,k)))$ and $a=A((k,c))$.
+            $x,y,a\in C$ by \auto{ring_mul_type}.
+            $E((r,k))=\ringAdd[R](x,y)$ by \auto{matrix_row_add_value}.
+            $h(k)=\ringMul[R](E((r,k)),a)$ by \auto{logical_graph_on_domain_apply}.
+            $f(k)=\ringMul[R](x,a)$ and $g(k)=\ringMul[R](y,a)$ by
+                \auto{logical_graph_on_domain_apply}.
+            $\ringMul[R](\ringAdd[R](x,y),a)=\ringAdd[R](\ringMul[R](x,a),\ringMul[R](y,a))$ by
+                \auto{ring_distributive_right}.
+            Follows by \auto.
+        \end{subproof}
+        $T(p)=\finiteSum{\AdditiveGroup{R}}{n}{h}$ by \auto{matrix_product_apply}.
+        $\finiteSum{\AdditiveGroup{R}}{n}{h}=\ringAdd[R](
+            \finiteSum{\AdditiveGroup{R}}{n}{f},\finiteSum{\AdditiveGroup{R}}{n}{g})$ by
+            \auto{ring_finite_sum_add_values}.
+        $I((r,r))=u$ and $I((s,s))=u$ by \auto{determinant_identity_diagonal}.
+        $f(r)=A((r,c))$ by \auto{logical_graph_on_domain_apply,ring_mul_one_left}.
+        $g(s)=\ringMul[R](b,A((s,c)))$ by \auto{logical_graph_on_domain_apply,ring_mul_one_right}.
+        Show that for every $k\in n\setminus\{r\}$ we have $f(k)=z$.
+        \begin{subproof}
+            Fix $k\in n\setminus\{r\}$.
+            $k\in n$ and $k\neq r$ by \auto{setminus,singleton_iff}.
+            $I((r,k))=z$ by \auto{determinant_identity_off_diagonal}.
+            Follows by \auto{logical_graph_on_domain_apply,ring_mul_zero_left}.
+        \end{subproof}
+        Show that for every $k\in n\setminus\{s\}$ we have $g(k)=z$.
+        \begin{subproof}
+            Fix $k\in n\setminus\{s\}$.
+            $k\in n$ and $k\neq s$ by \auto{setminus,singleton_iff}.
+            $I((s,k))=z$ by \auto{determinant_identity_off_diagonal}.
+            $\ringMul[R](b,z)=z$ by \auto{ring_mul_zero_right}.
+            Follows by \auto{logical_graph_on_domain_apply,ring_mul_zero_left}.
+        \end{subproof}
+        $\finiteSum{\AdditiveGroup{R}}{n}{f}=f(r)$ and
+            $\finiteSum{\AdditiveGroup{R}}{n}{g}=g(s)$ by \auto{ring_finite_sum_single}.
+        $A'(p)=\ringAdd[R](A((r,c)),\ringMul[R](b,A((s,c))))$ by \auto{matrix_row_add_value}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\subsection{One row at a time}
+
+For $i\ne j$ the operation $R_i\gets R_i+cR_j$ leaves row $j$
+fixed, so replacing $c$ by $-c$ undoes the operation. The formulas
+for the entries and for left multiplication also hold when $i=j$.
+
+\begin{abbreviation}[Adding a multiple of a selected row]\label{matrix_add_row_multiple}
+    % @doc Replace row i of A by row i plus c times row j, leaving all other rows unchanged.
+    % @render \mathrm{add}_{\row{#5,#6}}(#4,#7)
+    % @hide R m n
+    $\addRowMultiple{R}{m}{n}{A}{i}{j}{c}
+        =\rowUpdates{R}{m}{n}{A}{n\times\{j\}}{
+            \apply{\graphOnDomainOp{\carrier[R]}{a}{
+                \pointMass{n}{\carrier[R]}{\ringZero[R]}{i}{a}}}{c}}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Elementary row addition matrix]\label{row_addition_matrix}
+    % @doc The elementary matrix I + c e_i e_j^T over R, also defined for i = j.
+    % @render \row{(I+#5e_{#3}e_{#4}^{\mathsf{T}})}
+    % @hide R n
+    $\rowAdditionMatrix{R}{n}{i}{j}{c}
+        =\apply{\graphOnDomainOp{\carrier[R]}{a}{
+            \addRowMultiple{R}{n}{n}{\identityMatrix{R}{n}}{i}{j}{a}}}{c}$.
+\end{abbreviation}
+
+\begin{lemma}[Updating one row by left multiplication]\label{matrix_single_row_add_data}
+    Let $R$ be a ring and $m,n\in\naturals$.
+    Let $A\in\funs{n\times m}{\carrier[R]}$ and $c\in\carrier[R]$.
+    Let $i,j\in n$.
+    Let $E=\rowAdditionMatrix{R}{n}{i}{j}{c}$ and $D=\addRowMultiple{R}{m}{n}{A}{i}{j}{c}$.
+    Then
+    \begin{enumerate}
+        \item $E\in\squareMatrices{R}{n}$
+        \item $D\in\funs{n\times m}{\carrier[R]}$
+        \item $D=\matrixProduct{R}{m}{n}{n}{E}{A}$
+        \item for every $k\in m$ we have $D((i,k))=A((i,k))+_{R}(c*_{R}A((j,k)))$
+        \item for all $r,k$ such that $r\in n$ and $r\neq i$ and $k\in m$ we have $D((r,k))=A((r,k))$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $C=\carrier[R]$ and $I=\identityMatrix{R}{n}$.
+    Let $s=n\times\{j\}$ and $b=\pointMass{n}{C}{\ringZero[R]}{i}{c}$.
+    $\ringZero[R]\in C$ by \obv{ring_zero_type}.
+    $s\in\funs{n}{n}$ by \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom}.
+    $b\in\funs{n}{C}$ by \auto{point_mass_finitely_supported,finitely_supported_functions_iff}.
+    $D=\rowUpdates{R}{m}{n}{A}{s}{b}$ and $E=\rowUpdates{R}{n}{n}{I}{s}{b}$ by
+        \auto{logical_graph_on_domain_apply}.
+    $I,E\in\squareMatrices{R}{n}$ and $D\in\funs{n\times m}{C}$ by
+        \auto{determinant_identity_type,matrix_row_add_type}.
+    $D=\matrixProduct{R}{m}{n}{n}{E}{A}$ by \auto{matrix_row_add_eq_left_product}.
+    For all $r,k$ such that $r\in n$ and $k\in m$ we have
+        $D((r,k))=A((r,k))+_{R}(b(r)*_{R}A((j,k)))$ by
+        \auto{matrix_row_add_value,constant_graph_application}.
+    $b(i)=c$ by \obv{point_mass_selected}.
+    Show that for all $r,k$ such that $r\in n$ and $r\neq i$ and $k\in m$ we have $D((r,k))=A((r,k))$.
+    \begin{subproof}
+        Fix $r,k$.
+        Assume $r\in n$ and $r\neq i$ and $k\in m$.
+        $b(r)=\ringZero[R]$ by \obv{point_mass_other}.
+        $A((r,k)),A((j,k))\in C$ by \auto{times_tuple_intro,funs_type_apply}.
+        Follows by \auto{ring_mul_zero_left,ring_add_zero_right}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Cancelling two updates of one row]\label{matrix_row_add_cancel}
+    Let $R$ be a ring, $n\in\naturals$, and $i,j\in n$.
+    Suppose $i\neq j$.
+    Let $a,b\in\carrier[R]$. Suppose $a+_{R}b=\ringZero[R]$.
+    Let $E=\rowAdditionMatrix{R}{n}{i}{j}{a}$ and $F=\rowAdditionMatrix{R}{n}{i}{j}{b}$.
+    Then $\matrixProduct{R}{n}{n}{n}{F}{E}=\identityMatrix{R}{n}$.
+\end{lemma}
+\begin{proof}
+    Let $I=\identityMatrix{R}{n}$ and $D=\addRowMultiple{R}{n}{n}{E}{i}{j}{b}$.
+    $I\in\squareMatrices{R}{n}$ by \obv{determinant_identity_type}.
+    $E=\addRowMultiple{R}{n}{n}{I}{i}{j}{a}$ by \auto{logical_graph_on_domain_apply}.
+    $E,D\in\squareMatrices{R}{n}$ and $D=\matrixProduct{R}{n}{n}{n}{F}{E}$ by
+        \auto{matrix_single_row_add_data}.
+    Show that for every $p\in n\times n$ we have $D(p)=I(p)$.
+    \begin{subproof}
+        Fix $p\in n\times n$.
+        Take $r,k\in n$ such that $p=(r,k)$ by \auto{times_elem_is_tuple}.
+        If $r\neq i$, then $D(p)=I(p)$ by \auto{matrix_single_row_add_data}.
+        Show that if $r=i$, then $D(p)=I(p)$.
+        \begin{subproof}
+            Assume $r=i$.
+            Let $x=I((i,k))$ and $y=I((j,k))$.
+            $x,y\in\carrier[R]$ by \auto{times_tuple_intro,funs_type_apply}.
+            $E((j,k))=y$ and $E((i,k))=x+_{R}(a*_{R}y)$ by \auto{matrix_single_row_add_data}.
+            $D(p)=(x+_{R}(a*_{R}y))+_{R}(b*_{R}y)$ by \auto{matrix_single_row_add_data}.
+            $(a*_{R}y)+_{R}(b*_{R}y)=(a+_{R}b)*_{R}y=\ringZero[R]$ by
+                \auto{ring_distributive_right,ring_mul_zero_left}.
+            Follows by \auto{ring_add_associative,ring_mul_type,ring_add_zero_right}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{theorem}[Inverting an elementary row addition]\label{matrix_single_row_add_multiplier_has_negated_inverse}
+    Let $R$ be a ring and $n\in\naturals$.
+    Let $i,j\in n$. Suppose $i\neq j$.
+    Let $c\in\carrier[R]$ and $I=\identityMatrix{R}{n}$.
+    Let $E=\rowAdditionMatrix{R}{n}{i}{j}{c}$ and $F=\rowAdditionMatrix{R}{n}{i}{j}{-_{R}c}$.
+    Then
+    \begin{enumerate}
+        \item $E$ is an invertible matrix over $R$ of size $n$
+        \item $F$ is an invertible matrix over $R$ of size $n$
+        \item $\matrixProduct{R}{n}{n}{n}{E}{F}=I$
+        \item $\matrixProduct{R}{n}{n}{n}{F}{E}=I$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $-_{R}c\in\carrier[R]$ and $I\in\squareMatrices{R}{n}$ by
+        \obv{ring_neg_type,determinant_identity_type}.
+    $E,F\in\squareMatrices{R}{n}$ by \auto{matrix_single_row_add_data}.
+    $\matrixProduct{R}{n}{n}{n}{E}{F}=I$ and $\matrixProduct{R}{n}{n}{n}{F}{E}=I$ by
+        \auto{matrix_row_add_cancel,ring_add_inverse_left,ring_add_inverse_right}.
+    Follows by \auto{matrix_invertible}.
+\end{proof}
+
+\begin{corollary}[An invertible left multiplier]\label{matrix_single_row_add_eq_invertible_left_product}
+    Let $R$ be a ring and $m,n\in\naturals$.
+    Let $i,j\in n$. Suppose $i\neq j$.
+    Let $A\in\funs{n\times m}{\carrier[R]}$ and $c\in\carrier[R]$.
+    Let $E=\rowAdditionMatrix{R}{n}{i}{j}{c}$ and $D=\addRowMultiple{R}{m}{n}{A}{i}{j}{c}$.
+    Then $D=\matrixProduct{R}{m}{n}{n}{E}{A}$ and $E$ is an invertible matrix over $R$ of size $n$.
+\end{corollary}
+\begin{proof}
+    Follows by \obv{matrix_single_row_add_data,matrix_single_row_add_multiplier_has_negated_inverse}.
+\end{proof}

@@ -1,0 +1,597 @@
+\import{real/core.tex}
+\import{analysis/real/integration/fundamental-theorem/antiderivatives.tex}
+\import{analysis/multivariable/fields/scalar-field-algebra.tex}
+\import{analysis/pde/field-estimates.tex}
+\import{analysis/pde/transport/characteristics.tex}
+
+\section{Characteristic variables, Cauchy problem, and stability for a linear elastic bar}
+
+\subsection{The two characteristic variables for a linear elastic bar}
+
+For velocity $v$, tensile strain $e$ and wave speed $c>0$, the two
+characteristic variables are $v+ce$ and $v-ce$. Their average gives
+the velocity. Half their difference gives the strain multiplied by
+the wave speed. These formulas determine the state and conversely
+recover any prescribed pair of characteristic values.
+
+\begin{theorem}[Recovering velocity and strain]\label{elastic_characteristic_values_recover}
+    Let $c\in\reals$.
+    Suppose $c\realGt 0$.
+    Let $v,e\in\reals$.
+    Let $p=\realAdd{v}{\realMul{c}{e}}$ and $q=v\minus\realMul{c}{e}$.
+    Let $a=\realAdd{p}{q}$ and $b=p\minus q$.
+    Then $p,q\in\reals$ and $\realMul{\realHalf}{a}=v$ and
+        $\realMul{\realReciprocal{c}}{\realMul{\realHalf}{b}}=e$.
+\end{theorem}
+\begin{proof}
+    Let $r=\realMul{c}{e}$.
+    $r\in\reals$ by \obv{real_mul_closed}.
+    $p,q\in\reals$ by \obv{real_sum_difference_twice}.
+    $\realMul{\realHalf}{a}=v$ and $\realMul{\realHalf}{b}=r$ by \auto{real_sum_difference_recover}.
+    $c\neq 0$ by \auto{real_lt_irreflexive}.
+    $\realReciprocal{c}\in\reals$ by \obv{real_reciprocal_closed}.
+    $\realMul{\realReciprocal{c}}{c}=1$
+        by \obv{real_reciprocal_inverse_left}.
+    Follows by \auto{real_mul_associative,real_mul_one_left}.
+\end{proof}
+
+\begin{corollary}[The two characteristic values determine the state]\label{elastic_characteristic_values_injective}
+    Let $c\in\reals$.
+    Suppose $c\realGt 0$.
+    Let $v,e,u,d\in\reals$.
+    Suppose $\realAdd{v}{\realMul{c}{e}}=\realAdd{u}{\realMul{c}{d}}$ and
+        $v\minus\realMul{c}{e}=u\minus\realMul{c}{d}$.
+    Then $v=u$ and $e=d$.
+\end{corollary}
+\begin{proof}
+    Let $p=\realAdd{v}{\realMul{c}{e}}$ and $q=v\minus\realMul{c}{e}$.
+    Let $a=\realAdd{p}{q}$ and $b=p\minus q$.
+    $\realMul{\realHalf}{a}=v$ and $\realMul{\realReciprocal{c}}{\realMul{\realHalf}{b}}=e$
+        by \obv{elastic_characteristic_values_recover}.
+    $\realMul{\realHalf}{a}=u$ and $\realMul{\realReciprocal{c}}{\realMul{\realHalf}{b}}=d$
+        by \auto{elastic_characteristic_values_recover}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Prescribing both characteristic values]\label{elastic_characteristic_values_construct}
+    Let $c\in\reals$.
+    Suppose $c\realGt 0$.
+    Let $p,q\in\reals$.
+    Let $a=\realAdd{p}{q}$ and $b=p\minus q$.
+    Let $v=\realMul{\realHalf}{a}$ and $e=\realMul{\realReciprocal{c}}{\realMul{\realHalf}{b}}$.
+    Then $v,e\in\reals$ and $\realAdd{v}{\realMul{c}{e}}=p$ and $v\minus\realMul{c}{e}=q$.
+\end{theorem}
+\begin{proof}
+    Let $r=\realMul{\realHalf}{b}$.
+    $v,r\in\reals$ and $\realAdd{v}{r}=p$ and $v\minus r=q$ by \obv{real_sum_difference_construct}.
+    $c\neq 0$ by \auto{real_lt_irreflexive}.
+    $\realReciprocal{c}\in\reals$ by \obv{real_reciprocal_closed}.
+    $e\in\reals$ by \obv{real_mul_closed}.
+    $\realMul{c}{\realReciprocal{c}}=1$ by \obv{real_reciprocal_inverse_right}.
+    $\realMul{c}{e}=r$ by \auto{real_mul_associative,real_mul_one_left}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Velocity and strain in a linear elastic bar}
+
+The bar is homogeneous, with unit mass density and constant wave
+speed $c>0$. The stress is $c^2 e$, positive in tension. Balance of
+momentum and the rate of change of strain give the equations
+\[
+v_t=c^2 e_x,\qquad e_t=v_x .
+\]
+There is no body force. Position has index $0$ and time has index $1$.
+The combinations $v+ce$ and $v-ce$ propagate in opposite directions.
+
+\begin{definition}[Classical one-dimensional linear elasticity]\label{classical_linear_elastic_system}
+    % @doc Classical velocity and strain fields for a one-dimensional homogeneous elastic bar with unit density.
+    $v$ satisfies the linear elastic wave equations with strain $e$ and wave speed $c$ on $D$ iff
+    \begin{itemize}
+        \item $c\in\reals$ and $c\realGt 0$
+        \item $v$ is a continuously differentiable scalar field on $D$ in coordinates $2$
+        \item $e$ is a continuously differentiable scalar field on $D$ in coordinates $2$
+        \item for every $z\in D$ we have
+            $\apply{\realCoordinatePartial{2}{v}{1}}{z}
+                =\realMul{\realMul{c}{c}}{\apply{\realCoordinatePartial{2}{e}{0}}{z}}$ and
+            $\apply{\realCoordinatePartial{2}{e}{1}}{z}=\apply{\realCoordinatePartial{2}{v}{0}}{z}$
+    \end{itemize}.
+\end{definition}
+
+\begin{lemma}[Diagonalization at a point]\label{elastic_characteristic_equations}
+    Let $c\in\reals$.
+    Suppose $c\realGt 0$.
+    Let $x,y,a,b\in\reals$ and $k=\realMul{c}{c}$.
+    Let $p=\realAdd{a}{\realMul{c}{b}}$ and $q=a\minus\realMul{c}{b}$.
+    Let $r=\realAdd{x}{\realMul{c}{y}}$ and $s=x\minus\realMul{c}{y}$.
+    Then ($x=\realMul{k}{b}$ and $y=a$) iff
+        $\realAdd{r}{\realMul{\realNeg{c}}{p}}=0$ and
+        $\realAdd{s}{\realMul{c}{q}}=0$.
+\end{lemma}
+\begin{proof}
+    Let $u=\realMul{k}{b}$ and $d=\realMul{c}{a}$.
+    $k,u,d\in\reals$ and $\realMul{c}{b},\realMul{c}{y}\in\reals$
+        by \auto{real_mul_closed}.
+    $p,q,r,s\in\reals$ by \obv{real_add_closed,real_sub_closed}.
+    Let $A=\realAdd{u}{d}$ and $B=u\minus d$.
+    $A,B\in\reals$ by \obv{real_add_closed,real_sub_closed}.
+    $\realMul{c}{\realMul{c}{b}}=u$ by \obv{real_mul_associative}.
+    $\realMul{c}{p}=\realAdd{d}{u}$ by \auto{real_mul_distributive_left}.
+    $\realMul{c}{p}=A$ by \auto{real_add_commutative}.
+    $\realMul{\realNeg{c}}{p}=\realNeg{A}$ by \auto{real_mul_neg_left}.
+    $\realMul{c}{q}=d\minus u$ by \auto{real_mul_sub_right}.
+    $\realMul{c}{q}=\realNeg{B}$ by \auto{real_neg_sub}.
+    $\realAdd{r}{\realMul{\realNeg{c}}{p}}=0$ iff $r=A$
+        by \auto{real_sub_eq_zero_iff}.
+    $\realAdd{s}{\realMul{c}{q}}=0$ iff $s=B$
+        by \auto{real_sub_eq_zero_iff}.
+    If $r=A$ and $s=B$ then $x=u$ and $y=a$ by \auto{elastic_characteristic_values_injective}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Equivalence with the two transport equations]\label{elastic_linear_transport_iff}
+    Let $c\in\reals$.
+    Suppose $c\realGt 0$.
+    Suppose $v$ is a continuously differentiable scalar field on $D$ in coordinates $2$ and
+        $e$ is a continuously differentiable scalar field on $D$ in coordinates $2$.
+    Let $h=\realMapScale{D}{c}{e}$.
+    Let $P=\realMapAdd{D}{v}{h}$ and $Q=\realMapSub{D}{v}{h}$.
+    Then $v$ satisfies the linear elastic wave equations with strain $e$ and wave speed $c$ on $D$ iff
+        $P$ is a classical transport solution with velocity $\realNeg{c}$ on $D$ and
+        $Q$ is a classical transport solution with velocity $c$ on $D$.
+\end{theorem}
+\begin{proof}
+    $0\in\Fin{2}$ and $1\in\Fin{2}$ by \obv{one_dimensional_spacetime_coordinates}.
+    Let $k=\realMul{c}{c}$.
+    $\realNeg{c}\in\reals$ by \obv{real_neg_closed}.
+    $P$ is a continuously differentiable scalar field on $D$ in coordinates $2$ and
+        $Q$ is a continuously differentiable scalar field on $D$ in coordinates $2$
+        by \obv{real_c1_scaled_sum_difference}.
+    Let $V=\realCoordinatePartial{2}{v}{0}$ and $W=\realCoordinatePartial{2}{v}{1}$.
+    Let $F=\realCoordinatePartial{2}{e}{0}$ and $G=\realCoordinatePartial{2}{e}{1}$.
+    Let $A=\realCoordinatePartial{2}{P}{0}$ and $B=\realCoordinatePartial{2}{P}{1}$.
+    Let $R=\realCoordinatePartial{2}{Q}{0}$ and $S=\realCoordinatePartial{2}{Q}{1}$.
+    $V,W,F,G\in\funs{D}{\reals}$ by \obv{real_c1_scalar_field_partial}.
+    Show that for every $z\in D$ we have ($W(z)=\realMul{k}{F(z)}$ and $G(z)=V(z)$) iff
+        $\realAdd{B(z)}{\realMul{\realNeg{c}}{A(z)}}=0$ and
+        $\realAdd{S(z)}{\realMul{c}{R(z)}}=0$.
+    \begin{subproof}
+        Fix $z\in D$.
+        $V(z),W(z),F(z),G(z)\in\reals$ by \obv{funs_type_apply}.
+        $A(z)=\realAdd{V(z)}{\realMul{c}{F(z)}}$ and
+            $R(z)=V(z)\minus\realMul{c}{F(z)}$ by \obv{real_c1_scaled_sum_difference}.
+        $B(z)=\realAdd{W(z)}{\realMul{c}{G(z)}}$ and
+            $S(z)=W(z)\minus\realMul{c}{G(z)}$ by \obv{real_c1_scaled_sum_difference}.
+        Follows by \auto{elastic_characteristic_equations}.
+    \end{subproof}
+    Follows by \auto{classical_linear_elastic_system,classical_transport_solution}.
+\end{proof}
+
+\subsection{Reconstructing a linear elastic wave}
+
+The inverse formulas act pointwise on two given fields. They preserve
+continuous differentiability. Thus any two classical transport solutions
+of opposite velocities give an elastic wave on their common region.
+
+\begin{lemma}[Characteristic values on a common domain]\label{elastic_characteristic_fields_apply}
+    Let $v,e\in\funs{D}{\reals}$.
+    Let $c\in\reals$.
+    Let $Q=\realMapSub{D}{v}{\realMapScale{D}{c}{e}}$.
+    Then $\realMapAdd{D}{v}{\realMapScale{D}{c}{e}},Q\in\funs{D}{\reals}$ and for every $z\in D$ we have
+            $\apply{\realMapAdd{D}{v}{\realMapScale{D}{c}{e}}}{z}=\realAdd{v(z)}{\realMul{c}{e(z)}}$ and $Q(z)=v(z)\minus\realMul{c}{e(z)}$.
+\end{lemma}
+\begin{proof}
+    Let $P=\realMapAdd{D}{v}{\realMapScale{D}{c}{e}}$.
+    Let $h=\realMapScale{D}{c}{e}$.
+    $h\in\funs{D}{\reals}$ by \obv{real_map_scale_type}.
+    $P,Q\in\funs{D}{\reals}$ by \obv{real_map_add_type,real_map_sub_type}.
+    Follows by \auto{real_map_add_apply,real_map_sub_apply,real_map_scale_apply}.
+\end{proof}
+
+\begin{theorem}[The characteristic fields of a solution]\label{elastic_characteristic_fields}
+    Suppose $v$ satisfies the linear elastic wave equations with strain $e$ and wave speed $c$ on $D$.
+    Let $h=\realMapScale{D}{c}{e}$.
+    Let $P=\realMapAdd{D}{v}{h}$ and $Q=\realMapSub{D}{v}{h}$.
+    Then
+    \begin{enumerate}
+        \item $P,Q\in\funs{D}{\reals}$
+        \item $P$ is a classical transport solution with velocity $\realNeg{c}$ on $D$
+        \item $Q$ is a classical transport solution with velocity $c$ on $D$
+        \item for every $z\in D$ we have
+            $P(z)=\realAdd{v(z)}{\realMul{c}{e(z)}}$ and $Q(z)=v(z)\minus\realMul{c}{e(z)}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $c\in\reals$ and $c\realGt 0$ and
+        $v$ is a continuously differentiable scalar field on $D$ in coordinates $2$ and
+        $e$ is a continuously differentiable scalar field on $D$ in coordinates $2$
+        by \obv{classical_linear_elastic_system}.
+    $v,e\in\funs{D}{\reals}$ by \obv{real_c1_scalar_field}.
+    $P$ is a classical transport solution with velocity $\realNeg{c}$ on $D$ and
+        $Q$ is a classical transport solution with velocity $c$ on $D$ by \obv{elastic_linear_transport_iff}.
+    Follows by \obv{elastic_characteristic_fields_apply}.
+\end{proof}
+
+\begin{theorem}[Reconstruction from prescribed travelling fields]\label{elastic_reconstruct_from_transport}
+    Let $c\in\reals$.
+    Suppose $c\realGt 0$.
+    Suppose $P$ is a classical transport solution with velocity $\realNeg{c}$ on $D$ and
+        $Q$ is a classical transport solution with velocity $c$ on $D$.
+    Let $A=\realMapAdd{D}{P}{Q}$ and $B=\realMapSub{D}{P}{Q}$.
+    Let $v=\realMapScale{D}{\realHalf}{A}$ and $h=\realMapScale{D}{\realHalf}{B}$.
+    Let $e=\realMapScale{D}{\realReciprocal{c}}{h}$.
+    Then $v$ satisfies the linear elastic wave equations with strain $e$ and wave speed $c$ on $D$ and
+        for every $z\in D$ we have
+            $P(z)=\realAdd{v(z)}{\realMul{c}{e(z)}}$ and $Q(z)=v(z)\minus\realMul{c}{e(z)}$.
+\end{theorem}
+\begin{proof}
+    $P$ is a continuously differentiable scalar field on $D$ in coordinates $2$ and
+        $Q$ is a continuously differentiable scalar field on $D$ in coordinates $2$
+        by \obv{classical_transport_solution}.
+    $A$ is a continuously differentiable scalar field on $D$ in coordinates $2$ and
+        $B$ is a continuously differentiable scalar field on $D$ in coordinates $2$
+        by \obv{real_c1_scalar_field_add_mul,real_c1_partial_sub}.
+    $\realHalf,\realReciprocal{c}\in\reals$ by \obv{real_half_is_real,real_reciprocal_closed}.
+    $v$ is a continuously differentiable scalar field on $D$ in coordinates $2$ and
+        $h$ is a continuously differentiable scalar field on $D$ in coordinates $2$
+        by \obv{real_c1_partial_scale}.
+    $e$ is a continuously differentiable scalar field on $D$ in coordinates $2$ by \obv{real_c1_partial_scale}.
+    $P,Q,A,B,h,v,e\in\funs{D}{\reals}$ by \obv{real_c1_scalar_field}.
+    Show that for every $z\in D$ we have
+            $P(z)=\realAdd{v(z)}{\realMul{c}{e(z)}}$ and $Q(z)=v(z)\minus\realMul{c}{e(z)}$.
+    \begin{subproof}
+        Fix $z\in D$.
+        $P(z),Q(z)\in\reals$ by \obv{funs_type_apply}.
+        $A(z)=\realAdd{P(z)}{Q(z)}$ and $B(z)=P(z)\minus Q(z)$
+            by \obv{real_map_add_apply,real_map_sub_apply}.
+        $v(z)=\realMul{\realHalf}{A(z)}$ and $h(z)=\realMul{\realHalf}{B(z)}$ and
+            $e(z)=\realMul{\realReciprocal{c}}{h(z)}$ by \obv{real_map_scale_apply}.
+        Follows by \auto{elastic_characteristic_values_construct}.
+    \end{subproof}
+    Let $r=\realMapScale{D}{c}{e}$.
+    Let $F=\realMapAdd{D}{v}{r}$ and $G=\realMapSub{D}{v}{r}$.
+    $F,G\in\funs{D}{\reals}$ and for every $z\in D$ we have
+        $F(z)=\realAdd{v(z)}{\realMul{c}{e(z)}}$ and $G(z)=v(z)\minus\realMul{c}{e(z)}$
+        by \obv{elastic_characteristic_fields_apply}.
+    For every $z\in D$ we have $F(z)=P(z)$ and $G(z)=Q(z)$ by \auto.
+    $F=P$ and $G=Q$ by \auto{typed_functions_equal_from_agreement}.
+    $F$ is a classical transport solution with velocity $\realNeg{c}$ on $D$ and
+        $G$ is a classical transport solution with velocity $c$ on $D$ by \auto.
+    $v$ satisfies the linear elastic wave equations with strain $e$ and wave speed $c$ on $D$ by \obv{elastic_linear_transport_iff}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Two points of dependence for velocity and strain}
+
+At position $x$ and time $t$, the left-moving variable comes from
+$x+tc$ on the initial line and the right-moving variable comes from
+$x-tc$. Thus two solutions of the same linear elastic system agree
+at a point if they agree at these two initial positions.
+
+\begin{theorem}[The two initial feet]\label{elastic_characteristic_traces}
+    Let $T\in\reals$ and $D=\realSpacetimeStrip{2}{1}{T}$.
+    Suppose $T\realGt 0$.
+    Suppose $v$ satisfies the linear elastic wave equations with strain $e$ and wave speed $c$ on $D$.
+    Let $z\in D$.
+    Let $a=\realAdd{z(0)}{\realMul{z(1)}{c}}$ and $b=z(0)\minus\realMul{z(1)}{c}$.
+    Let $X=\binaryFamily{a}{0}$ and $Y=\binaryFamily{b}{0}$.
+    Then
+    \begin{enumerate}
+        \item $a,b\in\reals$
+        \item $X,Y\in D$
+        \item $\realAdd{v(z)}{\realMul{c}{e(z)}}=\realAdd{v(X)}{\realMul{c}{e(X)}}$
+        \item $v(z)\minus\realMul{c}{e(z)}=v(Y)\minus\realMul{c}{e(Y)}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $h=\realMapScale{D}{c}{e}$.
+    Let $P=\realMapAdd{D}{v}{h}$ and $Q=\realMapSub{D}{v}{h}$.
+    $c\in\reals$ by \obv{classical_linear_elastic_system}.
+    $P$ is a classical transport solution with velocity $\realNeg{c}$ on $D$ and
+        $Q$ is a classical transport solution with velocity $c$ on $D$ and
+        for every $r\in D$ we have
+            $P(r)=\realAdd{v(r)}{\realMul{c}{e(r)}}$ and $Q(r)=v(r)\minus\realMul{c}{e(r)}$ by \obv{elastic_characteristic_fields}.
+    $1\in\Fin{2}$ by \obv{one_dimensional_spacetime_coordinates}.
+    $z\in\realVectors{2}$ and $z(1)\in\reals$ by \auto{real_spacetime_strip_data,funs_type_apply}.
+    $\realMul{z(1)}{c}\in\reals$ by \obv{real_mul_closed}.
+    $\realMul{z(1)}{\realNeg{c}}=\realNeg{\realMul{z(1)}{c}}$
+        by \obv{real_mul_neg_right}.
+    $z(0)\minus\realMul{z(1)}{\realNeg{c}}=a$
+        by \auto{real_neg_involutive}.
+    $a\in\reals$ and $X\in D$ and $P(z)=P(X)$ by \auto{transport_classical_initial_trace}.
+    $b\in\reals$ and $Y\in D$ and $Q(z)=Q(Y)$ by \obv{transport_classical_initial_trace}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[Agreement from two initial points]\label{elastic_agreement_from_two_points}
+    Let $T\in\reals$ and $D=\realSpacetimeStrip{2}{1}{T}$.
+    Suppose $T\realGt 0$.
+    Suppose $v$ satisfies the linear elastic wave equations with strain $e$ and wave speed $c$ on $D$ and
+        $u$ satisfies the linear elastic wave equations with strain $d$ and wave speed $c$ on $D$.
+    Let $z\in D$.
+    Let $a=\realAdd{z(0)}{\realMul{z(1)}{c}}$ and $b=z(0)\minus\realMul{z(1)}{c}$.
+    Let $X=\binaryFamily{a}{0}$ and $Y=\binaryFamily{b}{0}$.
+    Suppose $v(X)=u(X)$ and $e(X)=d(X)$ and $v(Y)=u(Y)$ and $e(Y)=d(Y)$.
+    Then $v(z)=u(z)$ and $e(z)=d(z)$.
+\end{corollary}
+\begin{proof}
+    $c\in\reals$ and $c\realGt 0$ by \obv{classical_linear_elastic_system}.
+    $v,e,u,d\in\funs{D}{\reals}$ by \auto{classical_linear_elastic_system,real_c1_scalar_field}.
+    $v(z),e(z),u(z),d(z)\in\reals$ by \obv{funs_type_apply}.
+    $\realAdd{v(z)}{\realMul{c}{e(z)}}=\realAdd{v(X)}{\realMul{c}{e(X)}}$ and
+        $v(z)\minus\realMul{c}{e(z)}=v(Y)\minus\realMul{c}{e(Y)}$ by \obv{elastic_characteristic_traces}.
+    $\realAdd{u(z)}{\realMul{c}{d(z)}}=\realAdd{u(X)}{\realMul{c}{d(X)}}$ and
+        $u(z)\minus\realMul{c}{d(z)}=u(Y)\minus\realMul{c}{d(Y)}$ by \obv{elastic_characteristic_traces}.
+    $\realAdd{v(z)}{\realMul{c}{e(z)}}=\realAdd{u(z)}{\realMul{c}{d(z)}}$ and
+        $v(z)\minus\realMul{c}{e(z)}=u(z)\minus\realMul{c}{d(z)}$ by \auto.
+    Follows by \obv{elastic_characteristic_values_injective}.
+\end{proof}
+
+\begin{theorem}[Uniqueness on a time strip]\label{elastic_linear_solution_unique}
+    Let $T\in\reals$ and $D=\realSpacetimeStrip{2}{1}{T}$.
+    Suppose $T\realGt 0$.
+    Suppose $v$ satisfies the linear elastic wave equations with strain $e$ and wave speed $c$ on $D$ and
+        $u$ satisfies the linear elastic wave equations with strain $d$ and wave speed $c$ on $D$.
+    Let $f,g\in\funs{\reals}{\reals}$.
+    Suppose for every $x\in\reals$ we have $v(\binaryFamily{x}{0})=f(x)$ and
+        $e(\binaryFamily{x}{0})=g(x)$ and
+        $u(\binaryFamily{x}{0})=f(x)$ and $d(\binaryFamily{x}{0})=g(x)$.
+    Then $v=u$ and $e=d$.
+\end{theorem}
+\begin{proof}
+    $v,e,u,d\in\funs{D}{\reals}$ by \auto{classical_linear_elastic_system,real_c1_scalar_field}.
+    Show that for every $z\in D$ we have $v(z)=u(z)$ and $e(z)=d(z)$.
+    \begin{subproof}
+        Fix $z\in D$.
+        Let $a=\realAdd{z(0)}{\realMul{z(1)}{c}}$ and $b=z(0)\minus\realMul{z(1)}{c}$.
+        Let $X=\binaryFamily{a}{0}$ and $Y=\binaryFamily{b}{0}$.
+        $a,b\in\reals$ by \obv{elastic_characteristic_traces}.
+        $v(X)=u(X)$ and $e(X)=d(X)$ and $v(Y)=u(Y)$ and $e(Y)=d(Y)$ by \auto.
+        Follows by \obv{elastic_agreement_from_two_points}.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\subsection{The initial value problem for a homogeneous elastic bar}
+
+The initial velocity and strain determine two continuously
+differentiable profiles on the real line. Transport them with velocities
+$-c$ and $c$ and reconstruct the two physical fields. This gives the
+unique classical velocity and strain on every time strip, without a
+growth restriction on either initial profile.
+
+\begin{lemma}[Continuous derivatives of the two initial profiles]\label{elastic_initial_profiles}
+    Let $r,s\in\funs{\reals}{\reals}$.
+    Suppose $r$ is continuous from $\RealTopology$ to $\RealTopology$ and
+        $s$ is continuous from $\RealTopology$ to $\RealTopology$.
+    Let $c\in\reals$.
+    Let $f,g\in\funs{\reals}{\reals}$.
+    Suppose for every $b\in\reals$ we have
+        $f$ has real derivative $r(b)$ at $b$ and $g$ has real derivative $s(b)$ at $b$.
+    Let $j=\realMapScale{\reals}{c}{g}$ and $k=\realMapScale{\reals}{c}{s}$.
+    Let $p=\realMapAdd{\reals}{f}{j}$ and $q=\realMapSub{\reals}{f}{j}$.
+    Let $m=\realMapAdd{\reals}{r}{k}$ and $n=\realMapSub{\reals}{r}{k}$.
+    Then
+    \begin{enumerate}
+        \item $p,q,m,n\in\funs{\reals}{\reals}$
+        \item $m$ is continuous from $\RealTopology$ to $\RealTopology$
+        \item $n$ is continuous from $\RealTopology$ to $\RealTopology$
+        \item for every $x\in\reals$ we have
+            \begin{itemize}
+                \item $p$ has real derivative $m(x)$ at $x$
+                \item $q$ has real derivative $n(x)$ at $x$
+                \item $p(x)=\realAdd{f(x)}{\realMul{c}{g(x)}}$
+                \item $q(x)=f(x)\minus\realMul{c}{g(x)}$
+            \end{itemize}
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$
+        by \obv{real_topology_is_topological_space,real_topology_carrier}.
+    $j,k\in\funs{\reals}{\reals}$ by \obv{real_map_scale_type}.
+    $p,q,m,n\in\funs{\reals}{\reals}$ by \obv{real_map_add_type,real_map_sub_type}.
+    $k$ is continuous from $\RealTopology$ to $\RealTopology$ by \auto{real_map_scale_continuous}.
+    $m$ is continuous from $\RealTopology$ to $\RealTopology$ and
+        $n$ is continuous from $\RealTopology$ to $\RealTopology$
+        by \auto{real_map_add_continuous,real_map_sub_continuous}.
+    $\dom{g}=\reals$ and $\dom{f}\inter\dom{j}=\reals$ by \auto{funs,inter_self}.
+    Show that for every $x\in\reals$ we have
+        $p$ has real derivative $m(x)$ at $x$ and $q$ has real derivative $n(x)$ at $x$ and
+        $p(x)=\realAdd{f(x)}{\realMul{c}{g(x)}}$ and $q(x)=f(x)\minus\realMul{c}{g(x)}$.
+    \begin{subproof}
+        Fix $x\in\reals$.
+        $f$ has real derivative $r(x)$ at $x$ and $g$ has real derivative $s(x)$ at $x$ by \auto.
+        $k(x)=\realMul{c}{s(x)}$ and $j(x)=\realMul{c}{g(x)}$ by \obv{real_map_scale_apply}.
+        $j$ has real derivative $k(x)$ at $x$ by \auto{real_derivative_at_scale}.
+        $m(x)=\realAdd{r(x)}{k(x)}$ and $n(x)=r(x)\minus k(x)$ by \obv{real_map_add_apply,real_map_sub_apply}.
+        $p$ has real derivative $m(x)$ at $x$ by \auto{real_derivative_at_add}.
+        $q$ has real derivative $n(x)$ at $x$ by \auto{real_derivative_at_fixed_domain_difference}.
+        Follows by \auto{real_map_add_apply,real_map_sub_apply}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Existence and uniqueness of elastic velocity and strain on any time strip]
+\label{elastic_linear_exists_unique}
+    Let $c,T\in\reals$ and $D=\realSpacetimeStrip{2}{1}{T}$.
+    Suppose $c\realGt 0$ and $T\realGt 0$.
+    Let $f,g,r,s\in\funs{\reals}{\reals}$.
+    Suppose $r$ is continuous from $\RealTopology$ to $\RealTopology$ and
+        $s$ is continuous from $\RealTopology$ to $\RealTopology$.
+    Suppose for every $b\in\reals$ we have
+        $f$ has real derivative $r(b)$ at $b$ and $g$ has real derivative $s(b)$ at $b$.
+    Then there exist $v,e\in\funs{D}{\reals}$ such that
+        \begin{enumerate}
+            \item $v$ satisfies the linear elastic wave equations with strain $e$ and wave speed $c$ on $D$
+            \item for every $x\in\reals$ we have $\binaryFamily{x}{0}\in D$ and
+                $v(\binaryFamily{x}{0})=f(x)$ and $e(\binaryFamily{x}{0})=g(x)$
+            \item for all $u,d$ such that $u$ satisfies the linear elastic wave equations with strain $d$ and wave speed $c$ on $D$ and
+                (for every $y\in\reals$ we have $u(\binaryFamily{y}{0})=f(y)$ and
+                    $d(\binaryFamily{y}{0})=g(y)$)
+                we have $u=v$ and $d=e$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $j=\realMapScale{\reals}{c}{g}$.
+    Let $p=\realMapAdd{\reals}{f}{j}$ and $q=\realMapSub{\reals}{f}{j}$.
+    $p,q\in\funs{\reals}{\reals}$ by \obv{elastic_initial_profiles}.
+    Let $k=\realMapScale{\reals}{c}{s}$.
+    Let $m=\realMapAdd{\reals}{r}{k}$ and $n=\realMapSub{\reals}{r}{k}$.
+    $m,n\in\funs{\reals}{\reals}$ and $m$ is continuous from $\RealTopology$ to $\RealTopology$ and
+        $n$ is continuous from $\RealTopology$ to $\RealTopology$ and
+        for every $x\in\reals$ we have
+            $p$ has real derivative $m(x)$ at $x$ and $q$ has real derivative $n(x)$ at $x$ and
+        $p(x)=\realAdd{f(x)}{\realMul{c}{g(x)}}$ and $q(x)=f(x)\minus\realMul{c}{g(x)}$
+        by \obv{elastic_initial_profiles}.
+    $\realNeg{c}\in\reals$ by \obv{real_neg_closed}.
+    Take $P\in\funs{D}{\reals}$ such that
+        $P$ is a classical transport solution with velocity $\realNeg{c}$ on $D$ and
+        (for every $x\in\reals$ we have $\binaryFamily{x}{0}\in D$ and
+            $P(\binaryFamily{x}{0})=p(x)$) by \auto{transport_classical_exists_unique}.
+    Take $Q\in\funs{D}{\reals}$ such that
+        $Q$ is a classical transport solution with velocity $c$ on $D$ and
+        (for every $x\in\reals$ we have $\binaryFamily{x}{0}\in D$ and
+            $Q(\binaryFamily{x}{0})=q(x)$) by \auto{transport_classical_exists_unique}.
+    Let $A=\realMapAdd{D}{P}{Q}$ and $B=\realMapSub{D}{P}{Q}$.
+    Let $v=\realMapScale{D}{\realHalf}{A}$ and $h=\realMapScale{D}{\realHalf}{B}$.
+    Let $e=\realMapScale{D}{\realReciprocal{c}}{h}$.
+    $v$ satisfies the linear elastic wave equations with strain $e$ and wave speed $c$ on $D$ and
+        for every $z\in D$ we have
+            $P(z)=\realAdd{v(z)}{\realMul{c}{e(z)}}$ and $Q(z)=v(z)\minus\realMul{c}{e(z)}$ by \obv{elastic_reconstruct_from_transport}.
+    $v,e\in\funs{D}{\reals}$ by \auto{classical_linear_elastic_system,real_c1_scalar_field}.
+    Show that for every $x\in\reals$ we have $\binaryFamily{x}{0}\in D$ and
+            $v(\binaryFamily{x}{0})=f(x)$ and $e(\binaryFamily{x}{0})=g(x)$.
+    \begin{subproof}
+        Fix $x\in\reals$.
+        Let $z=\binaryFamily{x}{0}$.
+        $z\in D$ and $P(z)=p(x)$ and $Q(z)=q(x)$ by \auto.
+        $v(z),e(z),f(x),g(x)\in\reals$ by \obv{funs_type_apply}.
+        $\realAdd{v(z)}{\realMul{c}{e(z)}}=\realAdd{f(x)}{\realMul{c}{g(x)}}$ and
+            $v(z)\minus\realMul{c}{e(z)}=f(x)\minus\realMul{c}{g(x)}$ by \auto.
+        $v(z)=f(x)$ and $e(z)=g(x)$ by \obv{elastic_characteristic_values_injective}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $u,d$ such that $u$ satisfies the linear elastic wave equations with strain $d$ and wave speed $c$ on $D$ and
+            (for every $y\in\reals$ we have $u(\binaryFamily{y}{0})=f(y)$ and
+                $d(\binaryFamily{y}{0})=g(y)$)
+            we have $u=v$ and $d=e$.
+    \begin{subproof}
+        Fix $u,d$.
+        Assume $u$ satisfies the linear elastic wave equations with strain $d$ and wave speed $c$ on $D$ and
+            (for every $y\in\reals$ we have $u(\binaryFamily{y}{0})=f(y)$ and
+                $d(\binaryFamily{y}{0})=g(y)$).
+        For every $x\in\reals$ we have $v(\binaryFamily{x}{0})=f(x)$ and
+            $e(\binaryFamily{x}{0})=g(x)$ and $u(\binaryFamily{x}{0})=f(x)$ and
+            $d(\binaryFamily{x}{0})=g(x)$ by \auto.
+        $v=u$ and $e=d$ by \obv{elastic_linear_solution_unique}.
+        Follows by \auto.
+    \end{subproof}
+    Follows with witnesses $v,e$.
+\end{proof}
+
+\subsection{A weighted error for the elastic state}
+
+Measure errors by the absolute velocity difference plus the wave speed
+times the absolute strain difference. A bound on this quantity is
+equivalent to the same bound on each of the two characteristic
+differences. No factor is lost in passing between the descriptions.
+
+\begin{theorem}[The same bound in physical and characteristic variables]\label{elastic_characteristic_difference_bound_iff}
+    Let $c\in\reals$.
+    Suppose $c\realGt 0$.
+    Let $v,e,u,d,E\in\reals$.
+    Let $p=\realAdd{v}{\realMul{c}{e}}$ and $q=v\minus\realMul{c}{e}$.
+    Let $r=\realAdd{u}{\realMul{c}{d}}$ and $s=u\minus\realMul{c}{d}$.
+    Then $\realAdd{\abs{v\minus u}}{\realMul{c}{\abs{e\minus d}}}\realLe E$ iff
+        $\abs{p\minus r}\realLe E$ and $\abs{q\minus s}\realLe E$.
+\end{theorem}
+\begin{proof}
+    Let $a=\realMul{c}{e}$ and $b=\realMul{c}{d}$.
+    $a,b\in\reals$ and $e\minus d\in\reals$
+        by \obv{real_mul_closed,real_sub_closed}.
+    $a\minus b=\realMul{c}{e\minus d}$ by \obv{real_mul_sub_right}.
+    $c\realGe 0$ by \obv{real_le_iff}.
+    $\abs{c}=c$ by \obv{real_abs_of_nonneg}.
+    $\abs{a\minus b}=\realMul{c}{\abs{e\minus d}}$ by \auto{real_abs_multiplicative}.
+    Follows by \auto{real_sum_difference_error_iff}.
+\end{proof}
+
+\subsection{Uniform dependence on the initial velocity and strain}
+
+At a point of the strip, a bound on the weighted difference of the
+two elastic states follows from bounds at the two initial feet.
+Consequently every uniform bound on the initial line holds on the
+whole strip. Restriction to the initial line gives the converse.
+
+\begin{theorem}[A two-point estimate]\label{elastic_difference_from_two_points}
+    Let $T\in\reals$ and $D=\realSpacetimeStrip{2}{1}{T}$.
+    Suppose $T\realGt 0$.
+    Suppose $v$ satisfies the linear elastic wave equations with strain $e$ and wave speed $c$ on $D$ and
+        $u$ satisfies the linear elastic wave equations with strain $d$ and wave speed $c$ on $D$.
+    Let $E\in\reals$ and $z\in D$.
+    Let $a=\realAdd{z(0)}{\realMul{z(1)}{c}}$ and $b=z(0)\minus\realMul{z(1)}{c}$.
+    Let $X=\binaryFamily{a}{0}$ and $Y=\binaryFamily{b}{0}$.
+    Suppose $\realAdd{\abs{v(X)\minus u(X)}}{\realMul{c}{\abs{e(X)\minus d(X)}}}\realLe E$ and
+        $\realAdd{\abs{v(Y)\minus u(Y)}}{\realMul{c}{\abs{e(Y)\minus d(Y)}}}\realLe E$.
+    Then $\realAdd{\abs{v(z)\minus u(z)}}{\realMul{c}{\abs{e(z)\minus d(z)}}}\realLe E$.
+\end{theorem}
+\begin{proof}
+    $c\in\reals$ and $c\realGt 0$ by \obv{classical_linear_elastic_system}.
+    $v,e,u,d\in\funs{D}{\reals}$ by \auto{classical_linear_elastic_system,real_c1_scalar_field}.
+    $X,Y\in D$ and
+        $\realAdd{v(z)}{\realMul{c}{e(z)}}=\realAdd{v(X)}{\realMul{c}{e(X)}}$ and
+        $v(z)\minus\realMul{c}{e(z)}=v(Y)\minus\realMul{c}{e(Y)}$ by \obv{elastic_characteristic_traces}.
+    $\realAdd{u(z)}{\realMul{c}{d(z)}}=\realAdd{u(X)}{\realMul{c}{d(X)}}$ and
+        $u(z)\minus\realMul{c}{d(z)}=u(Y)\minus\realMul{c}{d(Y)}$ by \obv{elastic_characteristic_traces}.
+    Let $p=\realAdd{v(X)}{\realMul{c}{e(X)}}$ and $q=v(Y)\minus\realMul{c}{e(Y)}$.
+    Let $r=\realAdd{u(X)}{\realMul{c}{d(X)}}$ and $s=u(Y)\minus\realMul{c}{d(Y)}$.
+    $v(X),e(X),u(X),d(X)\in\reals$ and $v(Y),e(Y),u(Y),d(Y)\in\reals$ by \obv{funs_type_apply}.
+    $\abs{p\minus r}\realLe E$ by \auto{elastic_characteristic_difference_bound_iff}.
+    $\abs{q\minus s}\realLe E$ by \auto{elastic_characteristic_difference_bound_iff}.
+    $v(z),e(z),u(z),d(z)\in\reals$ by \obv{funs_type_apply}.
+    $\abs{\realAdd{v(z)}{\realMul{c}{e(z)}}\minus\realAdd{u(z)}{\realMul{c}{d(z)}}}\realLe E$
+        by \auto.
+    $\abs{(v(z)\minus\realMul{c}{e(z)})\minus(u(z)\minus\realMul{c}{d(z)})}\realLe E$
+        by \auto.
+    Follows by \auto{elastic_characteristic_difference_bound_iff}.
+\end{proof}
+
+\begin{theorem}[Preservation of uniform bounds in the weighted state norm]
+\label{elastic_uniform_stability_iff}
+    Let $T\in\reals$ and $D=\realSpacetimeStrip{2}{1}{T}$.
+    Suppose $T\realGt 0$.
+    Suppose $v$ satisfies the linear elastic wave equations with strain $e$ and wave speed $c$ on $D$ and
+        $u$ satisfies the linear elastic wave equations with strain $d$ and wave speed $c$ on $D$.
+    Let $E\in\reals$.
+    Then (for every $z\in D$ we have $\realAdd{\abs{v(z)\minus u(z)}}{\realMul{c}{\abs{e(z)\minus d(z)}}}\realLe E$)
+        iff for every $x\in\reals$ we have
+            $\realAdd
+                {\abs{v(\binaryFamily{x}{0})\minus u(\binaryFamily{x}{0})}}
+                {\realMul{c}{\abs{e(\binaryFamily{x}{0})\minus d(\binaryFamily{x}{0})}}}\realLe E$.
+\end{theorem}
+\begin{proof}
+    Let $I=\realOpenSymmetricInterval{T}$.
+    $0\in\reals$ and $\abs{0}=0$
+        by \obv{real_zero_is_real,real_abs_zero}.
+    $T\realGe 0$ by \obv{real_le_iff}.
+    $0\in I$ by \auto{real_open_symmetric_interval_iff_abs_bound}.
+    For every $x\in\reals$ we have $\binaryFamily{x}{0}\in D$ by \obv{real_spacetime_plane_point}.
+    Show that if (for every $x\in\reals$ we have
+        $\realAdd
+                {\abs{v(\binaryFamily{x}{0})\minus u(\binaryFamily{x}{0})}}
+                {\realMul{c}{\abs{e(\binaryFamily{x}{0})\minus d(\binaryFamily{x}{0})}}}\realLe E$)
+        then for every $z\in D$ we have $\realAdd{\abs{v(z)\minus u(z)}}{\realMul{c}{\abs{e(z)\minus d(z)}}}\realLe E$.
+    \begin{subproof}
+        Assume for every $x\in\reals$ we have
+            $\realAdd
+                {\abs{v(\binaryFamily{x}{0})\minus u(\binaryFamily{x}{0})}}
+                {\realMul{c}{\abs{e(\binaryFamily{x}{0})\minus d(\binaryFamily{x}{0})}}}\realLe E$.
+        Fix $z\in D$.
+        Let $a=\realAdd{z(0)}{\realMul{z(1)}{c}}$ and $b=z(0)\minus\realMul{z(1)}{c}$.
+        Let $X=\binaryFamily{a}{0}$ and $Y=\binaryFamily{b}{0}$.
+        $a,b\in\reals$ by \obv{elastic_characteristic_traces}.
+        $\realAdd{\abs{v(X)\minus u(X)}}{\realMul{c}{\abs{e(X)\minus d(X)}}}\realLe E$ and
+            $\realAdd{\abs{v(Y)\minus u(Y)}}{\realMul{c}{\abs{e(Y)\minus d(Y)}}}\realLe E$ by \auto.
+        Follows by \obv{elastic_difference_from_two_points}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

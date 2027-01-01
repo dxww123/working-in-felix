@@ -1,0 +1,1322 @@
+\import{algebra/ring/fraction-field.tex}
+\import{relation/quotient-lift.tex}
+\import{algebra/ring.tex}
+\import{algebra/ring/domain-propositions.tex}
+\import{algebra/ring/mul-propositions.tex}
+\import{algebra/ring/unit.tex}
+\import{algebra/ring/homomorphism.tex}
+\import{set/logical-graph.tex}
+\import{logic/conditional.tex}
+\import{function.tex}
+
+\section{The field of fractions: operations}
+
+The quotient of the fractions by the cross-product relation carries the arithmetic of the
+integral domain in the usual way: addition is `ad+cb` over `bd`, multiplication is `ac` over
+`bd`, the zero is `0` over `1`, the unit is `1` over `1`, negation changes the sign of the
+numerator, and inversion swaps the two coordinates.  Each operation is first written on
+representatives and then descended to the quotient; the descent is legitimized by the fact
+that the relation is a congruence for the operation, which is the statement that the
+operation does not depend on the chosen representative of a class.
+
+The descended operations are functions on the product of the quotient with itself, and their
+values at classes are read from the representatives.  With those apply rules the ring laws
+are inherited from the coefficient domain, the inverse laws come from cancellation of a
+nonzero numerator, and the canonical map sending an element to the fraction over one is an
+injective ring homomorphism.  The field record, its laws and that embedding are assembled in
+the next module.  Each operation has two apply interfaces: the `_pair_apply` form reads a
+value through the coordinates of a pair and serves the compatibility proof, while the
+`_pair_apply_pair` form evaluates at an explicit pair and serves the final apply rule.
+
+\subsection{Addition and multiplication}
+
+The operations are read off the representatives in two layers.  The first layer is a pair of
+ring elements, `(ad+cb, bd)` and `(ac, bd)`, which is again a fraction, so the first layer is
+a binary operation on the set of fractions.  The second layer sends that fraction to its
+class.  Splitting the class map off keeps every computation about denominators and cross
+products at the level of ring elements, where the ring laws apply directly.
+
+\begin{definition}\label{fraction_add_pair}
+    % @render +_{\mathrm{pair}}^{#1}
+    $\fractionAddPair{R}=
+        \Apply{\binaryGraphOnOp}{\fractionPairs{R},\fractionPairs{R},
+            \fun{p,q:\Set}{(\ringAdd[R](\ringMul[R](\fst{p},\snd{q}),
+                \ringMul[R](\fst{q},\snd{p})),\ringMul[R](\snd{p},\snd{q}))}}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_add_pair_member}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $p,q\in A$.
+    Then $(\ringAdd[R](\ringMul[R](\fst{p},\snd{q}),
+        \ringMul[R](\fst{q},\snd{p})),\ringMul[R](\snd{p},\snd{q}))\in A$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \auto{integral_domain}.
+    Take $a,b$ such that $p=(a,b)$ and $a,b\in\carrier[R]$ and
+        $b\neq\ringZero[R]$ by
+        \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+    Take $c,d$ such that $q=(c,d)$ and $c,d\in\carrier[R]$ and
+        $d\neq\ringZero[R]$ by
+        \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+    $\ringMul[R](b,d)\neq\ringZero[R]$ by
+        \auto{integral_domain_no_zero_divisors_proposition}.
+    $\ringMul[R](a,d)\in\carrier[R]$ and $\ringMul[R](c,b)\in\carrier[R]$ and
+        $\ringMul[R](b,d)\in\carrier[R]$ by \auto{ring_mul_type}.
+    $\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b))\in\carrier[R]$ by
+        \auto{ring_add_type}.
+    Hence $(\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b)),
+        \ringMul[R](b,d))\in\fractionPairs{R}$ by
+        \auto{fraction_pairs_iff}.
+    Follows by \auto{fst_eq,snd_eq}.
+\end{proof}
+
+\begin{proposition}\label{fraction_add_pair_apply}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $p,q\in A$.
+    Then
+        $\apply{\fractionAddPair{R}}{(p,q)}
+        =(\ringAdd[R](\ringMul[R](\fst{p},\snd{q}),
+            \ringMul[R](\fst{q},\snd{p})),\ringMul[R](\snd{p},\snd{q}))$.
+\end{proposition}
+\begin{proof}
+    $(p,q)\in A\times A$ by \auto{times_tuple_intro}.
+    Follows by \auto{fraction_add_pair,logical_binary_graph_on_apply}.
+\end{proof}
+
+\begin{proposition}\label{fraction_add_pair_type}
+    Let $R$ be an integral domain.
+    Then $\fractionAddPair{R}\in
+        \funs{\fractionPairs{R}\times\fractionPairs{R}}{\fractionPairs{R}}$.
+\end{proposition}
+\begin{proof}
+    For all $p,q$ such that $p,q\in\fractionPairs{R}$ we have
+        $(\ringAdd[R](\ringMul[R](\fst{p},\snd{q}),
+            \ringMul[R](\fst{q},\snd{p})),\ringMul[R](\snd{p},\snd{q}))
+            \in\fractionPairs{R}$ by
+        \auto{fraction_add_pair_member}.
+    Follows by \auto{fraction_add_pair,logical_binary_graph_on_function}.
+\end{proof}
+
+
+\begin{proposition}\label{fraction_add_pair_apply_pair}
+    Let $R$ be an integral domain.
+    Suppose $a,b,c,d\in\carrier[R]$ and $(a,b)\in \fractionPairs{R}$ and $(c,d)\in \fractionPairs{R}$.
+    Then
+        $\apply{\fractionAddPair{R}}{((a,b),(c,d))}
+        =(\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b)),
+            \ringMul[R](b,d))$.
+\end{proposition}
+\begin{proof}
+    Let $A=\fractionPairs{R}$.
+    $((a,b),(c,d))\in A\times A$ by \auto{times_tuple_intro}.
+    $\fst{(a,b)}=a$ and $\snd{(a,b)}=b$ and
+        $\fst{(c,d)}=c$ and $\snd{(c,d)}=d$ by \auto{fst_eq,snd_eq}.
+    Follows by \auto{fraction_add_pair,logical_binary_graph_on_apply}.
+\end{proof}
+
+\begin{definition}\label{fraction_add_class}
+    % @render +_{\mathrm{cls}}^{#1}
+    $\fractionAddClass{R}=
+        \quotientProjection{\fractionPairs{R}}{\fractionRelation{R}}
+            \circ\fractionAddPair{R}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_add_class_type}
+    Let $R$ be an integral domain.
+    Then $\fractionAddClass{R}\in
+        \funs{\fractionPairs{R}\times\fractionPairs{R}}
+            {\fractionFieldCarrier{R}}$.
+\end{proposition}
+\begin{proof}
+    $\fractionAddPair{R}\in
+        \funs{\fractionPairs{R}\times\fractionPairs{R}}{\fractionPairs{R}}$ by
+        \auto{fraction_add_pair_type}.
+    $\quotientProjection{\fractionPairs{R}}{\fractionRelation{R}}\in
+        \funs{\fractionPairs{R}}{\fractionFieldCarrier{R}}$ by
+        \auto{fraction_relation_is_equivalence,quotient_projection_type,
+            fraction_field_carrier}.
+    Follows by \auto{fraction_add_class,funs_circ}.
+\end{proof}
+
+\begin{proposition}\label{fraction_add_compatible}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $E=\fractionRelation{R}$.
+    Then $\quotientBinaryCompatible{\fractionAddClass{R}}{A}{E}{A}{E}$.
+\end{proposition}
+\begin{proof}
+    Show that for all $p,p'\in A$ we have for all $q,q'\in A$ such that
+        $p\mathrel{E}p'$ and $q\mathrel{E}q'$ we have
+        $\apply{\fractionAddClass{R}}{(p,q)}
+            =\apply{\fractionAddClass{R}}{(p',q')}$.
+    \begin{subproof}
+        Fix $p,p'\in A$ and $q,q'\in A$.
+        Assume $p\mathrel{E}p'$ and $q\mathrel{E}q'$.
+        $R$ is a commutative ring and $R$ is a ring by
+            \auto{integral_domain,integral_domain_is_commutative_ring,
+                commutative_ring_is_ring}.
+        $E$ is an equivalence on $A$ by
+            \auto{fraction_relation_is_equivalence}.
+        Take $a,b$ such that $p=(a,b)$ and $a,b\in\carrier[R]$ and
+            $b\neq\ringZero[R]$ by
+            \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+        Take $a',b'$ such that $p'=(a',b')$ and $a',b'\in\carrier[R]$ and
+            $b'\neq\ringZero[R]$ by
+            \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+        Take $c,d$ such that $q=(c,d)$ and $c,d\in\carrier[R]$ and
+            $d\neq\ringZero[R]$ by
+            \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+        Take $c',d'$ such that $q'=(c',d')$ and $c',d'\in\carrier[R]$ and
+            $d'\neq\ringZero[R]$ by
+            \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+        $\ringMul[R](a,b')=\ringMul[R](a',b)$ and
+            $\ringMul[R](c,d')=\ringMul[R](c',d)$ by
+            \auto{fraction_relation_iff}.
+        $\ringMul[R](b,d)\neq\ringZero[R]$ and
+            $\ringMul[R](b',d')\neq\ringZero[R]$ by
+            \auto{integral_domain_no_zero_divisors_proposition}.
+        $\ringMul[R](a,d)\in\carrier[R]$ and
+            $\ringMul[R](c,b)\in\carrier[R]$ and
+            $\ringMul[R](a',d')\in\carrier[R]$ and
+            $\ringMul[R](c',b')\in\carrier[R]$ and
+            $\ringMul[R](b',d')\in\carrier[R]$ and
+            $\ringMul[R](b,d)\in\carrier[R]$ by \auto{ring_mul_type}.
+        $\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b))\in\carrier[R]$ and
+            $\ringAdd[R](\ringMul[R](a',d'),\ringMul[R](c',b'))
+                \in\carrier[R]$ by \auto{ring_add_type}.
+        Hence
+            $\ringMul[R](\ringAdd[R](\ringMul[R](a,d),
+                \ringMul[R](c,b)),\ringMul[R](b',d'))
+            =\ringAdd[R](\ringMul[R](\ringMul[R](a,d),
+                \ringMul[R](b',d')),
+                \ringMul[R](\ringMul[R](c,b),\ringMul[R](b',d')))$ by
+            \auto{ring_distributive_right}.
+        Hence
+            $\ringMul[R](\ringAdd[R](\ringMul[R](a',d'),
+                \ringMul[R](c',b')),\ringMul[R](b,d))
+            =\ringAdd[R](\ringMul[R](\ringMul[R](a',d'),
+                \ringMul[R](b,d)),
+                \ringMul[R](\ringMul[R](c',b'),\ringMul[R](b,d)))$ by
+            \auto{ring_distributive_right}.
+        $\ringMul[R](\ringMul[R](a,d),\ringMul[R](b',d'))
+            =\ringMul[R](\ringMul[R](a',d'),\ringMul[R](b,d))$ by
+            \auto{ring_mul_associative_proposition,
+                commutative_ring_mul_commutative_proposition,ring_mul_type}.
+        $\ringMul[R](\ringMul[R](c,b),\ringMul[R](b',d'))
+            =\ringMul[R](\ringMul[R](c',b'),\ringMul[R](b,d))$ by
+            \auto{ring_mul_associative_proposition,
+                commutative_ring_mul_commutative_proposition,ring_mul_type}.
+        Hence
+            $\ringMul[R](\ringAdd[R](\ringMul[R](a,d),
+                \ringMul[R](c,b)),\ringMul[R](b',d'))
+            =\ringMul[R](\ringAdd[R](\ringMul[R](a',d'),
+                \ringMul[R](c',b')),\ringMul[R](b,d))$ by
+            \auto{ring_add_type}.
+        $(p,q)\in A\times A$ and $(p',q')\in A\times A$ by
+            \auto{times_tuple_intro}.
+        $\apply{\fractionAddPair{R}}{((a,b),(c,d))}
+            =(\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b)),
+                \ringMul[R](b,d))$ and
+            $\apply{\fractionAddPair{R}}{((a',b'),(c',d'))}
+            =(\ringAdd[R](\ringMul[R](a',d'),\ringMul[R](c',b')),
+                \ringMul[R](b',d'))$ by
+            \auto{fraction_add_pair_apply_pair}.
+        Hence $\apply{\fractionAddPair{R}}{(p,q)}
+            =(\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b)),
+                \ringMul[R](b,d))$ and
+            $\apply{\fractionAddPair{R}}{(p',q')}
+            =(\ringAdd[R](\ringMul[R](a',d'),\ringMul[R](c',b')),
+                \ringMul[R](b',d'))$ by \auto.
+        $(\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b)),
+            \ringMul[R](b,d))\in A$ and
+            $(\ringAdd[R](\ringMul[R](a',d'),\ringMul[R](c',b')),
+                \ringMul[R](b',d'))\in A$ by
+            \auto{fraction_pairs_iff}.
+        Hence
+            $\apply{\fractionAddClass{R}}{(p,q)}
+            =\apply{\quotientProjection{A}{E}}{(\ringAdd[R](\ringMul[R](a,d),
+                \ringMul[R](c,b)),\ringMul[R](b,d))}$ and
+            $\apply{\fractionAddClass{R}}{(p',q')}
+            =\apply{\quotientProjection{A}{E}}{(\ringAdd[R](\ringMul[R](a',d'),
+                \ringMul[R](c',b')),\ringMul[R](b',d'))}$ by
+            \auto{fraction_add_class,circ_apply,fraction_add_pair_type,
+                quotient_projection_type,funs_is_function,funs_ran,funs,
+                times_tuple_intro,subseteq}.
+        Hence
+            $\apply{\fractionAddClass{R}}{(p,q)}
+            =\fractionFieldElement{R}
+                {\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b))}
+                {\ringMul[R](b,d)}$ and
+            $\apply{\fractionAddClass{R}}{(p',q')}
+            =\fractionFieldElement{R}
+                {\ringAdd[R](\ringMul[R](a',d'),\ringMul[R](c',b'))}
+                {\ringMul[R](b',d')}$ by
+            \auto{quotient_projection_apply,fraction_field_element}.
+        Follows by \auto{fraction_field_element_eq_iff}.
+    \end{subproof}
+    Follows by \auto{quotient_binary_compatible}.
+\end{proof}
+
+\begin{definition}\label{fraction_add}
+    % @render +_{\row{\mathrm{Frac}(#1)}}
+    $\fractionAdd{R}=
+        \quotientBinaryDescent{\fractionAddClass{R}}
+            {\fractionPairs{R}}{\fractionRelation{R}}
+            {\fractionPairs{R}}{\fractionRelation{R}}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_add_type}
+    Let $R$ be an integral domain.
+    Then $\fractionAdd{R}\in
+        \funs{\fractionFieldCarrier{R}\times\fractionFieldCarrier{R}}
+            {\fractionFieldCarrier{R}}$.
+\end{proposition}
+\begin{proof}
+    $\fractionRelation{R}$ is an equivalence on $\fractionPairs{R}$ by
+        \auto{fraction_relation_is_equivalence}.
+    $\fractionAddClass{R}\in
+        \funs{\fractionPairs{R}\times\fractionPairs{R}}
+            {\fractionFieldCarrier{R}}$ by
+        \auto{fraction_add_class_type}.
+    $\quotientBinaryCompatible{\fractionAddClass{R}}
+        {\fractionPairs{R}}{\fractionRelation{R}}
+        {\fractionPairs{R}}{\fractionRelation{R}}$ by
+        \auto{fraction_add_compatible}.
+    Follows by \auto{fraction_add,quotient_binary_descent_type,
+        fraction_field_carrier}.
+\end{proof}
+
+\begin{proposition}\label{fraction_add_apply}
+    Let $R$ be an integral domain.
+    Let $b,d\in\carrier[R]$.
+    Suppose $b\neq\ringZero[R]$ and $d\neq\ringZero[R]$.
+    Let $a,c\in\carrier[R]$.
+    Then
+        $\apply{\fractionAdd{R}}
+            {(\fractionFieldElement{R}{a}{b},
+                \fractionFieldElement{R}{c}{d})}
+        =\fractionFieldElement{R}
+            {\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b))}
+            {\ringMul[R](b,d)}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a commutative ring and $R$ is a ring by
+        \auto{integral_domain,integral_domain_is_commutative_ring,
+            commutative_ring_is_ring}.
+    $\fractionRelation{R}$ is an equivalence on $\fractionPairs{R}$ by
+        \auto{fraction_relation_is_equivalence}.
+    $(a,b)\in\fractionPairs{R}$ and $(c,d)\in\fractionPairs{R}$ by
+        \auto{fraction_pairs_iff}.
+    Let $p=(a,b)$ and $q=(c,d)$.
+    $\fractionAddClass{R}\in
+        \funs{\fractionPairs{R}\times\fractionPairs{R}}
+            {\fractionFieldCarrier{R}}$ by
+        \auto{fraction_add_class_type}.
+    $\quotientBinaryCompatible{\fractionAddClass{R}}
+        {\fractionPairs{R}}{\fractionRelation{R}}
+        {\fractionPairs{R}}{\fractionRelation{R}}$ by
+        \auto{fraction_add_compatible}.
+    $\fractionFieldElement{R}{a}{b}
+        =\equivalenceClass{\fractionRelation{R}}{(a,b)}$ and
+        $\fractionFieldElement{R}{c}{d}
+        =\equivalenceClass{\fractionRelation{R}}{(c,d)}$ by
+        \auto{fraction_field_element}.
+    Hence $\apply{\fractionAdd{R}}
+        {(\fractionFieldElement{R}{a}{b},
+            \fractionFieldElement{R}{c}{d})}
+        =\apply{\fractionAddClass{R}}{(p,q)}$ by
+        \auto{fraction_add,fraction_add_class,quotient_binary_descent_apply,
+            fraction_field_element}.
+    $(p,q)\in\fractionPairs{R}\times\fractionPairs{R}$ by
+        \auto{times_tuple_intro,fraction_pairs_iff}.
+    $\ringMul[R](b,d)\neq\ringZero[R]$ by
+        \auto{integral_domain_no_zero_divisors_proposition}.
+    $\ringMul[R](a,d)\in\carrier[R]$ and
+        $\ringMul[R](c,b)\in\carrier[R]$ by \auto{ring_mul_type}.
+    $\apply{\fractionAddPair{R}}{((a,b),(c,d))}
+        =(\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b)),
+            \ringMul[R](b,d))$ by
+        \auto{fraction_add_pair_apply_pair}.
+    Hence $\apply{\fractionAddPair{R}}{(p,q)}
+        =(\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b)),
+            \ringMul[R](b,d))$ by \auto.
+    $(\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b)),
+        \ringMul[R](b,d))\in\fractionPairs{R}$ by
+        \auto{fraction_pairs_iff,ring_mul_type,ring_add_type}.
+    Hence $\apply{\fractionAddClass{R}}{(p,q)}
+        =\apply{\quotientProjection{\fractionPairs{R}}{\fractionRelation{R}}}
+            {(\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b)),
+                \ringMul[R](b,d))}$ by
+        \auto{fraction_add_class,circ_apply,fraction_add_pair_type,
+            quotient_projection_type,funs_is_function,funs_ran,funs,
+            times_tuple_intro,subseteq}.
+    Hence $\apply{\fractionAddClass{R}}{(p,q)}
+        =\fractionFieldElement{R}
+            {\ringAdd[R](\ringMul[R](a,d),\ringMul[R](c,b))}
+            {\ringMul[R](b,d)}$ by
+        \auto{quotient_projection_apply,fraction_field_element}.
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}\label{fraction_mul_pair}
+    % @render \cdot_{\mathrm{pair}}^{#1}
+    $\fractionMulPair{R}=
+        \Apply{\binaryGraphOnOp}{\fractionPairs{R},\fractionPairs{R},
+            \fun{p,q:\Set}{(\ringMul[R](\fst{p},\fst{q}),
+                \ringMul[R](\snd{p},\snd{q}))}}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_mul_pair_member}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $p,q\in A$.
+    Then $(\ringMul[R](\fst{p},\fst{q}),\ringMul[R](\snd{p},\snd{q}))\in A$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \auto{integral_domain}.
+    Take $a,b$ such that $p=(a,b)$ and $a,b\in\carrier[R]$ and
+        $b\neq\ringZero[R]$ by
+        \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+    Take $c,d$ such that $q=(c,d)$ and $c,d\in\carrier[R]$ and
+        $d\neq\ringZero[R]$ by
+        \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+    $\ringMul[R](b,d)\neq\ringZero[R]$ by
+        \auto{integral_domain_no_zero_divisors_proposition}.
+    $\ringMul[R](a,c)\in\carrier[R]$ and $\ringMul[R](b,d)\in\carrier[R]$ by
+        \auto{ring_mul_type}.
+    Hence $(\ringMul[R](a,c),\ringMul[R](b,d))\in\fractionPairs{R}$ by
+        \auto{fraction_pairs_iff}.
+    Follows by \auto{fst_eq,snd_eq}.
+\end{proof}
+
+\begin{proposition}\label{fraction_mul_pair_apply}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $p,q\in A$.
+    Then
+        $\apply{\fractionMulPair{R}}{(p,q)}
+        =(\ringMul[R](\fst{p},\fst{q}),\ringMul[R](\snd{p},\snd{q}))$.
+\end{proposition}
+\begin{proof}
+    $(p,q)\in A\times A$ by \auto{times_tuple_intro}.
+    Follows by \auto{fraction_mul_pair,logical_binary_graph_on_apply}.
+\end{proof}
+
+\begin{proposition}\label{fraction_mul_pair_type}
+    Let $R$ be an integral domain.
+    Then $\fractionMulPair{R}\in
+        \funs{\fractionPairs{R}\times\fractionPairs{R}}{\fractionPairs{R}}$.
+\end{proposition}
+\begin{proof}
+    For all $p,q$ such that $p,q\in\fractionPairs{R}$ we have
+        $(\ringMul[R](\fst{p},\fst{q}),\ringMul[R](\snd{p},\snd{q}))
+            \in\fractionPairs{R}$ by
+        \auto{fraction_mul_pair_member}.
+    Follows by \auto{fraction_mul_pair,logical_binary_graph_on_function}.
+\end{proof}
+
+
+\begin{proposition}\label{fraction_mul_pair_apply_pair}
+    Let $R$ be an integral domain.
+    Suppose $a,b,c,d\in\carrier[R]$ and $(a,b)\in \fractionPairs{R}$ and $(c,d)\in \fractionPairs{R}$.
+    Then
+        $\apply{\fractionMulPair{R}}{((a,b),(c,d))}
+        =(\ringMul[R](a,c),\ringMul[R](b,d))$.
+\end{proposition}
+\begin{proof}
+    Let $A=\fractionPairs{R}$.
+    $((a,b),(c,d))\in A\times A$ by \auto{times_tuple_intro}.
+    $\fst{(a,b)}=a$ and $\snd{(a,b)}=b$ and
+        $\fst{(c,d)}=c$ and $\snd{(c,d)}=d$ by \auto{fst_eq,snd_eq}.
+    Follows by \auto{fraction_mul_pair,logical_binary_graph_on_apply}.
+\end{proof}
+
+\begin{definition}\label{fraction_mul_class}
+    % @render \cdot_{\mathrm{cls}}^{#1}
+    $\fractionMulClass{R}=
+        \quotientProjection{\fractionPairs{R}}{\fractionRelation{R}}
+            \circ\fractionMulPair{R}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_mul_class_type}
+    Let $R$ be an integral domain.
+    Then $\fractionMulClass{R}\in
+        \funs{\fractionPairs{R}\times\fractionPairs{R}}
+            {\fractionFieldCarrier{R}}$.
+\end{proposition}
+\begin{proof}
+    $\fractionMulPair{R}\in
+        \funs{\fractionPairs{R}\times\fractionPairs{R}}{\fractionPairs{R}}$ by
+        \auto{fraction_mul_pair_type}.
+    $\quotientProjection{\fractionPairs{R}}{\fractionRelation{R}}\in
+        \funs{\fractionPairs{R}}{\fractionFieldCarrier{R}}$ by
+        \auto{fraction_relation_is_equivalence,quotient_projection_type,
+            fraction_field_carrier}.
+    Follows by \auto{fraction_mul_class,funs_circ}.
+\end{proof}
+
+\begin{proposition}\label{fraction_mul_compatible}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $E=\fractionRelation{R}$.
+    Then $\quotientBinaryCompatible{\fractionMulClass{R}}{A}{E}{A}{E}$.
+\end{proposition}
+\begin{proof}
+    Show that for all $p,p'\in A$ we have for all $q,q'\in A$ such that
+        $p\mathrel{E}p'$ and $q\mathrel{E}q'$ we have
+        $\apply{\fractionMulClass{R}}{(p,q)}
+            =\apply{\fractionMulClass{R}}{(p',q')}$.
+    \begin{subproof}
+        Fix $p,p'\in A$ and $q,q'\in A$.
+        Assume $p\mathrel{E}p'$ and $q\mathrel{E}q'$.
+        $R$ is a commutative ring and $R$ is a ring by
+            \auto{integral_domain,integral_domain_is_commutative_ring,
+                commutative_ring_is_ring}.
+        $E$ is an equivalence on $A$ by
+            \auto{fraction_relation_is_equivalence}.
+        Take $a,b$ such that $p=(a,b)$ and $a,b\in\carrier[R]$ and
+            $b\neq\ringZero[R]$ by
+            \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+        Take $a',b'$ such that $p'=(a',b')$ and $a',b'\in\carrier[R]$ and
+            $b'\neq\ringZero[R]$ by
+            \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+        Take $c,d$ such that $q=(c,d)$ and $c,d\in\carrier[R]$ and
+            $d\neq\ringZero[R]$ by
+            \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+        Take $c',d'$ such that $q'=(c',d')$ and $c',d'\in\carrier[R]$ and
+            $d'\neq\ringZero[R]$ by
+            \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+        $\ringMul[R](a,b')=\ringMul[R](a',b)$ and
+            $\ringMul[R](c,d')=\ringMul[R](c',d)$ by
+            \auto{fraction_relation_iff}.
+        $\ringMul[R](b,d)\neq\ringZero[R]$ and
+            $\ringMul[R](b',d')\neq\ringZero[R]$ by
+            \auto{integral_domain_no_zero_divisors_proposition}.
+        $\ringMul[R](a,c)\in\carrier[R]$ and
+            $\ringMul[R](a',c')\in\carrier[R]$ and
+            $\ringMul[R](b,d)\in\carrier[R]$ and
+            $\ringMul[R](b',d')\in\carrier[R]$ by \auto{ring_mul_type}.
+        Hence
+            $\ringMul[R](\ringMul[R](a,c),\ringMul[R](b',d'))
+            =\ringMul[R](\ringMul[R](a',c'),\ringMul[R](b,d))$ by
+            \auto{ring_mul_associative_proposition,
+                commutative_ring_mul_commutative_proposition,
+                ring_mul_type}.
+        $(p,q)\in\fractionPairs{R}\times\fractionPairs{R}$ by
+            \auto{times_tuple_intro}.
+        $\apply{\fractionMulPair{R}}{((a,b),(c,d))}
+            =(\ringMul[R](a,c),\ringMul[R](b,d))$ by
+            \auto{fraction_mul_pair_apply_pair}.
+        Hence $\apply{\fractionMulPair{R}}{(p,q)}
+            =(\ringMul[R](a,c),\ringMul[R](b,d))$ by \auto.
+        $\ringMul[R](b,d)\neq\ringZero[R]$ by
+            \auto{integral_domain_no_zero_divisors_proposition}.
+        $(\ringMul[R](a,c),\ringMul[R](b,d))\in\fractionPairs{R}$ by
+            \auto{fraction_pairs_iff}.
+        Hence $\apply{\fractionMulClass{R}}{(p,q)}
+            =\apply{\quotientProjection{A}{E}}
+                {(\ringMul[R](a,c),\ringMul[R](b,d))}$ by
+            \auto{fraction_mul_class,circ_apply,fraction_mul_pair_type,
+                quotient_projection_type,funs_is_function,funs_ran,funs,
+                times_tuple_intro,subseteq}.
+        Hence
+            $\apply{\fractionMulClass{R}}{(p,q)}
+            =\fractionFieldElement{R}{\ringMul[R](a,c)}{\ringMul[R](b,d)}$ by
+            \auto{quotient_projection_apply,fraction_field_element}.
+        $(p',q')\in\fractionPairs{R}\times\fractionPairs{R}$ by
+            \auto{times_tuple_intro}.
+        $\apply{\fractionMulPair{R}}{((a',b'),(c',d'))}
+            =(\ringMul[R](a',c'),\ringMul[R](b',d'))$ by
+            \auto{fraction_mul_pair_apply_pair}.
+        Hence $\apply{\fractionMulPair{R}}{(p',q')}
+            =(\ringMul[R](a',c'),\ringMul[R](b',d'))$ by \auto.
+        $\ringMul[R](b',d')\neq\ringZero[R]$ by
+            \auto{integral_domain_no_zero_divisors_proposition}.
+        $(\ringMul[R](a',c'),\ringMul[R](b',d'))\in\fractionPairs{R}$ by
+            \auto{fraction_pairs_iff}.
+        Hence $\apply{\fractionMulClass{R}}{(p',q')}
+            =\apply{\quotientProjection{A}{E}}
+                {(\ringMul[R](a',c'),\ringMul[R](b',d'))}$ by
+            \auto{fraction_mul_class,circ_apply,fraction_mul_pair_type,
+                quotient_projection_type,funs_is_function,funs_ran,funs,
+                times_tuple_intro,subseteq}.
+        Hence
+            $\apply{\fractionMulClass{R}}{(p',q')}
+            =\fractionFieldElement{R}{\ringMul[R](a',c')}
+                {\ringMul[R](b',d')}$ by
+            \auto{quotient_projection_apply,fraction_field_element}.
+        Follows by \auto{fraction_field_element_eq_iff}.
+    \end{subproof}
+    Follows by \auto{quotient_binary_compatible}.
+\end{proof}
+
+\begin{definition}\label{fraction_mul}
+    % @render \cdot_{\row{\mathrm{Frac}(#1)}}
+    $\fractionMul{R}=
+        \quotientBinaryDescent{\fractionMulClass{R}}
+            {\fractionPairs{R}}{\fractionRelation{R}}
+            {\fractionPairs{R}}{\fractionRelation{R}}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_mul_type}
+    Let $R$ be an integral domain.
+    Then $\fractionMul{R}\in
+        \funs{\fractionFieldCarrier{R}\times\fractionFieldCarrier{R}}
+            {\fractionFieldCarrier{R}}$.
+\end{proposition}
+\begin{proof}
+    $\fractionRelation{R}$ is an equivalence on $\fractionPairs{R}$ by
+        \auto{fraction_relation_is_equivalence}.
+    $\fractionMulClass{R}\in
+        \funs{\fractionPairs{R}\times\fractionPairs{R}}
+            {\fractionFieldCarrier{R}}$ by
+        \auto{fraction_mul_class_type}.
+    $\quotientBinaryCompatible{\fractionMulClass{R}}
+        {\fractionPairs{R}}{\fractionRelation{R}}
+        {\fractionPairs{R}}{\fractionRelation{R}}$ by
+        \auto{fraction_mul_compatible}.
+    Follows by \auto{fraction_mul,quotient_binary_descent_type,
+        fraction_field_carrier}.
+\end{proof}
+
+\begin{proposition}\label{fraction_mul_apply}
+    Let $R$ be an integral domain.
+    Let $b,d\in\carrier[R]$.
+    Suppose $b\neq\ringZero[R]$ and $d\neq\ringZero[R]$.
+    Let $a,c\in\carrier[R]$.
+    Then
+        $\apply{\fractionMul{R}}
+            {(\fractionFieldElement{R}{a}{b},
+                \fractionFieldElement{R}{c}{d})}
+        =\fractionFieldElement{R}{\ringMul[R](a,c)}{\ringMul[R](b,d)}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a commutative ring and $R$ is a ring by
+        \auto{integral_domain,integral_domain_is_commutative_ring,
+            commutative_ring_is_ring}.
+    $\fractionRelation{R}$ is an equivalence on $\fractionPairs{R}$ by
+        \auto{fraction_relation_is_equivalence}.
+    $(a,b)\in\fractionPairs{R}$ and $(c,d)\in\fractionPairs{R}$ by
+        \auto{fraction_pairs_iff}.
+    $\fractionMulClass{R}\in
+        \funs{\fractionPairs{R}\times\fractionPairs{R}}
+            {\fractionFieldCarrier{R}}$ by
+        \auto{fraction_mul_class_type}.
+    $\quotientBinaryCompatible{\fractionMulClass{R}}
+        {\fractionPairs{R}}{\fractionRelation{R}}
+        {\fractionPairs{R}}{\fractionRelation{R}}$ by
+        \auto{fraction_mul_compatible}.
+    $\fractionFieldElement{R}{a}{b}
+        =\equivalenceClass{\fractionRelation{R}}{(a,b)}$ and
+        $\fractionFieldElement{R}{c}{d}
+        =\equivalenceClass{\fractionRelation{R}}{(c,d)}$ by
+        \auto{fraction_field_element}.
+    $(a,b)\in\fractionPairs{R}$ and
+        $(c,d)\in\fractionPairs{R}$ by \auto{fraction_pairs_iff}.
+    Hence $\apply{\fractionMul{R}}
+        {(\fractionFieldElement{R}{a}{b},
+            \fractionFieldElement{R}{c}{d})}
+        =\apply{\fractionMulClass{R}}{((a,b),(c,d))}$ by
+        \auto{fraction_mul,quotient_binary_descent_apply}.
+    $\apply{\fractionMulPair{R}}{((a,b),(c,d))}
+        =(\ringMul[R](a,c),\ringMul[R](b,d))$ by
+        \auto{fraction_mul_pair_apply_pair}.
+    Hence $(\ringMul[R](a,c),\ringMul[R](b,d))
+        \in\fractionPairs{R}$ by
+        \auto{fraction_pairs_iff,ring_mul_type,
+            integral_domain_no_zero_divisors_proposition}.
+    Hence $\apply{\fractionMulClass{R}}{((a,b),(c,d))}
+        =\apply{\quotientProjection{\fractionPairs{R}}{\fractionRelation{R}}}
+            {(\ringMul[R](a,c),\ringMul[R](b,d))}$ by
+        \auto{fraction_mul_class,circ_apply,fraction_mul_pair_type,
+            quotient_projection_type,funs_is_function,funs_ran,funs,
+            times_tuple_intro,subseteq}.
+    Hence $\apply{\fractionMulClass{R}}{((a,b),(c,d))}
+        =\fractionFieldElement{R}{\ringMul[R](a,c)}{\ringMul[R](b,d)}$ by
+        \auto{quotient_projection_apply,fraction_field_element}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{The distinguished elements and negation}
+
+The zero and the unit are the fractions `0/1` and `1/1`, and negation changes the sign of the
+numerator.  Negation is read off the representatives and then descended, so its computation
+again stays at the level of ring elements.
+
+\begin{definition}\label{fraction_zero}
+    % @render 0_{\row{\mathrm{Frac}(#1)}}
+    $\fractionZero{R}=
+        \fractionFieldElement{R}{\ringZero[R]}{\ringOne[R]}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_zero_type}
+    Let $R$ be an integral domain.
+    Then $\fractionZero{R}\in\fractionFieldCarrier{R}$.
+\end{proposition}
+\begin{proof}
+    $R$ is an integral domain by assumption.
+    $\ringZero[R]\in\carrier[R]$ and $\ringOne[R]\in\carrier[R]$ by
+        \auto{ring_zero_type,ring_one_type}.
+    $\ringOne[R]\neq\ringZero[R]$ by
+        \auto{integral_domain_nontrivial}.
+    Follows by \auto{fraction_zero,fraction_field_element_type}.
+\end{proof}
+
+\begin{definition}\label{fraction_one}
+    % @render 1_{\row{\mathrm{Frac}(#1)}}
+    $\fractionOne{R}=
+        \fractionFieldElement{R}{\ringOne[R]}{\ringOne[R]}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_one_type}
+    Let $R$ be an integral domain.
+    Then $\fractionOne{R}\in\fractionFieldCarrier{R}$.
+\end{proposition}
+\begin{proof}
+    $R$ is an integral domain by assumption.
+    $\ringOne[R]\in\carrier[R]$ by \auto{ring_one_type}.
+    $\ringOne[R]\neq\ringZero[R]$ by
+        \auto{integral_domain_nontrivial}.
+    Follows by \auto{fraction_one,fraction_field_element_type}.
+\end{proof}
+
+\begin{definition}\label{fraction_neg_pair}
+    % @render −_{\mathrm{pair}}^{#1}
+    $\fractionNegPair{R}=
+        \graphOnDomainOp{\fractionPairs{R}}{p}{(\ringNeg[R](\fst{p}),\snd{p})}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_neg_pair_member}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $p\in A$.
+    Then $(\ringNeg[R](\fst{p}),\snd{p})\in A$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \auto{integral_domain}.
+    Take $a,b$ such that $p=(a,b)$ and $a,b\in\carrier[R]$ and
+        $b\neq\ringZero[R]$ by
+        \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+    $\ringNeg[R](a)\in\carrier[R]$ by \auto{ring_neg_type}.
+    Hence $(\ringNeg[R](a),b)\in\fractionPairs{R}$ by
+        \auto{fraction_pairs_iff}.
+    Follows by \auto{fst_eq,snd_eq}.
+\end{proof}
+
+\begin{proposition}\label{fraction_neg_pair_apply}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $p\in A$.
+    Then $\apply{\fractionNegPair{R}}{p}
+        =(\ringNeg[R](\fst{p}),\snd{p})$.
+\end{proposition}
+\begin{proof}
+    $p\in\dom{\graphOnDomainOp{A}{r}{(\ringNeg[R](\fst{r}),\snd{r})}}$ by
+        \auto{logical_graph_on_domain_dom}.
+    Follows by \auto{fraction_neg_pair,logical_graph_on_domain_apply}.
+\end{proof}
+
+
+\begin{proposition}\label{fraction_neg_pair_apply_pair}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $a,b\in\carrier[R]$.
+    Suppose $(a,b)\in A$.
+    Then
+        $\apply{\fractionNegPair{R}}{(a,b)}
+        =(\ringNeg[R](a),b)$.
+\end{proposition}
+\begin{proof}
+    $(a,b)\in\dom{\graphOnDomainOp{A}{r}{(\ringNeg[R](\fst{r}),\snd{r})}}$ by
+        \auto{logical_graph_on_domain_dom}.
+    $\fst{(a,b)}=a$ and $\snd{(a,b)}=b$ by \auto{fst_eq,snd_eq}.
+    Follows by \auto{fraction_neg_pair,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{fraction_neg_pair_type}
+    Let $R$ be an integral domain.
+    Then $\fractionNegPair{R}\in
+        \funs{\fractionPairs{R}}{\fractionPairs{R}}$.
+\end{proposition}
+\begin{proof}
+    For all $p$ such that $p\in\fractionPairs{R}$ we have
+        $\Apply{\fun{r:\Set}{(\ringNeg[R](\fst{r}),\snd{r})}}{p}
+            \in\fractionPairs{R}$ by
+        \auto{fraction_neg_pair_member}.
+    Follows by \auto{fraction_neg_pair,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{definition}\label{fraction_neg_class}
+    % @render −_{\mathrm{cls}}^{#1}
+    $\fractionNegClass{R}=
+        \quotientProjection{\fractionPairs{R}}{\fractionRelation{R}}
+            \circ\fractionNegPair{R}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_neg_class_type}
+    Let $R$ be an integral domain.
+    Then $\fractionNegClass{R}\in
+        \funs{\fractionPairs{R}}{\fractionFieldCarrier{R}}$.
+\end{proposition}
+\begin{proof}
+    $\fractionNegPair{R}\in
+        \funs{\fractionPairs{R}}{\fractionPairs{R}}$ by
+        \auto{fraction_neg_pair_type}.
+    $\quotientProjection{\fractionPairs{R}}{\fractionRelation{R}}\in
+        \funs{\fractionPairs{R}}{\fractionFieldCarrier{R}}$ by
+        \auto{fraction_relation_is_equivalence,quotient_projection_type,
+            fraction_field_carrier}.
+    Follows by \auto{fraction_neg_class,funs_circ}.
+\end{proof}
+
+\begin{proposition}\label{fraction_neg_compatible}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $E=\fractionRelation{R}$.
+    Then $\quotientCompatible{\fractionNegClass{R}}{A}{E}$.
+\end{proposition}
+\begin{proof}
+    Show that for all $p,p'\in A$ such that $p\mathrel{E}p'$ we have
+        $\apply{\fractionNegClass{R}}{p}=\apply{\fractionNegClass{R}}{p'}$.
+    \begin{subproof}
+        Fix $p,p'\in A$.
+        Assume $p\mathrel{E}p'$.
+        $R$ is a ring by \auto{integral_domain}.
+        $E$ is an equivalence on $A$ by
+            \auto{fraction_relation_is_equivalence}.
+        Take $a,b$ such that $p=(a,b)$ and $a,b\in\carrier[R]$ and
+            $b\neq\ringZero[R]$ by
+            \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+        Take $a',b'$ such that $p'=(a',b')$ and $a',b'\in\carrier[R]$ and
+            $b'\neq\ringZero[R]$ by
+            \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+        $\ringMul[R](a,b')=\ringMul[R](a',b)$ by
+            \auto{fraction_relation_iff}.
+        $\ringNeg[R](a)\in\carrier[R]$ and $\ringNeg[R](a')\in\carrier[R]$ by
+            \auto{ring_neg_type}.
+        $\ringMul[R](\ringNeg[R](a),b')
+            =\ringNeg[R](\ringMul[R](a,b'))$ and
+            $\ringMul[R](\ringNeg[R](a'),b)
+            =\ringNeg[R](\ringMul[R](a',b))$ by
+            \auto{ring_neg_product_left}.
+        Hence $\ringMul[R](\ringNeg[R](a),b')
+            =\ringMul[R](\ringNeg[R](a'),b)$ by \auto.
+        $\apply{\fractionNegPair{R}}{(a,b)}=(\ringNeg[R](a),b)$ by
+            \auto{fraction_neg_pair_apply_pair}.
+        Hence $(\ringNeg[R](a),b)\in\fractionPairs{R}$ by
+            \auto{fraction_pairs_iff,ring_neg_type}.
+        Hence $\apply{\fractionNegClass{R}}{p}
+            =\apply{\quotientProjection{A}{E}}{(\ringNeg[R](a),b)}$ by
+            \auto{fraction_neg_class,circ_apply,fraction_neg_pair_type,
+                quotient_projection_type,funs_is_function,funs_ran,funs,
+                times_tuple_intro,subseteq}.
+        Hence $\apply{\fractionNegClass{R}}{p}
+            =\fractionFieldElement{R}{\ringNeg[R](a)}{b}$ by
+            \auto{quotient_projection_apply,fraction_field_element}.
+        $\apply{\fractionNegPair{R}}{(a',b')}=(\ringNeg[R](a'),b')$ by
+            \auto{fraction_neg_pair_apply_pair}.
+        Hence $(\ringNeg[R](a'),b')\in\fractionPairs{R}$ by
+            \auto{fraction_pairs_iff,ring_neg_type}.
+        Hence $\apply{\fractionNegClass{R}}{p'}
+            =\apply{\quotientProjection{A}{E}}{(\ringNeg[R](a'),b')}$ by
+            \auto{fraction_neg_class,circ_apply,fraction_neg_pair_type,
+                quotient_projection_type,funs_is_function,funs_ran,funs,
+                times_tuple_intro,subseteq}.
+        Hence $\apply{\fractionNegClass{R}}{p'}
+            =\fractionFieldElement{R}{\ringNeg[R](a')}{b'}$ by
+            \auto{quotient_projection_apply,fraction_field_element}.
+        Follows by \auto{fraction_field_element_eq_iff}.
+    \end{subproof}
+    Follows by \auto{quotient_compatible}.
+\end{proof}
+
+\begin{definition}\label{fraction_neg}
+    % @render −_{\row{\mathrm{Frac}(#1)}}
+    $\fractionNeg{R}=
+        \quotientDescent{\fractionNegClass{R}}
+            {\fractionPairs{R}}{\fractionRelation{R}}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_neg_type}
+    Let $R$ be an integral domain.
+    Then $\fractionNeg{R}\in
+        \funs{\fractionFieldCarrier{R}}{\fractionFieldCarrier{R}}$.
+\end{proposition}
+\begin{proof}
+    $\fractionRelation{R}$ is an equivalence on $\fractionPairs{R}$ by
+        \auto{fraction_relation_is_equivalence}.
+    $\fractionNegClass{R}\in
+        \funs{\fractionPairs{R}}{\fractionFieldCarrier{R}}$ by
+        \auto{fraction_neg_class_type}.
+    $\quotientCompatible{\fractionNegClass{R}}
+        {\fractionPairs{R}}{\fractionRelation{R}}$ by
+        \auto{fraction_neg_compatible}.
+    Follows by \auto{fraction_neg,quotient_descent_type,
+        fraction_field_carrier}.
+\end{proof}
+
+\begin{proposition}\label{fraction_neg_apply}
+    Let $R$ be an integral domain.
+    Let $a,b\in\carrier[R]$.
+    Suppose $b\neq\ringZero[R]$.
+    Then $\apply{\fractionNeg{R}}{\fractionFieldElement{R}{a}{b}}
+        =\fractionFieldElement{R}{\ringNeg[R](a)}{b}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \auto{integral_domain}.
+    $\fractionRelation{R}$ is an equivalence on $\fractionPairs{R}$ by
+        \auto{fraction_relation_is_equivalence}.
+    $(a,b)\in\fractionPairs{R}$ by \auto{fraction_pairs_iff}.
+    $\fractionNegClass{R}\in
+        \funs{\fractionPairs{R}}{\fractionFieldCarrier{R}}$ by
+        \auto{fraction_neg_class_type}.
+    $\quotientCompatible{\fractionNegClass{R}}
+        {\fractionPairs{R}}{\fractionRelation{R}}$ by
+        \auto{fraction_neg_compatible}.
+    $\fractionFieldElement{R}{a}{b}
+        =\equivalenceClass{\fractionRelation{R}}{(a,b)}$ by
+        \auto{fraction_field_element}.
+    Hence $\apply{\fractionNeg{R}}{\fractionFieldElement{R}{a}{b}}
+        =\apply{\fractionNegClass{R}}{(a,b)}$ by
+        \auto{fraction_neg,quotient_descent_apply}.
+    $\apply{\fractionNegPair{R}}{(a,b)}=(\ringNeg[R](a),b)$ by
+        \auto{fraction_neg_pair_apply_pair}.
+    Hence $(\ringNeg[R](a),b)\in\fractionPairs{R}$ by
+        \auto{fraction_pairs_iff,ring_neg_type}.
+    Hence $\apply{\fractionNegClass{R}}{(a,b)}
+        =\apply{\quotientProjection{\fractionPairs{R}}{\fractionRelation{R}}}
+            {(\ringNeg[R](a),b)}$ by
+        \auto{fraction_neg_class,circ_apply,fraction_neg_pair_type,
+            quotient_projection_type,funs_is_function,funs_ran,funs,
+            times_tuple_intro,subseteq}.
+    Hence $\apply{\fractionNegClass{R}}{(a,b)}
+        =\fractionFieldElement{R}{\ringNeg[R](a)}{b}$ by
+        \auto{quotient_projection_apply,fraction_field_element}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Inversion}
+
+Inversion swaps the two coordinates.  It is only meaningful on a nonzero numerator, so the
+representative pair operation is made total by sending a fraction with zero numerator to
+`0/1`; the value at a class with nonzero numerator is the swapped fraction, and on such a
+class the inverse laws follow from cancellation.  The two product lemmas below prove the
+left and right inverse laws separately; multiplication is commutative, but the division-ring
+template records both orders.
+
+\begin{definition}\label{fraction_inverse_pair}
+    % @render \mathrm{inv}_{\mathrm{pair}}^{#1}
+    $\fractionInversePair{R}=
+        \graphOnDomainOp{\fractionPairs{R}}{p}{\Apply{\logicalIfSetOp}{(\fst{p}=\ringZero[R]),
+                (\ringZero[R],\ringOne[R]),(\snd{p},\fst{p})}}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_inverse_pair_member}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $p\in A$.
+    Then $\Apply{\logicalIfSetOp}{(\fst{p}=\ringZero[R]),
+        (\ringZero[R],\ringOne[R]),(\snd{p},\fst{p})}\in A$.
+\end{proposition}
+\begin{proof}
+    $R$ is an integral domain and $R$ is a ring by \auto{integral_domain}.
+    Take $a,b$ such that $p=(a,b)$ and $a,b\in\carrier[R]$ and
+        $b\neq\ringZero[R]$ by
+        \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+    $\ringZero[R]\in\carrier[R]$ and $\ringOne[R]\in\carrier[R]$ by
+        \auto{ring_zero_type,ring_one_type}.
+    $\ringOne[R]\neq\ringZero[R]$ by
+        \auto{integral_domain_nontrivial}.
+    \begin{byCase}
+        \caseOf{$a=\ringZero[R]$.}
+            Hence $\Apply{\logicalIfSetOp}{(a=\ringZero[R]),
+                (\ringZero[R],\ringOne[R]),(b,a)}
+                =(\ringZero[R],\ringOne[R])$ by
+                \auto{logical_if_set_true}.
+            Hence $(\ringZero[R],\ringOne[R])\in\fractionPairs{R}$ by
+                \auto{fraction_pairs_iff}.
+            Follows by \auto{fst_eq,snd_eq}.
+        \caseOf{$a\neq\ringZero[R]$.}
+            Hence $\Apply{\logicalIfSetOp}{(a=\ringZero[R]),
+                (\ringZero[R],\ringOne[R]),(b,a)}
+                =(b,a)$ by \auto{logical_if_set_false}.
+            Hence $(b,a)\in\fractionPairs{R}$ by
+                \auto{fraction_pairs_iff}.
+            Follows by \auto{fst_eq,snd_eq}.
+    \end{byCase}
+\end{proof}
+
+\begin{proposition}\label{fraction_inverse_pair_apply}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $p\in A$.
+    Then $\apply{\fractionInversePair{R}}{p}
+        =\Apply{\logicalIfSetOp}{(\fst{p}=\ringZero[R]),
+            (\ringZero[R],\ringOne[R]),(\snd{p},\fst{p})}$.
+\end{proposition}
+\begin{proof}
+    $p\in\dom{\graphOnDomainOp{A}{r}{\Apply{\logicalIfSetOp}
+        {(\fst{r}=\ringZero[R]),(\ringZero[R],\ringOne[R]),(\snd{r},\fst{r})}}}$ by
+        \auto{logical_graph_on_domain_dom}.
+    Follows by \auto{fraction_inverse_pair,logical_graph_on_domain_apply}.
+\end{proof}
+
+
+\begin{proposition}\label{fraction_inverse_pair_apply_pair_zero}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $a,b\in\carrier[R]$.
+    Suppose $(a,b)\in A$ and $a=\ringZero[R]$.
+    Then
+        $\apply{\fractionInversePair{R}}{(a,b)}
+        =(\ringZero[R],\ringOne[R])$.
+\end{proposition}
+\begin{proof}
+    $(a,b)\in\dom{\graphOnDomainOp{A}{r}{\Apply{\logicalIfSetOp}{(\fst{r}=\ringZero[R]),
+            (\ringZero[R],\ringOne[R]),(\snd{r},\fst{r})}}}$ by
+        \auto{logical_graph_on_domain_dom}.
+    $\fst{(a,b)}=a$ and $\snd{(a,b)}=b$ by \auto{fst_eq,snd_eq}.
+    Hence $\apply{\fractionInversePair{R}}{(a,b)}
+        =\Apply{\logicalIfSetOp}{(a=\ringZero[R]),
+            (\ringZero[R],\ringOne[R]),(b,a)}$ by
+        \auto{fraction_inverse_pair,logical_graph_on_domain_apply}.
+    Follows by \auto{logical_if_set_true}.
+\end{proof}
+
+\begin{proposition}\label{fraction_inverse_pair_apply_pair_nonzero}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $a,b\in\carrier[R]$.
+    Suppose $(a,b)\in A$ and $a\neq\ringZero[R]$.
+    Then
+        $\apply{\fractionInversePair{R}}{(a,b)}=(b,a)$.
+\end{proposition}
+\begin{proof}
+    $(a,b)\in\dom{\graphOnDomainOp{A}{r}{\Apply{\logicalIfSetOp}{(\fst{r}=\ringZero[R]),
+            (\ringZero[R],\ringOne[R]),(\snd{r},\fst{r})}}}$ by
+        \auto{logical_graph_on_domain_dom}.
+    $\fst{(a,b)}=a$ and $\snd{(a,b)}=b$ by \auto{fst_eq,snd_eq}.
+    Hence $\apply{\fractionInversePair{R}}{(a,b)}
+        =\Apply{\logicalIfSetOp}{(a=\ringZero[R]),
+            (\ringZero[R],\ringOne[R]),(b,a)}$ by
+        \auto{fraction_inverse_pair,logical_graph_on_domain_apply}.
+    Follows by \auto{logical_if_set_false}.
+\end{proof}
+
+\begin{proposition}\label{fraction_inverse_pair_type}
+    Let $R$ be an integral domain.
+    Then $\fractionInversePair{R}\in
+        \funs{\fractionPairs{R}}{\fractionPairs{R}}$.
+\end{proposition}
+\begin{proof}
+    For all $p$ such that $p\in\fractionPairs{R}$ we have
+        $\Apply{\fun{r:\Set}{\Apply{\logicalIfSetOp}{(\fst{r}=\ringZero[R]),
+            (\ringZero[R],\ringOne[R]),(\snd{r},\fst{r})}}}{p}
+            \in\fractionPairs{R}$ by
+        \auto{fraction_inverse_pair_member}.
+    Follows by \auto{fraction_inverse_pair,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{definition}\label{fraction_inverse_class}
+    % @render \mathrm{inv}_{\mathrm{cls}}^{#1}
+    $\fractionInverseClass{R}=
+        \quotientProjection{\fractionPairs{R}}{\fractionRelation{R}}
+            \circ\fractionInversePair{R}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_inverse_class_type}
+    Let $R$ be an integral domain.
+    Then $\fractionInverseClass{R}\in
+        \funs{\fractionPairs{R}}{\fractionFieldCarrier{R}}$.
+\end{proposition}
+\begin{proof}
+    $\fractionInversePair{R}\in
+        \funs{\fractionPairs{R}}{\fractionPairs{R}}$ by
+        \auto{fraction_inverse_pair_type}.
+    $\quotientProjection{\fractionPairs{R}}{\fractionRelation{R}}\in
+        \funs{\fractionPairs{R}}{\fractionFieldCarrier{R}}$ by
+        \auto{fraction_relation_is_equivalence,quotient_projection_type,
+            fraction_field_carrier}.
+    Follows by \auto{fraction_inverse_class,funs_circ}.
+\end{proof}
+
+\begin{proposition}\label{fraction_inverse_compatible}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $E=\fractionRelation{R}$.
+    Then $\quotientCompatible{\fractionInverseClass{R}}{A}{E}$.
+\end{proposition}
+\begin{proof}
+    Show that for all $p,p'\in A$ such that $p\mathrel{E}p'$ we have
+        $\apply{\fractionInverseClass{R}}{p}
+            =\apply{\fractionInverseClass{R}}{p'}$.
+    \begin{subproof}
+        Fix $p,p'\in A$.
+        Assume $p\mathrel{E}p'$.
+        $R$ is an integral domain and $R$ is a ring by
+            \auto{integral_domain}.
+        $R$ is a commutative ring by
+            \auto{integral_domain_is_commutative_ring}.
+        $E$ is an equivalence on $A$ by
+            \auto{fraction_relation_is_equivalence}.
+        Take $a,b$ such that $p=(a,b)$ and $a,b\in\carrier[R]$ and
+            $b\neq\ringZero[R]$ by
+            \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+        Take $a',b'$ such that $p'=(a',b')$ and $a',b'\in\carrier[R]$ and
+            $b'\neq\ringZero[R]$ by
+            \auto{fraction_pairs_iff,fraction_pairs,times_elem_is_tuple,
+            times_tuple_elim,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+        $\ringMul[R](a,b')=\ringMul[R](a',b)$ by
+            \auto{fraction_relation_iff}.
+        $\ringZero[R]\in\carrier[R]$ and $\ringOne[R]\in\carrier[R]$ by
+            \auto{ring_zero_type,ring_one_type}.
+        $\ringOne[R]\neq\ringZero[R]$ by
+            \auto{integral_domain_nontrivial}.
+        \begin{byCase}
+            \caseOf{$a=\ringZero[R]$.}
+                Hence $a'=\ringZero[R]$ by
+                    \auto{integral_domain_no_zero_divisors_proposition,
+                        ring_mul_zero_left}.
+                Hence $(a,b)\in A$ by \auto{fraction_pairs_iff}.
+                Hence $\apply{\fractionInversePair{R}}{(a,b)}
+                    =(\ringZero[R],\ringOne[R])$ by
+                    \auto{fraction_inverse_pair_apply_pair_zero}.
+                Hence $(\ringZero[R],\ringOne[R])\in A$ by
+                    \auto{fraction_pairs_iff}.
+                Hence $\apply{\fractionInverseClass{R}}{p}
+                    =\apply{\quotientProjection{A}{E}}{(\ringZero[R],\ringOne[R])}$
+                    by \auto{fraction_inverse_class,circ_apply,
+                        fraction_inverse_pair_type,quotient_projection_type,
+                        funs_is_function,funs_ran,funs,times_tuple_intro,subseteq}.
+                Hence $\apply{\fractionInverseClass{R}}{p}
+                    =\fractionFieldElement{R}{\ringZero[R]}{\ringOne[R]}$ by
+                    \auto{quotient_projection_apply,fraction_field_element}.
+                Hence $(a',b')\in A$ by \auto{fraction_pairs_iff}.
+                Hence $\apply{\fractionInversePair{R}}{(a',b')}
+                    =(\ringZero[R],\ringOne[R])$ by
+                    \auto{fraction_inverse_pair_apply_pair_zero}.
+                Hence $(\ringZero[R],\ringOne[R])\in A$ by
+                    \auto{fraction_pairs_iff}.
+                Hence $\apply{\fractionInverseClass{R}}{p'}
+                    =\apply{\quotientProjection{A}{E}}{(\ringZero[R],\ringOne[R])}$
+                    by \auto{fraction_inverse_class,circ_apply,
+                        fraction_inverse_pair_type,quotient_projection_type,
+                        funs_is_function,funs_ran,funs,times_tuple_intro,subseteq}.
+                Hence $\apply{\fractionInverseClass{R}}{p'}
+                    =\fractionFieldElement{R}{\ringZero[R]}{\ringOne[R]}$ by
+                    \auto{quotient_projection_apply,fraction_field_element}.
+                Follows by \auto.
+            \caseOf{$a\neq\ringZero[R]$.}
+                Hence $a'\neq\ringZero[R]$ by
+                    \auto{integral_domain_no_zero_divisors_proposition,
+                        ring_mul_zero_left,ring_mul_zero_right}.
+                Hence $(a,b)\in A$ by \auto{fraction_pairs_iff}.
+                Hence $\apply{\fractionInversePair{R}}{(a,b)}=(b,a)$ by
+                    \auto{fraction_inverse_pair_apply_pair_nonzero}.
+                Hence $(b,a)\in A$ by \auto{fraction_pairs_iff}.
+                Hence $\apply{\fractionInverseClass{R}}{p}
+                    =\apply{\quotientProjection{A}{E}}{(b,a)}$ by
+                    \auto{fraction_inverse_class,circ_apply,
+                        fraction_inverse_pair_type,quotient_projection_type,
+                        funs_is_function,funs_ran,funs,times_tuple_intro,subseteq}.
+                Hence $\apply{\fractionInverseClass{R}}{p}
+                    =\fractionFieldElement{R}{b}{a}$ by
+                    \auto{quotient_projection_apply,fraction_field_element}.
+                Hence $(a',b')\in A$ by \auto{fraction_pairs_iff}.
+                Hence $\apply{\fractionInversePair{R}}{(a',b')}=(b',a')$ by
+                    \auto{fraction_inverse_pair_apply_pair_nonzero}.
+                Hence $(b',a')\in A$ by \auto{fraction_pairs_iff}.
+                Hence $\apply{\fractionInverseClass{R}}{p'}
+                    =\apply{\quotientProjection{A}{E}}{(b',a')}$ by
+                    \auto{fraction_inverse_class,circ_apply,
+                        fraction_inverse_pair_type,quotient_projection_type,
+                        funs_is_function,funs_ran,funs,times_tuple_intro,subseteq}.
+                Hence $\apply{\fractionInverseClass{R}}{p'}
+                    =\fractionFieldElement{R}{b'}{a'}$ by
+                    \auto{quotient_projection_apply,fraction_field_element}.
+                Hence $\ringMul[R](a,b')=\ringMul[R](a',b)$ by \auto.
+                Hence $\ringMul[R](b,a')=\ringMul[R](a',b)$ and
+                    $\ringMul[R](b',a)=\ringMul[R](a,b')$ by
+                    \auto{commutative_ring_mul_commutative_proposition}.
+                Hence $\ringMul[R](b,a')=\ringMul[R](b',a)$ by \auto.
+                Follows by \auto{fraction_field_element_eq_iff}.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{quotient_compatible}.
+\end{proof}
+
+\begin{definition}\label{fraction_inverse}
+    % @render \mathrm{inv}_{\row{\mathrm{Frac}(#1)}}
+    $\fractionInverse{R}=
+        \quotientDescent{\fractionInverseClass{R}}
+            {\fractionPairs{R}}{\fractionRelation{R}}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_inverse_type}
+    Let $R$ be an integral domain.
+    Then $\fractionInverse{R}\in
+        \funs{\fractionFieldCarrier{R}}{\fractionFieldCarrier{R}}$.
+\end{proposition}
+\begin{proof}
+    $\fractionRelation{R}$ is an equivalence on $\fractionPairs{R}$ by
+        \auto{fraction_relation_is_equivalence}.
+    $\fractionInverseClass{R}\in
+        \funs{\fractionPairs{R}}{\fractionFieldCarrier{R}}$ by
+        \auto{fraction_inverse_class_type}.
+    $\quotientCompatible{\fractionInverseClass{R}}
+        {\fractionPairs{R}}{\fractionRelation{R}}$ by
+        \auto{fraction_inverse_compatible}.
+    Follows by \auto{fraction_inverse,quotient_descent_type,
+        fraction_field_carrier}.
+\end{proof}
+
+\begin{proposition}\label{fraction_inverse_apply}
+    Let $R$ be an integral domain.
+    Let $a,b\in\carrier[R]$.
+    Suppose $a\neq\ringZero[R]$ and $b\neq\ringZero[R]$.
+    Then $\apply{\fractionInverse{R}}{\fractionFieldElement{R}{a}{b}}
+        =\fractionFieldElement{R}{b}{a}$.
+\end{proposition}
+\begin{proof}
+    $R$ is an integral domain and $R$ is a ring by \auto{integral_domain}.
+    $\fractionRelation{R}$ is an equivalence on $\fractionPairs{R}$ by
+        \auto{fraction_relation_is_equivalence}.
+    $(a,b)\in\fractionPairs{R}$ by \auto{fraction_pairs_iff}.
+    $\fractionInverseClass{R}\in
+        \funs{\fractionPairs{R}}{\fractionFieldCarrier{R}}$ by
+        \auto{fraction_inverse_class_type}.
+    $\quotientCompatible{\fractionInverseClass{R}}
+        {\fractionPairs{R}}{\fractionRelation{R}}$ by
+        \auto{fraction_inverse_compatible}.
+    $\fractionFieldElement{R}{a}{b}
+        =\equivalenceClass{\fractionRelation{R}}{(a,b)}$ by
+        \auto{fraction_field_element}.
+    Hence $\apply{\fractionInverse{R}}{\fractionFieldElement{R}{a}{b}}
+        =\apply{\fractionInverseClass{R}}{(a,b)}$ by
+        \auto{fraction_inverse,quotient_descent_apply}.
+    Hence $\apply{\fractionInversePair{R}}{(a,b)}=(b,a)$ by
+        \auto{fraction_inverse_pair_apply_pair_nonzero}.
+    Hence $(b,a)\in\fractionPairs{R}$ by \auto{fraction_pairs_iff}.
+    Hence $\apply{\fractionInverseClass{R}}{(a,b)}
+        =\apply{\quotientProjection{\fractionPairs{R}}{\fractionRelation{R}}}{(b,a)}$ by
+        \auto{fraction_inverse_class,circ_apply,fraction_inverse_pair_type,
+            quotient_projection_type,funs_is_function,funs_ran,funs,
+            times_tuple_intro,subseteq}.
+    Hence $\apply{\fractionInverseClass{R}}{(a,b)}
+        =\fractionFieldElement{R}{b}{a}$ by
+        \auto{quotient_projection_apply,fraction_field_element}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{fraction_inverse_zero}
+    Let $R$ be an integral domain.
+    Then $\apply{\fractionInverse{R}}{\fractionZero{R}}
+        =\fractionZero{R}$.
+\end{proposition}
+\begin{proof}
+    $R$ is an integral domain and $R$ is a ring by \auto{integral_domain}.
+    $\ringZero[R]\in\carrier[R]$ and $\ringOne[R]\in\carrier[R]$ by
+        \auto{ring_zero_type,ring_one_type}.
+    $\ringOne[R]\neq\ringZero[R]$ by
+        \auto{integral_domain_nontrivial}.
+    $\fractionRelation{R}$ is an equivalence on $\fractionPairs{R}$ by
+        \auto{fraction_relation_is_equivalence}.
+    $(\ringZero[R],\ringOne[R])\in\fractionPairs{R}$ by
+        \auto{fraction_pairs_iff}.
+    $\fractionInverseClass{R}\in
+        \funs{\fractionPairs{R}}{\fractionFieldCarrier{R}}$ by
+        \auto{fraction_inverse_class_type}.
+    $\quotientCompatible{\fractionInverseClass{R}}
+        {\fractionPairs{R}}{\fractionRelation{R}}$ by
+        \auto{fraction_inverse_compatible}.
+    $\fractionZero{R}
+        =\equivalenceClass{\fractionRelation{R}}
+            {(\ringZero[R],\ringOne[R])}$ by
+        \auto{fraction_zero,fraction_field_element}.
+    Hence $\apply{\fractionInverse{R}}{\fractionZero{R}}
+        =\apply{\fractionInverseClass{R}}{(\ringZero[R],\ringOne[R])}$ by
+        \auto{fraction_inverse,quotient_descent_apply}.
+    Hence $\apply{\fractionInversePair{R}}{(\ringZero[R],\ringOne[R])}
+        =(\ringZero[R],\ringOne[R])$ by
+        \auto{fraction_inverse_pair_apply_pair_zero}.
+    Hence $\apply{\fractionInverseClass{R}}{(\ringZero[R],\ringOne[R])}
+        =\apply{\quotientProjection{\fractionPairs{R}}{\fractionRelation{R}}}{(\ringZero[R],\ringOne[R])}$ by
+        \auto{fraction_inverse_class,circ_apply,fraction_inverse_pair_type,
+            quotient_projection_type,funs_is_function,funs_ran,funs,
+            times_tuple_intro,subseteq}.
+    Hence $\apply{\fractionInverseClass{R}}{(\ringZero[R],\ringOne[R])}
+        =\fractionFieldElement{R}{\ringZero[R]}{\ringOne[R]}$ by
+        \auto{quotient_projection_apply,fraction_field_element}.
+    Follows by \auto{fraction_zero}.
+\end{proof}
+
+\subsection{The nonzero criterion}
+
+A fraction is nonzero exactly when its numerator is nonzero: the class of `a/b` is the class
+of `0/1` precisely when `a` is zero, by the cross-product criterion and the absence of zero
+divisors.
+
+\begin{proposition}\label{fraction_element_nonzero_iff}
+    Let $R$ be an integral domain.
+    Let $a,b\in\carrier[R]$.
+    Suppose $b\neq\ringZero[R]$.
+    Then $\fractionFieldElement{R}{a}{b}\neq\fractionZero{R}$ iff
+        $a\neq\ringZero[R]$.
+\end{proposition}
+\begin{proof}
+    $R$ is an integral domain and $R$ is a ring by \auto{integral_domain}.
+    $\ringZero[R]\in\carrier[R]$ and $\ringOne[R]\in\carrier[R]$ by
+        \auto{ring_zero_type,ring_one_type}.
+    $\ringOne[R]\neq\ringZero[R]$ by
+        \auto{integral_domain_nontrivial}.
+    $\fractionZero{R}=\fractionFieldElement{R}{\ringZero[R]}{\ringOne[R]}$ by
+        \auto{fraction_zero}.
+    Show that if $\fractionFieldElement{R}{a}{b}\neq\fractionZero{R}$ then
+        $a\neq\ringZero[R]$.
+    \begin{subproof}
+        Assume $\fractionFieldElement{R}{a}{b}\neq\fractionZero{R}$.
+        Suppose $a=\ringZero[R]$.
+        Hence $\fractionFieldElement{R}{a}{b}
+            =\fractionFieldElement{R}{\ringZero[R]}{\ringOne[R]}$ by
+            \auto{fraction_field_element_eq_iff,ring_mul_zero_left}.
+        Contradiction.
+    \end{subproof}
+    Show that if $a\neq\ringZero[R]$ then
+        $\fractionFieldElement{R}{a}{b}\neq\fractionZero{R}$.
+    \begin{subproof}
+        Assume $a\neq\ringZero[R]$.
+        Suppose $\fractionFieldElement{R}{a}{b}=\fractionZero{R}$.
+        Hence $\fractionFieldElement{R}{a}{b}
+            =\fractionFieldElement{R}{\ringZero[R]}{\ringOne[R]}$ by
+            \auto{fraction_zero}.
+        Hence $\ringMul[R](a,\ringOne[R])
+            =\ringMul[R](\ringZero[R],b)$ by
+            \auto{fraction_field_element_eq_iff}.
+        Hence $a=\ringZero[R]$ by
+            \auto{ring_mul_one_right_proposition,ring_mul_zero_left}.
+        Contradiction.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

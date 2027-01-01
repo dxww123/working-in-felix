@@ -1,0 +1,491 @@
+\import{algebra/module/determinant/determinant.tex}
+\import{algebra/ring/finite.tex}
+\import{algebra/ring/finite-union.tex}
+
+\section{Shared Laplace summation and off-diagonal decomposition}
+
+The recursive definition of the determinant expands a square matrix of size
+$\suc{k}$ along its last row as the finite sum of the Laplace summand family
+$\Apply{\determinantSumFamilyOp}{R,k,\Apply{\determinantFamilyOp}{R,k},A}$ over
+$\suc{k}$.  Many later developments—identity and triangular determinants, zero
+rows, unit last rows, permutation matrices, and double-expansion reassembly—split
+a finite sum into a selected diagonal or pivot index and its off-diagonal
+complement, or evaluate individual entries of the original Laplace summation
+family.
+
+This module records those shared facts once: the carrier and entry values of the
+Laplace summation family (including at the degree-zero cofactor $k=\emptyset$),
+the identification of the trailing diagonal minor with the leading restriction,
+the single-point complement split of a finite ring sum, and the resulting
+off-diagonal versus diagonal Laplace decomposition on the original summation
+family.
+
+\subsection{Typing and values of the Laplace summation family}
+
+\begin{lemma}\label{determinant_family_apply_type}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number.
+    Let $D\in\funs{k\times k}{\carrier[R]}$.
+    Then $\apply{\Apply{\determinantFamilyOp}{R,k}}{D}\in\carrier[R]$.
+\end{lemma}
+\begin{proof}
+    $\determinant{R}{k}{D}\in\carrier[R]$ by
+        \obv{determinant_value_type}.
+    $\apply{\Apply{\determinantFamilyOp}{R,k}}{D}
+        =\determinant{R}{k}{D}$ by \obv{determinant_value}.
+    Follows.
+\end{proof}
+
+\begin{lemma}\label{determinant_sum_family_of_determinant_type}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Then
+        $\Apply{\determinantSumFamilyOp}{R,k,
+            \Apply{\determinantFamilyOp}{R,k},A}
+            \in\funs{\suc{k}}{\carrier[R]}$.
+\end{lemma}
+\begin{proof}
+    For every $D\in\funs{k\times k}{\carrier[R]}$ we have
+        $\apply{\Apply{\determinantFamilyOp}{R,k}}{D}\in\carrier[R]$ by
+        \obv{determinant_family_apply_type}.
+    Follows by \obv{determinant_sum_family_type}.
+\end{proof}
+
+\begin{lemma}\label{determinant_sum_family_of_determinant_value}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $j\in\suc{k}$.
+    Then
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,
+                \Apply{\determinantFamilyOp}{R,k},A}}{j}
+            =\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](\apply{A}{(k,j)},
+                    \determinant{R}{k}
+                        {\lastRowMinor{k}{A}{j}}))$.
+\end{lemma}
+\begin{proof}
+    $\apply{\Apply{\determinantSumFamilyOp}{R,k,
+            \Apply{\determinantFamilyOp}{R,k},A}}{j}
+        =\ringMul[R](\alternatingUnit{R}{k+j},
+            \ringMul[R](\apply{A}{(k,j)},
+                \apply{\Apply{\determinantFamilyOp}{R,k}}{
+                    \lastRowMinor{k}{A}{j}}))$ by
+        \obv{determinant_sum_family_value}.
+    $\lastRowMinor{k}{A}{j}\in\funs{k\times k}{\carrier[R]}$ by
+        \obv{determinant_minor_type}.
+    $\apply{\Apply{\determinantFamilyOp}{R,k}}{
+            \lastRowMinor{k}{A}{j}}
+        =\determinant{R}{k}
+            {\lastRowMinor{k}{A}{j}}$ by
+        \obv{determinant_value}.
+    Follows.
+\end{proof}
+
+\begin{lemma}\label{determinant_sum_family_zero_entry}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $j\in\suc{k}$.
+    Suppose $\apply{A}{(k,j)}=\ringZero[R]$.
+    Then
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,
+            \Apply{\determinantFamilyOp}{R,k},A}}{j}=\ringZero[R]$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $j$ is a natural number by \obv{determinant_punctured_shift_natural}.
+    $k+j$ is a natural number by \obv{num_addition_on_naturals}.
+    $\alternatingUnit{R}{k+j}\in\carrier[R]$ by
+        \obv{determinant_sign_type}.
+    $\lastRowMinor{k}{A}{j}\in\funs{k\times k}{\carrier[R]}$ by
+        \obv{determinant_minor_type}.
+    $\determinant{R}{k}{\lastRowMinor{k}{A}{j}}
+        \in\carrier[R]$ by \obv{determinant_value_type}.
+    $\apply{\Apply{\determinantSumFamilyOp}{R,k,
+            \Apply{\determinantFamilyOp}{R,k},A}}{j}
+        =\ringMul[R](\alternatingUnit{R}{k+j},
+            \ringMul[R](\apply{A}{(k,j)},
+                \determinant{R}{k}
+                    {\lastRowMinor{k}{A}{j}}))$ by
+        \obv{determinant_sum_family_of_determinant_value}.
+    $\ringMul[R](\apply{A}{(k,j)},
+            \determinant{R}{k}
+                {\lastRowMinor{k}{A}{j}})=\ringZero[R]$ by
+        \auto{ring_mul_zero_left}.
+    Follows by \auto{ring_mul_zero_right}.
+\end{proof}
+
+\begin{lemma}\label{determinant_sum_family_zero_minor}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $j\in\suc{k}$.
+    Suppose $\determinant{R}{k}
+        {\lastRowMinor{k}{A}{j}}=\ringZero[R]$.
+    Then
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,
+            \Apply{\determinantFamilyOp}{R,k},A}}{j}=\ringZero[R]$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $j$ is a natural number by \obv{determinant_punctured_shift_natural}.
+    $k+j$ is a natural number by \obv{num_addition_on_naturals}.
+    $\alternatingUnit{R}{k+j}\in\carrier[R]$ by
+        \obv{determinant_sign_type}.
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    $\apply{A}{(k,j)}\in\carrier[R]$ by
+        \obv{times_tuple_intro,funs_type_apply}.
+    $\apply{\Apply{\determinantSumFamilyOp}{R,k,
+            \Apply{\determinantFamilyOp}{R,k},A}}{j}
+        =\ringMul[R](\alternatingUnit{R}{k+j},
+            \ringMul[R](\apply{A}{(k,j)},
+                \determinant{R}{k}
+                    {\lastRowMinor{k}{A}{j}}))$ by
+        \obv{determinant_sum_family_of_determinant_value}.
+    $\ringMul[R](\apply{A}{(k,j)},
+            \determinant{R}{k}
+                {\lastRowMinor{k}{A}{j}})=\ringZero[R]$ by
+        \auto{ring_mul_zero_right}.
+    Follows by \auto{ring_mul_zero_right}.
+\end{proof}
+
+\begin{lemma}\label{determinant_sum_family_diagonal_value}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Then
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,
+                \Apply{\determinantFamilyOp}{R,k},A}}{k}
+            =\ringMul[R](\apply{A}{(k,k)},
+                \determinant{R}{k}
+                    {\lastRowMinor{k}{A}{k}})$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    $\apply{\Apply{\determinantSumFamilyOp}{R,k,
+            \Apply{\determinantFamilyOp}{R,k},A}}{k}
+        =\ringMul[R](\alternatingUnit{R}{k+k},
+            \ringMul[R](\apply{A}{(k,k)},
+                \determinant{R}{k}
+                    {\lastRowMinor{k}{A}{k}}))$ by
+        \obv{determinant_sum_family_of_determinant_value}.
+    $\alternatingUnit{R}{k+k}=\ringOne[R]$ by
+        \obv{determinant_sign_double}.
+    $\apply{A}{(k,k)}\in\carrier[R]$ by
+        \obv{times_tuple_intro,funs_type_apply}.
+    $\lastRowMinor{k}{A}{k}\in\funs{k\times k}{\carrier[R]}$ by
+        \obv{determinant_minor_type}.
+    $\determinant{R}{k}{\lastRowMinor{k}{A}{k}}
+        \in\carrier[R]$ by \obv{determinant_value_type}.
+    $\ringMul[R](\apply{A}{(k,k)},
+            \determinant{R}{k}
+                {\lastRowMinor{k}{A}{k}})\in\carrier[R]$ by
+        \obv{ring_mul_type}.
+    Follows by \auto{ring_mul_one_left}.
+\end{proof}
+
+\begin{lemma}\label{determinant_minor_last_eq_restrl}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Then $\lastRowMinor{k}{A}{k}=\restrl{A}{k\times k}$.
+\end{lemma}
+\begin{proof}
+    Let $C=\lastRowMinor{k}{A}{k}$ and $L=\restrl{A}{k\times k}$.
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    $C\in\funs{k\times k}{\carrier[R]}$ by \obv{determinant_minor_type}.
+    $k\natLe\suc{k}$ by \obv{subseteq_self_suc_intro}.
+    $k\times k\natLe\suc{k}\times k$ and
+        $\suc{k}\times k\natLe\suc{k}\times\suc{k}$ by
+        \auto{times_subseteq_left,times_subseteq_right}.
+    $k\times k\natLe\suc{k}\times\suc{k}$ by \obv{subseteq_transitive}.
+    $L\in\funs{k\times k}{\carrier[R]}$ by \obv{funs_restrl}.
+    $A$ is a function and $\dom{A}=\suc{k}\times\suc{k}$ by
+        \obv{funs_is_function,funs}.
+    Show that for every $e\in k\times k$ we have $\apply{C}{e}=\apply{L}{e}$.
+    \begin{subproof}
+        Fix $e\in k\times k$.
+        Take $i,j$ such that $i,j\in k$ and $e=(i,j)$ by
+            \auto{times_elem_is_tuple}.
+        $\apply{\SkipMap{k}{k}}{j}=j$ by
+            \obv{determinant_punctured_shift_inside}.
+        $\apply{C}{(i,j)}
+            =\apply{A}{(i,\apply{\SkipMap{k}{k}}{j})}$ by
+            \obv{determinant_minor_apply}.
+        $\apply{L}{e}=\apply{A}{e}$ by \obv{restrl_of_function_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \obv{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\subsection{Single-point off-diagonal and diagonal finite-sum split}
+
+Separating one distinguished index $c$ from a finite domain $N$ splits a finite
+ring sum once into its complement sum over $N\setminus\{c\}$ and the single
+entry at $c$.
+
+\begin{lemma}\label{determinant_finite_sum_split_point}
+    Let $R$ be a commutative ring.
+    Let $N$ be a finite set and $c\in N$.
+    Let $f\in\funs{N}{\carrier[R]}$.
+    Then
+        $\finiteSum{\AdditiveGroup{R}}{N}{f}
+            =\ringAdd[R](
+                \finiteSum{\AdditiveGroup{R}}{N\setminus\{c\}}{
+                    \restrl{f}{N\setminus\{c\}}},
+                \apply{f}{c})$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $N\setminus\{c\}\subseteq N$ by \auto{setminus_elim_left,subseteq}.
+    $N\setminus\{c\}$ is finite by \obv{subseteq_finite_is_finite}.
+    $\{c\}$ is finite by \obv{singleton_is_finite}.
+    Show that $(N\setminus\{c\})\union\{c\}=N$.
+    \begin{subproof}
+        For every $x$ we have $x\in(N\setminus\{c\})\union\{c\}$ iff $x\in N$ by
+            \auto{union_iff,setminus,singleton_iff}.
+        Follows by set extensionality.
+    \end{subproof}
+    Show that $N\setminus\{c\}$ is disjoint from $\{c\}$.
+    \begin{subproof}
+        Show that for every $x$ we have $x\notin(N\setminus\{c\})\inter\{c\}$.
+        \begin{subproof}
+            Fix $x$.
+            Suppose $x\in(N\setminus\{c\})\inter\{c\}$.
+            $x\in N\setminus\{c\}$ and $x\in\{c\}$ by
+                \auto{inter_elim_left,inter_elim_right}.
+            $x\notin\{c\}$ by \auto{setminus_elim_right}.
+            Contradiction.
+        \end{subproof}
+        Follows by \auto{disjoint,inter}.
+    \end{subproof}
+    $\finiteSum{\AdditiveGroup{R}}{N}{f}
+        =\ringAdd[R](
+            \finiteSum{\AdditiveGroup{R}}{N\setminus\{c\}}{
+                \restrl{f}{N\setminus\{c\}}},
+            \finiteSum{\AdditiveGroup{R}}{\{c\}}{\restrl{f}{\{c\}}})$ by
+        \auto{ring_finite_sum_union}.
+    $\{c\}\subseteq N$ by \auto{singleton_subset_intro}.
+    $\restrl{f}{\{c\}}\in\funs{\{c\}}{\carrier[R]}$ by \obv{funs_restrl}.
+    $c\in\{c\}$ by \obv{singleton_iff}.
+    For every $w\in\{c\}\setminus\{c\}$ we have
+        $\apply{\restrl{f}{\{c\}}}{w}=\ringZero[R]$ by
+        \auto{setminus_elim_left,setminus_elim_right}.
+    $\finiteSum{\AdditiveGroup{R}}{\{c\}}{\restrl{f}{\{c\}}}
+        =\apply{\restrl{f}{\{c\}}}{c}$ by \auto{ring_finite_sum_single}.
+    $\apply{\restrl{f}{\{c\}}}{c}=\apply{f}{c}$ by \obv{restrl_apply}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}\label{determinant_finite_sum_split_point_zero_at}
+    Let $R$ be a commutative ring.
+    Let $N$ be a finite set and $c\in N$.
+    Let $f\in\funs{N}{\carrier[R]}$.
+    Suppose $\apply{f}{c}=\ringZero[R]$.
+    Then
+        $\finiteSum{\AdditiveGroup{R}}{N}{f}
+            =\finiteSum{\AdditiveGroup{R}}{N\setminus\{c\}}{
+                \restrl{f}{N\setminus\{c\}}}$.
+\end{corollary}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $N\setminus\{c\}\subseteq N$ by \auto{setminus_elim_left,subseteq}.
+    $N\setminus\{c\}$ is finite by \obv{subseteq_finite_is_finite}.
+    $\restrl{f}{N\setminus\{c\}}\in\funs{N\setminus\{c\}}{\carrier[R]}$ by
+        \obv{funs_restrl}.
+    $\finiteSum{\AdditiveGroup{R}}{N\setminus\{c\}}{
+        \restrl{f}{N\setminus\{c\}}}\in\carrier[R]$ by
+        \obv{ring_finite_sum_type}.
+    $\finiteSum{\AdditiveGroup{R}}{N}{f}
+        =\ringAdd[R](
+            \finiteSum{\AdditiveGroup{R}}{N\setminus\{c\}}{
+                \restrl{f}{N\setminus\{c\}}},
+            \apply{f}{c})$ by \obv{determinant_finite_sum_split_point}.
+    Follows by \auto{ring_add_zero_right}.
+\end{proof}
+
+\begin{corollary}\label{determinant_finite_sum_split_point_zero_off}
+    Let $R$ be a commutative ring.
+    Let $N$ be a finite set and $c\in N$.
+    Let $f\in\funs{N}{\carrier[R]}$.
+    Suppose for every $j\in N\setminus\{c\}$ we have
+        $\apply{f}{j}=\ringZero[R]$.
+    Then $\finiteSum{\AdditiveGroup{R}}{N}{f}=\apply{f}{c}$.
+\end{corollary}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $N\setminus\{c\}\subseteq N$ by \auto{setminus_elim_left,subseteq}.
+    $N\setminus\{c\}$ is finite by \obv{subseteq_finite_is_finite}.
+    $\restrl{f}{N\setminus\{c\}}\in\funs{N\setminus\{c\}}{\carrier[R]}$ by
+        \obv{funs_restrl}.
+    For every $j\in N\setminus\{c\}$ we have
+        $\apply{\restrl{f}{N\setminus\{c\}}}{j}=\ringZero[R]$ by
+        \auto{restrl_apply}.
+    $\finiteSum{\AdditiveGroup{R}}{N\setminus\{c\}}{
+        \restrl{f}{N\setminus\{c\}}}=\ringZero[R]$ by
+        \obv{ring_finite_sum_zero}.
+    $\apply{f}{c}\in\carrier[R]$ by \obv{funs_type_apply}.
+    $\finiteSum{\AdditiveGroup{R}}{N}{f}
+        =\ringAdd[R](
+            \finiteSum{\AdditiveGroup{R}}{N\setminus\{c\}}{
+                \restrl{f}{N\setminus\{c\}}},
+            \apply{f}{c})$ by \obv{determinant_finite_sum_split_point}.
+    Follows by \auto{ring_add_zero_left}.
+\end{proof}
+
+\subsection{Off-diagonal and diagonal Laplace decomposition}
+
+Specialising the single-point split to the original Laplace summation family
+$F=\Apply{\determinantSumFamilyOp}{R,k,\Apply{\determinantFamilyOp}{R,k},A}$
+gives a single off-diagonal versus diagonal decomposition valid for every
+natural number $k$, including the degree-zero cofactor $k=\emptyset$.
+
+\begin{theorem}\label{determinant_laplace_split_column}
+    Let $R$ be a commutative ring.
+    Let $k\in\naturals$.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $F=\Apply{\determinantSumFamilyOp}{R,k,
+        \Apply{\determinantFamilyOp}{R,k},A}$.
+    Then for every $c\in\suc{k}$ we have
+        $\determinant{R}{\suc{k}}{A}
+            =\ringAdd[R](
+                \finiteSum{\AdditiveGroup{R}}{\suc{k}\setminus\{c\}}{
+                    \restrl{F}{\suc{k}\setminus\{c\}}},
+                \apply{F}{c})$.
+\end{theorem}
+\begin{proof}
+    Fix $c\in\suc{k}$.
+    $\suc{k}$ is a natural number by \obv{omega_successor}.
+    $\suc{k}$ is finite by \obv{natural_number_is_finite}.
+    $F\in\funs{\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_sum_family_of_determinant_type}.
+    $\determinant{R}{\suc{k}}{A}
+        =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{F}$ by
+        \obv{determinant_value_successor}.
+    Follows by \obv{determinant_finite_sum_split_point}.
+\end{proof}
+
+\begin{corollary}\label{determinant_laplace_split_diagonal}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $F=\Apply{\determinantSumFamilyOp}{R,k,
+        \Apply{\determinantFamilyOp}{R,k},A}$.
+    Then
+        $\determinant{R}{\suc{k}}{A}
+            =\ringAdd[R](
+                \finiteSum{\AdditiveGroup{R}}{k}{\restrl{F}{k}},
+                \ringMul[R](\apply{A}{(k,k)},
+                    \determinant{R}{k}
+                        {\lastRowMinor{k}{A}{k}}))$.
+\end{corollary}
+\begin{proof}
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    Show that $\suc{k}\setminus\{k\}=k$.
+    \begin{subproof}
+        For every $x$ we have $x\in\suc{k}\setminus\{k\}$ iff $x\in k$ by
+            \auto{setminus,singleton_iff,suc_iff,in_irrefl}.
+        Follows by set extensionality.
+    \end{subproof}
+    $\determinant{R}{\suc{k}}{A}
+        =\ringAdd[R](
+            \finiteSum{\AdditiveGroup{R}}{\suc{k}\setminus\{k\}}{
+                \restrl{F}{\suc{k}\setminus\{k\}}},
+            \apply{F}{k})$ by \obv{determinant_laplace_split_column}.
+    $\apply{F}{k}
+        =\ringMul[R](\apply{A}{(k,k)},
+            \determinant{R}{k}
+                {\lastRowMinor{k}{A}{k}})$ by
+        \obv{determinant_sum_family_diagonal_value}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}\label{determinant_laplace_single_column}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $c\in\suc{k}$.
+    Suppose for every $j\in\suc{k}\setminus\{c\}$ we have
+        $\apply{A}{(k,j)}=\ringZero[R]$.
+    Then
+        $\determinant{R}{\suc{k}}{A}
+            =\ringMul[R](\alternatingUnit{R}{k+c},
+                \ringMul[R](\apply{A}{(k,c)},
+                    \determinant{R}{k}
+                        {\lastRowMinor{k}{A}{c}}))$.
+\end{corollary}
+\begin{proof}
+    Let $F=\Apply{\determinantSumFamilyOp}{R,k,
+        \Apply{\determinantFamilyOp}{R,k},A}$.
+    $\suc{k}$ is a natural number by \obv{omega_successor}.
+    $\suc{k}$ is finite by \obv{natural_number_is_finite}.
+    $F\in\funs{\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_sum_family_of_determinant_type}.
+    Show that for every $j\in\suc{k}\setminus\{c\}$ we have
+        $\apply{F}{j}=\ringZero[R]$.
+    \begin{subproof}
+        Fix $j\in\suc{k}\setminus\{c\}$.
+        $j\in\suc{k}$ by \auto{setminus_elim_left}.
+        Follows by \auto{determinant_sum_family_zero_entry}.
+    \end{subproof}
+    $\determinant{R}{\suc{k}}{A}
+        =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{F}$ by
+        \obv{determinant_value_successor}.
+    $\finiteSum{\AdditiveGroup{R}}{\suc{k}}{F}=\apply{F}{c}$ by
+        \obv{determinant_finite_sum_split_point_zero_off}.
+    Follows by \obv{determinant_sum_family_of_determinant_value}.
+\end{proof}
+
+\begin{corollary}\label{determinant_laplace_diagonal_only}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Suppose for every $j\in k$ we have $\apply{A}{(k,j)}=\ringZero[R]$.
+    Then
+        $\determinant{R}{\suc{k}}{A}
+            =\ringMul[R](\apply{A}{(k,k)},
+                \determinant{R}{k}
+                    {\lastRowMinor{k}{A}{k}})$.
+\end{corollary}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $F=\Apply{\determinantSumFamilyOp}{R,k,
+        \Apply{\determinantFamilyOp}{R,k},A}$.
+    $k$ is finite by \obv{natural_number_is_finite}.
+    $k\natLe\suc{k}$ by \obv{subseteq_self_suc_intro}.
+    $F\in\funs{\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_sum_family_of_determinant_type}.
+    $\restrl{F}{k}\in\funs{k}{\carrier[R]}$ by \obv{funs_restrl}.
+    Show that for every $j\in k$ we have
+        $\apply{\restrl{F}{k}}{j}=\ringZero[R]$.
+    \begin{subproof}
+        Fix $j\in k$.
+        $j\in\suc{k}$ by \obv{subseteq}.
+        $\apply{\restrl{F}{k}}{j}=\apply{F}{j}$ by \obv{restrl_apply}.
+        Follows by \auto{determinant_sum_family_zero_entry}.
+    \end{subproof}
+    $\finiteSum{\AdditiveGroup{R}}{k}{\restrl{F}{k}}=\ringZero[R]$ by
+        \obv{ring_finite_sum_zero}.
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    $\apply{A}{(k,k)}\in\carrier[R]$ by
+        \obv{times_tuple_intro,funs_type_apply}.
+    $\lastRowMinor{k}{A}{k}\in\funs{k\times k}{\carrier[R]}$ by
+        \obv{determinant_minor_type}.
+    $\determinant{R}{k}{\lastRowMinor{k}{A}{k}}
+        \in\carrier[R]$ by \obv{determinant_value_type}.
+    $\ringMul[R](\apply{A}{(k,k)},
+            \determinant{R}{k}
+                {\lastRowMinor{k}{A}{k}})\in\carrier[R]$ by
+        \obv{ring_mul_type}.
+    $\determinant{R}{\suc{k}}{A}
+        =\ringAdd[R](
+            \finiteSum{\AdditiveGroup{R}}{k}{\restrl{F}{k}},
+            \ringMul[R](\apply{A}{(k,k)},
+                \determinant{R}{k}
+                    {\lastRowMinor{k}{A}{k}}))$ by
+        \obv{determinant_laplace_split_diagonal}.
+    Follows by \auto{ring_add_zero_left}.
+\end{proof}

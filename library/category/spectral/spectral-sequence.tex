@@ -1,0 +1,1691 @@
+\import{category/abelian/long-exact-cone.tex}
+
+\section{Spectral sequences, pair homology, and bounded convergence}
+
+We develop the core infrastructure of spectral sequences in an arbitrary abelian
+category: homology of composable zero-composition pairs, bigraded cohomological
+and homological spectral sequences, morphisms and the Mapping Theorem,
+first-quadrant stabilization and bounded convergence, edge homomorphisms, the
+low-degree five-term exact sequence (in both cohomological and homological
+forms), and two-row collapse yielding Gysin--Wang long exact sequences.
+
+\subsection{Integer bidegree arithmetic}
+
+\begin{abbreviation}[Cohomological spectral sequence horizontal target]\label{ss_step_p}
+    % @doc horizontal target degree `p + r` of the page-`r` cohomological differential
+    % @render (#1+#2)
+    $\SSStepP{p}{r}=\realAdd{p}{r}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Cohomological spectral sequence vertical target]\label{ss_step_q}
+    % @doc vertical target degree `q - r + 1` of the page-`r` cohomological differential
+    % @render (#1-#2+1)
+    $\SSStepQ{q}{r}=\ZSucc{\ZSub{q}{r}}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Cohomological spectral sequence horizontal source]\label{ss_prev_p}
+    % @doc horizontal source degree `p - r` of the page-`r` cohomological differential arriving at `(p, q)`
+    % @render (#1-#2)
+    $\SSPrevP{p}{r}=\ZSub{p}{r}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Cohomological spectral sequence vertical source]\label{ss_prev_q}
+    % @doc vertical source degree `q + r - 1` of the page-`r` cohomological differential arriving at `(p, q)`
+    % @render (#1+#2-1)
+    $\SSPrevQ{q}{r}=\ZPred{\realAdd{q}{r}}$.
+\end{abbreviation}
+
+\begin{proposition}[Bidegree step laws for spectral sequences]\label{ss_bidegree_step_laws}
+    Let $p,q\in\Integers$ and $r\in\naturals$.
+    Then
+    \begin{enumerate}
+        \item $\SSStepP{p}{r}\in\Integers$
+        \item $\SSStepQ{q}{r}\in\Integers$
+        \item $\SSPrevP{p}{r}\in\Integers$
+        \item $\SSPrevQ{q}{r}\in\Integers$
+        \item $\SSPrevP{\SSStepP{p}{r}}{r}=p$
+        \item $\SSStepP{\SSPrevP{p}{r}}{r}=p$
+        \item $\SSPrevQ{\SSStepQ{q}{r}}{r}=q$
+        \item $\SSStepQ{\SSPrevQ{q}{r}}{r}=q$
+        \item $\realAdd{\SSStepP{p}{r}}{\SSStepQ{q}{r}}=\ZSucc{\realAdd{p}{q}}$
+        \item $\realAdd{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}=\ZPred{\realAdd{p}{q}}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $r\in\Integers$ by \obv{natural_is_integer}.
+    $1\in\Integers$ and
+        $\realNeg{r}\in\Integers$ and
+        $\realNeg{1}\in\Integers$ by
+        \obv{integer_one,integer_neg_closed}.
+    $\realAdd{p}{r}\in\Integers$ and
+        $\ZSub{q}{r}\in\Integers$ and
+        $\ZSub{p}{r}\in\Integers$ and
+        $\realAdd{q}{r}\in\Integers$ by
+        \obv{integer_add_closed,integer_sub_closed}.
+    $\SSStepP{p}{r}\in\Integers$ and
+        $\SSStepQ{q}{r}\in\Integers$ and
+        $\SSPrevP{p}{r}\in\Integers$ and
+        $\SSPrevQ{q}{r}\in\Integers$ by \obv{z_succ_pred_laws}.
+    $\SSPrevP{\SSStepP{p}{r}}{r}=
+        \realAdd{\realAdd{p}{r}}{\realNeg{r}}=
+        \realAdd{p}{\realAdd{r}{\realNeg{r}}}=
+        \realAdd{p}{0}=p$ by
+        \auto{integer_additive_laws}.
+    $\SSStepP{\SSPrevP{p}{r}}{r}=
+        \realAdd{\realAdd{p}{\realNeg{r}}}{r}=
+        \realAdd{p}{\realAdd{\realNeg{r}}{r}}=
+        \realAdd{p}{\realAdd{r}{\realNeg{r}}}=
+        \realAdd{p}{0}=p$ by
+        \auto{integer_additive_laws}.
+    $\SSPrevQ{\SSStepQ{q}{r}}{r}=
+        \ZPred{\realAdd{\ZSucc{\ZSub{q}{r}}}{r}}=
+        \ZPred{\ZSucc{\realAdd{\ZSub{q}{r}}{r}}}=
+        \realAdd{\realAdd{q}{\realNeg{r}}}{r}=q$ by
+        \auto{z_succ_pred_laws,integer_additive_laws}.
+    $\SSStepQ{\SSPrevQ{q}{r}}{r}=
+        \ZSucc{\realAdd{\ZPred{\realAdd{q}{r}}}{\realNeg{r}}}=
+        \ZSucc{\ZPred{\realAdd{\realAdd{q}{r}}{\realNeg{r}}}}=
+        \realAdd{\realAdd{q}{r}}{\realNeg{r}}=q$ by
+        \auto{z_succ_pred_laws,integer_additive_laws}.
+    $\realAdd{p}{q}\in\Integers$ by \obv{integer_add_closed}.
+    \begin{align*}
+        \realAdd{\realAdd{p}{r}}{\realAdd{q}{\realNeg{r}}}
+            &= \realAdd{\realAdd{\realAdd{p}{r}}{q}}{\realNeg{r}}
+                \explanation{by \auto{integer_additive_laws}}
+            \\
+            &= \realAdd{\realAdd{p}{\realAdd{r}{q}}}{\realNeg{r}}
+                \explanation{by \auto{integer_additive_laws,integer_add_closed}}
+            \\
+            &= \realAdd{\realAdd{p}{\realAdd{q}{r}}}{\realNeg{r}}
+                \explanation{by \auto{integer_additive_laws,integer_add_closed}}
+            \\
+            &= \realAdd{\realAdd{\realAdd{p}{q}}{r}}{\realNeg{r}}
+                \explanation{by \auto{integer_additive_laws,integer_add_closed}}
+            \\
+            &= \realAdd{\realAdd{p}{q}}{\realAdd{r}{\realNeg{r}}}
+                \explanation{by \auto{integer_additive_laws}}
+            \\
+            &= \realAdd{\realAdd{p}{q}}{0}
+                \explanation{by \auto{integer_additive_laws}}
+            \\
+            &= \realAdd{p}{q}
+                \explanation{by \auto{integer_additive_laws}}
+    \end{align*}
+    $\realAdd{\SSStepP{p}{r}}{\SSStepQ{q}{r}}=
+        \realAdd{\realAdd{\realAdd{p}{r}}{\realAdd{q}{\realNeg{r}}}}{1}=
+        \ZSucc{\realAdd{p}{q}}$ by \auto{integer_additive_laws}.
+    \begin{align*}
+        \realAdd{\realAdd{p}{\realNeg{r}}}{\realAdd{q}{r}}
+            &= \realAdd{\realAdd{\realAdd{p}{\realNeg{r}}}{q}}{r}
+                \explanation{by \auto{integer_additive_laws}}
+            \\
+            &= \realAdd{\realAdd{p}{\realAdd{\realNeg{r}}{q}}}{r}
+                \explanation{by \auto{integer_additive_laws,integer_add_closed}}
+            \\
+            &= \realAdd{\realAdd{p}{\realAdd{q}{\realNeg{r}}}}{r}
+                \explanation{by \auto{integer_additive_laws,integer_add_closed}}
+            \\
+            &= \realAdd{\realAdd{\realAdd{p}{q}}{\realNeg{r}}}{r}
+                \explanation{by \auto{integer_additive_laws,integer_add_closed}}
+            \\
+            &= \realAdd{\realAdd{p}{q}}{\realAdd{\realNeg{r}}{r}}
+                \explanation{by \auto{integer_additive_laws}}
+            \\
+            &= \realAdd{\realAdd{p}{q}}{\realAdd{r}{\realNeg{r}}}
+                \explanation{by \auto{integer_additive_laws}}
+            \\
+            &= \realAdd{\realAdd{p}{q}}{0}
+                \explanation{by \auto{integer_additive_laws}}
+            \\
+            &= \realAdd{p}{q}
+                \explanation{by \auto{integer_additive_laws}}
+    \end{align*}
+    $\realAdd{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}=
+        \realAdd{\realAdd{\realAdd{p}{\realNeg{r}}}{\realAdd{q}{r}}}{\realNeg{1}}=
+        \ZPred{\realAdd{p}{q}}$ by \auto{integer_additive_laws}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Small page bidegree evaluations]\label{ss_small_page_steps}
+    Let $p,q\in\Integers$.
+    Then
+    \begin{enumerate}
+        \item $\SSStepP{p}{0}=p$
+        \item $\SSStepQ{q}{0}=\ZSucc{q}$
+        \item $\SSPrevP{p}{0}=p$
+        \item $\SSPrevQ{q}{0}=\ZPred{q}$
+        \item $\SSStepP{p}{1}=\ZSucc{p}$
+        \item $\SSStepQ{q}{1}=q$
+        \item $\SSPrevP{p}{1}=\ZPred{p}$
+        \item $\SSPrevQ{q}{1}=q$
+        \item $\SSStepP{p}{2}=\ZSucc{\ZSucc{p}}$
+        \item $\SSStepQ{q}{2}=\ZPred{q}$
+        \item $\SSPrevP{p}{2}=\ZPred{\ZPred{p}}$
+        \item $\SSPrevQ{q}{2}=\ZSucc{q}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $0\in\naturals$ and $1\in\naturals$ and $2\in\naturals$ by
+        \obv{omega_empty,omega_successor}.
+    $\realNeg{0}=0$ by
+        \obv{real_neg_zero}.
+    $2=\ZSucc{1}$ by
+        \auto{z_succ_natural}.
+    $1\in\Integers$ and
+        $\realNeg{1}\in\Integers$ and
+        $0\in\Integers$ by
+        \obv{integer_zero,integer_one,
+            integer_neg_closed}.
+    $\realNeg{\ZSucc{1}}=
+        \realAdd{\realNeg{1}}{\realNeg{1}}$ by
+        \auto{real_neg_additive,integer_is_real}.
+    Follows by \auto{z_succ_pred_laws,integer_additive_laws}.
+\end{proof}
+
+\subsection{Homology of composable zero-composition pairs}
+
+Spectral sequence pages arise repeatedly as the homology of a composable pair
+$X \xrightarrow{f} Y \xrightarrow{g} Z$ with $g \circ f = 0$, without requiring
+the assembly of a full $\Integers$-graded complex at every step.
+
+\begin{definition}[Pair homology presentation]\label{is_pair_homology}
+    % @doc homology object `H` of a composable pair `X ->_f Y ->_g Z` with `g \circ f = 0`, presented by kernel `k : K -> Y` of `g` and cokernel `q : K -> H` of the induced map `X -> K`
+    Let $A$ be a preadditive category.
+    $q$ is a pair homology projection to $H$ of $f$ and $g$ from $X$ at $Y$ to $Z$ through
+        $k$ from $K$ in $A$ iff
+    \begin{itemize}
+        \item $X,Y,Z\in\catObj[A]$
+        \item $f\in\CatHom{A}{X}{Y}$
+        \item $g\in\CatHom{A}{Y}{Z}$
+        \item $\CatComp{A}{g}{f}=\MorZero{A}{X}{Z}$
+        \item $k$ is a kernel from $K$ of $g$ between $Y$ and $Z$ in $A$
+        \item there exists $b\in\CatHom{A}{X}{K}$ such that
+            $\CatComp{A}{k}{b}=f$ and
+            $q$ is a cokernel to $H$ of $b$ between $X$ and $K$ in $A$
+    \end{itemize}.
+\end{definition}
+
+\begin{proposition}[Basic properties of a pair homology presentation]\label{pair_homology_props}
+    Let $A$ be a preadditive category.
+    Suppose $q$ is a pair homology projection to $H$ of $f$ and $g$ from $X$ at $Y$ to $Z$
+        through $k$ from $K$ in $A$.
+    Then
+    \begin{enumerate}
+        \item $X,Y,Z,K,H\in\catObj[A]$
+        \item $f\in\CatHom{A}{X}{Y}$
+        \item $g\in\CatHom{A}{Y}{Z}$
+        \item $\CatComp{A}{g}{f}=\MorZero{A}{X}{Z}$
+        \item $k$ is a monomorphism from $K$ to $Y$ in $A$
+        \item $q$ is an epimorphism from $K$ to $H$ in $A$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $X,Y,Z\in\catObj[A]$ and $f\in\CatHom{A}{X}{Y}$ and
+        $g\in\CatHom{A}{Y}{Z}$ and $\CatComp{A}{g}{f}=\MorZero{A}{X}{Z}$ and
+        $k$ is a kernel from $K$ of $g$ between $Y$ and $Z$ in $A$ by
+        \obv{is_pair_homology}.
+    Take $b\in\CatHom{A}{X}{K}$ such that $\CatComp{A}{k}{b}=f$ and
+        $q$ is a cokernel to $H$ of $b$ between $X$ and $K$ in $A$ by
+        \obv{is_pair_homology}.
+    $K,H\in\catObj[A]$ by \obv{is_kernel,is_cokernel}.
+    $k$ is a monomorphism from $K$ to $Y$ in $A$ and
+        $q$ is an epimorphism from $K$ to $H$ in $A$ by
+        \obv{kernel_is_mono,cokernel_is_epi}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Existence of pair homology in abelian categories]\label{pair_homology_exists}
+    Let $A$ be an abelian category.
+    Let $X,Y,Z\in\catObj[A]$.
+    Suppose $f\in\CatHom{A}{X}{Y}$ and $g\in\CatHom{A}{Y}{Z}$ and
+        $\CatComp{A}{g}{f}=\MorZero{A}{X}{Z}$.
+    Then there exist $H,K,k,q$ such that
+        $q$ is a pair homology projection to $H$ of $f$ and $g$ from $X$ at $Y$ to $Z$
+        through $k$ from $K$ in $A$.
+\end{theorem}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    Take $K,k$ such that
+        $k$ is a kernel from $K$ of $g$ between $Y$ and $Z$ in $A$ by
+        \obv{abelian_has_kernels}.
+    $K\in\catObj[A]$ and $k\in\CatHom{A}{K}{Y}$ by \obv{is_kernel}.
+    Take $b\in\CatHom{A}{X}{K}$ such that $\CatComp{A}{k}{b}=f$ by
+        \auto{is_kernel}.
+    Take $H,q$ such that
+        $q$ is a cokernel to $H$ of $b$ between $X$ and $K$ in $A$ by
+        \obv{abelian_has_cokernels}.
+    Follows by \auto{is_pair_homology}.
+\end{proof}
+
+\begin{proposition}[Equivalence of cochain cohomology and pair homology]\label{cohomology_at_iff_pair_homology}
+    Let $A$ be a preadditive category.
+    Suppose $K$ is a cochain complex in $A$ and $n\in\Integers$.
+    Then $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$ from
+        $Z$ in $A$ iff
+        $q$ is a pair homology projection to $H$ of $\CochainD{K}{\ZPred{n}}$
+        and $\CochainD{K}{n}$ from $\CochainAt{K}{\ZPred{n}}$ at $\CochainAt{K}{n}$ to $\CochainAt{K}{\ZSucc{n}}$
+        through $k$ from $Z$ in $A$.
+\end{proposition}
+\begin{proof}
+    $\ZPred{n}\in\Integers$ and $\ZSucc{n}\in\Integers$ and
+        $\ZSucc{\ZPred{n}}=n$ by \obv{z_succ_pred_laws}.
+    $\CochainAt{K}{\ZPred{n}},\CochainAt{K}{n},\CochainAt{K}{\ZSucc{n}}
+        \in\catObj[A]$ and
+        $\CochainD{K}{\ZPred{n}}\in
+            \CatHom{A}{\CochainAt{K}{\ZPred{n}}}{\CochainAt{K}{n}}$ and
+        $\CochainD{K}{n}\in
+            \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{K}{\ZSucc{n}}}$ and
+        $\CatComp{A}{\CochainD{K}{n}}{\CochainD{K}{\ZPred{n}}}=
+            \MorZero{A}{\CochainAt{K}{\ZPred{n}}}{\CochainAt{K}{\ZSucc{n}}}$
+        by \auto{cochain_complex_props}.
+    Follows by \auto{is_cohomology_at,is_pair_homology}.
+\end{proof}
+
+\begin{theorem}[Functoriality of pair homology]\label{pair_homology_induced_map}
+    Let $A$ be a preadditive category.
+    Suppose $q_1$ is a pair homology projection to $H_1$ of $f_1$ and $g_1$ from $X_1$ at $Y_1$ to $Z_1$ through $k_1$ from $K_1$ in $A$.
+    Suppose $q_2$ is a pair homology projection to $H_2$ of $f_2$ and $g_2$ from $X_2$ at $Y_2$ to $Z_2$ through $k_2$ from $K_2$ in $A$.
+    Let $u\in\CatHom{A}{X_1}{X_2}$ and $v\in\CatHom{A}{Y_1}{Y_2}$.
+    Let $w\in\CatHom{A}{Z_1}{Z_2}$.
+    Suppose $\CatComp{A}{v}{f_1}=\CatComp{A}{f_2}{u}$ and
+        $\CatComp{A}{w}{g_1}=\CatComp{A}{g_2}{v}$.
+    Then
+    \begin{enumerate}
+        \item there exist $v_K,h$ such that
+            $v_K\in\CatHom{A}{K_1}{K_2}$ and
+            $h\in\CatHom{A}{H_1}{H_2}$ and
+            $\CatComp{A}{k_2}{v_K}=\CatComp{A}{v}{k_1}$ and
+            $\CatComp{A}{h}{q_1}=\CatComp{A}{q_2}{v_K}$
+        \item for all $v_K,w_K,h_1,h_2$ such that
+            \begin{itemize}
+                \item $v_K\in\CatHom{A}{K_1}{K_2}$
+                \item $w_K\in\CatHom{A}{K_1}{K_2}$
+                \item $h_1\in\CatHom{A}{H_1}{H_2}$
+                \item $h_2\in\CatHom{A}{H_1}{H_2}$
+                \item $\CatComp{A}{k_2}{v_K}=\CatComp{A}{v}{k_1}$
+                \item $\CatComp{A}{k_2}{w_K}=\CatComp{A}{v}{k_1}$
+                \item $\CatComp{A}{h_1}{q_1}=\CatComp{A}{q_2}{v_K}$
+                \item $\CatComp{A}{h_2}{q_1}=\CatComp{A}{q_2}{w_K}$
+            \end{itemize}
+            we have $v_K=w_K$ and $h_1=h_2$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $A$ is a category by \obv{preadditive_is_category}.
+    $X_1,Y_1,Z_1,K_1,H_1\in\catObj[A]$ and
+        $X_2,Y_2,Z_2,K_2,H_2\in\catObj[A]$ and
+        $f_1\in\CatHom{A}{X_1}{Y_1}$ and $g_1\in\CatHom{A}{Y_1}{Z_1}$ and
+        $f_2\in\CatHom{A}{X_2}{Y_2}$ and $g_2\in\CatHom{A}{Y_2}{Z_2}$ and
+        $k_1$ is a monomorphism from $K_1$ to $Y_1$ in $A$ and
+        $k_2$ is a monomorphism from $K_2$ to $Y_2$ in $A$ and
+        $q_1$ is an epimorphism from $K_1$ to $H_1$ in $A$ and
+        $q_2$ is an epimorphism from $K_2$ to $H_2$ in $A$ by
+        \obv{pair_homology_props}.
+    $k_1$ is a kernel from $K_1$ of $g_1$ between $Y_1$ and $Z_1$ in $A$ and
+        $k_2$ is a kernel from $K_2$ of $g_2$ between $Y_2$ and $Z_2$ in $A$ by
+        \obv{is_pair_homology}.
+    Take $b_1\in\CatHom{A}{X_1}{K_1}$ such that $\CatComp{A}{k_1}{b_1}=f_1$ and
+        $q_1$ is a cokernel to $H_1$ of $b_1$ between $X_1$ and $K_1$ in $A$ by
+        \obv{is_pair_homology}.
+    Take $b_2\in\CatHom{A}{X_2}{K_2}$ such that $\CatComp{A}{k_2}{b_2}=f_2$ and
+        $q_2$ is a cokernel to $H_2$ of $b_2$ between $X_2$ and $K_2$ in $A$ by
+        \obv{is_pair_homology}.
+    $k_1\in\CatHom{A}{K_1}{Y_1}$ and $k_2\in\CatHom{A}{K_2}{Y_2}$ and
+        $q_1\in\CatHom{A}{K_1}{H_1}$ and $q_2\in\CatHom{A}{K_2}{H_2}$ by
+        \obv{is_kernel,is_cokernel}.
+    $\CatComp{A}{g_1}{k_1}=\MorZero{A}{K_1}{Z_1}$ and
+        $\CatComp{A}{q_2}{b_2}=\MorZero{A}{X_2}{H_2}$ by
+        \obv{is_kernel,is_cokernel}.
+    $\CatComp{A}{v}{k_1}\in\CatHom{A}{K_1}{Y_2}$ by \obv{cat_comp_mem}.
+    $\CatComp{A}{g_2}{\CatComp{A}{v}{k_1}}=
+        \CatComp{A}{\CatComp{A}{g_2}{v}}{k_1}=
+        \CatComp{A}{\CatComp{A}{w}{g_1}}{k_1}=
+        \CatComp{A}{w}{\CatComp{A}{g_1}{k_1}}=
+        \CatComp{A}{w}{\MorZero{A}{K_1}{Z_1}}=\MorZero{A}{K_1}{Z_2}$ by
+        \auto{cat_comp_assoc,cat_comp_zero_right}.
+    Take $v_0\in\CatHom{A}{K_1}{K_2}$ such that
+        $\CatComp{A}{k_2}{v_0}=\CatComp{A}{v}{k_1}$ by \auto{is_kernel}.
+    $\CatComp{A}{k_2}{\CatComp{A}{v_0}{b_1}}=
+        \CatComp{A}{\CatComp{A}{k_2}{v_0}}{b_1}=
+        \CatComp{A}{\CatComp{A}{v}{k_1}}{b_1}=
+        \CatComp{A}{v}{\CatComp{A}{k_1}{b_1}}=
+        \CatComp{A}{v}{f_1}=\CatComp{A}{f_2}{u}=
+        \CatComp{A}{\CatComp{A}{k_2}{b_2}}{u}=
+        \CatComp{A}{k_2}{\CatComp{A}{b_2}{u}}$ by \auto{cat_comp_assoc}.
+    $\CatComp{A}{v_0}{b_1}\in\CatHom{A}{X_1}{K_2}$ and
+        $\CatComp{A}{b_2}{u}\in\CatHom{A}{X_1}{K_2}$ by \obv{cat_comp_mem}.
+    $\CatComp{A}{v_0}{b_1}=\CatComp{A}{b_2}{u}$ by \auto{cat_is_mono}.
+    $\CatComp{A}{q_2}{v_0}\in\CatHom{A}{K_1}{H_2}$ by \obv{cat_comp_mem}.
+    $\CatComp{A}{\CatComp{A}{q_2}{v_0}}{b_1}=
+        \CatComp{A}{q_2}{\CatComp{A}{v_0}{b_1}}=
+        \CatComp{A}{q_2}{\CatComp{A}{b_2}{u}}=
+        \CatComp{A}{\CatComp{A}{q_2}{b_2}}{u}=
+        \CatComp{A}{\MorZero{A}{X_2}{H_2}}{u}=\MorZero{A}{X_1}{H_2}$ by
+        \auto{cat_comp_assoc,cat_comp_zero_left}.
+    Take $h_0\in\CatHom{A}{H_1}{H_2}$ such that
+        $\CatComp{A}{h_0}{q_1}=\CatComp{A}{q_2}{v_0}$ by \auto{is_cokernel}.
+    Show that for all $v_K,w_K,h_1,h_2$ such that
+        $v_K\in\CatHom{A}{K_1}{K_2}$ and $w_K\in\CatHom{A}{K_1}{K_2}$ and
+        $h_1\in\CatHom{A}{H_1}{H_2}$ and $h_2\in\CatHom{A}{H_1}{H_2}$ and
+        $\CatComp{A}{k_2}{v_K}=\CatComp{A}{v}{k_1}$ and
+        $\CatComp{A}{k_2}{w_K}=\CatComp{A}{v}{k_1}$ and
+        $\CatComp{A}{h_1}{q_1}=\CatComp{A}{q_2}{v_K}$ and
+        $\CatComp{A}{h_2}{q_1}=\CatComp{A}{q_2}{w_K}$
+        we have $v_K=w_K$ and $h_1=h_2$.
+    \begin{subproof}
+        Fix $v_K,w_K,h_1,h_2$.
+        Assume $v_K\in\CatHom{A}{K_1}{K_2}$ and
+            $w_K\in\CatHom{A}{K_1}{K_2}$ and
+            $h_1\in\CatHom{A}{H_1}{H_2}$ and
+            $h_2\in\CatHom{A}{H_1}{H_2}$ and
+            $\CatComp{A}{k_2}{v_K}=\CatComp{A}{v}{k_1}$ and
+            $\CatComp{A}{k_2}{w_K}=\CatComp{A}{v}{k_1}$ and
+            $\CatComp{A}{h_1}{q_1}=\CatComp{A}{q_2}{v_K}$ and
+            $\CatComp{A}{h_2}{q_1}=\CatComp{A}{q_2}{w_K}$.
+        $v_K=w_K$ by \auto{cat_is_mono}.
+        $\CatComp{A}{h_1}{q_1}=\CatComp{A}{h_2}{q_1}$.
+        $h_1=h_2$ by \auto{cat_is_epi}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Pair homology induced by isomorphisms is an isomorphism]\label{pair_homology_iso_of_isos}
+    Let $A$ be a preadditive category.
+    Suppose $q_1$ is a pair homology projection to $H_1$ of $f_1$ and $g_1$ from $X_1$ at $Y_1$ to $Z_1$ through $k_1$ from $K_1$ in $A$.
+    Suppose $q_2$ is a pair homology projection to $H_2$ of $f_2$ and $g_2$ from $X_2$ at $Y_2$ to $Z_2$ through $k_2$ from $K_2$ in $A$.
+    Suppose $u$ is an isomorphism from $X_1$ to $X_2$ in $A$ and
+        $v$ is an isomorphism from $Y_1$ to $Y_2$ in $A$ and
+        $w$ is an isomorphism from $Z_1$ to $Z_2$ in $A$.
+    Suppose $\CatComp{A}{v}{f_1}=\CatComp{A}{f_2}{u}$ and
+        $\CatComp{A}{w}{g_1}=\CatComp{A}{g_2}{v}$.
+    Let $v_K\in\CatHom{A}{K_1}{K_2}$ and $h\in\CatHom{A}{H_1}{H_2}$.
+    Suppose $\CatComp{A}{k_2}{v_K}=\CatComp{A}{v}{k_1}$ and
+        $\CatComp{A}{h}{q_1}=\CatComp{A}{q_2}{v_K}$.
+    Then $h$ is an isomorphism from $H_1$ to $H_2$ in $A$.
+\end{theorem}
+\begin{proof}
+    $A$ is a category by \obv{preadditive_is_category}.
+    $X_1,Y_1,Z_1,K_1,H_1\in\catObj[A]$ and
+        $X_2,Y_2,Z_2,K_2,H_2\in\catObj[A]$ and
+        $f_1\in\CatHom{A}{X_1}{Y_1}$ and $g_1\in\CatHom{A}{Y_1}{Z_1}$ and
+        $f_2\in\CatHom{A}{X_2}{Y_2}$ and $g_2\in\CatHom{A}{Y_2}{Z_2}$ and
+        $k_1$ is a monomorphism from $K_1$ to $Y_1$ in $A$ and
+        $k_2$ is a monomorphism from $K_2$ to $Y_2$ in $A$ and
+        $q_1$ is an epimorphism from $K_1$ to $H_1$ in $A$ and
+        $q_2$ is an epimorphism from $K_2$ to $H_2$ in $A$ by
+        \obv{pair_homology_props}.
+    $k_1\in\CatHom{A}{K_1}{Y_1}$ and $k_2\in\CatHom{A}{K_2}{Y_2}$ and
+        $q_1\in\CatHom{A}{K_1}{H_1}$ and $q_2\in\CatHom{A}{K_2}{H_2}$ by
+        \obv{cat_is_mono,cat_is_epi}.
+    $u\in\CatHom{A}{X_1}{X_2}$ and $v\in\CatHom{A}{Y_1}{Y_2}$ and
+        $w\in\CatHom{A}{Z_1}{Z_2}$ by \obv{cat_iso_is_mono_and_epi,cat_is_mono}.
+    Take $u'\in\CatHom{A}{X_2}{X_1}$ such that
+        $\CatComp{A}{u'}{u}=\CatId{A}{X_1}$ and
+        $\CatComp{A}{u}{u'}=\CatId{A}{X_2}$ by \obv{cat_is_iso,cat_is_inverse}.
+    Take $v'\in\CatHom{A}{Y_2}{Y_1}$ such that
+        $\CatComp{A}{v'}{v}=\CatId{A}{Y_1}$ and
+        $\CatComp{A}{v}{v'}=\CatId{A}{Y_2}$ by \obv{cat_is_iso,cat_is_inverse}.
+    Take $w'\in\CatHom{A}{Z_2}{Z_1}$ such that
+        $\CatComp{A}{w'}{w}=\CatId{A}{Z_1}$ and
+        $\CatComp{A}{w}{w'}=\CatId{A}{Z_2}$ by \obv{cat_is_iso,cat_is_inverse}.
+    $\CatComp{A}{f_2}{u}\in\CatHom{A}{X_1}{Y_2}$ and
+        $\CatComp{A}{v}{f_1}\in\CatHom{A}{X_1}{Y_2}$ and
+        $\CatComp{A}{g_2}{v}\in\CatHom{A}{Y_1}{Z_2}$ and
+        $\CatComp{A}{w}{g_1}\in\CatHom{A}{Y_1}{Z_2}$ by \obv{cat_comp_mem}.
+    $\CatComp{A}{f_2}{\CatComp{A}{u}{u'}}=
+        \CatComp{A}{\CatComp{A}{f_2}{u}}{u'}$ by \obv{cat_comp_assoc}.
+    $\CatComp{A}{v'}{\CatComp{A}{v}{f_1}}=
+        \CatComp{A}{\CatComp{A}{v'}{v}}{f_1}$ by \obv{cat_comp_assoc}.
+    $\CatComp{A}{\CatId{A}{Y_1}}{f_1}=f_1$ by \obv{cat_id_comp}.
+    $\CatComp{A}{v'}{\CatComp{A}{v}{f_1}}=f_1$.
+    $\CatComp{A}{f_2}{\CatId{A}{X_2}}=f_2$ by \obv{cat_comp_id}.
+    $\CatComp{A}{v'}{\CatComp{A}{\CatComp{A}{v}{f_1}}{u'}}=
+        \CatComp{A}{\CatComp{A}{v'}{\CatComp{A}{v}{f_1}}}{u'}$ by
+        \obv{cat_comp_assoc}.
+    $\CatComp{A}{v'}{f_2}=\CatComp{A}{f_1}{u'}$.
+    $\CatComp{A}{g_2}{\CatComp{A}{v}{v'}}=
+        \CatComp{A}{\CatComp{A}{g_2}{v}}{v'}$ by \obv{cat_comp_assoc}.
+    $\CatComp{A}{w'}{\CatComp{A}{w}{g_1}}=
+        \CatComp{A}{\CatComp{A}{w'}{w}}{g_1}$ by \obv{cat_comp_assoc}.
+    $\CatComp{A}{\CatId{A}{Z_1}}{g_1}=g_1$ by \obv{cat_id_comp}.
+    $\CatComp{A}{w'}{\CatComp{A}{w}{g_1}}=g_1$.
+    $\CatComp{A}{g_2}{\CatId{A}{Y_2}}=g_2$ by \obv{cat_comp_id}.
+    $\CatComp{A}{w'}{\CatComp{A}{\CatComp{A}{w}{g_1}}{v'}}=
+        \CatComp{A}{\CatComp{A}{w'}{\CatComp{A}{w}{g_1}}}{v'}$ by
+        \obv{cat_comp_assoc}.
+    $\CatComp{A}{w'}{g_2}=\CatComp{A}{g_1}{v'}$.
+    Take $w_K,h'$ such that
+        $w_K\in\CatHom{A}{K_2}{K_1}$ and $h'\in\CatHom{A}{H_2}{H_1}$ and
+        $\CatComp{A}{k_1}{w_K}=\CatComp{A}{v'}{k_2}$ and
+        $\CatComp{A}{h'}{q_2}=\CatComp{A}{q_1}{w_K}$ by
+        \obv{pair_homology_induced_map}.
+    $\CatComp{A}{k_1}{\CatComp{A}{w_K}{v_K}}=
+        \CatComp{A}{\CatComp{A}{k_1}{w_K}}{v_K}=
+        \CatComp{A}{\CatComp{A}{v'}{k_2}}{v_K}=
+        \CatComp{A}{v'}{\CatComp{A}{k_2}{v_K}}=
+        \CatComp{A}{v'}{\CatComp{A}{v}{k_1}}=
+        \CatComp{A}{\CatComp{A}{v'}{v}}{k_1}=
+        \CatComp{A}{\CatId{A}{Y_1}}{k_1}=k_1=
+        \CatComp{A}{k_1}{\CatId{A}{K_1}}$ by
+        \auto{cat_comp_assoc,cat_comp_id,cat_id_comp}.
+    $\CatComp{A}{w_K}{v_K}\in\CatHom{A}{K_1}{K_1}$ and
+        $\CatId{A}{K_1}\in\CatHom{A}{K_1}{K_1}$ by
+        \obv{cat_comp_mem,cat_id_mem}.
+    $\CatComp{A}{w_K}{v_K}=\CatId{A}{K_1}$ by \auto{cat_is_mono}.
+    $\CatComp{A}{\CatComp{A}{h'}{h}}{q_1}=
+        \CatComp{A}{h'}{\CatComp{A}{h}{q_1}}=
+        \CatComp{A}{h'}{\CatComp{A}{q_2}{v_K}}=
+        \CatComp{A}{\CatComp{A}{h'}{q_2}}{v_K}=
+        \CatComp{A}{\CatComp{A}{q_1}{w_K}}{v_K}=
+        \CatComp{A}{q_1}{\CatComp{A}{w_K}{v_K}}=
+        \CatComp{A}{q_1}{\CatId{A}{K_1}}=q_1=
+        \CatComp{A}{\CatId{A}{H_1}}{q_1}$ by
+        \auto{cat_comp_assoc,cat_comp_id,cat_id_comp}.
+    $\CatComp{A}{h'}{h}\in\CatHom{A}{H_1}{H_1}$ and
+        $\CatId{A}{H_1}\in\CatHom{A}{H_1}{H_1}$ by
+        \obv{cat_comp_mem,cat_id_mem}.
+    $\CatComp{A}{h'}{h}=\CatId{A}{H_1}$ by \auto{cat_is_epi}.
+    $\CatComp{A}{k_2}{\CatComp{A}{v_K}{w_K}}=
+        \CatComp{A}{\CatComp{A}{k_2}{v_K}}{w_K}=
+        \CatComp{A}{\CatComp{A}{v}{k_1}}{w_K}=
+        \CatComp{A}{v}{\CatComp{A}{k_1}{w_K}}=
+        \CatComp{A}{v}{\CatComp{A}{v'}{k_2}}=
+        \CatComp{A}{\CatComp{A}{v}{v'}}{k_2}=
+        \CatComp{A}{\CatId{A}{Y_2}}{k_2}=k_2=
+        \CatComp{A}{k_2}{\CatId{A}{K_2}}$ by
+        \auto{cat_comp_assoc,cat_comp_id,cat_id_comp}.
+    $\CatComp{A}{v_K}{w_K}\in\CatHom{A}{K_2}{K_2}$ and
+        $\CatId{A}{K_2}\in\CatHom{A}{K_2}{K_2}$ by
+        \obv{cat_comp_mem,cat_id_mem}.
+    $\CatComp{A}{v_K}{w_K}=\CatId{A}{K_2}$ by \auto{cat_is_mono}.
+    $\CatComp{A}{\CatComp{A}{h}{h'}}{q_2}=
+        \CatComp{A}{h}{\CatComp{A}{h'}{q_2}}=
+        \CatComp{A}{h}{\CatComp{A}{q_1}{w_K}}=
+        \CatComp{A}{\CatComp{A}{h}{q_1}}{w_K}=
+        \CatComp{A}{\CatComp{A}{q_2}{v_K}}{w_K}=
+        \CatComp{A}{q_2}{\CatComp{A}{v_K}{w_K}}=
+        \CatComp{A}{q_2}{\CatId{A}{K_2}}=q_2=
+        \CatComp{A}{\CatId{A}{H_2}}{q_2}$ by
+        \auto{cat_comp_assoc,cat_comp_id,cat_id_comp}.
+    $\CatComp{A}{h}{h'}\in\CatHom{A}{H_2}{H_2}$ and
+        $\CatId{A}{H_2}\in\CatHom{A}{H_2}{H_2}$ by
+        \obv{cat_comp_mem,cat_id_mem}.
+    $\CatComp{A}{h}{h'}=\CatId{A}{H_2}$ by \auto{cat_is_epi}.
+    Follows by \auto{cat_is_inverse,cat_is_iso}.
+\end{proof}
+
+\begin{corollary}[Uniqueness of pair homology up to unique isomorphism]\label{pair_homology_unique_up_to_iso}
+    Let $A$ be a preadditive category.
+    Suppose $q_1$ is a pair homology projection to $H_1$ of $f$ and $g$ from $X$ at $Y$ to $Z$ through $k_1$ from $K_1$ in $A$.
+    Suppose $q_2$ is a pair homology projection to $H_2$ of $f$ and $g$ from $X$ at $Y$ to $Z$ through $k_2$ from $K_2$ in $A$.
+    Then there exists $h$ such that
+        $h$ is an isomorphism from $H_1$ to $H_2$ in $A$ and
+        there exists $v_K\in\CatHom{A}{K_1}{K_2}$ such that
+            $\CatComp{A}{k_2}{v_K}=k_1$ and
+            $\CatComp{A}{h}{q_1}=\CatComp{A}{q_2}{v_K}$.
+\end{corollary}
+\begin{proof}
+    $A$ is a category by \obv{preadditive_is_category}.
+    $X,Y,Z,K_1,H_1\in\catObj[A]$ and $f\in\CatHom{A}{X}{Y}$ and
+        $g\in\CatHom{A}{Y}{Z}$ and $k_1\in\CatHom{A}{K_1}{Y}$ by
+        \obv{pair_homology_props,cat_is_mono}.
+    $\CatId{A}{X}$ is an isomorphism from $X$ to $X$ in $A$ and
+        $\CatId{A}{Y}$ is an isomorphism from $Y$ to $Y$ in $A$ and
+        $\CatId{A}{Z}$ is an isomorphism from $Z$ to $Z$ in $A$ by
+        \obv{cat_id_is_iso}.
+    $\CatId{A}{X}\in\CatHom{A}{X}{X}$ and $\CatId{A}{Y}\in\CatHom{A}{Y}{Y}$ and
+        $\CatId{A}{Z}\in\CatHom{A}{Z}{Z}$ by \obv{cat_id_mem}.
+    $\CatComp{A}{\CatId{A}{Y}}{f}=\CatComp{A}{f}{\CatId{A}{X}}$ and
+        $\CatComp{A}{\CatId{A}{Z}}{g}=\CatComp{A}{g}{\CatId{A}{Y}}$ by
+        \obv{cat_id_comp,cat_comp_id}.
+    Take $v_K,h$ such that
+        $v_K\in\CatHom{A}{K_1}{K_2}$ and $h\in\CatHom{A}{H_1}{H_2}$ and
+        $\CatComp{A}{k_2}{v_K}=\CatComp{A}{\CatId{A}{Y}}{k_1}$ and
+        $\CatComp{A}{h}{q_1}=\CatComp{A}{q_2}{v_K}$ by
+        \obv{pair_homology_induced_map}.
+    $h$ is an isomorphism from $H_1$ to $H_2$ in $A$ by
+        \obv{pair_homology_iso_of_isos}.
+    $\CatComp{A}{k_2}{v_K}=k_1$ by \obv{cat_id_comp}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Pair homology when one or both differentials vanish]\label{pair_homology_special_cases}
+    Let $A$ be an abelian category.
+    Suppose $q$ is a pair homology projection to $H$ of $f$ and $g$ from $X$ at $Y$ to $Z$
+        through $k$ from $K$ in $A$.
+    Then
+    \begin{enumerate}
+        \item if $f=\MorZero{A}{X}{Y}$, then
+            $q$ is an isomorphism from $K$ to $H$ in $A$ and
+            $\CatComp{A}{k}{\CatIsoInv{A}{K}{H}{q}}$ is a kernel from $H$ of
+                $g$ between $Y$ and $Z$ in $A$
+        \item if $g=\MorZero{A}{Y}{Z}$, then
+            $k$ is an isomorphism from $K$ to $Y$ in $A$ and
+            $\CatComp{A}{q}{\CatIsoInv{A}{K}{Y}{k}}$ is a cokernel to $H$ of
+                $f$ between $X$ and $Y$ in $A$
+        \item if $f=\MorZero{A}{X}{Y}$ and $g=\MorZero{A}{Y}{Z}$, then
+            $\CatComp{A}{q}{\CatIsoInv{A}{K}{Y}{k}}$ is an isomorphism from $Y$
+            to $H$ in $A$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $X,Y,Z,K,H\in\catObj[A]$ and $f\in\CatHom{A}{X}{Y}$ and
+        $g\in\CatHom{A}{Y}{Z}$ and
+        $k$ is a monomorphism from $K$ to $Y$ in $A$ and
+        $q$ is an epimorphism from $K$ to $H$ in $A$ by
+        \obv{pair_homology_props}.
+    $k$ is a kernel from $K$ of $g$ between $Y$ and $Z$ in $A$ by
+        \obv{is_pair_homology}.
+    Take $b\in\CatHom{A}{X}{K}$ such that $\CatComp{A}{k}{b}=f$ and
+        $q$ is a cokernel to $H$ of $b$ between $X$ and $K$ in $A$ by
+        \obv{is_pair_homology}.
+    $k\in\CatHom{A}{K}{Y}$ and $q\in\CatHom{A}{K}{H}$ by
+        \obv{is_kernel,is_cokernel}.
+    Show that if $f=\MorZero{A}{X}{Y}$, then
+        $q$ is an isomorphism from $K$ to $H$ in $A$ and
+        $\CatComp{A}{k}{\CatIsoInv{A}{K}{H}{q}}$ is a kernel from $H$ of $g$
+        between $Y$ and $Z$ in $A$.
+    \begin{subproof}
+        Assume $f=\MorZero{A}{X}{Y}$.
+        $\CatComp{A}{k}{b}=\MorZero{A}{X}{Y}$.
+        $b=\MorZero{A}{X}{K}$ by \obv{mono_iff_cancel_zero}.
+        $\CatId{A}{K}\in\CatHom{A}{K}{K}$ by \obv{cat_id_mem}.
+        $\CatComp{A}{\CatId{A}{K}}{b}=\MorZero{A}{X}{K}$ by
+            \obv{cat_id_comp}.
+        Take $r\in\CatHom{A}{H}{K}$ such that $\CatComp{A}{r}{q}=\CatId{A}{K}$
+            by \auto{is_cokernel}.
+        $\CatComp{A}{\CatComp{A}{q}{r}}{q}=
+            \CatComp{A}{q}{\CatComp{A}{r}{q}}=
+            \CatComp{A}{q}{\CatId{A}{K}}=q=\CatComp{A}{\CatId{A}{H}}{q}$ by
+            \auto{cat_comp_assoc,cat_comp_id,cat_id_comp}.
+        $\CatComp{A}{q}{r}\in\CatHom{A}{H}{H}$ and
+            $\CatId{A}{H}\in\CatHom{A}{H}{H}$ by \obv{cat_comp_mem,cat_id_mem}.
+        $\CatComp{A}{q}{r}=\CatId{A}{H}$ by \auto{cat_is_epi}.
+        $q$ is an isomorphism from $K$ to $H$ in $A$ by
+            \auto{cat_is_inverse,cat_is_iso}.
+        Let $q_i=\CatIsoInv{A}{K}{H}{q}$.
+        $q_i$ is an isomorphism from $H$ to $K$ in $A$ and
+            $q_i\in\CatHom{A}{H}{K}$ and
+            $\CatComp{A}{q_i}{q}=\CatId{A}{K}$ and
+            $\CatComp{A}{q}{q_i}=\CatId{A}{H}$ by
+            \obv{cat_iso_inv_is_iso,iso_inv_is_inverse,cat_is_inverse}.
+        Let $k'=\CatComp{A}{k}{q_i}$.
+        $k'\in\CatHom{A}{H}{Y}$ by \obv{cat_comp_mem}.
+        $\CatComp{A}{g}{k'}=\CatComp{A}{\CatComp{A}{g}{k}}{q_i}=
+            \CatComp{A}{\MorZero{A}{K}{Z}}{q_i}=\MorZero{A}{H}{Z}$ by
+            \auto{is_kernel,cat_comp_assoc,cat_comp_zero_left}.
+        Show that for every $W\in\catObj[A]$ we have
+            for every $h\in\CatHom{A}{W}{Y}$ such that
+                $\CatComp{A}{g}{h}=\MorZero{A}{W}{Z}$
+            we have
+                (there exists $u\in\CatHom{A}{W}{H}$ such that
+                    $\CatComp{A}{k'}{u}=h$) and
+                (for all $u_1,u_2\in\CatHom{A}{W}{H}$ such that
+                    $\CatComp{A}{k'}{u_1}=h$ and $\CatComp{A}{k'}{u_2}=h$
+                    we have $u_1=u_2$).
+        \begin{subproof}
+            Fix $W\in\catObj[A]$ and $h\in\CatHom{A}{W}{Y}$.
+            Assume $\CatComp{A}{g}{h}=\MorZero{A}{W}{Z}$.
+            Take $v\in\CatHom{A}{W}{K}$ such that $\CatComp{A}{k}{v}=h$ by
+                \auto{is_kernel}.
+            Let $u=\CatComp{A}{q}{v}$.
+            $u\in\CatHom{A}{W}{H}$ by \obv{cat_comp_mem}.
+            $\CatComp{A}{k'}{u}=\CatComp{A}{\CatComp{A}{k}{q_i}}{\CatComp{A}{q}{v}}=
+                \CatComp{A}{k}{\CatComp{A}{\CatComp{A}{q_i}{q}}{v}}=
+                \CatComp{A}{k}{\CatComp{A}{\CatId{A}{K}}{v}}=
+                \CatComp{A}{k}{v}=h$ by \auto{cat_comp_assoc,cat_id_comp}.
+            $k'$ is a monomorphism from $H$ to $Y$ in $A$ by
+                \obv{cat_iso_is_mono_and_epi,cat_mono_comp}.
+            Follows by \auto{cat_is_mono}.
+        \end{subproof}
+        $k'$ is a kernel from $H$ of $g$ between $Y$ and $Z$ in $A$ by
+            \auto{is_kernel}.
+        Follows by \auto.
+    \end{subproof}
+    Show that if $g=\MorZero{A}{Y}{Z}$, then
+        $k$ is an isomorphism from $K$ to $Y$ in $A$ and
+        $\CatComp{A}{q}{\CatIsoInv{A}{K}{Y}{k}}$ is a cokernel to $H$ of $f$
+        between $X$ and $Y$ in $A$.
+    \begin{subproof}
+        Assume $g=\MorZero{A}{Y}{Z}$.
+        $\CatId{A}{Y}\in\CatHom{A}{Y}{Y}$ by \obv{cat_id_mem}.
+        $\CatComp{A}{g}{\CatId{A}{Y}}=\MorZero{A}{Y}{Z}$ by
+            \obv{cat_comp_id}.
+        Take $s\in\CatHom{A}{Y}{K}$ such that $\CatComp{A}{k}{s}=\CatId{A}{Y}$
+            by \auto{is_kernel}.
+        $\CatComp{A}{k}{\CatComp{A}{s}{k}}=
+            \CatComp{A}{\CatComp{A}{k}{s}}{k}=
+            \CatComp{A}{\CatId{A}{Y}}{k}=k=\CatComp{A}{k}{\CatId{A}{K}}$ by
+            \auto{cat_comp_assoc,cat_comp_id,cat_id_comp}.
+        $\CatComp{A}{s}{k}\in\CatHom{A}{K}{K}$ and
+            $\CatId{A}{K}\in\CatHom{A}{K}{K}$ by \obv{cat_comp_mem,cat_id_mem}.
+        $\CatComp{A}{s}{k}=\CatId{A}{K}$ by \auto{cat_is_mono}.
+        $k$ is an isomorphism from $K$ to $Y$ in $A$ by
+            \auto{cat_is_inverse,cat_is_iso}.
+        Let $k_i=\CatIsoInv{A}{K}{Y}{k}$.
+        $k_i$ is an isomorphism from $Y$ to $K$ in $A$ and
+            $k_i\in\CatHom{A}{Y}{K}$ and
+            $\CatComp{A}{k_i}{k}=\CatId{A}{K}$ and
+            $\CatComp{A}{k}{k_i}=\CatId{A}{Y}$ by
+            \obv{cat_iso_inv_is_iso,iso_inv_is_inverse,cat_is_inverse}.
+        Let $q'=\CatComp{A}{q}{k_i}$.
+        $q'\in\CatHom{A}{Y}{H}$ by \obv{cat_comp_mem}.
+        $\CatComp{A}{k_i}{f}=\CatComp{A}{k_i}{\CatComp{A}{k}{b}}=
+            \CatComp{A}{\CatComp{A}{k_i}{k}}{b}=
+            \CatComp{A}{\CatId{A}{K}}{b}=b$ by
+            \auto{cat_comp_assoc,cat_id_comp}.
+        $\CatComp{A}{q'}{f}=\CatComp{A}{q}{\CatComp{A}{k_i}{f}}=
+            \CatComp{A}{q}{b}=\MorZero{A}{X}{H}$ by
+            \auto{is_cokernel,cat_comp_assoc}.
+        Show that for every $W\in\catObj[A]$ we have
+            for every $h\in\CatHom{A}{Y}{W}$ such that
+                $\CatComp{A}{h}{f}=\MorZero{A}{X}{W}$
+            we have
+                (there exists $u\in\CatHom{A}{H}{W}$ such that
+                    $\CatComp{A}{u}{q'}=h$) and
+                (for all $u_1,u_2\in\CatHom{A}{H}{W}$ such that
+                    $\CatComp{A}{u_1}{q'}=h$ and $\CatComp{A}{u_2}{q'}=h$
+                    we have $u_1=u_2$).
+        \begin{subproof}
+            Fix $W\in\catObj[A]$ and $h\in\CatHom{A}{Y}{W}$.
+            Assume $\CatComp{A}{h}{f}=\MorZero{A}{X}{W}$.
+            $\CatComp{A}{h}{k}\in\CatHom{A}{K}{W}$ by \obv{cat_comp_mem}.
+            $\CatComp{A}{\CatComp{A}{h}{k}}{b}=
+                \CatComp{A}{h}{\CatComp{A}{k}{b}}=
+                \CatComp{A}{h}{f}=\MorZero{A}{X}{W}$ by \auto{cat_comp_assoc}.
+            Take $u\in\CatHom{A}{H}{W}$ such that
+                $\CatComp{A}{u}{q}=\CatComp{A}{h}{k}$ by \auto{is_cokernel}.
+            $\CatComp{A}{u}{q'}=\CatComp{A}{\CatComp{A}{u}{q}}{k_i}=
+                \CatComp{A}{\CatComp{A}{h}{k}}{k_i}=
+                \CatComp{A}{h}{\CatComp{A}{k}{k_i}}=
+                \CatComp{A}{h}{\CatId{A}{Y}}=h$ by
+                \auto{cat_comp_assoc,cat_comp_id}.
+            $q'$ is an epimorphism from $Y$ to $H$ in $A$ by
+                \obv{cat_iso_is_mono_and_epi,cat_epi_comp}.
+            Follows by \auto{cat_is_epi}.
+        \end{subproof}
+        $q'$ is a cokernel to $H$ of $f$ between $X$ and $Y$ in $A$ by
+            \auto{is_cokernel}.
+        Follows by \auto.
+    \end{subproof}
+    Show that if $f=\MorZero{A}{X}{Y}$ and $g=\MorZero{A}{Y}{Z}$, then
+        $\CatComp{A}{q}{\CatIsoInv{A}{K}{Y}{k}}$ is an isomorphism from $Y$ to
+        $H$ in $A$.
+    \begin{subproof}
+        Assume $f=\MorZero{A}{X}{Y}$ and $g=\MorZero{A}{Y}{Z}$.
+        $q$ is an isomorphism from $K$ to $H$ in $A$ and
+            $k$ is an isomorphism from $K$ to $Y$ in $A$.
+        $\CatIsoInv{A}{K}{Y}{k}$ is an isomorphism from $Y$ to $K$ in $A$ by
+            \obv{cat_iso_inv_is_iso}.
+        Follows by \obv{cat_iso_comp}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Pair homology vanishes iff the pair is exact]\label{pair_homology_exact_iff_zero}
+    Let $A$ be an abelian category.
+    Suppose $q$ is a pair homology projection to $H$ of $f$ and $g$ from $X$ at $Y$ to $Z$
+        through $k$ from $K$ in $A$.
+    Then $f$ is sequentially exact with $g$ from $X$ at $Y$ to $Z$ in $A$ iff
+        $H$ is a zero object in $A$.
+\end{theorem}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $X,Y,Z,K,H\in\catObj[A]$ and $f\in\CatHom{A}{X}{Y}$ and
+        $g\in\CatHom{A}{Y}{Z}$ and
+        $k$ is a kernel from $K$ of $g$ between $Y$ and $Z$ in $A$ by
+        \obv{pair_homology_props,is_pair_homology}.
+    Take $b\in\CatHom{A}{X}{K}$ such that $\CatComp{A}{k}{b}=f$ and
+        $q$ is a cokernel to $H$ of $b$ between $X$ and $K$ in $A$ by
+        \obv{is_pair_homology}.
+    $k$ is a monomorphism from $K$ to $Y$ in $A$ by \obv{kernel_is_mono}.
+    Show that if $f$ is sequentially exact with $g$ from $X$ at $Y$ to $Z$ in
+        $A$, then $H$ is a zero object in $A$.
+    \begin{subproof}
+        Assume $f$ is sequentially exact with $g$ from $X$ at $Y$ to $Z$ in $A$.
+        Take $e$ such that $e$ is an epimorphism from $X$ to $K$ in $A$ and
+            $\CatComp{A}{k}{e}=f$ by \obv{exact_at_iff_epi_ker}.
+        $e\in\CatHom{A}{X}{K}$ by \obv{cat_is_epi}.
+        $\CatComp{A}{k}{e}=\CatComp{A}{k}{b}$.
+        $b=e$ by \auto{cat_is_mono}.
+        $b$ is an epimorphism from $X$ to $K$ in $A$.
+        $q\in\CatHom{A}{K}{H}$ and $\CatComp{A}{q}{b}=\MorZero{A}{X}{H}$ by
+            \obv{is_cokernel}.
+        $q=\MorZero{A}{K}{H}$ by \obv{epi_iff_cancel_zero}.
+        $q$ is an epimorphism from $K$ to $H$ in $A$ by \obv{cokernel_is_epi}.
+        $\CatId{A}{H}\in\CatHom{A}{H}{H}$ and
+            $\CatComp{A}{\CatId{A}{H}}{q}=\MorZero{A}{K}{H}$ by
+            \obv{cat_id_mem,cat_id_comp}.
+        $\CatId{A}{H}=\MorZero{A}{H}{H}$ by \obv{epi_iff_cancel_zero}.
+        Follows by \obv{zero_object_iff_id_eq_zero}.
+    \end{subproof}
+    Show that if $H$ is a zero object in $A$, then
+        $f$ is sequentially exact with $g$ from $X$ at $Y$ to $Z$ in $A$.
+    \begin{subproof}
+        Assume $H$ is a zero object in $A$.
+        $\CatId{A}{H}=\MorZero{A}{H}{H}$ by \obv{zero_object_iff_id_eq_zero}.
+        $q=\CatComp{A}{\CatId{A}{H}}{q}=\CatComp{A}{\MorZero{A}{H}{H}}{q}=
+            \MorZero{A}{K}{H}$ by
+            \auto{is_cokernel,cat_id_comp,cat_comp_zero_left}.
+        $b$ is an epimorphism from $X$ to $K$ in $A$ by
+            \obv{epi_iff_coker_zero}.
+        Follows by \auto{exact_at_iff_epi_ker}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Cohomological and homological spectral sequences}
+
+\begin{struct}[Spectral sequence record]\label{spectral_seq_record}
+    % @doc bigraded object family, differential family, and page-transition homology witness family of a spectral sequence
+    % @render[structop/1:ssObj] \mathrm{Obj}_{#1}
+    % @render[structop/1:ssDiff] \mathrm{Diff}_{#1}
+    % @render[structop/1:ssWit] \mathrm{Wit}_{#1}
+    A spectral sequence record $E$ is a record equipped with
+    \begin{enumerate}
+        \item a set $\ssObj[E]$;
+        \item a set $\ssDiff[E]$;
+        \item a set $\ssWit[E]$;
+    \end{enumerate}.
+\end{struct}
+
+\begin{definition}[Spectral sequence record constructor]\label{spectral_seq_on}
+    % @doc exact spectral sequence record bundling bigraded objects `O`, differentials `D`, and homology witnesses `W`
+    % @render (#1,#2,#3)
+    $\SpectralSeqOn{O}{D}{W}=
+        \structure[spectral sequence record]{
+            \ssObj=O,
+            \ssDiff=D,
+            \ssWit=W
+        }$.
+\end{definition}
+
+\begin{proposition}[Fields of a constructed spectral sequence record]\label{spectral_seq_on_fields}
+    Let $E=\SpectralSeqOn{O}{D}{W}$.
+    Then $E$ is a spectral sequence record and
+        $\ssObj[E]=O$ and $\ssDiff[E]=D$ and $\ssWit[E]=W$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{spectral_seq_on,spectral_seq_record,
+        spectral_seq_recordaggregateexact,
+        spectral_seq_recordaggregateprojection_ssObj,
+        spectral_seq_recordaggregateprojection_ssDiff,
+        spectral_seq_recordaggregateprojection_ssWit}.
+\end{proof}
+
+\begin{abbreviation}[Cohomological spectral sequence page object]\label{ss_page}
+    % @doc object `E_r^{p,q}` at page `r` and bidegree `(p, q)` of a cohomological spectral sequence `E`
+    % @render #1_{#2}^{#3,#4}
+    $\SSPage{E}{r}{p}{q}=\apply{\ssObj[E]}{(r,(p,q))}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Cohomological spectral sequence differential]\label{ss_diff}
+    % @doc differential `d_r^{p,q}` at page `r` and bidegree `(p, q)` of a cohomological spectral sequence `E`
+    % @render d_{#1,#2}^{#3,#4}
+    $\SSDiff{E}{r}{p}{q}=\apply{\ssDiff[E]}{(r,(p,q))}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Spectral sequence page witness]\label{ss_wit}
+    % @doc pair-homology witness `((K, k), q)` presenting `E_{r+1}^{p,q}` as the homology at `(r, p, q)`
+    % @render \mathrm{wit}_{#1,#2}^{#3,#4}
+    $\SSWit{E}{r}{p}{q}=\apply{\ssWit[E]}{(r,(p,q))}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Homological spectral sequence page object]\label{ss_hom_page}
+    % @doc object `E^r_{p,q}` at page `r` and bidegree `(p, q)` of a homological spectral sequence `E`
+    % @render #1^{#2}_{#3,#4}
+    $\SSHomPage{E}{r}{p}{q}=\apply{\ssObj[E]}{(r,(p,q))}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Homological spectral sequence differential]\label{ss_hom_diff}
+    % @doc differential `d^r_{p,q}` at page `r` and bidegree `(p, q)` of a homological spectral sequence `E`
+    % @render d_{#1,#3,#4}^{#2}
+    $\SSHomDiff{E}{r}{p}{q}=\apply{\ssDiff[E]}{(r,(p,q))}$.
+\end{abbreviation}
+
+\begin{definition}[Cohomological spectral sequence]\label{is_cohom_spectral_sequence}
+    % @doc cohomological spectral sequence `(E_r^{p,q}, d_r)` starting at page `r_0` in a preadditive category `A`
+    Let $A$ be a preadditive category.
+    $E$ is a cohomological spectral sequence from $r_0$ in $A$ iff
+    \begin{itemize}
+        \item $E$ is a spectral sequence record
+        \item $r_0\in\naturals$
+        \item $\ssObj[E]$ is a function on $\naturals\times(\Integers\times\Integers)$
+        \item $\ssDiff[E]$ is a function on $\naturals\times(\Integers\times\Integers)$
+        \item $\ssWit[E]$ is a function on $\naturals\times(\Integers\times\Integers)$
+        \item for every $r\in\naturals$ such that $r_0\natLe r$ we have
+            for all $p,q\in\Integers$ we have
+               $\SSPage{E}{r}{p}{q}\in\catObj[A]$ and
+               $\SSDiff{E}{r}{p}{q}\in
+                   \CatHom{A}{\SSPage{E}{r}{p}{q}}{
+                       \SSPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}}$
+        \item for every $r\in\naturals$ such that $r_0\natLe r$ we have
+            for all $p,q\in\Integers$ we have
+               $\CatComp{A}{\SSDiff{E}{r}{p}{q}}{
+                   \SSDiff{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}=
+                   \MorZero{A}{\SSPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}{
+                       \SSPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}}$
+        \item for every $r\in\naturals$ such that $r_0\natLe r$ we have
+            for all $p,q\in\Integers$ we have
+               $\snd{\SSWit{E}{r}{p}{q}}$ is a pair homology projection to
+               $\SSPage{E}{\suc{r}}{p}{q}$ of
+               $\SSDiff{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}$ and
+               $\SSDiff{E}{r}{p}{q}$ from $\SSPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}$ at $\SSPage{E}{r}{p}{q}$ to $\SSPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}$
+               through $\snd{\fst{\SSWit{E}{r}{p}{q}}}$ from
+               $\fst{\fst{\SSWit{E}{r}{p}{q}}}$ in $A$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[Homological spectral sequence]\label{is_hom_spectral_sequence}
+    % @doc homological spectral sequence `(E^r_{p,q}, d^r)` starting at page `r_0` in a preadditive category `A`
+    Let $A$ be a preadditive category.
+    $E$ is a homological spectral sequence from $r_0$ in $A$ iff
+    \begin{itemize}
+        \item $E$ is a spectral sequence record
+        \item $r_0\in\naturals$
+        \item $\ssObj[E]$ is a function on $\naturals\times(\Integers\times\Integers)$
+        \item $\ssDiff[E]$ is a function on $\naturals\times(\Integers\times\Integers)$
+        \item $\ssWit[E]$ is a function on $\naturals\times(\Integers\times\Integers)$
+        \item for every $r\in\naturals$ such that $r_0\natLe r$ we have
+            for all $p,q\in\Integers$ we have
+               $\SSHomPage{E}{r}{p}{q}\in\catObj[A]$ and
+               $\SSHomDiff{E}{r}{p}{q}\in
+                   \CatHom{A}{\SSHomPage{E}{r}{p}{q}}{
+                       \SSHomPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}$
+        \item for every $r\in\naturals$ such that $r_0\natLe r$ we have
+            for all $p,q\in\Integers$ we have
+               $\CatComp{A}{\SSHomDiff{E}{r}{p}{q}}{
+                   \SSHomDiff{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}}=
+                   \MorZero{A}{\SSHomPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}}{
+                       \SSHomPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}$
+        \item for every $r\in\naturals$ such that $r_0\natLe r$ we have
+            for all $p,q\in\Integers$ we have
+               $\snd{\SSWit{E}{r}{p}{q}}$ is a pair homology projection to
+               $\SSHomPage{E}{\suc{r}}{p}{q}$ of
+               $\SSHomDiff{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}$ and
+               $\SSHomDiff{E}{r}{p}{q}$ from $\SSHomPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}$ at $\SSHomPage{E}{r}{p}{q}$ to $\SSHomPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}$
+               through $\snd{\fst{\SSWit{E}{r}{p}{q}}}$ from
+               $\fst{\fst{\SSWit{E}{r}{p}{q}}}$ in $A$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[Sign-reindexed spectral sequence]\label{ss_reindex_neg}
+    % @doc reindexing `(p, q) |-> (-p, -q)` converting between homological and cohomological spectral sequences
+    % @render #1^{\mathrm{neg}}
+    $\SSReindexNeg{E}=
+        \SpectralSeqOn{
+            \graphOnDomainOp{
+                \naturals\times(\Integers\times\Integers)}{t}{\apply{\ssObj[E]}{(\fst{t},(\realNeg{\fst{\snd{t}}},\realNeg{\snd{\snd{t}}}))}}
+        }{
+            \graphOnDomainOp{
+                \naturals\times(\Integers\times\Integers)}{t}{\apply{\ssDiff[E]}{(\fst{t},(\realNeg{\fst{\snd{t}}},\realNeg{\snd{\snd{t}}}))}}
+        }{
+            \graphOnDomainOp{
+                \naturals\times(\Integers\times\Integers)}{t}{\apply{\ssWit[E]}{(\fst{t},(\realNeg{\fst{\snd{t}}},\realNeg{\snd{\snd{t}}}))}}
+        }$.
+\end{definition}
+
+\begin{proposition}[Reindexing equivalence between homological and cohomological spectral sequences]\label{hom_ss_reindex_cohom}
+    Let $A$ be a preadditive category.
+    Suppose $E$ is a homological spectral sequence from $r_0$ in $A$.
+    Let $F=\SSReindexNeg{E}$.
+    Then $F$ is a cohomological spectral sequence from $r_0$ in $A$ and
+        for every $r\in\naturals$ we have
+        for all $p,q\in\Integers$ we
+        have
+        $\SSPage{F}{r}{p}{q}=
+            \SSHomPage{E}{r}{\realNeg{p}}{\realNeg{q}}$ and
+        $\SSDiff{F}{r}{p}{q}=
+            \SSHomDiff{E}{r}{\realNeg{p}}{\realNeg{q}}$.
+\end{proposition}
+\begin{proof}
+    Let $E'=F$ and
+        $D=\naturals\times(\Integers\times\Integers)$.
+    $E'$ is a spectral sequence record and
+        $\ssObj[E']$ is a function on $D$ and
+        $\ssDiff[E']$ is a function on $D$ and
+        $\ssWit[E']$ is a function on $D$ by
+        \auto{ss_reindex_neg,spectral_seq_on_fields,
+            logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $r\in\naturals$ we have
+        for all $p,q\in\Integers$ we have
+        $(r,(p,q))\in D$ and
+        $\SSPage{E'}{r}{p}{q}=\SSHomPage{E}{r}{\realNeg{p}}{\realNeg{q}}$
+        and
+        $\SSDiff{E'}{r}{p}{q}=\SSHomDiff{E}{r}{\realNeg{p}}{\realNeg{q}}$
+        and
+        $\SSWit{E'}{r}{p}{q}=\SSWit{E}{r}{\realNeg{p}}{\realNeg{q}}$ by
+        \auto{ss_reindex_neg,spectral_seq_on_fields,times_tuple_intro,
+            logical_graph_on_domain_apply,fst_eq,snd_eq}.
+    $r_0\in\naturals$ by \obv{is_hom_spectral_sequence}.
+    Show that for every $r\in\naturals$ such that $r_0\natLe r$ we have
+        for all $p,q\in\Integers$ we have
+            $\SSPage{E'}{r}{p}{q}\in\catObj[A]$ and
+            $\SSDiff{E'}{r}{p}{q}\in
+                \CatHom{A}{\SSPage{E'}{r}{p}{q}}{
+                    \SSPage{E'}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}}$ and
+            $\CatComp{A}{\SSDiff{E'}{r}{p}{q}}{
+                \SSDiff{E'}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}=
+                \MorZero{A}{\SSPage{E'}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}{
+                    \SSPage{E'}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}}$ and
+            $\snd{\SSWit{E'}{r}{p}{q}}$ is a pair homology projection to
+            $\SSPage{E'}{\suc{r}}{p}{q}$ of
+            $\SSDiff{E'}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}$ and
+            $\SSDiff{E'}{r}{p}{q}$ from $\SSPage{E'}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}$ at $\SSPage{E'}{r}{p}{q}$ to $\SSPage{E'}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}$
+            through $\snd{\fst{\SSWit{E'}{r}{p}{q}}}$ from
+            $\fst{\fst{\SSWit{E'}{r}{p}{q}}}$ in $A$.
+    \begin{subproof}
+        Fix $r\in\naturals$.
+        Assume $r_0\natLe r$.
+        Fix $p,q\in\Integers$.
+        $r,1,\realNeg{p},\realNeg{q},\realNeg{r},
+            \realNeg{1}\in\Integers$ by
+            \obv{natural_is_integer,integer_one,
+                integer_neg_closed}.
+        $\realNeg{\SSStepP{p}{r}}=\SSPrevP{\realNeg{p}}{r}$ and
+            $\realNeg{\SSPrevP{p}{r}}=\SSStepP{\realNeg{p}}{r}$ by
+            \auto{real_neg_additive,real_neg_involutive,integer_is_real,
+                integer_additive_laws}.
+        $\realAdd{q}{\realNeg{r}}\in\Integers$ and
+            $\realAdd{q}{r}\in\Integers$ by
+            \obv{integer_add_closed}.
+        $\realNeg{\SSStepQ{q}{r}}=\SSPrevQ{\realNeg{q}}{r}$ and
+            $\realNeg{\SSPrevQ{q}{r}}=\SSStepQ{\realNeg{q}}{r}$ by
+            \auto{real_neg_additive,real_neg_involutive,
+                integer_is_real,integer_additive_laws}.
+        $\SSStepP{p}{r},\SSStepQ{q}{r},\SSPrevP{p}{r},\SSPrevQ{q}{r}
+            \in\Integers$ by \obv{ss_bidegree_step_laws}.
+        $\suc{r}\in\naturals$ by \obv{omega_successor}.
+        Follows by \auto{is_hom_spectral_sequence}.
+    \end{subproof}
+    $E'$ is a cohomological spectral sequence from $r_0$ in $A$ by
+        \auto{is_cohom_spectral_sequence}.
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Morphism of cohomological spectral sequences]\label{is_ss_morphism}
+    % @doc morphism `f : E -> F` of cohomological spectral sequences commuting with differentials and page transitions
+    Let $A$ be a preadditive category.
+    $f$ is a spectral sequence morphism from $E$ to $F$ starting at $r_0$ in
+        $A$ iff
+    \begin{itemize}
+        \item $E$ is a cohomological spectral sequence from $r_0$ in $A$
+        \item $F$ is a cohomological spectral sequence from $r_0$ in $A$
+        \item $f$ is a function on $\naturals\times(\Integers\times\Integers)$
+        \item for every $r\in\naturals$ such that $r_0\natLe r$ we have
+            for all $p,q\in\Integers$ we have
+               $\apply{f}{(r,(p,q))}\in
+                   \CatHom{A}{\SSPage{E}{r}{p}{q}}{\SSPage{F}{r}{p}{q}}$ and
+               $\CatComp{A}{\SSDiff{F}{r}{p}{q}}{\apply{f}{(r,(p,q))}}=
+                   \CatComp{A}{\apply{f}{(r,(\SSStepP{p}{r},\SSStepQ{q}{r}))}}{
+                       \SSDiff{E}{r}{p}{q}}$
+        \item for every $r\in\naturals$ such that $r_0\natLe r$ we have
+            for all $p,q\in\Integers$ we have
+               there exists
+                   $v_K\in\CatHom{A}{\fst{\fst{\SSWit{E}{r}{p}{q}}}}{
+                       \fst{\fst{\SSWit{F}{r}{p}{q}}}}$ such that
+                   $\CatComp{A}{\snd{\fst{\SSWit{F}{r}{p}{q}}}}{v_K}=
+                       \CatComp{A}{\apply{f}{(r,(p,q))}}{
+                           \snd{\fst{\SSWit{E}{r}{p}{q}}}}$ and
+                   $\CatComp{A}{\apply{f}{(\suc{r},(p,q))}}{
+                       \snd{\SSWit{E}{r}{p}{q}}}=
+                       \CatComp{A}{\snd{\SSWit{F}{r}{p}{q}}}{v_K}$
+    \end{itemize}.
+\end{definition}
+
+\begin{theorem}[Mapping Theorem for spectral sequences]\label{ss_mapping_theorem}
+    Let $A$ be a preadditive category.
+    Suppose $f$ is a spectral sequence morphism from $E$ to $F$ starting at
+        $r_0$ in $A$.
+    Let $r_1\in\naturals$.
+    Suppose $r_0\natLe r_1$.
+    Suppose for all $p,q\in\Integers$ we have
+        $\apply{f}{(r_1,(p,q))}$ is an isomorphism from $\SSPage{E}{r_1}{p}{q}$
+        to $\SSPage{F}{r_1}{p}{q}$ in $A$.
+    Then for every $s\in\naturals$ such that $r_1\natLe s$ we have
+        for all $p,q\in\Integers$ we have
+            $\apply{f}{(s,(p,q))}$ is an isomorphism from
+            $\SSPage{E}{s}{p}{q}$ to $\SSPage{F}{s}{p}{q}$ in $A$.
+\end{theorem}
+\begin{proof}
+    Let $E'=F$.
+    $E$ is a cohomological spectral sequence from $r_0$ in $A$ and
+        $E'$ is a cohomological spectral sequence from $r_0$ in $A$ by
+        \obv{is_ss_morphism}.
+    Let $W=\{k\in\naturals\mid
+        \text{for all $p,q\in\Integers$ we have
+            $\apply{f}{(r_1+k,(p,q))}$ is an isomorphism from
+            $\SSPage{E}{r_1+k}{p}{q}$ to $\SSPage{E'}{r_1+k}{p}{q}$ in $A$}\}$.
+    Show that $0\in W$.
+    \begin{subproof}
+        $0\in\naturals$ and $r_1+0=r_1$ by
+            \obv{omega_empty,num_addition_zero_right}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for every $k\in W$ we have $\suc{k}\in W$.
+    \begin{subproof}
+        Fix $k\in W$.
+        $k\in\naturals$ and
+            (for all $p,q\in\Integers$ we have
+                $\apply{f}{(r_1+k,(p,q))}$ is an isomorphism from
+                $\SSPage{E}{r_1+k}{p}{q}$ to $\SSPage{E'}{r_1+k}{p}{q}$ in $A$)
+            by \obv{logical_separation_iff}.
+        $\suc{k}\in\naturals$ by \obv{omega_successor}.
+        Show that for all $p,q\in\Integers$ we have
+            $\apply{f}{(r_1+\suc{k},(p,q))}$ is an isomorphism from
+            $\SSPage{E}{r_1+\suc{k}}{p}{q}$ to
+            $\SSPage{E'}{r_1+\suc{k}}{p}{q}$ in $A$.
+        \begin{subproof}
+            Let $r=r_1+k$.
+            $r\in\naturals$ and $r_1+\suc{k}=\suc{r}$ by
+                \obv{num_addition_on_naturals,num_addition_successor_right}.
+            $r_1\natLe r$ by \obv{natural_addition_left_subseteq_sum}.
+            $r_0\natLe r$ by \obv{subseteq}.
+            Fix $p,q\in\Integers$.
+            Let $p_a=\SSPrevP{p}{r}$ and $q_a=\SSPrevQ{q}{r}$.
+            Let $p_b=\SSStepP{p}{r}$ and $q_b=\SSStepQ{q}{r}$.
+            $p_a,q_a,p_b,q_b\in\Integers$ and
+                $\SSStepP{p_a}{r}=p$ and $\SSStepQ{q_a}{r}=q$ by
+                \obv{ss_bidegree_step_laws}.
+            $\snd{\SSWit{E}{r}{p}{q}}$ is a pair homology projection to
+                $\SSPage{E}{\suc{r}}{p}{q}$ of
+                $\SSDiff{E}{r}{p_a}{q_a}$ and $\SSDiff{E}{r}{p}{q}$ from
+                $\SSPage{E}{r}{p_a}{q_a}$ at $\SSPage{E}{r}{p}{q}$ to
+                $\SSPage{E}{r}{p_b}{q_b}$ through
+                $\snd{\fst{\SSWit{E}{r}{p}{q}}}$ from
+                $\fst{\fst{\SSWit{E}{r}{p}{q}}}$ in $A$ by
+                \auto{is_cohom_spectral_sequence}.
+            $\snd{\SSWit{E'}{r}{p}{q}}$ is a pair homology projection to
+                $\SSPage{E'}{\suc{r}}{p}{q}$ of
+                $\SSDiff{E'}{r}{p_a}{q_a}$ and $\SSDiff{E'}{r}{p}{q}$ from
+                $\SSPage{E'}{r}{p_a}{q_a}$ at $\SSPage{E'}{r}{p}{q}$ to
+                $\SSPage{E'}{r}{p_b}{q_b}$ through
+                $\snd{\fst{\SSWit{E'}{r}{p}{q}}}$ from
+                $\fst{\fst{\SSWit{E'}{r}{p}{q}}}$ in $A$ by
+                \auto{is_cohom_spectral_sequence}.
+            $\apply{f}{(r,(p_a,q_a))}$ is an isomorphism from
+                $\SSPage{E}{r}{p_a}{q_a}$ to $\SSPage{E'}{r}{p_a}{q_a}$ in
+                $A$ and
+                $\apply{f}{(r,(p,q))}$ is an isomorphism from
+                $\SSPage{E}{r}{p}{q}$ to $\SSPage{E'}{r}{p}{q}$ in $A$ and
+                $\apply{f}{(r,(p_b,q_b))}$ is an isomorphism from
+                $\SSPage{E}{r}{p_b}{q_b}$ to $\SSPage{E'}{r}{p_b}{q_b}$ in
+                $A$.
+            $\CatComp{A}{\apply{f}{(r,(p,q))}}{\SSDiff{E}{r}{p_a}{q_a}}=
+                \CatComp{A}{\SSDiff{E'}{r}{p_a}{q_a}}{
+                    \apply{f}{(r,(p_a,q_a))}}$ and
+                $\CatComp{A}{\apply{f}{(r,(p_b,q_b))}}{\SSDiff{E}{r}{p}{q}}=
+                \CatComp{A}{\SSDiff{E'}{r}{p}{q}}{\apply{f}{(r,(p,q))}}$
+                by \auto{is_ss_morphism}.
+            $\suc{r}\in\naturals$ and $r_0\natLe\suc{r}$ by
+                \auto{omega_successor,subseteq,suc_intro_in,subseteq}.
+            $\apply{f}{(\suc{r},(p,q))}\in
+                \CatHom{A}{\SSPage{E}{\suc{r}}{p}{q}}{
+                    \SSPage{E'}{\suc{r}}{p}{q}}$ by
+                \auto{is_ss_morphism}.
+            Take $v_K\in\CatHom{A}{\fst{\fst{\SSWit{E}{r}{p}{q}}}}{
+                \fst{\fst{\SSWit{E'}{r}{p}{q}}}}$ such that
+                $\CatComp{A}{\snd{\fst{\SSWit{E'}{r}{p}{q}}}}{v_K}=
+                    \CatComp{A}{\apply{f}{(r,(p,q))}}{
+                        \snd{\fst{\SSWit{E}{r}{p}{q}}}}$ and
+                $\CatComp{A}{\apply{f}{(\suc{r},(p,q))}}{
+                    \snd{\SSWit{E}{r}{p}{q}}}=
+                    \CatComp{A}{\snd{\SSWit{E'}{r}{p}{q}}}{v_K}$ by
+                \auto{is_ss_morphism}.
+            $\apply{f}{(\suc{r},(p,q))}$ is an isomorphism from
+                $\SSPage{E}{\suc{r}}{p}{q}$ to $\SSPage{E'}{\suc{r}}{p}{q}$
+                in $A$ by \obv{pair_homology_iso_of_isos}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $W$ is an inductive set by \auto{inductive_set}.
+    For every $k\in\naturals$ we have $k\in W$ by \obv{omega_minimal}.
+    Fix $s\in\naturals$.
+    Assume $r_1\natLe s$.
+    Take $k\in\naturals$ such that $s=r_1+k$ by
+        \obv{natural_additive_difference}.
+    $k\in W$.
+    Follows by \auto{logical_separation_iff}.
+\end{proof}
+
+\subsection{First-quadrant stabilization and bounded convergence}
+
+\begin{definition}[First-quadrant spectral sequence]\label{is_first_quadrant_ss}
+    % @doc cohomological spectral sequence `E` vanishing outside the first quadrant `p >= 0, q >= 0`
+    Let $A$ be a preadditive category.
+    $E$ is a first-quadrant spectral sequence from $r_0$ in $A$ iff
+        $E$ is a cohomological spectral sequence from $r_0$ in $A$ and
+        for every $r\in\naturals$ such that $r_0\natLe r$ we have
+        for all $p,q\in\Integers$ such that
+            $p\realLt 0$ or $q\realLt 0$
+        we have $\SSPage{E}{r}{p}{q}$ is a zero object in $A$.
+\end{definition}
+
+\begin{theorem}[Page transition isomorphism when incoming and outgoing differentials vanish]\label{ss_page_iso_of_zero_diffs}
+    Let $A$ be an abelian category.
+    Suppose $E$ is a cohomological spectral sequence from $r_0$ in $A$.
+    Let $r\in\naturals$ and $p,q\in\Integers$.
+    Suppose $r_0\natLe r$.
+    Suppose $\SSDiff{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}=
+        \MorZero{A}{\SSPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}{
+            \SSPage{E}{r}{p}{q}}$ and
+        $\SSDiff{E}{r}{p}{q}=
+        \MorZero{A}{\SSPage{E}{r}{p}{q}}{
+            \SSPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}}$.
+    Then there exists $u$ such that
+        $u$ is an isomorphism from $\SSPage{E}{r}{p}{q}$ to
+        $\SSPage{E}{\suc{r}}{p}{q}$ in $A$.
+\end{theorem}
+\begin{proof}
+    $\snd{\SSWit{E}{r}{p}{q}}$ is a pair homology projection to
+        $\SSPage{E}{\suc{r}}{p}{q}$ of
+        $\SSDiff{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}$ and
+        $\SSDiff{E}{r}{p}{q}$ from $\SSPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}$ at $\SSPage{E}{r}{p}{q}$ to $\SSPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}$
+        through $\snd{\fst{\SSWit{E}{r}{p}{q}}}$ from
+        $\fst{\fst{\SSWit{E}{r}{p}{q}}}$ in $A$ by
+        \auto{is_cohom_spectral_sequence}.
+    Follows by \auto{pair_homology_special_cases}.
+\end{proof}
+
+\begin{theorem}[First-quadrant stabilization]\label{first_quadrant_ss_stabilizes}
+    Let $A$ be an abelian category.
+    Suppose $E$ is a first-quadrant spectral sequence from $r_0$ in $A$.
+    Let $p,q\in\Integers$.
+    Then there exists $r_1\in\naturals$ such that
+        $r_0\natLe r_1$ and
+        for every $s\in\naturals$ such that $r_1\natLe s$ there exists $u$
+            such that $u$ is an isomorphism from $\SSPage{E}{r_1}{p}{q}$ to
+            $\SSPage{E}{s}{p}{q}$ in $A$.
+\end{theorem}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $E$ is a cohomological spectral sequence from $r_0$ in $A$ and
+        $r_0\in\naturals$ by
+        \obv{is_first_quadrant_ss,is_cohom_spectral_sequence}.
+    $0\in\Integers$ by notion.
+    \begin{byCase}
+        \caseOf{$p\realLt 0$ or $q\realLt 0$.}
+            Let $r_1=r_0$.
+            $r_0\natLe r_1$ by \obv{subseteq}.
+            Show that for every $s\in\naturals$ such that $r_1\natLe s$
+                there exists $u$ such that
+                $u$ is an isomorphism from $\SSPage{E}{r_1}{p}{q}$ to
+                $\SSPage{E}{s}{p}{q}$ in $A$.
+            \begin{subproof}
+                Fix $s\in\naturals$.
+                Assume $r_1\natLe s$.
+                $\SSPage{E}{r_1}{p}{q}$ is a zero object in $A$ and
+                    $\SSPage{E}{s}{p}{q}$ is a zero object in $A$ by
+                    \auto{is_first_quadrant_ss}.
+                Follows by \auto{zero_object_unique_up_to_iso}.
+            \end{subproof}
+            Follows by \auto.
+        \caseOf{it is not the case that ($p\realLt 0$ or $q\realLt 0$).}
+            $p\realGe 0$ and $q\realGe 0$ by
+                \auto{integer_order_trichotomy,real_le_iff}.
+            $p,q\in\naturals$ by \obv{integer_nonneg_natural}.
+            Let $r_1=\suc{r_0+p+\suc{q}}$.
+            $r_1\in\naturals$ by
+                \obv{num_addition_on_naturals,omega_successor}.
+            $r_0\natLe r_0+p$ and $r_0+p\natLe r_0+p+\suc{q}$ and
+                $r_0+p+\suc{q}\natLe r_1$ by
+                \auto{natural_addition_left_subseteq_sum,suc_intro_in,subseteq,
+                    num_addition_on_naturals,omega_successor}.
+            $r_0\natLe r_1$ by \obv{subseteq}.
+            Show that for every $r\in\naturals$ such that $r_1\natLe r$
+                there exists $u$ such that
+                $u$ is an isomorphism from $\SSPage{E}{r}{p}{q}$ to
+                $\SSPage{E}{\suc{r}}{p}{q}$ in $A$.
+            \begin{subproof}
+                Fix $r\in\naturals$.
+                Assume $r_1\natLe r$.
+                $r_0\natLe r$ by \obv{subseteq}.
+                $p\natLe r_0+p$ and $\suc{q}\natLe r_0+p+\suc{q}$ by
+                    \auto{natural_addition_left_subseteq_sum,
+                        natural_addition_commutative,num_addition_on_naturals,
+                        omega_successor}.
+                $p\natLe r_0+p+\suc{q}$ by \obv{subseteq}.
+                $r_0+p+\suc{q}\in r_1$ by \obv{suc_intro_self}.
+                $p\natLt r_1$ and $\suc{q}\in r_1$ by
+                    \auto{ordinal_subseteq_implies_elem_or_eq,
+                        ordinal_transitivity,natural_number_is_ordinal,
+                        num_addition_on_naturals,omega_successor}.
+                $p\natLt r$ and $\suc{q}\in r$ by \obv{subseteq}.
+                $\suc{q}\in\naturals$ by \obv{omega_successor}.
+                $p\in\Integers$ and $r\in\Integers$
+                    and $\suc{q}\in\Integers$ by
+                    \obv{natural_is_integer}.
+                $p\realLt r$ and
+                    $\suc{q}\realLt r$ by
+                    \auto{real_nat_lt_iff,natural_number_is_ordinal}.
+                $\SSPrevP{p}{r}=\realAdd{p}{
+                    \realNeg{r}}$ and
+                    $\SSPrevP{p}{r}\realLt 0$ by
+                    \auto{integer_addition_order_compatible,
+                        integer_additive_laws,
+                        integer_neg_closed}.
+                $\SSStepQ{q}{r}=\ZSucc{\ZSub{q}{r}}=
+                    \realAdd{\suc{q}}{\realNeg{r}}$
+                    by \auto{z_succ_natural,integer_additive_laws,
+                        integer_one,integer_neg_closed}.
+                $\SSStepQ{q}{r}\realLt 0$ by
+                    \auto{integer_addition_order_compatible,
+                        integer_additive_laws,
+                        integer_neg_closed}.
+                $\SSPrevP{p}{r},\SSPrevQ{q}{r},\SSStepP{p}{r},\SSStepQ{q}{r}
+                    \in\Integers$ by \obv{ss_bidegree_step_laws}.
+                $\SSPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}$ is a zero
+                    object in $A$ and
+                    $\SSPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}$ is a zero
+                    object in $A$ by \auto{is_first_quadrant_ss}.
+                $\SSPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}\in\catObj[A]$ and
+                    $\SSPage{E}{r}{p}{q}\in\catObj[A]$ and
+                    $\SSPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}\in\catObj[A]$
+                    and
+                    $\SSDiff{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}\in
+                    \CatHom{A}{\SSPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}{
+                        \SSPage{E}{r}{p}{q}}$ and
+                    $\SSDiff{E}{r}{p}{q}\in
+                    \CatHom{A}{\SSPage{E}{r}{p}{q}}{
+                        \SSPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}}$ by
+                    \auto{is_cohom_spectral_sequence,ss_bidegree_step_laws}.
+                $\CatId{A}{\SSPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}=
+                    \MorZero{A}{\SSPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}{
+                        \SSPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}$ and
+                    $\CatId{A}{\SSPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}}=
+                    \MorZero{A}{\SSPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}}{
+                        \SSPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}}$ by
+                    \obv{zero_object_iff_id_eq_zero}.
+                $\SSDiff{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}=
+                    \CatComp{A}{\SSDiff{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}{
+                        \CatId{A}{\SSPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}}=
+                    \MorZero{A}{\SSPage{E}{r}{\SSPrevP{p}{r}}{\SSPrevQ{q}{r}}}{
+                        \SSPage{E}{r}{p}{q}}$ and
+                    $\SSDiff{E}{r}{p}{q}=
+                    \CatComp{A}{\CatId{A}{\SSPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}}}{
+                        \SSDiff{E}{r}{p}{q}}=
+                    \MorZero{A}{\SSPage{E}{r}{p}{q}}{
+                        \SSPage{E}{r}{\SSStepP{p}{r}}{\SSStepQ{q}{r}}}$ by
+                    \auto{cat_comp_id,cat_id_comp,cat_comp_zero_left,
+                        cat_comp_zero_right}.
+                Follows by \obv{ss_page_iso_of_zero_diffs}.
+            \end{subproof}
+            Let $W=\{k\in\naturals\mid
+                \text{there exists $u$ such that
+                    $u$ is an isomorphism from $\SSPage{E}{r_1}{p}{q}$ to
+                    $\SSPage{E}{r_1+k}{p}{q}$ in $A$}\}$.
+            Show that $0\in W$.
+            \begin{subproof}
+                $0\in\naturals$ and $r_1+0=r_1$ by
+                    \obv{omega_empty,num_addition_zero_right}.
+                $\SSPage{E}{r_1}{p}{q}\in\catObj[A]$ by
+                    \auto{is_cohom_spectral_sequence}.
+                $\CatId{A}{\SSPage{E}{r_1}{p}{q}}$ is an isomorphism from
+                    $\SSPage{E}{r_1}{p}{q}$ to $\SSPage{E}{r_1}{p}{q}$ in $A$
+                    by \obv{cat_id_is_iso}.
+                Follows by \auto{logical_separation_iff}.
+            \end{subproof}
+            Show that for every $k\in W$ we have $\suc{k}\in W$.
+            \begin{subproof}
+                Fix $k\in W$.
+                $k\in\naturals$ and
+                    (there exists $u_1$ such that
+                        $u_1$ is an isomorphism from $\SSPage{E}{r_1}{p}{q}$
+                        to $\SSPage{E}{r_1+k}{p}{q}$ in $A$) by
+                    \obv{logical_separation_iff}.
+                Take $u_1$ such that
+                    $u_1$ is an isomorphism from $\SSPage{E}{r_1}{p}{q}$ to
+                    $\SSPage{E}{r_1+k}{p}{q}$ in $A$.
+                $\suc{k}\in\naturals$ by \obv{omega_successor}.
+                Let $r=r_1+k$.
+                $r\in\naturals$ and $r_1\natLe r$ and
+                    $r_1+\suc{k}=\suc{r}$ by
+                    \obv{num_addition_on_naturals,
+                        natural_addition_left_subseteq_sum,
+                        num_addition_successor_right}.
+                Take $u_2$ such that
+                    $u_2$ is an isomorphism from $\SSPage{E}{r}{p}{q}$ to
+                    $\SSPage{E}{\suc{r}}{p}{q}$ in $A$.
+                $\CatComp{A}{u_2}{u_1}$ is an isomorphism from
+                    $\SSPage{E}{r_1}{p}{q}$ to $\SSPage{E}{\suc{r}}{p}{q}$ in
+                    $A$ by \obv{cat_iso_comp}.
+                Follows by \auto{logical_separation_iff}.
+            \end{subproof}
+            $W$ is an inductive set by \auto{inductive_set}.
+            For every $k\in\naturals$ we have $k\in W$ by \obv{omega_minimal}.
+            Show that for every $s\in\naturals$ such that $r_1\natLe s$
+                there exists $u$ such that
+                $u$ is an isomorphism from $\SSPage{E}{r_1}{p}{q}$ to
+                $\SSPage{E}{s}{p}{q}$ in $A$.
+            \begin{subproof}
+                Fix $s\in\naturals$.
+                Assume $r_1\natLe s$.
+                Take $k\in\naturals$ such that $s=r_1+k$ by
+                    \obv{natural_additive_difference}.
+                $k\in W$.
+                Follows by \auto{logical_separation_iff}.
+            \end{subproof}
+            Follows by \auto.
+    \end{byCase}
+\end{proof}
+
+\begin{definition}[Bounded decreasing filtration on a graded object]\label{is_bounded_target_filtration}
+    % @doc finite decreasing filtration `F^p H^n` with associated graded pieces `G^{p, n-p}` in an abelian category `A`
+    Let $A$ be a preadditive category.
+    $F$ is a bounded target filtration with $\alpha$ and $\pi$ of $H$ with graded pieces
+        $G$ in $A$ iff
+    \begin{itemize}
+        \item $H$ is a function on $\Integers$
+        \item $G$ is a function on $\Integers\times\Integers$
+        \item $F$ is a function on $\Integers\times\Integers$
+        \item $\alpha$ is a function on $\Integers\times\Integers$
+        \item $\pi$ is a function on $\Integers\times\Integers$
+        \item for every $n\in\Integers$ we have $\apply{H}{n}\in\catObj[A]$
+        \item for all $p,q\in\Integers$ we have
+            $\apply{G}{(p,q)}\in\catObj[A]$
+        \item for all $n,p\in\Integers$ we have
+            $\apply{F}{(p,n)}\in\catObj[A]$ and
+            $\apply{\alpha}{(p,n)}$ is short exact with $\apply{\pi}{(p,n)}$
+            from $\apply{F}{(\ZSucc{p},n)}$ at $\apply{F}{(p,n)}$ to
+            $\apply{G}{(p,\ZSub{n}{p})}$ in $A$
+        \item for every $n\in\Integers$ there exist $a,b\in\Integers$
+            such that
+            $a\realLe b$ and
+            (for every $p\in\Integers$ such that $p\realLe a$ we
+                have $\apply{F}{(p,n)}=\apply{H}{n}$) and
+            (for every $p\in\Integers$ such that $b\realLe p$ we
+                have $\apply{F}{(p,n)}$ is a zero object in $A$)
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[Bounded convergence of a cohomological spectral sequence]\label{is_bounded_convergent_ss}
+    % @doc bounded convergence `E_r^{p,q} => H^{p+q}` via limit page `E_\infty` and bounded filtration `(F, alpha, pi)`
+    Let $A$ be a preadditive category.
+    $E$ is boundedly convergent from $r_0$ to $H$ with limit $L$ and filtration $F$ via $\alpha$ and $\pi$ in $A$ iff
+    \begin{itemize}
+        \item $E$ is a cohomological spectral sequence from $r_0$ in $A$
+        \item $F$ is a bounded target filtration with $\alpha$ and $\pi$ of $H$ with graded
+            pieces $L$ in $A$
+        \item for all $p,q\in\Integers$ there exists $r_1\in\naturals$ such
+            that $r_0\natLe r_1$ and
+            for every $s\in\naturals$ such that $r_1\natLe s$ there exists
+                $u$ such that
+                $u$ is an isomorphism from $\SSPage{E}{s}{p}{q}$ to
+                $\apply{L}{(p,q)}$ in $A$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[First-quadrant convergence of a cohomological spectral sequence]\label{is_first_quadrant_convergent_ss}
+    % @doc first-quadrant convergence `E_r^{p,q} => H^{p+q}` with filtration `H^n = F^0 H^n >= ... >= F^{n+1} H^n = 0`
+    Let $A$ be a preadditive category.
+    $E$ is first-quadrant convergent from $r_0$ to $H$ with limit $L$ and filtration $F$ via $\alpha$ and $\pi$ in $A$ iff
+    \begin{itemize}
+        \item $E$ is a first-quadrant spectral sequence from $r_0$ in $A$
+        \item $E$ is boundedly convergent from $r_0$ to $H$ with limit $L$ and filtration $F$ via $\alpha$ and $\pi$ in $A$
+        \item for every $n\in\Integers$ such that $n\realLt 0$
+            we have $\apply{H}{n}$ is a zero object in $A$
+        \item for every $n\in\Integers$ such that
+            $n\realGe 0$ we have
+            $\apply{F}{(0,n)}=\apply{H}{n}$ and
+            $\apply{F}{(\ZSucc{n},n)}$ is a zero object in $A$
+    \end{itemize}.
+\end{definition}
+
+\begin{lemma}[Short exact sequence with a zero endpoint yields an isomorphism]\label{short_exact_zero_end_iso}
+    Let $A$ be an abelian category.
+    Suppose $f$ is short exact with $g$ from $X$ at $Y$ to $Z$ in $A$.
+    Then
+        (if $X$ is a zero object in $A$, then
+            $g$ is an isomorphism from $Y$ to $Z$ in $A$) and
+        (if $Z$ is a zero object in $A$, then
+            $f$ is an isomorphism from $X$ to $Y$ in $A$).
+\end{lemma}
+\begin{proof}
+    $f$ is a monomorphism from $X$ to $Y$ in $A$ and
+        $g$ is an epimorphism from $Y$ to $Z$ in $A$ and
+        $f$ is sequentially exact with $g$ from $X$ at $Y$ to $Z$ in $A$ by
+        \obv{is_short_exact}.
+    $X,Y,Z\in\catObj[A]$ and $f\in\CatHom{A}{X}{Y}$ and
+        $g\in\CatHom{A}{Y}{Z}$ by \obv{is_exact_at}.
+    Show that if $X$ is a zero object in $A$, then
+        $g$ is an isomorphism from $Y$ to $Z$ in $A$.
+    \begin{subproof}
+        Assume $X$ is a zero object in $A$.
+        $g$ is a monomorphism from $Y$ to $Z$ in $A$ by
+            \obv{exact_zero_iso_criteria}.
+        Follows by \obv{iso_iff_mono_epi}.
+    \end{subproof}
+    Show that if $Z$ is a zero object in $A$, then
+        $f$ is an isomorphism from $X$ to $Y$ in $A$.
+    \begin{subproof}
+        Assume $Z$ is a zero object in $A$.
+        $f$ is an epimorphism from $X$ to $Y$ in $A$ by
+            \obv{exact_zero_iso_criteria}.
+        Follows by \obv{iso_iff_mono_epi}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Exactness transfer across isomorphisms]\label{exact_at_iso_transfer}
+    Let $A$ be an abelian category.
+    Suppose $f$ is sequentially exact with $g$ from $X$ at $Y$ to $Z$ in $A$.
+    Then
+    \begin{enumerate}
+        \item for all $X',u$ such that $u$ is an isomorphism from $X'$ to $X$ in $A$
+            we have $\CatComp{A}{f}{u}$ is sequentially exact with $g$ from $X'$
+               at $Y$ to $Z$ in $A$
+        \item for all $Z',w$ such that $w$ is an isomorphism from $Z$ to $Z'$ in $A$
+            we have $f$ is sequentially exact with $\CatComp{A}{w}{g}$ from $X$ at
+               $Y$ to $Z'$ in $A$
+        \item for all $Y',v$ such that $v$ is an isomorphism from $Y$ to $Y'$ in $A$
+            we have $\CatComp{A}{v}{f}$ is sequentially exact with
+               $\CatComp{A}{g}{\CatIsoInv{A}{Y}{Y'}{v}}$ from $X$ at $Y'$ to $Z$
+               in $A$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $X,Y,Z\in\catObj[A]$ and $f\in\CatHom{A}{X}{Y}$ and
+        $g\in\CatHom{A}{Y}{Z}$ by \obv{is_exact_at}.
+    Take $K,k,e$ such that
+        $k$ is a kernel from $K$ of $g$ between $Y$ and $Z$ in $A$ and
+        $e$ is an epimorphism from $X$ to $K$ in $A$ and
+        $\CatComp{A}{k}{e}=f$ by \obv{is_exact_at}.
+    $K\in\catObj[A]$ and $k\in\CatHom{A}{K}{Y}$ and $e\in\CatHom{A}{X}{K}$ by
+        \obv{is_kernel,cat_is_epi}.
+    Show that for all $X',u$ such that
+        $u$ is an isomorphism from $X'$ to $X$ in $A$
+        we have $\CatComp{A}{f}{u}$ is sequentially exact with $g$ from $X'$ at
+            $Y$ to $Z$ in $A$.
+    \begin{subproof}
+        Fix $X',u$.
+        Assume $u$ is an isomorphism from $X'$ to $X$ in $A$.
+        $u$ is an epimorphism from $X'$ to $X$ in $A$ and
+            $X'\in\catObj[A]$ and $u\in\CatHom{A}{X'}{X}$ by
+            \obv{cat_iso_is_mono_and_epi,cat_is_mono}.
+        $\CatComp{A}{e}{u}$ is an epimorphism from $X'$ to $K$ in $A$ by
+            \obv{cat_epi_comp}.
+        $\CatComp{A}{k}{\CatComp{A}{e}{u}}=
+            \CatComp{A}{\CatComp{A}{k}{e}}{u}=\CatComp{A}{f}{u}$ by
+            \obv{cat_comp_assoc}.
+        $\CatComp{A}{f}{u}\in\CatHom{A}{X'}{Y}$ by \obv{cat_comp_mem}.
+        Follows by \auto{exact_at_iff_epi_ker}.
+    \end{subproof}
+    Show that for all $Z',w$ such that
+        $w$ is an isomorphism from $Z$ to $Z'$ in $A$
+        we have $f$ is sequentially exact with $\CatComp{A}{w}{g}$ from $X$ at
+            $Y$ to $Z'$ in $A$.
+    \begin{subproof}
+        Fix $Z',w$.
+        Assume $w$ is an isomorphism from $Z$ to $Z'$ in $A$.
+        $w$ is a monomorphism from $Z$ to $Z'$ in $A$ and
+            $Z'\in\catObj[A]$ and $w\in\CatHom{A}{Z}{Z'}$ by
+            \obv{cat_iso_is_mono_and_epi,cat_is_mono}.
+        $\CatComp{A}{w}{g}\in\CatHom{A}{Y}{Z'}$ by \obv{cat_comp_mem}.
+        $\CatComp{A}{\CatComp{A}{w}{g}}{k}=
+            \CatComp{A}{w}{\CatComp{A}{g}{k}}=
+            \CatComp{A}{w}{\MorZero{A}{K}{Z}}=\MorZero{A}{K}{Z'}$ by
+            \auto{is_kernel,cat_comp_assoc,cat_comp_zero_right}.
+        Show that for every $W\in\catObj[A]$ we have
+            for every $h\in\CatHom{A}{W}{Y}$ such that
+                $\CatComp{A}{\CatComp{A}{w}{g}}{h}=\MorZero{A}{W}{Z'}$
+            we have
+                (there exists $u\in\CatHom{A}{W}{K}$ such that
+                    $\CatComp{A}{k}{u}=h$) and
+                (for all $u_1,u_2\in\CatHom{A}{W}{K}$ such that
+                    $\CatComp{A}{k}{u_1}=h$ and $\CatComp{A}{k}{u_2}=h$
+                    we have $u_1=u_2$).
+        \begin{subproof}
+            Fix $W\in\catObj[A]$ and $h\in\CatHom{A}{W}{Y}$.
+            Assume $\CatComp{A}{\CatComp{A}{w}{g}}{h}=\MorZero{A}{W}{Z'}$.
+            $\CatComp{A}{w}{\CatComp{A}{g}{h}}=
+                \CatComp{A}{\CatComp{A}{w}{g}}{h}=\MorZero{A}{W}{Z'}$ by
+                \auto{cat_comp_assoc}.
+            $\CatComp{A}{g}{h}\in\CatHom{A}{W}{Z}$ by \obv{cat_comp_mem}.
+            $\CatComp{A}{g}{h}=\MorZero{A}{W}{Z}$ by \obv{mono_iff_cancel_zero}.
+            Follows by \auto{is_kernel}.
+        \end{subproof}
+        $k$ is a kernel from $K$ of $\CatComp{A}{w}{g}$ between $Y$ and $Z'$ in
+            $A$ by \auto{is_kernel}.
+        Follows by \auto{exact_at_iff_epi_ker}.
+    \end{subproof}
+    Show that for all $Y',v$ such that
+        $v$ is an isomorphism from $Y$ to $Y'$ in $A$
+        we have $\CatComp{A}{v}{f}$ is sequentially exact with
+            $\CatComp{A}{g}{\CatIsoInv{A}{Y}{Y'}{v}}$ from $X$ at $Y'$ to $Z$
+            in $A$.
+    \begin{subproof}
+        Fix $Y',v$.
+        Assume $v$ is an isomorphism from $Y$ to $Y'$ in $A$.
+        Let $v_i=\CatIsoInv{A}{Y}{Y'}{v}$.
+        $Y'\in\catObj[A]$ and $v\in\CatHom{A}{Y}{Y'}$ and
+            $v_i\in\CatHom{A}{Y'}{Y}$ and
+            $\CatComp{A}{v_i}{v}=\CatId{A}{Y}$ and
+            $\CatComp{A}{v}{v_i}=\CatId{A}{Y'}$ by
+            \obv{iso_inv_is_inverse,cat_is_inverse}.
+        Let $k'=\CatComp{A}{v}{k}$ and $g'=\CatComp{A}{g}{v_i}$.
+        $k'\in\CatHom{A}{K}{Y'}$ and $g'\in\CatHom{A}{Y'}{Z}$ and
+            $\CatComp{A}{v}{f}\in\CatHom{A}{X}{Y'}$ by \obv{cat_comp_mem}.
+        $\CatComp{A}{g'}{k'}=\CatComp{A}{g}{\CatComp{A}{\CatComp{A}{v_i}{v}}{k}}=
+            \CatComp{A}{g}{\CatComp{A}{\CatId{A}{Y}}{k}}=
+            \CatComp{A}{g}{k}=\MorZero{A}{K}{Z}$ by
+            \auto{is_kernel,cat_comp_assoc,cat_id_comp}.
+        Show that for every $W\in\catObj[A]$ we have
+            for every $h\in\CatHom{A}{W}{Y'}$ such that
+                $\CatComp{A}{g'}{h}=\MorZero{A}{W}{Z}$
+            we have
+                (there exists $t\in\CatHom{A}{W}{K}$ such that
+                    $\CatComp{A}{k'}{t}=h$) and
+                (for all $t_1,t_2\in\CatHom{A}{W}{K}$ such that
+                    $\CatComp{A}{k'}{t_1}=h$ and $\CatComp{A}{k'}{t_2}=h$
+                    we have $t_1=t_2$).
+        \begin{subproof}
+            Fix $W\in\catObj[A]$ and $h\in\CatHom{A}{W}{Y'}$.
+            Assume $\CatComp{A}{g'}{h}=\MorZero{A}{W}{Z}$.
+            $\CatComp{A}{g}{\CatComp{A}{v_i}{h}}=
+                \CatComp{A}{\CatComp{A}{g}{v_i}}{h}=\MorZero{A}{W}{Z}$ by
+                \auto{cat_comp_assoc}.
+            $\CatComp{A}{v_i}{h}\in\CatHom{A}{W}{Y}$ by \obv{cat_comp_mem}.
+            Take $t\in\CatHom{A}{W}{K}$ such that
+                $\CatComp{A}{k}{t}=\CatComp{A}{v_i}{h}$ by \auto{is_kernel}.
+            $\CatComp{A}{k'}{t}=\CatComp{A}{v}{\CatComp{A}{k}{t}}=
+                \CatComp{A}{v}{\CatComp{A}{v_i}{h}}=
+                \CatComp{A}{\CatComp{A}{v}{v_i}}{h}=
+                \CatComp{A}{\CatId{A}{Y'}}{h}=h$ by
+                \auto{cat_comp_assoc,cat_id_comp}.
+            $k'$ is a monomorphism from $K$ to $Y'$ in $A$ by
+                \obv{kernel_is_mono,cat_iso_is_mono_and_epi,cat_mono_comp}.
+            Follows by \auto{cat_is_mono}.
+        \end{subproof}
+        $k'$ is a kernel from $K$ of $g'$ between $Y'$ and $Z$ in $A$ by
+            \auto{is_kernel}.
+        $\CatComp{A}{k'}{e}=\CatComp{A}{v}{\CatComp{A}{k}{e}}=
+            \CatComp{A}{v}{f}$ by \auto{cat_comp_assoc}.
+        Follows by \auto{exact_at_iff_epi_ker}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Splicing exact sequences across a factored morphism]\label{exact_splice_epi_mono}
+    Let $A$ be an abelian category.
+    Suppose $e$ is an epimorphism from $Y$ to $M$ in $A$ and
+        $m$ is a monomorphism from $M$ to $Z$ in $A$.
+    Let $X,W\in\catObj[A]$.
+    Let $f\in\CatHom{A}{X}{Y}$ and $g\in\CatHom{A}{Z}{W}$.
+    Then
+        (if $f$ is sequentially exact with $e$ from $X$ at $Y$ to $M$ in $A$,
+         then $f$ is sequentially exact with $\CatComp{A}{m}{e}$ from $X$ at
+            $Y$ to $Z$ in $A$) and
+        (if $m$ is sequentially exact with $g$ from $M$ at $Z$ to $W$ in $A$,
+         then $\CatComp{A}{m}{e}$ is sequentially exact with $g$ from $Y$ at
+            $Z$ to $W$ in $A$).
+\end{lemma}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $Y,M,Z\in\catObj[A]$ and
+        $e\in\CatHom{A}{Y}{M}$ and
+        $m\in\CatHom{A}{M}{Z}$ by
+        \obv{cat_is_epi,cat_is_mono}.
+    $\CatComp{A}{m}{e}\in\CatHom{A}{Y}{Z}$ by \obv{cat_comp_mem}.
+    Show that if $f$ is sequentially exact with $e$ from $X$ at $Y$ to $M$ in
+        $A$, then $f$ is sequentially exact with $\CatComp{A}{m}{e}$ from $X$ at
+        $Y$ to $Z$ in $A$.
+    \begin{subproof}
+        Assume $f$ is sequentially exact with $e$ from $X$ at $Y$ to $M$ in $A$.
+        Take $K,k,q$ such that
+            $k$ is a kernel from $K$ of $e$ between $Y$ and $M$ in $A$ and
+            $q$ is an epimorphism from $X$ to $K$ in $A$ and
+            $\CatComp{A}{k}{q}=f$ by \obv{is_exact_at}.
+        $K\in\catObj[A]$ and $k\in\CatHom{A}{K}{Y}$ by \obv{is_kernel}.
+        $\CatComp{A}{\CatComp{A}{m}{e}}{k}=
+            \CatComp{A}{m}{\CatComp{A}{e}{k}}=
+            \CatComp{A}{m}{\MorZero{A}{K}{M}}=\MorZero{A}{K}{Z}$ by
+            \auto{is_kernel,cat_comp_assoc,cat_comp_zero_right}.
+        Show that for every $T\in\catObj[A]$ we have
+            for every $h\in\CatHom{A}{T}{Y}$ such that
+                $\CatComp{A}{\CatComp{A}{m}{e}}{h}=\MorZero{A}{T}{Z}$
+            we have
+                (there exists $u\in\CatHom{A}{T}{K}$ such that
+                    $\CatComp{A}{k}{u}=h$) and
+                (for all $u_1,u_2\in\CatHom{A}{T}{K}$ such that
+                    $\CatComp{A}{k}{u_1}=h$ and $\CatComp{A}{k}{u_2}=h$
+                    we have $u_1=u_2$).
+        \begin{subproof}
+            Fix $T\in\catObj[A]$ and $h\in\CatHom{A}{T}{Y}$.
+            Assume $\CatComp{A}{\CatComp{A}{m}{e}}{h}=\MorZero{A}{T}{Z}$.
+            $\CatComp{A}{m}{\CatComp{A}{e}{h}}=
+                \CatComp{A}{\CatComp{A}{m}{e}}{h}=\MorZero{A}{T}{Z}$ by
+                \auto{cat_comp_assoc}.
+            $\CatComp{A}{e}{h}\in\CatHom{A}{T}{M}$ by \obv{cat_comp_mem}.
+            $\CatComp{A}{e}{h}=\MorZero{A}{T}{M}$ by \obv{mono_iff_cancel_zero}.
+            Follows by \auto{is_kernel}.
+        \end{subproof}
+        $k$ is a kernel from $K$ of $\CatComp{A}{m}{e}$ between $Y$ and $Z$ in
+            $A$ by \auto{is_kernel}.
+        Follows by \auto{exact_at_iff_epi_ker}.
+    \end{subproof}
+    Show that if $m$ is sequentially exact with $g$ from $M$ at $Z$ to $W$ in
+        $A$, then $\CatComp{A}{m}{e}$ is sequentially exact with $g$ from $Y$ at
+        $Z$ to $W$ in $A$.
+    \begin{subproof}
+        Assume $m$ is sequentially exact with $g$ from $M$ at $Z$ to $W$ in $A$.
+        $m$ is a kernel from $M$ of $g$ between $Z$ and $W$ in $A$ by
+            \obv{exact_at_mono_is_kernel}.
+        Follows by \auto{exact_at_iff_epi_ker}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

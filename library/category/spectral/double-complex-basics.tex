@@ -1,0 +1,1563 @@
+\import{category/abelian/morphism-sums.tex}
+\import{category/spectral/filtered-spectral.tex}
+
+\section{Double complexes, cohomology rows and columns, and sign-twisting}
+
+We formalize anticommuting and commuting double complexes $(C^{p,q}, d_h, d_v)$
+in an arbitrary abelian category, define their column and row cochain complexes,
+construct the horizontal cochain complex $H_v^q(C)$ of vertical cohomology, and
+prove that sign-twisting converts first-quadrant commuting double complexes
+into anticommuting ones while preserving iterated cohomology.
+
+\subsection{Double complexes, columns, rows, transpose, and sign-twisting}
+
+\begin{struct}[Double complex record]\label{double_complex_record}
+    % @doc bigraded object family and horizontal and vertical differential families of a double complex
+    % @render[structop/1:dcObj] \mathrm{Obj}_{#1}
+    % @render[structop/1:dcDh] \mathrm{dh}_{#1}
+    % @render[structop/1:dcDv] \mathrm{dv}_{#1}
+    A double complex record $C$ is a record equipped with
+    \begin{enumerate}
+        \item a set $\dcObj[C]$;
+        \item a set $\dcDh[C]$;
+        \item a set $\dcDv[C]$;
+    \end{enumerate}.
+\end{struct}
+
+\begin{definition}[Double complex record constructor]\label{double_complex_on}
+    % @doc exact double complex record bundling object family `O` and differentials `dh`, `dv`
+    % @render (#1,#2,#3)
+    $\DoubleComplexOn{O}{h}{v}=
+        \structure[double complex record]{
+            \dcObj=O,
+            \dcDh=h,
+            \dcDv=v
+        }$.
+\end{definition}
+
+\begin{proposition}[Fields of a constructed double complex record]\label{double_complex_on_fields}
+    Let $C=\DoubleComplexOn{O}{h}{v}$.
+    Then $C$ is a double complex record and
+        $\dcObj[C]=O$ and $\dcDh[C]=h$ and $\dcDv[C]=v$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{double_complex_on,double_complex_record,
+        double_complex_recordaggregateexact,
+        double_complex_recordaggregateprojection_dcObj,
+        double_complex_recordaggregateprojection_dcDh,
+        double_complex_recordaggregateprojection_dcDv}.
+\end{proof}
+
+\begin{abbreviation}[Bidegree object of a double complex]\label{dc_at}
+    % @doc object `C^{p,q}` of double complex `C` at bidegree `(p,q)`
+    % @render #1^{#2,#3}
+    $\DCAt{C}{p}{q}=\apply{\dcObj[C]}{(p,q)}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Horizontal differential of a double complex]\label{dc_dh}
+    % @doc horizontal differential `d_h^{p,q} : C^{p,q} -> C^{p+1,q}`
+    % @render d^{\mathrm{h},#2,#3}_{#1}
+    $\DCDh{C}{p}{q}=\apply{\dcDh[C]}{(p,q)}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Vertical differential of a double complex]\label{dc_dv}
+    % @doc vertical differential `d_v^{p,q} : C^{p,q} -> C^{p,q+1}`
+    % @render d^{\mathrm{v},#2,#3}_{#1}
+    $\DCDv{C}{p}{q}=\apply{\dcDv[C]}{(p,q)}$.
+\end{abbreviation}
+
+\begin{definition}[Anticommuting double complex]\label{is_anticomm_dc}
+    % @doc ZxZ-graded double complex `(C^{p,q}, d_h, d_v)` with `d_v d_h + d_h d_v = 0` in `A`
+    Let $A$ be a preadditive category.
+    $C$ is an anticommuting double complex in $A$ iff
+    \begin{itemize}
+        \item $C$ is a double complex record
+        \item $\dcObj[C]\in\funs{\Integers\times\Integers}{\catObj[A]}$
+        \item $\dcDh[C]$ is a function on $\Integers\times\Integers$
+        \item $\dcDv[C]$ is a function on $\Integers\times\Integers$
+        \item for all $p,q\in\Integers$ we have
+            \begin{itemize}
+                \item $\DCDh{C}{p}{q}\in\CatHom{A}{\DCAt{C}{p}{q}}{\DCAt{C}{\ZSucc{p}}{q}}$
+                \item $\DCDv{C}{p}{q}\in\CatHom{A}{\DCAt{C}{p}{q}}{\DCAt{C}{p}{\ZSucc{q}}}$
+                \item $\CatComp{A}{\DCDh{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}}=
+                    \MorZero{A}{\DCAt{C}{p}{q}}{\DCAt{C}{\ZSucc{\ZSucc{p}}}{q}}$
+                \item $\CatComp{A}{\DCDv{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}=
+                    \MorZero{A}{\DCAt{C}{p}{q}}{\DCAt{C}{p}{\ZSucc{\ZSucc{q}}}}$
+                \item $\MorAdd{A}{\DCAt{C}{p}{q}}{\DCAt{C}{\ZSucc{p}}{\ZSucc{q}}}{
+                    \CatComp{A}{\DCDv{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}}}{
+                    \CatComp{A}{\DCDh{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}}=
+                    \MorZero{A}{\DCAt{C}{p}{q}}{\DCAt{C}{\ZSucc{p}}{\ZSucc{q}}}$
+            \end{itemize}
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[First-quadrant double complex]\label{is_first_quadrant_dc}
+    % @doc anticommuting double complex vanishing outside `p >= 0, q >= 0` in `A`
+    Let $A$ be a preadditive category.
+    $C$ is a first-quadrant double complex in $A$ iff
+        $C$ is an anticommuting double complex in $A$ and
+        for all $p,q\in\Integers$ such that
+            $p\realLt 0$ or $q\realLt 0$
+            we have $\DCAt{C}{p}{q}$ is a zero object in $A$.
+\end{definition}
+
+\begin{definition}[Commuting double complex]\label{is_comm_dc}
+    % @doc ZxZ-graded double complex `(C^{p,q}, d_h, d_v)` with `d_v d_h = d_h d_v` in `A`
+    Let $A$ be a preadditive category.
+    $C$ is a commuting double complex in $A$ iff
+    \begin{itemize}
+        \item $C$ is a double complex record
+        \item $\dcObj[C]\in\funs{\Integers\times\Integers}{\catObj[A]}$
+        \item $\dcDh[C]$ is a function on $\Integers\times\Integers$
+        \item $\dcDv[C]$ is a function on $\Integers\times\Integers$
+        \item for all $p,q\in\Integers$ we have
+            \begin{itemize}
+                \item $\DCDh{C}{p}{q}\in\CatHom{A}{\DCAt{C}{p}{q}}{\DCAt{C}{\ZSucc{p}}{q}}$
+                \item $\DCDv{C}{p}{q}\in\CatHom{A}{\DCAt{C}{p}{q}}{\DCAt{C}{p}{\ZSucc{q}}}$
+                \item $\CatComp{A}{\DCDh{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}}=
+                    \MorZero{A}{\DCAt{C}{p}{q}}{\DCAt{C}{\ZSucc{\ZSucc{p}}}{q}}$
+                \item $\CatComp{A}{\DCDv{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}=
+                    \MorZero{A}{\DCAt{C}{p}{q}}{\DCAt{C}{p}{\ZSucc{\ZSucc{q}}}}$
+                \item $\CatComp{A}{\DCDv{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}}=
+                    \CatComp{A}{\DCDh{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}$
+            \end{itemize}
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[First-quadrant commuting double complex]\label{is_first_quadrant_comm_dc}
+    % @doc commuting double complex vanishing outside `p >= 0, q >= 0` in `A`
+    Let $A$ be a preadditive category.
+    $C$ is a first-quadrant commuting double complex in $A$ iff
+        $C$ is a commuting double complex in $A$ and
+        for all $p,q\in\Integers$ such that
+            $p\realLt 0$ or $q\realLt 0$
+            we have $\DCAt{C}{p}{q}$ is a zero object in $A$.
+\end{definition}
+
+\begin{definition}[Column and row cochain complexes of a double complex]\label{dc_col_row}
+    % @doc `p`-th vertical column cochain complex `q \mapsto (C^{p,q}, d_v^{p,q})`
+    % @render \mathrm{Col}_{#2}(#1)
+    $\DCCol{C}{p}=
+        \CochainComplexOn{
+            \graphOnDomainOp{\Integers}{q}{\DCAt{C}{p}{q}}
+        }{
+            \graphOnDomainOp{\Integers}{q}{\DCDv{C}{p}{q}}
+        }$.
+\end{definition}
+
+\begin{definition}[Row cochain complex of a double complex]\label{dc_row}
+    % @doc `q`-th horizontal row cochain complex `p \mapsto (C^{p,q}, d_h^{p,q})`
+    % @render \mathrm{Row}_{#2}(#1)
+    $\DCRow{C}{q}=
+        \CochainComplexOn{
+            \graphOnDomainOp{\Integers}{p}{\DCAt{C}{p}{q}}
+        }{
+            \graphOnDomainOp{\Integers}{p}{\DCDh{C}{p}{q}}
+        }$.
+\end{definition}
+
+\begin{definition}[Transpose of a double complex]\label{dc_transpose}
+    % @doc transposed double complex `(C^T)^{p,q} = C^{q,p}` swapping horizontal and vertical differentials
+    % @render (#1)^{\mathrm{T}}
+    $\DCTranspose{C}=
+        \DoubleComplexOn{
+            \graphOnDomainOp{\Integers\times\Integers}{t}{\DCAt{C}{\snd{t}}{\fst{t}}}
+        }{
+            \graphOnDomainOp{\Integers\times\Integers}{t}{\DCDv{C}{\snd{t}}{\fst{t}}}
+        }{
+            \graphOnDomainOp{\Integers\times\Integers}{t}{\DCDh{C}{\snd{t}}{\fst{t}}}
+        }$.
+\end{definition}
+
+\begin{proposition}[Column, row, and transpose properties of a double complex]\label{dc_col_row_transpose_props}
+    Let $A$ be a preadditive category.
+    Suppose $C$ is an anticommuting double complex in $A$ or
+        $C$ is a commuting double complex in $A$.
+    Let $D=\DCTranspose{C}$.
+    Then
+    \begin{enumerate}
+        \item for all $p,q\in\Integers$ we have
+            $\DCCol{C}{p}$ is a cochain complex in $A$ and
+            $\DCRow{C}{q}$ is a cochain complex in $A$ and
+            $\CochainAt{\DCCol{C}{p}}{q}=\DCAt{C}{p}{q}$ and
+            $\CochainD{\DCCol{C}{p}}{q}=\DCDv{C}{p}{q}$ and
+            $\CochainAt{\DCRow{C}{q}}{p}=\DCAt{C}{p}{q}$ and
+            $\CochainD{\DCRow{C}{q}}{p}=\DCDh{C}{p}{q}$
+        \item for all $p,q\in\Integers$ we have
+            $\DCAt{D}{p}{q}=\DCAt{C}{q}{p}$ and
+            $\DCDh{D}{p}{q}=\DCDv{C}{q}{p}$ and
+            $\DCDv{D}{p}{q}=\DCDh{C}{q}{p}$ and
+            $\DCCol{D}{p}=\DCRow{C}{p}$ and
+            $\DCRow{D}{q}=\DCCol{C}{q}$
+        \item if $C$ is an anticommuting double complex in $A$, then
+            $D$ is an anticommuting double complex in $A$
+        \item if $C$ is a commuting double complex in $A$, then
+            $D$ is a commuting double complex in $A$
+        \item if $C$ is a first-quadrant double complex in $A$, then
+            $D$ is a first-quadrant double complex in $A$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $A$ is a category by \obv{preadditive_is_category}.
+    Show that for all $p,q\in\Integers$ we have
+        $\DCAt{C}{p}{q}\in\catObj[A]$ and
+        $\DCDh{C}{p}{q}\in\CatHom{A}{\DCAt{C}{p}{q}}{\DCAt{C}{\ZSucc{p}}{q}}$
+        and
+        $\DCDv{C}{p}{q}\in\CatHom{A}{\DCAt{C}{p}{q}}{\DCAt{C}{p}{\ZSucc{q}}}$
+        and
+        $\CatComp{A}{\DCDh{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}}=
+            \MorZero{A}{\DCAt{C}{p}{q}}{\DCAt{C}{\ZSucc{\ZSucc{p}}}{q}}$ and
+        $\CatComp{A}{\DCDv{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}=
+            \MorZero{A}{\DCAt{C}{p}{q}}{\DCAt{C}{p}{\ZSucc{\ZSucc{q}}}}$.
+    \begin{subproof}
+        Fix $p,q\in\Integers$.
+        $(p,q)\in\Integers\times\Integers$ by
+            \obv{times_tuple_intro}.
+        Follows by \auto{is_anticomm_dc,is_comm_dc,funs_type_apply}.
+    \end{subproof}
+    Show that for all $p,q\in\Integers$ we have
+        $\DCCol{C}{p}$ is a cochain complex in $A$ and
+        $\DCRow{C}{q}$ is a cochain complex in $A$ and
+        $\CochainAt{\DCCol{C}{p}}{q}=\DCAt{C}{p}{q}$ and
+        $\CochainD{\DCCol{C}{p}}{q}=\DCDv{C}{p}{q}$ and
+        $\CochainAt{\DCRow{C}{q}}{p}=\DCAt{C}{p}{q}$ and
+        $\CochainD{\DCRow{C}{q}}{p}=\DCDh{C}{p}{q}$.
+    \begin{subproof}
+        Fix $p,q\in\Integers$.
+        $\DCCol{C}{p}$ is a cochain complex record and
+            $\DCRow{C}{q}$ is a cochain complex record and
+            $\cochainObj[\DCCol{C}{p}]\in\funs{\Integers}{\catObj[A]}$
+            and $\cochainDiff[\DCCol{C}{p}]$ is a function on $\Integers$
+            and $\cochainObj[\DCRow{C}{q}]\in\funs{\Integers}{\catObj[A]}$
+            and $\cochainDiff[\DCRow{C}{q}]$ is a function on $\Integers$
+            by \auto{dc_col_row,dc_row,cochain_complex_on_fields,
+                logical_graph_on_domain_type,logical_graph_on_domain_function,
+                funs_is_function,funs}.
+        For every $y\in\Integers$ we have
+            $\CochainAt{\DCCol{C}{p}}{y}=\DCAt{C}{p}{y}$ and
+            $\CochainD{\DCCol{C}{p}}{y}=\DCDv{C}{p}{y}$ and
+            $\CochainAt{\DCRow{C}{q}}{y}=\DCAt{C}{y}{q}$ and
+            $\CochainD{\DCRow{C}{q}}{y}=\DCDh{C}{y}{q}$ by
+            \auto{dc_col_row,dc_row,cochain_complex_on_fields,
+                logical_graph_on_domain_apply}.
+        Follows by \auto{is_cochain_complex,z_succ_pred_laws}.
+    \end{subproof}
+    Let $B=\Integers\times\Integers$.
+    For every $t\in B$ we have $\DCAt{C}{\snd{t}}{\fst{t}}\in\catObj[A]$ by
+        \auto{times_elem_is_tuple,fst_eq,snd_eq}.
+    $\DCTranspose{C}$ is a double complex record and
+        $\dcObj[\DCTranspose{C}]\in\funs{B}{\catObj[A]}$ and
+        $\dcDh[\DCTranspose{C}]$ is a function on $B$ and
+        $\dcDv[\DCTranspose{C}]$ is a function on $B$ by
+        \auto{dc_transpose,double_complex_on_fields,
+            logical_graph_on_domain_type,logical_graph_on_domain_function,
+            funs_is_function,funs}.
+    For all $p,q\in\Integers$ we have
+        $\DCAt{\DCTranspose{C}}{p}{q}=\DCAt{C}{q}{p}$ and
+        $\DCDh{\DCTranspose{C}}{p}{q}=\DCDv{C}{q}{p}$ and
+        $\DCDv{\DCTranspose{C}}{p}{q}=\DCDh{C}{q}{p}$ by
+        \auto{dc_transpose,double_complex_on_fields,
+            logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq}.
+    Show that for all $p,q\in\Integers$ we have
+        $\DCCol{\DCTranspose{C}}{p}=\DCRow{C}{p}$ and
+        $\DCRow{\DCTranspose{C}}{q}=\DCCol{C}{q}$.
+    \begin{subproof}
+        Fix $p,q\in\Integers$.
+        Let $O_1=\graphOnDomainOp{\Integers}{y}{\DCAt{\DCTranspose{C}}{p}{y}}$ and
+            $D_1=\graphOnDomainOp{\Integers}{y}{\DCDv{\DCTranspose{C}}{p}{y}}$.
+        Let $O_2=\graphOnDomainOp{\Integers}{y}{\DCAt{C}{y}{p}}$ and
+            $D_2=\graphOnDomainOp{\Integers}{y}{\DCDh{C}{y}{p}}$.
+        $O_1$ is a function on $\Integers$ and
+            $O_2$ is a function on $\Integers$ and
+            $D_1$ is a function on $\Integers$ and
+            $D_2$ is a function on $\Integers$ by
+            \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+        For every $y\in\Integers$ we have
+            $\apply{O_1}{y}=\apply{O_2}{y}$ and
+            $\apply{D_1}{y}=\apply{D_2}{y}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $O_1=O_2$ and $D_1=D_2$ by \obv{funext_on_domain}.
+        $\DCCol{\DCTranspose{C}}{p}=\DCRow{C}{p}$ by \auto{dc_col_row,dc_row}.
+        Let $O_3=\graphOnDomainOp{\Integers}{x}{\DCAt{\DCTranspose{C}}{x}{q}}$ and
+            $D_3=\graphOnDomainOp{\Integers}{x}{\DCDh{\DCTranspose{C}}{x}{q}}$.
+        Let $O_4=\graphOnDomainOp{\Integers}{x}{\DCAt{C}{q}{x}}$ and
+            $D_4=\graphOnDomainOp{\Integers}{x}{\DCDv{C}{q}{x}}$.
+        $O_3$ is a function on $\Integers$ and
+            $O_4$ is a function on $\Integers$ and
+            $D_3$ is a function on $\Integers$ and
+            $D_4$ is a function on $\Integers$ by
+            \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+        For every $x\in\Integers$ we have
+            $\apply{O_3}{x}=\apply{O_4}{x}$ and
+            $\apply{D_3}{x}=\apply{D_4}{x}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $O_3=O_4$ and $D_3=D_4$ by \obv{funext_on_domain}.
+        $\DCRow{\DCTranspose{C}}{q}=\DCCol{C}{q}$ by \auto{dc_col_row,dc_row}.
+        Follows by \auto.
+    \end{subproof}
+    If $C$ is an anticommuting double complex in $A$, then
+        $\DCTranspose{C}$ is an anticommuting double complex in $A$ by
+        \auto{is_anticomm_dc,mor_add_laws,cat_comp_mem,z_succ_pred_laws}.
+    If $C$ is a commuting double complex in $A$, then
+        $\DCTranspose{C}$ is a commuting double complex in $A$ by
+        \auto{is_comm_dc,z_succ_pred_laws}.
+    If $C$ is a first-quadrant double complex in $A$, then
+        $\DCTranspose{C}$ is a first-quadrant double complex in $A$ by
+        \auto{is_first_quadrant_dc}.
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Horizontal differential induced on vertical cohomology]\label{dc_horiz_on_vert_cohom}
+    % @doc unique morphism `H_v^q(d_h^{p,q}) : H^q(Col_p(C)) -> H^q(Col_{p+1}(C))` for an anticommuting or commuting double complex
+    % @render H_{\mathrm{v}}^{#4}(d^{\mathrm{h},#3}_{#2})
+    % @hide A
+    $\DCHorizOnVertCohom{A}{C}{p}{q}=
+        \choice{\{h\in\CatHom{A}{\CohomObj{A}{q}{\DCCol{C}{p}}}{
+            \CohomObj{A}{q}{\DCCol{C}{\ZSucc{p}}}}\mid
+            \text{there exists
+                $f_Z\in\CatHom{A}{\snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{
+                    \snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}$ such
+                that
+                $\CatComp{A}{\fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}{
+                    f_Z}=
+                    \CatComp{A}{\DCDh{C}{p}{q}}{
+                        \fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}$ and
+                $\CatComp{A}{h}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}=
+                    \CatComp{A}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}{
+                        f_Z}$}\}}$.
+\end{definition}
+
+\begin{definition}[Horizontal complex of vertical cohomology]\label{dc_vert_cohom_complex}
+    % @doc cochain complex `p \mapsto H^q(Col_p(C))` with differential `H_v^q(d_h)`
+    % @render H_{\mathrm{v}}^{#3}(#2)
+    % @hide A
+    $\DCVertCohomComplex{A}{C}{q}=
+        \CochainComplexOn{
+            \graphOnDomainOp{\Integers}{p}{\CohomObj{A}{q}{\DCCol{C}{p}}}
+        }{
+            \graphOnDomainOp{\Integers}{p}{\DCHorizOnVertCohom{A}{C}{p}{q}}
+        }$.
+\end{definition}
+
+\begin{proposition}[Vertical cohomology forms a horizontal cochain complex]\label{dc_vert_cohom_complex_props}
+    Let $A$ be an abelian category.
+    Suppose $C$ is an anticommuting double complex in $A$ or
+        $C$ is a commuting double complex in $A$.
+    Let $q\in\Integers$.
+    Then
+        $\DCVertCohomComplex{A}{C}{q}$ is a cochain complex in $A$ and
+        for every $p\in\Integers$ we have
+        \begin{enumerate}
+            \item $\CochainAt{\DCVertCohomComplex{A}{C}{q}}{p}=
+                \CohomObj{A}{q}{\DCCol{C}{p}}$
+            \item $\CochainD{\DCVertCohomComplex{A}{C}{q}}{p}=
+                \DCHorizOnVertCohom{A}{C}{p}{q}$
+            \item there exists
+                $f_Z\in\CatHom{A}{\snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{
+                    \snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}$ such
+                that
+                $\CatComp{A}{\fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}{
+                    f_Z}=
+                    \CatComp{A}{\DCDh{C}{p}{q}}{
+                        \fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}$ and
+                $\CatComp{A}{\DCHorizOnVertCohom{A}{C}{p}{q}}{
+                    \snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}=
+                    \CatComp{A}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}{
+                        f_Z}$
+            \item for all $f_Z,h$ such that
+                \begin{itemize}
+                    \item $f_Z\in\CatHom{A}{\snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{
+                        \snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}$
+                    \item $h\in\CatHom{A}{\CohomObj{A}{q}{\DCCol{C}{p}}}{
+                        \CohomObj{A}{q}{\DCCol{C}{\ZSucc{p}}}}$
+                    \item $\CatComp{A}{\fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}{
+                        f_Z}=
+                        \CatComp{A}{\DCDh{C}{p}{q}}{
+                            \fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}$
+                    \item $\CatComp{A}{h}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}=
+                        \CatComp{A}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}{
+                            f_Z}$
+                \end{itemize}
+                we have $h=\DCHorizOnVertCohom{A}{C}{p}{q}$
+        \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $\ZPred{q},\ZSucc{q}\in\Integers$ and $\ZSucc{\ZPred{q}}=q$ by
+        \obv{z_succ_pred_laws}.
+    Show that for every $p\in\Integers$ we have
+        $\DCHorizOnVertCohom{A}{C}{p}{q}\in
+            \CatHom{A}{\CohomObj{A}{q}{\DCCol{C}{p}}}{
+                \CohomObj{A}{q}{\DCCol{C}{\ZSucc{p}}}}$ and
+        (there exists
+            $f_Z\in\CatHom{A}{\snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{
+                \snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}$ such
+            that
+            $\CatComp{A}{\fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}{
+                f_Z}=
+                \CatComp{A}{\DCDh{C}{p}{q}}{
+                    \fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}$ and
+            $\CatComp{A}{\DCHorizOnVertCohom{A}{C}{p}{q}}{
+                \snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}=
+                \CatComp{A}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}{
+                    f_Z}$) and
+        (for all $f_Z,h$ such that
+            $f_Z\in\CatHom{A}{\snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{
+                \snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}$ and
+            $h\in\CatHom{A}{\CohomObj{A}{q}{\DCCol{C}{p}}}{
+                \CohomObj{A}{q}{\DCCol{C}{\ZSucc{p}}}}$ and
+            $\CatComp{A}{\fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}{
+                f_Z}=
+                \CatComp{A}{\DCDh{C}{p}{q}}{
+                    \fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}$ and
+            $\CatComp{A}{h}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}=
+                \CatComp{A}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}}}}{
+                    f_Z}$
+         we have $h=\DCHorizOnVertCohom{A}{C}{p}{q}$).
+    \begin{subproof}
+        Fix $p\in\Integers$.
+        $\ZSucc{p}\in\Integers$ by \obv{z_succ_pred_laws}.
+        Let $X_{0m}=\DCAt{C}{p}{\ZPred{q}}$ and $X_{00}=\DCAt{C}{p}{q}$.
+        Let $X_{01}=\DCAt{C}{p}{\ZSucc{q}}$ and
+            $X_{1m}=\DCAt{C}{\ZSucc{p}}{\ZPred{q}}$.
+        Let $X_{10}=\DCAt{C}{\ZSucc{p}}{q}$ and
+            $X_{11}=\DCAt{C}{\ZSucc{p}}{\ZSucc{q}}$.
+        $X_{0m},X_{00},X_{01},X_{1m},X_{10},X_{11}\in\catObj[A]$ by
+            \auto{is_anticomm_dc,is_comm_dc,funs_type_apply,times_tuple_intro}.
+        $\DCDh{C}{p}{\ZPred{q}}\in\CatHom{A}{X_{0m}}{X_{1m}}$ and
+            $\DCDh{C}{p}{q}\in\CatHom{A}{X_{00}}{X_{10}}$ and
+            $\DCDh{C}{p}{\ZSucc{q}}\in\CatHom{A}{X_{01}}{X_{11}}$ and
+            $\DCDv{C}{p}{\ZPred{q}}\in\CatHom{A}{X_{0m}}{X_{00}}$ and
+            $\DCDv{C}{p}{q}\in\CatHom{A}{X_{00}}{X_{01}}$ and
+            $\DCDv{C}{\ZSucc{p}}{\ZPred{q}}\in\CatHom{A}{X_{1m}}{X_{10}}$ and
+            $\DCDv{C}{\ZSucc{p}}{q}\in\CatHom{A}{X_{10}}{X_{11}}$ by
+            \auto{is_anticomm_dc,is_comm_dc}.
+        Let $K_0=\DCCol{C}{p}$ and $K_1=\DCCol{C}{\ZSucc{p}}$.
+        $K_0$ is a cochain complex in $A$ and $K_1$ is a cochain complex in $A$
+            by \auto{dc_col_row_transpose_props}.
+        Let $w_0=\CohomWitness{A}{q}{K_0}$ and $w_1=\CohomWitness{A}{q}{K_1}$.
+        Let $H_0=\CohomObj{A}{q}{K_0}$ and $H_1=\CohomObj{A}{q}{K_1}$.
+        Let $Z_0=\snd{\fst{w_0}}$ and $k_0=\fst{\snd{w_0}}$.
+        Let $q_0=\snd{\snd{w_0}}$ and $Z_1=\snd{\fst{w_1}}$.
+        Let $k_1=\fst{\snd{w_1}}$ and $q_1=\snd{\snd{w_1}}$.
+        $q_0$ is a cohomology projection to $H_0$ of $K_0$ at $q$ through $k_0$
+            from $Z_0$ in $A$ and
+            $q_1$ is a cohomology projection to $H_1$ of $K_1$ at $q$ through
+            $k_1$ from $Z_1$ in $A$ by \obv{cohom_witness_props}.
+        $k_0$ is a kernel from $Z_0$ of $\DCDv{C}{p}{q}$ between
+            $X_{00}$ and $X_{01}$ in $A$ and
+            $k_1$ is a kernel from $Z_1$ of $\DCDv{C}{\ZSucc{p}}{q}$ between
+            $X_{10}$ and $X_{11}$ in $A$ by
+            \auto{is_cohomology_at,dc_col_row_transpose_props}.
+        $Z_0,Z_1,H_0,H_1\in\catObj[A]$ and $k_0\in\CatHom{A}{Z_0}{X_{00}}$ and
+            $k_1\in\CatHom{A}{Z_1}{X_{10}}$ and
+            $q_0\in\CatHom{A}{Z_0}{H_0}$ and
+            $q_1\in\CatHom{A}{Z_1}{H_1}$ by
+            \auto{is_kernel,is_cohomology_at,is_cokernel}.
+        $\CatComp{A}{\DCDv{C}{p}{q}}{k_0}=\MorZero{A}{Z_0}{X_{01}}$ by
+            \obv{is_kernel}.
+        Take $b_0\in\CatHom{A}{X_{0m}}{Z_0}$ such that
+            $\CatComp{A}{k_0}{b_0}=\DCDv{C}{p}{\ZPred{q}}$ and
+            $q_0$ is a cokernel to $H_0$ of $b_0$ between
+            $X_{0m}$ and $Z_0$ in $A$ by
+            \auto{is_cohomology_at,dc_col_row_transpose_props}.
+        Take $b_1\in\CatHom{A}{X_{1m}}{Z_1}$ such that
+            $\CatComp{A}{k_1}{b_1}=\DCDv{C}{\ZSucc{p}}{\ZPred{q}}$ and
+            $q_1$ is a cokernel to $H_1$ of $b_1$ between
+            $X_{1m}$ and $Z_1$ in $A$ by
+            \auto{is_cohomology_at,dc_col_row_transpose_props}.
+        $\CatComp{A}{q_1}{b_1}=\MorZero{A}{X_{1m}}{H_1}$ by \obv{is_cokernel}.
+        Show that
+            $\CatComp{A}{\DCDv{C}{\ZSucc{p}}{q}}{
+                \CatComp{A}{\DCDh{C}{p}{q}}{k_0}}=
+                \MorZero{A}{Z_0}{X_{11}}$ and
+            ($\CatComp{A}{\DCDh{C}{p}{q}}{\DCDv{C}{p}{\ZPred{q}}}=
+                \CatComp{A}{\DCDv{C}{\ZSucc{p}}{\ZPred{q}}}{
+                    \DCDh{C}{p}{\ZPred{q}}}$ or
+             $\CatComp{A}{\DCDh{C}{p}{q}}{\DCDv{C}{p}{\ZPred{q}}}=
+                \MorNeg{A}{X_{0m}}{X_{10}}{
+                    \CatComp{A}{\DCDv{C}{\ZSucc{p}}{\ZPred{q}}}{
+                        \DCDh{C}{p}{\ZPred{q}}}}$).
+        \begin{subproof}
+            \begin{byCase}
+                \caseOf{$C$ is an anticommuting double complex in $A$.}
+                    $\CatComp{A}{\DCDv{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}},
+                        \CatComp{A}{\DCDh{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}
+                        \in\CatHom{A}{X_{00}}{X_{11}}$ and
+                        $\CatComp{A}{\DCDv{C}{\ZSucc{p}}{\ZPred{q}}}{
+                            \DCDh{C}{p}{\ZPred{q}}},
+                        \CatComp{A}{\DCDh{C}{p}{q}}{\DCDv{C}{p}{\ZPred{q}}}
+                        \in\CatHom{A}{X_{0m}}{X_{10}}$ by \obv{cat_comp_mem}.
+                    $\MorAdd{A}{X_{00}}{X_{11}}{
+                        \CatComp{A}{\DCDv{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}}}{
+                        \CatComp{A}{\DCDh{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}}=
+                        \MorZero{A}{X_{00}}{X_{11}}$ and
+                        $\MorAdd{A}{X_{0m}}{X_{10}}{
+                        \CatComp{A}{\DCDh{C}{p}{q}}{\DCDv{C}{p}{\ZPred{q}}}}{
+                        \CatComp{A}{\DCDv{C}{\ZSucc{p}}{\ZPred{q}}}{
+                            \DCDh{C}{p}{\ZPred{q}}}}=
+                        \MorZero{A}{X_{0m}}{X_{10}}$ by
+                        \auto{is_anticomm_dc,mor_add_laws}.
+                    $\CatComp{A}{\DCDv{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}}=
+                        \MorNeg{A}{X_{00}}{X_{11}}{
+                            \CatComp{A}{\DCDh{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}}$
+                        and
+                        $\CatComp{A}{\DCDh{C}{p}{q}}{\DCDv{C}{p}{\ZPred{q}}}=
+                        \MorNeg{A}{X_{0m}}{X_{10}}{
+                            \CatComp{A}{\DCDv{C}{\ZSucc{p}}{\ZPred{q}}}{
+                                \DCDh{C}{p}{\ZPred{q}}}}$ by \auto{mor_neg_laws}.
+                    $\CatComp{A}{\DCDv{C}{\ZSucc{p}}{q}}{
+                        \CatComp{A}{\DCDh{C}{p}{q}}{k_0}}=
+                        \CatComp{A}{
+                            \CatComp{A}{\DCDv{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}}}{
+                            k_0}=
+                        \MorNeg{A}{Z_0}{X_{11}}{
+                            \CatComp{A}{
+                                \CatComp{A}{\DCDh{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}}{
+                                k_0}}$ by \auto{cat_comp_assoc,cat_comp_neg}.
+                    $\CatComp{A}{
+                        \CatComp{A}{\DCDh{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}}{k_0}=
+                        \CatComp{A}{\DCDh{C}{p}{\ZSucc{q}}}{
+                            \CatComp{A}{\DCDv{C}{p}{q}}{k_0}}=
+                        \MorZero{A}{Z_0}{X_{11}}$ by
+                        \auto{cat_comp_assoc,cat_comp_zero_right}.
+                    $\MorNeg{A}{Z_0}{X_{11}}{\MorZero{A}{Z_0}{X_{11}}}=
+                        \MorZero{A}{Z_0}{X_{11}}$ by
+                        \auto{mor_neg_laws,mor_group_mem}.
+                    Follows by \auto.
+                \caseOf{$C$ is a commuting double complex in $A$.}
+                    $\CatComp{A}{\DCDv{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}}=
+                        \CatComp{A}{\DCDh{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}$ and
+                        $\CatComp{A}{\DCDh{C}{p}{q}}{\DCDv{C}{p}{\ZPred{q}}}=
+                        \CatComp{A}{\DCDv{C}{\ZSucc{p}}{\ZPred{q}}}{
+                            \DCDh{C}{p}{\ZPred{q}}}$ by \auto{is_comm_dc}.
+                    $\CatComp{A}{\DCDv{C}{\ZSucc{p}}{q}}{
+                        \CatComp{A}{\DCDh{C}{p}{q}}{k_0}}=
+                        \CatComp{A}{\DCDh{C}{p}{\ZSucc{q}}}{
+                            \CatComp{A}{\DCDv{C}{p}{q}}{k_0}}=
+                        \MorZero{A}{Z_0}{X_{11}}$ by
+                        \auto{cat_comp_assoc,cat_comp_zero_right}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        $\CatComp{A}{\DCDh{C}{p}{q}}{k_0}\in\CatHom{A}{Z_0}{X_{10}}$ by
+            \obv{cat_comp_mem}.
+        Take $f_0\in\CatHom{A}{Z_0}{Z_1}$ such that
+            $\CatComp{A}{k_1}{f_0}=\CatComp{A}{\DCDh{C}{p}{q}}{k_0}$ by
+            \auto{is_kernel}.
+        Show that $\CatComp{A}{\CatComp{A}{q_1}{f_0}}{b_0}=
+            \MorZero{A}{X_{0m}}{H_1}$.
+        \begin{subproof}
+            $\CatComp{A}{f_0}{b_0}\in\CatHom{A}{X_{0m}}{Z_1}$ and
+                $\CatComp{A}{b_1}{\DCDh{C}{p}{\ZPred{q}}}\in
+                    \CatHom{A}{X_{0m}}{Z_1}$ by \obv{cat_comp_mem}.
+            $k_1$ is a monomorphism from $Z_1$ to $X_{10}$ in $A$ by
+                \obv{kernel_is_mono}.
+            $\CatComp{A}{k_1}{\CatComp{A}{f_0}{b_0}}=
+                \CatComp{A}{\DCDh{C}{p}{q}}{\DCDv{C}{p}{\ZPred{q}}}$ and
+                $\CatComp{A}{k_1}{\CatComp{A}{b_1}{\DCDh{C}{p}{\ZPred{q}}}}=
+                \CatComp{A}{\DCDv{C}{\ZSucc{p}}{\ZPred{q}}}{
+                    \DCDh{C}{p}{\ZPred{q}}}$ by \auto{cat_comp_assoc}.
+            \begin{byCase}
+                \caseOf{$\CatComp{A}{\DCDh{C}{p}{q}}{\DCDv{C}{p}{\ZPred{q}}}=
+                    \CatComp{A}{\DCDv{C}{\ZSucc{p}}{\ZPred{q}}}{
+                        \DCDh{C}{p}{\ZPred{q}}}$.}
+                    $\CatComp{A}{k_1}{\CatComp{A}{f_0}{b_0}}=
+                        \CatComp{A}{k_1}{\CatComp{A}{b_1}{
+                            \DCDh{C}{p}{\ZPred{q}}}}$.
+                    $\CatComp{A}{f_0}{b_0}=
+                        \CatComp{A}{b_1}{\DCDh{C}{p}{\ZPred{q}}}$ by
+                        \obv{cat_is_mono}.
+                    $\CatComp{A}{\CatComp{A}{q_1}{f_0}}{b_0}=
+                        \CatComp{A}{q_1}{\CatComp{A}{f_0}{b_0}}=
+                        \CatComp{A}{\CatComp{A}{q_1}{b_1}}{
+                            \DCDh{C}{p}{\ZPred{q}}}=
+                        \MorZero{A}{X_{0m}}{H_1}$ by
+                        \auto{cat_comp_assoc,cat_comp_zero_left}.
+                    Follows by \auto.
+                \caseOf{$\CatComp{A}{\DCDh{C}{p}{q}}{\DCDv{C}{p}{\ZPred{q}}}=
+                    \MorNeg{A}{X_{0m}}{X_{10}}{
+                        \CatComp{A}{\DCDv{C}{\ZSucc{p}}{\ZPred{q}}}{
+                            \DCDh{C}{p}{\ZPred{q}}}}$.}
+                    Let $g_1=\MorNeg{A}{X_{0m}}{Z_1}{
+                        \CatComp{A}{b_1}{\DCDh{C}{p}{\ZPred{q}}}}$.
+                    $g_1\in\CatHom{A}{X_{0m}}{Z_1}$ by \obv{mor_group_mem}.
+                    $\CatComp{A}{k_1}{g_1}=
+                        \MorNeg{A}{X_{0m}}{X_{10}}{
+                            \CatComp{A}{k_1}{\CatComp{A}{b_1}{
+                                \DCDh{C}{p}{\ZPred{q}}}}}=
+                        \CatComp{A}{k_1}{\CatComp{A}{f_0}{b_0}}$ by
+                        \auto{cat_comp_neg}.
+                    $\CatComp{A}{f_0}{b_0}=g_1$ by \obv{cat_is_mono}.
+                    $\CatComp{A}{q_1}{\CatComp{A}{b_1}{\DCDh{C}{p}{\ZPred{q}}}}=
+                        \CatComp{A}{\CatComp{A}{q_1}{b_1}}{
+                            \DCDh{C}{p}{\ZPred{q}}}=
+                        \MorZero{A}{X_{0m}}{H_1}$ by
+                        \auto{cat_comp_assoc,cat_comp_zero_left}.
+                    $\CatComp{A}{\CatComp{A}{q_1}{f_0}}{b_0}=
+                        \CatComp{A}{q_1}{g_1}=
+                        \MorNeg{A}{X_{0m}}{H_1}{\MorZero{A}{X_{0m}}{H_1}}=
+                        \MorZero{A}{X_{0m}}{H_1}$ by
+                        \auto{cat_comp_assoc,cat_comp_neg,mor_neg_laws,
+                            mor_group_mem}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        $\CatComp{A}{q_1}{f_0}\in\CatHom{A}{Z_0}{H_1}$ by \obv{cat_comp_mem}.
+        Take $h_0\in\CatHom{A}{H_0}{H_1}$ such that
+            $\CatComp{A}{h_0}{q_0}=\CatComp{A}{q_1}{f_0}$ by \auto{is_cokernel}.
+        Let $T=\{h\in\CatHom{A}{H_0}{H_1}\mid
+            \text{there exists $f_Z\in\CatHom{A}{Z_0}{Z_1}$ such that
+                $\CatComp{A}{k_1}{f_Z}=\CatComp{A}{\DCDh{C}{p}{q}}{k_0}$ and
+                $\CatComp{A}{h}{q_0}=\CatComp{A}{q_1}{f_Z}$}\}$.
+        $h_0\in T$ by \auto{logical_separation_iff}.
+        $\DCHorizOnVertCohom{A}{C}{p}{q}=\choice{T}$ by
+            \auto{dc_horiz_on_vert_cohom}.
+        $\DCHorizOnVertCohom{A}{C}{p}{q}\in T$ by \obv{choice_member}.
+        Show that for all $f_Z,h$ such that
+            $f_Z\in\CatHom{A}{Z_0}{Z_1}$ and $h\in\CatHom{A}{H_0}{H_1}$ and
+            $\CatComp{A}{k_1}{f_Z}=\CatComp{A}{\DCDh{C}{p}{q}}{k_0}$ and
+            $\CatComp{A}{h}{q_0}=\CatComp{A}{q_1}{f_Z}$
+            we have $h=\DCHorizOnVertCohom{A}{C}{p}{q}$.
+        \begin{subproof}
+            Fix $f_Z,h$.
+            Assume $f_Z\in\CatHom{A}{Z_0}{Z_1}$ and $h\in\CatHom{A}{H_0}{H_1}$
+                and $\CatComp{A}{k_1}{f_Z}=\CatComp{A}{\DCDh{C}{p}{q}}{k_0}$ and
+                $\CatComp{A}{h}{q_0}=\CatComp{A}{q_1}{f_Z}$.
+            Take $f_1\in\CatHom{A}{Z_0}{Z_1}$ such that
+                $\CatComp{A}{k_1}{f_1}=\CatComp{A}{\DCDh{C}{p}{q}}{k_0}$ and
+                $\CatComp{A}{\DCHorizOnVertCohom{A}{C}{p}{q}}{q_0}=
+                    \CatComp{A}{q_1}{f_1}$ by \auto{logical_separation_iff}.
+            $f_Z=f_1$ by \auto{kernel_is_mono,cat_is_mono}.
+            $\CatComp{A}{h}{q_0}=\CatComp{A}{\DCHorizOnVertCohom{A}{C}{p}{q}}{q_0}$.
+            Follows by \auto{cokernel_is_epi,cat_is_epi,
+                logical_separation_iff}.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Let $L=\DCVertCohomComplex{A}{C}{q}$.
+    $L$ is a cochain complex record and
+        $\cochainObj[L]\in\funs{\Integers}{\catObj[A]}$ and
+        $\cochainDiff[L]$ is a function on $\Integers$ by
+        \auto{dc_vert_cohom_complex,cochain_complex_on_fields,
+            logical_graph_on_domain_type,logical_graph_on_domain_function,
+            funs_is_function,funs,cohom_witness_props,
+            dc_col_row_transpose_props}.
+    For every $p\in\Integers$ we have
+        $\CochainAt{L}{p}=\CohomObj{A}{q}{\DCCol{C}{p}}$ and
+        $\CochainD{L}{p}=\DCHorizOnVertCohom{A}{C}{p}{q}$ by
+        \auto{dc_vert_cohom_complex,cochain_complex_on_fields,
+            logical_graph_on_domain_apply}.
+    Show that for every $p\in\Integers$ we have
+        $\CatComp{A}{\CochainD{L}{\ZSucc{p}}}{\CochainD{L}{p}}=
+            \MorZero{A}{\CochainAt{L}{p}}{\CochainAt{L}{\ZSucc{\ZSucc{p}}}}$.
+    \begin{subproof}
+        Fix $p\in\Integers$.
+        $\ZSucc{p},\ZSucc{\ZSucc{p}}\in\Integers$ by
+            \obv{z_succ_pred_laws}.
+        Let $X_0=\DCAt{C}{p}{q}$ and $X_1=\DCAt{C}{\ZSucc{p}}{q}$.
+        Let $X_2=\DCAt{C}{\ZSucc{\ZSucc{p}}}{q}$.
+        $X_0,X_1,X_2\in\catObj[A]$ and
+            $\DCDh{C}{p}{q}\in\CatHom{A}{X_0}{X_1}$ and
+            $\DCDh{C}{\ZSucc{p}}{q}\in\CatHom{A}{X_1}{X_2}$ and
+            $\CatComp{A}{\DCDh{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}}=
+                \MorZero{A}{X_0}{X_2}$ by
+            \auto{is_anticomm_dc,is_comm_dc,funs_type_apply,times_tuple_intro}.
+        Let $w_0=\CohomWitness{A}{q}{\DCCol{C}{p}}$ and
+            $w_1=\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}$.
+        Let $w_2=\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{\ZSucc{p}}}}$.
+        Let $Z_0=\snd{\fst{w_0}}$ and $k_0=\fst{\snd{w_0}}$.
+        Let $q_0=\snd{\snd{w_0}}$ and $H_0=\CochainAt{L}{p}$.
+        Let $Z_1=\snd{\fst{w_1}}$ and $k_1=\fst{\snd{w_1}}$.
+        Let $q_1=\snd{\snd{w_1}}$ and $H_1=\CochainAt{L}{\ZSucc{p}}$.
+        Let $Z_2=\snd{\fst{w_2}}$ and $k_2=\fst{\snd{w_2}}$.
+        Let $q_2=\snd{\snd{w_2}}$ and $H_2=\CochainAt{L}{\ZSucc{\ZSucc{p}}}$.
+        $q_0$ is a cohomology projection to $H_0$ of $\DCCol{C}{p}$ at $q$
+            through $k_0$ from $Z_0$ in $A$ and
+            $q_1$ is a cohomology projection to $H_1$ of $\DCCol{C}{\ZSucc{p}}$
+            at $q$ through $k_1$ from $Z_1$ in $A$ and
+            $q_2$ is a cohomology projection to $H_2$ of
+            $\DCCol{C}{\ZSucc{\ZSucc{p}}}$ at $q$ through $k_2$ from $Z_2$ in
+            $A$ by \auto{cohom_witness_props,dc_col_row_transpose_props}.
+        $Z_0,Z_1,Z_2,H_0,H_1,H_2\in\catObj[A]$ and
+            $k_0\in\CatHom{A}{Z_0}{X_0}$ and $k_1\in\CatHom{A}{Z_1}{X_1}$ and
+            $k_2\in\CatHom{A}{Z_2}{X_2}$ and
+            $q_0\in\CatHom{A}{Z_0}{H_0}$ and $q_1\in\CatHom{A}{Z_1}{H_1}$ and
+            $q_2\in\CatHom{A}{Z_2}{H_2}$ by
+            \auto{is_cohomology_at,is_kernel,is_cokernel,
+                dc_col_row_transpose_props}.
+        $k_2$ is a monomorphism from $Z_2$ to $X_2$ in $A$ by
+            \auto{is_cohomology_at,kernel_is_mono,dc_col_row_transpose_props}.
+        $q_0$ is an epimorphism from $Z_0$ to $H_0$ in $A$ by
+            \auto{cohomology_proj_epi,dc_col_row_transpose_props}.
+        $\CochainD{L}{p}\in\CatHom{A}{H_0}{H_1}$ and
+            $\CochainD{L}{\ZSucc{p}}\in\CatHom{A}{H_1}{H_2}$ by \auto.
+        Take $f_1\in\CatHom{A}{Z_0}{Z_1}$ such that
+            $\CatComp{A}{k_1}{f_1}=\CatComp{A}{\DCDh{C}{p}{q}}{k_0}$ and
+            $\CatComp{A}{\CochainD{L}{p}}{q_0}=\CatComp{A}{q_1}{f_1}$ by \auto.
+        Take $f_2\in\CatHom{A}{Z_1}{Z_2}$ such that
+            $\CatComp{A}{k_2}{f_2}=\CatComp{A}{\DCDh{C}{\ZSucc{p}}{q}}{k_1}$ and
+            $\CatComp{A}{\CochainD{L}{\ZSucc{p}}}{q_1}=\CatComp{A}{q_2}{f_2}$
+            by \auto.
+        $\CatComp{A}{f_2}{f_1}\in\CatHom{A}{Z_0}{Z_2}$ and
+            $\CatComp{A}{\CochainD{L}{\ZSucc{p}}}{\CochainD{L}{p}}\in
+                \CatHom{A}{H_0}{H_2}$ by \obv{cat_comp_mem}.
+        $\CatComp{A}{k_2}{\CatComp{A}{f_2}{f_1}}=
+            \CatComp{A}{\CatComp{A}{k_2}{f_2}}{f_1}=
+            \CatComp{A}{\DCDh{C}{\ZSucc{p}}{q}}{\CatComp{A}{k_1}{f_1}}=
+            \CatComp{A}{\CatComp{A}{\DCDh{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}}}{k_0}=
+            \MorZero{A}{Z_0}{X_2}$ by \auto{cat_comp_assoc,cat_comp_zero_left}.
+        $\CatComp{A}{f_2}{f_1}=\MorZero{A}{Z_0}{Z_2}$ by
+            \obv{mono_iff_cancel_zero}.
+        $\CatComp{A}{\CatComp{A}{\CochainD{L}{\ZSucc{p}}}{\CochainD{L}{p}}}{q_0}=
+            \CatComp{A}{\CochainD{L}{\ZSucc{p}}}{\CatComp{A}{\CochainD{L}{p}}{q_0}}=
+            \CatComp{A}{\CatComp{A}{\CochainD{L}{\ZSucc{p}}}{q_1}}{f_1}=
+            \CatComp{A}{q_2}{\CatComp{A}{f_2}{f_1}}=
+            \MorZero{A}{Z_0}{H_2}$ by \auto{cat_comp_assoc,cat_comp_zero_right}.
+        Follows by \obv{epi_iff_cancel_zero}.
+    \end{subproof}
+    $L$ is a cochain complex in $A$ by \auto{is_cochain_complex,z_succ_pred_laws}.
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Natural parity step operator]\label{nat_parity_step_op}
+    % @doc recursion step flipping `0 <-> 1` for natural number parity
+    % @render \mathrm{step}_{\mathrm{par}}
+    $\natParityStepOp:\Set\to\Set\to\Set=\fun{k,x:\Set}{
+        \choice{\{y\in\{0,1\}\mid
+            \text{(if $x=0$ then $y=1$) and (if $x\neq0$ then $y=0$)}\}}}$.
+\end{definition}
+
+\begin{definition}[Parity of a natural number]\label{nat_parity}
+    % @doc parity `0` (even) or `1` (odd) of a natural number `n`
+    % @render \mathrm{par}(#1)
+    $\NatParity{n}=\Apply{\naturalRecOp}{0,\natParityStepOp,n}$.
+\end{definition}
+
+\begin{definition}[Sign-twisted double complex]\label{sign_twist_dc}
+    % @doc anticommuting double complex obtained from a first-quadrant commuting double complex by `(-1)^p d_v`
+    % @render \mathrm{tw}_{#1}(#2)
+    $\SignTwistDC{A}{C}=
+        \DoubleComplexOn{
+            \dcObj[C]
+        }{
+            \dcDh[C]
+        }{
+            \graphOnDomainOp{\Integers\times\Integers}{t}{\choice{\{f\in\{
+                    \DCDv{C}{\fst{t}}{\snd{t}},
+                    \MorNeg{A}{\DCAt{C}{\fst{t}}{\snd{t}}}{
+                        \DCAt{C}{\fst{t}}{\ZSucc{\snd{t}}}}{
+                        \DCDv{C}{\fst{t}}{\snd{t}}}\}\mid
+                    \text{(if $\fst{t}\in\naturals$ and $\NatParity{\fst{t}}=1$
+                     then $f=\MorNeg{A}{\DCAt{C}{\fst{t}}{\snd{t}}}{
+                        \DCAt{C}{\fst{t}}{\ZSucc{\snd{t}}}}{
+                        \DCDv{C}{\fst{t}}{\snd{t}}}$) and (if it is not the case that
+                        ($\fst{t}\in\naturals$ and $\NatParity{\fst{t}}=1$)
+                     then $f=\DCDv{C}{\fst{t}}{\snd{t}}$)}\}}}
+        }$.
+\end{definition}
+
+\begin{lemma}[Parity laws on natural numbers]\label{nat_parity_props}
+    For every $k\in\naturals$ we have
+        ($\NatParity{k}=0$ or $\NatParity{k}=1$) and
+        ($\NatParity{k}=0$ iff $\NatParity{\suc{k}}=1$) and
+        ($\NatParity{k}=1$ iff $\NatParity{\suc{k}}=0$).
+\end{lemma}
+\begin{proof}
+    $0\in\naturals$ and $1\in\naturals$ and $1\neq0$ by
+        \obv{omega_empty,omega_successor,suc_neq_emptyset}.
+    Let $W=\{k\in\naturals\mid
+        \text{($\NatParity{k}=0$ or $\NatParity{k}=1$) and
+            ($\NatParity{k}=0$ iff $\NatParity{\suc{k}}=1$) and
+            ($\NatParity{k}=1$ iff $\NatParity{\suc{k}}=0$)}\}$.
+    Show that for every $k\in\naturals$ we have
+        (if $\NatParity{k}=0$, then $\NatParity{\suc{k}}=1$) and
+        (if $\NatParity{k}\neq0$, then $\NatParity{\suc{k}}=0$).
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        Let $x=\NatParity{k}$.
+        Let $T=\{y\in\{0,1\}\mid
+            \text{(if $x=0$ then $y=1$) and (if $x\neq0$ then $y=0$)}\}$.
+        $\NatParity{\suc{k}}=\choice{T}$ by
+            \auto{nat_parity,natural_recursion_successor,nat_parity_step_op}.
+        \begin{byCase}
+            \caseOf{$x=0$.}
+                $1\in T$ by \auto{logical_separation_iff,pairset_iff}.
+                Follows by \auto{choice_member,logical_separation_iff}.
+            \caseOf{$x\neq0$.}
+                $0\in T$ by \auto{logical_separation_iff,pairset_iff}.
+                Follows by \auto{choice_member,logical_separation_iff}.
+        \end{byCase}
+    \end{subproof}
+    $\NatParity{0}=0$ by \obv{nat_parity,natural_recursion_zero}.
+    $0\in W$ by \auto{logical_separation_iff}.
+    Show that for every $k\in W$ we have $\suc{k}\in W$.
+    \begin{subproof}
+        Fix $k\in W$.
+        $k\in\naturals$ and $\suc{k}\in\naturals$ by
+            \obv{logical_separation_iff,omega_successor}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $W$ is an inductive set by \auto{inductive_set}.
+    For every $k\in\naturals$ we have $k\in W$ by \obv{omega_minimal}.
+    Follows by \auto{logical_separation_iff}.
+\end{proof}
+
+\begin{lemma}[Sign-twisted double complex is first-quadrant anticommuting]\label{sign_twist_dc_is_first_quadrant}
+    Let $A$ be an abelian category.
+    Suppose $C$ is a first-quadrant commuting double complex in $A$.
+    Let $D=\SignTwistDC{A}{C}$.
+    Then
+    \begin{enumerate}
+        \item $D$ is a first-quadrant double complex in $A$
+        \item $\dcObj[D]=\dcObj[C]$
+        \item $\dcDh[D]=\dcDh[C]$
+        \item (for all $p,q\in\Integers$ we have
+            \begin{itemize}
+                \item $\DCAt{D}{p}{q}=\DCAt{C}{p}{q}$
+                \item $\DCDh{D}{p}{q}=\DCDh{C}{p}{q}$
+                \item if $p\in\naturals$ and $\NatParity{p}=1$, then
+                    $\DCDv{D}{p}{q}=\MorNeg{A}{\DCAt{C}{p}{q}}{
+                        \DCAt{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}$
+                \item if it is not the case that ($p\in\naturals$ and $\NatParity{p}=1$), then
+                    $\DCDv{D}{p}{q}=\DCDv{C}{p}{q}$
+            \end{itemize})
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $1\neq0$ by \obv{suc_neq_emptyset}.
+    $C$ is a commuting double complex in $A$ by \obv{is_first_quadrant_comm_dc}.
+    Let $B=\Integers\times\Integers$.
+    $D$ is a double complex record and $\dcObj[D]=\dcObj[C]$ and
+        $\dcDh[D]=\dcDh[C]$ and $\dcDv[D]$ is a function on $B$ by
+        \auto{sign_twist_dc,double_complex_on_fields,
+            logical_graph_on_domain_function,funs_is_function,funs}.
+    For all $p,q\in\Integers$ we have
+        $\DCAt{D}{p}{q}=\DCAt{C}{p}{q}$ and $\DCDh{D}{p}{q}=\DCDh{C}{p}{q}$.
+    Show that for all $p,q\in\Integers$ we have
+        (if $p\in\naturals$ and $\NatParity{p}=1$, then
+            $\DCDv{D}{p}{q}=\MorNeg{A}{\DCAt{C}{p}{q}}{\DCAt{C}{p}{\ZSucc{q}}}{
+                \DCDv{C}{p}{q}}$) and
+        (if it is not the case that ($p\in\naturals$ and $\NatParity{p}=1$), then
+            $\DCDv{D}{p}{q}=\DCDv{C}{p}{q}$).
+    \begin{subproof}
+        Fix $p,q\in\Integers$.
+        Let $T=\{f\in\{\DCDv{C}{p}{q},
+            \MorNeg{A}{\DCAt{C}{p}{q}}{\DCAt{C}{p}{\ZSucc{q}}}{
+                \DCDv{C}{p}{q}}\}\mid
+            \text{(if $p\in\naturals$ and $\NatParity{p}=1$
+             then $f=\MorNeg{A}{\DCAt{C}{p}{q}}{\DCAt{C}{p}{\ZSucc{q}}}{
+                \DCDv{C}{p}{q}}$) and (if it is not the case that ($p\in\naturals$ and $\NatParity{p}=1$)
+             then $f=\DCDv{C}{p}{q}$)}\}$.
+        $\DCDv{D}{p}{q}=\choice{T}$ by
+            \auto{sign_twist_dc,double_complex_on_fields,
+                logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq}.
+        \begin{byCase}
+            \caseOf{$p\in\naturals$ and $\NatParity{p}=1$.}
+                $\MorNeg{A}{\DCAt{C}{p}{q}}{\DCAt{C}{p}{\ZSucc{q}}}{
+                    \DCDv{C}{p}{q}}\in T$ by
+                    \auto{logical_separation_iff,pairset_iff}.
+                Follows by \auto{choice_member,logical_separation_iff}.
+            \caseOf{it is not the case that ($p\in\naturals$ and $\NatParity{p}=1$).}
+                $\DCDv{C}{p}{q}\in T$ by
+                    \auto{logical_separation_iff,pairset_iff}.
+                Follows by \auto{choice_member,logical_separation_iff}.
+        \end{byCase}
+    \end{subproof}
+    Show that for all $p,q\in\Integers$ we have
+        $\DCDh{D}{p}{q}\in\CatHom{A}{\DCAt{D}{p}{q}}{\DCAt{D}{\ZSucc{p}}{q}}$
+        and
+        $\DCDv{D}{p}{q}\in\CatHom{A}{\DCAt{D}{p}{q}}{\DCAt{D}{p}{\ZSucc{q}}}$
+        and
+        $\CatComp{A}{\DCDh{D}{\ZSucc{p}}{q}}{\DCDh{D}{p}{q}}=
+            \MorZero{A}{\DCAt{D}{p}{q}}{\DCAt{D}{\ZSucc{\ZSucc{p}}}{q}}$ and
+        $\CatComp{A}{\DCDv{D}{p}{\ZSucc{q}}}{\DCDv{D}{p}{q}}=
+            \MorZero{A}{\DCAt{D}{p}{q}}{\DCAt{D}{p}{\ZSucc{\ZSucc{q}}}}$ and
+        $\MorAdd{A}{\DCAt{D}{p}{q}}{\DCAt{D}{\ZSucc{p}}{\ZSucc{q}}}{
+            \CatComp{A}{\DCDv{D}{\ZSucc{p}}{q}}{\DCDh{D}{p}{q}}}{
+            \CatComp{A}{\DCDh{D}{p}{\ZSucc{q}}}{\DCDv{D}{p}{q}}}=
+            \MorZero{A}{\DCAt{D}{p}{q}}{\DCAt{D}{\ZSucc{p}}{\ZSucc{q}}}$.
+    \begin{subproof}
+        Fix $p,q\in\Integers$.
+        $\ZSucc{p},\ZSucc{q},\ZSucc{\ZSucc{p}},\ZSucc{\ZSucc{q}}
+            \in\Integers$ by \obv{z_succ_pred_laws}.
+        Let $X_{00}=\DCAt{C}{p}{q}$ and $X_{10}=\DCAt{C}{\ZSucc{p}}{q}$.
+        Let $X_{01}=\DCAt{C}{p}{\ZSucc{q}}$ and
+            $X_{11}=\DCAt{C}{\ZSucc{p}}{\ZSucc{q}}$.
+        Let $X_{20}=\DCAt{C}{\ZSucc{\ZSucc{p}}}{q}$ and
+            $X_{02}=\DCAt{C}{p}{\ZSucc{\ZSucc{q}}}$.
+        $X_{00},X_{10},X_{01},X_{11},X_{20},X_{02}\in\catObj[A]$ by
+            \auto{is_comm_dc,funs_type_apply,times_tuple_intro}.
+        $\DCDh{C}{p}{q}\in\CatHom{A}{X_{00}}{X_{10}}$ and
+            $\DCDh{C}{\ZSucc{p}}{q}\in\CatHom{A}{X_{10}}{X_{20}}$ and
+            $\DCDh{C}{p}{\ZSucc{q}}\in\CatHom{A}{X_{01}}{X_{11}}$ and
+            $\DCDv{C}{p}{q}\in\CatHom{A}{X_{00}}{X_{01}}$ and
+            $\DCDv{C}{p}{\ZSucc{q}}\in\CatHom{A}{X_{01}}{X_{02}}$ and
+            $\DCDv{C}{\ZSucc{p}}{q}\in\CatHom{A}{X_{10}}{X_{11}}$ by
+            \auto{is_comm_dc}.
+        $\CatComp{A}{\DCDh{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}}=
+            \MorZero{A}{X_{00}}{X_{20}}$ and
+            $\CatComp{A}{\DCDv{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}=
+            \MorZero{A}{X_{00}}{X_{02}}$ and
+            $\CatComp{A}{\DCDv{C}{\ZSucc{p}}{q}}{\DCDh{C}{p}{q}}=
+            \CatComp{A}{\DCDh{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}$ by
+            \auto{is_comm_dc}.
+        $\DCDv{D}{p}{q}\in\CatHom{A}{X_{00}}{X_{01}}$ and
+            $\DCDv{D}{p}{\ZSucc{q}}\in\CatHom{A}{X_{01}}{X_{02}}$ and
+            $\DCDv{D}{\ZSucc{p}}{q}\in\CatHom{A}{X_{10}}{X_{11}}$ by
+            \auto{mor_group_mem}.
+        Show that $\CatComp{A}{\DCDv{D}{p}{\ZSucc{q}}}{\DCDv{D}{p}{q}}=
+            \MorZero{A}{X_{00}}{X_{02}}$.
+        \begin{subproof}
+            \begin{byCase}
+                \caseOf{$p\in\naturals$ and $\NatParity{p}=1$.}
+                    $\DCDv{D}{p}{q}=\MorNeg{A}{X_{00}}{X_{01}}{\DCDv{C}{p}{q}}$
+                        and
+                        $\DCDv{D}{p}{\ZSucc{q}}=
+                        \MorNeg{A}{X_{01}}{X_{02}}{\DCDv{C}{p}{\ZSucc{q}}}$.
+                    $\CatComp{A}{\DCDv{D}{p}{\ZSucc{q}}}{\DCDv{D}{p}{q}}=
+                        \MorNeg{A}{X_{00}}{X_{02}}{
+                            \MorNeg{A}{X_{00}}{X_{02}}{
+                                \CatComp{A}{\DCDv{C}{p}{\ZSucc{q}}}{
+                                    \DCDv{C}{p}{q}}}}=
+                        \MorZero{A}{X_{00}}{X_{02}}$ by
+                        \auto{cat_comp_neg,mor_group_mem,cat_comp_mem,
+                            mor_neg_laws}.
+                    Follows by \auto.
+                \caseOf{it is not the case that ($p\in\naturals$ and $\NatParity{p}=1$).}
+                    $\DCDv{D}{p}{q}=\DCDv{C}{p}{q}$ and
+                        $\DCDv{D}{p}{\ZSucc{q}}=\DCDv{C}{p}{\ZSucc{q}}$.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Show that $\MorAdd{A}{X_{00}}{X_{11}}{
+            \CatComp{A}{\DCDv{D}{\ZSucc{p}}{q}}{\DCDh{D}{p}{q}}}{
+            \CatComp{A}{\DCDh{D}{p}{\ZSucc{q}}}{\DCDv{D}{p}{q}}}=
+            \MorZero{A}{X_{00}}{X_{11}}$.
+        \begin{subproof}
+            $p\realLt 0$ or $p\realGe 0$ by
+                \obv{real_le_or_lt,integer_is_real,
+                    integer_zero}.
+            \begin{byCase}
+                \caseOf{$p\realLt 0$.}
+                    $X_{00}$ is a zero object in $A$ by
+                        \auto{is_first_quadrant_comm_dc}.
+                    $\CatComp{A}{\DCDv{D}{\ZSucc{p}}{q}}{\DCDh{D}{p}{q}}=
+                        \CatComp{A}{\CatComp{A}{\DCDv{D}{\ZSucc{p}}{q}}{
+                            \DCDh{D}{p}{q}}}{\CatId{A}{X_{00}}}=
+                        \MorZero{A}{X_{00}}{X_{11}}$ and
+                        $\CatComp{A}{\DCDh{D}{p}{\ZSucc{q}}}{\DCDv{D}{p}{q}}=
+                        \CatComp{A}{\CatComp{A}{\DCDh{D}{p}{\ZSucc{q}}}{
+                            \DCDv{D}{p}{q}}}{\CatId{A}{X_{00}}}=
+                        \MorZero{A}{X_{00}}{X_{11}}$ by
+                        \auto{cat_comp_id,cat_comp_mem,
+                            comp_through_zero_object_eq_zero,cat_id_mem}.
+                    Follows by \auto{mor_add_laws,mor_neg_laws}.
+                \caseOf{$p\realGe 0$.}
+                    $p\in\naturals$ by \obv{integer_nonneg_natural}.
+                    $\ZSucc{p}=\suc{p}$ and $\suc{p}\in\naturals$
+                        by \obv{z_succ_natural,omega_successor}.
+                    $\NatParity{p}=0$ or $\NatParity{p}=1$ by
+                        \obv{nat_parity_props}.
+                    \begin{byCase}
+                        \caseOf{$\NatParity{p}=0$.}
+                            $\NatParity{\suc{p}}=1$ by \obv{nat_parity_props}.
+                            It is not the case that ($p\in\naturals$ and $\NatParity{p}=1$) by
+                                \auto.
+                            $\DCDv{D}{p}{q}=\DCDv{C}{p}{q}$ and
+                                $\DCDv{D}{\ZSucc{p}}{q}=
+                                    \MorNeg{A}{X_{10}}{X_{11}}{
+                                        \DCDv{C}{\ZSucc{p}}{q}}$ by \auto.
+                            $\CatComp{A}{\DCDv{D}{\ZSucc{p}}{q}}{\DCDh{D}{p}{q}}=
+                                \MorNeg{A}{X_{00}}{X_{11}}{
+                                    \CatComp{A}{\DCDh{C}{p}{\ZSucc{q}}}{
+                                        \DCDv{C}{p}{q}}}$ by \auto{cat_comp_neg}.
+                            Follows by \auto{mor_add_laws,cat_comp_mem}.
+                        \caseOf{$\NatParity{p}=1$.}
+                            $\NatParity{\suc{p}}=0$ by \obv{nat_parity_props}.
+                            It is not the case that ($\ZSucc{p}\in\naturals$ and $\NatParity{\ZSucc{p}}=1$) by
+                                \auto.
+                            $\DCDv{D}{p}{q}=
+                                \MorNeg{A}{X_{00}}{X_{01}}{\DCDv{C}{p}{q}}$ and
+                                $\DCDv{D}{\ZSucc{p}}{q}=\DCDv{C}{\ZSucc{p}}{q}$
+                                by \auto.
+                            $\CatComp{A}{\DCDh{D}{p}{\ZSucc{q}}}{\DCDv{D}{p}{q}}=
+                                \MorNeg{A}{X_{00}}{X_{11}}{
+                                    \CatComp{A}{\DCDv{C}{\ZSucc{p}}{q}}{
+                                        \DCDh{C}{p}{q}}}$ by \auto{cat_comp_neg}.
+                            Follows by \auto{mor_add_laws,cat_comp_mem}.
+                    \end{byCase}
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $D$ is an anticommuting double complex in $A$ by
+        \auto{is_anticomm_dc,is_comm_dc}.
+    Follows by \auto{is_first_quadrant_dc,is_first_quadrant_comm_dc}.
+\end{proof}
+
+\begin{lemma}[Cohomology is invariant under sign changes of differentials]\label{cohom_iso_of_signed_diffs}
+    Let $A$ be an abelian category.
+    Let $q\in\Integers$.
+    Suppose $K_1$ is a cochain complex in $A$ and
+        $K_2$ is a cochain complex in $A$.
+    Suppose $\CochainAt{K_1}{\ZPred{q}}=\CochainAt{K_2}{\ZPred{q}}$ and
+        $\CochainAt{K_1}{q}=\CochainAt{K_2}{q}$ and
+        $\CochainAt{K_1}{\ZSucc{q}}=\CochainAt{K_2}{\ZSucc{q}}$.
+    Suppose
+        ($\CochainD{K_1}{q}=\CochainD{K_2}{q}$ or
+            $\CochainD{K_1}{q}=\MorNeg{A}{\CochainAt{K_2}{q}}{
+                \CochainAt{K_2}{\ZSucc{q}}}{\CochainD{K_2}{q}}$) and
+        ($\CochainD{K_1}{\ZPred{q}}=\CochainD{K_2}{\ZPred{q}}$ or
+            $\CochainD{K_1}{\ZPred{q}}=\MorNeg{A}{\CochainAt{K_2}{\ZPred{q}}}{
+                \CochainAt{K_2}{q}}{\CochainD{K_2}{\ZPred{q}}}$).
+    Let $w_1=\CohomWitness{A}{q}{K_1}$ and $w_2=\CohomWitness{A}{q}{K_2}$.
+    Then there exist $f_Z,u$ such that
+        \begin{enumerate}
+            \item $f_Z\in\CatHom{A}{\snd{\fst{w_1}}}{\snd{\fst{w_2}}}$
+            \item $u\in\CatHom{A}{\CohomObj{A}{q}{K_1}}{\CohomObj{A}{q}{K_2}}$ and
+                $u$ is an isomorphism from $\CohomObj{A}{q}{K_1}$ to
+                $\CohomObj{A}{q}{K_2}$ in $A$
+            \item $\CatComp{A}{\fst{\snd{w_2}}}{f_Z}=\fst{\snd{w_1}}$
+            \item $\CatComp{A}{u}{\snd{\snd{w_1}}}=\CatComp{A}{\snd{\snd{w_2}}}{f_Z}$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $\ZPred{q},\ZSucc{q}\in\Integers$ and $\ZSucc{\ZPred{q}}=q$ by
+        \obv{z_succ_pred_laws}.
+    Let $X_m=\CochainAt{K_2}{\ZPred{q}}$ and $X_0=\CochainAt{K_2}{q}$.
+    Let $X_1=\CochainAt{K_2}{\ZSucc{q}}$.
+    $X_m,X_0,X_1\in\catObj[A]$ and
+        $\CochainD{K_2}{\ZPred{q}}\in\CatHom{A}{X_m}{X_0}$ and
+        $\CochainD{K_2}{q}\in\CatHom{A}{X_0}{X_1}$ and
+        $\CochainD{K_1}{\ZPred{q}}\in\CatHom{A}{X_m}{X_0}$ and
+        $\CochainD{K_1}{q}\in\CatHom{A}{X_0}{X_1}$ by
+        \auto{cochain_complex_props}.
+    Let $H_1=\CohomObj{A}{q}{K_1}$ and $H_2=\CohomObj{A}{q}{K_2}$.
+    Let $Z_1=\snd{\fst{w_1}}$ and $k_1=\fst{\snd{w_1}}$.
+    Let $q_1=\snd{\snd{w_1}}$ and $Z_2=\snd{\fst{w_2}}$.
+    Let $k_2=\fst{\snd{w_2}}$ and $q_2=\snd{\snd{w_2}}$.
+    $q_1$ is a cohomology projection to $H_1$ of $K_1$ at $q$ through $k_1$
+        from $Z_1$ in $A$ and
+        $q_2$ is a cohomology projection to $H_2$ of $K_2$ at $q$ through $k_2$
+        from $Z_2$ in $A$ by \obv{cohom_witness_props}.
+    $k_1$ is a kernel from $Z_1$ of $\CochainD{K_1}{q}$ between $X_0$ and
+        $X_1$ in $A$ by \auto{is_cohomology_at}.
+    $Z_1,H_1\in\catObj[A]$ and $k_1\in\CatHom{A}{Z_1}{X_0}$ by
+        \auto{is_kernel,is_cohomology_at,is_cokernel}.
+    Show that $k_1$ is a kernel from $Z_1$ of $\CochainD{K_2}{q}$ between $X_0$
+        and $X_1$ in $A$.
+    \begin{subproof}
+        Show that for every $T\in\catObj[A]$ we have
+            for every $h\in\CatHom{A}{T}{X_0}$ we have
+                $\CatComp{A}{\CochainD{K_2}{q}}{h}=\MorZero{A}{T}{X_1}$ iff
+                $\CatComp{A}{\CochainD{K_1}{q}}{h}=\MorZero{A}{T}{X_1}$.
+        \begin{subproof}
+            Fix $T\in\catObj[A]$ and $h\in\CatHom{A}{T}{X_0}$.
+            $\CatComp{A}{\CochainD{K_2}{q}}{h}\in\CatHom{A}{T}{X_1}$ by
+                \obv{cat_comp_mem}.
+            \begin{byCase}
+                \caseOf{$\CochainD{K_1}{q}=\CochainD{K_2}{q}$.}
+                    Follows by \auto.
+                \caseOf{$\CochainD{K_1}{q}=
+                    \MorNeg{A}{X_0}{X_1}{\CochainD{K_2}{q}}$.}
+                    $\CatComp{A}{\CochainD{K_1}{q}}{h}=
+                        \MorNeg{A}{T}{X_1}{\CatComp{A}{\CochainD{K_2}{q}}{h}}$
+                        by \auto{cat_comp_neg}.
+                    Follows by \auto{mor_neg_laws}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{is_kernel}.
+    \end{subproof}
+    Take $b_1\in\CatHom{A}{X_m}{Z_1}$ such that
+        $\CatComp{A}{k_1}{b_1}=\CochainD{K_1}{\ZPred{q}}$ and
+        $q_1$ is a cokernel to $H_1$ of $b_1$ between $X_m$ and $Z_1$ in $A$ by
+        \auto{is_cohomology_at}.
+    Show that $q_1$ is a cohomology projection to $H_1$ of $K_2$ at $q$ through
+        $k_1$ from $Z_1$ in $A$.
+    \begin{subproof}
+        \begin{byCase}
+            \caseOf{$\CochainD{K_1}{\ZPred{q}}=\CochainD{K_2}{\ZPred{q}}$.}
+                Follows by \auto{is_cohomology_at}.
+            \caseOf{$\CochainD{K_1}{\ZPred{q}}=
+                \MorNeg{A}{X_m}{X_0}{\CochainD{K_2}{\ZPred{q}}}$.}
+                Let $b_2=\MorNeg{A}{X_m}{Z_1}{b_1}$.
+                $b_2\in\CatHom{A}{X_m}{Z_1}$ by \obv{mor_group_mem}.
+                $\CatComp{A}{k_1}{b_2}=
+                    \MorNeg{A}{X_m}{X_0}{\CatComp{A}{k_1}{b_1}}=
+                    \CochainD{K_2}{\ZPred{q}}$ by
+                    \auto{cat_comp_neg,mor_neg_laws}.
+                Show that $q_1$ is a cokernel to $H_1$ of $b_2$ between $X_m$
+                    and $Z_1$ in $A$.
+                \begin{subproof}
+                    Show that for every $T\in\catObj[A]$ we have
+                        for every $h\in\CatHom{A}{Z_1}{T}$ we have
+                            $\CatComp{A}{h}{b_2}=\MorZero{A}{X_m}{T}$ iff
+                            $\CatComp{A}{h}{b_1}=\MorZero{A}{X_m}{T}$.
+                    \begin{subproof}
+                        Fix $T\in\catObj[A]$ and $h\in\CatHom{A}{Z_1}{T}$.
+                        $\CatComp{A}{h}{b_1}\in\CatHom{A}{X_m}{T}$ by
+                            \obv{cat_comp_mem}.
+                        $\CatComp{A}{h}{b_2}=
+                            \MorNeg{A}{X_m}{T}{\CatComp{A}{h}{b_1}}$ by
+                            \auto{cat_comp_neg}.
+                        Follows by \auto{mor_neg_laws}.
+                    \end{subproof}
+                    Follows by \auto{is_cokernel}.
+                \end{subproof}
+                Follows by \auto{is_cohomology_at}.
+        \end{byCase}
+    \end{subproof}
+    Take $f_Z,u$ such that
+        $f_Z$ is an isomorphism from $Z_1$ to $Z_2$ in $A$ and
+        $u$ is an isomorphism from $H_1$ to $H_2$ in $A$ and
+        $\CatComp{A}{k_2}{f_Z}=k_1$ and
+        $\CatComp{A}{u}{q_1}=\CatComp{A}{q_2}{f_Z}$ by
+        \obv{cohomology_unique_up_to_iso}.
+    $Z_2,H_2\in\catObj[A]$ by \auto{is_cohomology_at,is_kernel,is_cokernel}.
+    $f_Z\in\CatHom{A}{Z_1}{Z_2}$ and $u\in\CatHom{A}{H_1}{H_2}$ by
+        \auto{cat_is_iso,cat_is_inverse}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Vertical cohomology cochain isomorphism for sign-twisting]\label{sign_twist_dc_vert_cohom_iso}
+    Let $A$ be an abelian category.
+    Suppose $C$ is a first-quadrant commuting double complex in $A$.
+    Let $D=\SignTwistDC{A}{C}$.
+    Let $q\in\Integers$.
+    Then there exists $u$ such that
+        $u$ is a cochain map from $\DCVertCohomComplex{A}{D}{q}$ to
+            $\DCVertCohomComplex{A}{C}{q}$ in $A$ and
+        for every $p\in\Integers$ we have
+            $\apply{u}{p}$ is an isomorphism from
+            $\CohomObj{A}{q}{\DCCol{D}{p}}$ to $\CohomObj{A}{q}{\DCCol{C}{p}}$
+            in $A$.
+\end{lemma}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $C$ is a commuting double complex in $A$ by \obv{is_first_quadrant_comm_dc}.
+    $D$ is a first-quadrant double complex in $A$ by
+        \obv{sign_twist_dc_is_first_quadrant}.
+    $D$ is an anticommuting double complex in $A$ by \obv{is_first_quadrant_dc}.
+    $\ZPred{q},\ZSucc{q}\in\Integers$ by \obv{z_succ_pred_laws}.
+    Show that for every $p\in\Integers$ there exists
+        $u_p\in\CatHom{A}{\CohomObj{A}{q}{\DCCol{D}{p}}}{
+            \CohomObj{A}{q}{\DCCol{C}{p}}}$ such that
+        $u_p$ is an isomorphism from $\CohomObj{A}{q}{\DCCol{D}{p}}$ to
+            $\CohomObj{A}{q}{\DCCol{C}{p}}$ in $A$ and
+        there exists
+            $f_Z\in\CatHom{A}{\snd{\fst{\CohomWitness{A}{q}{\DCCol{D}{p}}}}}{
+                \snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}$ such that
+            $\CatComp{A}{\fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{f_Z}=
+                \fst{\snd{\CohomWitness{A}{q}{\DCCol{D}{p}}}}$ and
+            $\CatComp{A}{u_p}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{D}{p}}}}}=
+                \CatComp{A}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{f_Z}$.
+    \begin{subproof}
+        Fix $p\in\Integers$.
+        Let $K_1=\DCCol{D}{p}$ and $K_2=\DCCol{C}{p}$.
+        $K_1$ is a cochain complex in $A$ and $K_2$ is a cochain complex in $A$
+            by \auto{dc_col_row_transpose_props}.
+        $\CochainAt{K_1}{\ZPred{q}}=\CochainAt{K_2}{\ZPred{q}}$ and
+            $\CochainAt{K_1}{q}=\CochainAt{K_2}{q}$ and
+            $\CochainAt{K_1}{\ZSucc{q}}=\CochainAt{K_2}{\ZSucc{q}}$ by
+            \auto{dc_col_row_transpose_props,sign_twist_dc_is_first_quadrant}.
+        $\CochainD{K_1}{q}=\DCDv{D}{p}{q}$ and
+            $\CochainD{K_2}{q}=\DCDv{C}{p}{q}$ and
+            $\CochainD{K_1}{\ZPred{q}}=\DCDv{D}{p}{\ZPred{q}}$ and
+            $\CochainD{K_2}{\ZPred{q}}=\DCDv{C}{p}{\ZPred{q}}$ by
+            \auto{dc_col_row_transpose_props}.
+        Show that
+            ($\CochainD{K_1}{q}=\CochainD{K_2}{q}$ or
+                $\CochainD{K_1}{q}=\MorNeg{A}{\CochainAt{K_2}{q}}{
+                    \CochainAt{K_2}{\ZSucc{q}}}{\CochainD{K_2}{q}}$) and
+            ($\CochainD{K_1}{\ZPred{q}}=\CochainD{K_2}{\ZPred{q}}$ or
+                $\CochainD{K_1}{\ZPred{q}}=\MorNeg{A}{\CochainAt{K_2}{\ZPred{q}}}{
+                    \CochainAt{K_2}{q}}{\CochainD{K_2}{\ZPred{q}}}$).
+        \begin{subproof}
+            $\ZSucc{\ZPred{q}}=q$ by \obv{z_succ_pred_laws}.
+            \begin{byCase}
+                \caseOf{$p\in\naturals$ and $\NatParity{p}=1$.}
+                    $\DCDv{D}{p}{q}=\MorNeg{A}{\DCAt{C}{p}{q}}{
+                        \DCAt{C}{p}{\ZSucc{q}}}{\DCDv{C}{p}{q}}$ and
+                        $\DCDv{D}{p}{\ZPred{q}}=\MorNeg{A}{\DCAt{C}{p}{\ZPred{q}}}{
+                            \DCAt{C}{p}{q}}{\DCDv{C}{p}{\ZPred{q}}}$ by
+                        \auto{sign_twist_dc_is_first_quadrant}.
+                    Follows by \auto{dc_col_row_transpose_props}.
+                \caseOf{it is not the case that ($p\in\naturals$ and $\NatParity{p}=1$).}
+                    $\DCDv{D}{p}{q}=\DCDv{C}{p}{q}$ and
+                        $\DCDv{D}{p}{\ZPred{q}}=\DCDv{C}{p}{\ZPred{q}}$ by
+                        \auto{sign_twist_dc_is_first_quadrant}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{cohom_iso_of_signed_diffs}.
+    \end{subproof}
+    Show that there exists $u$ such that
+        $u$ is a function on $\Integers$ and
+        for every $p\in\Integers$ we have
+            $\apply{u}{p}\in\CatHom{A}{\CohomObj{A}{q}{\DCCol{D}{p}}}{
+                \CohomObj{A}{q}{\DCCol{C}{p}}}$ and
+            $\apply{u}{p}$ is an isomorphism from
+                $\CohomObj{A}{q}{\DCCol{D}{p}}$ to
+                $\CohomObj{A}{q}{\DCCol{C}{p}}$ in $A$ and
+            there exists
+                $f_Z\in\CatHom{A}{\snd{\fst{\CohomWitness{A}{q}{\DCCol{D}{p}}}}}{
+                    \snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}$ such that
+                $\CatComp{A}{\fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{
+                    f_Z}=\fst{\snd{\CohomWitness{A}{q}{\DCCol{D}{p}}}}$ and
+                $\CatComp{A}{\apply{u}{p}}{
+                    \snd{\snd{\CohomWitness{A}{q}{\DCCol{D}{p}}}}}=
+                    \CatComp{A}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{
+                        f_Z}$.
+    \begin{subproof}
+        Let $u=\graphOnDomainOp{\Integers}{p}{
+            \choice{\{u_p\in\CatHom{A}{\CohomObj{A}{q}{\DCCol{D}{p}}}{
+                \CohomObj{A}{q}{\DCCol{C}{p}}}\mid
+                \text{$u_p$ is an isomorphism from
+                    $\CohomObj{A}{q}{\DCCol{D}{p}}$ to
+                    $\CohomObj{A}{q}{\DCCol{C}{p}}$ in $A$ and
+                there exists
+                    $f_Z\in\CatHom{A}{\snd{\fst{\CohomWitness{A}{q}{\DCCol{D}{p}}}}}{
+                        \snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}$ such
+                    that
+                    $\CatComp{A}{\fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{
+                        f_Z}=\fst{\snd{\CohomWitness{A}{q}{\DCCol{D}{p}}}}$ and
+                    $\CatComp{A}{u_p}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{D}{p}}}}}=
+                        \CatComp{A}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{
+                            f_Z}$}\}}}$.
+        $u$ is a function on $\Integers$ by
+            \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+        For every $p\in\Integers$ we have
+            $\apply{u}{p}\in\CatHom{A}{\CohomObj{A}{q}{\DCCol{D}{p}}}{
+                \CohomObj{A}{q}{\DCCol{C}{p}}}$ and
+            $\apply{u}{p}$ is an isomorphism from
+                $\CohomObj{A}{q}{\DCCol{D}{p}}$ to
+                $\CohomObj{A}{q}{\DCCol{C}{p}}$ in $A$ and
+            there exists
+                $f_Z\in\CatHom{A}{\snd{\fst{\CohomWitness{A}{q}{\DCCol{D}{p}}}}}{
+                    \snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}$ such that
+                $\CatComp{A}{\fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{
+                    f_Z}=\fst{\snd{\CohomWitness{A}{q}{\DCCol{D}{p}}}}$ and
+                $\CatComp{A}{\apply{u}{p}}{
+                    \snd{\snd{\CohomWitness{A}{q}{\DCCol{D}{p}}}}}=
+                    \CatComp{A}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{
+                        f_Z}$ by
+            \auto{logical_graph_on_domain_apply,choice_member,
+                logical_separation_iff}.
+        Follows by \auto.
+    \end{subproof}
+    Take $u$ such that
+        $u$ is a function on $\Integers$ and
+        for every $p\in\Integers$ we have
+            $\apply{u}{p}\in\CatHom{A}{\CohomObj{A}{q}{\DCCol{D}{p}}}{
+                \CohomObj{A}{q}{\DCCol{C}{p}}}$ and
+            $\apply{u}{p}$ is an isomorphism from
+                $\CohomObj{A}{q}{\DCCol{D}{p}}$ to
+                $\CohomObj{A}{q}{\DCCol{C}{p}}$ in $A$ and
+            there exists
+                $f_Z\in\CatHom{A}{\snd{\fst{\CohomWitness{A}{q}{\DCCol{D}{p}}}}}{
+                    \snd{\fst{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}$ such that
+                $\CatComp{A}{\fst{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{
+                    f_Z}=\fst{\snd{\CohomWitness{A}{q}{\DCCol{D}{p}}}}$ and
+                $\CatComp{A}{\apply{u}{p}}{
+                    \snd{\snd{\CohomWitness{A}{q}{\DCCol{D}{p}}}}}=
+                    \CatComp{A}{\snd{\snd{\CohomWitness{A}{q}{\DCCol{C}{p}}}}}{
+                        f_Z}$.
+    Show that for every $p\in\Integers$ we have
+        $\CatComp{A}{\CochainD{\DCVertCohomComplex{A}{C}{q}}{p}}{
+            \apply{u}{p}}=
+            \CatComp{A}{\apply{u}{\ZSucc{p}}}{
+                \CochainD{\DCVertCohomComplex{A}{D}{q}}{p}}$.
+    \begin{subproof}
+        Fix $p\in\Integers$.
+        $\ZSucc{p}\in\Integers$ by \obv{z_succ_pred_laws}.
+        Let $X_0=\DCAt{C}{p}{q}$ and $X_1=\DCAt{C}{\ZSucc{p}}{q}$.
+        $X_0,X_1\in\catObj[A]$ and $\DCDh{C}{p}{q}\in\CatHom{A}{X_0}{X_1}$ and
+            $\DCDh{D}{p}{q}=\DCDh{C}{p}{q}$ by
+            \auto{is_comm_dc,funs_type_apply,times_tuple_intro,
+                sign_twist_dc_is_first_quadrant}.
+        Let $w_{D0}=\CohomWitness{A}{q}{\DCCol{D}{p}}$ and
+            $w_{D1}=\CohomWitness{A}{q}{\DCCol{D}{\ZSucc{p}}}$.
+        Let $w_{C0}=\CohomWitness{A}{q}{\DCCol{C}{p}}$ and
+            $w_{C1}=\CohomWitness{A}{q}{\DCCol{C}{\ZSucc{p}}}$.
+        Let $Z_{D0}=\snd{\fst{w_{D0}}}$ and $k_{D0}=\fst{\snd{w_{D0}}}$.
+        Let $q_{D0}=\snd{\snd{w_{D0}}}$ and
+            $H_{D0}=\CohomObj{A}{q}{\DCCol{D}{p}}$.
+        Let $Z_{D1}=\snd{\fst{w_{D1}}}$ and $k_{D1}=\fst{\snd{w_{D1}}}$.
+        Let $q_{D1}=\snd{\snd{w_{D1}}}$ and
+            $H_{D1}=\CohomObj{A}{q}{\DCCol{D}{\ZSucc{p}}}$.
+        Let $Z_{C0}=\snd{\fst{w_{C0}}}$ and $k_{C0}=\fst{\snd{w_{C0}}}$.
+        Let $q_{C0}=\snd{\snd{w_{C0}}}$ and
+            $H_{C0}=\CohomObj{A}{q}{\DCCol{C}{p}}$.
+        Let $Z_{C1}=\snd{\fst{w_{C1}}}$ and $k_{C1}=\fst{\snd{w_{C1}}}$.
+        Let $q_{C1}=\snd{\snd{w_{C1}}}$ and
+            $H_{C1}=\CohomObj{A}{q}{\DCCol{C}{\ZSucc{p}}}$.
+        $q_{D0}$ is a cohomology projection to $H_{D0}$ of $\DCCol{D}{p}$ at $q$
+            through $k_{D0}$ from $Z_{D0}$ in $A$ and
+            $q_{D1}$ is a cohomology projection to $H_{D1}$ of
+            $\DCCol{D}{\ZSucc{p}}$ at $q$ through $k_{D1}$ from $Z_{D1}$ in $A$
+            and
+            $q_{C0}$ is a cohomology projection to $H_{C0}$ of $\DCCol{C}{p}$ at
+            $q$ through $k_{C0}$ from $Z_{C0}$ in $A$ and
+            $q_{C1}$ is a cohomology projection to $H_{C1}$ of
+            $\DCCol{C}{\ZSucc{p}}$ at $q$ through $k_{C1}$ from $Z_{C1}$ in $A$
+            by \auto{cohom_witness_props,dc_col_row_transpose_props}.
+        $Z_{D0},H_{D0}\in\catObj[A]$ and $k_{D0}\in\CatHom{A}{Z_{D0}}{X_0}$ and
+            $q_{D0}\in\CatHom{A}{Z_{D0}}{H_{D0}}$ by
+            \auto{is_cohomology_at,is_kernel,is_cokernel,
+                dc_col_row_transpose_props,sign_twist_dc_is_first_quadrant}.
+        $Z_{D1},H_{D1}\in\catObj[A]$ and $k_{D1}\in\CatHom{A}{Z_{D1}}{X_1}$ and
+            $q_{D1}\in\CatHom{A}{Z_{D1}}{H_{D1}}$ by
+            \auto{is_cohomology_at,is_kernel,is_cokernel,
+                dc_col_row_transpose_props,sign_twist_dc_is_first_quadrant}.
+        $Z_{C0},H_{C0}\in\catObj[A]$ and $k_{C0}\in\CatHom{A}{Z_{C0}}{X_0}$ and
+            $q_{C0}\in\CatHom{A}{Z_{C0}}{H_{C0}}$ by
+            \auto{is_cohomology_at,is_kernel,is_cokernel,
+                dc_col_row_transpose_props}.
+        $Z_{C1},H_{C1}\in\catObj[A]$ and $k_{C1}\in\CatHom{A}{Z_{C1}}{X_1}$ and
+            $q_{C1}\in\CatHom{A}{Z_{C1}}{H_{C1}}$ by
+            \auto{is_cohomology_at,is_kernel,is_cokernel,
+                dc_col_row_transpose_props}.
+        $k_{C1}$ is a monomorphism from $Z_{C1}$ to $X_1$ in $A$ by
+            \auto{is_cohomology_at,kernel_is_mono,dc_col_row_transpose_props}.
+        $q_{D0}$ is an epimorphism from $Z_{D0}$ to $H_{D0}$ in $A$ by
+            \auto{cohomology_proj_epi,dc_col_row_transpose_props}.
+        Let $d_D=\DCHorizOnVertCohom{A}{D}{p}{q}$ and
+            $d_C=\DCHorizOnVertCohom{A}{C}{p}{q}$.
+        $d_D\in\CatHom{A}{H_{D0}}{H_{D1}}$ and
+            $\CochainD{\DCVertCohomComplex{A}{D}{q}}{p}=d_D$ by
+            \auto{dc_vert_cohom_complex_props,cochain_complex_props}.
+        $d_C\in\CatHom{A}{H_{C0}}{H_{C1}}$ and
+            $\CochainD{\DCVertCohomComplex{A}{C}{q}}{p}=d_C$ by
+            \auto{dc_vert_cohom_complex_props,cochain_complex_props}.
+        Take $g_0\in\CatHom{A}{Z_{D0}}{Z_{C0}}$ such that
+            $\CatComp{A}{k_{C0}}{g_0}=k_{D0}$ and
+            $\CatComp{A}{\apply{u}{p}}{q_{D0}}=\CatComp{A}{q_{C0}}{g_0}$ by
+            \auto.
+        Take $g_1\in\CatHom{A}{Z_{D1}}{Z_{C1}}$ such that
+            $\CatComp{A}{k_{C1}}{g_1}=k_{D1}$ and
+            $\CatComp{A}{\apply{u}{\ZSucc{p}}}{q_{D1}}=
+                \CatComp{A}{q_{C1}}{g_1}$ by \auto.
+        Take $f_D\in\CatHom{A}{Z_{D0}}{Z_{D1}}$ such that
+            $\CatComp{A}{k_{D1}}{f_D}=\CatComp{A}{\DCDh{D}{p}{q}}{k_{D0}}$ and
+            $\CatComp{A}{d_D}{q_{D0}}=\CatComp{A}{q_{D1}}{f_D}$ by
+            \auto{dc_vert_cohom_complex_props}.
+        Take $f_C\in\CatHom{A}{Z_{C0}}{Z_{C1}}$ such that
+            $\CatComp{A}{k_{C1}}{f_C}=\CatComp{A}{\DCDh{C}{p}{q}}{k_{C0}}$ and
+            $\CatComp{A}{d_C}{q_{C0}}=\CatComp{A}{q_{C1}}{f_C}$ by
+            \auto{dc_vert_cohom_complex_props}.
+        $\CatComp{A}{g_1}{f_D}\in\CatHom{A}{Z_{D0}}{Z_{C1}}$ and
+            $\CatComp{A}{f_C}{g_0}\in\CatHom{A}{Z_{D0}}{Z_{C1}}$ and
+            $\CatComp{A}{d_C}{\apply{u}{p}}\in\CatHom{A}{H_{D0}}{H_{C1}}$ and
+            $\CatComp{A}{\apply{u}{\ZSucc{p}}}{d_D}\in\CatHom{A}{H_{D0}}{H_{C1}}$
+            by \auto{cat_comp_mem}.
+        $\CatComp{A}{k_{C1}}{\CatComp{A}{g_1}{f_D}}=
+            \CatComp{A}{k_{D1}}{f_D}=
+            \CatComp{A}{\DCDh{C}{p}{q}}{k_{D0}}=
+            \CatComp{A}{\CatComp{A}{\DCDh{C}{p}{q}}{k_{C0}}}{g_0}=
+            \CatComp{A}{k_{C1}}{\CatComp{A}{f_C}{g_0}}$ by
+            \auto{cat_comp_assoc}.
+        $\CatComp{A}{g_1}{f_D}=\CatComp{A}{f_C}{g_0}$ by \obv{cat_is_mono}.
+        $\CatComp{A}{\CatComp{A}{d_C}{\apply{u}{p}}}{q_{D0}}=
+            \CatComp{A}{\CatComp{A}{d_C}{q_{C0}}}{g_0}=
+            \CatComp{A}{q_{C1}}{\CatComp{A}{f_C}{g_0}}=
+            \CatComp{A}{\CatComp{A}{q_{C1}}{g_1}}{f_D}=
+            \CatComp{A}{\CatComp{A}{\apply{u}{\ZSucc{p}}}{d_D}}{q_{D0}}$ by
+            \auto{cat_comp_assoc}.
+        Follows by \obv{cat_is_epi}.
+    \end{subproof}
+    $u$ is a cochain map from $\DCVertCohomComplex{A}{D}{q}$ to
+        $\DCVertCohomComplex{A}{C}{q}$ in $A$ by
+        \auto{is_cochain_map,dc_vert_cohom_complex_props}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Sign-twisting converts commuting double complexes to anticommuting ones]\label{sign_twist_dc_props}
+    Let $A$ be an abelian category.
+    Suppose $C$ is a first-quadrant commuting double complex in $A$.
+    Let $D=\SignTwistDC{A}{C}$.
+    Then
+    \begin{enumerate}
+        \item $D$ is a first-quadrant double complex in $A$
+        \item for all $p,q\in\Integers$ we have
+            $\DCAt{D}{p}{q}=\DCAt{C}{p}{q}$ and
+            $\DCDh{D}{p}{q}=\DCDh{C}{p}{q}$
+        \item for every $q\in\Integers$ there exists $u$ such that
+            $u$ is a cochain map from $\DCVertCohomComplex{A}{D}{q}$ to
+                $\DCVertCohomComplex{A}{C}{q}$ in $A$ and
+            for every $p\in\Integers$ we have
+                $\apply{u}{p}$ is an isomorphism from
+                $\CohomObj{A}{q}{\DCCol{D}{p}}$ to
+                $\CohomObj{A}{q}{\DCCol{C}{p}}$ in $A$
+        \item for all $p,q\in\Integers$ there exists $v$ such that
+            $v$ is an isomorphism from
+                $\CohomObj{A}{p}{\DCVertCohomComplex{A}{D}{q}}$ to
+                $\CohomObj{A}{p}{\DCVertCohomComplex{A}{C}{q}}$ in $A$
+        \item for all $p,q\in\Integers$ there exists $w$ such that
+            $w$ is an isomorphism from
+                $\CohomObj{A}{p}{\DCVertCohomComplex{A}{\DCTranspose{D}}{q}}$ to
+                $\CohomObj{A}{p}{\DCVertCohomComplex{A}{\DCTranspose{C}}{q}}$ in
+                $A$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $C$ is a commuting double complex in $A$ by \obv{is_first_quadrant_comm_dc}.
+    $D$ is a first-quadrant double complex in $A$ and
+        for all $p,q\in\Integers$ we have
+            $\DCAt{D}{p}{q}=\DCAt{C}{p}{q}$ and $\DCDh{D}{p}{q}=\DCDh{C}{p}{q}$
+        by \obv{sign_twist_dc_is_first_quadrant}.
+    $D$ is an anticommuting double complex in $A$ by \obv{is_first_quadrant_dc}.
+    Show that for all $p,q\in\Integers$ there exists $v$ such that
+        $v$ is an isomorphism from
+            $\CohomObj{A}{p}{\DCVertCohomComplex{A}{D}{q}}$ to
+            $\CohomObj{A}{p}{\DCVertCohomComplex{A}{C}{q}}$ in $A$.
+    \begin{subproof}
+        Fix $p,q\in\Integers$.
+        Take $u$ such that
+            $u$ is a cochain map from $\DCVertCohomComplex{A}{D}{q}$ to
+                $\DCVertCohomComplex{A}{C}{q}$ in $A$ and
+            for every $x\in\Integers$ we have
+                $\apply{u}{x}$ is an isomorphism from
+                $\CohomObj{A}{q}{\DCCol{D}{x}}$ to
+                $\CohomObj{A}{q}{\DCCol{C}{x}}$ in $A$ by
+            \obv{sign_twist_dc_vert_cohom_iso}.
+        $\ZPred{p},\ZSucc{p}\in\Integers$ and $\ZSucc{\ZPred{p}}=p$ by
+            \obv{z_succ_pred_laws}.
+        $\CohomInducedMor{A}{p}{\DCVertCohomComplex{A}{D}{q}}{
+            \DCVertCohomComplex{A}{C}{q}}{u}$ is an isomorphism from
+            $\CohomObj{A}{p}{\DCVertCohomComplex{A}{D}{q}}$ to
+            $\CohomObj{A}{p}{\DCVertCohomComplex{A}{C}{q}}$ in $A$ by
+            \auto{cohom_iso_of_three_deg_isos,dc_vert_cohom_complex_props}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $p,q\in\Integers$ there exists $w$ such that
+        $w$ is an isomorphism from
+            $\CohomObj{A}{p}{\DCVertCohomComplex{A}{\DCTranspose{D}}{q}}$ to
+            $\CohomObj{A}{p}{\DCVertCohomComplex{A}{\DCTranspose{C}}{q}}$ in $A$.
+    \begin{subproof}
+        Fix $p,q\in\Integers$.
+        $\DCTranspose{D}$ is an anticommuting double complex in $A$ and
+            $\DCTranspose{C}$ is a commuting double complex in $A$ by
+            \auto{dc_col_row_transpose_props}.
+        Let $K_1=\DCVertCohomComplex{A}{\DCTranspose{D}}{q}$ and
+            $K_2=\DCVertCohomComplex{A}{\DCTranspose{C}}{q}$.
+        $K_1$ is a cochain complex in $A$ and $K_2$ is a cochain complex in $A$
+            by \auto{dc_vert_cohom_complex_props}.
+        For every $x\in\Integers$ we have
+            $\DCCol{\DCTranspose{D}}{x}=\DCRow{D}{x}=\DCRow{C}{x}=
+                \DCCol{\DCTranspose{C}}{x}$ by
+            \auto{dc_col_row_transpose_props,dc_row,
+                sign_twist_dc_is_first_quadrant}.
+        For every $x\in\Integers$ we have
+            $\CochainAt{K_1}{x}=\CochainAt{K_2}{x}$ by
+            \auto{dc_vert_cohom_complex_props}.
+        Show that for every $x\in\Integers$ we have
+            $\CochainD{K_1}{x}=\CochainD{K_2}{x}$ or
+            $\CochainD{K_1}{x}=\MorNeg{A}{\CochainAt{K_2}{x}}{
+                \CochainAt{K_2}{\ZSucc{x}}}{\CochainD{K_2}{x}}$.
+        \begin{subproof}
+            Fix $x\in\Integers$.
+            $\ZSucc{x}\in\Integers$ by \obv{z_succ_pred_laws}.
+            $\DCDh{\DCTranspose{D}}{x}{q}=\DCDv{D}{q}{x}$ and
+                $\DCDh{\DCTranspose{C}}{x}{q}=\DCDv{C}{q}{x}$ by
+                \auto{dc_col_row_transpose_props}.
+            Let $R_0=\DCRow{C}{x}$ and $R_1=\DCRow{C}{\ZSucc{x}}$.
+            $R_0$ is a cochain complex in $A$ and $R_1$ is a cochain complex in
+                $A$ by \auto{dc_col_row_transpose_props}.
+            Let $w_0=\CohomWitness{A}{q}{R_0}$ and
+                $w_1=\CohomWitness{A}{q}{R_1}$.
+            Let $Z_0=\snd{\fst{w_0}}$ and $k_0=\fst{\snd{w_0}}$.
+            Let $q_0=\snd{\snd{w_0}}$ and $H_0=\CohomObj{A}{q}{R_0}$.
+            Let $Z_1=\snd{\fst{w_1}}$ and $k_1=\fst{\snd{w_1}}$.
+            Let $q_1=\snd{\snd{w_1}}$ and $H_1=\CohomObj{A}{q}{R_1}$.
+            $\CochainAt{K_2}{x}=H_0$ and $\CochainAt{K_2}{\ZSucc{x}}=H_1$ by
+                \auto{dc_vert_cohom_complex_props}.
+            $q_0$ is a cohomology projection to $H_0$ of $R_0$ at $q$ through
+                $k_0$ from $Z_0$ in $A$ and
+                $q_1$ is a cohomology projection to $H_1$ of $R_1$ at $q$
+                through $k_1$ from $Z_1$ in $A$ by \obv{cohom_witness_props}.
+            $\DCAt{C}{q}{x},\DCAt{C}{q}{\ZSucc{x}}\in\catObj[A]$ and
+                $\DCDv{C}{q}{x}\in\CatHom{A}{\DCAt{C}{q}{x}}{
+                    \DCAt{C}{q}{\ZSucc{x}}}$ by
+                \auto{is_comm_dc,funs_type_apply,times_tuple_intro}.
+            $Z_0,H_0\in\catObj[A]$ and
+                $k_0\in\CatHom{A}{Z_0}{\DCAt{C}{q}{x}}$ and
+                $q_0\in\CatHom{A}{Z_0}{H_0}$ by
+                \auto{is_cohomology_at,is_kernel,is_cokernel,
+                    dc_col_row_transpose_props}.
+            $Z_1,H_1\in\catObj[A]$ and
+                $k_1\in\CatHom{A}{Z_1}{\DCAt{C}{q}{\ZSucc{x}}}$ and
+                $q_1\in\CatHom{A}{Z_1}{H_1}$ by
+                \auto{is_cohomology_at,is_kernel,is_cokernel,
+                    dc_col_row_transpose_props}.
+            Let $h_C=\DCHorizOnVertCohom{A}{\DCTranspose{C}}{x}{q}$ and
+                $h_D=\DCHorizOnVertCohom{A}{\DCTranspose{D}}{x}{q}$.
+            $h_C\in\CatHom{A}{H_0}{H_1}$ and $\CochainD{K_2}{x}=h_C$ by
+                \auto{dc_vert_cohom_complex_props,cochain_complex_props}.
+            $\CochainD{K_1}{x}=h_D$ by \auto{dc_vert_cohom_complex_props}.
+            Take $f_Z\in\CatHom{A}{Z_0}{Z_1}$ such that
+                $\CatComp{A}{k_1}{f_Z}=\CatComp{A}{\DCDv{C}{q}{x}}{k_0}$ and
+                $\CatComp{A}{h_C}{q_0}=\CatComp{A}{q_1}{f_Z}$ by
+                \auto{dc_vert_cohom_complex_props}.
+            \begin{byCase}
+                \caseOf{$q\in\naturals$ and $\NatParity{q}=1$.}
+                    $\DCDv{D}{q}{x}=\MorNeg{A}{\DCAt{C}{q}{x}}{
+                        \DCAt{C}{q}{\ZSucc{x}}}{\DCDv{C}{q}{x}}$ by
+                        \auto{sign_twist_dc_is_first_quadrant}.
+                    Let $g_Z=\MorNeg{A}{Z_0}{Z_1}{f_Z}$ and
+                        $h_N=\MorNeg{A}{H_0}{H_1}{h_C}$.
+                    $g_Z\in\CatHom{A}{Z_0}{Z_1}$ and $h_N\in\CatHom{A}{H_0}{H_1}$
+                        by \obv{mor_group_mem}.
+                    $\CatComp{A}{k_1}{g_Z}=\CatComp{A}{\DCDv{D}{q}{x}}{k_0}$ and
+                        $\CatComp{A}{h_N}{q_0}=\CatComp{A}{q_1}{g_Z}$ by
+                        \auto{cat_comp_neg}.
+                    $h_N=h_D$ by \auto{dc_vert_cohom_complex_props}.
+                    Follows by \auto.
+                \caseOf{it is not the case that ($q\in\naturals$ and $\NatParity{q}=1$).}
+                    $\DCDv{D}{q}{x}=\DCDv{C}{q}{x}$ by
+                        \auto{sign_twist_dc_is_first_quadrant}.
+                    $h_C=h_D$ by \auto{dc_vert_cohom_complex_props}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        $\ZPred{p},\ZSucc{p}\in\Integers$ and $\ZSucc{\ZPred{p}}=p$ by
+            \obv{z_succ_pred_laws}.
+        $\CochainAt{K_1}{\ZPred{p}}=\CochainAt{K_2}{\ZPred{p}}$ and
+            $\CochainAt{K_1}{p}=\CochainAt{K_2}{p}$ and
+            $\CochainAt{K_1}{\ZSucc{p}}=\CochainAt{K_2}{\ZSucc{p}}$.
+        ($\CochainD{K_1}{p}=\CochainD{K_2}{p}$ or
+            $\CochainD{K_1}{p}=\MorNeg{A}{\CochainAt{K_2}{p}}{
+                \CochainAt{K_2}{\ZSucc{p}}}{\CochainD{K_2}{p}}$) and
+            ($\CochainD{K_1}{\ZPred{p}}=\CochainD{K_2}{\ZPred{p}}$ or
+            $\CochainD{K_1}{\ZPred{p}}=\MorNeg{A}{\CochainAt{K_2}{\ZPred{p}}}{
+                \CochainAt{K_2}{p}}{\CochainD{K_2}{\ZPred{p}}}$) by \auto.
+        Take $f_Z,w$ such that
+        \begin{itemize}
+            \item $f_Z\in\CatHom{A}{\snd{\fst{\CohomWitness{A}{p}{K_1}}}}{
+                    \snd{\fst{\CohomWitness{A}{p}{K_2}}}}$
+            \item $w\in\CatHom{A}{\CohomObj{A}{p}{K_1}}{\CohomObj{A}{p}{K_2}}$ and
+                    $w$ is an isomorphism from $\CohomObj{A}{p}{K_1}$ to
+                    $\CohomObj{A}{p}{K_2}$ in $A$
+            \item $\CatComp{A}{\fst{\snd{\CohomWitness{A}{p}{K_2}}}}{f_Z}=
+                    \fst{\snd{\CohomWitness{A}{p}{K_1}}}$
+            \item $\CatComp{A}{w}{\snd{\snd{\CohomWitness{A}{p}{K_1}}}}=
+                    \CatComp{A}{\snd{\snd{\CohomWitness{A}{p}{K_2}}}}{f_Z}$
+        \end{itemize} by \obv{cohom_iso_of_signed_diffs}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{sign_twist_dc_vert_cohom_iso}.
+\end{proof}
+

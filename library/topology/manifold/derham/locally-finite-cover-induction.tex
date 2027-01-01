@@ -1,0 +1,557 @@
+\import{topology/manifold/derham/finite-cover-induction.tex}
+\import{topology/properties/compactness-hausdorff.tex}
+\import{topology/properties/compact-sublevel-neighbourhood.tex}
+\import{topology/manifold/smooth/partitions-of-unity.tex}
+\import{set/indexed-family.tex}
+\import{set/natural-shift.tex}
+\import{nat/parity.tex}
+\import{nat/successor.tex}
+
+\section{Gluing along a countable compact exhaustion}
+
+Suppose a property of open sets passes to a union whenever it holds on
+both sets and their intersection. In a locally compact Hausdorff space
+with a countable basis, one additional rule suffices to pass from a basis
+closed under intersections to the entire space. The rule is stability
+under countable disjoint unions.
+
+First we enlarge the basis by finite unions. Then we cover each of a
+sequence of compact shells by finitely many basis elements. Taking thick
+enough shells allows us to keep the even members disjoint from one
+another and similarly for the odd members. The overlap of these two
+unions is handled by the same disjoint union rule, applied twice.
+
+\subsection{Finite unions of basis elements}
+
+\begin{lemma}\label{finite_intersection_in_binary_intersection_family}
+    Suppose for all $U,V\in B$ we have $U\inter V\in B$.
+    Suppose $F\subseteq B$ and $F$ is finite and $F$ is inhabited.
+    Then $\inters{F}\in B$.
+\end{lemma}
+\begin{proof}
+    Let $P=\{D\in\pow{F}\mid \text{$D=\emptyset$ or $\inters{D}\in B$}\}$.
+    $\emptyset\in P$ by \auto{powerset_bottom}.
+    Show that for all $D,U$ such that $D\in P$ and $U\in F$ we have $\cons{U}{D}\in P$.
+    \begin{subproof}
+        Fix $D,U$.
+        Assume $D\in P$ and $U\in F$.
+        $U\in B$ by \auto{subseteq}.
+        $D\subseteq F$ and $\cons{U}{D}\in\pow{F}$ by
+            \auto{powerset_elim,cons_subseteq_intro,powerset_intro}.
+        \begin{byCase}
+        \caseOf{$D=\emptyset$.}
+            $\inters{\cons{U}{D}}=U$ by \auto{cons_emptyset_eq_singleton,inters_singleton}.
+            Follows by \auto.
+        \caseOf{$D\neq\emptyset$.}
+            $D$ is inhabited and $\inters{D}\in B$ by \auto{nonempty_inhabited}.
+            $\inters{\cons{U}{D}}=U\inter\inters{D}\in B$ by \auto{inters_cons}.
+            Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    $F\in P$ by \auto{finite_induction}.
+    Follows by \auto{emptyset}.
+\end{proof}
+
+\begin{lemma}\label{finite_unions_overlap_in_intersection_family}
+    Suppose for all $U,V\in B$ we have $U\inter V\in B$.
+    Suppose $D,E\subseteq B$ and $D$ is finite and $E$ is finite.
+    Then there exists a finite set $F$ such that $F\subseteq B$ and
+        $\unions{F}=\unions{D}\inter\unions{E}$.
+\end{lemma}
+\begin{proof}
+    Let $f=\graphOnDomainOp{D\times E}{p}{\fst{p}\inter\snd{p}}$.
+    For every $p\in D\times E$ we have $\fst{p}\in B$ and $\snd{p}\in B$ by
+        \auto{times_proj_elim,subseteq}.
+    Hence $f\in\funs{D\times E}{B}$ by \auto{logical_graph_on_domain_type}.
+    $f$ is a function and $\dom{f}=D\times E$ by \auto{funs_elim}.
+    Let $F=\ran{f}$.
+    $F\subseteq B$ and $F$ is finite by \auto{funs_ran,finite_times,finite_typed_function_image,img_dom}.
+    Show that for every $x$ we have $x\in\unions{F}$ iff $x\in\unions{D}\inter\unions{E}$.
+    \begin{subproof}
+        Fix $x$.
+        Show that if $x\in\unions{F}$, then $x\in\unions{D}\inter\unions{E}$.
+        \begin{subproof}
+            Assume $x\in\unions{F}$.
+            Take $T\in F$ such that $x\in T$ by \auto{unions_iff}.
+            Take $p\in D\times E$ such that $f(p)=T$ by \auto{fun_ran_iff}.
+            $T=\fst{p}\inter\snd{p}$ by \auto{logical_graph_on_domain_apply}.
+            Follows by \auto{times_proj_elim,inter,unions_iff}.
+        \end{subproof}
+        Show that if $x\in\unions{D}\inter\unions{E}$, then $x\in\unions{F}$.
+        \begin{subproof}
+            Assume $x\in\unions{D}\inter\unions{E}$.
+            Take $U\in D$ such that $x\in U$ by \auto{unions_iff,inter}.
+            Take $V\in E$ such that $x\in V$ by \auto{unions_iff,inter}.
+            $(U,V)\in D\times E$ by \auto{times_tuple_intro}.
+            $\apply{f}{(U,V)}=U\inter V$ by \auto{logical_graph_on_domain_apply,fst_eq,snd_eq}.
+            $U\inter V\in F$ by \auto{fun_ran_iff}.
+            Follows by \auto{inter,unions_iff}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $\unions{F}=\unions{D}\inter\unions{E}$ by \auto{setext}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Enlarging a basis by finite unions]\label{finite_basis_hull_for_gluing}
+    Let $M$ be a topological space.
+    Suppose $B$ is an open basis of $M$.
+    Suppose for all $U,V\in B$ we have $U\inter V\in B$.
+    Let $G\subseteq\opens[M]$.
+    Suppose $\emptyset\in G$ and $B\subseteq G$.
+    Suppose for all $U,V\in G$ such that $U\inter V\in G$ we have $U\union V\in G$.
+    Then there exists $P\subseteq G$ such that
+        (for all $U,V\in P$ we have $U\inter V\in P$) and
+        for all $K,O$ such that $K$ is compact in $M$ and $O\in\opens[M]$ and $K\subseteq O$
+            there exists $U\in P$ such that $K\subseteq U$ and $U\subseteq O$.
+\end{lemma}
+\begin{proof}
+    Show that for every $D$ such that $D\subseteq B$ and $D$ is finite we have $\unions{D}\in G$.
+    \begin{subproof}
+        Fix $D$.
+        Assume $D\subseteq B$ and $D$ is finite.
+        Show that for every $F$ such that $F\subseteq D$ and $F$ is inhabited we have $\inters{F}\in G$.
+        \begin{subproof}
+            Fix $F$.
+            Assume $F\subseteq D$ and $F$ is inhabited.
+            $F\subseteq B$ and $F$ is finite by \auto{subseteq_transitive,subseteq_finite_is_finite}.
+            $\inters{F}\in B$ by \auto{finite_intersection_in_binary_intersection_family}.
+            Follows by \auto{subseteq}.
+        \end{subproof}
+        Follows by \auto{finite_union_overlap_induction}.
+    \end{subproof}
+    Let $P=\{U\in G\mid \text{there exists a finite set $D$ such that $D\subseteq B$ and $\unions{D}=U$}\}$.
+    $P\subseteq G$ by \auto{subseteq}.
+    Show that for all $U,V\in P$ we have $U\inter V\in P$.
+    \begin{subproof}
+        Fix $U,V\in P$.
+        Take a finite set $D$ such that $D\subseteq B$ and $\unions{D}=U$ by \auto.
+        Take a finite set $E$ such that $E\subseteq B$ and $\unions{E}=V$ by \auto.
+        Take a finite set $F$ such that $F\subseteq B$ and $\unions{F}=U\inter V$
+            by \auto{finite_unions_overlap_in_intersection_family}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $K,O$ such that $K$ is compact in $M$ and $O\in\opens[M]$ and $K\subseteq O$
+        there exists $U\in P$ such that $K\subseteq U$ and $U\subseteq O$.
+    \begin{subproof}
+        Fix $K,O$.
+        Assume $K$ is compact in $M$ and $O\in\opens[M]$ and $K\subseteq O$.
+        Let $C=\{V\in B\mid V\subseteq O\}$.
+        $C\subseteq B$ and $C\subseteq\opens[M]$ by \auto{open_basis,subseteq}.
+        Show that $C$ covers $K$.
+        \begin{subproof}
+            Fix $x\in K$.
+            $x\in O$ by \auto{subseteq}.
+            Take $V\in B$ such that $x\in V\subseteq O$ by \auto{open_basis}.
+            Follows by \auto.
+        \end{subproof}
+        Take a finite set $D$ such that $D\subseteq C$ and $D$ covers $K$
+            by \auto{compact_in_ambient_finite_subcover}.
+        $D\subseteq B$ and $K\subseteq\unions{D}$ by \auto{subseteq_transitive,covers_unions_intro}.
+        $\unions{D}\subseteq O$ by \auto{subseteq,unions_iff}.
+        $\unions{D}\in P$ by \auto.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Gluing two disjoint families}
+
+\begin{lemma}\label{disjoint_sequence_gluing_after_intersection}
+    Suppose for every $r\in\funs{\naturals}{G}$ such that $r$ is pairwise disjoint on $\naturals$
+        we have $\unions{\ran{r}}\in G$.
+    Let $s\in\funs{\naturals}{G}$.
+    Suppose $s$ is pairwise disjoint on $\naturals$.
+    Suppose for every $n\in\naturals$ we have $U\inter s(n)\in G$.
+    Then $U\inter\unions{\ran{s}}\in G$.
+\end{lemma}
+\begin{proof}
+    Let $r=\graphOnDomainOp{\naturals}{n}{U\inter s(n)}$.
+    $r\in\funs{\naturals}{G}$ and for every $n\in\naturals$ we have $r(n)=U\inter s(n)$ by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    For all $i,j\in\naturals$ such that $i\neq j$ we have $r(i)$ is disjoint from $r(j)$ by
+        \auto{pairwise_disjoint_on,disjoint,inter}.
+    Hence $r$ is pairwise disjoint on $\naturals$ by \auto{pairwise_disjoint_family_iff}.
+    $\unions{\ran{r}}\in G$ by \auto.
+    $s$ is a function and $r$ is a function and $\dom{s}=\naturals$ and $\dom{r}=\naturals$
+        by \auto{funs_elim}.
+    Show that for every $x$ we have $x\in\unions{\ran{r}}$ iff $x\in U\inter\unions{\ran{s}}$.
+    \begin{subproof}
+        Fix $x$.
+        $x\in\unions{\ran{r}}$ iff there exists $n\in\naturals$ such that $x\in r(n)$ by
+            \auto{unions_iff,fun_ran_iff}.
+        $x\in\unions{\ran{s}}$ iff there exists $n\in\naturals$ such that $x\in s(n)$ by
+            \auto{unions_iff,fun_ran_iff}.
+        Follows by \auto{inter}.
+    \end{subproof}
+    Follows by \auto{setext}.
+\end{proof}
+
+\begin{lemma}\label{two_disjoint_sequence_gluing}
+    Suppose for all $U,V\in G$ such that $U\inter V\in G$ we have $U\union V\in G$.
+    Suppose for every $r\in\funs{\naturals}{G}$ such that $r$ is pairwise disjoint on $\naturals$
+        we have $\unions{\ran{r}}\in G$.
+    Let $P\subseteq G$.
+    Suppose for all $U,V\in P$ we have $U\inter V\in P$.
+    Let $s,t\in\funs{\naturals}{P}$.
+    Suppose $s$ is pairwise disjoint on $\naturals$ and $t$ is pairwise disjoint on $\naturals$.
+    Then $\unions{\ran{s}}\union\unions{\ran{t}}\in G$.
+\end{lemma}
+\begin{proof}
+    $s,t\in\funs{\naturals}{G}$ by \auto{funs_weaken_codom}.
+    Let $X=\unions{\ran{s}}$ and $Y=\unions{\ran{t}}$.
+    $X,Y\in G$ by \auto.
+    Show that for every $n\in\naturals$ we have $X\inter t(n)\in G$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        $t(n)\in P$ and for every $m\in\naturals$ we have $s(m)\in P$ by \auto{funs_type_apply}.
+        For every $m\in\naturals$ we have $t(n)\inter s(m)\in G$ by \auto{subseteq}.
+        $t(n)\inter X\in G$ by \auto{disjoint_sequence_gluing_after_intersection}.
+        Follows by \auto{inter_comm}.
+    \end{subproof}
+    $X\inter Y\in G$ by \auto{disjoint_sequence_gluing_after_intersection}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{compact_shell_doubled_index}
+    Let $i,j$ be natural numbers.
+    Suppose $i\natLe j$.
+    Then $i+i\natLe j+j$ and $\suc{i}+\suc{i}=\natPlusTwo{i+i}$.
+\end{lemma}
+\begin{proof}
+    $i+i\natLe i+j$ and $j+i\natLe j+j$ by \auto{natural_addition_subseteq_iff}.
+    $i+j=j+i$ by \auto{natural_addition_commutative}.
+    $\suc{i}\in\naturals$ by \auto{omega_successor}.
+    Follows by \auto{subseteq_transitive,num_addition_successor_left,num_addition_successor_right}.
+\end{proof}
+
+\begin{lemma}[Alternating a sequence of overlapping sets]\label{alternating_sequence_gluing}
+    Suppose for all $U,V\in G$ such that $U\inter V\in G$ we have $U\union V\in G$.
+    Suppose for every $r\in\funs{\naturals}{G}$ such that $r$ is pairwise disjoint on $\naturals$
+        we have $\unions{\ran{r}}\in G$.
+    Let $P\subseteq G$.
+    Suppose for all $U,V\in P$ we have $U\inter V\in P$.
+    Let $a\in\funs{\naturals}{P}$.
+    Suppose for all $i,j\in\naturals$ such that $\natPlusTwo{i}\natLe j$
+        we have $a(i)$ is disjoint from $a(j)$.
+    Then $\unions{\ran{a}}\in G$.
+\end{lemma}
+\begin{proof}
+    Let $s=\graphOnDomainOp{\naturals}{n}{a(n+n)}$ and
+        $t=\graphOnDomainOp{\naturals}{n}{a(\suc{n+n})}$.
+    For every $n\in\naturals$ we have $n+n,\suc{n+n}\in\naturals$ by
+        \auto{num_addition_on_naturals,omega_successor}.
+    $s,t\in\funs{\naturals}{P}$ by \auto{logical_graph_on_domain_type,funs_type_apply}.
+    For every $n\in\naturals$ we have $s(n)=a(n+n)$ and $t(n)=a(\suc{n+n})$ by
+        \auto{logical_graph_on_domain_apply}.
+    Show that for all $i,j\in\naturals$ such that $i\in j$ we have
+        $s(i)$ is disjoint from $s(j)$ and $t(i)$ is disjoint from $t(j)$.
+    \begin{subproof}
+        Fix $i,j\in\naturals$.
+        Assume $i\in j$.
+        $\suc{i}\in\naturals$ and $\suc{i}\natLe j$ and $i\natLe j$ by
+            \auto{omega_successor,ordinal_suc_subseteq,natural_number_is_ordinal,suc_subseteq_elim}.
+        $\natPlusTwo{i+i}=\suc{i}+\suc{i}\natLe j+j$ by \auto{compact_shell_doubled_index}.
+        $\natPlusTwo{i+i}\in\naturals$ by \auto{omega_successor}.
+        $\natPlusThree{i+i}\natLe\suc{j+j}$ by \auto{natural_suc_subseteq_suc_iff}.
+        Follows by \auto.
+    \end{subproof}
+    For all $i,j\in\naturals$ such that $i\neq j$ we have $i\in j$ or $j\in i$ by
+        \auto{natural_number_is_ordinal,ordinal_in_trichotomy}.
+    $s$ is pairwise disjoint on $\naturals$ and $t$ is pairwise disjoint on $\naturals$ by
+        \auto{pairwise_disjoint_family_iff,disjoint_symmetric}.
+    $\unions{\ran{s}}\union\unions{\ran{t}}\in G$ by \auto{two_disjoint_sequence_gluing}.
+    $a$ is a function and $s$ is a function and $t$ is a function and
+        $\dom{a}=\naturals$ and $\dom{s}=\naturals$ and $\dom{t}=\naturals$ by \auto{funs_elim}.
+    Show that $\ran{a}=\ran{s}\union\ran{t}$.
+    \begin{subproof}
+        Show that every element of $\ran{a}$ is an element of $\ran{s}\union\ran{t}$.
+        \begin{subproof}
+            Fix $A\in\ran{a}$.
+            Take $k\in\naturals$ such that $a(k)=A$ by \auto{fun_ran_iff}.
+            Take $n\in\naturals$ such that $k=n+n$ or $k=\suc{n+n}$ by \auto{natural_even_or_odd}.
+            $A=s(n)$ or $A=t(n)$ by \auto.
+            Follows by \auto{fun_ran_iff,union_iff}.
+        \end{subproof}
+        For every $n\in\naturals$ we have $s(n),t(n)\in\ran{a}$ by \auto{fun_ran_iff}.
+        $\ran{s}\subseteq\ran{a}$ and $\ran{t}\subseteq\ran{a}$ by \auto{subseteq,fun_ran_iff}.
+        Follows by \auto{subseteq_antisymmetric,subseteq,union_subsets_is_subset}.
+    \end{subproof}
+    $\unions{\ran{a}}=\unions{\ran{s}}\union\unions{\ran{t}}$ by \auto{unions_iff,union_iff,setext}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Thick shells in a compact exhaustion}
+
+Write $W_n\subseteq L_n\subseteq W_{n+1}$, where $W_n$ is open,
+$L_n$ is compact and $L_0$ is empty. Cover the compact set
+$L_{2i+2}\setminus W_{2i}$ inside the open set
+$W_{2i+3}\setminus L_{2i-1}$. At $i=0$ we remove the empty set.
+The resulting open sets can meet only at consecutive indices.
+
+\begin{lemma}\label{compact_shell_nesting}
+    Suppose for every $n\in\naturals$ we have $L(n)\subseteq L(\suc{n})$.
+    Let $i,j$ be natural numbers.
+    Suppose $i\natLe j$.
+    Then $L(i)\subseteq L(j)$.
+\end{lemma}
+\begin{proof}
+    Let $P=\{k\in\naturals\mid L(i)\subseteq L(i+k)\}$.
+    $\emptyset\in P$ by \auto{omega_empty,num_addition_zero_right,subseteq_refl}.
+    Show that for every $k\in P$ we have $\suc{k}\in P$.
+    \begin{subproof}
+        Fix $k\in P$.
+        $k\in\naturals$ and $i+k\in\naturals$ and $L(i)\subseteq L(i+k)$ by
+            \auto{num_addition_on_naturals}.
+        $i+\suc{k}=\suc{i+k}$ by \auto{num_addition_successor_right}.
+        Follows by \auto{omega_successor,subseteq_transitive}.
+    \end{subproof}
+    $P$ is an inductive set by \auto{inductive_set}.
+    $\naturals\subseteq P$ by \auto{omega_minimal,subseteq}.
+    Take a natural number $k$ such that $j=i+k$ by \auto{natural_additive_difference}.
+    Follows by \auto{subseteq}.
+\end{proof}
+
+\begin{lemma}\label{compact_shell_index_separation}
+    Let $i,j$ be natural numbers.
+    Suppose $\natPlusTwo{i}\natLe j$.
+    Then $\natPlusThree{i+i}\natLe\unions{j+j}$ and $\unions{j+j}\in\naturals$.
+\end{lemma}
+\begin{proof}
+    Let $k=\natPlusTwo{i}$ and $m=\natPlusThree{i+i}$.
+    $\suc{i},k,m,j+j\in\naturals$ by \auto{omega_successor,num_addition_on_naturals}.
+    $\suc{i}+\suc{i}=\natPlusTwo{i+i}$ by \auto{compact_shell_doubled_index,subseteq_refl}.
+    $k+k=\suc{m}$ by \auto{compact_shell_doubled_index,subseteq_refl}.
+    $\suc{m}\natLe j+j$ by \auto{compact_shell_doubled_index}.
+    Hence $m\in j+j$ by \auto{suc_subseteq_elim}.
+    Hence $m\natLe\unions{j+j}$ by \auto{subseteq,unions_iff}.
+    $j+j\neq 0$ by \auto{emptyset}.
+    Follows by \auto{natural_successor_of_predecessor}.
+\end{proof}
+
+\begin{lemma}\label{compact_shell_sequence_covers}
+    Suppose $L$ is a function and $\dom{L}=\naturals$ and $L(0)=\emptyset$.
+    Suppose for every $n\in\naturals$ we have $L(n)\subseteq L(\suc{n})$.
+    Suppose $a$ is a function and $\dom{a}=\naturals$.
+    Suppose for every $i\in\naturals$ we have
+        $L(\natPlusTwo{i+i})\subseteq L(i+i)\union a(i)$ and
+        $a(i)\subseteq L(\natPlusThree{i+i})\setminus L(\unions{i+i})$.
+    Then $\unions{\ran{a}}=\unions{\ran{L}}$ and
+        for all $i,j\in\naturals$ such that $\natPlusTwo{i}\natLe j$
+            we have $a(i)$ is disjoint from $a(j)$.
+\end{lemma}
+\begin{proof}
+    Let $X=\unions{\ran{a}}$ and $Y=\unions{\ran{L}}$.
+    For every $i\in\naturals$ we have $a(i)\subseteq X$ and $L(i)\subseteq Y$ by
+        \auto{fun_ran_iff,unions_iff,subseteq}.
+    Show that for every $i\in\naturals$ we have $a(i)\subseteq Y$.
+    \begin{subproof}
+        Fix $i\in\naturals$.
+        $\natPlusThree{i+i}\in\naturals$ by \auto{omega_successor,num_addition_on_naturals}.
+        $a(i)\subseteq L(\natPlusThree{i+i})$ by \auto{setminus_subseteq,subseteq_transitive}.
+        Follows by \auto{subseteq_transitive}.
+    \end{subproof}
+    Hence $X\subseteq Y$ by \auto{unions_iff,fun_ran_iff,subseteq}.
+    Let $P=\{i\in\naturals\mid L(i+i)\subseteq X\}$.
+    $\emptyset\in P$ by \auto{omega_empty,num_addition_zero_right,emptyset_subseteq}.
+    Show that for every $i\in P$ we have $\suc{i}\in P$.
+    \begin{subproof}
+        Fix $i\in P$.
+        $i\in\naturals$ and $L(i+i)\subseteq X$ by \auto.
+        $L(i+i)\union a(i)\subseteq X$ by \auto{union_subsets_is_subset}.
+        $L(\natPlusTwo{i+i})\subseteq X$ by \auto{subseteq_transitive}.
+        $\suc{i}+\suc{i}=\natPlusTwo{i+i}$ by \auto{compact_shell_doubled_index,subseteq_refl}.
+        Follows by \auto{omega_successor}.
+    \end{subproof}
+    $P$ is an inductive set by \auto{inductive_set}.
+    $\naturals\subseteq P$ by \auto{omega_minimal,subseteq}.
+    Show that for every $i\in\naturals$ we have $L(i)\subseteq X$.
+    \begin{subproof}
+        Fix $i\in\naturals$.
+        $i+i\in\naturals$ and $i\natLe i+i$ by
+            \auto{num_addition_on_naturals,natural_addition_left_subseteq_sum}.
+        $L(i)\subseteq L(i+i)$ by \auto{compact_shell_nesting}.
+        $i\in P$ by \auto{subseteq}.
+        Follows by \auto{subseteq_transitive}.
+    \end{subproof}
+    Hence $Y\subseteq X$ by \auto{unions_iff,fun_ran_iff,subseteq}.
+    Hence $X=Y$ by \auto{subseteq_antisymmetric}.
+    Show that for all $i,j\in\naturals$ such that $\natPlusTwo{i}\natLe j$
+        we have $a(i)$ is disjoint from $a(j)$.
+    \begin{subproof}
+        Fix $i,j\in\naturals$.
+        Assume $\natPlusTwo{i}\natLe j$.
+        Let $m=\natPlusThree{i+i}$ and $k=\unions{j+j}$.
+        $m,k\in\naturals$ and $m\natLe k$ by
+            \auto{compact_shell_index_separation,omega_successor,num_addition_on_naturals}.
+        $L(m)\subseteq L(k)$ by \auto{compact_shell_nesting}.
+        $a(i)\subseteq L(m)$ by \auto{setminus_subseteq,subseteq_transitive}.
+        $a(j)\subseteq L(\natPlusThree{j+j})\setminus L(k)$ by \auto.
+        Follows by \auto{disjoint,subseteq,setminus}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[An open cover with nonconsecutive members disjoint]
+\label{locally_compact_alternating_shell_cover}
+    Let $M$ be a locally compact topological space.
+    Suppose $M$ is a Hausdorff space and $M$ is second-countable.
+    Suppose for all $K,O$ such that $K$ is compact in $M$ and $O\in\opens[M]$ and $K\subseteq O$
+        there exists $U\in P$ such that $K\subseteq U$ and $U\subseteq O$.
+    Suppose $P\subseteq\opens[M]$.
+    Then there exists $a\in\funs{\naturals}{P}$ such that
+        $\unions{\ran{a}}=\carrier[M]$ and
+        for all $i,j\in\naturals$ such that $\natPlusTwo{i}\natLe j$
+            we have $a(i)$ is disjoint from $a(j)$.
+\end{theorem}
+\begin{proof}
+    Take $L,W$ such that
+    \begin{enumerate}
+        \item $L\in\funs{\naturals}{\pow{\carrier[M]}}$
+        \item $W\in\funs{\naturals}{\pow{\carrier[M]}}$
+        \item $L(0)=\emptyset$
+        \item $W(0)=\emptyset$
+        \item $\unions{\ran{L}}=\carrier[M]$
+        \item $\unions{\ran{W}}=\carrier[M]$
+        \item for every $n\in\naturals$ we have
+            \begin{itemize}
+                \item $L(n)$ is compact in $M$
+                \item $W(n)\in\opens[M]$ and $W(n)\subseteq L(n)$
+                \item $L(n)\subseteq W(\suc{n})$
+                \item $W(\suc{n})\subseteq L(\suc{n})$
+            \end{itemize}
+    \end{enumerate}
+        by \auto{locally_compact_hausdorff_second_countable_strict_compact_exhaustion}.
+    $L$ is a function and $\dom{L}=\naturals$ by \auto{funs_elim}.
+    For every $n\in\naturals$ we have $L(n)\subseteq L(\suc{n})$ by \auto{subseteq_transitive}.
+    Show that for every $n\in\naturals$ we have
+        $\natPred{n}\in\naturals$ and $L(\natPred{n})\subseteq W(n)$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        \begin{byCase}
+        \caseOf{$n=0$.}
+            Follows by \auto{unions_emptyset,subseteq_refl}.
+        \caseOf{$n\neq 0$.}
+            $\natPred{n}\in\naturals$ and $n=\suc{\natPred{n}}$ by
+                \auto{natural_successor_of_predecessor}.
+            Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Let $a=\graphOnDomainOp{\naturals}{i}{
+        \choice{\{U\in P\mid \text{$L(\natPlusTwo{i+i})\setminus W(i+i)\subseteq U$ and
+            $U\subseteq W(\natPlusThree{i+i})\setminus L(\unions{i+i})$}\}}}$.
+    Show that for every $i\in\naturals$ we have $a(i)\in P$ and
+        $L(\natPlusTwo{i+i})\subseteq L(i+i)\union a(i)$ and
+        $a(i)\subseteq L(\natPlusThree{i+i})\setminus L(\unions{i+i})$.
+    \begin{subproof}
+        Fix $i\in\naturals$.
+        Let $n=i+i$, $m=\natPlusTwo{n}$, and $l=\natPred{n}$.
+        $n,m,\suc{m},l\in\naturals$ by \auto{num_addition_on_naturals,omega_successor}.
+        Let $K=L(m)\setminus W(n)$ and $O=W(\suc{m})\setminus L(l)$.
+        $K$ is compact in $M$ by \auto{compact_subset_minus_open_is_compact}.
+        $W(\suc{m})\subseteq\carrier[M]$ and $L(l)\subseteq\carrier[M]$ by
+            \auto{opens_type,compact_in}.
+        $L(l)$ is closed in $M$ by \auto{compact_subset_of_hausdorff_is_closed}.
+        $O\in\opens[M]$ by \auto{opens_minus_closed_is_open,is_open}.
+        $L(m)\subseteq W(\suc{m})$ and $L(l)\subseteq W(n)$ by \auto.
+        Hence $K\subseteq O$ by \auto{subseteq,setminus}.
+        Take $V\in P$ such that $K\subseteq V$ and $V\subseteq O$ by \auto.
+        Let $D=\{U\in P\mid \text{$K\subseteq U$ and $U\subseteq O$}\}$.
+        $V\in D$ and $D$ is inhabited by \auto.
+        $a(i)=\choice{D}$ by \auto{logical_graph_on_domain_apply}.
+        Hence $a(i)\in D$ by \auto{choice_in}.
+        $a(i)\in P$ and $K\subseteq a(i)$ and $a(i)\subseteq O$ by \auto.
+        $L(m)\subseteq L(n)\union a(i)$ by \auto{setminus,subseteq,union_iff}.
+        $a(i)\subseteq L(\suc{m})\setminus L(l)$ by \auto{setminus,subseteq}.
+        Follows by \auto.
+    \end{subproof}
+    $a$ is a function and $\dom{a}=\naturals$ by
+        \auto{logical_graph_on_domain_function,funs_elim}.
+    $a\in\funs{\naturals}{P}$ by \auto{funs_intro}.
+    $\unions{\ran{a}}=\carrier[M]$ and
+        for all $i,j\in\naturals$ such that $\natPlusTwo{i}\natLe j$
+            we have $a(i)$ is disjoint from $a(j)$ by \auto{compact_shell_sequence_covers}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Passage from a basis or a cover to the space}
+
+\begin{theorem}[Gluing from a basis closed under nonempty intersections]
+\label{locally_compact_open_basis_induction}
+    Let $M$ be a locally compact topological space.
+    Suppose $M$ is a Hausdorff space and $M$ is second-countable.
+    Suppose $C$ is an open basis of $M$.
+    Suppose for all $U,V\in C$ we have $U\inter V\in C$ or $U\inter V=\emptyset$.
+    Let $G\subseteq\opens[M]$.
+    Suppose $\emptyset\in G$ and $C\subseteq G$.
+    Suppose for all $U,V\in G$ such that $U\inter V\in G$ we have $U\union V\in G$.
+    Suppose for every $s\in\funs{\naturals}{G}$ such that $s$ is pairwise disjoint on $\naturals$
+        we have $\unions{\ran{s}}\in G$.
+    Then $\carrier[M]\in G$.
+\end{theorem}
+\begin{proof}
+    $M$ is a topological space by \auto{hausdorff_is_topological}.
+    Let $B=\cons{\emptyset}{C}$.
+    $B\subseteq G$ and $C\subseteq B$ by \auto{cons_subseteq_intro,subseteq_cons_self}.
+    Hence $B\subseteq\opens[M]$ by \auto{subseteq_transitive}.
+    $B$ is an open basis of $M$ by \auto{open_basis,subseteq}.
+    For all $U,V\in B$ we have $U\inter V\in B$ by \auto{cons_iff,inter_emptyset,inter_comm}.
+    Take $P\subseteq G$ such that
+        (for all $U,V\in P$ we have $U\inter V\in P$) and
+        for all $K,O$ such that $K$ is compact in $M$ and $O\in\opens[M]$ and $K\subseteq O$
+            there exists $U\in P$ such that $K\subseteq U$ and $U\subseteq O$
+        by \auto{finite_basis_hull_for_gluing}.
+    $P\subseteq\opens[M]$ by \auto{subseteq_transitive}.
+    Take $a\in\funs{\naturals}{P}$ such that
+        $\unions{\ran{a}}=\carrier[M]$ and
+        for all $i,j\in\naturals$ such that $\natPlusTwo{i}\natLe j$
+            we have $a(i)$ is disjoint from $a(j)$ by
+        \auto{locally_compact_alternating_shell_cover}.
+    Follows by \auto{alternating_sequence_gluing}.
+\end{proof}
+
+When every open subset of a cover member has the desired property, these
+subsets form a basis closed under binary intersections. The cover itself
+may be uncountable.
+
+\begin{theorem}[Gluing from open subsets of the members of a cover]
+\label{locally_compact_open_cover_induction}
+    Let $M$ be a locally compact topological space.
+    Suppose $M$ is a Hausdorff space and $M$ is second-countable.
+    Let $C$ be an open cover of $M$.
+    Let $G\subseteq\opens[M]$.
+    Suppose $\emptyset\in G$.
+    Suppose for all $U,V$ such that $U\in C$ and $V\in\opens[M]$ and $V\subseteq U$ we have $V\in G$.
+    Suppose for all $U,V\in G$ such that $U\inter V\in G$ we have $U\union V\in G$.
+    Suppose for every $s\in\funs{\naturals}{G}$ such that $s$ is pairwise disjoint on $\naturals$
+        we have $\unions{\ran{s}}\in G$.
+    Then $\carrier[M]\in G$.
+\end{theorem}
+\begin{proof}
+    $M$ is a topological space and $C\subseteq\opens[M]$ and $C$ covers $\carrier[M]$ by \auto{open_cover}.
+    Let $B=\{V\in\opens[M]\mid \text{there exists $U\in C$ such that $V\subseteq U$}\}$.
+    $B\subseteq G$ and $B\subseteq\opens[M]$ by \auto{subseteq}.
+    Show that for all $O,x$ such that $O\in\opens[M]$ and $x\in O$ there exists $V\in B$
+        such that $x\in V\subseteq O$.
+    \begin{subproof}
+        Fix $O,x$.
+        Assume $O\in\opens[M]$ and $x\in O$.
+        $x\in\carrier[M]$ by \auto{opens_type,subseteq}.
+        Take $U\in C$ such that $x\in U$ by \auto.
+        $U\in\opens[M]$ by \auto{subseteq}.
+        $U\inter O\in\opens[M]$ and $U\inter O\subseteq U$ by \auto{opens_inter,inter_lower_left}.
+        Hence $U\inter O\in B$ by \auto.
+        $x\in U\inter O\subseteq O$ by \auto{inter,inter_lower_right}.
+        Follows by \auto.
+    \end{subproof}
+    Hence $B$ is an open basis of $M$ by \auto{open_basis}.
+    Show that for all $V,W\in B$ we have $V\inter W\in B$.
+    \begin{subproof}
+        Fix $V,W\in B$.
+        Take $U\in C$ such that $V\subseteq U$ by \auto.
+        $V\inter W\subseteq U$ by \auto{inter_lower_left,subseteq_transitive}.
+        $V\inter W\in\opens[M]$ by \auto{opens_inter}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{locally_compact_open_basis_induction}.
+\end{proof}

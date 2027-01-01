@@ -1,0 +1,271 @@
+\import{topology/real/real-half-open-interval.tex}
+\import{real/core.tex}
+\import{topology/real/real-clamp.tex}
+\import{topology/real/real-order-intervals.tex}
+\import{algebra/monoid/finite-fold.tex}
+\import{algebra/ring/finite-fubini.tex}
+\import{analysis/real/preliminaries/interval-partitions/partitions.tex}
+\import{algebra/ordered/finite-sums/telescoping.tex}
+\import{analysis/real/preliminaries/interval-partitions/partition-operations.tex}
+\import{set/function-replace.tex}
+
+\section{Splitting an interval increment at an interior point}
+
+Clamp a point of an interval to each side of a fixed cut. The two values
+add to the point plus the cut. Subtracting this identity at two endpoints
+splits their increment into the two clamped increments. The increment
+identity does not require the endpoints to be in increasing order.
+Cuts at either boundary and degenerate intervals are included.
+
+\begin{lemma}\label{real_interval_clamp_split_value}
+    Let $a,c,b\in\reals$.
+    Suppose $a\realLe c$ and $c\realLe b$.
+    Let $x\in\realClosedInterval{a}{b}$.
+    Then $\realAdd{\apply{\realClamp{a}{c}}{x}}
+        {\apply{\realClamp{c}{b}}{x}}=\realAdd{x}{c}$.
+\end{lemma}
+\begin{proof}
+    $x\in\reals$ and $a\realLe x$ and $x\realLe b$ by
+        \obv{real_closed_interval_member_iff}.
+    \begin{byCase}
+    \caseOf{$x\realLe c$.}
+        $\apply{\realClamp{a}{c}}{x}=x$ by
+            \auto{real_clamp_apply,real_clamp_value_inside}.
+        $\apply{\realClamp{c}{b}}{x}=c$ by
+            \auto{real_clamp_at_or_below}.
+        Follows by \auto.
+    \caseOf{not $x\realLe c$.}
+        $c\realLe x$ by \obv{real_le_total}.
+        $\apply{\realClamp{a}{c}}{x}=c$ by
+            \auto{real_clamp_at_or_above}.
+        $\apply{\realClamp{c}{b}}{x}=x$ by
+            \auto{real_clamp_apply,real_clamp_value_inside}.
+        Follows by \auto{real_add_commutative}.
+    \end{byCase}
+\end{proof}
+
+\begin{theorem}\label{real_clamp_split_difference}
+    Let $a,c,b\in\reals$.
+    Suppose $a\realLe c$ and $c\realLe b$.
+    Let $x,y\in\realClosedInterval{a}{b}$.
+    Then $\realAdd{
+        \realAdd{\apply{\realClamp{a}{c}}{y}}
+            {\realNeg{\apply{\realClamp{a}{c}}{x}}}}
+        {\realAdd{\apply{\realClamp{c}{b}}{y}}
+            {\realNeg{\apply{\realClamp{c}{b}}{x}}}}
+        =\realAdd{y}{\realNeg{x}}$.
+\end{theorem}
+\begin{proof}
+    $x,y\in\reals$ by \obv{real_closed_interval_member_iff}.
+    Let $L=\realClamp{a}{c}$ and $R=\realClamp{c}{b}$.
+    $L,R\in\funs{\reals}{\reals}$ by \auto{real_clamp_typed_real}.
+    $L(x),R(x),L(y),R(y)\in\reals$ by \obv{funs_type_apply}.
+    $\realAdd{L(x)}{R(x)}=\realAdd{x}{c}$ and
+        $\realAdd{L(y)}{R(y)}=\realAdd{y}{c}$ by
+        \auto{real_interval_clamp_split_value}.
+    $\realAdd{\realAdd{L(y)}{\realNeg{L(x)}}}
+        {\realAdd{R(y)}{\realNeg{R(x)}}}
+        =\realAdd{\realAdd{L(y)}{R(y)}}
+            {\realNeg{\realAdd{L(x)}{R(x)}}}$ by
+        \auto{real_neg_additive,real_add_associative,real_add_commutative,real_neg_closed,real_add_closed}.
+    $\realNeg{x},\realNeg{c}\in\reals$ by \obv{real_neg_closed}.
+    $\realNeg{\realAdd{x}{c}}=\realAdd{\realNeg{c}}{\realNeg{x}}$ by
+        \auto{real_neg_additive,real_add_commutative}.
+    $\realAdd{\realAdd{y}{c}}{\realNeg{\realAdd{x}{c}}}
+        =\realAdd{y}{\realAdd{c}{\realAdd{\realNeg{c}}{\realNeg{x}}}}$ by
+        \auto{real_add_associative,real_add_closed}.
+    $\realAdd{c}{\realAdd{\realNeg{c}}{\realNeg{x}}}
+        =\realAdd{\realAdd{c}{\realNeg{c}}}{\realNeg{x}}$ by
+        \obv{real_add_associative}.
+    $\realAdd{c}{\realAdd{\realNeg{c}}{\realNeg{x}}}=\realNeg{x}$ by
+        \auto{real_add_inverse_right,real_add_zero_left}.
+    $\realAdd{\realAdd{y}{c}}{\realNeg{\realAdd{x}{c}}}
+        =\realAdd{y}{\realNeg{x}}$ by \auto.
+    Follows by \auto.
+\end{proof}
+
+\section{The error in splitting one sampled cell}
+
+For a bounded function, replacing one tag by its two clamped tags costs
+at most twice the bound times the cell length. The two clamped lengths
+are nonnegative and add to the original length. No continuity is needed.
+
+\begin{theorem}\label{real_interval_tag_clamp_error_bound}
+    Let $a,b,M\in\reals$ and $f\in\funs{\realClosedInterval{a}{b}}{\reals}$.
+    Suppose for every $t\in\realClosedInterval{a}{b}$ we have
+        $\abs{f(t)}\realLe M$.
+    Let $x,y,c\in\realClosedInterval{a}{b}$ and $z\in\realClosedInterval{x}{y}$.
+    Let $L=\realAdd{\apply{\realClamp{a}{c}}{y}}
+        {\realNeg{\apply{\realClamp{a}{c}}{x}}}$ and
+        $R=\realAdd{\apply{\realClamp{c}{b}}{y}}
+        {\realNeg{\apply{\realClamp{c}{b}}{x}}}$.
+    Then $\abs{\realAdd
+        {\realMul{f(z)}{\realAdd{y}{\realNeg{x}}}}
+        {\realNeg{\realAdd
+            {\realMul{f(\apply{\realClamp{a}{c}}{z})}{L}}
+            {\realMul{f(\apply{\realClamp{c}{b}}{z})}{R}}}}}\realLe\realMul{\realAdd{M}{M}}{\realAdd{y}{\realNeg{x}}}$.
+\end{theorem}
+\begin{proof}
+    $x,y,z,c\in\reals$ and $a\realLe x$ and $y\realLe b$ and
+        $a\realLe c$ and $c\realLe b$ and
+        $x\realLe z$ and $z\realLe y$ by
+        \obv{real_closed_interval_member_iff}.
+    $x\realLe y$ and $a\realLe z$ and $z\realLe b$ by
+        \auto{real_le_transitive}.
+    $z\in\realClosedInterval{a}{b}$ by \auto{real_closed_interval_member_iff}.
+    Let $s=\apply{\realClamp{a}{c}}{z}$ and $t=\apply{\realClamp{c}{b}}{z}$.
+    $s\in\realClosedInterval{a}{c}$ and $t\in\realClosedInterval{c}{b}$ by
+        \auto{real_clamp_in_closed_interval}.
+    $s,t\in\realClosedInterval{a}{b}$ by
+        \auto{real_closed_interval_member_iff,real_le_transitive}.
+    $f(z),f(s),f(t)\in\reals$ by \obv{funs_type_apply}.
+    $\apply{\realClamp{a}{c}}{x},\apply{\realClamp{a}{c}}{y},
+        \apply{\realClamp{c}{b}}{x},\apply{\realClamp{c}{b}}{y}\in\reals$ by
+        \auto{real_clamp_typed_real,funs_type_apply}.
+    $L,R\in\reals$ by \auto{real_add_closed,real_neg_closed}.
+    $\apply{\realClamp{a}{c}}{x}\realLe\apply{\realClamp{a}{c}}{y}$ and
+        $\apply{\realClamp{c}{b}}{x}\realLe\apply{\realClamp{c}{b}}{y}$ by
+        \obv{real_clamp_nondecreasing}.
+    $L\realGe 0$ and $R\realGe 0$ by
+        \auto{real_add_le_left,real_add_inverse_right,real_neg_closed}.
+    $\realAdd{L}{R}=\realAdd{y}{\realNeg{x}}$ by
+        \auto{real_clamp_split_difference}.
+    Follows by \auto{real_split_weight_error_estimate}.
+\end{proof}
+
+\section{Splitting a sampled cell that does not cross the cut}
+
+If a cell does not strictly cross a cut, it lies on one side of the cut.
+Clamping to that side leaves both its endpoints and its tag unchanged;
+the other clamped cell has zero length. Consequently its sampled
+contribution splits exactly, with no regularity assumption on the function.
+All samples remain in the original closed interval. Cells of zero length
+and cuts equal to cell endpoints are included.
+
+\begin{proposition}\label{real_interval_tag_clamp_split_noncrossing}
+    Let $a,b\in\reals$.
+    Let $x,y\in\realClosedInterval{a}{b}$.
+    Suppose $c\in\realClosedInterval{a}{b}$ and (if $x\realLt c$ then not $c\realLt y$).
+    Let $z\in\realClosedInterval{x}{y}$.
+    Let $f\in\funs{\realClosedInterval{a}{b}}{\reals}$.
+    Then $\realMul{f(z)}{\realAdd{y}{\realNeg{x}}}
+        =\realAdd{
+            \realMul{f(\apply{\realClamp{a}{c}}{z})}
+                {\realAdd{\apply{\realClamp{a}{c}}{y}}
+                    {\realNeg{\apply{\realClamp{a}{c}}{x}}}}}
+            {\realMul{f(\apply{\realClamp{c}{b}}{z})}
+                {\realAdd{\apply{\realClamp{c}{b}}{y}}
+                    {\realNeg{\apply{\realClamp{c}{b}}{x}}}}}$.
+\end{proposition}
+\begin{proof}
+    $x,y,z,c\in\reals$ and $a\realLe x$ and $y\realLe b$ and
+        $a\realLe c$ and $c\realLe b$ and
+        $x\realLe z$ and $z\realLe y$ by
+        \obv{real_closed_interval_member_iff}.
+    $x\realLe y$ and $a\realLe z$ and $z\realLe b$ by
+        \auto{real_le_transitive}.
+    $z\in\realClosedInterval{a}{b}$ by \obv{real_closed_interval_member_iff}.
+    $f(z),f(c)\in\reals$ by \obv{funs_type_apply}.
+    Let $L=\realClamp{a}{c}$ and $R=\realClamp{c}{b}$.
+    $\realAdd{c}{\realNeg{c}}=0$ by
+        \obv{real_add_inverse_right}.
+    $\realMul{f(c)}{0}=0$ by
+        \obv{real_mul_zero_right}.
+    $\realAdd{y}{\realNeg{x}}\in\reals$ and
+        $\realMul{f(z)}{\realAdd{y}{\realNeg{x}}}\in\reals$ by
+        \auto{real_neg_closed,real_add_closed,real_mul_closed}.
+    \begin{byCase}
+    \caseOf{$y\realLe c$.}
+        $x\realLe c$ and $z\realLe c$ and $a\realLe y$ by
+            \auto{real_le_transitive}.
+        $L(x)=x$ and $L(y)=y$ and $L(z)=z$ by
+            \auto{real_clamp_apply,real_clamp_value_inside}.
+        $R(x)=c$ and $R(y)=c$ and $R(z)=c$ by
+            \auto{real_clamp_at_or_below}.
+        Follows by \auto{real_add_zero_right}.
+    \caseOf{not $y\realLe c$.}
+        $c\realLt y$ by
+            \auto{real_lt_iff_not_le}.
+        $c\realLe x$ by
+            \auto{real_lt_iff_not_le}.
+        $c\realLe y$ and $c\realLe z$ and $x\realLe b$ by
+            \auto{real_le_transitive}.
+        $L(x)=c$ and $L(y)=c$ and $L(z)=c$ by
+            \auto{real_clamp_at_or_above}.
+        $R(x)=x$ and $R(y)=y$ and $R(z)=z$ by
+            \auto{real_clamp_apply,real_clamp_value_inside}.
+        Follows by \auto{real_add_zero_left}.
+    \end{byCase}
+\end{proof}
+
+\section{Restricting tags by clamping}
+
+Clamp the endpoints and tags to the same ordered interval. Monotonicity
+keeps each new tag between its new endpoints, without renumbering the
+partition. Cells outside the new interval collapse to zero length. This
+also works for empty tag families and degenerate target intervals.
+
+\begin{theorem}\label{real_interval_tags_clamp}
+    Suppose $t\in\realIntervalTaggings{n}{p}$.
+    Let $u,v\in\reals$.
+    Suppose $u\realLe v$.
+    Then $\realClamp{u}{v}\circ t\in\realIntervalTaggings{n}{\realClamp{u}{v}\circ p}$.
+\end{theorem}
+\begin{proof}
+    $n\in\naturals$ and $p\in\funs{\suc{n}}{\reals}$ and
+        $t\in\funs{n}{\reals}$ by \obv{real_interval_tags}.
+    $\realClamp{u}{v}\in\funs{\reals}{\reals}$ by
+        \obv{real_clamp_typed_real}.
+    Let $q=\realClamp{u}{v}\circ p$ and $s=\realClamp{u}{v}\circ t$.
+    $q\in\funs{\suc{n}}{\reals}$ and $s\in\funs{n}{\reals}$ by
+        \auto{funs_circ}.
+    For every $i\in\suc{n}$ we have
+        $q(i)=\apply{\realClamp{u}{v}}{p(i)}$ by
+        \auto{circ_apply,funs_is_function,funs,funs_ran}.
+    For every $i\in n$ we have
+        $s(i)=\apply{\realClamp{u}{v}}{t(i)}$ by
+        \auto{circ_apply,funs_is_function,funs,funs_ran}.
+    Show that for every $i\in n$ we have
+        $q(i)\realLe s(i)$ and $s(i)\realLe q(\suc{i})$.
+    \begin{subproof}
+        Fix $i\in n$.
+        $n\subseteq\naturals$ by
+            \obv{naturals_is_transitive_set,transitiveset_iff_subseteq}.
+        $i\in\naturals$ by \obv{subseteq}.
+        $i\in\suc{n}$ and $\suc{i}\in\suc{n}$ by
+            \obv{suc_intro_in,natural_successor_in_successor_bound}.
+        $p(i),p(\suc{i}),t(i)\in\reals$ by \obv{funs_type_apply}.
+        $p(i)\realLe t(i)$ and $t(i)\realLe p(\suc{i})$ by
+            \obv{real_interval_tags}.
+        Follows by \auto{real_clamp_nondecreasing}.
+    \end{subproof}
+    Follows by \auto{real_interval_tags}.
+\end{proof}
+
+\section{Replacing a single tag}
+
+A point of one cell can replace its tag without changing any other tag.
+The operation is the existing replacement of a function value; no new tag
+record or extension of the original index set is introduced.
+
+\begin{theorem}\label{real_interval_tags_replace}
+    Suppose $t\in\realIntervalTaggings{n}{p}$.
+    Let $i\in n$ and $x\in\realClosedInterval{p(i)}{p(\suc{i})}$.
+    Then there exists $u$ such that $u\in\realIntervalTaggings{n}{p}$ and
+        $u(i)=x$ and for every $j\in n$ such that $j\neq i$ we have $u(j)=t(j)$.
+\end{theorem}
+\begin{proof}
+    $n\in\naturals$ and $p\in\funs{\suc{n}}{\reals}$ and
+        $t\in\funs{n}{\reals}$ by \obv{real_interval_tags}.
+    $x\in\reals$ and $p(i)\realLe x$ and
+        $x\realLe p(\suc{i})$ by \obv{real_closed_interval_member_iff}.
+    Let $u=\Apply{\tupleReplaceOp}{n,t,i,x}$.
+    $u\in\funs{n}{\reals}$ by \auto{tensor_power_tuple_replace_type}.
+    $u(i)=x$ by \auto{tensor_power_tuple_replace_apply,logical_if_set_true}.
+    For every $j\in n$ such that $j\neq i$ we have $u(j)=t(j)$ by
+        \auto{tensor_power_tuple_replace_apply,logical_if_set_false}.
+    For every $j\in n$ we have $p(j)\realLe u(j)$ and
+        $u(j)\realLe p(\suc{j})$ by \auto{real_interval_tags}.
+    $u\in\realIntervalTaggings{n}{p}$ by \auto{real_interval_tags}.
+    Follows by \auto.
+\end{proof}

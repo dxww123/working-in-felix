@@ -1,0 +1,2489 @@
+\import{algebra/polynomial/linear-factor-product.tex}
+\import{nat/tuple-notation.tex}
+\import{algebra/field/kronecker-root-extension.tex}
+
+\section{Splitting fields}
+
+Iterating Kronecker's construction for a nonconstant polynomial yields a
+splitting field in which the polynomial factors completely into linear factors
+and whose carrier is generated over the base field by its roots.  Extending
+field isomorphisms across simple algebraic extensions and inducting on
+extension degree establishes that splitting fields are unique up to
+base-preserving field isomorphism.
+
+\subsection{Linear factor products and splitting fields}
+
+\begin{lemma}\label{polynomial_linear_product_change_ring}
+    Suppose $\tau$ is a field extension from $E_1$ to $E_2$.
+    Let $k\in\naturals$ and $r\in\funs{k}{\carrier[E_1]}$.
+    Then $\polynomialChangeRing{E_1}{E_2}{\tau}{
+            \PolynomialLinearProduct{E_1}{k}{r}}
+        =\PolynomialLinearProduct{E_2}{k}{\tau\circ r}$.
+\end{lemma}
+\begin{proof}
+    $E_1$ is a field and $E_2$ is a field and
+        $\tau$ is a ring homomorphism from $E_1$ to $E_2$ by
+        \obv{field_extension_guards}.
+    $E_1$ is a ring and $E_2$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    Let $P_1=\PolynomialRing{E_1}$, $P_2=\PolynomialRing{E_2}$, and
+        $\Sigma=\PolynomialChangeRingGraph{E_1}{E_2}{\tau}$.
+    $\Sigma$ is a ring homomorphism from $P_1$ to $P_2$ by
+        \obv{polynomial_change_ring_graph_is_ring_hom}.
+    $\tau\in\funs{\carrier[E_1]}{\carrier[E_2]}$ by \obv{ring_hom_type}.
+    Let $C=\{n\in\naturals\mid
+        \text{for every $s\in\funs{n}{\carrier[E_1]}$ we have
+            $\polynomialChangeRing{E_1}{E_2}{\tau}{
+                \PolynomialLinearProduct{E_1}{n}{s}}
+            =\PolynomialLinearProduct{E_2}{n}{\tau\circ s}$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that for every $s\in\funs{\emptyset}{\carrier[E_1]}$ we have
+            $\polynomialChangeRing{E_1}{E_2}{\tau}{
+                \PolynomialLinearProduct{E_1}{\emptyset}{s}}
+            =\PolynomialLinearProduct{E_2}{\emptyset}{\tau\circ s}$.
+        \begin{subproof}
+            Fix $s\in\funs{\emptyset}{\carrier[E_1]}$.
+            $\tau\circ s\in\funs{\emptyset}{\carrier[E_2]}$ by \auto{funs_circ}.
+            $\PolynomialLinearProduct{E_1}{\emptyset}{s}=\ringOne[P_1]$ and
+                $\PolynomialLinearProduct{E_2}{\emptyset}{\tau\circ s}
+                    =\ringOne[P_2]$ by \obv{polynomial_linear_product_zero}.
+            $\apply{\Sigma}{\ringOne[P_1]}=\ringOne[P_2]$ by \obv{ring_hom_one}.
+            $\ringOne[P_1]\in\carrier[P_1]$ by
+                \obv{polynomial_ring_is_exact,ring_one_type}.
+            $\apply{\Sigma}{\ringOne[P_1]}
+                =\polynomialChangeRing{E_1}{E_2}{\tau}{\ringOne[P_1]}$ by
+                \auto{polynomial_change_ring_graph_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for every $n\in C$ we have $\suc{n}\in C$.
+    \begin{subproof}
+        Fix $n\in C$.
+        $n\in\naturals$ and $\suc{n}\in\naturals$ by
+            \auto{logical_separation_iff,omega_successor}.
+        Show that for every $s\in\funs{\suc{n}}{\carrier[E_1]}$ we have
+            $\polynomialChangeRing{E_1}{E_2}{\tau}{
+                \PolynomialLinearProduct{E_1}{\suc{n}}{s}}
+            =\PolynomialLinearProduct{E_2}{\suc{n}}{\tau\circ s}$.
+        \begin{subproof}
+            Fix $s\in\funs{\suc{n}}{\carrier[E_1]}$.
+            $n\natLe\suc{n}$ and $n\in\suc{n}$ by
+                \obv{subseteq_self_suc_intro,suc_intro_self}.
+            Let $s_0=\restrl{s}{n}$ and $a=\apply{s}{n}$.
+            $s_0\in\funs{n}{\carrier[E_1]}$ and $a\in\carrier[E_1]$ by
+                \auto{funs_restrl,funs_type_apply}.
+            $\tau\circ s\in\funs{\suc{n}}{\carrier[E_2]}$ and
+                $\tau\circ s_0\in\funs{n}{\carrier[E_2]}$ by \auto{funs_circ}.
+            $\restrl{\tau\circ s}{n}\in\funs{n}{\carrier[E_2]}$ by
+                \auto{funs_restrl}.
+            $\ran{s}\subseteq\carrier[E_1]$ and
+                $\ran{s_0}\subseteq\carrier[E_1]$ and
+                $\dom{\tau}=\carrier[E_1]$ by \auto{funs_ran,funs}.
+            Show that $\restrl{\tau\circ s}{n}=\tau\circ s_0$.
+            \begin{subproof}
+                Show that for every $i\in\Fin{n}$ we have
+                    $\apply{\restrl{\tau\circ s}{n}}{i}
+                        =\apply{\tau\circ s_0}{i}$.
+                \begin{subproof}
+                    Fix $i\in\Fin{n}$.
+                    $i\in\suc{n}$ by \obv{subseteq}.
+                    $\apply{\restrl{\tau\circ s}{n}}{i}
+                        =\apply{\tau\circ s}{i}=\apply{\tau}{\apply{s}{i}}$ by
+                        \auto{restrl_of_function_apply,circ_apply,
+                            funs_is_function,funs}.
+                    $\apply{s_0}{i}=\apply{s}{i}$ by
+                        \auto{restrl_of_function_apply,funs_is_function,funs}.
+                    $\apply{\tau\circ s_0}{i}=\apply{\tau}{\apply{s_0}{i}}$ by
+                        \auto{circ_apply,funs_is_function,funs}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            $\apply{\tau\circ s}{n}=\apply{\tau}{a}$ by
+                \auto{circ_apply,funs_is_function,funs}.
+            Let $l_1=\PolynomialLinearFactor{E_1}{a}$ and
+                $q_1=\PolynomialLinearProduct{E_1}{n}{s_0}$.
+            $l_1\in\carrier[P_1]$ and $q_1\in\carrier[P_1]$ by
+                \auto{polynomial_linear_factor_finitely_supported,
+                    polynomial_ring_fields,
+                    polynomial_linear_product_type_and_monic_degree}.
+            Show that $\apply{\Sigma}{l_1}
+                =\PolynomialLinearFactor{E_2}{\apply{\tau}{a}}$.
+            \begin{subproof}
+                $\ringNeg[E_1](a)\in\carrier[E_1]$ by \obv{ring_neg_type}.
+                $\PolynomialVariable{E_1}\in\carrier[P_1]$ and
+                    $\PolynomialConstant{E_1}{\ringNeg[E_1](a)}\in\carrier[P_1]$
+                    by \auto{polynomial_variable_in_ring,polynomial_constant_in_ring,ring_zero_type}.
+                $l_1=\ringAdd[P_1](\PolynomialVariable{E_1},
+                    \PolynomialConstant{E_1}{\ringNeg[E_1](a)})$ by
+                    \auto{polynomial_linear_factor,polynomial_ring_add_apply}.
+                $\apply{\Sigma}{l_1}
+                    =\ringAdd[P_2](\apply{\Sigma}{\PolynomialVariable{E_1}},
+                        \apply{\Sigma}{
+                            \PolynomialConstant{E_1}{\ringNeg[E_1](a)}})$ by
+                    \auto{ring_hom_add}.
+                $\apply{\Sigma}{\PolynomialVariable{E_1}}
+                    =\PolynomialVariable{E_2}$ and
+                    $\apply{\Sigma}{\PolynomialConstant{E_1}{\ringNeg[E_1](a)}}
+                        =\PolynomialConstant{E_2}{
+                            \apply{\tau}{\ringNeg[E_1](a)}}$ by
+                    \auto{polynomial_change_ring_graph_apply,
+                        polynomial_change_ring_variable,
+                        polynomial_change_ring_constant}.
+                $\apply{\tau}{\ringNeg[E_1](a)}=\ringNeg[E_2](\apply{\tau}{a})$
+                    by \obv{ring_hom_neg}.
+                $\apply{\tau}{a}\in\carrier[E_2]$ and
+                    $\ringNeg[E_2](\apply{\tau}{a})\in\carrier[E_2]$ by
+                    \obv{ring_hom_apply_type,ring_neg_type}.
+                $\PolynomialVariable{E_2}\in\carrier[P_2]$ and
+                    $\PolynomialConstant{E_2}{\ringNeg[E_2](\apply{\tau}{a})}
+                        \in\carrier[P_2]$ by
+                    \auto{polynomial_variable_in_ring,polynomial_constant_in_ring,ring_zero_type}.
+                Follows by
+                    \auto{polynomial_linear_factor,polynomial_ring_add_apply}.
+            \end{subproof}
+            $\PolynomialLinearProduct{E_1}{\suc{n}}{s}=\ringMul[P_1](l_1,q_1)$
+                by \obv{polynomial_linear_product_successor}.
+            $\ringMul[P_1](l_1,q_1)\in\carrier[P_1]$ by
+                \obv{polynomial_ring_is_exact,ring_mul_type}.
+            $\polynomialChangeRing{E_1}{E_2}{\tau}{\ringMul[P_1](l_1,q_1)}
+                =\apply{\Sigma}{\ringMul[P_1](l_1,q_1)}
+                =\ringMul[P_2](\apply{\Sigma}{l_1},\apply{\Sigma}{q_1})$ by
+                \auto{polynomial_change_ring_graph_apply,ring_hom_mul}.
+            $\apply{\Sigma}{q_1}=\polynomialChangeRing{E_1}{E_2}{\tau}{q_1}
+                =\PolynomialLinearProduct{E_2}{n}{\tau\circ s_0}$ by
+                \auto{polynomial_change_ring_graph_apply,
+                    logical_separation_iff}.
+            $\PolynomialLinearProduct{E_2}{\suc{n}}{\tau\circ s}
+                =\ringMul[P_2](\PolynomialLinearFactor{E_2}{\apply{\tau}{a}},
+                    \PolynomialLinearProduct{E_2}{n}{\restrl{\tau\circ s}{n}})$
+                by \auto{polynomial_linear_product_successor}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    Every natural number is an element of $C$ by \obv{omega_minimal}.
+    Hence $k\in C$.
+    Follows by \auto{logical_separation_iff}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_linear_product_eval_zero_iff}
+    Let $E$ be a field, $k\in\naturals$, $r\in\funs{k}{\carrier[E]}$, and
+        $x\in\carrier[E]$.
+    Then $\polynomialEval{E}{\PolynomialLinearProduct{E}{k}{r}}{x}=\ringZero[E]$
+        iff there exists $i\in\Fin{k}$ such that $x=\apply{r}{i}$.
+\end{lemma}
+\begin{proof}
+    $E$ is an integral domain and $E$ is a commutative ring and $E$ is a ring
+        by \obv{field_is_integral_domain,field_is_commutative_ring,
+            field_is_division_ring,division_ring_is_ring}.
+    $\ringOne[E]\neq\ringZero[E]$ by
+        \obv{field_is_division_ring,division_ring_nontrivial}.
+    Let $P=\PolynomialRing{E}$ and $e_x=\PolynomialEvalGraph{E}{x}$.
+    $e_x$ is a ring homomorphism from $P$ to $E$ by
+        \obv{polynomial_eval_graph_is_ring_hom}.
+    Show that for every $a\in\carrier[E]$ we have
+        $\polynomialEval{E}{\PolynomialLinearFactor{E}{a}}{x}=\ringZero[E]$
+        iff $x=a$.
+    \begin{subproof}
+        Fix $a\in\carrier[E]$.
+        $\ringNeg[E](a)\in\carrier[E]$ by \obv{ring_neg_type}.
+        $\PolynomialVariable{E}\in\carrier[P]$ and
+            $\PolynomialConstant{E}{\ringNeg[E](a)}\in\carrier[P]$ and
+            $\PolynomialLinearFactor{E}{a}\in\carrier[P]$ by
+            \auto{polynomial_variable_type,
+                polynomial_variable_finitely_supported,
+                polynomial_constant_type,
+                polynomial_constant_finitely_supported,
+                polynomial_linear_factor_finitely_supported,
+                finitely_supported_functions_iff,polynomial_ring_fields,
+                ring_zero_type}.
+        $\PolynomialLinearFactor{E}{a}
+            =\ringAdd[P](\PolynomialVariable{E},
+                \PolynomialConstant{E}{\ringNeg[E](a)})$ by
+            \auto{polynomial_linear_factor,polynomial_ring_add_apply}.
+        $\polynomialEval{E}{\PolynomialLinearFactor{E}{a}}{x}
+            =\apply{e_x}{\PolynomialLinearFactor{E}{a}}
+            =\ringAdd[E](\apply{e_x}{\PolynomialVariable{E}},
+                \apply{e_x}{\PolynomialConstant{E}{\ringNeg[E](a)}})$ by
+            \auto{polynomial_eval_graph_apply,ring_hom_add}.
+        $\apply{e_x}{\PolynomialVariable{E}}=x$ and
+            $\apply{e_x}{\PolynomialConstant{E}{\ringNeg[E](a)}}
+                =\ringNeg[E](a)$ by
+            \auto{polynomial_eval_graph_apply,polynomial_variable_eval,
+                polynomial_constant_eval}.
+        Hence $\polynomialEval{E}{\PolynomialLinearFactor{E}{a}}{x}
+            =\ringAdd[E](x,\ringNeg[E](a))$ by \auto.
+        Show that $\ringAdd[E](x,\ringNeg[E](a))=\ringZero[E]$ iff $x=a$.
+        \begin{subproof}
+            If $x=a$, then $\ringAdd[E](x,\ringNeg[E](a))=\ringZero[E]$ by
+                \auto{ring_add_inverse_right}.
+            If $\ringAdd[E](x,\ringNeg[E](a))=\ringZero[E]$, then $x=a$ by
+                \auto{ring_add_inverse_right,ring_add_cancel_right}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Let $C=\{n\in\naturals\mid
+        \text{for every $s\in\funs{n}{\carrier[E]}$ we have
+            $\polynomialEval{E}{\PolynomialLinearProduct{E}{n}{s}}{x}
+                =\ringZero[E]$ iff
+            there exists $i\in\Fin{n}$ such that $x=\apply{s}{i}$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that for every $s\in\funs{\emptyset}{\carrier[E]}$ we have
+            $\polynomialEval{E}{\PolynomialLinearProduct{E}{\emptyset}{s}}{x}
+                =\ringZero[E]$ iff
+            there exists $i\in\emptyset$ such that $x=\apply{s}{i}$.
+        \begin{subproof}
+            Fix $s\in\funs{\emptyset}{\carrier[E]}$.
+            $\PolynomialLinearProduct{E}{\emptyset}{s}=\ringOne[P]$ by
+                \obv{polynomial_linear_product_zero}.
+            $\ringOne[P]\in\carrier[P]$ by
+                \obv{polynomial_ring_is_exact,ring_one_type}.
+            $\polynomialEval{E}{\ringOne[P]}{x}=\apply{e_x}{\ringOne[P]}
+                =\ringOne[E]$ by
+                \auto{polynomial_eval_graph_apply,ring_hom_one}.
+            Follows by \auto{emptyset}.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for every $n\in C$ we have $\suc{n}\in C$.
+    \begin{subproof}
+        Fix $n\in C$.
+        $n\in\naturals$ and $\suc{n}\in\naturals$ by
+            \auto{logical_separation_iff,omega_successor}.
+        Show that for every $s\in\funs{\suc{n}}{\carrier[E]}$ we have
+            $\polynomialEval{E}{\PolynomialLinearProduct{E}{\suc{n}}{s}}{x}
+                =\ringZero[E]$ iff
+            there exists $i\in\suc{n}$ such that $x=\apply{s}{i}$.
+        \begin{subproof}
+            Fix $s\in\funs{\suc{n}}{\carrier[E]}$.
+            $n\natLe\suc{n}$ and $n\in\suc{n}$ by
+                \obv{subseteq_self_suc_intro,suc_intro_self}.
+            Let $s_0=\restrl{s}{n}$ and $a=\apply{s}{n}$.
+            $s_0\in\funs{n}{\carrier[E]}$ and $a\in\carrier[E]$ by
+                \auto{funs_restrl,funs_type_apply}.
+            Let $l=\PolynomialLinearFactor{E}{a}$ and
+                $q=\PolynomialLinearProduct{E}{n}{s_0}$.
+            $l\in\carrier[P]$ and $q\in\carrier[P]$ by
+                \auto{polynomial_linear_factor_finitely_supported,
+                    polynomial_ring_fields,
+                    polynomial_linear_product_type_and_monic_degree}.
+            $\PolynomialLinearProduct{E}{\suc{n}}{s}=\ringMul[P](l,q)$ by
+                \obv{polynomial_linear_product_successor}.
+            $\ringMul[P](l,q)\in\carrier[P]$ by
+                \obv{polynomial_ring_is_exact,ring_mul_type}.
+            $\polynomialEval{E}{\ringMul[P](l,q)}{x}
+                =\ringMul[E](\polynomialEval{E}{l}{x},\polynomialEval{E}{q}{x})$
+                by \auto{polynomial_eval_graph_apply,ring_hom_mul}.
+            $\polynomialEval{E}{l}{x}\in\carrier[E]$ and
+                $\polynomialEval{E}{q}{x}\in\carrier[E]$ by
+                \auto{polynomial_eval_graph_apply,ring_hom_apply_type}.
+            $\polynomialEval{E}{\ringMul[P](l,q)}{x}=\ringZero[E]$ iff
+                ($\polynomialEval{E}{l}{x}=\ringZero[E]$ or
+                    $\polynomialEval{E}{q}{x}=\ringZero[E]$) by
+                \auto{integral_domain_no_zero_divisors_proposition,ring_mul_zero_left,
+                    ring_mul_zero_right}.
+            For every $i\in\Fin{n}$ we have $\apply{s_0}{i}=\apply{s}{i}$ by
+                \auto{restrl_of_function_apply,funs_is_function,funs}.
+            $\polynomialEval{E}{l}{x}=\ringZero[E]$ iff $x=a$ by \auto.
+            $\polynomialEval{E}{q}{x}=\ringZero[E]$ iff
+                there exists $i\in\Fin{n}$ such that $x=\apply{s_0}{i}$ by
+                \auto{logical_separation_iff}.
+            Show that if $\polynomialEval{E}{
+                    \PolynomialLinearProduct{E}{\suc{n}}{s}}{x}=\ringZero[E]$,
+                then there exists $i\in\suc{n}$ such that $x=\apply{s}{i}$.
+            \begin{subproof}
+                Assume $\polynomialEval{E}{
+                    \PolynomialLinearProduct{E}{\suc{n}}{s}}{x}=\ringZero[E]$.
+                $\polynomialEval{E}{l}{x}=\ringZero[E]$ or
+                    $\polynomialEval{E}{q}{x}=\ringZero[E]$ by \auto.
+                \begin{byCase}
+                    \caseOf{$\polynomialEval{E}{l}{x}=\ringZero[E]$.}
+                        $x=\apply{s}{n}$ by \auto.
+                        Follows by \auto.
+                    \caseOf{$\polynomialEval{E}{q}{x}=\ringZero[E]$.}
+                        Take $i\in\Fin{n}$ such that $x=\apply{s_0}{i}$ by \auto.
+                        $i\in\suc{n}$ and $x=\apply{s}{i}$ by \auto{subseteq}.
+                        Follows by \auto.
+                \end{byCase}
+            \end{subproof}
+            Show that if there exists $i\in\suc{n}$ such that $x=\apply{s}{i}$,
+                then $\polynomialEval{E}{
+                    \PolynomialLinearProduct{E}{\suc{n}}{s}}{x}=\ringZero[E]$.
+            \begin{subproof}
+                Assume there exists $i\in\suc{n}$ such that $x=\apply{s}{i}$.
+                Take $i\in\suc{n}$ such that $x=\apply{s}{i}$ by \auto.
+                $i\in n$ or $i=n$ by \obv{suc_iff}.
+                \begin{byCase}
+                    \caseOf{$i=n$.}
+                        $x=a$ by \auto.
+                        $\polynomialEval{E}{l}{x}=\ringZero[E]$ by \auto.
+                        Follows by \auto.
+                    \caseOf{$i\in n$.}
+                        $x=\apply{s_0}{i}$ by \auto.
+                        $\polynomialEval{E}{q}{x}=\ringZero[E]$ by \auto.
+                        Follows by \auto.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    Every natural number is an element of $C$ by \obv{omega_minimal}.
+    Hence $k\in C$.
+    Follows by \auto{logical_separation_iff}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_linear_product_root_divisor}
+    Let $E$ be a field.
+    Let $c\in\carrier[E]$, $k\in\naturals$, and $r\in\funs{k}{\carrier[E]}$.
+    Suppose $c\neq\ringZero[E]$.
+    Let $P=\PolynomialRing{E}$.
+    Let $g\in\carrier[P]$.
+    Suppose $g\neq\ringZero[P]$ and $\PolynomialNatDegree{E}{g}\neq 0$.
+    Suppose $g$ divides
+        $\ringMul[P](\PolynomialConstant{E}{c},
+            \PolynomialLinearProduct{E}{k}{r})$ in $P$.
+    Then there exists $i\in\Fin{k}$ such that
+        $\polynomialEval{E}{g}{\apply{r}{i}}=\ringZero[E]$.
+\end{lemma}
+\begin{proof}
+    $E$ is a division ring and $E$ is a commutative ring and
+        $E$ is an integral domain and $E$ is a ring by
+        \obv{field_is_division_ring,field_is_commutative_ring,
+            field_is_integral_domain,division_ring_is_ring}.
+    $\ringOne[E]\neq\ringZero[E]$ by \obv{division_ring_nontrivial}.
+    $P$ is a unique factorization domain and $P$ is a commutative ring and
+        $P$ is a ring by
+        \obv{polynomial_ring_is_unique_factorization_domain,
+            polynomial_ring_is_commutative,polynomial_ring_is_exact}.
+    Take $m\in\carrier[P]$ such that $m$ is monic over $E$ and
+        $m$ is irreducible in the ring $P$ and $m$ divides $g$ in $P$ and
+        $\PolynomialNatDegree{E}{m}\neq 0$ by
+        \obv{polynomial_nonconstant_has_monic_irreducible_factor}.
+    Let $c_P=\PolynomialConstant{E}{c}$.
+    $c_P\in\carrier[P]$ by
+        \auto{polynomial_constant_in_ring,ring_zero_type}.
+    $\PolynomialLinearProduct{E}{k}{r}\in\carrier[P]$ by
+        \obv{polynomial_linear_product_type_and_monic_degree}.
+    $\ringMul[P](c_P,\PolynomialLinearProduct{E}{k}{r})\in\carrier[P]$ by
+        \obv{ring_mul_type}.
+    $m$ divides $\ringMul[P](c_P,\PolynomialLinearProduct{E}{k}{r})$ in $P$ by
+        \auto{ring_divisibility_iff_left,left_ring_divisibility_transitive}.
+    Show that $m$ does not divide $c_P$ in $P$.
+    \begin{subproof}
+        Assume $m$ divides $c_P$ in $P$.
+        Take $w\in\carrier[P]$ such that $c_P=\ringMul[P](m,w)$ by
+            \auto{ring_divisibility_iff_cofactor}.
+        Let $c_0=\PolynomialConstant{E}{\ringInv[E](c)}$.
+        $\ringInv[E](c)\in\carrier[E]$ and
+            $\ringMul[E](c,\ringInv[E](c))=\ringOne[E]$ by
+            \obv{division_ring_inverse_type,
+                division_ring_inverse_right_proposition}.
+        $c_0\in\carrier[P]$ by
+            \auto{polynomial_constant_in_ring,ring_zero_type}.
+        $\ringMul[P](c_P,c_0)=\ringOne[P]$ by
+            \auto{polynomial_constant_ring_mul,polynomial_constant_zero_and_one}.
+        $\ringMul[P](w,c_0)\in\carrier[P]$ by \obv{ring_mul_type}.
+        $\ringMul[P](m,\ringMul[P](w,c_0))=\ringOne[P]$ and
+            $\ringMul[P](\ringMul[P](w,c_0),m)=\ringOne[P]$ by
+            \auto{ring_mul_associative,commutative_ring_mul_commutative}.
+        Hence $m$ is a unit of $\MultiplicativeMonoid{P}$ by
+            \auto{ring_unit_iff}.
+        Contradiction by \obv{ring_irreducible_guards}.
+    \end{subproof}
+    $m$ divides $\PolynomialLinearProduct{E}{k}{r}$ in $P$ by
+        \auto{ring_divisibility_iff_left,
+            unique_factorization_domain_irreducible_divides_product}.
+    Show that for every $n\in\naturals$ we have
+        for every $s\in\funs{n}{\carrier[E]}$ we have
+            if $m$ divides $\PolynomialLinearProduct{E}{n}{s}$ in $P$, then
+            there exists $i\in\Fin{n}$ such that
+                $m$ divides $\PolynomialLinearFactor{E}{\apply{s}{i}}$ in $P$.
+    \begin{subproof}
+        Let $C=\{n\in\naturals\mid
+            \text{for every $s\in\funs{n}{\carrier[E]}$ such that
+                $m$ divides $\PolynomialLinearProduct{E}{n}{s}$ in $P$
+                there exists $i\in\Fin{n}$ such that
+                $m$ divides $\PolynomialLinearFactor{E}{\apply{s}{i}}$ in $P$}\}$.
+        Show that $\emptyset\in C$.
+        \begin{subproof}
+            $0\in\naturals$ by notion.
+            Show that for every $s\in\funs{\emptyset}{\carrier[E]}$ such that
+                $m$ divides $\PolynomialLinearProduct{E}{\emptyset}{s}$ in $P$
+                there exists $i\in\emptyset$ such that
+                $m$ divides $\PolynomialLinearFactor{E}{\apply{s}{i}}$ in $P$.
+            \begin{subproof}
+                Fix $s\in\funs{\emptyset}{\carrier[E]}$.
+                Assume $m$ divides $\PolynomialLinearProduct{E}{\emptyset}{s}$
+                    in $P$.
+                $\PolynomialLinearProduct{E}{\emptyset}{s}=\ringOne[P]$ by
+                    \obv{polynomial_linear_product_zero}.
+                $\ringOne[P]\in\carrier[P]$ by \obv{ring_one_type}.
+                Take $w\in\carrier[P]$ such that $\ringOne[P]=\ringMul[P](m,w)$
+                    by \auto{ring_divisibility_iff_cofactor}.
+                $\ringMul[P](w,m)=\ringOne[P]$ by
+                    \auto{commutative_ring_mul_commutative}.
+                Hence $m$ is a unit of $\MultiplicativeMonoid{P}$ by
+                    \auto{ring_unit_iff}.
+                Contradiction by \obv{ring_irreducible_guards}.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        Show that for every $n\in C$ we have $\suc{n}\in C$.
+        \begin{subproof}
+            Fix $n\in C$.
+            $n\in\naturals$ and $\suc{n}\in\naturals$ by
+                \auto{logical_separation_iff,omega_successor}.
+            Show that for every $s\in\funs{\suc{n}}{\carrier[E]}$ such that
+                $m$ divides $\PolynomialLinearProduct{E}{\suc{n}}{s}$ in $P$
+                there exists $i\in\suc{n}$ such that
+                $m$ divides $\PolynomialLinearFactor{E}{\apply{s}{i}}$ in $P$.
+            \begin{subproof}
+                Fix $s\in\funs{\suc{n}}{\carrier[E]}$.
+                Assume $m$ divides $\PolynomialLinearProduct{E}{\suc{n}}{s}$ in $P$.
+                $n\natLe\suc{n}$ and $n\in\suc{n}$ by
+                    \obv{subseteq_self_suc_intro,suc_intro_self}.
+                Let $s_0=\restrl{s}{n}$ and $a=\apply{s}{n}$.
+                $s_0\in\funs{n}{\carrier[E]}$ and $a\in\carrier[E]$ by
+                    \auto{funs_restrl,funs_type_apply}.
+                Let $l=\PolynomialLinearFactor{E}{a}$ and
+                    $q=\PolynomialLinearProduct{E}{n}{s_0}$.
+                $l\in\carrier[P]$ and $q\in\carrier[P]$ by
+                    \auto{polynomial_linear_factor_finitely_supported,
+                        polynomial_ring_fields,
+                        polynomial_linear_product_type_and_monic_degree}.
+                $\PolynomialLinearProduct{E}{\suc{n}}{s}=\ringMul[P](l,q)$ by
+                    \obv{polynomial_linear_product_successor}.
+                $\ringMul[P](l,q)\in\carrier[P]$ by \obv{ring_mul_type}.
+                $m$ left-divides $\ringMul[P](l,q)$ in the ring $P$ by
+                    \auto{ring_divisibility_iff_left}.
+                $m$ divides $l$ in $P$ or $m$ divides $q$ in $P$ by
+                    \auto{ring_divisibility_iff_left,
+                        unique_factorization_domain_irreducible_divides_product}.
+                \begin{byCase}
+                    \caseOf{$m$ divides $l$ in $P$.}
+                        Follows by \auto.
+                    \caseOf{$m$ divides $q$ in $P$.}
+                        Take $i\in\Fin{n}$ such that
+                            $m$ divides $\PolynomialLinearFactor{E}{\apply{s_0}{i}}$
+                            in $P$ by \auto{logical_separation_iff}.
+                        $i\in\suc{n}$ and $\apply{s_0}{i}=\apply{s}{i}$ by
+                            \auto{subseteq,restrl_of_function_apply,
+                                funs_is_function,funs}.
+                        Follows by \auto.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $C$ is an inductive set by \obv{inductive_set}.
+        Every natural number is an element of $C$ by \obv{omega_minimal}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Take $i\in\Fin{k}$ such that
+        $m$ divides $\PolynomialLinearFactor{E}{\apply{r}{i}}$ in $P$ by \auto.
+    Let $a=\apply{r}{i}$.
+    $a\in\carrier[E]$ by \auto{funs_type_apply}.
+    Let $l_a=\PolynomialLinearFactor{E}{a}$.
+    $l_a\in\carrier[P]$ by
+        \auto{polynomial_linear_factor_finitely_supported,
+            polynomial_ring_fields}.
+    $l_a$ is monic over $E$ and $\PolynomialNatDegree{E}{l_a}=1$
+        by \auto{polynomial_linear_factor_monic,
+            polynomial_linear_factor_nat_degree}.
+    Take $q_1\in\carrier[P]$ such that $l_a=\ringMul[P](m,q_1)$ by
+        \auto{ring_divisibility_iff_cofactor}.
+    Show that $q_1\neq\ringZero[P]$.
+    \begin{subproof}
+        Assume $q_1=\ringZero[P]$.
+        $l_a=\ringZero[P]$ by \auto{ring_mul_zero_right}.
+        $\ringZero[P]=\PolynomialConstant{E}{\ringZero[E]}$ by
+            \obv{polynomial_constant_zero_and_one}.
+        $\PolynomialNatDegree{E}{\ringZero[P]}=0$ by
+            \auto{polynomial_nat_degree_constant,ring_zero_type}.
+        Contradiction by \obv{omega_empty,suc_neq_emptyset}.
+    \end{subproof}
+    Let $c_1=\ringInv[E](\PolynomialLeadingCoefficient{E}{q_1})$ and
+        $u_1=\supportPointwiseBinary{\naturals}{\ringMul[E]}{
+            \naturals\times\{c_1\}}{q_1}$.
+    $c_1\in\carrier[E]$ and $u_1$ is monic over $E$ and
+        $\PolynomialNatDegree{E}{u_1}=\PolynomialNatDegree{E}{q_1}$ by
+        \obv{nonzero_polynomial_monic_normalization}.
+    $l_a=\polynomialMul{E}{m}{q_1}$ by
+        \auto{polynomial_ring_mul_apply}.
+    $\polynomialMul{E}{m}{u_1}
+        =\supportPointwiseBinary{\naturals}{\ringMul[E]}{
+            \naturals\times\{c_1\}}{l_a}$ by
+        \auto{polynomial_scale_polynomial_mul_right,polynomial_ring_member_iff,ring_zero_type}.
+    Let $d_m=\PolynomialNatDegree{E}{m}$ and $d_1=\PolynomialNatDegree{E}{q_1}$.
+    $d_m\in\naturals$ and $d_1\in\naturals$ and $1\in\naturals$
+        by \auto{polynomial_nat_degree_type,polynomial_ring_fields,
+            finitely_supported_functions_iff,ring_zero_type,omega_empty,
+            omega_successor}.
+    $d_m+d_1=\PolynomialNatDegree{E}{\polynomialMul{E}{m}{u_1}}$ by
+        \auto{polynomial_nat_degree_monic_mul,polynomial_ring_member_iff,ring_zero_type,
+            polynomial_is_monic}.
+    $d_m+d_1\natLe 1$ by
+        \auto{polynomial_nat_degree_scale_le,polynomial_ring_member_iff,ring_zero_type}.
+    $d_m+d_1\in\naturals$ and $d_m\natLe d_m+d_1$ by
+        \obv{num_addition_on_naturals,natural_addition_left_subseteq_sum}.
+    $d_m+d_1\natLe 1$ by
+        \auto.
+    $d_m\natLe 1$ by \obv{subseteq_transitive}.
+    Show that $d_m=1$.
+    \begin{subproof}
+        Take $x$ such that $x\in d_m$ by \auto{setext,emptyset}.
+        $x\in\Fin{1}$ by \obv{subseteq}.
+        $x=\emptyset$ by \auto{suc_iff,emptyset}.
+        $d_m\natGe 1$ by \auto{subseteq,suc_iff,emptyset}.
+        Follows by \obv{subseteq_antisymmetric}.
+    \end{subproof}
+    $d_m+d_1=d_m$ by \obv{subseteq_antisymmetric}.
+    $d_m+0=d_m$ by \obv{num_addition_zero_right}.
+    $d_1=\emptyset$ by \auto{natural_addition_cancel_left,omega_empty}.
+    $\PolynomialNatDegree{E}{q_1}=0$ by \auto.
+    $q_1\in\funs{\naturals}{\carrier[E]}$ and
+        $\supportOn{\naturals}{q_1}{\ringZero[E]}$ is finite by
+        \auto{polynomial_ring_member_iff,ring_zero_type}.
+    Let $b=\apply{q_1}{0}$.
+    $b\in\carrier[E]$ by \auto{omega_empty,funs_type_apply}.
+    $q_1=\PolynomialConstant{E}{b}$ by
+        \auto{polynomial_nat_degree_zero_eq_constant,
+            polynomial_leading_coefficient,ring_zero_type}.
+    Show that $b\neq\ringZero[E]$.
+    \begin{subproof}
+        Assume $b=\ringZero[E]$.
+        $q_1=\ringZero[P]$ by \auto{polynomial_constant_zero_and_one}.
+        Contradiction.
+    \end{subproof}
+    Take $q_2\in\carrier[P]$ such that $g=\ringMul[P](m,q_2)$ by
+        \auto{ring_divisibility_iff_cofactor}.
+    Let $e_a=\PolynomialEvalGraph{E}{a}$.
+    $e_a$ is a ring homomorphism from $P$ to $E$ by
+        \obv{polynomial_eval_graph_is_ring_hom}.
+    $\ringNeg[E](a)\in\carrier[E]$ by \obv{ring_neg_type}.
+    $\PolynomialVariable{E}\in\carrier[P]$ and
+        $\PolynomialConstant{E}{\ringNeg[E](a)}\in\carrier[P]$ by
+        \auto{polynomial_variable_in_ring,polynomial_constant_in_ring,ring_zero_type}.
+    $l_a=\ringAdd[P](\PolynomialVariable{E},
+            \PolynomialConstant{E}{\ringNeg[E](a)})$ by
+        \auto{polynomial_linear_factor,polynomial_ring_add_apply}.
+    $\apply{e_a}{l_a}=\ringAdd[E](a,\ringNeg[E](a))=\ringZero[E]$ by
+        \auto{ring_hom_add,polynomial_eval_graph_apply,
+            polynomial_variable_eval,polynomial_constant_eval,
+            ring_add_inverse_right}.
+    $\apply{e_a}{q_1}=\polynomialEval{E}{\PolynomialConstant{E}{b}}{a}=b$ by
+        \auto{polynomial_eval_graph_apply,polynomial_constant_eval}.
+    $\apply{e_a}{m}\in\carrier[E]$ and
+        $\ringMul[E](\apply{e_a}{m},b)=\ringZero[E]$ by
+        \auto{ring_hom_mul,ring_hom_apply_type}.
+    $\apply{e_a}{m}=\ringZero[E]$ by
+        \auto{integral_domain_no_zero_divisors_proposition}.
+    $\polynomialEval{E}{g}{a}=\apply{e_a}{g}
+        =\ringMul[E](\ringZero[E],\apply{e_a}{q_2})=\ringZero[E]$ by
+        \auto{polynomial_eval_graph_apply,ring_hom_mul,ring_hom_apply_type,
+            ring_mul_zero_left}.
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}\label{polynomial_splits_over}
+    % @doc splitting of a nonzero polynomial into linear factors over an extension field
+    $f$ splits over $E$ along $\iota$ from $F$ iff
+    \begin{itemize}
+        \item $\iota$ is a field extension from $F$ to $E$
+        \item $f\in\carrier[\PolynomialRing{F}]$
+        \item $f\neq\ringZero[\PolynomialRing{F}]$
+        \item there exist $c,k,r$ such that
+            \begin{itemize}
+                \item $c\in\carrier[E]$
+                \item $c\neq\ringZero[E]$
+                \item $k\in\naturals$
+                \item $r\in\funs{k}{\carrier[E]}$
+                \item $\polynomialChangeRing{F}{E}{\iota}{f}
+                    =\ringMul[\PolynomialRing{E}](
+                        \PolynomialConstant{E}{c},
+                        \PolynomialLinearProduct{E}{k}{r})$
+            \end{itemize}
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}\label{is_splitting_field}
+    % @doc splitting field of a nonzero polynomial · extension where `f` splits into linear factors and no proper intermediate subfield contains all roots
+    $\iota$ is a splitting field of $f$ over $F$ in $E$ iff
+    \begin{itemize}
+        \item $\iota$ is a field extension from $F$ to $E$
+        \item $f\in\carrier[\PolynomialRing{F}]$
+        \item $f\neq\ringZero[\PolynomialRing{F}]$
+        \item there exist $c,k,r$ such that
+            \begin{itemize}
+                \item $c\in\carrier[E]$
+                \item $c\neq\ringZero[E]$
+                \item $k\in\naturals$
+                \item $r\in\funs{k}{\carrier[E]}$
+                \item $\polynomialChangeRing{F}{E}{\iota}{f}
+                    =\ringMul[\PolynomialRing{E}](
+                        \PolynomialConstant{E}{c},
+                        \PolynomialLinearProduct{E}{k}{r})$
+                \item for every subfield $K$ of $E$ such that
+                    $\img{\iota}{\carrier[F]}\subseteq K$ and $\ran{r}\subseteq K$
+                    we have $K=\carrier[E]$
+            \end{itemize}
+    \end{itemize}.
+\end{definition}
+
+\begin{proposition}\label{splitting_field_implies_splits}
+    Suppose $\iota$ is a splitting field of $f$ over $F$ in $E$.
+    Then $f$ splits over $E$ along $\iota$ from $F$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{is_splitting_field,polynomial_splits_over}.
+\end{proof}
+
+\begin{lemma}\label{identity_field_extension_degree_one}
+    Let $F$ be a field.
+    Then $F$ has degree $1$ over $F$ along $\identity{\carrier[F]}$.
+\end{lemma}
+\begin{proof}
+    $F$ is a division ring and $F$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    Let $\iota=\identity{\carrier[F]}$,
+        $V=\ExtensionVectorSpace{F}{F}{\iota}$, and
+        $M=\LeftRegularModule{F}$.
+    $\iota$ is a field extension from $F$ to $F$ by
+        \obv{identity_field_extension}.
+    $V$ is a left module over $F$ and $M$ is a left module over $F$ by
+        \obv{extension_vector_space_is_exact_left_module,
+            left_regular_module_is_module}.
+    $\carrier[V]=\carrier[F]$ and $\carrier[M]=\carrier[F]$ by
+        \obv{extension_vector_space_fields,left_regular_module_carrier}.
+    $1\in\naturals$ and $1$ is finite and
+        $\card{1}=1$ by
+        \obv{omega_empty,omega_successor,natural_number_is_finite,
+            card_of_natural_number}.
+    $\emptyset\in\Fin{1}$ and $1=\{\emptyset\}$ by
+        \auto{suc_eq_cons,cons_emptyset_eq_singleton,singleton_iff}.
+    Let $W=\FreeModule{F}{1}$ and
+        $e=\functionEvaluation{1}{\carrier[F]}{\emptyset}$.
+    $W=\CoordinateModule{F}{1}$ and
+        $\carrier[W]=\tuples{\carrier[F]}{1}$ by
+        \auto{finite_coordinate_module_eq_free_module,
+            coordinate_module_carrier}.
+    $W$ has dimension $1$ over $F$ by \auto{free_module_dimension}.
+    $e$ is a linear map from $W$ to $M$ over $F$ by
+        \auto{coordinate_module_evaluation_linear}.
+    Show that $\iota$ is a module isomorphism from $M$ to $V$ over $F$.
+    \begin{subproof}
+        $\iota\in\funs{\carrier[M]}{\carrier[V]}$ by \auto{id_elem_funs}.
+        For all $x,y\in\carrier[M]$ we have
+            $\apply{\iota}{\vectorAdd[M](x,y)}
+                =\vectorAdd[V](\apply{\iota}{x},\apply{\iota}{y})$ by
+            \auto{left_regular_module_fields,additive_group_fields,
+                extension_vector_space_fields,ring_add_type,id_apply}.
+        For every $a\in\carrier[F]$ we have for every $x\in\carrier[M]$ we have
+            $\apply{\iota}{\scalarMul[M](a,x)}
+                =\scalarMul[V](a,\apply{\iota}{x})$ by
+            \auto{left_regular_module_fields,
+                extension_vector_space_scalar_apply,ring_mul_type,id_apply}.
+        $\iota$ is a linear map from $M$ to $V$ over $F$ by
+            \auto{linear_map_expanded_iff}.
+        $\iota\in\bijections{\carrier[M]}{\carrier[V]}$ by
+            \auto{id_elem_funs,injective_function,surj,bijections,
+                funs_is_function,funs,id_apply}.
+        Follows by \obv{module_isomorphism}.
+    \end{subproof}
+    Show that $e$ is a module isomorphism from $W$ to $M$ over $F$.
+    \begin{subproof}
+        $e\in\funs{\tuples{\carrier[F]}{1}}{\carrier[F]}$ by
+            \auto{linear_map_type}.
+        Show that $e$ is injective.
+        \begin{subproof}
+            Show that for all $t_1,t_2\in\tuples{\carrier[F]}{1}$ such
+                that $\apply{e}{t_1}=\apply{e}{t_2}$ we have $t_1=t_2$.
+            \begin{subproof}
+                Fix $t_1,t_2\in\tuples{\carrier[F]}{1}$.
+                Assume $\apply{e}{t_1}=\apply{e}{t_2}$.
+                $\apply{t_1}{0}=\apply{t_2}{0}$ by
+                    \auto{function_evaluation_apply}.
+                For every $i\in\Fin{1}$ we have $i=\emptyset$ by
+                    \auto{singleton_iff}.
+                For every $i\in\Fin{1}$ we have
+                    $\apply{t_1}{i}=\apply{t_2}{i}$ by \auto.
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            Follows by \auto{injective_function,funs_is_function,funs}.
+        \end{subproof}
+        Show that $e\in\surj{\tuples{\carrier[F]}{1}}{\carrier[F]}$.
+        \begin{subproof}
+            Show that for every $y\in\carrier[F]$ there exists
+                $t\in\tuples{\carrier[F]}{1}$ such that
+                $\apply{e}{t}=y$.
+            \begin{subproof}
+                Fix $y\in\carrier[F]$.
+                Let $t=\graphOnDomainOp{\Fin{1}}{i}{y}$.
+                $t\in\tuples{\carrier[F]}{1}$ and
+                    $\apply{t}{0}=y$ by
+                    \auto{logical_graph_on_domain_type,
+                        logical_graph_on_domain_apply}.
+                $\apply{e}{t}=\apply{t}{0}=y$ by
+                    \auto{function_evaluation_apply}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{surj}.
+        \end{subproof}
+        Follows by \auto{bijections,module_isomorphism}.
+    \end{subproof}
+    $M$ has dimension $1$ over $F$ by
+        \auto{module_isomorphism_dimension_iff}.
+    $V$ has dimension $1$ over $F$ by
+        \auto{module_isomorphism_dimension_iff}.
+    Follows by \obv{field_extension_degree}.
+\end{proof}
+
+\begin{lemma}\label{splitting_field_adjoin_factor_step}
+    Let $K$ be a field and $h\in\carrier[\PolynomialRing{K}]$.
+    Suppose $h\neq\ringZero[\PolynomialRing{K}]$.
+    Suppose $\iota_1$ is a field extension from $K$ to $E_1$ and
+        $d_1\in\naturals$ and $E_1$ has degree $d_1$ over $K$ along $\iota_1$
+        and $\alpha\in\carrier[E_1]$ and
+        (for every subfield $M_1$ of $E_1$ such that
+            $\img{\iota_1}{\carrier[K]}\subseteq M_1$ and $\alpha\in M_1$
+            we have $M_1=\carrier[E_1]$).
+    Let $q_1\in\carrier[\PolynomialRing{E_1}]$.
+    Suppose $\polynomialChangeRing{K}{E_1}{\iota_1}{h}
+        =\ringMul[\PolynomialRing{E_1}](\PolynomialLinearFactor{E_1}{\alpha},q_1)$.
+    Suppose $\iota_2$ is a finite-degree extension from $E_1$ to $E_2$ and
+        $\iota_2$ is a splitting field of $q_1$ over $E_1$ in $E_2$.
+    Then $\iota_2\circ\iota_1$ is a finite-degree extension from $K$ to $E_2$
+        and $\iota_2\circ\iota_1$ is a splitting field of $h$ over $K$ in $E_2$.
+\end{lemma}
+\begin{proof}
+    $E_1$ is a field and $E_1$ is a division ring and $E_1$ is a ring and
+        $\iota_1$ is a ring homomorphism from $K$ to $E_1$ by
+        \obv{field_extension_guards,field_is_division_ring,
+            division_ring_is_ring}.
+    $\iota_2$ is a field extension from $E_1$ to $E_2$ by
+        \obv{finite_field_extension}.
+    Take $d_2\in\naturals$ such that $E_2$ has degree $d_2$ over $E_1$ along
+        $\iota_2$ by \obv{finite_field_extension_iff_degree}.
+    Let $\iota=\iota_2\circ\iota_1$ and
+        $h_1=\polynomialChangeRing{K}{E_1}{\iota_1}{h}$.
+    $\iota$ is a field extension from $K$ to $E_2$ by
+        \obv{field_extension_composition}.
+    $E_2$ has degree $\naturalMul{d_1}{d_2}$ over $K$ along $\iota$ by
+        \obv{field_extension_tower_law}.
+    $\iota$ is a finite-degree extension from $K$ to $E_2$ by
+        \auto{natural_multiplication_closed,finite_field_extension_iff_degree}.
+    Take $c,k,r_2$ such that
+    \begin{itemize}
+        \item $c\in\carrier[E_2]$
+        \item $c\neq\ringZero[E_2]$
+        \item $k\in\naturals$
+        \item $r_2\in\funs{k}{\carrier[E_2]}$
+        \item $\polynomialChangeRing{E_1}{E_2}{\iota_2}{q_1}
+                =\ringMul[\PolynomialRing{E_2}](
+                    \PolynomialConstant{E_2}{c},
+                    \PolynomialLinearProduct{E_2}{k}{r_2})$
+        \item for every subfield $M_2$ of $E_2$ such that
+            $\img{\iota_2}{\carrier[E_1]}\subseteq M_2$ and $\ran{r_2}\subseteq M_2$
+            we have $M_2=\carrier[E_2]$
+    \end{itemize} by
+        \auto{is_splitting_field}.
+    $E_2$ is a field and $E_2$ is a commutative ring and $E_2$ is a ring by
+        \obv{field_extension_guards,field_is_commutative_ring,
+            field_is_division_ring,division_ring_is_ring}.
+    $\iota_2$ is a ring homomorphism from $E_1$ to $E_2$ by
+        \obv{field_extension_guards}.
+    Let $\beta=\apply{\iota_2}{\alpha}$.
+    $\beta\in\carrier[E_2]$ by \obv{ring_hom_apply_type}.
+    Let $r=\graphOnDomainOp{\suc{k}}{i}{\Apply{\logicalIfSetOp}{i\in k,\apply{r_2}{i},\beta}}$.
+    $k\natLe\suc{k}$ and $k\in\suc{k}$ and $k\notin k$ and
+        $\suc{k}\in\naturals$ by
+        \obv{subseteq_self_suc_intro,suc_intro_self,in_irrefl,omega_successor}.
+    Show that for every $i\in\suc{k}$ we have
+        $\Apply{\logicalIfSetOp}{i\in k,\apply{r_2}{i},\beta}\in\carrier[E_2]$.
+    \begin{subproof}
+        Fix $i\in\suc{k}$.
+        \begin{byCase}
+            \caseOf{$i\in k$.}
+                $\apply{r_2}{i}\in\carrier[E_2]$ by \auto{funs_type_apply}.
+                Follows by \auto{logical_if_set_true}.
+            \caseOf{$i\notin k$.}
+                Follows by \auto{logical_if_set_false}.
+        \end{byCase}
+    \end{subproof}
+    $r\in\funs{\suc{k}}{\carrier[E_2]}$ by \auto{logical_graph_on_domain_type}.
+    $\apply{r}{k}=\beta$ by
+        \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+    $\restrl{r}{k}\in\funs{k}{\carrier[E_2]}$ by \auto{funs_restrl}.
+    Show that $\restrl{r}{k}=r_2$.
+    \begin{subproof}
+        Show that for every $i\in\Fin{k}$ we have
+            $\apply{\restrl{r}{k}}{i}=\apply{r_2}{i}$.
+        \begin{subproof}
+            Fix $i\in\Fin{k}$.
+            $i\in\suc{k}$ by \obv{subseteq}.
+            $\apply{\restrl{r}{k}}{i}=\apply{r}{i}=\apply{r_2}{i}$ by
+                \auto{restrl_of_function_apply,funs_is_function,funs,
+                    logical_graph_on_domain_apply,logical_if_set_true}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Let $P_1=\PolynomialRing{E_1}$, $P_2=\PolynomialRing{E_2}$, and
+        $\Sigma_2=\PolynomialChangeRingGraph{E_1}{E_2}{\iota_2}$.
+    $\Sigma_2$ is a ring homomorphism from $P_1$ to $P_2$ by
+        \obv{polynomial_change_ring_graph_is_ring_hom}.
+    $\polynomialChangeRing{K}{E_2}{\iota}{h}
+        =\polynomialChangeRing{E_1}{E_2}{\iota_2}{h_1}$ by
+        \auto{polynomial_change_ring_compose_apply,field_extension_guards}.
+    $\PolynomialLinearFactor{E_1}{\alpha}\in\carrier[P_1]$ and
+        $\PolynomialLinearFactor{E_2}{\beta}\in\carrier[P_2]$ and
+        $\PolynomialConstant{E_2}{c}\in\carrier[P_2]$ and
+        $\PolynomialLinearProduct{E_2}{k}{r_2}\in\carrier[P_2]$ by
+        \auto{polynomial_linear_factor_finitely_supported,
+            polynomial_constant_type,polynomial_constant_finitely_supported,
+            finitely_supported_functions_iff,polynomial_ring_fields,
+            ring_zero_type,polynomial_linear_product_type_and_monic_degree}.
+    $\apply{\Sigma_2}{\PolynomialLinearFactor{E_1}{\alpha}}
+        =\PolynomialLinearFactor{E_2}{\beta}$ by
+        \auto{polynomial_change_ring_graph_apply,
+            polynomial_change_ring_linear_factor,field_extension_guards}.
+    $h_1\in\carrier[P_1]$ by
+        \obv{polynomial_ring_is_exact,ring_mul_type}.
+    $\polynomialChangeRing{E_1}{E_2}{\iota_2}{h_1}
+        =\apply{\Sigma_2}{h_1}
+        =\ringMul[P_2](\PolynomialLinearFactor{E_2}{\beta},
+            \polynomialChangeRing{E_1}{E_2}{\iota_2}{q_1})$ by
+        \auto{polynomial_change_ring_graph_apply,ring_hom_mul}.
+    $\PolynomialLinearProduct{E_2}{\suc{k}}{r}
+        =\ringMul[P_2](\PolynomialLinearFactor{E_2}{\beta},
+            \PolynomialLinearProduct{E_2}{k}{r_2})$ by
+        \auto{polynomial_linear_product_successor}.
+    $P_2$ is a commutative ring and $P_2$ is a ring by
+        \obv{polynomial_ring_is_commutative,polynomial_ring_is_exact}.
+    $\polynomialChangeRing{K}{E_2}{\iota}{h}
+        =\ringMul[P_2](\PolynomialConstant{E_2}{c},
+            \PolynomialLinearProduct{E_2}{\suc{k}}{r})$ by
+        \auto{ring_mul_associative,commutative_ring_mul_commutative}.
+    Show that for every subfield $M_2$ of $E_2$ such that
+        $\img{\iota}{\carrier[K]}\subseteq M_2$ and $\ran{r}\subseteq M_2$
+        we have $M_2=\carrier[E_2]$.
+    \begin{subproof}
+        Fix $M_2$.
+        Assume $M_2$ is a subfield of $E_2$ and
+            $\img{\iota}{\carrier[K]}\subseteq M_2$ and $\ran{r}\subseteq M_2$.
+        Let $M_1=\preimg{\iota_2}{M_2}$.
+        $M_1$ is a subfield of $E_1$ by \obv{field_extension_preimage_is_subfield}.
+        $\iota_1\in\funs{\carrier[K]}{\carrier[E_1]}$ and
+            $\iota_2\in\funs{\carrier[E_1]}{\carrier[E_2]}$ by
+            \obv{field_extension_guards,ring_hom_type}.
+        $\ran{\iota_1}\subseteq\carrier[E_1]$ and
+            $\dom{\iota_2}=\carrier[E_1]$ by \auto{funs_ran,funs}.
+        Show that $\img{\iota_1}{\carrier[K]}\subseteq M_1$.
+        \begin{subproof}
+            Show that for every $y\in\img{\iota_1}{\carrier[K]}$ we have
+                $y\in M_1$.
+            \begin{subproof}
+                Fix $y\in\img{\iota_1}{\carrier[K]}$.
+                Take $a\in\carrier[K]$ such that $\apply{\iota_1}{a}=y$ by
+                    \auto{funs_is_function,funs,img_of_function_elim,inter}.
+                $y\in\carrier[E_1]$ by \auto{funs_type_apply}.
+                $\apply{\iota_2}{y}=\apply{\iota}{a}$ by
+                    \auto{circ_apply,funs_is_function,funs}.
+                $\apply{\iota}{a}\in\img{\iota}{\carrier[K]}$ by
+                    \auto{field_extension_guards,ring_hom_type,funs_is_function,
+                        funs,img_of_function_intro,inter}.
+                Hence $\apply{\iota_2}{y}\in M_2$ by \obv{subseteq}.
+                Follows by \auto{funs_is_function,funs,preimg_iff,
+                    function_apply_iff}.
+            \end{subproof}
+            Follows by \obv{subseteq}.
+        \end{subproof}
+        $\beta\in\ran{r}$ by \auto{funs_is_function,funs,fun_ran_iff}.
+        $\beta\in M_2$ by \obv{subseteq}.
+        $\alpha\in M_1$ by
+            \auto{funs_is_function,funs,preimg_iff,function_apply_iff}.
+        Hence $M_1=\carrier[E_1]$ by \auto.
+        Show that $\img{\iota_2}{\carrier[E_1]}\subseteq M_2$.
+        \begin{subproof}
+            Show that for every $z\in\img{\iota_2}{\carrier[E_1]}$ we have
+                $z\in M_2$.
+            \begin{subproof}
+                Fix $z\in\img{\iota_2}{\carrier[E_1]}$.
+                Take $x\in\carrier[E_1]$ such that $\apply{\iota_2}{x}=z$ by
+                    \auto{funs_is_function,funs,img_of_function_elim,inter}.
+                $x\in M_1$ by \auto.
+                Follows by \auto{funs_is_function,funs,preimg_iff,
+                    function_apply_iff}.
+            \end{subproof}
+            Follows by \obv{subseteq}.
+        \end{subproof}
+        Show that $\ran{r_2}\subseteq M_2$.
+        \begin{subproof}
+            Show that for every $z\in\ran{r_2}$ we have $z\in M_2$.
+            \begin{subproof}
+                Fix $z\in\ran{r_2}$.
+                Take $i\in\Fin{k}$ such that $\apply{r_2}{i}=z$ by
+                    \auto{funs_is_function,funs,fun_ran_iff}.
+                $i\in\suc{k}$ by \obv{subseteq}.
+                $\apply{r}{i}=z$ by
+                    \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                $z\in\ran{r}$ by \auto{funs_is_function,funs,fun_ran_iff}.
+                Follows by \obv{subseteq}.
+            \end{subproof}
+            Follows by \obv{subseteq}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $\iota$ is a splitting field of $h$ over $K$ in $E_2$ by
+        \auto{is_splitting_field}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Existence of splitting fields]\label{splitting_field_exists}
+    Let $F$ be a field and $f\in\carrier[\PolynomialRing{F}]$.
+    Suppose $f\neq\ringZero[\PolynomialRing{F}]$.
+    Then there exist $E,\iota$ such that
+        $\iota$ is a finite-degree extension from $F$ to $E$ and
+        $\iota$ is a splitting field of $f$ over $F$ in $E$.
+\end{theorem}
+\begin{proof}
+    Let $C=\{n\in\naturals\mid
+        \text{for all $K,h$ such that $K$ is a field and
+            $h\in\carrier[\PolynomialRing{K}]$ and
+            $h\neq\ringZero[\PolynomialRing{K}]$ and
+            $\PolynomialNatDegree{K}{h}\natLe n$,
+            there exist $E,\iota$ such that
+                $\iota$ is a finite-degree extension from $K$ to $E$ and
+                $\iota$ is a splitting field of $h$ over $K$ in $E$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that for all $K,h$ such that $K$ is a field and
+            $h\in\carrier[\PolynomialRing{K}]$ and
+            $h\neq\ringZero[\PolynomialRing{K}]$ and
+            $\PolynomialNatDegree{K}{h}\natLe 0$,
+            there exist $E,\iota$ such that
+                $\iota$ is a finite-degree extension from $K$ to $E$ and
+                $\iota$ is a splitting field of $h$ over $K$ in $E$.
+        \begin{subproof}
+            Fix $K,h$.
+            Assume $K$ is a field and $h\in\carrier[\PolynomialRing{K}]$ and
+                $h\neq\ringZero[\PolynomialRing{K}]$ and
+                $\PolynomialNatDegree{K}{h}\natLe 0$.
+            $K$ is a division ring and $K$ is a ring by
+                \obv{field_is_division_ring,division_ring_is_ring}.
+            $\PolynomialNatDegree{K}{h}=0$ by
+                \obv{subseteq_emptyset_iff}.
+            $h\in\funs{\naturals}{\carrier[K]}$ and
+                $\supportOn{\naturals}{h}{\ringZero[K]}$ is finite by
+                \auto{polynomial_ring_member_iff,ring_zero_type}.
+            Let $c=\apply{h}{0}$.
+            $c\in\carrier[K]$ by \auto{omega_empty,funs_type_apply}.
+            $h=\PolynomialConstant{K}{c}$ by
+                \auto{polynomial_nat_degree_zero_eq_constant,
+                    polynomial_leading_coefficient}.
+            Show that $c\neq\ringZero[K]$.
+            \begin{subproof}
+                Assume $c=\ringZero[K]$.
+                $h=\ringZero[\PolynomialRing{K}]$ by
+                    \auto{polynomial_constant_zero_and_one}.
+                Contradiction.
+            \end{subproof}
+            Let $\iota=\identity{\carrier[K]}$.
+            $\iota$ is a field extension from $K$ to $K$ by
+                \obv{identity_field_extension}.
+            $K$ has degree $1$ over $K$ along $\iota$ by
+                \obv{identity_field_extension_degree_one}.
+            $\iota$ is a finite-degree extension from $K$ to $K$ by
+                \auto{omega_empty,omega_successor,
+                    finite_field_extension_iff_degree}.
+            Let $r=\graphOnDomainOp{\emptyset}{i}{\ringZero[K]}$.
+            $r\in\funs{\emptyset}{\carrier[K]}$ by
+                \auto{logical_graph_on_domain_type,emptyset}.
+            $\PolynomialLinearProduct{K}{\emptyset}{r}
+                =\ringOne[\PolynomialRing{K}]$ by
+                \obv{polynomial_linear_product_zero}.
+            $\polynomialChangeRing{K}{K}{\iota}{h}=h$ by
+                \auto{polynomial_change_ring_identity,
+                    polynomial_change_ring_graph_apply,id_apply}.
+            $h=\ringMul[\PolynomialRing{K}](
+                \PolynomialConstant{K}{c},\PolynomialLinearProduct{K}{\emptyset}{r})$
+                by \auto{polynomial_ring_is_exact,ring_mul_one_right}.
+            $\img{\iota}{\carrier[K]}=\carrier[K]$ by \auto{id_img,inter_self}.
+            Show that for every subfield $M$ of $K$ such that
+                $\img{\iota}{\carrier[K]}\subseteq M$ and $\ran{r}\subseteq M$
+                we have $M=\carrier[K]$.
+            \begin{subproof}
+                Fix $M$.
+                Assume $M$ is a subfield of $K$ and
+                    $\img{\iota}{\carrier[K]}\subseteq M$ and
+                    $\ran{r}\subseteq M$.
+                $M\subseteq\carrier[K]$ by
+                    \obv{subfield,subring_subseteq_carrier}.
+                Follows by \auto{subseteq_antisymmetric}.
+            \end{subproof}
+            $\iota$ is a splitting field of $h$ over $K$ in $K$ by
+                \auto{is_splitting_field}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for every $n\in C$ we have $\suc{n}\in C$.
+    \begin{subproof}
+        Fix $n\in C$.
+        $n\in\naturals$ and $\suc{n}\in\naturals$ by
+            \auto{logical_separation_iff,omega_successor}.
+        Show that for all $K,h$ such that $K$ is a field and
+            $h\in\carrier[\PolynomialRing{K}]$ and
+            $h\neq\ringZero[\PolynomialRing{K}]$ and
+            $\PolynomialNatDegree{K}{h}\natLe\suc{n}$,
+            there exist $E,\iota$ such that
+                $\iota$ is a finite-degree extension from $K$ to $E$ and
+                $\iota$ is a splitting field of $h$ over $K$ in $E$.
+        \begin{subproof}
+            Fix $K,h$.
+            Assume $K$ is a field and $h\in\carrier[\PolynomialRing{K}]$ and
+                $h\neq\ringZero[\PolynomialRing{K}]$ and
+                $\PolynomialNatDegree{K}{h}\natLe\suc{n}$.
+            $K$ is a division ring and $K$ is a ring by
+                \obv{field_is_division_ring,division_ring_is_ring}.
+            \begin{byCase}
+                \caseOf{$\PolynomialNatDegree{K}{h}=0$.}
+                    $\PolynomialNatDegree{K}{h}\natLe n$ by
+                        \auto{emptyset_subseteq}.
+                    Follows by \auto{logical_separation_iff}.
+                \caseOf{$\PolynomialNatDegree{K}{h}\neq 0$.}
+                    Take $E_1,\iota_1,\alpha,m$ such that
+                        $\iota_1$ is a field extension from $K$ to $E_1$ and
+                        $\alpha\in\carrier[E_1]$ and
+                        $m$ is a minimal polynomial of $\alpha$ over $K$ in
+                            $E_1$ along $\iota_1$ and
+                        $m$ divides $h$ in $\PolynomialRing{K}$ and
+                        $E_1$ has degree $\PolynomialNatDegree{K}{m}$ over $K$
+                            along $\iota_1$ and
+                        $\PolynomialNatDegree{K}{m}
+                            \natLe\PolynomialNatDegree{K}{h}$ and
+                        $\polynomialEval{E_1}{
+                            \polynomialChangeRing{K}{E_1}{\iota_1}{h}}{\alpha}
+                            =\ringZero[E_1]$ and
+                        (for every subfield $M_1$ of $E_1$ such that
+                            $\img{\iota_1}{\carrier[K]}\subseteq M_1$ and
+                            $\alpha\in M_1$ we have $M_1=\carrier[E_1]$) by
+                        \obv{kronecker_root_extension}.
+                    $E_1$ is a field and $E_1$ is a commutative ring and
+                        $E_1$ is a ring by
+                        \obv{field_extension_guards,field_is_commutative_ring,
+                            field_is_division_ring,division_ring_is_ring}.
+                    Let $h_1=\polynomialChangeRing{K}{E_1}{\iota_1}{h}$.
+                    $h_1\in\carrier[\PolynomialRing{E_1}]$ and
+                        $h_1\neq\ringZero[\PolynomialRing{E_1}]$ and
+                        $\PolynomialNatDegree{E_1}{h_1}
+                            =\PolynomialNatDegree{K}{h}$ by
+                        \obv{polynomial_change_ring_degree_and_monic}.
+                    Take $q_1\in\carrier[\PolynomialRing{E_1}]$ such that
+                        $h_1=\PolynomialLinearFactor{E_1}{\alpha}*_{\PolynomialRing{E_1}}q_1$ and
+                        $q_1\neq 0_{\PolynomialRing{E_1}}$ and
+                        $\PolynomialNatDegree{E_1}{q_1}\natLt\PolynomialNatDegree{E_1}{h_1}$ by
+                        \obv{polynomial_ring_factor_at_root}.
+                    $\PolynomialNatDegree{E_1}{q_1}\natLe n$ by
+                        \auto{natural_lt_le_transitive,natural_index_bound,polynomial_ring_degree_type}.
+                    Take $E_2,\iota_2$ such that
+                        $\iota_2$ is a finite-degree extension from $E_1$ to $E_2$
+                        and $\iota_2$ is a splitting field of $q_1$ over $E_1$
+                            in $E_2$ by \auto{logical_separation_iff}.
+                    $\PolynomialNatDegree{K}{m}\in\naturals$ by
+                        \auto{is_minimal_polynomial,polynomial_is_monic,
+                            polynomial_nat_degree_type}.
+                    $\iota_2\circ\iota_1$ is a finite-degree extension from $K$
+                        to $E_2$ and $\iota_2\circ\iota_1$ is a splitting field
+                        of $h$ over $K$ in $E_2$ by
+                        \auto{splitting_field_adjoin_factor_step}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    Every natural number is an element of $C$ by \obv{omega_minimal}.
+    $F$ is a ring by \obv{field_is_division_ring,division_ring_is_ring}.
+    $\PolynomialNatDegree{F}{f}\in\naturals$ by
+        \auto{polynomial_ring_degree_type,ring_zero_type}.
+    Hence $\PolynomialNatDegree{F}{f}\in C$.
+    Follows by \auto{logical_separation_iff,subseteq_refl}.
+\end{proof}
+
+\subsection{Finiteness and uniqueness of splitting fields}
+
+\begin{theorem}\label{splitting_field_is_finite_extension}
+    Suppose $\iota$ is a splitting field of $f$ over $F$ in $E$.
+    Then $\iota$ is a finite-degree extension from $F$ to $E$.
+\end{theorem}
+\begin{proof}
+    Take $c,k,r$ such that
+    \begin{itemize}
+        \item $c\in\carrier[E]$
+        \item $c\neq\ringZero[E]$
+        \item $k\in\naturals$
+        \item $r\in\funs{k}{\carrier[E]}$
+        \item $\polynomialChangeRing{F}{E}{\iota}{f}
+            =\ringMul[\PolynomialRing{E}](
+                \PolynomialConstant{E}{c},
+                \PolynomialLinearProduct{E}{k}{r})$
+        \item for every subfield $K$ of $E$ such that
+            $\img{\iota}{\carrier[F]}\subseteq K$ and $\ran{r}\subseteq K$
+            we have $K=\carrier[E]$
+    \end{itemize} by \auto{is_splitting_field}.
+    $\iota$ is a field extension from $F$ to $E$ and
+        $f\in\carrier[\PolynomialRing{F}]$ and
+        $f\neq\ringZero[\PolynomialRing{F}]$ by \obv{is_splitting_field}.
+    $F$ is a field and $E$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ by
+        \obv{field_extension_guards}.
+    $F$ is a division ring and $E$ is a division ring and
+        $F$ is a ring and $E$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    Show that for every $i\in\Fin{k}$ we have
+        $\apply{r}{i}$ is algebraic over $F$ in $E$ along $\iota$.
+    \begin{subproof}
+        Fix $i\in\Fin{k}$.
+        Let $a=\apply{r}{i}$.
+        $a\in\carrier[E]$ by \auto{funs_type_apply}.
+        $\polynomialEval{E}{\PolynomialLinearProduct{E}{k}{r}}{a}=\ringZero[E]$
+            by \auto{polynomial_linear_product_eval_zero_iff}.
+        Let $e_a=\PolynomialEvalGraph{E}{a}$.
+        $e_a$ is a ring homomorphism from $\PolynomialRing{E}$ to $E$ by
+            \obv{polynomial_eval_graph_is_ring_hom}.
+        $\PolynomialConstant{E}{c}\in\carrier[\PolynomialRing{E}]$ and
+            $\PolynomialLinearProduct{E}{k}{r}\in\carrier[\PolynomialRing{E}]$
+            by \auto{polynomial_constant_in_ring,ring_zero_type,
+                   polynomial_linear_product_type_and_monic_degree}.
+        $\polynomialChangeRing{F}{E}{\iota}{f}\in\carrier[\PolynomialRing{E}]$
+            by \obv{polynomial_change_ring_degree_and_monic}.
+        $\polynomialEval{E}{\polynomialChangeRing{F}{E}{\iota}{f}}{a}
+            =\ringMul[E](\apply{e_a}{\PolynomialConstant{E}{c}},\ringZero[E])
+            =\ringZero[E]$ by
+            \auto{polynomial_eval_graph_apply,ring_hom_mul,ring_hom_apply_type,
+                ring_mul_zero_right}.
+        $\apply{\ExtensionEvalGraph{F}{E}{\iota}{a}}{f}=\ringZero[E]$ by
+            \auto{polynomial_eval_eq_extension_eval}.
+        Follows by \obv{is_algebraic_over}.
+    \end{subproof}
+    Let $C=\{n\in\naturals\mid
+        \text{for every $s\in\funs{n}{\carrier[E]}$ such that
+            (for every $i\in\Fin{n}$ we have
+                $\apply{s}{i}$ is algebraic over $F$ in $E$ along $\iota$),
+            there exists a subfield $K$ of $E$ such that
+                $\img{\iota}{\carrier[F]}\subseteq K$ and
+                $\ran{s}\subseteq K$ and
+                $\iota$ is a finite-degree extension from $F$ to
+                    $\InducedSubfield{E}{K}$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that for every $s\in\funs{\emptyset}{\carrier[E]}$ such that
+            (for every $i\in\emptyset$ we have
+                $\apply{s}{i}$ is algebraic over $F$ in $E$ along $\iota$),
+            there exists a subfield $K$ of $E$ such that
+                $\img{\iota}{\carrier[F]}\subseteq K$ and
+                $\ran{s}\subseteq K$ and
+                $\iota$ is a finite-degree extension from $F$ to
+                    $\InducedSubfield{E}{K}$.
+        \begin{subproof}
+            Fix $s\in\funs{\emptyset}{\carrier[E]}$.
+            Assume for every $i\in\emptyset$ we have
+                $\apply{s}{i}$ is algebraic over $F$ in $E$ along $\iota$.
+            Let $K=\img{\iota}{\carrier[F]}$ and $L=\InducedSubfield{E}{K}$.
+            $K$ is a subfield of $E$ by
+                \obv{field_extension_image_is_subfield}.
+            $K$ is a subring of $E$ by \obv{subfield}.
+            $L$ is a field and $\carrier[L]=K$ by
+                \obv{induced_subfield_is_field}.
+            $L$ is a ring by \obv{field_is_division_ring,division_ring_is_ring}.
+            $\iota$ is a ring homomorphism from $F$ to $\InducedSubring{E}{K}$
+                by \auto{ring_image,subseteq_refl,
+                    ring_hom_codomain_corestriction}.
+            $\AdditiveGroup{L}=\AdditiveGroup{\InducedSubring{E}{K}}$ and
+                $\MultiplicativeMonoid{L}
+                    =\MultiplicativeMonoid{\InducedSubring{E}{K}}$ by
+                \obv{induced_subfield,division_ring_from_units_fields,
+                    additive_group,multiplicative_monoid}.
+            $\iota$ is a ring homomorphism from $F$ to $L$ by
+                \auto{ring_hom_is_additive_group_hom,
+                    ring_hom_is_multiplicative_monoid_hom,ring_hom}.
+            $\iota$ is injective by \obv{field_hom_injective}.
+            $\iota\in\funs{\carrier[F]}{K}$ by \obv{ring_hom_type}.
+            $\iota\in\surj{\carrier[F]}{K}$ by
+                \auto{surj,funs_is_function,funs,img_of_function_elim,inter}.
+            $\iota$ is a ring isomorphism from $F$ to $L$ by
+                \obv{bijections,ring_isomorphism}.
+            $F$ has degree $1$ over $F$ along $\identity{\carrier[F]}$
+                by \obv{identity_field_extension_degree_one}.
+            $\iota\circ\identity{\carrier[F]}=\iota$ by
+                \auto{ring_hom_type,funs_circ_identity_right}.
+            $L$ has degree $1$ over $F$ along $\iota$ by
+                \auto{field_isomorphism_preserves_degree,
+                    identity_field_extension}.
+            $\iota$ is a field extension from $F$ to $L$ by
+                \obv{field_extension}.
+            $1\in\naturals$ by notion.
+            $\iota$ is a finite-degree extension from $F$ to $L$ by
+                \auto{finite_field_extension_iff_degree}.
+            $\ran{s}\subseteq K$ by
+                \auto{funs_is_function,funs,fun_ran_iff,emptyset,
+                    subseteq}.
+            Follows by \auto{subseteq_refl}.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for every $n\in C$ we have $\suc{n}\in C$.
+    \begin{subproof}
+        Fix $n\in C$.
+        $n\in\naturals$ and $\suc{n}\in\naturals$ by
+            \auto{logical_separation_iff,omega_successor}.
+        Show that for every $s\in\funs{\suc{n}}{\carrier[E]}$ such that
+            (for every $i\in\suc{n}$ we have
+                $\apply{s}{i}$ is algebraic over $F$ in $E$ along $\iota$),
+            there exists a subfield $K$ of $E$ such that
+                $\img{\iota}{\carrier[F]}\subseteq K$ and
+                $\ran{s}\subseteq K$ and
+                $\iota$ is a finite-degree extension from $F$ to
+                    $\InducedSubfield{E}{K}$.
+        \begin{subproof}
+            Fix $s\in\funs{\suc{n}}{\carrier[E]}$.
+            Assume for every $i\in\suc{n}$ we have
+                $\apply{s}{i}$ is algebraic over $F$ in $E$ along $\iota$.
+            $n\natLe\suc{n}$ and $n\in\suc{n}$ by
+                \obv{subseteq_self_suc_intro,suc_intro_self}.
+            Let $s_0=\restrl{s}{n}$ and $a=\apply{s}{n}$.
+            $s_0\in\funs{n}{\carrier[E]}$ and $a\in\carrier[E]$ by
+                \auto{funs_restrl,funs_type_apply}.
+            For every $i\in\Fin{n}$ we have $\apply{s_0}{i}=\apply{s}{i}$ and
+                $i\in\suc{n}$ by
+                \auto{subseteq,restrl_of_function_apply,funs_is_function,funs}.
+            Take a subfield $K_0$ of $E$ such that
+                $\img{\iota}{\carrier[F]}\subseteq K_0$ and
+                $\ran{s_0}\subseteq K_0$ and
+                $\iota$ is a finite-degree extension from $F$ to
+                    $\InducedSubfield{E}{K_0}$ by
+                \auto{logical_separation_iff}.
+            Let $L_0=\InducedSubfield{E}{K_0}$ and $\kappa_0=\identity{K_0}$.
+            $L_0$ is a field and $\carrier[L_0]=K_0$ by
+                \obv{induced_subfield_is_field}.
+            $L_0$ is a ring by
+                \obv{field_is_division_ring,division_ring_is_ring}.
+            $\iota$ is a field extension from $F$ to $L_0$ by
+                \obv{finite_field_extension}.
+            Take $d_0\in\naturals$ such that $L_0$ has degree $d_0$ over $F$
+                along $\iota$ by \obv{finite_field_extension_iff_degree}.
+            $\kappa_0$ is a field extension from $L_0$ to $E$ by
+                \obv{subfield_inclusion_is_field_extension}.
+            $\kappa_0\circ\iota=\iota$ by
+                \auto{field_extension_guards,ring_hom_type,
+                    funs_identity_circ_left}.
+            Show that $a$ is algebraic over $L_0$ in $E$ along $\kappa_0$.
+            \begin{subproof}
+                $a$ is algebraic over $F$ in $E$ along $\iota$ by \auto.
+                Take $h\in\carrier[\PolynomialRing{F}]$ such that
+                    $h\neq\ringZero[\PolynomialRing{F}]$ and
+                    $\apply{\ExtensionEvalGraph{F}{E}{\iota}{a}}{h}
+                        =\ringZero[E]$ by \obv{is_algebraic_over}.
+                Let $g=\polynomialChangeRing{F}{L_0}{\iota}{h}$.
+                $g\in\carrier[\PolynomialRing{L_0}]$ and
+                    $g\neq\ringZero[\PolynomialRing{L_0}]$ by
+                    \obv{polynomial_change_ring_degree_and_monic}.
+                $\ExtensionEvalGraph{L_0}{E}{\kappa_0}{a}\circ
+                    \PolynomialChangeRingGraph{F}{L_0}{\iota}
+                    =\ExtensionEvalGraph{F}{E}{\kappa_0\circ\iota}{a}$ by
+                    \auto{extension_eval_comp_change_ring}.
+                $\PolynomialChangeRingGraph{F}{L_0}{\iota}
+                    \in\funs{\carrier[\PolynomialRing{F}]}{
+                        \carrier[\PolynomialRing{L_0}]}$ and
+                    $\ExtensionEvalGraph{L_0}{E}{\kappa_0}{a}
+                    \in\funs{\carrier[\PolynomialRing{L_0}]}{\carrier[E]}$ by
+                    \auto{polynomial_change_ring_graph_is_ring_hom,
+                        extension_eval_graph_is_ring_hom,field_extension_guards,
+                        ring_hom_type}.
+                $\ran{\PolynomialChangeRingGraph{F}{L_0}{\iota}}
+                    \subseteq\carrier[\PolynomialRing{L_0}]$ and
+                    $\dom{\ExtensionEvalGraph{L_0}{E}{\kappa_0}{a}}
+                    =\carrier[\PolynomialRing{L_0}]$ by \auto{funs_ran,funs}.
+                $\apply{\PolynomialChangeRingGraph{F}{L_0}{\iota}}{h}=g$ by
+                    \auto{polynomial_change_ring_graph_apply,
+                        field_extension_guards}.
+                $\apply{\ExtensionEvalGraph{L_0}{E}{\kappa_0}{a}}{g}
+                    =\apply{\ExtensionEvalGraph{F}{E}{\iota}{a}}{h}
+                    =\ringZero[E]$ by \auto{circ_apply,funs_is_function,funs}.
+                Follows by \obv{is_algebraic_over}.
+            \end{subproof}
+            Take $m_a$ such that $m_a$ is a minimal polynomial of $a$ over $L_0$
+                in $E$ along $\kappa_0$ by \obv{minimal_polynomial_exists}.
+            Let $K_1=\SimpleExtensionCarrier{L_0}{E}{\kappa_0}{a}$ and
+                $L_1=\SimpleExtension{L_0}{E}{\kappa_0}{a}$.
+            $K_1$ is a subfield of $E$ and
+                $\img{\kappa_0}{\carrier[L_0]}\subseteq K_1$ and $a\in K_1$ and
+                $\kappa_0$ is a field extension from $L_0$ to $L_1$ and
+                $L_1$ has degree $\PolynomialNatDegree{L_0}{m_a}$ over $L_0$
+                along $\kappa_0$ by \obv{simple_algebraic_extension_structure}.
+            $K_0\subseteq K_1$ by \auto{id_img,inter_self}.
+            $\img{\iota}{\carrier[F]}\subseteq K_1$ by \obv{subseteq_transitive}.
+            Show that $\ran{s}\subseteq K_1$.
+            \begin{subproof}
+                Show that for every $y\in\ran{s}$ we have $y\in K_1$.
+                \begin{subproof}
+                    Fix $y\in\ran{s}$.
+                    Take $i\in\suc{n}$ such that $\apply{s}{i}=y$ by
+                        \auto{funs_is_function,funs,fun_ran_iff}.
+                    $i\in n$ or $i=n$ by \obv{suc_iff}.
+                    \begin{byCase}
+                        \caseOf{$i\in n$.}
+                            $y=\apply{s_0}{i}\in\ran{s_0}$ by
+                                \auto{funs_is_function,funs,
+                                    fun_ran_iff}.
+                            $y\in K_0$ by \obv{subseteq}.
+                            Follows by \obv{subseteq}.
+                        \caseOf{$i=n$.}
+                            Follows by \auto.
+                    \end{byCase}
+                \end{subproof}
+                Follows by \obv{subseteq}.
+            \end{subproof}
+            $\kappa_0\circ\iota$ is a field extension from $F$ to $L_1$ by
+                \obv{field_extension_composition}.
+            $L_1$ has degree
+                $\naturalMul{d_0}{\PolynomialNatDegree{L_0}{m_a}}$ over $F$
+                along $\kappa_0\circ\iota$ by \obv{field_extension_tower_law}.
+            $\PolynomialNatDegree{L_0}{m_a}\in\naturals$ by
+                \auto{is_minimal_polynomial,polynomial_is_monic,
+                    polynomial_nat_degree_type}.
+            $\iota$ is a finite-degree extension from $F$ to
+                $\InducedSubfield{E}{K_1}$ by
+                \auto{simple_extension,natural_multiplication_closed,
+                    finite_field_extension_iff_degree}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    Every natural number is an element of $C$ by \obv{omega_minimal}.
+    Hence $k\in C$.
+    Take a subfield $K$ of $E$ such that $\img{\iota}{\carrier[F]}\subseteq K$
+        and $\ran{r}\subseteq K$ and
+        $\iota$ is a finite-degree extension from $F$ to
+            $\InducedSubfield{E}{K}$ by \auto{logical_separation_iff}.
+    $K=\carrier[E]$ by \auto.
+    Let $L=\InducedSubfield{E}{K}$.
+    Take $d\in\naturals$ such that $L$ has degree $d$ over $F$ along $\iota$ by
+        \obv{finite_field_extension_iff_degree}.
+    $\identity{K}$ is a field extension from $L$ to $E$ by
+        \obv{subfield_inclusion_is_field_extension}.
+    $\identity{K}$ is a ring homomorphism from $L$ to $E$ by
+        \obv{field_extension_guards}.
+    $\carrier[L]=K$ by \obv{induced_subfield_is_field}.
+    $\identity{K}\in\bijections{\carrier[L]}{\carrier[E]}$ by
+        \auto{id_elem_funs,injective_function,surj,bijections,
+            funs_is_function,funs,id_apply}.
+    $\identity{K}$ is a ring isomorphism from $L$ to $E$ by
+        \obv{ring_isomorphism}.
+    $\identity{K}\circ\iota=\iota$ by
+        \auto{finite_field_extension,field_extension_guards,ring_hom_type,
+            funs_identity_circ_left}.
+    $E$ has degree $d$ over $F$ along $\iota$ by
+        \auto{finite_field_extension,field_isomorphism_preserves_degree}.
+    Follows by \auto{finite_field_extension_iff_degree}.
+\end{proof}
+
+\begin{theorem}\label{simple_algebraic_isomorphism_extension}
+    Suppose $F$ is a field and $F'$ is a field and
+        $\sigma$ is a ring isomorphism from $F$ to $F'$.
+    Suppose $\iota$ is a field extension from $F$ to $E$ and
+        $\iota'$ is a field extension from $F'$ to $E'$.
+    Suppose $\alpha\in\carrier[E]$ and $\beta\in\carrier[E']$.
+    Suppose $m$ is a minimal polynomial of $\alpha$ over $F$ in $E$ along
+        $\iota$.
+    Suppose $\apply{\ExtensionEvalGraph{F'}{E'}{\iota'}{\beta}}{
+        \polynomialChangeRing{F}{F'}{\sigma}{m}}=\ringZero[E']$.
+    Then there exists $\tau$ such that
+        \begin{enumerate}
+            \item $\tau$ is a ring isomorphism from
+                $\SimpleExtension{F}{E}{\iota}{\alpha}$ to
+                $\SimpleExtension{F'}{E'}{\iota'}{\beta}$
+            \item $\tau\circ\iota=\iota'\circ\sigma$
+            \item $\apply{\tau}{\alpha}=\beta$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $E$ is a field and $E'$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ and
+        $\iota'$ is a ring homomorphism from $F'$ to $E'$ by
+        \obv{field_extension_guards}.
+    $\sigma$ is a ring homomorphism from $F$ to $F'$ and
+        $\sigma\in\bijections{\carrier[F]}{\carrier[F']}$ by
+        \obv{ring_isomorphism}.
+    $\sigma$ is a field extension from $F$ to $F'$ by \obv{field_extension}.
+    $F$ is a division ring and $F'$ is a division ring and
+        $E$ is a division ring and $E'$ is a division ring and
+        $F$ is a ring and $F'$ is a ring and $E$ is a ring and $E'$ is a ring
+        by \obv{field_is_division_ring,division_ring_is_ring}.
+    $F$ is a commutative ring and $F'$ is a commutative ring by
+        \obv{field_is_commutative_ring}.
+    Let $P=\PolynomialRing{F}$, $P'=\PolynomialRing{F'}$, and
+        $\Sigma=\PolynomialChangeRingGraph{F}{F'}{\sigma}$.
+    $P$ is a commutative ring and $P'$ is a commutative ring and
+        $P$ is a ring and $P'$ is a ring by
+        \obv{polynomial_ring_is_commutative,polynomial_ring_is_exact}.
+    $\Sigma$ is a ring isomorphism from $P$ to $P'$ by
+        \obv{polynomial_change_ring_isomorphism}.
+    $\Sigma$ is a ring homomorphism from $P$ to $P'$ and
+        $\Sigma\in\bijections{\carrier[P]}{\carrier[P']}$ by
+        \obv{ring_isomorphism}.
+    $\converse{\Sigma}$ is a ring isomorphism from $P'$ to $P$ and
+        $\converse{\Sigma}$ is a ring homomorphism from $P'$ to $P$ by
+        \obv{ring_isomorphism_converse,ring_isomorphism}.
+    $m$ is monic over $F$ and $m$ is irreducible in the ring $P$ by
+        \obv{is_minimal_polynomial}.
+    $m\in\carrier[P]$ by \obv{ring_irreducible_guards}.
+    Let $m'=\polynomialChangeRing{F}{F'}{\sigma}{m}$.
+    $m'\in\carrier[P']$ and $m'$ is monic over $F'$ by
+        \obv{polynomial_change_ring_degree_and_monic}.
+    $m'$ is irreducible in the ring $P'$ by
+        \obv{polynomial_change_ring_preserves_irreducible}.
+    $m'$ is a minimal polynomial of $\beta$ over $F'$ in $E'$ along $\iota'$ by
+        \obv{is_minimal_polynomial}.
+    Let $M=\principalIdeal{P}{m}$, $M'=\principalIdeal{P'}{m'}$,
+        $Q=\QuotientRing{P}{M}$, $Q_F=\DivisionRingFromUnits{Q}$, and
+        $q=\groupQuotientProjection{\AdditiveGroup{P}}{M}$.
+    Let $K=\SimpleExtensionCarrier{F}{E}{\iota}{\alpha}$,
+        $L=\SimpleExtension{F}{E}{\iota}{\alpha}$,
+        $\Phi=\ExtensionEvalGraph{F}{E}{\iota}{\alpha}$, and
+        $\theta_1=\firstIsomorphismMap{\Phi}{\AdditiveGroup{P}}{\AdditiveGroup{E}}$.
+    Let $K'=\SimpleExtensionCarrier{F'}{E'}{\iota'}{\beta}$,
+        $L'=\SimpleExtension{F'}{E'}{\iota'}{\beta}$, and
+        $\Phi'=\ExtensionEvalGraph{F'}{E'}{\iota'}{\beta}$.
+    $K$ is a subfield of $E$ and $\iota$ is a field extension from $F$ to $L$
+        and $\theta_1$ is a ring isomorphism from $Q_F$ to $L$ by
+        \obv{simple_algebraic_extension_structure}.
+    $K'$ is a subfield of $E'$ and $\iota'$ is a field extension from $F'$ to
+        $L'$ by \obv{simple_algebraic_extension_structure}.
+    $L$ is a field and $\carrier[L]=K$ and $L'$ is a field and
+        $\carrier[L']=K'$ by \obv{simple_extension,induced_subfield_is_field}.
+    $L$ is a ring and $L'$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    $\Phi$ is a ring homomorphism from $P$ to $E$ and
+        $\Phi'$ is a ring homomorphism from $P'$ to $E'$ by
+        \obv{extension_eval_graph_is_ring_hom}.
+    $\ringKernel{\Phi}{P}=M$ and $\ringKernel{\Phi'}{P'}=M'$ by
+        \obv{minimal_polynomial_kernel_eq_principal_ideal}.
+    Let $\Psi=\Phi'\circ\Sigma$.
+    $\Psi$ is a ring homomorphism from $P$ to $E'$ by
+        \obv{ring_hom_composition}.
+    $\Sigma\in\funs{\carrier[P]}{\carrier[P']}$ and
+        $\converse{\Sigma}\in\funs{\carrier[P']}{\carrier[P]}$ and
+        $\Phi'\in\funs{\carrier[P']}{\carrier[E']}$ by \obv{ring_hom_type}.
+    $\ran{\Sigma}\subseteq\carrier[P']$ and $\dom{\Phi'}=\carrier[P']$ and
+        $\dom{\converse{\Sigma}}=\carrier[P']$ and
+        $\ran{\converse{\Sigma}}\subseteq\carrier[P]$ and
+        $\dom{\Sigma}=\carrier[P]$ by \auto{funs_ran,funs}.
+    $\converse{\Sigma}\circ\Sigma=\identity{\carrier[P]}$ and
+        $\Sigma\circ\converse{\Sigma}=\identity{\carrier[P']}$ by
+        \obv{ring_isomorphism_converse_circ,ring_isomorphism_circ_converse}.
+    Show that $\ringImage{\Psi}{P}=K'$.
+    \begin{subproof}
+        $K'=\ringImage{\Phi'}{P'}$ by \obv{simple_extension_carrier}.
+        $\Psi\in\funs{\carrier[P]}{\carrier[E']}$ by \obv{ring_hom_type}.
+        Show that for every $y\in\ringImage{\Psi}{P}$ we have $y\in K'$.
+        \begin{subproof}
+            Fix $y\in\ringImage{\Psi}{P}$.
+            Take $f\in\carrier[P]$ such that $\apply{\Psi}{f}=y$ by
+                \auto{ring_image,funs_is_function,funs,img_of_function_elim,
+                    inter}.
+            $\apply{\Sigma}{f}\in\carrier[P']$ by \auto{funs_type_apply}.
+            $y=\apply{\Phi'}{\apply{\Sigma}{f}}$ by
+                \auto{circ_apply,funs_is_function,funs}.
+            Follows by \auto{ring_image,funs_is_function,funs,
+                img_of_function_intro,inter}.
+        \end{subproof}
+        Show that for every $y\in K'$ we have $y\in\ringImage{\Psi}{P}$.
+        \begin{subproof}
+            Fix $y\in K'$.
+            Take $g\in\carrier[P']$ such that $\apply{\Phi'}{g}=y$ by
+                \auto{ring_image,funs_is_function,funs,img_of_function_elim,
+                    inter}.
+            Let $f=\apply{\converse{\Sigma}}{g}$.
+            $f\in\carrier[P]$ by \auto{funs_type_apply}.
+            $\apply{\Sigma}{f}=g$ by
+                \auto{circ_apply,funs_is_function,funs,id_apply}.
+            $\apply{\Psi}{f}=\apply{\Phi'}{g}=y$ by
+                \auto{circ_apply,funs_is_function,funs}.
+            Follows by \auto{ring_image,funs_is_function,funs,
+                img_of_function_intro,inter}.
+        \end{subproof}
+        Follows by \auto{setext}.
+    \end{subproof}
+    Show that $\ringKernel{\Psi}{P}=M$.
+    \begin{subproof}
+        Show that for every $f\in\carrier[P]$ we have
+            $f\in\ringKernel{\Psi}{P}$ iff $f\in M$.
+        \begin{subproof}
+            Fix $f\in\carrier[P]$.
+            $\apply{\Sigma}{f}\in\carrier[P']$ by \auto{funs_type_apply}.
+            $\apply{\Psi}{f}=\apply{\Phi'}{\apply{\Sigma}{f}}$ by
+                \auto{circ_apply,funs_is_function,funs}.
+            $f\in\ringKernel{\Psi}{P}$ iff $\apply{\Psi}{f}=\ringZero[E']$ by
+                \auto{ring_kernel_iff}.
+            $\apply{\Sigma}{f}\in M'$ iff
+                $\apply{\Phi'}{\apply{\Sigma}{f}}=\ringZero[E']$ by
+                \auto{ring_kernel_iff}.
+            Show that $f\in M$ iff $\apply{\Sigma}{f}\in M'$.
+            \begin{subproof}
+                $\apply{\Sigma}{m}=m'$ by
+                    \auto{polynomial_change_ring_graph_apply}.
+                $\apply{\converse{\Sigma}}{m'}=m$ by
+                    \auto{circ_apply,funs_is_function,funs,id_apply}.
+                Show that if $f\in M$, then $\apply{\Sigma}{f}\in M'$.
+                \begin{subproof}
+                    Assume $f\in M$.
+                    $m$ divides $f$ in $P$ by
+                        \auto{principal_ideal_membership_iff_divisibility}.
+                    Take $w\in\carrier[P]$ such that $f=\ringMul[P](m,w)$ by
+                        \auto{ring_divisibility_iff_cofactor}.
+                    $\apply{\Sigma}{w}\in\carrier[P']$ by
+                        \auto{funs_type_apply}.
+                    $\apply{\Sigma}{f}=\ringMul[P'](m',\apply{\Sigma}{w})$ by
+                        \auto{ring_hom_mul}.
+                    $m'$ divides $\apply{\Sigma}{f}$ in $P'$ by
+                        \auto{ring_divisibility_iff_cofactor}.
+                    Follows by
+                        \auto{principal_ideal_membership_iff_divisibility}.
+                \end{subproof}
+                Show that if $\apply{\Sigma}{f}\in M'$, then $f\in M$.
+                \begin{subproof}
+                    Assume $\apply{\Sigma}{f}\in M'$.
+                    $m'$ divides $\apply{\Sigma}{f}$ in $P'$ by
+                        \auto{principal_ideal_membership_iff_divisibility}.
+                    Take $w'\in\carrier[P']$ such that
+                        $\apply{\Sigma}{f}=\ringMul[P'](m',w')$ by
+                        \auto{ring_divisibility_iff_cofactor}.
+                    $\apply{\converse{\Sigma}}{w'}\in\carrier[P]$ by
+                        \auto{funs_type_apply}.
+                    $\apply{\converse{\Sigma}}{\apply{\Sigma}{f}}=f$ by
+                        \auto{circ_apply,funs_is_function,funs,id_apply}.
+                    $f=\ringMul[P](m,\apply{\converse{\Sigma}}{w'})$ by
+                        \auto{ring_hom_mul}.
+                    $m$ divides $f$ in $P$ by
+                        \auto{ring_divisibility_iff_cofactor}.
+                    Follows by
+                        \auto{principal_ideal_membership_iff_divisibility}.
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        $\ringKernel{\Psi}{P}\subseteq\carrier[P]$ and
+            $M\subseteq\carrier[P]$ by
+            \auto{ring_kernel_is_two_sided_ideal,principal_ideal_is_ideal,
+                ideal,two_sided_ideal_subseteq_carrier}.
+        Follows by \auto{setext,subseteq}.
+    \end{subproof}
+    Let $\theta_2=\firstIsomorphismMap{\Psi}{\AdditiveGroup{P}}{\AdditiveGroup{E'}}$.
+    Let $S'=\InducedSubring{E'}{K'}$.
+    $\theta_2$ is a ring isomorphism from $Q$ to $S'$ by
+        \auto{ring_first_isomorphism_theorem}.
+    $M$ is an ideal of $P$ and $P$ is a principal ideal domain by
+        \obv{principal_ideal_is_ideal,polynomial_ring_is_principal_ideal_domain}.
+    $M$ is a two-sided ideal of $P$ by \obv{ideal}.
+    $Q_F$ is a field by \obv{pid_irreducible_quotient_is_field}.
+    $Q_F$ is a ring by \obv{field_is_division_ring,division_ring_is_ring}.
+    $Q$ is a ring by \obv{quotient_ring_is_exact}.
+    $K'$ is a subring of $E'$ and $S'$ is a ring by
+        \obv{subfield,induced_subring_is_exact}.
+    $\carrier[Q_F]=\carrier[Q]$ and
+        $\AdditiveGroup{Q_F}=\AdditiveGroup{Q}$ and
+        $\MultiplicativeMonoid{Q_F}=\MultiplicativeMonoid{Q}$ by
+        \obv{division_ring_from_units_fields,additive_group,
+            multiplicative_monoid}.
+    $\carrier[L']=K'=\carrier[S']$ and
+        $\AdditiveGroup{L'}=\AdditiveGroup{S'}$ and
+        $\MultiplicativeMonoid{L'}=\MultiplicativeMonoid{S'}$ by
+        \obv{simple_extension,induced_subfield,division_ring_from_units_fields,
+            induced_subring_agreement,additive_group,multiplicative_monoid}.
+    $\theta_2$ is a ring homomorphism from $Q_F$ to $L'$ and
+        $\theta_2\in\bijections{\carrier[Q_F]}{\carrier[L']}$ by
+        \auto{ring_isomorphism,ring_hom_is_additive_group_hom,
+            ring_hom_is_multiplicative_monoid_hom,ring_hom}.
+    $\theta_2$ is a ring isomorphism from $Q_F$ to $L'$ by
+        \obv{ring_isomorphism}.
+    Let $\tau=\theta_2\circ\converse{\theta_1}$.
+    $\converse{\theta_1}$ is a ring isomorphism from $L$ to $Q_F$ by
+        \obv{ring_isomorphism_converse}.
+    $\tau$ is a ring isomorphism from $L$ to $L'$ by
+        \obv{ring_isomorphism_composition}.
+    Show that for every $f\in\carrier[P]$ we have
+        $\apply{\tau}{\apply{\Phi}{f}}=\apply{\Psi}{f}$.
+    \begin{subproof}
+        Fix $f\in\carrier[P]$.
+        $q$ is a ring homomorphism from $P$ to $Q$ by
+            \obv{quotient_ring_projection_hom}.
+        $q\in\funs{\carrier[P]}{\carrier[Q]}$ and
+            $\theta_1\in\funs{\carrier[Q]}{K}$ and
+            $\converse{\theta_1}\in\funs{K}{\carrier[Q]}$ and
+            $\theta_2\in\funs{\carrier[Q]}{K'}$ by
+            \auto{ring_isomorphism,ring_hom_type}.
+        $\apply{q}{f}\in\carrier[Q]$ by \auto{funs_type_apply}.
+        $\apply{\theta_1}{\apply{q}{f}}=\apply{\Phi}{f}$ and
+            $\apply{\theta_2}{\apply{q}{f}}=\apply{\Psi}{f}$ by
+            \auto{ring_first_isomorphism_factorization,ring_hom_type,
+                funs_ran,funs,funs_is_function,circ_apply}.
+        $\apply{\Phi}{f}\in K$ by \auto{funs_type_apply}.
+        $\converse{\theta_1}\circ\theta_1=\identity{\carrier[Q]}$ by
+            \auto{ring_isomorphism_converse_circ}.
+        $\ran{\theta_1}\subseteq K$ and $\dom{\converse{\theta_1}}=K$ and
+            $\ran{\converse{\theta_1}}\subseteq\carrier[Q]$ and
+            $\dom{\theta_2}=\carrier[Q]$ by \auto{funs_ran,funs}.
+        $\apply{\converse{\theta_1}}{\apply{\Phi}{f}}=\apply{q}{f}$ by
+            \auto{circ_apply,funs_is_function,funs,id_apply}.
+        $\apply{\tau}{\apply{\Phi}{f}}
+            =\apply{\theta_2}{\apply{\converse{\theta_1}}{\apply{\Phi}{f}}}
+            =\apply{\theta_2}{\apply{q}{f}}$ by
+            \auto{circ_apply,funs_is_function,funs}.
+        Follows by \auto.
+    \end{subproof}
+    Show that $\tau\circ\iota=\iota'\circ\sigma$.
+    \begin{subproof}
+        $\tau\in\funs{K}{K'}$ and $\iota\in\funs{\carrier[F]}{K}$ and
+            $\iota'\in\funs{\carrier[F']}{K'}$ and
+            $\sigma\in\funs{\carrier[F]}{\carrier[F']}$ by
+            \obv{ring_isomorphism,field_extension_guards,ring_hom_type}.
+        $\tau\circ\iota\in\funs{\carrier[F]}{K'}$ and
+            $\iota'\circ\sigma\in\funs{\carrier[F]}{K'}$ by \auto{funs_circ}.
+        $\ran{\iota}\subseteq K$ and $\dom{\tau}=K$ and
+            $\ran{\sigma}\subseteq\carrier[F']$ and
+            $\dom{\iota'}=\carrier[F']$ by \auto{funs_ran,funs}.
+        Show that for every $a\in\carrier[F]$ we have
+            $\apply{\tau\circ\iota}{a}=\apply{\iota'\circ\sigma}{a}$.
+        \begin{subproof}
+            Fix $a\in\carrier[F]$.
+            $\PolynomialConstant{F}{a}\in\carrier[P]$ by
+                \auto{polynomial_constant_in_ring,ring_zero_type}.
+            $\apply{\Phi}{\PolynomialConstant{F}{a}}=\apply{\iota}{a}$ by
+                \auto{extension_eval_constant}.
+            $\apply{\Sigma}{\PolynomialConstant{F}{a}}
+                =\PolynomialConstant{F'}{\apply{\sigma}{a}}$ by
+                \auto{polynomial_change_ring_graph_apply,
+                    polynomial_change_ring_constant}.
+            $\apply{\sigma}{a}\in\carrier[F']$ by \auto{funs_type_apply}.
+            $\apply{\Psi}{\PolynomialConstant{F}{a}}
+                =\apply{\Phi'}{\PolynomialConstant{F'}{\apply{\sigma}{a}}}
+                =\apply{\iota'}{\apply{\sigma}{a}}$ by
+                \auto{circ_apply,funs_is_function,funs,extension_eval_constant}.
+            $\apply{\tau\circ\iota}{a}=\apply{\tau}{\apply{\iota}{a}}$ and
+                $\apply{\iota'\circ\sigma}{a}
+                    =\apply{\iota'}{\apply{\sigma}{a}}$ by
+                \auto{circ_apply,funs_is_function,funs}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that $\apply{\tau}{\alpha}=\beta$.
+    \begin{subproof}
+        $\PolynomialVariable{F}\in\carrier[P]$ by
+            \auto{polynomial_variable_in_ring,ring_zero_type}.
+        $\apply{\Phi}{\PolynomialVariable{F}}=\alpha$ by
+            \obv{extension_eval_variable}.
+        $\apply{\Sigma}{\PolynomialVariable{F}}=\PolynomialVariable{F'}$ by
+            \auto{polynomial_change_ring_graph_apply,
+                polynomial_change_ring_variable}.
+        $\apply{\Psi}{\PolynomialVariable{F}}
+            =\apply{\Phi'}{\PolynomialVariable{F'}}=\beta$ by
+            \auto{circ_apply,funs_is_function,funs,extension_eval_variable}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{splitting_field_isomorphism_base_case}
+    Suppose $K$ is a field and $K'$ is a field and
+        $\phi$ is a ring isomorphism from $K$ to $K'$.
+    Suppose $j_1$ is a splitting field of $h$ over $K$ in $E_1$ and
+        $j_2$ is a splitting field of
+            $\polynomialChangeRing{K}{K'}{\phi}{h}$ over $K'$ in $E_2$.
+    Let $c_1\in\carrier[E_1]$, $k_1\in\naturals$, and
+        $r_1\in\funs{k_1}{\carrier[E_1]}$.
+    Suppose $c_1\neq\ringZero[E_1]$ and
+        $\polynomialChangeRing{K}{E_1}{j_1}{h}
+            =\ringMul[\PolynomialRing{E_1}](
+                \PolynomialConstant{E_1}{c_1},
+                \PolynomialLinearProduct{E_1}{k_1}{r_1})$ and
+        (for every subfield $M_1$ of $E_1$ such that
+            $\img{j_1}{\carrier[K]}\subseteq M_1$ and $\ran{r_1}\subseteq M_1$
+            we have $M_1=\carrier[E_1]$) and
+        (for every $i\in\Fin{k_1}$ we have
+            $\apply{r_1}{i}\in\img{j_1}{\carrier[K]}$).
+    Then there exists $\tau$ such that
+        $\tau$ is a ring isomorphism from $E_1$ to $E_2$ and
+        $\tau\circ j_1=j_2\circ\phi$.
+\end{lemma}
+\begin{proof}
+    $j_1$ is a field extension from $K$ to $E_1$ and
+        $h\in\carrier[\PolynomialRing{K}]$ and
+        $j_2$ is a field extension from $K'$ to $E_2$ by
+        \obv{is_splitting_field}.
+    $E_1$ is a field and $E_2$ is a field and
+        $j_1$ is a ring homomorphism from $K$ to $E_1$ and
+        $j_2$ is a ring homomorphism from $K'$ to $E_2$ and
+        $\phi$ is a ring homomorphism from $K$ to $K'$ by
+        \obv{field_extension_guards,ring_isomorphism}.
+    $K$ is a ring and $K'$ is a ring and $E_1$ is a ring and $E_2$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    $\phi$ is a field extension from $K$ to $K'$ by \obv{field_extension}.
+    Take $c_2,k_2,r_2$ such that
+    \begin{itemize}
+        \item $c_2\in\carrier[E_2]$
+        \item $c_2\neq\ringZero[E_2]$
+        \item $k_2\in\naturals$
+        \item $r_2\in\funs{k_2}{\carrier[E_2]}$
+        \item $\polynomialChangeRing{K'}{E_2}{j_2}{
+                \polynomialChangeRing{K}{K'}{\phi}{h}}
+                =\ringMul[\PolynomialRing{E_2}](
+                    \PolynomialConstant{E_2}{c_2},
+                    \PolynomialLinearProduct{E_2}{k_2}{r_2})$
+        \item for every subfield $M_2$ of $E_2$ such that
+            $\img{j_2}{\carrier[K']}\subseteq M_2$ and $\ran{r_2}\subseteq M_2$
+            we have $M_2=\carrier[E_2]$
+    \end{itemize} by
+        \auto{is_splitting_field}.
+    Let $M_1=\img{j_1}{\carrier[K]}$.
+    $M_1$ is a subfield of $E_1$ by \obv{field_extension_image_is_subfield}.
+    $\ran{r_1}\subseteq M_1$ by \auto{funs_is_function,funs,fun_ran_iff,subseteq}.
+    $M_1=\carrier[E_1]$ by \auto{subseteq_refl}.
+    $j_1$ is injective by \obv{field_hom_injective}.
+    $j_1\in\funs{\carrier[K]}{\carrier[E_1]}$ by \obv{ring_hom_type}.
+    $j_1\in\surj{\carrier[K]}{\carrier[E_1]}$ by
+        \auto{surj,funs_is_function,funs,img_of_function_elim,inter}.
+    $j_1$ is a ring isomorphism from $K$ to $E_1$ by
+        \obv{bijections,ring_isomorphism}.
+    $\converse{j_1}$ is a ring isomorphism from $E_1$ to $K$ by
+        \obv{ring_isomorphism_converse}.
+    $\converse{j_1}$ is a field extension from $E_1$ to $K$ by
+        \obv{ring_isomorphism,field_extension}.
+    Let $\psi=j_2\circ\phi\circ\converse{j_1}$.
+    $\psi$ is a field extension from $E_1$ to $E_2$ by
+        \obv{field_extension_composition}.
+    $\psi$ is a ring homomorphism from $E_1$ to $E_2$ by
+        \obv{field_extension_guards}.
+    $\psi\circ j_1=j_2\circ\phi$ by
+        \auto{ring_isomorphism,ring_hom_type,ring_isomorphism_converse_circ,
+            circ_assoc,funs_circ_identity_right,funs_circ}.
+    $\polynomialChangeRing{E_1}{E_2}{\psi}{
+        \polynomialChangeRing{K}{E_1}{j_1}{h}}
+        =\polynomialChangeRing{K'}{E_2}{j_2}{
+            \polynomialChangeRing{K}{K'}{\phi}{h}}$ by
+        \auto{polynomial_change_ring_compose_apply}.
+    Let $c_0=\apply{\psi}{c_1}$ and $r_0=\psi\circ r_1$.
+    $c_0\in\carrier[E_2]$ and $r_0\in\funs{k_1}{\carrier[E_2]}$ by
+        \auto{ring_hom_type,funs_type_apply,funs_circ}.
+    Show that $c_0\neq\ringZero[E_2]$.
+    \begin{subproof}
+        Assume $c_0=\ringZero[E_2]$.
+        $\psi$ is injective by \obv{field_hom_injective}.
+        $\apply{\psi}{\ringZero[E_1]}=\ringZero[E_2]$ by \obv{ring_hom_zero}.
+        $\ringZero[E_1]\in\carrier[E_1]$ by \obv{ring_zero_type}.
+        Hence $c_1=\ringZero[E_1]$ by
+            \auto{ring_hom_type,injective_function,funs_is_function,funs}.
+        Contradiction.
+    \end{subproof}
+    $\PolynomialConstant{E_1}{c_1}\in\carrier[\PolynomialRing{E_1}]$ and
+        $\PolynomialLinearProduct{E_1}{k_1}{r_1}
+            \in\carrier[\PolynomialRing{E_1}]$ by
+        \auto{polynomial_constant_in_ring,ring_zero_type,
+            polynomial_linear_product_type_and_monic_degree}.
+    Let $\Sigma_3=\PolynomialChangeRingGraph{E_1}{E_2}{\psi}$.
+    $\Sigma_3$ is a ring homomorphism from $\PolynomialRing{E_1}$ to
+        $\PolynomialRing{E_2}$ by
+        \obv{polynomial_change_ring_graph_is_ring_hom}.
+    $\polynomialChangeRing{K}{E_1}{j_1}{h}\in\carrier[\PolynomialRing{E_1}]$ by
+        \obv{polynomial_ring_is_exact,ring_mul_type}.
+    $\apply{\Sigma_3}{\polynomialChangeRing{K}{E_1}{j_1}{h}}
+        =\ringMul[\PolynomialRing{E_2}](
+            \apply{\Sigma_3}{\PolynomialConstant{E_1}{c_1}},
+            \apply{\Sigma_3}{\PolynomialLinearProduct{E_1}{k_1}{r_1}})$ by
+        \auto{ring_hom_mul}.
+    $\apply{\Sigma_3}{\PolynomialConstant{E_1}{c_1}}
+        =\PolynomialConstant{E_2}{c_0}$ and
+        $\apply{\Sigma_3}{\PolynomialLinearProduct{E_1}{k_1}{r_1}}
+            =\PolynomialLinearProduct{E_2}{k_1}{r_0}$ by
+        \auto{polynomial_change_ring_graph_apply,
+            polynomial_change_ring_constant,
+            polynomial_linear_product_change_ring}.
+    $\polynomialChangeRing{E_1}{E_2}{\psi}{
+        \polynomialChangeRing{K}{E_1}{j_1}{h}}
+        =\ringMul[\PolynomialRing{E_2}](
+            \PolynomialConstant{E_2}{c_0},
+            \PolynomialLinearProduct{E_2}{k_1}{r_0})$ by
+        \auto{polynomial_change_ring_graph_apply}.
+    Let $M_2=\img{j_2}{\carrier[K']}$.
+    $M_2$ is a subfield of $E_2$ by \obv{field_extension_image_is_subfield}.
+    Show that $\ran{r_2}\subseteq M_2$.
+    \begin{subproof}
+        Show that for every $y\in\ran{r_2}$ we have $y\in M_2$.
+        \begin{subproof}
+            Fix $y\in\ran{r_2}$.
+            Take $i_2\in\Fin{k_2}$ such that $\apply{r_2}{i_2}=y$ by
+                \auto{funs_is_function,funs,fun_ran_iff}.
+            $y\in\carrier[E_2]$ by \auto{funs_type_apply}.
+            $\polynomialEval{E_2}{
+                \PolynomialLinearProduct{E_2}{k_2}{r_2}}{y}=\ringZero[E_2]$ by
+                \auto{polynomial_linear_product_eval_zero_iff}.
+            Let $e_y=\PolynomialEvalGraph{E_2}{y}$.
+            $e_y$ is a ring homomorphism from $\PolynomialRing{E_2}$ to $E_2$ by
+                \obv{polynomial_eval_graph_is_ring_hom}.
+            $\PolynomialConstant{E_2}{c_2}\in\carrier[\PolynomialRing{E_2}]$ and
+                $\PolynomialLinearProduct{E_2}{k_2}{r_2}
+                    \in\carrier[\PolynomialRing{E_2}]$ and
+                $\PolynomialConstant{E_2}{c_0}\in\carrier[\PolynomialRing{E_2}]$
+                and $\PolynomialLinearProduct{E_2}{k_1}{r_0}
+                    \in\carrier[\PolynomialRing{E_2}]$ by
+                \auto{polynomial_constant_in_ring,ring_zero_type,
+                    polynomial_linear_product_type_and_monic_degree}.
+            $\apply{e_y}{\ringMul[\PolynomialRing{E_2}](
+                \PolynomialConstant{E_2}{c_2},
+                \PolynomialLinearProduct{E_2}{k_2}{r_2})}=\ringZero[E_2]$ by
+                \auto{ring_hom_mul,polynomial_eval_graph_apply,
+                    ring_hom_apply_type,ring_mul_zero_right}.
+            $\apply{e_y}{\ringMul[\PolynomialRing{E_2}](
+                \PolynomialConstant{E_2}{c_0},
+                \PolynomialLinearProduct{E_2}{k_1}{r_0})}
+                =\ringMul[E_2](c_0,
+                    \polynomialEval{E_2}{
+                        \PolynomialLinearProduct{E_2}{k_1}{r_0}}{y})$ by
+                \auto{ring_hom_mul,polynomial_eval_graph_apply,
+                    polynomial_constant_eval}.
+            $\polynomialEval{E_2}{
+                \PolynomialLinearProduct{E_2}{k_1}{r_0}}{y}\in\carrier[E_2]$ by
+                \auto{polynomial_eval_graph_apply,ring_hom_apply_type}.
+            $\polynomialEval{E_2}{
+                \PolynomialLinearProduct{E_2}{k_1}{r_0}}{y}=\ringZero[E_2]$ by
+                \auto{field_is_integral_domain,
+                    integral_domain_no_zero_divisors_proposition}.
+            Take $i_1\in\Fin{k_1}$ such that $y=\apply{r_0}{i_1}$ by
+                \auto{polynomial_linear_product_eval_zero_iff}.
+            Let $x_1=\apply{r_1}{i_1}$.
+            $x_1\in\carrier[E_1]$ by \auto{funs_type_apply}.
+            $y=\apply{\psi}{x_1}$ by
+                \auto{ring_hom_type,funs_ran,funs,funs_is_function,circ_apply}.
+            $\apply{\converse{j_1}}{x_1}\in\carrier[K]$ and
+                $\apply{\phi}{\apply{\converse{j_1}}{x_1}}\in\carrier[K']$ by
+                \auto{ring_isomorphism,ring_hom_type,funs_type_apply}.
+            $j_2\circ\phi\in\funs{\carrier[K]}{\carrier[E_2]}$ by
+                \auto{ring_hom_type,funs_circ}.
+            $y=\apply{j_2\circ\phi}{\apply{\converse{j_1}}{x_1}}$ by
+                \auto{ring_isomorphism,ring_hom_type,funs_ran,funs,
+                    funs_is_function,circ_apply}.
+            $y=\apply{j_2}{\apply{\phi}{\apply{\converse{j_1}}{x_1}}}$ by
+                \auto{ring_hom_type,funs_ran,funs,funs_is_function,circ_apply}.
+            Follows by \auto{ring_hom_type,funs_is_function,funs,
+                img_of_function_intro,inter}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $M_2=\carrier[E_2]$ by \auto{subseteq_refl}.
+    $j_2$ is injective by \obv{field_hom_injective}.
+    $j_2\in\funs{\carrier[K']}{\carrier[E_2]}$ by \obv{ring_hom_type}.
+    $j_2\in\surj{\carrier[K']}{\carrier[E_2]}$ by
+        \auto{surj,funs_is_function,funs,img_of_function_elim,inter}.
+    $j_2$ is a ring isomorphism from $K'$ to $E_2$ by
+        \obv{bijections,ring_isomorphism}.
+    $\psi$ is a ring isomorphism from $E_1$ to $E_2$ by
+        \obv{ring_isomorphism_composition}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{monic_degree_one_root_in_image}
+    Suppose $j_1$ is a field extension from $K$ to $E_1$.
+    Let $\alpha\in\carrier[E_1]$ and $m\in\carrier[\PolynomialRing{K}]$.
+    Suppose $m$ is monic over $K$ and
+        $\PolynomialNatDegree{K}{m}=1$ and
+        $\apply{\ExtensionEvalGraph{K}{E_1}{j_1}{\alpha}}{m}=\ringZero[E_1]$.
+    Then $\alpha\in\img{j_1}{\carrier[K]}$.
+\end{lemma}
+\begin{proof}
+    $K$ is a field and $E_1$ is a field and
+        $j_1$ is a ring homomorphism from $K$ to $E_1$ by
+        \obv{field_extension_guards}.
+    $K$ is a ring and $E_1$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    Let $P=\PolynomialRing{K}$.
+    $P$ is a ring by \obv{polynomial_ring_is_exact}.
+    $m\in\funs{\naturals}{\carrier[K]}$ and
+        $\supportOn{\naturals}{m}{\ringZero[K]}$ is finite by
+        \auto{polynomial_ring_member_iff,ring_zero_type}.
+    Let $a_0=\apply{m}{0}$.
+    $a_0\in\carrier[K]$ by \auto{omega_empty,funs_type_apply}.
+    $\apply{m}{1}=\ringOne[K]$ by
+        \auto{polynomial_is_monic,polynomial_leading_coefficient}.
+    $\PolynomialVariable{K}\in\carrier[P]$ and
+        $\PolynomialConstant{K}{a_0}\in\carrier[P]$ by
+        \auto{polynomial_variable_in_ring,polynomial_constant_in_ring,ring_zero_type}.
+    Let $m_1=\ringAdd[P](\PolynomialVariable{K},\PolynomialConstant{K}{a_0})$.
+    $m_1\in\carrier[P]$ by \obv{ring_add_type}.
+    $m_1\in\funs{\naturals}{\carrier[K]}$ by
+        \auto{polynomial_ring_member_iff,ring_zero_type}.
+    $m_1=\supportPointwiseBinary{\naturals}{\ringAdd[K]}{
+        \PolynomialVariable{K}}{\PolynomialConstant{K}{a_0}}$ by
+        \auto{polynomial_ring_add_apply}.
+    Show that for every $k\in\naturals$ we have
+        $\apply{m}{k}=\apply{m_1}{k}$.
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        $0\in\naturals$ and $1\in\naturals$ and
+            $1\neq\emptyset$ by
+            \obv{omega_empty,omega_successor,suc_neq_emptyset}.
+        $\apply{m_1}{k}
+            =\ringAdd[K](\apply{\PolynomialVariable{K}}{k},
+                \apply{\PolynomialConstant{K}{a_0}}{k})$ by
+            \auto{polynomial_add_apply,polynomial_variable_type,
+                polynomial_constant_type}.
+        \begin{byCase}
+            \caseOf{$k=\emptyset$.}
+                $\apply{\PolynomialVariable{K}}{\emptyset}=\ringZero[K]$ and
+                    $\apply{\PolynomialConstant{K}{a_0}}{\emptyset}=a_0$ by
+                    \auto{polynomial_variable,polynomial_constant,
+                        point_mass_other,point_mass_selected,ring_one_type,
+                        ring_zero_type}.
+                Follows by \auto{ring_add_zero_left}.
+            \caseOf{$k=1$.}
+                $\apply{\PolynomialVariable{K}}{1}=\ringOne[K]$ and
+                    $\apply{\PolynomialConstant{K}{a_0}}{1}
+                        =\ringZero[K]$ by
+                    \auto{polynomial_variable,polynomial_constant,
+                        point_mass_selected,point_mass_other,ring_one_type,
+                        ring_zero_type}.
+                Follows by \auto{ring_add_zero_right,ring_one_type}.
+            \caseOf{$k\neq\emptyset$ and $k\neq 1$.}
+                $\apply{\PolynomialVariable{K}}{k}=\ringZero[K]$ and
+                    $\apply{\PolynomialConstant{K}{a_0}}{k}=\ringZero[K]$ by
+                    \auto{polynomial_variable,polynomial_constant,
+                        point_mass_other,ring_one_type,ring_zero_type}.
+                $\apply{m_1}{k}=\ringZero[K]$ by
+                    \auto{ring_add_zero_left,ring_zero_type}.
+                Show that $\apply{m}{k}=\ringZero[K]$.
+                \begin{subproof}
+                    Suppose not.
+                    $k\in\supportOn{\naturals}{m}{\ringZero[K]}$ by
+                        \auto{support_on_iff}.
+                    $k\natLe 1$ by
+                        \auto{polynomial_nat_degree,
+                            natural_finite_maximum_upper_bound,
+                            support_on_subseteq}.
+                    Take $x$ such that $x\in k$ by \auto{setext,emptyset}.
+                    $x\in\Fin{1}$ by \obv{subseteq}.
+                    $x=\emptyset$ by \auto{suc_iff,emptyset}.
+                    $k\natGe 1$ by \auto{subseteq,suc_iff,emptyset}.
+                    $k=1$ by \obv{subseteq_antisymmetric}.
+                    Contradiction.
+                \end{subproof}
+                Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    $m=m_1$ by \auto{typed_functions_equal_from_agreement}.
+    Let $\Phi=\ExtensionEvalGraph{K}{E_1}{j_1}{\alpha}$.
+    $\Phi$ is a ring homomorphism from $P$ to $E_1$ by
+        \obv{extension_eval_graph_is_ring_hom}.
+    $\ringAdd[E_1](\alpha,\apply{j_1}{a_0})=\ringZero[E_1]$ by
+        \auto{ring_hom_add,extension_eval_variable,extension_eval_constant}.
+    $\ringNeg[K](a_0)\in\carrier[K]$ by \obv{ring_neg_type}.
+    $\apply{j_1}{\ringNeg[K](a_0)}=\ringNeg[E_1](\apply{j_1}{a_0})$ by
+        \obv{ring_hom_neg}.
+    $\apply{j_1}{a_0}\in\carrier[E_1]$ by \obv{ring_hom_apply_type}.
+    $\alpha=\apply{j_1}{\ringNeg[K](a_0)}$ by
+        \auto{ring_add_inverse_left,ring_add_cancel_right,ring_neg_type}.
+    Follows by \auto{ring_hom_type,funs_is_function,funs,img_of_function_intro,
+        inter}.
+\end{proof}
+
+\begin{lemma}\label{splitting_field_over_intermediate_subfield}
+    Suppose $j_1$ is a splitting field of $h$ over $K$ in $E_1$.
+    Suppose $K_1$ is a subfield of $E_1$ and
+        $\img{j_1}{\carrier[K]}\subseteq K_1$.
+    Let $L_1=\InducedSubfield{E_1}{K_1}$ and $\kappa_1=\identity{K_1}$.
+    Suppose $j_1$ is a field extension from $K$ to $L_1$.
+    Then $\kappa_1$ is a splitting field of
+        $\polynomialChangeRing{K}{L_1}{j_1}{h}$ over $L_1$ in $E_1$.
+\end{lemma}
+\begin{proof}
+    $j_1$ is a field extension from $K$ to $E_1$ and
+        $h\in\carrier[\PolynomialRing{K}]$ and
+        $h\neq\ringZero[\PolynomialRing{K}]$ by \obv{is_splitting_field}.
+    $K$ is a field and $E_1$ is a field and $L_1$ is a field and
+        $\carrier[L_1]=K_1$ by
+        \obv{field_extension_guards,induced_subfield_is_field}.
+    $\kappa_1$ is a field extension from $L_1$ to $E_1$ by
+        \obv{subfield_inclusion_is_field_extension}.
+    $\kappa_1\circ j_1=j_1$ by
+        \auto{field_extension_guards,ring_hom_type,funs_identity_circ_left}.
+    Let $h_1=\polynomialChangeRing{K}{L_1}{j_1}{h}$.
+    $h_1\in\carrier[\PolynomialRing{L_1}]$ and
+        $h_1\neq\ringZero[\PolynomialRing{L_1}]$ by
+        \obv{polynomial_change_ring_degree_and_monic}.
+    $\polynomialChangeRing{L_1}{E_1}{\kappa_1}{h_1}
+        =\polynomialChangeRing{K}{E_1}{j_1}{h}$ by
+        \auto{polynomial_change_ring_compose_apply,field_extension_guards}.
+    Take $c_1,k_1,r_1$ such that
+    \begin{itemize}
+        \item $c_1\in\carrier[E_1]$
+        \item $c_1\neq\ringZero[E_1]$
+        \item $k_1\in\naturals$
+        \item $r_1\in\funs{k_1}{\carrier[E_1]}$
+        \item $\polynomialChangeRing{K}{E_1}{j_1}{h}
+                =\ringMul[\PolynomialRing{E_1}](
+                    \PolynomialConstant{E_1}{c_1},
+                    \PolynomialLinearProduct{E_1}{k_1}{r_1})$
+        \item for every subfield $M_1$ of $E_1$ such that
+            $\img{j_1}{\carrier[K]}\subseteq M_1$ and $\ran{r_1}\subseteq M_1$
+            we have $M_1=\carrier[E_1]$
+    \end{itemize} by \auto{is_splitting_field}.
+    Show that for every subfield $M_1$ of $E_1$ such that
+        $\img{\kappa_1}{\carrier[L_1]}\subseteq M_1$ and
+        $\ran{r_1}\subseteq M_1$ we have $M_1=\carrier[E_1]$.
+    \begin{subproof}
+        Fix $M_1$.
+        Assume $M_1$ is a subfield of $E_1$ and
+            $\img{\kappa_1}{\carrier[L_1]}\subseteq M_1$ and
+            $\ran{r_1}\subseteq M_1$.
+        $\img{\kappa_1}{K_1}=K_1$ by \auto{id_img,inter_self}.
+        $\img{j_1}{\carrier[K]}\subseteq M_1$ by \obv{subseteq_transitive}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{is_splitting_field}.
+\end{proof}
+
+\begin{lemma}\label{splitting_field_isomorphism_step}
+    Let $n\in\naturals$.
+    Suppose for all $A,A',B_1,B_2,\psi,g,u_1,u_2,e$ such that
+    \begin{itemize}
+        \item $A$ is a field
+        \item $A'$ is a field
+        \item $\psi$ is a ring isomorphism from $A$ to $A'$
+        \item $u_1$ is a splitting field of $g$ over $A$ in $B_1$
+        \item $u_2$ is a splitting field of
+            $\polynomialChangeRing{A}{A'}{\psi}{g}$ over $A'$ in $B_2$
+        \item $e\in\naturals$
+        \item $e\natLe n$
+        \item $B_1$ has degree $e$ over $A$ along $u_1$
+    \end{itemize},
+    there exists $\tau$ such that
+            $\tau$ is a ring isomorphism from $B_1$ to $B_2$ and
+            $\tau\circ u_1=u_2\circ\psi$.
+    Suppose $K$ is a field and $K'$ is a field and
+        $\phi$ is a ring isomorphism from $K$ to $K'$ and
+        $j_1$ is a splitting field of $h$ over $K$ in $E_1$ and
+        $j_2$ is a splitting field of
+            $\polynomialChangeRing{K}{K'}{\phi}{h}$ over $K'$ in $E_2$ and
+        $d\in\naturals$ and $d\natLe\suc{n}$ and
+        $E_1$ has degree $d$ over $K$ along $j_1$.
+    Then there exists $\tau$ such that
+        $\tau$ is a ring isomorphism from $E_1$ to $E_2$ and
+        $\tau\circ j_1=j_2\circ\phi$.
+\end{lemma}
+\begin{proof}
+    $j_1$ is a field extension from $K$ to $E_1$ and
+        $h\in\carrier[\PolynomialRing{K}]$ and
+        $h\neq\ringZero[\PolynomialRing{K}]$ by \obv{is_splitting_field}.
+    $j_2$ is a field extension from $K'$ to $E_2$ by \obv{is_splitting_field}.
+    $E_1$ is a field and $E_2$ is a field and
+        $j_1$ is a ring homomorphism from $K$ to $E_1$ and
+        $j_2$ is a ring homomorphism from $K'$ to $E_2$ by
+        \obv{field_extension_guards}.
+    $\phi$ is a ring homomorphism from $K$ to $K'$ and
+        $\phi\in\bijections{\carrier[K]}{\carrier[K']}$ by
+        \obv{ring_isomorphism}.
+    $\phi$ is a field extension from $K$ to $K'$ by \obv{field_extension}.
+    $K$ is a division ring and $K'$ is a division ring and
+        $E_1$ is a division ring and $E_2$ is a division ring and
+        $K$ is a commutative ring and $K'$ is a commutative ring and
+        $E_1$ is a commutative ring and $E_2$ is a commutative ring and
+        $K$ is a ring and $K'$ is a ring and $E_1$ is a ring and
+        $E_2$ is a ring by
+        \obv{field_is_division_ring,field_is_commutative_ring,
+            division_ring_is_ring}.
+    Take $c_1,k_1,r_1$ such that
+    \begin{itemize}
+        \item $c_1\in\carrier[E_1]$
+        \item $c_1\neq\ringZero[E_1]$
+        \item $k_1\in\naturals$
+        \item $r_1\in\funs{k_1}{\carrier[E_1]}$
+        \item $\polynomialChangeRing{K}{E_1}{j_1}{h}
+                =\ringMul[\PolynomialRing{E_1}](
+                    \PolynomialConstant{E_1}{c_1},
+                    \PolynomialLinearProduct{E_1}{k_1}{r_1})$
+        \item for every subfield $M_1$ of $E_1$ such that
+            $\img{j_1}{\carrier[K]}\subseteq M_1$ and $\ran{r_1}\subseteq M_1$
+            we have $M_1=\carrier[E_1]$
+    \end{itemize} by \auto{is_splitting_field}.
+    Take $c_2,k_2,r_2$ such that
+    \begin{itemize}
+        \item $c_2\in\carrier[E_2]$
+        \item $c_2\neq\ringZero[E_2]$
+        \item $k_2\in\naturals$
+        \item $r_2\in\funs{k_2}{\carrier[E_2]}$
+        \item $\polynomialChangeRing{K'}{E_2}{j_2}{
+                \polynomialChangeRing{K}{K'}{\phi}{h}}
+                =\ringMul[\PolynomialRing{E_2}](
+                    \PolynomialConstant{E_2}{c_2},
+                    \PolynomialLinearProduct{E_2}{k_2}{r_2})$
+        \item for every subfield $M_2$ of $E_2$ such that
+            $\img{j_2}{\carrier[K']}\subseteq M_2$ and $\ran{r_2}\subseteq M_2$
+            we have $M_2=\carrier[E_2]$
+    \end{itemize} by
+        \auto{is_splitting_field}.
+    \begin{byCase}
+        \caseOf{For every $i\in\Fin{k_1}$ we have
+            $\apply{r_1}{i}\in\img{j_1}{\carrier[K]}$.}
+            Follows by \auto{splitting_field_isomorphism_base_case}.
+        \caseOf{It is not the case that (for every $i\in\Fin{k_1}$ we have
+            $\apply{r_1}{i}\in\img{j_1}{\carrier[K]}$).}
+            Take $i_0\in\Fin{k_1}$ such that
+                $\apply{r_1}{i_0}\notin\img{j_1}{\carrier[K]}$ by \auto.
+            Let $\alpha=\apply{r_1}{i_0}$.
+            $\alpha\in\carrier[E_1]$ by \auto{funs_type_apply}.
+            $j_1$ is a finite-degree extension from $K$ to $E_1$ by
+                \auto{finite_field_extension_iff_degree}.
+            $\alpha$ is algebraic over $K$ in $E_1$ along $j_1$ by
+                \obv{finite_extension_element_algebraic}.
+            Take $m$ such that $m$ is a minimal polynomial of $\alpha$ over $K$
+                in $E_1$ along $j_1$ by \obv{minimal_polynomial_exists}.
+            Let $P=\PolynomialRing{K}$ and $P'=\PolynomialRing{K'}$.
+            $P$ is a commutative ring and $P'$ is a commutative ring and
+                $P$ is a ring and $P'$ is a ring by
+                \obv{polynomial_ring_is_commutative,polynomial_ring_is_exact}.
+            $m$ is monic over $K$ and $m$ is irreducible in the ring $P$ and
+                $\apply{\ExtensionEvalGraph{K}{E_1}{j_1}{\alpha}}{m}
+                    =\ringZero[E_1]$ by \obv{is_minimal_polynomial}.
+            $m\in\carrier[P]$ by \obv{ring_irreducible_guards}.
+            Show that $\apply{\ExtensionEvalGraph{K}{E_1}{j_1}{\alpha}}{h}
+                =\ringZero[E_1]$.
+            \begin{subproof}
+                $\polynomialEval{E_1}{
+                    \PolynomialLinearProduct{E_1}{k_1}{r_1}}{\alpha}
+                    =\ringZero[E_1]$ by
+                    \auto{polynomial_linear_product_eval_zero_iff}.
+                Let $e_0=\PolynomialEvalGraph{E_1}{\alpha}$.
+                $e_0$ is a ring homomorphism from $\PolynomialRing{E_1}$ to $E_1$
+                    by \obv{polynomial_eval_graph_is_ring_hom}.
+                $\PolynomialConstant{E_1}{c_1}\in\carrier[\PolynomialRing{E_1}]$
+                    and $\PolynomialLinearProduct{E_1}{k_1}{r_1}
+                        \in\carrier[\PolynomialRing{E_1}]$ by
+                    \auto{polynomial_constant_in_ring,ring_zero_type,
+                        polynomial_linear_product_type_and_monic_degree}.
+                $\polynomialChangeRing{K}{E_1}{j_1}{h}
+                    \in\carrier[\PolynomialRing{E_1}]$ by
+                    \obv{polynomial_ring_is_exact,ring_mul_type}.
+                $\polynomialEval{E_1}{
+                    \polynomialChangeRing{K}{E_1}{j_1}{h}}{\alpha}=\ringZero[E_1]$
+                    by \auto{polynomial_eval_graph_apply,ring_hom_mul,
+                        ring_hom_apply_type,ring_mul_zero_right}.
+                Follows by \auto{polynomial_eval_eq_extension_eval}.
+            \end{subproof}
+            $m$ divides $h$ in $P$ by \obv{minimal_polynomial_divides_iff}.
+            Let $d_m=\PolynomialNatDegree{K}{m}$.
+            $d_m\in\naturals$ by
+                \auto{polynomial_ring_degree_type,ring_zero_type}.
+            Show that $d_m\neq\emptyset$.
+            \begin{subproof}
+                Assume $d_m=\emptyset$.
+                $m\in\funs{\naturals}{\carrier[K]}$ and
+                    $\supportOn{\naturals}{m}{\ringZero[K]}$ is finite by
+                    \auto{polynomial_ring_member_iff,ring_zero_type}.
+                $m=\PolynomialConstant{K}{\apply{m}{0}}$ by
+                    \auto{polynomial_nat_degree_zero_eq_constant,
+                        polynomial_leading_coefficient}.
+                $\apply{m}{0}=\ringOne[K]$ by
+                    \auto{polynomial_is_monic,polynomial_leading_coefficient}.
+                $m=\ringOne[P]$ by \auto{polynomial_constant_zero_and_one}.
+                $m$ is a unit of $\MultiplicativeMonoid{P}$ by
+                    \auto{polynomial_ring_is_exact,ring_unit_iff,ring_one_type,
+                        ring_mul_one_left}.
+                Contradiction by \obv{ring_irreducible_guards}.
+            \end{subproof}
+            $d_m\neq 1$ by \auto{monic_degree_one_root_in_image}.
+            $d_m\natGt 1$ by \auto{natural_one_mem_or_eq}.
+            Let $m'=\polynomialChangeRing{K}{K'}{\phi}{m}$ and
+                $h'=\polynomialChangeRing{K}{K'}{\phi}{h}$.
+            Let $m_2=\polynomialChangeRing{K'}{E_2}{j_2}{m'}$.
+            Show that $m\neq\ringZero[P]$.
+            \begin{subproof}
+                Assume $m=\ringZero[P]$.
+                Take $q\in\carrier[P]$ such that $h=\ringMul[P](m,q)$ by
+                    \auto{ring_divisibility_iff_cofactor}.
+                $h=\ringZero[P]$ by
+                    \auto{polynomial_ring_is_exact,ring_mul_zero_left}.
+                Contradiction.
+            \end{subproof}
+            $m'\in\carrier[P']$ and $m'\neq\ringZero[P']$ and
+                $m'$ is monic over $K'$ and $\PolynomialNatDegree{K'}{m'}=d_m$
+                by \obv{polynomial_change_ring_degree_and_monic}.
+            $m'$ is irreducible in the ring $P'$ by
+                \obv{polynomial_change_ring_preserves_irreducible}.
+            $m_2\in\carrier[\PolynomialRing{E_2}]$ and
+                $m_2\neq\ringZero[\PolynomialRing{E_2}]$ and
+                $\PolynomialNatDegree{E_2}{m_2}=d_m$ by
+                \obv{polynomial_change_ring_degree_and_monic}.
+            Show that $m_2$ divides
+                $\polynomialChangeRing{K'}{E_2}{j_2}{h'}$ in
+                $\PolynomialRing{E_2}$.
+            \begin{subproof}
+                Take $q\in\carrier[P]$ such that $h=\ringMul[P](m,q)$ by
+                    \auto{ring_divisibility_iff_cofactor}.
+                Let $\Sigma_1=\PolynomialChangeRingGraph{K}{K'}{\phi}$ and
+                    $\Sigma_2=\PolynomialChangeRingGraph{K'}{E_2}{j_2}$.
+                $\Sigma_1$ is a ring homomorphism from $P$ to $P'$ and
+                    $\Sigma_2$ is a ring homomorphism from $P'$ to
+                    $\PolynomialRing{E_2}$ by
+                    \obv{polynomial_change_ring_graph_is_ring_hom}.
+                $h'=\ringMul[P'](m',\apply{\Sigma_1}{q})$ by
+                    \auto{polynomial_change_ring_graph_apply,ring_hom_mul}.
+                $\apply{\Sigma_1}{q}\in\carrier[P']$ by
+                    \auto{ring_hom_apply_type}.
+                $h'\in\carrier[P']$ by \obv{ring_mul_type}.
+                $\polynomialChangeRing{K'}{E_2}{j_2}{h'}
+                    =\ringMul[\PolynomialRing{E_2}](m_2,
+                        \apply{\Sigma_2}{\apply{\Sigma_1}{q}})$ by
+                    \auto{polynomial_change_ring_graph_apply,ring_hom_mul}.
+                $\apply{\Sigma_2}{\apply{\Sigma_1}{q}}
+                    \in\carrier[\PolynomialRing{E_2}]$ by
+                    \auto{ring_hom_apply_type}.
+                $\PolynomialRing{E_2}$ is a commutative ring and
+                    $\PolynomialRing{E_2}$ is a ring by
+                    \obv{polynomial_ring_is_commutative,
+                        polynomial_ring_is_exact}.
+                $\polynomialChangeRing{K'}{E_2}{j_2}{h'}
+                    \in\carrier[\PolynomialRing{E_2}]$ by \obv{ring_mul_type}.
+                Follows by \auto{ring_divisibility_iff_cofactor}.
+            \end{subproof}
+            Take $i_2\in\Fin{k_2}$ such that
+                $\polynomialEval{E_2}{m_2}{\apply{r_2}{i_2}}=\ringZero[E_2]$ by
+                \auto{polynomial_linear_product_root_divisor}.
+            Let $\beta=\apply{r_2}{i_2}$.
+            $\beta\in\carrier[E_2]$ by \auto{funs_type_apply}.
+            $\apply{\ExtensionEvalGraph{K'}{E_2}{j_2}{\beta}}{m'}=\ringZero[E_2]$
+                by \auto{polynomial_eval_eq_extension_eval}.
+            $m'$ is a minimal polynomial of $\beta$ over $K'$ in $E_2$ along
+                $j_2$ by \obv{is_minimal_polynomial}.
+            Let $K_1=\SimpleExtensionCarrier{K}{E_1}{j_1}{\alpha}$ and
+                $L_1=\SimpleExtension{K}{E_1}{j_1}{\alpha}$.
+            Let $K_2=\SimpleExtensionCarrier{K'}{E_2}{j_2}{\beta}$ and
+                $L_2=\SimpleExtension{K'}{E_2}{j_2}{\beta}$.
+            Take $\tau_1$ such that
+                $\tau_1$ is a ring isomorphism from $L_1$ to $L_2$ and
+                $\tau_1\circ j_1=j_2\circ\phi$ and
+                $\apply{\tau_1}{\alpha}=\beta$ by
+                \obv{simple_algebraic_isomorphism_extension}.
+            $K_1$ is a subfield of $E_1$ and
+                $\img{j_1}{\carrier[K]}\subseteq K_1$ and
+                $j_1$ is a field extension from $K$ to $L_1$ and
+                $L_1$ has degree $d_m$ over $K$ along $j_1$ by
+                \obv{simple_algebraic_extension_structure}.
+            $K_2$ is a subfield of $E_2$ and
+                $\img{j_2}{\carrier[K']}\subseteq K_2$ and
+                $j_2$ is a field extension from $K'$ to $L_2$ by
+                \obv{simple_algebraic_extension_structure}.
+            $L_1$ is a field and $\carrier[L_1]=K_1$ and
+                $L_2$ is a field and $\carrier[L_2]=K_2$ by
+                \obv{simple_extension,induced_subfield_is_field}.
+            $L_1$ is a ring and $L_2$ is a ring by
+                \obv{field_is_division_ring,division_ring_is_ring}.
+            Let $\kappa_1=\identity{K_1}$ and $\kappa_2=\identity{K_2}$.
+            $\kappa_1$ is a field extension from $L_1$ to $E_1$ and
+                $\kappa_2$ is a field extension from $L_2$ to $E_2$ by
+                \auto{simple_extension,subfield_inclusion_is_field_extension}.
+            $\kappa_1\circ j_1=j_1$ and $\kappa_2\circ j_2=j_2$ by
+                \auto{field_extension_guards,ring_hom_type,
+                    funs_identity_circ_left}.
+            Let $h_1=\polynomialChangeRing{K}{L_1}{j_1}{h}$.
+            $\kappa_1$ is a splitting field of $h_1$ over $L_1$ in $E_1$ by
+                \auto{simple_extension,
+                    splitting_field_over_intermediate_subfield}.
+            $\tau_1$ is a ring homomorphism from $L_1$ to $L_2$ by
+                \obv{ring_isomorphism}.
+            $\polynomialChangeRing{L_1}{L_2}{\tau_1}{h_1}
+                =\polynomialChangeRing{K'}{L_2}{j_2}{h'}$ by
+                \auto{polynomial_change_ring_compose_apply,
+                    field_extension_guards}.
+            $\kappa_2$ is a splitting field of
+                $\polynomialChangeRing{L_1}{L_2}{\tau_1}{h_1}$ over $L_2$ in
+                $E_2$ by
+                \auto{simple_extension,
+                    splitting_field_over_intermediate_subfield}.
+            $\kappa_1$ is a finite-degree extension from $L_1$ to $E_1$ by
+                \obv{splitting_field_is_finite_extension}.
+            Take $d_2\in\naturals$ such that $E_1$ has degree $d_2$ over $L_1$
+                along $\kappa_1$ by \obv{finite_field_extension_iff_degree}.
+            $d_2\neq\emptyset$ by \obv{field_extension_degree_nonzero}.
+            $E_1$ has degree $\naturalMul{d_m}{d_2}$ over $K$ along
+                $\kappa_1\circ j_1$ by \obv{field_extension_tower_law}.
+            $d=\naturalMul{d_m}{d_2}$ by \auto{field_extension_degree_unique}.
+            $1\in\naturals$ by notion.
+            $\naturalMul{d_2}{1}\in\naturalMul{d_2}{d_m}$ by
+                \obv{natural_multiplication_strict_right}.
+            $d_2\natLt d$ by
+                \auto{natural_multiplication_one_right,
+                    natural_multiplication_commutative}.
+            $d_2\in\suc{n}$ by \obv{subseteq}.
+            $d_2\natLe n$ by
+                \auto{suc_iff,natural_number_is_ordinal,
+                    ordinal_elem_implies_subseteq,subseteq_refl}.
+            Take $\tau$ such that
+                $\tau$ is a ring isomorphism from $E_1$ to $E_2$ and
+                $\tau\circ\kappa_1=\kappa_2\circ\tau_1$ by \auto.
+            Show that $\tau\circ j_1=j_2\circ\phi$.
+            \begin{subproof}
+                $\tau\circ j_1=\tau\circ(\kappa_1\circ j_1)
+                    =(\tau\circ\kappa_1)\circ j_1$ by \auto{circ_assoc}.
+                $(\tau\circ\kappa_1)\circ j_1=(\kappa_2\circ\tau_1)\circ j_1
+                    =\kappa_2\circ(\tau_1\circ j_1)
+                    =\kappa_2\circ(j_2\circ\phi)
+                    =(\kappa_2\circ j_2)\circ\phi=j_2\circ\phi$ by
+                    \auto{circ_assoc}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+    \end{byCase}
+\end{proof}
+
+\begin{theorem}\label{splitting_field_isomorphism_extension}
+    Suppose $F$ is a field and $F'$ is a field and
+        $\sigma$ is a ring isomorphism from $F$ to $F'$.
+    Suppose $\iota$ is a splitting field of $f$ over $F$ in $E$ and
+        $\iota'$ is a splitting field of
+            $\polynomialChangeRing{F}{F'}{\sigma}{f}$ over $F'$ in $E'$.
+    Then there exists $\tau$ such that
+        $\tau$ is a ring isomorphism from $E$ to $E'$ and
+        $\tau\circ\iota=\iota'\circ\sigma$.
+\end{theorem}
+\begin{proof}
+    Let $C=\{n\in\naturals\mid
+        \text{for all $K,K',E_1,E_2,\phi,h,j_1,j_2,d$ such that
+            $K$ is a field and $K'$ is a field and
+            $\phi$ is a ring isomorphism from $K$ to $K'$ and
+            $j_1$ is a splitting field of $h$ over $K$ in $E_1$ and
+            $j_2$ is a splitting field of
+                $\polynomialChangeRing{K}{K'}{\phi}{h}$ over $K'$ in $E_2$ and
+            $d\in\naturals$ and $d\natLe n$ and
+            $E_1$ has degree $d$ over $K$ along $j_1$,
+            there exists $\tau$ such that
+                $\tau$ is a ring isomorphism from $E_1$ to $E_2$ and
+                $\tau\circ j_1=j_2\circ\phi$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that for all $K,K',E_1,E_2,\phi,h,j_1,j_2,d$ such that
+            $K$ is a field and $K'$ is a field and
+            $\phi$ is a ring isomorphism from $K$ to $K'$ and
+            $j_1$ is a splitting field of $h$ over $K$ in $E_1$ and
+            $j_2$ is a splitting field of
+                $\polynomialChangeRing{K}{K'}{\phi}{h}$ over $K'$ in $E_2$ and
+            $d\in\naturals$ and $d\natLe 0$ and
+            $E_1$ has degree $d$ over $K$ along $j_1$,
+            there exists $\tau$ such that
+                $\tau$ is a ring isomorphism from $E_1$ to $E_2$ and
+                $\tau\circ j_1=j_2\circ\phi$.
+        \begin{subproof}
+            Fix $K,K',E_1,E_2,\phi,h,j_1,j_2,d$.
+            Assume $K$ is a field and $K'$ is a field and
+                $\phi$ is a ring isomorphism from $K$ to $K'$ and
+                $j_1$ is a splitting field of $h$ over $K$ in $E_1$ and
+                $j_2$ is a splitting field of
+                    $\polynomialChangeRing{K}{K'}{\phi}{h}$ over $K'$ in $E_2$
+                and $d\in\naturals$ and $d\natLe 0$ and
+                $E_1$ has degree $d$ over $K$ along $j_1$.
+            $d=\emptyset$ by \obv{subseteq_emptyset_iff}.
+            $d\neq\emptyset$ by \obv{field_extension_degree_nonzero}.
+            Contradiction.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for every $n\in C$ we have $\suc{n}\in C$.
+    \begin{subproof}
+        Fix $n\in C$.
+        $n\in\naturals$ and $\suc{n}\in\naturals$ by
+            \auto{logical_separation_iff,omega_successor}.
+        For all $A,A',B_1,B_2,\psi,g,u_1,u_2,e$ such that
+            $A$ is a field and $A'$ is a field and
+            $\psi$ is a ring isomorphism from $A$ to $A'$ and
+            $u_1$ is a splitting field of $g$ over $A$ in $B_1$ and
+            $u_2$ is a splitting field of
+                $\polynomialChangeRing{A}{A'}{\psi}{g}$ over $A'$ in $B_2$ and
+            $e\in\naturals$ and $e\natLe n$ and
+            $B_1$ has degree $e$ over $A$ along $u_1$,
+            there exists $\tau$ such that
+                $\tau$ is a ring isomorphism from $B_1$ to $B_2$ and
+                $\tau\circ u_1=u_2\circ\psi$ by \auto{logical_separation_iff}.
+        Show that for all $K,K',E_1,E_2,\phi,h,j_1,j_2,d$ such that
+            $K$ is a field and $K'$ is a field and
+            $\phi$ is a ring isomorphism from $K$ to $K'$ and
+            $j_1$ is a splitting field of $h$ over $K$ in $E_1$ and
+            $j_2$ is a splitting field of
+                $\polynomialChangeRing{K}{K'}{\phi}{h}$ over $K'$ in $E_2$ and
+            $d\in\naturals$ and $d\natLe\suc{n}$ and
+            $E_1$ has degree $d$ over $K$ along $j_1$,
+            there exists $\tau$ such that
+                $\tau$ is a ring isomorphism from $E_1$ to $E_2$ and
+                $\tau\circ j_1=j_2\circ\phi$.
+        \begin{subproof}
+            Fix $K,K',E_1,E_2,\phi,h,j_1,j_2,d$.
+            Assume $K$ is a field and $K'$ is a field and
+                $\phi$ is a ring isomorphism from $K$ to $K'$ and
+                $j_1$ is a splitting field of $h$ over $K$ in $E_1$ and
+                $j_2$ is a splitting field of
+                    $\polynomialChangeRing{K}{K'}{\phi}{h}$ over $K'$ in $E_2$
+                and $d\in\naturals$ and $d\natLe\suc{n}$ and
+                $E_1$ has degree $d$ over $K$ along $j_1$.
+            Follows by \obv{splitting_field_isomorphism_step}.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    Every natural number is an element of $C$ by \obv{omega_minimal}.
+    $\iota$ is a finite-degree extension from $F$ to $E$ by
+        \obv{splitting_field_is_finite_extension}.
+    Take $d\in\naturals$ such that $E$ has degree $d$ over $F$ along $\iota$ by
+        \obv{finite_field_extension_iff_degree}.
+    $d\in C$ by \auto.
+    Follows by \auto{logical_separation_iff,subseteq_refl}.
+\end{proof}
+
+\begin{corollary}[Uniqueness of splitting fields]\label{splitting_field_unique}
+    Suppose $\iota_1$ is a splitting field of $f$ over $F$ in $E_1$ and
+        $\iota_2$ is a splitting field of $f$ over $F$ in $E_2$.
+    Then there exists $\tau$ such that
+        $\tau$ is a ring isomorphism from $E_1$ to $E_2$ and
+        $\tau\circ\iota_1=\iota_2$.
+\end{corollary}
+\begin{proof}
+    $\iota_1$ is a field extension from $F$ to $E_1$ and
+        $f\in\carrier[\PolynomialRing{F}]$ by \obv{is_splitting_field}.
+    $F$ is a field and $F$ is a ring by
+        \obv{field_extension_guards,field_is_division_ring,
+            division_ring_is_ring}.
+    Let $\sigma=\identity{\carrier[F]}$.
+    $\sigma$ is a ring isomorphism from $F$ to $F$ by
+        \obv{identity_ring_isomorphism}.
+    $\polynomialChangeRing{F}{F}{\sigma}{f}=f$ by
+        \auto{polynomial_change_ring_identity,
+            polynomial_change_ring_graph_apply,id_apply}.
+    Take $\tau$ such that $\tau$ is a ring isomorphism from $E_1$ to $E_2$ and
+        $\tau\circ\iota_1=\iota_2\circ\sigma$ by
+        \auto{splitting_field_isomorphism_extension}.
+    $\iota_2\circ\sigma=\iota_2$ by
+        \auto{is_splitting_field,field_extension_guards,ring_hom_type,
+            funs_circ_identity_right}.
+    Follows by \auto.
+\end{proof}

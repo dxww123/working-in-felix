@@ -1,0 +1,707 @@
+\import{analysis/pde/elastic/state-domain.tex}
+\import{analysis/multivariable/fields/smooth-matrix-bounds.tex}
+\import{analysis/pde/elastic/stvk-tensor-action.tex}
+\import{analysis/pde/symmetric-hyperbolic/quasilinear-system.tex}
+\import{algebra/ordered/finite-sums/three.tex}
+\import{real/calculation.tex}
+
+\section{Coefficients of the Saint Venant--Kirchhoff system}
+
+We write the first-order state as a velocity and a displacement
+gradient. The shifted elasticity tensor acts on the gradient block
+of the time matrix and couples the two blocks in each spatial
+matrix. The shift makes the time matrix coercive on a neighbourhood
+of the zero state.
+
+\subsection{The time and spatial matrices}
+
+\begin{definition}[StVK symmetrizer matrix]\label{sh_elastic_stvk_a0}
+    % @doc Block-diagonal $12\times 12$ symmetrizer $B_r(Y) = \mathrm{diag}(I_3, C^+_{\mathrm{StVK}}(G_{\mathrm{el}}(Y)))$ on $\mathcal{U}_r$.
+    % @render B_{#1}
+    $\shElasticStvkA0{r}=\graphOnDomainOp{\shElasticIndices}{a}{
+        \graphOnDomainOp{\shElasticIndices}{b}{
+            \Apply{\logicalIfSetOp}{\fst{a}=0,
+                \Apply{\logicalIfSetOp}{\fst{b}=0,
+                    \shElasticBallDomain{r}\times\{\shElasticDelta{\snd{a}}{\snd{b}}\},
+                    \shElasticBallDomain{r}\times\{0\}},
+                \Apply{\logicalIfSetOp}{\fst{b}=0,
+                    \shElasticBallDomain{r}\times\{0\},
+                    \graphOnDomainOp{\shElasticBallDomain{r}}{Y}{
+                        \shElasticStvkShiftedEntry{\snd{a}}{\snd{b}}{\shElasticStateGradient{Y}}}}}}}$.
+\end{definition}
+
+\begin{definition}[StVK symmetric flux matrix]\label{sh_elastic_stvk_flux}
+    % @doc Symmetric $12\times 12$ spatial flux matrix $A_{r,k}(Y)$ for $k\in\mathrm{Fin}(3)$ coupling velocity and gradient rows through $-C^+_{\mathrm{StVK}}(G_{\mathrm{el}}(Y))$.
+    % @render A_{#1,#2}
+    $\shElasticStvkFlux{r}{k}=\graphOnDomainOp{\shElasticIndices}{a}{
+        \graphOnDomainOp{\shElasticIndices}{b}{
+            \Apply{\logicalIfSetOp}{\fst{a}=0,
+                \Apply{\logicalIfSetOp}{\fst{b}=0,
+                    \shElasticBallDomain{r}\times\{0\},
+                    \graphOnDomainOp{\shElasticBallDomain{r}}{Y}{
+                        \realNeg{\shElasticStvkShiftedEntry{(\snd{a},k)}{\snd{b}}{\shElasticStateGradient{Y}}}}},
+                \Apply{\logicalIfSetOp}{\fst{b}=0,
+                    \graphOnDomainOp{\shElasticBallDomain{r}}{Y}{
+                        \realNeg{\shElasticStvkShiftedEntry{\snd{a}}{(\snd{b},k)}{\shElasticStateGradient{Y}}}},
+                    \shElasticBallDomain{r}\times\{0\}}}}}$.
+\end{definition}
+
+\begin{definition}[The family of spatial flux matrices]\label{sh_elastic_stvk_flux_family}
+    % @doc Spatial flux family $k \mapsto A_{r,k}$ on $3$ over $\mathcal{U}_r$.
+    % @render A_{#1}
+    $\shElasticStvkFluxFamily{r}=\graphOnDomainOp{\Fin{3}}{k}{\shElasticStvkFlux{r}{k}}$.
+\end{definition}
+
+\begin{definition}[Zero source for homogeneous StVK elastic waves]\label{sh_elastic_stvk_zero_source}
+    % @doc Identically zero source $F_0(a)(Y) = 0$ on $\mathcal{U}_r$ for the homogeneous StVK system.
+    % @render F^{0}_{#1}
+    $\shElasticStvkZeroSource{r}=\shElasticIndices\times\{\shElasticBallDomain{r}\times\{0\}\}$.
+\end{definition}
+
+\subsection{Regularity and coercivity}
+
+\begin{lemma}[Smoothness of the shifted StVK tensor entries on the state ball]\label{sh_elastic_stvk_shifted_entry_smooth}
+    Let $r=\shElasticStvkRadius$, $G_r=\shElasticBallDomain{r}$, and $n=\shElasticIndices$.
+    Suppose $G_r\in\opens[\RealCoordinateSpace{n}]$.
+    Then for all $p,q\in 3\times 3$ we have
+        $\graphOnDomainOp{G_r}{Y}{\shElasticStvkShiftedEntry{p}{q}{\shElasticStateGradient{Y}}}\in\realSmoothFunctions{n}{G_r}$.
+\end{lemma}
+\begin{proof}
+    $\Fin{3}$ is finite and $3\times 3$ is finite and $n$ is finite by \obv{sh_elastic_indices_properties}.
+    $\realHalf\in\reals$ and $\realHalf\realGt 0$ by \obv{real_half_is_real,real_half_positive}.
+    Fix $p,q\in 3\times 3$.
+    Take $i,j$ such that $i\in\Fin{3}$ and $j\in\Fin{3}$ and $p=(i,j)$ by \auto{times_elem_is_tuple}.
+    Take $k,l$ such that $k\in\Fin{3}$ and $l\in\Fin{3}$ and $q=(k,l)$ by \auto{times_elem_is_tuple}.
+    $\fst{p}=i$ and $\snd{p}=j$ and $\fst{q}=k$ and $\snd{q}=l$ by \auto{fst_eq,snd_eq}.
+    Let $F_e=\graphOnDomainOp{3\times 3}{r_0}{
+        \realMapAdd{G_r}{G_r\times\{\shElasticDelta{\fst{r_0}}{\snd{r_0}}\}}{\graphOnDomainOp{G_r}{Y}{Y((1,r_0))}}}$.
+    Show that for all $a,b\in\Fin{3}$ we have $F_e((a,b))\in\realSmoothFunctions{n}{G_r}$ and
+        for every $Y\in G_r$ we have $\apply{F_e((a,b))}{Y}=\realAdd{\shElasticDelta{a}{b}}{\apply{\shElasticStateGradient{Y}}{(a,b)}}$.
+    \begin{subproof}
+        Fix $a,b\in\Fin{3}$.
+        $(a,b)\in 3\times 3$ and $(1,(a,b))\in n$ and $\fst{(a,b)}=a$ and $\snd{(a,b)}=b$
+            by \auto{times_tuple_intro,sh_elastic_indices_properties,fst_eq,snd_eq}.
+        Let $c_1=G_r\times\{\shElasticDelta{a}{b}\}$ and
+            $e_1=\graphOnDomainOp{G_r}{Y}{Y((1,(a,b)))}$.
+        $c_1\in\realSmoothFunctions{n}{G_r}$
+            by \auto{smooth_real_coordinate_constant_function,smooth_function_space_carrier_iff,sh_elastic_delta_properties}.
+        $e_1\in\realSmoothFunctions{n}{G_r}$ and $e_1\in\funs{G_r}{\reals}$ and
+            for every $Y\in G_r$ we have $e_1(Y)=Y((1,(a,b)))$ by \auto{sh_elastic_open_coord_smooth}.
+        $F_e((a,b))=\realMapAdd{G_r}{c_1}{e_1}$ by \auto{logical_graph_on_domain_apply}.
+        $F_e((a,b))\in\realSmoothFunctions{n}{G_r}$ by \auto{sh_elastic_smooth_algebra}.
+        Follows by \auto{real_map_add_apply,constant_graph_application,smooth_function_space_function_type,sh_elastic_state_gradient,logical_graph_on_domain_apply}.
+    \end{subproof}
+    Let $s_1=\realMapAdd{G_r}{\realMapMul{G_r}{F_e((0,l))}{F_e((0,j))}}{
+        \realMapAdd{G_r}{\realMapMul{G_r}{F_e((1,l))}{F_e((1,j))}}{\realMapMul{G_r}{F_e((2,l))}{F_e((2,j))}}}$ and
+        $s_2=\realMapAdd{G_r}{\realMapMul{G_r}{F_e((i,0))}{F_e((k,0))}}{
+        \realMapAdd{G_r}{\realMapMul{G_r}{F_e((i,1))}{F_e((k,1))}}{\realMapMul{G_r}{F_e((i,2))}{F_e((k,2))}}}$.
+    $s_1,s_2\in\realSmoothFunctions{n}{G_r}$ by \auto{sh_elastic_smooth_algebra,sh_elastic_indices_properties}.
+    Show that for every $Y\in G_r$ we have
+        $s_1(Y)=\realFiniteSum{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{m}{\realMul{\apply{F_e((m,l))}{Y}}{\apply{F_e((m,j))}{Y}}}}$ and
+        $s_2(Y)=\realFiniteSum{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{m}{\realMul{\apply{F_e((i,m))}{Y}}{\apply{F_e((k,m))}{Y}}}}$.
+    \begin{subproof}
+        Fix $Y\in G_r$.
+        For every $m\in\Fin{3}$ we have
+            $F_e((m,l))\in\funs{G_r}{\reals}$ and $F_e((m,j))\in\funs{G_r}{\reals}$ and
+            $F_e((i,m))\in\funs{G_r}{\reals}$ and $F_e((k,m))\in\funs{G_r}{\reals}$
+            by \auto{smooth_function_space_function_type}.
+        Let $g_1=\graphOnDomainOp{\Fin{3}}{m}{\realMul{\apply{F_e((m,l))}{Y}}{\apply{F_e((m,j))}{Y}}}$ and
+            $g_2=\graphOnDomainOp{\Fin{3}}{m}{\realMul{\apply{F_e((i,m))}{Y}}{\apply{F_e((k,m))}{Y}}}$.
+        $g_1\in\realVectors{3}$ and $g_2\in\realVectors{3}$
+            by \auto{logical_graph_on_domain_type,funs_type_apply,real_mul_closed}.
+        $\realFiniteSum{\Fin{3}}{g_1}=\realAdd{g_1(0)}{\realAdd{g_1(1)}{g_1(2)}}$ and
+            $\realFiniteSum{\Fin{3}}{g_2}=\realAdd{g_2(0)}{\realAdd{g_2(1)}{g_2(2)}}$ by \obv{real_finite_sum_three_right}.
+        For every $m\in\Fin{3}$ we have
+            $\apply{\realMapMul{G_r}{F_e((m,l))}{F_e((m,j))}}{Y}=g_1(m)$ and
+            $\apply{\realMapMul{G_r}{F_e((i,m))}{F_e((k,m))}}{Y}=g_2(m)$
+            by \auto{real_map_mul_apply,logical_graph_on_domain_apply}.
+        $s_1(Y)=\realAdd{g_1(0)}{\realAdd{g_1(1)}{g_1(2)}}$ and
+            $s_2(Y)=\realAdd{g_2(0)}{\realAdd{g_2(1)}{g_2(2)}}$
+            by \auto{real_map_add_apply,real_map_mul_type,real_map_add_type,sh_elastic_indices_properties}.
+        Follows by \auto.
+    \end{subproof}
+    Let $h_1=\realMapScale{G_r}{\shElasticDelta{i}{k}}{\realMapSub{G_r}{s_1}{G_r\times\{\shElasticDelta{l}{j}\}}}$,
+        $h_2=\realMapMul{G_r}{F_e((i,l))}{F_e((k,j))}$,
+        $h_3=\realMapScale{G_r}{\shElasticDelta{l}{j}}{s_2}$,
+        $h_r=\realMapScale{G_r}{\realHalf}{\realMapAdd{G_r}{h_1}{\realMapAdd{G_r}{h_2}{h_3}}}$, and
+        $h=\realMapAdd{G_r}{h_r}{G_r\times\{\realMul{\realHalf}{\shElasticNullTensor{p}{q}}\}}$.
+    $h_1,h_2,h_3,h_r,h\in\realSmoothFunctions{n}{G_r}$ and
+        $h_1,h_2,h_3,h_r,h\in\funs{G_r}{\reals}$
+        by \auto{sh_elastic_smooth_algebra,sh_elastic_delta_properties,sh_elastic_null_tensor_properties,real_mul_closed,smooth_function_space_function_type}.
+    Show that for every $Y\in G_r$ we have $h(Y)=\shElasticStvkShiftedEntry{p}{q}{\shElasticStateGradient{Y}}$.
+    \begin{subproof}
+        Fix $Y\in G_r$.
+        Let $G=\shElasticStateGradient{Y}$.
+        $G\in\realMatrices{3}{3}$
+            by \obv{elastic_ball_state_data}.
+        For every $m\in\Fin{3}$ we have
+            $F_e((m,l))\in\funs{G_r}{\reals}$ and $F_e((m,j))\in\funs{G_r}{\reals}$ and
+            $F_e((i,m))\in\funs{G_r}{\reals}$ and $F_e((k,m))\in\funs{G_r}{\reals}$
+            by \auto{smooth_function_space_function_type}.
+        Let $a_1=\graphOnDomainOp{\Fin{3}}{m}{\realMul{\apply{F_e((m,l))}{Y}}{\apply{F_e((m,j))}{Y}}}$,
+            $b_1=\graphOnDomainOp{\Fin{3}}{m}{\realMul{\realAdd{\shElasticDelta{m}{l}}{G((m,l))}}{\realAdd{\shElasticDelta{m}{j}}{G((m,j))}}}$,
+            $a_2=\graphOnDomainOp{\Fin{3}}{m}{\realMul{\apply{F_e((i,m))}{Y}}{\apply{F_e((k,m))}{Y}}}$, and
+            $b_2=\graphOnDomainOp{\Fin{3}}{m}{\realMul{\realAdd{\shElasticDelta{i}{m}}{G((i,m))}}{\realAdd{\shElasticDelta{k}{m}}{G((k,m))}}}$.
+        $a_1\in\realVectors{3}$ and $b_1\in\realVectors{3}$ and $a_2\in\realVectors{3}$ and $b_2\in\realVectors{3}$
+            by \auto{logical_graph_on_domain_type,funs_type_apply,sh_elastic_delta_properties,times_tuple_intro,real_add_closed,real_mul_closed}.
+        For every $m\in\Fin{3}$ we have $a_1(m)=b_1(m)$ and $a_2(m)=b_2(m)$
+            by \auto{logical_graph_on_domain_apply}.
+        $a_1=b_1$ and $a_2=b_2$ by \obv{typed_functions_equal_from_agreement}.
+        $s_1(Y)=\realFiniteSum{\Fin{3}}{b_1}$ and $s_2(Y)=\realFiniteSum{\Fin{3}}{b_2}$ by \auto.
+        Let $s_{1d}=\realMapSub{G_r}{s_1}{G_r\times\{\shElasticDelta{l}{j}\}}$.
+        $s_{1d}\in\funs{G_r}{\reals}$ and $s_{1d}(Y)=\realSub{\realFiniteSum{\Fin{3}}{b_1}}{\shElasticDelta{l}{j}}$
+            by \auto{real_map_sub_type,real_map_sub_apply,constant_graph_type,singleton_subset_intro,funs_weaken_codom,constant_graph_application,smooth_function_space_function_type,sh_elastic_delta_properties}.
+        $h_1(Y)=\realMul{\shElasticDelta{i}{k}}{\realSub{\realFiniteSum{\Fin{3}}{b_1}}{\shElasticDelta{l}{j}}}$
+            by \auto{real_map_scale_apply,sh_elastic_delta_properties}.
+        $h_2(Y)=\realMul{\realAdd{\shElasticDelta{i}{l}}{G((i,l))}}{\realAdd{\shElasticDelta{k}{j}}{G((k,j))}}$
+            by \auto{real_map_mul_apply,smooth_function_space_function_type}.
+        $h_3(Y)=\realMul{\shElasticDelta{l}{j}}{\realFiniteSum{\Fin{3}}{b_2}}$
+            by \auto{real_map_scale_apply,smooth_function_space_function_type,sh_elastic_delta_properties}.
+        $h_r(Y)=\shElasticStvkRawEntry{p}{q}{G}$
+            by \auto{sh_elastic_stvk_raw_entry,real_map_scale_apply,real_map_add_apply,real_map_add_type}.
+        Follows by \auto{sh_elastic_stvk_shifted_entry,real_map_add_apply,constant_graph_type,singleton_subset_intro,funs_weaken_codom,constant_graph_application,sh_elastic_null_tensor_properties,real_mul_closed}.
+    \end{subproof}
+    Let $h_0=\graphOnDomainOp{G_r}{Y}{\shElasticStvkShiftedEntry{p}{q}{\shElasticStateGradient{Y}}}$.
+    $h_0\in\funs{G_r}{\reals}$ and for every $Y\in G_r$ we have $h(Y)=h_0(Y)$
+        by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,funs_type_apply}.
+    $h=h_0$ by \obv{typed_functions_equal_from_agreement}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Assembling the coefficient matrices from their entries]
+\label{sh_elastic_stvk_matrix_types}
+    Let $n=\shElasticIndices$, $A_0=\shElasticStvkA0{r}$, and $A=\shElasticStvkFluxFamily{r}$.
+    Suppose for all $a,b\in n$ we have $\realMatrixFieldEntry{A_0}{b}{a}\in S$ and
+        for every $k\in\Fin{3}$ we have $\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{b}{a}\in S$.
+    Then
+    \begin{enumerate}
+        \item $A_0\in\funs{n}{\funs{n}{S}}$
+        \item $A\in\tuples{\funs{n}{\funs{n}{S}}}{3}$
+        \item for every $k\in\Fin{3}$ we have $A(k)=\shElasticStvkFlux{r}{k}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $A_0$ is a function on $n$ by \auto{sh_elastic_stvk_a0,logical_graph_on_domain_function,funs_is_function,funs}.
+    Show that for every $a\in n$ we have $A_0(a)\in\funs{n}{S}$.
+    \begin{subproof}
+        Fix $a\in n$.
+        $A_0(a)$ is a function on $n$ by
+            \auto{sh_elastic_stvk_a0,logical_graph_on_domain_apply,logical_graph_on_domain_function,funs_is_function,funs}.
+        Follows by \auto{funs_intro}.
+    \end{subproof}
+    $A_0\in\funs{n}{\funs{n}{S}}$ by \auto{funs_intro}.
+    Show that for every $k\in\Fin{3}$ we have $\shElasticStvkFlux{r}{k}\in\funs{n}{\funs{n}{S}}$.
+    \begin{subproof}
+        Fix $k\in\Fin{3}$.
+        Let $B=\shElasticStvkFlux{r}{k}$.
+        $B$ is a function on $n$ by \auto{sh_elastic_stvk_flux,logical_graph_on_domain_function,funs_is_function,funs}.
+        Show that for every $a\in n$ we have $B(a)\in\funs{n}{S}$.
+        \begin{subproof}
+            Fix $a\in n$.
+            $B(a)$ is a function on $n$ by
+                \auto{sh_elastic_stvk_flux,logical_graph_on_domain_apply,logical_graph_on_domain_function,funs_is_function,funs}.
+            For every $b\in n$ we have $\apply{B(a)}{b}\in S$ by \auto.
+            Follows by \auto{funs_intro}.
+        \end{subproof}
+        Follows by \auto{funs_intro}.
+    \end{subproof}
+    Follows by \auto{sh_elastic_stvk_flux_family,logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{lemma}[The gradient block of the time matrix]
+\label{sh_elastic_stvk_gradient_block}
+    Let $G_r=\shElasticBallDomain{r}$.
+    Let $a,b\in \shElasticIndices$ and $Y\in G_r$.
+    Suppose $\fst{a}=1$ and $\fst{b}=1$.
+    Let $A_0=\shElasticStvkA0{r}$.
+    Then $\apply{\realMatrixFieldEntry{A_0}{b}{a}}{Y}=
+        \shElasticStvkShiftedEntry{\snd{a}}{\snd{b}}{\shElasticStateGradient{Y}}$.
+\end{lemma}
+\begin{proof}
+    $\fst{a}\neq 0$ and $\fst{b}\neq 0$ by \auto{sh_elastic_indices_properties}.
+    $\realMatrixFieldEntry{A_0}{b}{a}=\graphOnDomainOp{G_r}{z}{
+        \shElasticStvkShiftedEntry{\snd{a}}{\snd{b}}{\shElasticStateGradient{z}}}$ by
+        \auto{sh_elastic_stvk_a0,logical_graph_on_domain_apply,logical_if_set_false}.
+    Follows by \auto{logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{theorem}[Smoothness and symmetry of the StVK coefficients]\label{sh_elastic_stvk_smooth_symmetric}
+    Let $r=\shElasticStvkRadius$, $G_r=\shElasticBallDomain{r}$, and $n=\shElasticIndices$.
+    Let $A_0=\shElasticStvkA0{r}$, $A=\shElasticStvkFluxFamily{r}$, and $F_0=\shElasticStvkZeroSource{r}$.
+    Then
+    \begin{enumerate}
+        \item $G_r\in\opens[\RealCoordinateSpace{n}]$ and $\realZeroMap{n}\in G_r$
+        \item $A_0\in\realSmoothMatrixFields{n}{n}{G_r}$
+        \item $A\in\tuples{\realSmoothMatrixFields{n}{n}{G_r}}{3}$
+        \item $F_0\in\funs{n}{\realSmoothFunctions{n}{G_r}}$
+        \item for every $a\in n$ we have $\apply{F_0(a)}{\realZeroMap{n}}=0$
+        \item for all $a,b\in n$ we have for every $Y\in G_r$ we have
+            $\apply{\realMatrixFieldEntry{A_0}{b}{a}}{Y}=\apply{\realMatrixFieldEntry{A_0}{a}{b}}{Y}$ and
+            for every $k\in\Fin{3}$ we have
+                $\apply{\realMatrixFieldEntry{A(k)}{b}{a}}{Y}=\apply{\realMatrixFieldEntry{A(k)}{a}{b}}{Y}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\Fin{3}$ is finite and $3\times 3$ is finite and $n$ is finite by \obv{sh_elastic_indices_properties}.
+    $r\in\reals$ and $r\realGt 0$ by \obv{sh_elastic_stvk_radius_bounds}.
+    $\realHalf\in\reals$ and $\realHalf\realGt 0$ by \obv{real_half_is_real,real_half_positive}.
+    $G_r\in\opens[\RealCoordinateSpace{n}]$ and $\realZeroMap{n}\in G_r$
+        by \auto{elastic_ball_state_open,positive_reals_member_iff}.
+    For all $p,q\in 3\times 3$ we have
+        $\graphOnDomainOp{G_r}{Y}{\shElasticStvkShiftedEntry{p}{q}{\shElasticStateGradient{Y}}}\in\realSmoothFunctions{n}{G_r}$
+        by \obv{sh_elastic_stvk_shifted_entry_smooth}.
+    Show that $A_0\in\realSmoothMatrixFields{n}{n}{G_r}$ and
+        $A\in\tuples{\realSmoothMatrixFields{n}{n}{G_r}}{3}$ and
+        $F_0\in\funs{n}{\realSmoothFunctions{n}{G_r}}$ and
+        (for every $a\in n$ we have $\apply{F_0(a)}{\realZeroMap{n}}=0$) and
+        for all $a,b\in n$ we have for every $Y\in G_r$ we have
+            $\apply{\realMatrixFieldEntry{A_0}{b}{a}}{Y}=\apply{\realMatrixFieldEntry{A_0}{a}{b}}{Y}$ and
+            for every $k\in\Fin{3}$ we have
+                $\apply{\realMatrixFieldEntry{A(k)}{b}{a}}{Y}=\apply{\realMatrixFieldEntry{A(k)}{a}{b}}{Y}$.
+    \begin{subproof}
+        $G_r\times\{0\}\in\realSmoothFunctions{n}{G_r}$
+            by \auto{smooth_real_coordinate_constant_function,smooth_function_space_carrier_iff,real_zero_is_real}.
+        $F_0\in\funs{n}{\realSmoothFunctions{n}{G_r}}$ and
+            for every $a\in n$ we have $\apply{F_0(a)}{\realZeroMap{n}}=0$
+            by \auto{sh_elastic_stvk_zero_source,constant_graph_type,singleton_subset_intro,funs_weaken_codom,constant_graph_application}.
+        Show that for all $p,q\in 3\times 3$ we have
+            $\graphOnDomainOp{G_r}{Y}{\realNeg{\shElasticStvkShiftedEntry{p}{q}{\shElasticStateGradient{Y}}}}\in\realSmoothFunctions{n}{G_r}$.
+        \begin{subproof}
+            Fix $p,q\in 3\times 3$.
+            Let $f_1=\graphOnDomainOp{G_r}{Y}{\shElasticStvkShiftedEntry{p}{q}{\shElasticStateGradient{Y}}}$ and
+                $f_2=\graphOnDomainOp{G_r}{Y}{\realNeg{\shElasticStvkShiftedEntry{p}{q}{\shElasticStateGradient{Y}}}}$.
+            $f_1\in\realSmoothFunctions{n}{G_r}$ and $f_1\in\funs{G_r}{\reals}$
+                by \auto{smooth_function_space_function_type}.
+            Let $f_3=\realMapScale{G_r}{\realNeg{1}}{f_1}$.
+            $f_3\in\realSmoothFunctions{n}{G_r}$ and $f_3\in\funs{G_r}{\reals}$
+                by \auto{sh_elastic_smooth_algebra,real_one_is_real,real_neg_closed,smooth_function_space_function_type}.
+            $f_2\in\funs{G_r}{\reals}$ and for every $Y\in G_r$ we have $f_2(Y)=f_3(Y)$
+                by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,real_map_scale_apply,real_neg_one_mul,real_neg_closed,real_one_is_real,funs_type_apply}.
+            $f_2=f_3$ by \obv{typed_functions_equal_from_agreement}.
+            Follows by \auto.
+        \end{subproof}
+        Show that for all $a,b\in n$ we have $\realMatrixFieldEntry{A_0}{b}{a}\in\realSmoothFunctions{n}{G_r}$ and
+            (for every $Y\in G_r$ we have $\apply{\realMatrixFieldEntry{A_0}{b}{a}}{Y}=\apply{\realMatrixFieldEntry{A_0}{a}{b}}{Y}$) and
+            for every $k\in\Fin{3}$ we have $\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{b}{a}\in\realSmoothFunctions{n}{G_r}$ and
+                for every $Y\in G_r$ we have
+                    $\apply{\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{b}{a}}{Y}=
+                        \apply{\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{a}{b}}{Y}$.
+        \begin{subproof}
+            Fix $a,b\in n$.
+            For every $Y\in G_r$ we have $\shElasticStateGradient{Y}\in\realMatrices{3}{3}$
+                by \obv{elastic_ball_state_data}.
+            ($\fst{a}=0$ and $\snd{a}\in\Fin{3}$ and $a=(0,\snd{a})$) or ($\fst{a}=1$ and $\snd{a}\in 3\times 3$ and $a=(1,\snd{a})$)
+                by \obv{sh_elastic_indices_properties}.
+            ($\fst{b}=0$ and $\snd{b}\in\Fin{3}$ and $b=(0,\snd{b})$) or ($\fst{b}=1$ and $\snd{b}\in 3\times 3$ and $b=(1,\snd{b})$)
+                by \obv{sh_elastic_indices_properties}.
+            \begin{byCase}
+                \caseOf{$\fst{a}=0$ and $\snd{a}\in\Fin{3}$ and $a=(0,\snd{a})$.}
+                    \begin{byCase}
+                        \caseOf{$\fst{b}=0$ and $\snd{b}\in\Fin{3}$ and $b=(0,\snd{b})$.}
+                            $\realMatrixFieldEntry{A_0}{b}{a}=G_r\times\{\shElasticDelta{\snd{a}}{\snd{b}}\}$ and
+                                $\realMatrixFieldEntry{A_0}{a}{b}=G_r\times\{\shElasticDelta{\snd{b}}{\snd{a}}\}$
+                                by \auto{sh_elastic_stvk_a0,logical_graph_on_domain_apply,logical_if_set_true}.
+                            For every $k\in\Fin{3}$ we have $\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{b}{a}=G_r\times\{0\}$ and
+                                $\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{a}{b}=G_r\times\{0\}$
+                                by \auto{sh_elastic_stvk_flux,logical_graph_on_domain_apply,logical_if_set_true}.
+                            Follows by \auto{smooth_real_coordinate_constant_function,smooth_function_space_carrier_iff,sh_elastic_delta_properties,constant_graph_application}.
+                        \caseOf{$\fst{b}=1$ and $\snd{b}\in 3\times 3$ and $b=(1,\snd{b})$.}
+                            $\realMatrixFieldEntry{A_0}{b}{a}=G_r\times\{0\}$ and $\realMatrixFieldEntry{A_0}{a}{b}=G_r\times\{0\}$
+                                by \auto{sh_elastic_stvk_a0,logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false,sh_elastic_indices_properties}.
+                            For every $k\in\Fin{3}$ we have
+                                $\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{b}{a}=\graphOnDomainOp{G_r}{Y}{\realNeg{\shElasticStvkShiftedEntry{(\snd{a},k)}{\snd{b}}{\shElasticStateGradient{Y}}}}$ and
+                                $\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{a}{b}=\graphOnDomainOp{G_r}{Y}{\realNeg{\shElasticStvkShiftedEntry{\snd{b}}{(\snd{a},k)}{\shElasticStateGradient{Y}}}}$
+                                by \auto{sh_elastic_stvk_flux,logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false,sh_elastic_indices_properties}.
+                            Follows by \auto{sh_elastic_stvk_tensor_properties,logical_graph_on_domain_apply,times_tuple_intro}.
+                    \end{byCase}
+                \caseOf{$\fst{a}=1$ and $\snd{a}\in 3\times 3$ and $a=(1,\snd{a})$.}
+                    \begin{byCase}
+                        \caseOf{$\fst{b}=0$ and $\snd{b}\in\Fin{3}$ and $b=(0,\snd{b})$.}
+                            $\realMatrixFieldEntry{A_0}{b}{a}=G_r\times\{0\}$ and $\realMatrixFieldEntry{A_0}{a}{b}=G_r\times\{0\}$
+                                by \auto{sh_elastic_stvk_a0,logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false,sh_elastic_indices_properties}.
+                            For every $k\in\Fin{3}$ we have
+                                $\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{b}{a}=\graphOnDomainOp{G_r}{Y}{\realNeg{\shElasticStvkShiftedEntry{\snd{a}}{(\snd{b},k)}{\shElasticStateGradient{Y}}}}$ and
+                                $\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{a}{b}=\graphOnDomainOp{G_r}{Y}{\realNeg{\shElasticStvkShiftedEntry{(\snd{b},k)}{\snd{a}}{\shElasticStateGradient{Y}}}}$
+                                by \auto{sh_elastic_stvk_flux,logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false,sh_elastic_indices_properties}.
+                            Follows by \auto{sh_elastic_stvk_tensor_properties,logical_graph_on_domain_apply,times_tuple_intro}.
+                        \caseOf{$\fst{b}=1$ and $\snd{b}\in 3\times 3$ and $b=(1,\snd{b})$.}
+                            $\realMatrixFieldEntry{A_0}{b}{a}=\graphOnDomainOp{G_r}{Y}{\shElasticStvkShiftedEntry{\snd{a}}{\snd{b}}{\shElasticStateGradient{Y}}}$ and
+                                $\realMatrixFieldEntry{A_0}{a}{b}=\graphOnDomainOp{G_r}{Y}{\shElasticStvkShiftedEntry{\snd{b}}{\snd{a}}{\shElasticStateGradient{Y}}}$
+                                by \auto{sh_elastic_stvk_a0,logical_graph_on_domain_apply,logical_if_set_false,sh_elastic_indices_properties}.
+                            For every $k\in\Fin{3}$ we have $\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{b}{a}=G_r\times\{0\}$ and
+                                $\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{a}{b}=G_r\times\{0\}$
+                                by \auto{sh_elastic_stvk_flux,logical_graph_on_domain_apply,logical_if_set_false,sh_elastic_indices_properties}.
+                            Follows by \auto{sh_elastic_stvk_tensor_properties,logical_graph_on_domain_apply}.
+                    \end{byCase}
+            \end{byCase}
+        \end{subproof}
+        $A_0\in\realSmoothMatrixFields{n}{n}{G_r}$ and
+            $A\in\tuples{\realSmoothMatrixFields{n}{n}{G_r}}{3}$ and
+            for every $k\in\Fin{3}$ we have $A(k)=\shElasticStvkFlux{r}{k}$ by
+            \auto{sh_elastic_stvk_matrix_types}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Common derivative bounds on compact state sets]\label{sh_elastic_stvk_compact_derivative_bounds}
+    Let $r=\shElasticStvkRadius$, $G_r=\shElasticBallDomain{r}$, and $n=\shElasticIndices$.
+    Let $A_0=\shElasticStvkA0{r}$ and $A=\shElasticStvkFluxFamily{r}$.
+    Suppose $K$ is compact in $\subspaceTopology{\RealCoordinateSpace{n}}{G_r}$.
+    Let $s\in\naturals$.
+    Then there exists $M\in\reals_{\ge 0}$ such that for every $Y\in K$ we have
+        for every $w\in\finiteSequencesAtMost{n}{s}$ we have for all $b,a\in n$ we have
+            \begin{itemize}
+                \item $\abs{\apply{\apply{\SmoothIteratedPartialOperator{n}{G_r}{w}}{\realMatrixFieldEntry{A_0}{b}{a}}}{Y}}\realLe M$
+                \item for every $k\in\Fin{3}$ we have
+                    $\abs{\apply{\apply{\SmoothIteratedPartialOperator{n}{G_r}{w}}{\realMatrixFieldEntry{A(k)}{b}{a}}}{Y}}\realLe M$
+            \end{itemize}.
+\end{lemma}
+\begin{proof}
+    $\Fin{3}$ and $n$ are finite by \obv{sh_elastic_indices_properties}.
+    $G_r\in\opens[\RealCoordinateSpace{n}]$ and
+        $A_0\in\realSmoothMatrixFields{n}{n}{G_r}$ and $A\in\tuples{\realSmoothMatrixFields{n}{n}{G_r}}{3}$
+        by \obv{sh_elastic_stvk_smooth_symmetric}.
+    Follows by \auto{real_smooth_matrix_compact_derivatives}.
+\end{proof}
+
+\subsection{Action on the velocity and gradient blocks}
+
+\begin{abbreviation}[Action of one row of an elastic coefficient matrix]\label{elastic_row_action}
+    % @doc entry a of M evaluated at the elastic state Y and applied to the vector w, with the row index first
+    % @render \row{(#1(#2)#3)}_{#4}
+    $\elasticRowAction{M}{Y}{w}{a}=\realFiniteSum{\shElasticIndices}{\graphOnDomainOp{\shElasticIndices}{b}{
+        \realMul{\apply{\apply{M(a)}{b}}{Y}}{w(b)}}}$.
+\end{abbreviation}
+
+\begin{lemma}[Row-wise action of the StVK symmetrizer and flux matrices]\label{sh_elastic_stvk_matrix_action}
+    Let $r=\shElasticStvkRadius$ and $n=\shElasticIndices$.
+    Let $w\in\realVectors{n}$.
+    Then for every $Y\in\shElasticBallDomain{r}$ we have
+    \begin{enumerate}
+        \item for every $i\in\Fin{3}$ we have
+            $\elasticRowAction{\shElasticStvkA0{r}}{Y}{w}{(0,i)}=w((0,i))$
+        \item for every $p\in 3\times 3$ we have
+            $\elasticRowAction{\shElasticStvkA0{r}}{Y}{w}{(1,p)}=
+                \realFiniteSum{3\times 3}{\graphOnDomainOp{3\times 3}{q}{
+                    \realMul{\shElasticStvkShiftedEntry{p}{q}{\shElasticStateGradient{Y}}}{w((1,q))}}}$
+        \item for every $k\in\Fin{3}$ we have for every $i\in\Fin{3}$ we have
+            $\elasticRowAction{\shElasticStvkFlux{r}{k}}{Y}{w}{(0,i)}=
+                \realNeg{\realFiniteSum{3\times 3}{\graphOnDomainOp{3\times 3}{q}{
+                    \realMul{\shElasticStvkShiftedEntry{(i,k)}{q}{\shElasticStateGradient{Y}}}{w((1,q))}}}}$
+        \item for every $k\in\Fin{3}$ we have for every $p\in 3\times 3$ we have
+            $\elasticRowAction{\shElasticStvkFlux{r}{k}}{Y}{w}{(1,p)}=
+                \realNeg{\realFiniteSum{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{j}{
+                    \realMul{\shElasticStvkShiftedEntry{p}{(j,k)}{\shElasticStateGradient{Y}}}{w((0,j))}}}}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Fix $Y\in\shElasticBallDomain{r}$.
+    Let $M=\shElasticStateGradient{Y}$.
+    $\Fin{3}$ is finite and $3\times 3$ is finite and $n$ is finite by \obv{sh_elastic_indices_properties}.
+    $M\in\realMatrices{3}{3}$
+        by \obv{elastic_ball_state_data}.
+    Let $A_0=\shElasticStvkA0{r}$ and $A=\shElasticStvkFluxFamily{r}$.
+    For all $a,b\in n$ we have $\realMatrixFieldEntry{A_0}{b}{a}\in\funs{\shElasticBallDomain{r}}{\reals}$ and
+        for every $k\in\Fin{3}$ we have $\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{b}{a}\in\funs{\shElasticBallDomain{r}}{\reals}$
+        by \auto{sh_elastic_stvk_smooth_symmetric,sh_elastic_stvk_flux_family,logical_graph_on_domain_apply,smooth_function_space_function_type,funs_type_apply}.
+    Show that for every $i\in\Fin{3}$ we have
+        $\realFiniteSum{n}{\graphOnDomainOp{n}{b}{
+            \realMul{\apply{\apply{\apply{A_0}{(0,i)}}{b}}{Y}}{w(b)}}}=w((0,i))$.
+    \begin{subproof}
+        Fix $i\in\Fin{3}$.
+        Let $a=(0,i)$ and $t=\graphOnDomainOp{n}{b}{\realMul{\apply{\realMatrixFieldEntry{A_0}{b}{a}}{Y}}{w(b)}}$.
+        $a\in n$ and $\fst{a}=0$ and $\snd{a}=i$ by \obv{sh_elastic_indices_properties}.
+        $t\in\realVectors{n}$ by \auto{logical_graph_on_domain_type,funs_type_apply,real_mul_closed}.
+        $\realFiniteSum{n}{t}=\realAdd{\realFiniteSum{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{j}{t((0,j))}}}{\realFiniteSum{3\times 3}{\graphOnDomainOp{3\times 3}{q}{t((1,q))}}}$
+            by \obv{sh_elastic_sum_split}.
+        Let $w_v=\graphOnDomainOp{\Fin{3}}{j}{w((0,j))}$,
+            $t_v=\graphOnDomainOp{\Fin{3}}{j}{t((0,j))}$,
+            $t_d=\graphOnDomainOp{\Fin{3}}{j}{\realMul{\shElasticDelta{i}{j}}{w_v(j)}}$, and
+            $t_z=\graphOnDomainOp{3\times 3}{q}{t((1,q))}$.
+        $w_v\in\realVectors{3}$ by \auto{logical_graph_on_domain_type,sh_elastic_indices_properties,funs_type_apply}.
+        For every $j\in\Fin{3}$ we have $t((0,j))=\realMul{\shElasticDelta{i}{j}}{w_v(j)}$
+            by \auto{logical_graph_on_domain_apply,sh_elastic_stvk_a0,logical_if_set_true,constant_graph_application,fst_eq,snd_eq,sh_elastic_indices_properties}.
+        For every $q\in 3\times 3$ we have $t((1,q))=0$
+            by \auto{logical_graph_on_domain_apply,sh_elastic_stvk_a0,logical_if_set_true,logical_if_set_false,constant_graph_application,fst_eq,snd_eq,sh_elastic_indices_properties,real_mul_zero_left,funs_type_apply}.
+        $t_v,t_d\in\realVectors{3}$ and for every $j\in\Fin{3}$ we have $t_v(j)=t_d(j)$
+            by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,sh_elastic_indices_properties,sh_elastic_delta_properties,real_mul_closed,funs_type_apply}.
+        $t_v=t_d$ by \obv{typed_functions_equal_from_agreement}.
+        $\realFiniteSum{\Fin{3}}{t_v}=w((0,i))$ by \auto{sh_elastic_delta_properties,logical_graph_on_domain_apply}.
+        $t_z\in\realMatrices{3}{3}$ and for every $q\in 3\times 3$ we have $t_z(q)=0$
+            by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,real_zero_is_real}.
+        $\realFiniteSum{3\times 3}{t_z}=0$
+            by \auto{ring_finite_sum_zero,real_field_is_ring,real_field_carrier,real_field_zero}.
+        Follows by \auto{real_add_zero_right,funs_type_apply,sh_elastic_indices_properties}.
+    \end{subproof}
+    Show that for every $p\in 3\times 3$ we have
+        $\realFiniteSum{n}{\graphOnDomainOp{n}{b}{
+            \realMul{\apply{\apply{\apply{A_0}{(1,p)}}{b}}{Y}}{w(b)}}}=
+            \realFiniteSum{3\times 3}{\graphOnDomainOp{3\times 3}{q}{
+                \realMul{\shElasticStvkShiftedEntry{p}{q}{M}}{w((1,q))}}}$.
+    \begin{subproof}
+        Fix $p\in 3\times 3$.
+        Let $a=(1,p)$ and $t=\graphOnDomainOp{n}{b}{\realMul{\apply{\realMatrixFieldEntry{A_0}{b}{a}}{Y}}{w(b)}}$.
+        $a\in n$ and $\fst{a}=1$ and $\snd{a}=p$ by \obv{sh_elastic_indices_properties}.
+        $t\in\realVectors{n}$ by \auto{logical_graph_on_domain_type,funs_type_apply,real_mul_closed}.
+        $\realFiniteSum{n}{t}=\realAdd{\realFiniteSum{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{j}{t((0,j))}}}{\realFiniteSum{3\times 3}{\graphOnDomainOp{3\times 3}{q}{t((1,q))}}}$
+            by \obv{sh_elastic_sum_split}.
+        For every $j\in\Fin{3}$ we have $t((0,j))=0$
+            by \auto{logical_graph_on_domain_apply,sh_elastic_stvk_a0,logical_if_set_true,logical_if_set_false,constant_graph_application,fst_eq,snd_eq,sh_elastic_indices_properties,real_mul_zero_left,funs_type_apply}.
+        Show that for every $q\in 3\times 3$ we have $t((1,q))=\realMul{\shElasticStvkShiftedEntry{p}{q}{M}}{w((1,q))}$.
+        \begin{subproof}
+            Fix $q\in 3\times 3$.
+            $(1,q)\in n$ and $\fst{(1,q)}=1$ and $\snd{(1,q)}=q$
+                by \auto{sh_elastic_indices_properties,fst_eq,snd_eq}.
+            $\apply{A_0(a)}{(1,q)}=\graphOnDomainOp{\shElasticBallDomain{r}}{Y_0}{\shElasticStvkShiftedEntry{p}{q}{\shElasticStateGradient{Y_0}}}$
+                by \auto{sh_elastic_stvk_a0,logical_graph_on_domain_apply,logical_if_set_false,sh_elastic_indices_properties}.
+            $\apply{\apply{A_0(a)}{(1,q)}}{Y}=\shElasticStvkShiftedEntry{p}{q}{M}$
+                by \auto{logical_graph_on_domain_apply}.
+            Follows by \auto{logical_graph_on_domain_apply}.
+        \end{subproof}
+        Let $t_z=\graphOnDomainOp{\Fin{3}}{j}{t((0,j))}$,
+            $t_g=\graphOnDomainOp{3\times 3}{q}{t((1,q))}$, and
+            $t_c=\graphOnDomainOp{3\times 3}{q}{\realMul{\shElasticStvkShiftedEntry{p}{q}{M}}{w((1,q))}}$.
+        $t_z\in\realVectors{3}$ and for every $j\in\Fin{3}$ we have $t_z(j)=0$
+            by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,real_zero_is_real}.
+        $\realFiniteSum{\Fin{3}}{t_z}=0$
+            by \auto{ring_finite_sum_zero,real_field_is_ring,real_field_carrier,real_field_zero}.
+        $t_g,t_c\in\realMatrices{3}{3}$ and for every $q\in 3\times 3$ we have $t_g(q)=t_c(q)$
+            by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,sh_elastic_stvk_tensor_properties,sh_elastic_indices_properties,real_mul_closed,funs_type_apply}.
+        $t_g=t_c$ by \obv{typed_functions_equal_from_agreement}.
+        Follows by \auto{real_add_zero_left,real_additive_group_finite_sum_type}.
+    \end{subproof}
+    Show that for every $k\in\Fin{3}$ we have for every $i\in\Fin{3}$ we have
+        $\realFiniteSum{n}{\graphOnDomainOp{n}{b}{
+            \realMul{\apply{\apply{\apply{\shElasticStvkFlux{r}{k}}{(0,i)}}{b}}{Y}}{w(b)}}}=
+            \realNeg{\realFiniteSum{3\times 3}{\graphOnDomainOp{3\times 3}{q}{
+                \realMul{\shElasticStvkShiftedEntry{(i,k)}{q}{M}}{w((1,q))}}}}$.
+    \begin{subproof}
+        Fix $k\in\Fin{3}$.
+        Fix $i\in\Fin{3}$.
+        Let $a=(0,i)$ and $t=\graphOnDomainOp{n}{b}{\realMul{\apply{\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{b}{a}}{Y}}{w(b)}}$.
+        $a\in n$ and $\fst{a}=0$ and $\snd{a}=i$ and $(i,k)\in 3\times 3$
+            by \auto{sh_elastic_indices_properties,times_tuple_intro}.
+        $t\in\realVectors{n}$ by \auto{logical_graph_on_domain_type,funs_type_apply,real_mul_closed}.
+        $\realFiniteSum{n}{t}=\realAdd{\realFiniteSum{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{j}{t((0,j))}}}{\realFiniteSum{3\times 3}{\graphOnDomainOp{3\times 3}{q}{t((1,q))}}}$
+            by \obv{sh_elastic_sum_split}.
+        For every $j\in\Fin{3}$ we have $t((0,j))=0$
+            by \auto{logical_graph_on_domain_apply,sh_elastic_stvk_flux,logical_if_set_true,constant_graph_application,fst_eq,snd_eq,sh_elastic_indices_properties,real_mul_zero_left,funs_type_apply}.
+        Let $t_z=\graphOnDomainOp{\Fin{3}}{j}{t((0,j))}$,
+            $t_g=\graphOnDomainOp{3\times 3}{q}{t((1,q))}$, and
+            $t_c=\graphOnDomainOp{3\times 3}{q}{\realMul{\shElasticStvkShiftedEntry{(i,k)}{q}{M}}{w((1,q))}}$.
+        $t_z\in\realVectors{3}$ and for every $j\in\Fin{3}$ we have $t_z(j)=0$
+            by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,real_zero_is_real}.
+        $\realFiniteSum{\Fin{3}}{t_z}=0$
+            by \auto{ring_finite_sum_zero,real_field_is_ring,real_field_carrier,real_field_zero}.
+        $t_g,t_c\in\realMatrices{3}{3}$
+            by \auto{logical_graph_on_domain_type,sh_elastic_stvk_tensor_properties,sh_elastic_indices_properties,real_mul_closed,funs_type_apply}.
+        Show that for every $q\in 3\times 3$ we have $t_g(q)=\realMul{\realNeg{1}}{t_c(q)}$.
+        \begin{subproof}
+            Fix $q\in 3\times 3$.
+            $(1,q)\in n$ and $\fst{(1,q)}=1$ and $\snd{(1,q)}=q$
+                by \auto{sh_elastic_indices_properties,fst_eq,snd_eq}.
+            $\apply{\apply{\shElasticStvkFlux{r}{k}}{a}}{(1,q)}=\graphOnDomainOp{\shElasticBallDomain{r}}{Y_0}{\realNeg{\shElasticStvkShiftedEntry{(i,k)}{q}{\shElasticStateGradient{Y_0}}}}$
+                by \auto{sh_elastic_stvk_flux,logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false,sh_elastic_indices_properties}.
+            $\apply{\apply{\apply{\shElasticStvkFlux{r}{k}}{a}}{(1,q)}}{Y}=\realNeg{\shElasticStvkShiftedEntry{(i,k)}{q}{M}}$
+                by \auto{logical_graph_on_domain_apply}.
+            Follows by \auto{logical_graph_on_domain_apply,sh_elastic_stvk_tensor_properties,real_neg_one_mul,real_mul_associative,real_one_is_real,real_neg_closed,funs_type_apply}.
+        \end{subproof}
+        $\realFiniteSum{3\times 3}{t_g}=\realMul{\realNeg{1}}{\realFiniteSum{3\times 3}{t_c}}$
+            by \auto{real_finite_sum_scaled_values,real_one_is_real,real_neg_closed}.
+        Follows by \auto{real_add_zero_left,real_neg_one_mul,real_additive_group_finite_sum_type,real_neg_closed}.
+    \end{subproof}
+    Show that for every $k\in\Fin{3}$ we have for every $p\in 3\times 3$ we have
+        $\realFiniteSum{n}{\graphOnDomainOp{n}{b}{
+            \realMul{\apply{\apply{\apply{\shElasticStvkFlux{r}{k}}{(1,p)}}{b}}{Y}}{w(b)}}}=
+            \realNeg{\realFiniteSum{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{j}{
+                \realMul{\shElasticStvkShiftedEntry{p}{(j,k)}{M}}{w((0,j))}}}}$.
+    \begin{subproof}
+        Fix $k\in\Fin{3}$.
+        Fix $p\in 3\times 3$.
+        Let $a=(1,p)$ and $t=\graphOnDomainOp{n}{b}{\realMul{\apply{\realMatrixFieldEntry{\shElasticStvkFlux{r}{k}}{b}{a}}{Y}}{w(b)}}$.
+        $a\in n$ and $\fst{a}=1$ and $\snd{a}=p$ by \obv{sh_elastic_indices_properties}.
+        $t\in\realVectors{n}$ by \auto{logical_graph_on_domain_type,funs_type_apply,real_mul_closed}.
+        $\realFiniteSum{n}{t}=\realAdd{\realFiniteSum{\Fin{3}}{\graphOnDomainOp{\Fin{3}}{j}{t((0,j))}}}{\realFiniteSum{3\times 3}{\graphOnDomainOp{3\times 3}{q}{t((1,q))}}}$
+            by \obv{sh_elastic_sum_split}.
+        Show that for every $q\in 3\times 3$ we have $t((1,q))=0$.
+        \begin{subproof}
+            Fix $q\in 3\times 3$.
+            $(1,q)\in n$ and $\fst{(1,q)}=1$ by \auto{sh_elastic_indices_properties,fst_eq}.
+            $\apply{\apply{\shElasticStvkFlux{r}{k}}{a}}{(1,q)}=\shElasticBallDomain{r}\times\{0\}$
+                by \auto{sh_elastic_stvk_flux,logical_graph_on_domain_apply,logical_if_set_false,sh_elastic_indices_properties}.
+            $\apply{\apply{\apply{\shElasticStvkFlux{r}{k}}{a}}{(1,q)}}{Y}=0$ by \auto{constant_graph_application}.
+            Follows by \auto{logical_graph_on_domain_apply,real_mul_zero_left,funs_type_apply}.
+        \end{subproof}
+        Let $t_v=\graphOnDomainOp{\Fin{3}}{j}{t((0,j))}$,
+            $t_c=\graphOnDomainOp{\Fin{3}}{j}{\realMul{\shElasticStvkShiftedEntry{p}{(j,k)}{M}}{w((0,j))}}$, and
+            $t_z=\graphOnDomainOp{3\times 3}{q}{t((1,q))}$.
+        $t_z\in\realMatrices{3}{3}$ and for every $q\in 3\times 3$ we have $t_z(q)=0$
+            by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,real_zero_is_real}.
+        $\realFiniteSum{3\times 3}{t_z}=0$
+            by \auto{ring_finite_sum_zero,real_field_is_ring,real_field_carrier,real_field_zero}.
+        $t_v,t_c\in\realVectors{3}$
+            by \auto{logical_graph_on_domain_type,sh_elastic_stvk_tensor_properties,sh_elastic_indices_properties,times_tuple_intro,real_mul_closed,funs_type_apply}.
+        Show that for every $j\in\Fin{3}$ we have $t_v(j)=\realMul{\realNeg{1}}{t_c(j)}$.
+        \begin{subproof}
+            Fix $j\in\Fin{3}$.
+            $(0,j)\in n$ and $\fst{(0,j)}=0$ and $\snd{(0,j)}=j$ and $(j,k)\in 3\times 3$
+                by \auto{sh_elastic_indices_properties,fst_eq,snd_eq,times_tuple_intro}.
+            $\apply{\apply{\shElasticStvkFlux{r}{k}}{a}}{(0,j)}=\graphOnDomainOp{\shElasticBallDomain{r}}{Y_0}{\realNeg{\shElasticStvkShiftedEntry{p}{(j,k)}{\shElasticStateGradient{Y_0}}}}$
+                by \auto{sh_elastic_stvk_flux,logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false,sh_elastic_indices_properties}.
+            $\apply{\apply{\apply{\shElasticStvkFlux{r}{k}}{a}}{(0,j)}}{Y}=\realNeg{\shElasticStvkShiftedEntry{p}{(j,k)}{M}}$
+                by \auto{logical_graph_on_domain_apply}.
+            Follows by \auto{logical_graph_on_domain_apply,sh_elastic_stvk_tensor_properties,real_neg_one_mul,real_mul_associative,real_one_is_real,real_neg_closed,funs_type_apply}.
+        \end{subproof}
+        $\realFiniteSum{\Fin{3}}{t_v}=\realMul{\realNeg{1}}{\realFiniteSum{\Fin{3}}{t_c}}$
+            by \auto{real_finite_sum_scaled_values,real_one_is_real,real_neg_closed}.
+        Follows by \auto{real_add_zero_right,real_neg_one_mul,real_additive_group_finite_sum_type,real_neg_closed}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{The time matrix and its energy}
+
+The time matrix acts as the identity on velocities and as the
+shifted elasticity tensor on gradients. The two blocks contribute
+separately to the energy.
+
+\begin{lemma}[The two blocks of the time matrix]\label{sh_elastic_stvk_time_blocks}
+    Let $r=\shElasticStvkRadius$, $n=\shElasticIndices$, and $d=3\times 3$.
+    Let $Y\in\shElasticBallDomain{r}$, $u\in\realVectors{n}$, and $B=\realMatrixFieldAt{n}{\shElasticStvkA0{r}}{Y}$.
+    Let $v=\realMatVec{n}{n}{B}{u}$ and $C=\shElasticStvkShiftedMatrix{\shElasticStateGradient{Y}}$.
+    Then
+    \begin{itemize}
+        \item $v\in\realVectors{n}$
+        \item $\shElasticStateVelocity{v}=\shElasticStateVelocity{u}$
+        \item $\shElasticStateGradient{v}=\realMatVec{d}{d}{C}{\shElasticStateGradient{u}}$
+    \end{itemize}.
+\end{lemma}
+\begin{proof}
+    Let $A_0=\shElasticStvkA0{r}$, $S=\shElasticBallDomain{r}$, and $G=\shElasticStateGradient{Y}$.
+    $n$ and $d$ are finite and $S\in\opens[\RealCoordinateSpace{n}]$ and $A_0\in\realSmoothMatrixFields{n}{n}{S}$
+        by \auto{sh_elastic_indices_properties,sh_elastic_stvk_smooth_symmetric}.
+    $Y\in\realVectors{n}$ and $G\in\realMatrices{3}{3}$ by \obv{elastic_ball_state_data}.
+    $B\in\realMatrices{n}{n}$ and $v\in\realVectors{n}$ by \auto{real_smooth_matrix_at,real_coordinate_matrix_map_type,funs_type_apply}.
+    Show that for every $a\in n$ we have $v(a)=\elasticRowAction{A_0}{Y}{u}{a}$.
+    \begin{subproof}
+        Fix $a\in n$.
+        For every $b\in n$ we have $\matrixEntry{B}{a}{b}=\apply{\realMatrixFieldEntry{A_0}{b}{a}}{Y}$
+            by \auto{real_smooth_matrix_at,sh_elastic_stvk_smooth_symmetric}.
+        \begin{align*}
+            v(a)
+                &= \RealSumOver{n}{b}{\realMul{\matrixEntry{B}{a}{b}}{u(b)}}
+                    \explanation{by \obv{real_matvec_row_sum}}
+                \\
+                &= \RealSumOver{n}{b}{\realMul{\apply{\realMatrixFieldEntry{A_0}{b}{a}}{Y}}{u(b)}}
+                    \explanation{by \auto{real_sum_over_extensional}}
+                \\
+                &= \elasticRowAction{A_0}{Y}{u}{a}
+                    \explanation{by \obv{real_sum_over}}
+        \end{align*}
+        Follows by \auto.
+    \end{subproof}
+    Let $H=\shElasticStateGradient{u}$ and $L=\realMatVec{d}{d}{C}{H}$.
+    $H,L\in\realMatrices{3}{3}$ by \auto{elastic_state_blocks,sh_elastic_stvk_shifted_matrix_action}.
+    For every $i\in\Fin{3}$ we have $\apply{\shElasticStateVelocity{v}}{i}=\apply{\shElasticStateVelocity{u}}{i}$
+        by \auto{elastic_state_blocks,sh_elastic_indices_properties,sh_elastic_stvk_matrix_action}.
+    Show that for every $p\in d$ we have $\apply{\shElasticStateGradient{v}}{p}=L(p)$.
+    \begin{subproof}
+        Fix $p\in d$.
+        \begin{align*}
+            \apply{\shElasticStateGradient{v}}{p}
+                &= \elasticRowAction{A_0}{Y}{u}{(1,p)}
+                    \explanation{by \auto{elastic_state_blocks,sh_elastic_indices_properties}}
+                \\
+                &= \RealSumOver{d}{q}{\realMul{\shElasticStvkShiftedEntry{p}{q}{G}}{u((1,q))}}
+                    \explanation{by \auto{sh_elastic_stvk_matrix_action,real_sum_over}}
+                \\
+                &= \shElasticStvkTensorAction{G}{H}{p}
+                    \explanation{by \auto{real_sum_over_extensional,elastic_state_blocks}}
+                \\
+                &= L(p)
+                    \explanation{by \obv{sh_elastic_stvk_shifted_matrix_action}}
+        \end{align*}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement,elastic_state_blocks}.
+\end{proof}
+
+\begin{theorem}[Coercivity of the time matrix]\label{sh_elastic_stvk_time_coercive}
+    Let $r=\shElasticStvkRadius$, $n=\shElasticIndices$, and $Y\in\shElasticBallDomain{r}$.
+    Let $B=\realMatrixFieldAt{n}{\shElasticStvkA0{r}}{Y}$ and $u\in\realVectors{n}$.
+    Then $\realMul{\realHalf}{\realCoordinateDot{n}{\realMatVec{n}{n}{B}{u}}{u}}\realGe\realMul{\realEighth}{\realNormSq{n}{u}}$.
+\end{theorem}
+\begin{proof}
+    Let $d=3\times 3$, $v=\realMatVec{n}{n}{B}{u}$, and $G=\shElasticStateGradient{Y}$.
+    Let $w=\shElasticStateVelocity{u}$, $H=\shElasticStateGradient{u}$, and $C=\shElasticStvkShiftedMatrix{G}$.
+    Let $L=\realMatVec{d}{d}{C}{H}$.
+    $n$ and $d$ are finite and $\Fin{3}$ is finite by \obv{sh_elastic_indices_properties}.
+    $Y\in\realVectors{n}$ and $G\in\realMatrices{3}{3}$ and for every $q\in d$ we have $\abs{G(q)}\realLt r$
+        by \obv{elastic_ball_state_data}.
+    $w\in\realVectors{3}$ and $H,L\in\realMatrices{3}{3}$ by \auto{elastic_state_blocks,sh_elastic_stvk_shifted_matrix_action}.
+    $v\in\realVectors{n}$ and $\shElasticStateVelocity{v}=w$ and $\shElasticStateGradient{v}=L$
+        by \obv{sh_elastic_stvk_time_blocks}.
+    $\realNormSq{3}{w},\realNormSq{d}{H},\realCoordinateDot{d}{L}{H}\in\reals$ by \obv{real_coordinate_dot_type}.
+    $\realQuarter\in\reals$ and $\realQuarter\realLe 1$ by \auto{real_quarter_is_real,real_half_square,real_half_lt_one,real_half_positive,real_half_is_real,
+        real_one_is_real,real_lt_implies_le,real_nonneg_mul_le_left,real_mul_one_right,real_le_transitive,real_mul_closed}.
+    $\realMul{\realQuarter}{\realNormSq{3}{w}}\realLe\realNormSq{3}{w}$
+        by \auto{real_nonneg_mul_le_right,real_coordinate_dot_self_nonnegative,real_mul_one_left,real_one_is_real}.
+    $\realMul{\realQuarter}{\realNormSq{d}{H}}\realLe\realCoordinateDot{d}{L}{H}$
+        by \obv{sh_elastic_stvk_shifted_matrix_coercive}.
+    \begin{align*}
+        \realMul{\realQuarter}{\realNormSq{n}{u}}
+            &= \realMul{\realQuarter}{\realAdd{\realNormSq{3}{w}}{\realNormSq{d}{H}}}
+                \explanation{by \auto{elastic_state_pairing}}
+            \\
+            &= \realAdd{\realMul{\realQuarter}{\realNormSq{3}{w}}}{\realMul{\realQuarter}{\realNormSq{d}{H}}}
+                \explanation{by \auto{real_mul_distributive_left}}
+            \\
+            &\realLe \realAdd{\realNormSq{3}{w}}{\realCoordinateDot{d}{L}{H}}
+                \explanation{by \auto{real_add_le_both,real_mul_closed}}
+            \\
+            &= \realCoordinateDot{n}{v}{u}
+                \explanation{by \auto{elastic_state_pairing}}
+    \end{align*}
+    $\realHalf\in\reals$ and $\realHalf\realGe 0$ by \auto{real_half_is_real,real_half_positive,real_lt_implies_le}.
+    Follows by \auto{real_nonneg_mul_le_left,real_mul_associative,real_mul_commutative,real_coordinate_dot_type,real_mul_closed}.
+\end{proof}
+
+\subsection{Symmetric hyperbolicity}
+
+The velocity block has coefficient one. The gradient block has
+lower bound $1/4$, so the energy with its factor $1/2$ has lower
+bound $1/8$ throughout the state domain.
+
+\begin{theorem}[The symmetric hyperbolic StVK system]\label{sh_elastic_stvk_matrices_smooth_symmetric_coercive}
+    Let $r=\shElasticStvkRadius$, $S=\shElasticBallDomain{r}$, and $m=\shElasticIndices$.
+    Let $B=\shElasticStvkA0{r}$, $A=\shElasticStvkFluxFamily{r}$, and $F=\shElasticStvkZeroSource{r}$.
+    Then
+    \begin{enumerate}
+        \item $B$ with flux $A$ and source $F$ forms a quasilinear symmetric hyperbolic system on $3$ and $m$ over $S$
+        \item for every $Y\in S$ we have for every $u\in\realVectors{m}$ we have
+            $\realMul{\realHalf}{\realCoordinateDot{m}{\realMatVec{m}{m}{\realMatrixFieldAt{m}{B}{Y}}{u}}{u}}
+                \realGe\realMul{\realEighth}{\realNormSq{m}{u}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $o=\realZeroMap{m}$.
+    $\Fin{3}$ and $m$ are finite by \obv{sh_elastic_indices_properties}.
+    $S\in\opens[\RealCoordinateSpace{m}]$ and $o\in S$ and
+        $B\in\realSmoothMatrixFields{m}{m}{S}$ and $A\in\tuples{\realSmoothMatrixFields{m}{m}{S}}{3}$ and
+        $F\in\funs{m}{\realSmoothFunctions{m}{S}}$ by \auto{sh_elastic_stvk_smooth_symmetric,real_zero_map}.
+    For every $i\in m$ we have $F(i)\in\funs{S}{\reals}$ and $\apply{F(i)}{o}=0$
+        by \auto{sh_elastic_stvk_smooth_symmetric,real_zero_map,smooth_function_space_function_type,funs_type_apply}.
+    $F\in\realFieldComponents{S}{m}$ by \auto{funs_elim,funs_intro}.
+    $\realFieldValue{m}{F}{o}=o$ by \obv{real_field_value_zero_iff}.
+    For every $Y\in S$ we have $\realTranspose{m}{\realMatrixFieldAt{m}{B}{Y}}=\realMatrixFieldAt{m}{B}{Y}$ and
+        for every $k\in\Fin{3}$ we have
+            $\realTranspose{m}{\realMatrixFieldAt{m}{A(k)}{Y}}=\realMatrixFieldAt{m}{A(k)}{Y}$
+        by \auto{sh_elastic_stvk_smooth_symmetric,real_smooth_matrix_symmetric_iff,funs_type_apply}.
+    $\realEighth\in\reals_{>0}$ by \auto{real_quarter_is_real,real_quarter_positive,real_half_is_real,
+        real_half_positive,real_mul_pos_pos,real_mul_closed,positive_reals_member_iff}.
+    For every $Y\in S$ we have for every $u\in\realVectors{m}$ we have
+        $\realMul{\realHalf}{\realCoordinateDot{m}{\realMatVec{m}{m}{\realMatrixFieldAt{m}{B}{Y}}{u}}{u}}
+            \realGe\realMul{\realEighth}{\realNormSq{m}{u}}$ by \auto{sh_elastic_stvk_time_coercive}.
+    Follows by \auto{sh_quasilinear_system}.
+\end{proof}

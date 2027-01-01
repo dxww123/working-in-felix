@@ -1,0 +1,2073 @@
+\import{nat/index-bounds.tex}
+\import{nat/small-ordinals.tex}
+\import{nat/tuple-notation.tex}
+\import{algebra/module/basic/finite-sum.tex}
+\import{analysis/multivariable/higher-derivatives-multilinear.tex}
+\import{analysis/multivariable/convex-set.tex}
+\import{analysis/multivariable/affine-line-properties.tex}
+\import{analysis/ode/curve-integral.tex}
+\import{analysis/norm/normed-curve-lipschitz.tex}
+\import{analysis/norm/real-normed-space-frechet.tex}
+\import{analysis/real/integration/fundamental-theorem/riemann-integration-by-parts.tex}
+\import{analysis/real/differentiation/mean-value/fermat-rolle.tex}
+\import{analysis/real/differentiation/mean-value/scalar-curve-bound.tex}
+\import{analysis/real/differentiation/derivative-rules/derivative-chain.tex}
+\import{algebra/ordered/finite-sums/sum-over.tex}
+\import{analysis/real/series/power/power-applications.tex}
+\import{analysis/elementary/factorial.tex}
+\import{algebra/monoid/finite-fold-constant-card-power.tex}
+\import{real/calculation.tex}
+\import{analysis/real/differentiation/derivative-rules/derivative-value.tex}
+
+\section{Taylor polynomials and affine-line higher derivatives}
+
+Restrict the map to the segment from the base point $a$ to $a+h$.
+The derivatives along this segment are the iterated derivatives of
+the map applied repeatedly to $h$. Summing their values at the base
+point with the factorial weights gives the Taylor polynomial.
+A telescoping identity on the segment will give the remainder.
+
+\subsection{Taylor polynomials and iterated real derivatives}
+
+The homogeneous term of degree $j$ is the diagonal value of the
+$j$th derivative divided by $j!$. Degree zero gives the constant $f(a)$.
+
+\begin{abbreviation}[Homogeneous Taylor term]\label{taylor_term}
+    % @doc Homogeneous term of degree j in the Taylor polynomial of f about a at increment h.
+    % @render P_{#6}(#5,#7)(#8)
+    % @hide M p N q
+    $\taylorTerm{M}{p}{N}{q}{f}{j}{a}{h}
+        =\invFactorial{j}\bullet_{N}
+            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h}$.
+\end{abbreviation}
+
+\begin{definition}[Multivariable Taylor polynomial]\label{taylor_polynomial}
+    % @doc order-k multivariable Taylor polynomial of f at a evaluated at increment h
+    % @render T_{#6}(#5,#7)(#8)
+    % @hide M p N q
+    $\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{h}
+        =\ModuleSumOver{N}{\Fin{\suc{k}}}{j}{\taylorTerm{M}{p}{N}{q}{f}{j}{a}{h}}$.
+\end{definition}
+
+\begin{abbreviation}[Normed-space Taylor polynomial]\label{normed_taylor_polynomial}
+    % @doc order-k Taylor polynomial of f between real normed spaces E and F at a evaluated at increment h
+    % @render T_{#4}(#3,#5)(#6)
+    % @hide E F
+    $\normedTaylorPolynomial{E}{F}{f}{k}{a}{h}
+        =\taylorPolynomial{E}{\norm[E]}{F}{\norm[F]}{f}{k}{a}{h}$.
+\end{abbreviation}
+
+\begin{definition}[Iterated real derivative]\label{iterated_real_derivative}
+    % @doc k-th iterated real derivative of a real-valued function f at x
+    % @render #1^{(#2)}(#3)
+    $\iteratedRealDerivative{f}{k}{x}
+        =\iteratedFrechetDerivativeDiagonal{\LeftRegularModule{\RealField}}
+            {\realMapAbs{\reals}{\identity{\reals}}}
+            {\LeftRegularModule{\RealField}}
+            {\realMapAbs{\reals}{\identity{\reals}}}
+            {f}{k}{x}{1}$.
+\end{definition}
+
+\begin{definition}[One-dimensional real Taylor polynomial]\label{real_taylor_polynomial}
+    % @doc order-k one-dimensional Taylor polynomial of a real function f at a evaluated at increment h
+    % @render T^{ℝ}_{#2}(#1,#3)(#4)
+    $\realTaylorPolynomial{f}{k}{a}{h}
+        =\RealSumOver{\Fin{\suc{k}}}{j}{
+            \realMul{\invFactorial{j}}{
+                \realMul{\iteratedRealDerivative{f}{j}{a}}{\realNaturalPower{h}{j}}}}$.
+\end{definition}
+
+\begin{lemma}[Real scalar multiplication is bilinear]\label{real_scalar_mul_is_bilinear}
+    Suppose $q$ is a norm on $N$.
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $p_0=\realMapAbs{\reals}{\identity{\reals}}$.
+    Then $\scalarMul[N]$ is a bilinear map from $R_0$ and $N$ to $N$ over $\RealField$ and
+        for all $c,v$ such that $c\in\carrier[R_0]$ and $v\in\carrier[N]$ we have
+            $q(\scalarMul[N](c,v))=\realMul{p_0(c)}{q(v)}$ and
+            $q(\scalarMul[N](c,v))\realLe\realMul{1}{\realMul{p_0(c)}{q(v)}}$.
+\end{lemma}
+\begin{proof}
+    $N$ is a left module over $\RealField$ and $\RealField$ is a commutative ring and
+        $\RealField$ is a ring by
+        \auto{real_norm_module,real_field_commutative_ring,commutative_ring_is_ring}.
+    $R_0$ is a left module over $\RealField$ and $\carrier[R_0]=\reals$ and
+        $\carrier[\RealField]=\reals$ by
+        \auto{left_regular_module_is_module,left_regular_module_carrier,real_field_carrier}.
+    $\scalarMul[N]\in\funs{\carrier[R_0]\times\carrier[N]}{\carrier[N]}$ by
+        \auto{module_scalar_graph}.
+    Show that for all $x,z,y$ such that $x,z\in\carrier[R_0]$ and $y\in\carrier[N]$ we have
+        $\scalarMul[N](\vectorAdd[R_0](x,z),y)=\vectorAdd[N](\scalarMul[N](x,y),\scalarMul[N](z,y))$.
+    \begin{subproof}
+        Fix $x,z,y$.
+        Assume $x,z\in\carrier[R_0]$ and $y\in\carrier[N]$.
+        $\vectorAdd[R_0](x,z)=\ringAdd[\RealField](x,z)$ by
+            \auto{real_regular_addition,real_field_addition}.
+        Follows by \auto{module_scalar_add}.
+    \end{subproof}
+    Show that for all $x,y,z$ such that $x\in\carrier[R_0]$ and $y,z\in\carrier[N]$ we have
+        $\scalarMul[N](x,\vectorAdd[N](y,z))=\vectorAdd[N](\scalarMul[N](x,y),\scalarMul[N](x,z))$.
+    \begin{subproof}
+        Fix $x,y,z$.
+        Assume $x\in\carrier[R_0]$ and $y,z\in\carrier[N]$.
+        Follows by \auto{module_scalar_vector_distributive}.
+    \end{subproof}
+    Show that for all $a,x,y$ such that $a\in\carrier[\RealField]$ and
+        $x\in\carrier[R_0]$ and $y\in\carrier[N]$ we have
+        $\scalarMul[N](\scalarMul[R_0](a,x),y)=\scalarMul[N](a,\scalarMul[N](x,y))$.
+    \begin{subproof}
+        Fix $a,x,y$.
+        Assume $a\in\carrier[\RealField]$ and $x\in\carrier[R_0]$ and $y\in\carrier[N]$.
+        $\scalarMul[R_0](a,x)=\ringMul[\RealField](a,x)$ by \obv{left_regular_scalar_apply}.
+        Follows by \auto{module_scalar_associative}.
+    \end{subproof}
+    Show that for all $a,x,y$ such that $a\in\carrier[\RealField]$ and
+        $x\in\carrier[R_0]$ and $y\in\carrier[N]$ we have
+        $\scalarMul[N](x,\scalarMul[N](a,y))=\scalarMul[N](a,\scalarMul[N](x,y))$.
+    \begin{subproof}
+        Fix $a,x,y$.
+        Assume $a\in\carrier[\RealField]$ and $x\in\carrier[R_0]$ and $y\in\carrier[N]$.
+        $\scalarMul[N](x,\scalarMul[N](a,y))=\scalarMul[N](\ringMul[\RealField](x,a),y)$ and
+            $\scalarMul[N](a,\scalarMul[N](x,y))=\scalarMul[N](\ringMul[\RealField](a,x),y)$ by
+            \auto{module_scalar_associative}.
+        $\ringMul[\RealField](x,a)=\ringMul[\RealField](a,x)$ by
+            \auto{real_field_multiplication,real_mul_commutative}.
+        Follows by \auto.
+    \end{subproof}
+    $\scalarMul[N]$ is a bilinear map from $R_0$ and $N$ to $N$ over $\RealField$ by
+        \auto{bilinear_map}.
+    Show that for all $c,v$ such that $c\in\carrier[R_0]$ and $v\in\carrier[N]$ we have
+        $q(\scalarMul[N](c,v))=\realMul{p_0(c)}{q(v)}$ and
+        $q(\scalarMul[N](c,v))\realLe\realMul{1}{\realMul{p_0(c)}{q(v)}}$.
+    \begin{subproof}
+        Fix $c,v$.
+        Assume $c\in\carrier[R_0]$ and $v\in\carrier[N]$.
+        $p_0(c)=\abs{c}$ by \obv{real_scalar_norm_apply}.
+        $q(\scalarMul[N](c,v))=\realMul{\abs{c}}{q(v)}$ by \auto{real_norm_scalar}.
+        $q(v)\in\reals$ and $\abs{c}\in\reals$ and $\realMul{p_0(c)}{q(v)}\in\reals$ by
+            \auto{real_norm_graph,funs_type_apply,real_abs_closed,real_mul_closed}.
+        $\realMul{1}{\realMul{p_0(c)}{q(v)}}=\realMul{p_0(c)}{q(v)}$ by
+            \auto{real_mul_one_left}.
+        Follows by \auto{real_le_reflexive}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{The constant term and the order recurrence}
+
+\begin{lemma}[Taylor terms up to the given order]\label{taylor_term_up_to_order}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $k\in\naturals$ and $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$.
+    Let $j\in\Fin{\suc{k}}$.
+    Then
+    \begin{enumerate}
+        \item $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}$
+        \item for every $h\in\carrier[M]$ we have
+            $\taylorTerm{M}{p}{N}{q}{f}{j}{a}{h}\in\carrier[N]$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $j\in\naturals$ and $j\natLe k$ by \obv{natural_index_bound}.
+    $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}$
+        by \obv{iterated_frechet_derivative_domain_mono,subseteq}.
+    $N$ is a left module over $\RealField$ by \obv{real_norm_module}.
+    $\invFactorial{j}\in\carrier[\RealField]$
+        by \auto{real_reciprocal_factorial,real_field_carrier}.
+    Follows by \auto{iterated_frechet_derivative_multilinear_basic,module_scalar_ring,module_scalar_type}.
+\end{proof}
+
+\begin{lemma}[The constant term]\label{taylor_term_constant}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $a\in\dom{f}$ and $h\in\carrier[M]$.
+    Then $\taylorTerm{M}{p}{N}{q}{f}{0}{a}{h}=f(a)$.
+\end{lemma}
+\begin{proof}
+    $N$ is a left module over $\RealField$ and $f(a)\in\carrier[N]$
+        by \obv{real_norm_module,funs_type_apply}.
+    $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{0}{a}{h}=f(a)$
+        by \auto{iterated_frechet_derivative_diagonal_low_orders}.
+    $\invFactorial{0}=1$ by \auto{real_reciprocal_factorial_zero}.
+    Follows by \auto{real_field_one,module_scalar_one}.
+\end{proof}
+
+\begin{lemma}[Positive degrees at the base point]\label{taylor_term_zero_increment}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $j\in\naturals$. Suppose $j\natGt 0$.
+    Let $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}$.
+    Then $\taylorTerm{M}{p}{N}{q}{f}{j}{a}{\vectorZero[M]}=\vectorZero[N]$.
+\end{lemma}
+\begin{proof}
+    $N$ is a left module over $\RealField$ by \obv{real_norm_module}.
+    $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{\vectorZero[M]}=\vectorZero[N]$
+        by \obv{iterated_frechet_derivative_diagonal_zero}.
+    $\invFactorial{j}\in\carrier[\RealField]$
+        by \auto{real_reciprocal_factorial,real_field_carrier}.
+    Follows by \auto{module_scalar_ring,module_scalar_vector_zero}.
+\end{proof}
+
+\begin{proposition}[Basic properties of Taylor polynomials]\label{taylor_polynomial_basic}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $k\in\naturals$ and $h\in\carrier[M]$.
+    Then
+    \begin{enumerate}
+        \item for every $a\in\dom{f}$ we have
+            $\taylorPolynomial{M}{p}{N}{q}{f}{0}{a}{h}=f(a)$
+        \item for every $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$ we have
+            $\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{h}\in\carrier[N]$ and
+            $\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{\vectorZero[M]}=f(a)$
+        \item for every $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}}$ we have
+            $\taylorPolynomial{M}{p}{N}{q}{f}{\suc{k}}{a}{h}
+                =\vectorAdd[N](\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{h},
+                    \taylorTerm{M}{p}{N}{q}{f}{\suc{k}}{a}{h})$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $N$ is a left module over $\RealField$ and $\RealField$ is a ring
+        by \obv{real_norm_module,module_scalar_ring}.
+    $\vectorZero[M]\in\carrier[M]$ by \obv{real_norm_module,vector_zero_type}.
+    $\suc{k}\in\naturals$ and $\Fin{\suc{k}}$ is finite
+        by \obv{omega_successor,natural_number_is_finite}.
+    Show that for every $a\in\dom{f}$ we have
+        $\taylorPolynomial{M}{p}{N}{q}{f}{0}{a}{h}=f(a)$.
+    \begin{subproof}
+        Fix $a\in\dom{f}$.
+        $\taylorTerm{M}{p}{N}{q}{f}{0}{a}{h}=f(a)$ by \obv{taylor_term_constant}.
+        $f(a)\in\carrier[N]$ by \obv{funs_type_apply}.
+        $\ModuleSumOver{N}{\{0\}}{j}{\taylorTerm{M}{p}{N}{q}{f}{j}{a}{h}}=f(a)$
+            by \auto{module_sum_over_singleton}.
+        Follows by \auto{natural_one_singleton,taylor_polynomial}.
+    \end{subproof}
+    Show that for every $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$ we have
+        $\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{h}\in\carrier[N]$ and
+        $\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{\vectorZero[M]}=f(a)$.
+    \begin{subproof}
+        Fix $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$.
+        For all $j,w$ such that $j\in\Fin{\suc{k}}$ and $w\in\carrier[M]$ we have
+            $\taylorTerm{M}{p}{N}{q}{f}{j}{a}{w}\in\carrier[N]$
+            by \auto{taylor_term_up_to_order}.
+        $\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{h}\in\carrier[N]$
+            by \auto{taylor_polynomial,module_sum_over_type}.
+        $0\in\Fin{\suc{k}}$ by \auto{natural_nonzero_contains_zero,suc_neq_emptyset}.
+        $a\in\dom{f}$ by \auto{taylor_term_up_to_order,iterated_frechet_derivative_zero}.
+        For every $j\in\Fin{\suc{k}}\setminus\{0\}$ we have
+            $\taylorTerm{M}{p}{N}{q}{f}{j}{a}{\vectorZero[M]}=\vectorZero[N]$
+            by \auto{setminus,singleton_iff,natural_index_bound,natural_nonzero_contains_zero,
+                taylor_term_up_to_order,taylor_term_zero_increment}.
+        $\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{\vectorZero[M]}
+            =\taylorTerm{M}{p}{N}{q}{f}{0}{a}{\vectorZero[M]}$
+            by \auto{taylor_polynomial,module_sum_over_single}.
+        Follows by \obv{taylor_term_constant}.
+    \end{subproof}
+    Show that for every $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}}$ we have
+        $\taylorPolynomial{M}{p}{N}{q}{f}{\suc{k}}{a}{h}
+            =\vectorAdd[N](\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{h},
+                \taylorTerm{M}{p}{N}{q}{f}{\suc{k}}{a}{h})$.
+    \begin{subproof}
+        Fix $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}}$.
+        For every $j\in\Fin{\natPlusTwo{k}}$ we have
+            $\taylorTerm{M}{p}{N}{q}{f}{j}{a}{h}\in\carrier[N]$
+            by \auto{taylor_term_up_to_order}.
+        Follows by \auto{module_sum_over_successor,taylor_polynomial}.
+    \end{subproof}
+    Follows.
+\end{proof}
+
+\subsection{Applying a bounded linear map}
+
+Each diagonal derivative commutes with post-composition by a bounded
+linear map. The scalar weight depends only on the order. Linearity
+therefore carries each homogeneous term, and hence the whole polynomial,
+to the corresponding expression for the composite.
+
+\begin{lemma}[Linear images of homogeneous terms]\label{taylor_term_linear_postcomp}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$ and $r$ is a norm on $P$.
+    Suppose $f$ is $j$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Let $A\in\carrier[\BoundedLinearModule{N}{q}{P}{r}]$.
+    Let $a\in\dom{f}$ and $h\in\carrier[M]$.
+    Then $A(\taylorTerm{M}{p}{N}{q}{f}{j}{a}{h})
+        =\taylorTerm{M}{p}{P}{r}{A\circ f}{j}{a}{h}$.
+\end{lemma}
+\begin{proof}
+    Let $v=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h}$.
+    $j\in\naturals$ by \obv{cont_diff_data}.
+    $A$ is a linear map from $N$ to $P$ over $\RealField$ by
+        \auto{bounded_linear_module_carrier_iff}.
+    $\iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{A\circ f}{j}{a}{h}=A(v)$
+        by \obv{cont_diff_diagonal_linear_postcomp}.
+    $v\in\carrier[N]$ by \obv{cont_diff_diagonal_type}.
+    $\invFactorial{j}\in\carrier[\RealField]$ by \obv{real_reciprocal_factorial,real_field_carrier}.
+    Follows by \auto{linear_map_scalar}.
+\end{proof}
+
+\begin{proposition}[Linear post-composition of Taylor polynomials]\label{taylor_polynomial_linear_postcomp}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$ and $r$ is a norm on $P$.
+    Suppose $f$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Let $A\in\carrier[\BoundedLinearModule{N}{q}{P}{r}]$.
+    Let $a\in\dom{f}$ and $h\in\carrier[M]$.
+    Then $A(\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{h})
+        =\taylorPolynomial{M}{p}{P}{r}{A\circ f}{k}{a}{h}$.
+\end{proposition}
+\begin{proof}
+    Let $I=\Fin{\suc{k}}$.
+    $k\in\naturals$ and $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$
+        by \obv{cont_diff_data}.
+    $I$ is finite by \obv{omega_successor,natural_number_is_finite}.
+    $A$ is a linear map from $N$ to $P$ over $\RealField$ by
+        \auto{bounded_linear_module_carrier_iff}.
+    $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$
+        by \obv{cont_diff_top_derivative_domain}.
+    For every $j\in I$ we have $\taylorTerm{M}{p}{N}{q}{f}{j}{a}{h}\in\carrier[N]$
+        by \auto{taylor_term_up_to_order}.
+    For every $j\in I$ we have $f$ is $j$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$ by \auto{natural_index_bound,cont_diff_mono}.
+    For every $j\in I$ we have $A(\taylorTerm{M}{p}{N}{q}{f}{j}{a}{h})
+        =\taylorTerm{M}{p}{P}{r}{A\circ f}{j}{a}{h}$ by \auto{taylor_term_linear_postcomp}.
+    Follows by \auto{taylor_polynomial,linear_map_sum_over_values}.
+\end{proof}
+
+\subsection{Weights for the integral remainder}
+
+\begin{lemma}[Properties of Taylor remainder weights]\label{real_taylor_weight_properties}
+    Let $j\in\naturals$.
+    Let $w=\graphOnDomainOp{\reals}{t}{
+        \realMul{\invFactorial{j}}{
+            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}}}$.
+    Let $w'=\graphOnDomainOp{\reals}{t}{
+        \realMul{\invFactorial{\suc{j}}}{
+            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{\suc{j}}}}$.
+    Then
+    \begin{enumerate}
+        \item $w\in\funs{\reals}{\reals}$
+        \item $w'\in\funs{\reals}{\reals}$
+        \item $w$ is continuous from $\RealTopology$ to $\RealTopology$
+        \item $w'$ is continuous from $\RealTopology$ to $\RealTopology$
+        \item $w(0)=\invFactorial{j}$
+        \item $w'(0)=\invFactorial{\suc{j}}$
+        \item $w'(1)=0$
+        \item for every $t\in\realClosedInterval{0}{1}$ we have
+            $w(t)\realGe 0$ and $w'(t)\realGe 0$
+        \item for every $t\in\reals$ we have
+            $w'$ has real derivative $\realNeg{w(t)}$ at $t$
+        \item $w$ has Riemann integral $\invFactorial{\suc{j}}$ from $0$ to $1$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $\suc{j}\in\naturals$ by \obv{omega_successor}.
+    $0,1,\realNeg{1}\in\reals$ by
+        \auto{real_zero_is_real,real_one_is_real,real_neg_closed}.
+    Let $c_j=\invFactorial{j}$ and
+        $c_s=\invFactorial{\suc{j}}$.
+    $c_j$ and $c_s$ are positive real numbers by \obv{real_reciprocal_factorial_positive}.
+    $\RealField$ is a ring by
+        \obv{real_field_is_ring}.
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $g_1=\affineLineMap{R_0}{1}{\realNeg{1}}$.
+    $R_0$ is a left module over $\RealField$ and $\carrier[R_0]=\reals$ by
+        \auto{left_regular_module_is_module,left_regular_module_carrier,real_field_carrier}.
+    $g_1\in\funs{\reals}{\reals}$ and $\dom{g_1}=\reals$ and $g_1$ is a function by
+        \auto{affine_line_map_type,funs,funs_is_function}.
+    Show that for every $t\in\reals$ we have
+        $g_1(t)=\realAdd{1}{\realNeg{t}}$ and
+        $g_1$ has real derivative $\realNeg{1}$ at $t$.
+    \begin{subproof}
+        Fix $t\in\reals$.
+        $g_1(t)=\vectorAdd[R_0](1,\scalarMul[R_0](t,\realNeg{1}))$ by
+            \auto{affine_line_map_apply}.
+        $\scalarMul[R_0](t,\realNeg{1})=\realMul{t}{\realNeg{1}}=\realNeg{t}$ by
+            \auto{real_regular_scalar,real_mul_neg_right,real_mul_one_right}.
+        $g_1(t)=\realAdd{1}{\realNeg{t}}$ by
+            \auto{real_regular_addition,real_neg_closed}.
+        $g_1$ has Frechet derivative $\affineLineMap{R_0}{0}{\realNeg{1}}$
+            at $t$ from $R_0$ with norm $\realMapAbs{\reals}{\identity{\reals}}$
+            to $R_0$ with norm $\realMapAbs{\reals}{\identity{\reals}}$ by
+            \auto{real_scalar_absolute_value_is_norm,real_regular_zero,
+                affine_line_map_has_frechet_derivative}.
+        $\apply{\affineLineMap{R_0}{0}{\realNeg{1}}}{1}=\realNeg{1}$ by
+            \auto{affine_line_map_zero_origin_at_one,real_regular_zero}.
+        Follows by \auto{has_real_derivative_at}.
+    \end{subproof}
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ by
+        \obv{real_topology_is_topological_space,real_topology_carrier}.
+    $\identity{\reals}$ is continuous from $\RealTopology$ to $\RealTopology$ and
+        $\reals\times\{1\}$ is continuous from $\RealTopology$ to $\RealTopology$ by
+        \auto{identity_continuous,real_constant_graph_continuous}.
+    Let $g_2=\realMapScale{\reals}{\realNeg{1}}{\identity{\reals}}$ and
+        $g_3=\realMapAdd{\reals}{\reals\times\{1\}}{g_2}$.
+    $\identity{\reals}\in\funs{\reals}{\reals}$ and
+        $\reals\times\{1\}\in\funs{\reals}{\reals}$ and
+        $g_2\in\funs{\reals}{\reals}$ and $g_3\in\funs{\reals}{\reals}$ by
+        \auto{id_elem_funs,constant_graph_type,singleton_subset_intro,funs_weaken_codom,
+            real_map_scale_type,real_map_add_type}.
+    Show that for every $t\in\reals$ we have $g_1(t)=g_3(t)$.
+    \begin{subproof}
+        Fix $t\in\reals$.
+        $g_2(t)=\realNeg{t}$ by
+            \auto{real_map_scale_apply,id_apply,real_mul_neg_left,real_mul_one_left}.
+        $\apply{\reals\times\{1\}}{t}=1$ by \auto{constant_graph_application}.
+        $g_3(t)=\realAdd{1}{\realNeg{t}}$ by \auto{real_map_add_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $g_1=g_3$ by \auto{typed_functions_equal_from_agreement}.
+    $g_2$ is continuous from $\RealTopology$ to $\RealTopology$ by
+        \auto{real_map_scale_continuous}.
+    $g_1$ is continuous from $\RealTopology$ to $\RealTopology$ by
+        \auto{real_map_add_continuous}.
+    Let $P_j=\realPowerMap{j}$ and $P_s=\realPowerMap{\suc{j}}$.
+    $P_j\in\funs{\reals}{\reals}$ and $P_s\in\funs{\reals}{\reals}$ and
+        $P_j$ is continuous from $\RealTopology$ to $\RealTopology$ and
+        $P_s$ is continuous from $\RealTopology$ to $\RealTopology$ by
+        \auto{real_power_map_type,real_monomial_continuous}.
+    $P_j$ is a function and $\dom{P_j}=\reals$ and
+        $P_s$ is a function and $\dom{P_s}=\reals$ by \auto{funs_is_function,funs}.
+    $P_j\circ g_1\in\funs{\reals}{\reals}$ and $P_s\circ g_1\in\funs{\reals}{\reals}$ and
+        $P_j\circ g_1$ is continuous from $\RealTopology$ to $\RealTopology$ and
+        $P_s\circ g_1$ is continuous from $\RealTopology$ to $\RealTopology$ by
+        \auto{funs_circ,continuous_composition}.
+    Show that $w=\realMapScale{\reals}{c_j}{P_j\circ g_1}$ and
+        $w'=\realMapScale{\reals}{c_s}{P_s\circ g_1}$.
+    \begin{subproof}
+        Let $u_1=\realMapScale{\reals}{c_j}{P_j\circ g_1}$ and
+            $u_2=\realMapScale{\reals}{c_s}{P_s\circ g_1}$.
+        $u_1\in\funs{\reals}{\reals}$ and $u_2\in\funs{\reals}{\reals}$ by
+            \auto{real_map_scale_type}.
+        Show that for every $t\in\reals$ we have
+            $\realMul{c_j}{\realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}}=u_1(t)$ and
+            $\realMul{c_s}{\realNaturalPower{\realAdd{1}{\realNeg{t}}}{\suc{j}}}=u_2(t)$.
+        \begin{subproof}
+            Fix $t\in\reals$.
+            $g_1(t)=\realAdd{1}{\realNeg{t}}$ and $g_1(t)\in\reals$ by
+                \auto{real_add_closed,real_neg_closed}.
+            $\apply{P_j\circ g_1}{t}=\realNaturalPower{g_1(t)}{j}$ and
+                $\apply{P_s\circ g_1}{t}=\realNaturalPower{g_1(t)}{\suc{j}}$ by
+                \auto{partial_composition_apply,real_power_map_apply}.
+            Follows by \auto{real_map_scale_apply,funs_type_apply}.
+        \end{subproof}
+        $w\in\funs{\reals}{\reals}$ and $w'\in\funs{\reals}{\reals}$ by
+            \auto{logical_graph_on_domain_type,funs_type_apply}.
+        For every $t\in\reals$ we have $w(t)=u_1(t)$ and $w'(t)=u_2(t)$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $w\in\funs{\reals}{\reals}$ and $w'\in\funs{\reals}{\reals}$ and
+        $\dom{w}=\reals$ and $\dom{w'}=\reals$ and
+        $w$ is continuous from $\RealTopology$ to $\RealTopology$ and
+        $w'$ is continuous from $\RealTopology$ to $\RealTopology$ by
+        \auto{real_map_scale_type,funs,real_map_scale_continuous}.
+    $\realAdd{1}{\realNeg{0}}=1$ and
+        $\realAdd{1}{\realNeg{1}}=0$ by
+        \auto{real_neg_zero,real_add_zero_right,real_add_inverse_right}.
+    $\realNaturalPower{1}{j}=1$ and
+        $\realNaturalPower{1}{\suc{j}}=1$ and
+        $\realNaturalPower{0}{\suc{j}}=0$ by
+        \auto{real_multiplicative_monoid_data,monoid_power_neutral,real_power_zero_of_successor}.
+    $w(0)=c_j$ and $w'(0)=c_s$ and $w'(1)=0$ by
+        \auto{logical_graph_on_domain_apply,real_mul_one_right,real_mul_zero_right}.
+
+    Show that for every $t\in\realClosedInterval{0}{1}$ we have
+        $w(t)\realGe 0$ and $w'(t)\realGe 0$.
+    \begin{subproof}
+        Fix $t\in\realClosedInterval{0}{1}$.
+        $t\in\reals$ and $t\realGe 0$ and $t\realLe 1$ by
+            \auto{real_closed_interval_member_iff}.
+        $\realAdd{1}{\realNeg{t}}\realGe 0$ by
+            \auto{real_sub_nonneg_iff,real_add_commutative,real_neg_closed}.
+        $\realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}\realGe 0$ and
+            $\realNaturalPower{\realAdd{1}{\realNeg{t}}}{\suc{j}}\realGe 0$ by
+            \auto{real_power_nonnegative,real_add_closed,real_neg_closed}.
+        Follows by \auto{logical_graph_on_domain_apply,real_mul_nonneg_nonneg,real_le_iff,
+            real_power_type,real_add_closed,real_neg_closed}.
+    \end{subproof}
+
+    Show that for every $t\in\reals$ we have $w'$ has real derivative $\realNeg{w(t)}$ at $t$.
+    \begin{subproof}
+        Fix $t\in\reals$.
+        Let $u=\realAdd{1}{\realNeg{t}}$.
+        $u\in\reals$ by \auto{real_add_closed,real_neg_closed}.
+        $P_s$ has real derivative $\realMul{\suc{j}}{\realNaturalPower{u}{j}}$ at $u$ by
+            \auto{real_positive_power_has_derivative,real_power_map}.
+        $P_s\circ g_1$ has real derivative
+            $\realMul{\realMul{\suc{j}}{\realNaturalPower{u}{j}}}{\realNeg{1}}$ at $t$ by
+            \auto{real_derivative_at_comp}.
+        $\dom{P_s\circ g_1}=\reals$ by \obv{funs}.
+        $w'$ has real derivative
+            $\realMul{c_s}{\realMul{\realMul{\suc{j}}{\realNaturalPower{u}{j}}}{\realNeg{1}}}$
+            at $t$ by \auto{real_derivative_at_scale}.
+        $\suc{j},\realNaturalPower{u}{j}\in\reals$ by \auto{natural_is_real,real_power_type}.
+        $\realMul{c_s}{\suc{j}}=c_j$ by \obv{real_reciprocal_factorial_cancel}.
+        $\realMul{c_s}{\realMul{\realMul{\suc{j}}{\realNaturalPower{u}{j}}}{\realNeg{1}}}
+            =\realNeg{\realMul{c_j}{\realNaturalPower{u}{j}}}$ by
+            \auto{real_mul_associative,real_mul_neg_right,real_mul_one_right,real_mul_closed}.
+        $w(t)=\realMul{c_j}{\realNaturalPower{u}{j}}$ by \auto{logical_graph_on_domain_apply}.
+        Follows by \auto.
+    \end{subproof}
+
+    Let $W'=\realMapScale{\reals}{\realNeg{1}}{w'}$.
+    $W'\in\funs{\reals}{\reals}$ and $\dom{W'}=\reals$ and
+        $W'$ is continuous from $\RealTopology$ to $\RealTopology$ by
+        \auto{real_map_scale_type,funs,real_map_scale_continuous}.
+    Show that for every $t\in\reals$ we have $W'(t)=\realNeg{w'(t)}$ and
+        $W'$ has real derivative $w(t)$ at $t$.
+    \begin{subproof}
+        Fix $t\in\reals$.
+        $w(t)\in\reals$ and $w'(t)\in\reals$ by \obv{funs_type_apply}.
+        $W'(t)=\realNeg{w'(t)}$ by
+            \auto{real_map_scale_apply,real_mul_neg_left,real_mul_one_left}.
+        $w'$ has real derivative $\realNeg{w(t)}$ at $t$ by \auto.
+        $W'$ has real derivative $\realNeg{\realNeg{w(t)}}$ at $t$ by
+            \auto{real_derivative_at_neg}.
+        $\realNeg{\realNeg{w(t)}}=w(t)$ by \obv{real_neg_involutive}.
+        Follows by \auto.
+    \end{subproof}
+    $0\realLe 1$ by \auto{real_zero_lt_one,real_le_iff}.
+    $\realClosedInterval{0}{1}\subseteq\reals$ by
+        \obv{real_closed_interval_subset_reals}.
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ by
+        \obv{real_topology_is_topological_space,real_topology_carrier}.
+    $\restrl{w}{\realClosedInterval{0}{1}}$ and
+        $\restrl{W'}{\realClosedInterval{0}{1}}$ are continuous from
+        $\subspaceTopology{\RealTopology}{\realClosedInterval{0}{1}}$
+        to $\RealTopology$ by
+        \auto{continuous_domain_restriction_on_subset}.
+    For every $x\in\realOpenInterval{0}{1}$ we have
+        $W'$ has real derivative $w(x)$ at $x$ by
+        \auto{real_open_interval_subset_reals,subseteq}.
+    $w$ has Riemann integral $\realAdd{W'(1)}{\realNeg{W'(0)}}$ from $0$ to $1$ by
+        \auto{real_riemann_newton_leibniz_on_interval}.
+    $\realAdd{W'(1)}{\realNeg{W'(0)}}=c_s$ by
+        \auto{real_neg_zero,real_neg_involutive,real_add_zero_left}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Line-restricted iterated diagonal derivatives]
+\label{taylor_line_diagonal_derivative_properties}
+    Suppose $k\in\naturals$ and $j\in\natPlusTwo{k}$.
+    Suppose $f$ is $\suc{k}$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Let $a,h\in\carrier[M]$.
+    Let $\gamma=\affineLineMap{M}{a}{h}$ and $W=\dom{f\circ\gamma}$.
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $p_0=\realMapAbs{\reals}{\identity{\reals}}$.
+    Let $\phi=\graphOnDomainOp{W}{t}{
+        \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h}}$.
+    Then
+    \begin{enumerate}
+        \item $W\in\opens[\RealTopology]$ and $W\subseteq\reals$
+        \item $\dom{\phi}=W$ and $\phi\in\funs{W}{\carrier[N]}$
+        \item $\phi$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+            to $\metricTopology{\realNormMetric{N}{q}}$
+        \item for every $t\in W$ we have
+            $t\in\reals$ and $\gamma(t)\in\dom{f}$ and
+            $\phi(t)=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h}$
+        \item if $j\in\suc{k}$, then for every $t\in W$ we have
+            $\phi$ has Frechet derivative
+                $\affineLineMap{N}{\vectorZero[N]}{
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{j}}{\gamma(t)}{h}}$
+                at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\suc{k}\in\naturals$ and $\natPlusTwo{k}\in\naturals$ by \auto{omega_successor}.
+    $j\in\naturals$ and $\suc{j}\in\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq,omega_successor}.
+    $j\natLe\suc{k}$ by
+        \auto{suc_iff,subseteq_refl,ordinal_elem_implies_subseteq,natural_number_is_ordinal}.
+    $p$ is a norm on $M$ and $q$ is a norm on $N$ and
+        $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$ by
+        \obv{cont_diff_data}.
+    $p_0$ is a norm on $R_0$ and $\carrier[R_0]=\reals$ and
+        $\metricTopology{\realNormMetric{R_0}{p_0}}=\RealTopology$ by
+        \auto{real_scalar_absolute_value_is_norm,left_regular_module_carrier,
+            real_field_carrier,real_scalar_norm_metric_topology}.
+    $M$ is a left module over $\RealField$ and $N$ is a left module over $\RealField$ and
+        $N$ is a unital magma and $\RealField$ is a ring and $\carrier[\RealField]=\reals$ by
+        \auto{real_norm_module,module_is_group,group_is_monoid,monoid_is_unital_magma,
+            module_scalar_ring,real_field_carrier}.
+    Let $L_0=\affineLineMap{M}{\vectorZero[M]}{h}$.
+    $L_0$ is a linear map from $R_0$ to $M$ over $\RealField$ and $L_0(1)=h$ and
+        (for every $t\in\reals$ we have $L_0(t)=\scalarMul[M](t,h)$) by
+        \auto{affine_line_map_zero_origin_linear,affine_line_map_zero_origin_at_one,
+            affine_line_map_zero_origin_apply}.
+    $p(h)\in\reals$ and $p(h)\realGe 0$ by
+        \auto{real_norm_graph,funs_type_apply,real_norm_nonnegative}.
+    Show that for every $t\in\reals$ we have $p(L_0(t))\realLe\realMul{p(h)}{p_0(t)}$.
+    \begin{subproof}
+        Fix $t\in\reals$.
+        $p_0(t)=\abs{t}$ and $p_0(t)\in\reals$ by
+            \auto{real_scalar_norm_apply,real_abs_closed}.
+        $p(L_0(t))=\realMul{\abs{t}}{p(h)}=\realMul{p(h)}{p_0(t)}$ by
+            \auto{real_norm_scalar,real_mul_commutative}.
+        Follows by \auto{real_le_reflexive,real_mul_closed}.
+    \end{subproof}
+    $L_0\in\carrier[\BoundedLinearModule{R_0}{p_0}{M}{p}]$ by
+        \auto{bounded_linear_module_carrier_iff}.
+    $\gamma\in\funs{\reals}{\carrier[M]}$ and
+        $\moduleMapAdd{M}{\reals}{\reals\times\{a\}}{L_0}\in\funs{\reals}{\carrier[M]}$ by
+        \auto{affine_line_map_type,module_map_add_type,constant_graph_application,
+            linear_map_type,funs_type_apply}.
+    For every $t\in\reals$ we have
+        $\gamma(t)=\apply{\moduleMapAdd{M}{\reals}{\reals\times\{a\}}{L_0}}{t}$ by
+        \auto{affine_line_map_apply,module_map_add_apply,constant_graph_application,
+            linear_map_type,funs_type_apply}.
+    $\gamma=\moduleMapAdd{M}{\reals}{\reals\times\{a\}}{L_0}$ by
+        \auto{typed_functions_equal_from_agreement}.
+
+    $f\circ\gamma$ is $\suc{k}$ times continuously Frechet differentiable
+        from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+        \auto{iterated_frechet_derivative_affine_precomp}.
+    $W\in\opens[\RealTopology]$ by \auto{cont_diff_successor_domain_open}.
+    $W\subseteq\reals$ and $f\circ\gamma\in\funs{W}{\carrier[N]}$ by \obv{cont_diff_data}.
+    $f$ is a function and $\gamma$ is a function and $\dom{\gamma}=\reals$ by
+        \auto{funs_is_function,funs}.
+    For every $t\in W$ we have $t\in\reals$ and $\gamma(t)\in\dom{f}$ by
+        \auto{partial_composition_domain_iff}.
+
+    Show that for every $m\in\natPlusTwo{k}$ we have for every $t\in W$ we have
+        $\iteratedFrechetDerivativeDiagonal{R_0}{p_0}{N}{q}{f\circ\gamma}{m}{t}{1}
+            =\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{m}{\gamma(t)}{h}$.
+    \begin{subproof}
+        Fix $m\in\natPlusTwo{k}$.
+        $m\in\naturals$ by \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq}.
+        $m\natLe\suc{k}$ by
+            \auto{suc_iff,subseteq_refl,ordinal_elem_implies_subseteq,natural_number_is_ordinal}.
+        $f$ is $m$ times continuously Frechet differentiable from $M$ with norm $p$
+            to $N$ with norm $q$ by \auto{cont_diff_mono}.
+        $m\times\{1\}\in\funs{m}{\reals}$ and $m\times\{h\}\in\funs{m}{\carrier[M]}$ by
+            \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom,real_one_is_real}.
+        $L_0\circ(m\times\{1\})\in\funs{m}{\carrier[M]}$ by
+            \auto{linear_map_type,funs_circ}.
+        For every $i\in m$ we have
+            $\apply{L_0\circ(m\times\{1\})}{i}=L_0(1)=h=\apply{m\times\{h\}}{i}$ by
+            \auto{partial_composition_apply,linear_map_type,funs_is_function,funs,
+                constant_graph_application,real_one_is_real}.
+        $L_0\circ(m\times\{1\})=m\times\{h\}$ by
+            \auto{typed_functions_equal_from_agreement}.
+        Fix $t\in W$.
+        Follows by \auto{iterated_frechet_derivative_affine_precomp,
+            iterated_frechet_derivative_diagonal}.
+    \end{subproof}
+
+    Let $E_j=\iteratedOperatorTupleEval{R_0}{p_0}{N}{q}{j}{j\times\{1\}}$,
+        $D_j=\iteratedFrechetDerivative{R_0}{p_0}{N}{q}{f\circ\gamma}{j}$, and
+        $\phi_0=E_j\circ D_j$.
+    $\dom{D_j}=W$ and
+        $D_j$ is $\naturalDifference{\suc{k}}{j}$ times continuously Frechet differentiable
+            from $R_0$ with norm $p_0$
+            to $\iteratedOperatorSpaceModule{R_0}{p_0}{N}{q}{j}$
+            with norm $\iteratedOperatorSpaceNorm{R_0}{p_0}{N}{q}{j}$ by
+        \auto{cont_diff_iterated_frechet_derivative}.
+    $0\in\naturals$ and $\naturalDifference{\suc{k}}{j}\in\naturals$ and
+        $\naturalDifference{\suc{k}}{j}\natGe 0$ by
+        \auto{omega_empty,cont_diff_data,emptyset_subseteq}.
+    $D_j$ is $\emptyset$ times continuously Frechet differentiable
+        from $R_0$ with norm $p_0$
+        to $\iteratedOperatorSpaceModule{R_0}{p_0}{N}{q}{j}$
+        with norm $\iteratedOperatorSpaceNorm{R_0}{p_0}{N}{q}{j}$ by
+        \auto{cont_diff_mono}.
+    $\iteratedOperatorSpaceNorm{R_0}{p_0}{N}{q}{j}$ is a norm on
+        $\iteratedOperatorSpaceModule{R_0}{p_0}{N}{q}{j}$ by
+        \obv{iterated_operator_space_norm_and_successor}.
+    $D_j$ is continuous from $\subspaceTopology{\RealTopology}{W}$ to
+        $\metricTopology{\realNormMetric{\iteratedOperatorSpaceModule{R_0}{p_0}{N}{q}{j}}
+            {\iteratedOperatorSpaceNorm{R_0}{p_0}{N}{q}{j}}}$ by
+        \auto{cont_diff_zero_iff}.
+    $j\times\{1\}\in\funs{j}{\reals}$ by
+        \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom,real_one_is_real}.
+    $E_j$ is continuous from
+        $\metricTopology{\realNormMetric{\iteratedOperatorSpaceModule{R_0}{p_0}{N}{q}{j}}
+            {\iteratedOperatorSpaceNorm{R_0}{p_0}{N}{q}{j}}}$
+        to $\metricTopology{\realNormMetric{N}{q}}$ by
+        \auto{iterated_operator_tuple_eval_bounded_linear,
+            multilinear_product_bound_type_nonnegative,
+            iterated_operator_space_norm_and_successor,
+            real_norm_bounded_linear_map_continuous}.
+    $\phi_0$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+        to $\metricTopology{\realNormMetric{N}{q}}$ by \auto{continuous_composition}.
+    $\dom{\phi_0}=W$ and $\phi_0\in\funs{W}{\carrier[N]}$ and
+        (for every $t\in W$ we have
+            $\phi_0(t)=\iteratedFrechetDerivativeDiagonal{R_0}{p_0}{N}{q}{f\circ\gamma}{j}{t}{1}$) by
+        \auto{iterated_frechet_derivative_diagonal_derivative,real_one_is_real}.
+    For every $t\in W$ we have
+        $\phi_0(t)=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h}$ by \auto.
+    $\phi\in\funs{W}{\carrier[N]}$ and (for every $t\in W$ we have $\phi(t)=\phi_0(t)$) by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,funs_type_apply}.
+    $\phi=\phi_0$ by \auto{typed_functions_equal_from_agreement}.
+    $\dom{\phi}=W$ by \obv{funs}.
+
+    Show that if $j\in\suc{k}$, then for every $t\in W$ we have
+        $\phi$ has Frechet derivative
+            $\affineLineMap{N}{\vectorZero[N]}{
+                \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{j}}{\gamma(t)}{h}}$
+            at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$.
+    \begin{subproof}
+        Assume $j\in\suc{k}$.
+        $\suc{j}\natLe\suc{k}$ by \auto{ordinal_suc_subseteq,natural_number_is_ordinal}.
+        $\suc{j}\in\natPlusTwo{k}$ by
+            \auto{suc_iff,ordinal_subseteq_implies_elem_or_eq,natural_number_is_ordinal}.
+        $\dom{\iteratedFrechetDerivative{R_0}{p_0}{N}{q}{f\circ\gamma}{\suc{j}}}=W$ by
+            \auto{cont_diff_iterated_frechet_derivative}.
+        Fix $t\in W$.
+        Let $v=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{j}}{\gamma(t)}{h}$.
+        $v=\iteratedFrechetDerivativeDiagonal{R_0}{p_0}{N}{q}{f\circ\gamma}{\suc{j}}{t}{1}$ by \auto.
+        Let $A=E_j\circ\apply{\iteratedFrechetDerivative{R_0}{p_0}{N}{q}{f\circ\gamma}{\suc{j}}}{t}$.
+        $\phi$ has Frechet derivative $A$ at $t$ from $R_0$ with norm $p_0$
+            to $N$ with norm $q$ and $A(1)=v$ by
+            \auto{iterated_frechet_derivative_diagonal_derivative,real_one_is_real}.
+        $A$ is a linear map from $R_0$ to $N$ over $\RealField$ by
+            \auto{frechet_derivative_at_is_within,frechet_derivative_within_data}.
+        $A\in\funs{\reals}{\carrier[N]}$ and $v\in\carrier[N]$ by
+            \auto{linear_map_type,funs_type_apply,real_one_is_real}.
+        $\affineLineMap{N}{\vectorZero[N]}{v}\in\funs{\reals}{\carrier[N]}$ by
+            \auto{affine_line_map_type,unitalmagma_type}.
+        For every $s\in\reals$ we have
+            $A(s)=A(\scalarMul[R_0](s,1))=\scalarMul[N](s,A(1))
+                =\apply{\affineLineMap{N}{\vectorZero[N]}{v}}{s}$ by
+            \auto{real_regular_scalar,real_mul_one_right,linear_map_scalar,real_one_is_real,
+                affine_line_map_zero_origin_apply}.
+        $A=\affineLineMap{N}{\vectorZero[N]}{v}$ by
+            \auto{typed_functions_equal_from_agreement}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Weighted Taylor term along a segment]
+\label{taylor_telescoping_term_properties}
+    Suppose $k\in\naturals$ and $j\in\suc{k}$.
+    Suppose $f$ is $\suc{k}$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Let $a,h\in\carrier[M]$.
+    Let $\gamma=\affineLineMap{M}{a}{h}$ and $W=\dom{f\circ\gamma}$.
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $p_0=\realMapAbs{\reals}{\identity{\reals}}$.
+    Let $T_j=\graphOnDomainOp{W}{t}{
+        \scalarMul[N](\realMul{\invFactorial{j}}{
+            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}$.
+    Then
+    \begin{enumerate}
+        \item $W\in\opens[\RealTopology]$ and $W\subseteq\reals$
+        \item $\dom{T_j}=W$ and $T_j\in\funs{W}{\carrier[N]}$
+        \item $T_j$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+            to $\metricTopology{\realNormMetric{N}{q}}$
+        \item if $j=\emptyset$, then for every $t\in W$ we have
+            $T_j$ has Frechet derivative
+                $\affineLineMap{N}{\vectorZero[N]}{
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{1}{\gamma(t)}{h}}$
+                at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$
+        \item for every $m\in\naturals$ such that $j=\suc{m}$ we have for every $t\in W$ we have
+            $T_j$ has Frechet derivative
+                $\affineLineMap{N}{\vectorZero[N]}{\vectorAdd[N](
+                    \vectorNeg[N](\scalarMul[N](
+                        \realMul{\invFactorial{m}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{m}},
+                        \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{m}}{\gamma(t)}{h})),
+                    \scalarMul[N](
+                        \realMul{\invFactorial{\suc{m}}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{\suc{m}}},
+                        \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\natPlusTwo{m}}{\gamma(t)}{h}))}$
+                at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\suc{k}\in\naturals$ and $\natPlusTwo{k}\in\naturals$ by \auto{omega_successor}.
+    $j\in\naturals$ and $\suc{j}\in\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq,omega_successor}.
+    $j\in\natPlusTwo{k}$ by \auto{suc_iff}.
+    $p$ is a norm on $M$ and $q$ is a norm on $N$ by \obv{cont_diff_data}.
+    $p_0$ is a norm on $R_0$ and $\carrier[R_0]=\reals$ and
+        $\metricTopology{\realNormMetric{R_0}{p_0}}=\RealTopology$ by
+        \auto{real_scalar_absolute_value_is_norm,left_regular_module_carrier,
+            real_field_carrier,real_scalar_norm_metric_topology}.
+    $N$ is a left module over $\RealField$ and $N$ is a group and $N$ is a monoid and
+        $N$ is a unital magma and $N$ is a magma by
+        \auto{real_norm_module,module_is_group,group_is_monoid,monoid_is_unital_magma,
+            monoid_is_magma}.
+    $\RealField$ is a ring and $\carrier[\RealField]=\reals$ and $\ringOne[\RealField]=1$ by
+        \auto{module_scalar_ring,real_field_carrier,real_field_one}.
+    Let $w=\graphOnDomainOp{\reals}{t}{
+        \realMul{\invFactorial{j}}{
+            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}}}$.
+    Let $\phi=\graphOnDomainOp{W}{t}{
+        \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h}}$.
+    $W\in\opens[\RealTopology]$ and $W\subseteq\reals$ and
+        $\dom{\phi}=W$ and $\phi\in\funs{W}{\carrier[N]}$ and
+        $\phi$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+            to $\metricTopology{\realNormMetric{N}{q}}$ and
+        (for every $t\in W$ we have
+            $t\in\reals$ and
+            $\phi(t)=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h}$ and
+            $\phi$ has Frechet derivative
+                $\affineLineMap{N}{\vectorZero[N]}{
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{j}}{\gamma(t)}{h}}$
+                at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$) by
+        \auto{taylor_line_diagonal_derivative_properties}.
+    $w\in\funs{\reals}{\reals}$ and $\dom{w}=\reals$ and
+        $w$ is continuous from $\RealTopology$ to $\RealTopology$ by
+        \auto{real_taylor_weight_properties,funs}.
+    $\dom{w}\inter\dom{\phi}=W$ by \auto{setext,inter,subseteq}.
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ by
+        \obv{real_topology_is_topological_space,real_topology_carrier}.
+    $\restrl{w}{\reals}=w$ by \auto{funs_is_relation,restrl_by_dom}.
+    $w$ is continuous from $\subspaceTopology{\RealTopology}{\reals}$ to $\RealTopology$ by
+        \auto{continuous_domain_restriction_on_subset,subseteq_refl}.
+    $w$ is $\emptyset$ times continuously Frechet differentiable
+        from $R_0$ with norm $p_0$ to $R_0$ with norm $p_0$ and
+        $\phi$ is $\emptyset$ times continuously Frechet differentiable
+        from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+        \auto{cont_diff_zero_iff,subseteq_refl}.
+    $\scalarMul[N]$ is a bilinear map from $R_0$ and $N$ to $N$ over $\RealField$ and
+        (for all $c,v$ such that $c\in\carrier[R_0]$ and $v\in\carrier[N]$ we have
+            $q(\scalarMul[N](c,v))\realLe\realMul{1}{\realMul{p_0(c)}{q(v)}}$) by
+        \obv{real_scalar_mul_is_bilinear}.
+    $1\in\reals$ and $0\realLe 1$ by
+        \auto{real_one_is_real,real_zero_lt_one,real_le_iff}.
+    There exists $C_0\in\reals$ such that $C_0\realGe 0$ and
+        for all $c,v$ such that $c\in\carrier[R_0]$ and $v\in\carrier[N]$ we have
+            $q(\scalarMul[N](c,v))\realLe\realMul{C_0}{\realMul{p_0(c)}{q(v)}}$ by \auto.
+    Let $P=\scalarMul[N]\circ\productPairing{W}{w}{\phi}$.
+    $P$ is $\emptyset$ times continuously Frechet differentiable
+        from $R_0$ with norm $p_0$ to $N$ with norm $q$ by \auto{cont_diff_bilinear}.
+    For every $t\in W$ we have $w(t)\in\carrier[R_0]$ and $\phi(t)\in\carrier[N]$ by
+        \auto{funs_type_apply,subseteq}.
+    $P\in\funs{W}{\carrier[N]}$ and
+        (for every $t\in W$ we have $P(t)=\scalarMul[N](w(t),\phi(t))$) by
+        \auto{bilinear_pointwise_graph_type,bilinear_pointwise_graph_apply}.
+    For every $t\in W$ we have
+        $w(t)=\realMul{\invFactorial{j}}{
+            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}}$ by
+        \auto{logical_graph_on_domain_apply,subseteq}.
+    $T_j\in\funs{W}{\carrier[N]}$ and (for every $t\in W$ we have $T_j(t)=P(t)$) by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,funs_type_apply}.
+    $T_j=P$ by \auto{typed_functions_equal_from_agreement}.
+    $\dom{T_j}=W$ by \obv{funs}.
+    $T_j$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+        to $\metricTopology{\realNormMetric{N}{q}}$ by \auto{cont_diff_zero_iff}.
+
+    Show that if $j=\emptyset$, then for every $t\in W$ we have
+        $T_j$ has Frechet derivative
+            $\affineLineMap{N}{\vectorZero[N]}{
+                \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{1}{\gamma(t)}{h}}$
+            at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$.
+    \begin{subproof}
+        Assume $j=\emptyset$.
+        Show that $T_j=\phi$.
+        \begin{subproof}
+            Show that for every $t\in W$ we have $T_j(t)=\phi(t)$.
+            \begin{subproof}
+                Fix $t\in W$.
+                $w(t)=1$ by
+                    \auto{real_reciprocal_factorial_zero,real_power_zero,
+                        real_mul_one_right,real_add_closed,real_neg_closed}.
+                $T_j(t)=\scalarMul[N](1,\phi(t))=\phi(t)$ by
+                    \auto{module_scalar_one,funs_type_apply}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $m\in\naturals$ such that $j=\suc{m}$ we have for every $t\in W$ we have
+        $T_j$ has Frechet derivative
+            $\affineLineMap{N}{\vectorZero[N]}{\vectorAdd[N](
+                \vectorNeg[N](\scalarMul[N](
+                    \realMul{\invFactorial{m}}{
+                        \realNaturalPower{\realAdd{1}{\realNeg{t}}}{m}},
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{m}}{\gamma(t)}{h})),
+                \scalarMul[N](
+                    \realMul{\invFactorial{\suc{m}}}{
+                        \realNaturalPower{\realAdd{1}{\realNeg{t}}}{\suc{m}}},
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\natPlusTwo{m}}{\gamma(t)}{h}))}$
+            at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$.
+    \begin{subproof}
+        Fix $m\in\naturals$.
+        Assume $j=\suc{m}$.
+        Let $w_m=\graphOnDomainOp{\reals}{t}{
+            \realMul{\invFactorial{m}}{
+                \realNaturalPower{\realAdd{1}{\realNeg{t}}}{m}}}$.
+        $w_m\in\funs{\reals}{\reals}$ and
+            (for every $t\in\reals$ we have $w$ has real derivative $\realNeg{w_m(t)}$ at $t$) by
+            \auto{real_taylor_weight_properties}.
+        Fix $t\in W$.
+        $t\in\reals$ by \obv{subseteq}.
+        $w_m(t)=\realMul{\invFactorial{m}}{
+            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{m}}$ and $w_m(t)\in\reals$ by
+            \auto{logical_graph_on_domain_apply,funs_type_apply}.
+        $w$ has real derivative $\realNeg{w_m(t)}$ at $t$ by \auto.
+        Take $L_w$ such that $w$ has Frechet derivative $L_w$ at $t$
+            from $R_0$ with norm $p_0$ to $R_0$ with norm $p_0$ and
+            $L_w(1)=\realNeg{w_m(t)}$ by \auto{has_real_derivative_at}.
+        $L_w$ is a linear map from $R_0$ to $R_0$ over $\RealField$ by
+            \auto{frechet_derivative_at_is_within,frechet_derivative_within_data}.
+        Let $d_2=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\natPlusTwo{m}}{\gamma(t)}{h}$.
+        $\suc{j}=\natPlusTwo{m}$ and $\suc{j}\in\natPlusTwo{k}$ by
+            \auto{ordinal_suc_subseteq,suc_iff,ordinal_subseteq_implies_elem_or_eq,
+                natural_number_is_ordinal}.
+        $d_2\in\carrier[N]$ by
+            \auto{taylor_line_diagonal_derivative_properties,funs_type_apply}.
+        Let $L_1=\affineLineMap{N}{\vectorZero[N]}{d_2}$.
+        $\phi$ has Frechet derivative $L_1$ at $t$
+            from $R_0$ with norm $p_0$ to $N$ with norm $q$ by \auto.
+        Let $v_1=\scalarMul[N](w_m(t),\phi(t))$, $v_2=\scalarMul[N](w(t),d_2)$, and
+            $v_0=\vectorAdd[N](\vectorNeg[N](v_1),v_2)$.
+        $v_1\in\carrier[N]$ and $v_2\in\carrier[N]$ and
+            $\vectorNeg[N](v_1)\in\carrier[N]$ and $v_0\in\carrier[N]$ by
+            \auto{module_scalar_type,group_inverse_type,magma_welldef,funs_type_apply}.
+        Let $A=\affineLineMap{N}{\vectorZero[N]}{v_0}$.
+        $A\in\funs{\reals}{\carrier[N]}$ by \auto{affine_line_map_type,unitalmagma_type}.
+        Show that for every $s\in\reals$ we have
+            $A(s)=\vectorAdd[N](\scalarMul[N](L_w(s),\phi(t)),\scalarMul[N](w(t),L_1(s)))$.
+        \begin{subproof}
+            Fix $s\in\reals$.
+            $L_w(s)=L_w(\scalarMul[R_0](s,1))=\scalarMul[R_0](s,L_w(1))
+                =\realMul{s}{\realNeg{w_m(t)}}$ by
+                \auto{real_regular_scalar,real_mul_one_right,linear_map_scalar,real_one_is_real,
+                    real_neg_closed}.
+            $\scalarMul[N](\realNeg{w_m(t)},\phi(t))=\vectorNeg[N](v_1)$ by
+                \auto{module_scalar_negation,real_field_negation}.
+            $\scalarMul[N](L_w(s),\phi(t))=\scalarMul[N](s,\vectorNeg[N](v_1))$ by
+                \auto{module_scalar_associative,real_field_multiplication,real_neg_closed}.
+            $L_1(s)=\scalarMul[N](s,d_2)$ by \auto{affine_line_map_zero_origin_apply}.
+            $\scalarMul[N](w(t),L_1(s))=\scalarMul[N](\realMul{w(t)}{s},d_2)
+                =\scalarMul[N](\realMul{s}{w(t)},d_2)=\scalarMul[N](s,v_2)$ by
+                \auto{module_scalar_associative,real_field_multiplication,real_mul_commutative}.
+            $A(s)=\scalarMul[N](s,v_0)
+                =\vectorAdd[N](\scalarMul[N](s,\vectorNeg[N](v_1)),\scalarMul[N](s,v_2))$ by
+                \auto{affine_line_map_zero_origin_apply,module_scalar_vector_distributive}.
+            Follows by \auto.
+        \end{subproof}
+        $P$ has Frechet derivative $A$ at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+            \auto{frechet_derivative_at_bilinear}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Continuity of the weighted highest derivative along the segment]\label{taylor_weighted_last_derivative_continuous}
+    Suppose $k\in\naturals$.
+    Suppose $f$ is $\suc{k}$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Let $a,h\in\carrier[M]$.
+    Let $\gamma=\affineLineMap{M}{a}{h}$ and $W=\dom{f\circ\gamma}$.
+    Suppose $\realClosedInterval{0}{1}\subseteq W$.
+    Let $R=\graphOnDomainOp{W}{t}{
+        \scalarMul[N](\realMul{\invFactorial{k}}{
+            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{k}},
+            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{k}}{\gamma(t)}{h})}$.
+    Then $R\in\funs{W}{\carrier[N]}$ and
+        $R$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+            to $\metricTopology{\realNormMetric{N}{q}}$.
+\end{lemma}
+\begin{proof}
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $p_0=\realMapAbs{\reals}{\identity{\reals}}$.
+    $\suc{k}\in\naturals$ and $\natPlusTwo{k}\in\naturals$ by \auto{omega_successor}.
+    $p$ is a norm on $M$ and $q$ is a norm on $N$ and
+        $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$ by
+        \obv{cont_diff_data}.
+    $p_0$ is a norm on $R_0$ and $\carrier[R_0]=\reals$ and
+        $\metricTopology{\realNormMetric{R_0}{p_0}}=\RealTopology$ by
+        \auto{real_scalar_absolute_value_is_norm,left_regular_module_carrier,
+            real_field_carrier,real_scalar_norm_metric_topology}.
+    $M$ is a left module over $\RealField$ and $N$ is a left module over $\RealField$ and
+        $M$ is a unital magma and $N$ is a commutative group and $N$ is a group and
+        $N$ is a monoid and $N$ is a unital magma and $N$ is a magma and
+        $\RealField$ is a ring and $\carrier[\RealField]=\reals$ and
+        $\ringOne[\RealField]=1$ by
+        \auto{real_norm_module,module_is_commutative_group,module_is_group,
+            group_is_monoid,monoid_is_unital_magma,monoid_is_magma,module_scalar_ring,
+            real_field_carrier,real_field_one}.
+    $\emptyset\in\suc{k}$ by \auto{natural_nonzero_contains_zero,suc_neq_emptyset}.
+    $W\in\opens[\RealTopology]$ and $W\subseteq\reals$ by
+        \auto{taylor_telescoping_term_properties}.
+    $0\in\reals$ and $1\in\reals$ and $0\realLe 1$ by
+        \auto{real_zero_is_real,real_one_is_real,real_zero_lt_one,real_le_iff}.
+    $0\in W$ and $1\in W$ by
+        \auto{real_closed_interval_member_iff,real_le_reflexive,subseteq}.
+    $\gamma(0)=a$ and $\gamma(1)=\vectorAdd[M](a,h)$ by
+        \auto{affine_line_map_apply,module_scalar_zero,module_scalar_one,
+            real_field_zero,real_field_one,unitalmagma_right,unitalmagma_type}.
+    $f$ is a function and $\gamma$ is a function and $\dom{\gamma}=\reals$ by
+        \auto{funs_is_function,affine_line_map_type,funs}.
+    For every $t\in W$ we have $t\in\reals$ and $\gamma(t)\in\dom{f}$ by
+        \auto{partial_composition_domain_iff}.
+    $a\in\dom{f}$ and $\vectorAdd[M](a,h)\in\dom{f}$ by \auto.
+    Show that for every $j\in\natPlusTwo{k}$ we have for every $t\in W$ we have
+        $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h}\in\carrier[N]$.
+    \begin{subproof}
+        Fix $j\in\natPlusTwo{k}$.
+        $j\in\naturals$ and $j\natLe\suc{k}$ by
+            \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq,
+                suc_iff,subseteq_refl,ordinal_elem_implies_subseteq,natural_number_is_ordinal}.
+        $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}=\dom{f}$ by
+            \auto{cont_diff_iterated_frechet_derivative}.
+        Fix $t\in W$.
+        Follows by \auto{iterated_frechet_derivative_multilinear_basic}.
+    \end{subproof}
+    $\suc{k}\in\natPlusTwo{k}$ by \obv{suc_intro_self}.
+    Let $\phi_s=\graphOnDomainOp{W}{t}{
+        \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{k}}{\gamma(t)}{h}}$.
+    Let $w_k=\graphOnDomainOp{\reals}{t}{
+        \realMul{\invFactorial{k}}{
+            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{k}}}$.
+    $\dom{\phi_s}=W$ and $\phi_s\in\funs{W}{\carrier[N]}$ and
+        $\phi_s$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+            to $\metricTopology{\realNormMetric{N}{q}}$ and
+        (for every $t\in W$ we have
+            $\phi_s(t)=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{k}}{\gamma(t)}{h}$) by
+        \auto{taylor_line_diagonal_derivative_properties}.
+    $w_k\in\funs{\reals}{\reals}$ and $\dom{w_k}=\reals$ and
+        $w_k$ is continuous from $\RealTopology$ to $\RealTopology$ by
+        \auto{real_taylor_weight_properties,funs}.
+    $\dom{w_k}\inter\dom{\phi_s}=W$ by \auto{setext,inter,subseteq}.
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ by
+        \obv{real_topology_is_topological_space,real_topology_carrier}.
+    $\restrl{w_k}{\reals}=w_k$ by \auto{funs_is_relation,restrl_by_dom}.
+    $w_k$ is continuous from $\subspaceTopology{\RealTopology}{\reals}$ to $\RealTopology$ by
+        \auto{continuous_domain_restriction_on_subset,subseteq_refl}.
+    $w_k$ is $\emptyset$ times continuously Frechet differentiable
+        from $R_0$ with norm $p_0$ to $R_0$ with norm $p_0$ and
+        $\phi_s$ is $\emptyset$ times continuously Frechet differentiable
+        from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+        \auto{cont_diff_zero_iff,subseteq_refl}.
+    $\scalarMul[N]$ is a bilinear map from $R_0$ and $N$ to $N$ over $\RealField$ and
+        (for all $c,v$ such that $c\in\carrier[R_0]$ and $v\in\carrier[N]$ we have
+            $q(\scalarMul[N](c,v))\realLe\realMul{1}{\realMul{p_0(c)}{q(v)}}$) by
+        \obv{real_scalar_mul_is_bilinear}.
+    There exists $C_0\in\reals$ such that $C_0\realGe 0$ and
+        for all $c,v$ such that $c\in\carrier[R_0]$ and $v\in\carrier[N]$ we have
+            $q(\scalarMul[N](c,v))\realLe\realMul{C_0}{\realMul{p_0(c)}{q(v)}}$ by \auto.
+    Let $R_1=\scalarMul[N]\circ\productPairing{W}{w_k}{\phi_s}$.
+    $R_1$ is $\emptyset$ times continuously Frechet differentiable
+        from $R_0$ with norm $p_0$ to $N$ with norm $q$ by \auto{cont_diff_bilinear}.
+    For every $t\in W$ we have $w_k(t)\in\carrier[R_0]$ and $\phi_s(t)\in\carrier[N]$ by
+        \auto{funs_type_apply,subseteq}.
+    $R_1\in\funs{W}{\carrier[N]}$ and
+        (for every $t\in W$ we have $R_1(t)=\scalarMul[N](w_k(t),\phi_s(t))$) by
+        \auto{bilinear_pointwise_graph_type,bilinear_pointwise_graph_apply}.
+    For every $t\in W$ we have
+        $w_k(t)=\realMul{\invFactorial{k}}{
+            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{k}}$ by
+        \auto{logical_graph_on_domain_apply,subseteq}.
+    $R\in\funs{W}{\carrier[N]}$ and (for every $t\in W$ we have $R(t)=R_1(t)$) by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,funs_type_apply}.
+    $R=R_1$ by \auto{typed_functions_equal_from_agreement}.
+    $\dom{R}=W$ by \obv{funs}.
+    Follows by \auto{cont_diff_zero_iff}.
+\end{proof}
+
+\begin{theorem}[Telescoping Taylor curve along a segment]
+\label{taylor_telescoping_curve_properties}
+    Suppose $k\in\naturals$.
+    Suppose $f$ is $\suc{k}$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Let $a,h\in\carrier[M]$.
+    Let $\gamma=\affineLineMap{M}{a}{h}$ and $W=\dom{f\circ\gamma}$.
+    Suppose $\realClosedInterval{0}{1}\subseteq W$.
+    Let $S=\graphOnDomainOp{W}{t}{
+        \ModuleSumOver{N}{\suc{k}}{j}{
+            \scalarMul[N](\realMul{\invFactorial{j}}{
+                \realNaturalPower{\realSub{1}{t}}{j}},
+                \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}}$.
+    Let $R=\graphOnDomainOp{W}{t}{
+        \scalarMul[N](\realMul{\invFactorial{k}}{
+            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{k}},
+            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{k}}{\gamma(t)}{h})}$.
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $p_0=\realMapAbs{\reals}{\identity{\reals}}$.
+    Then
+    \begin{enumerate}
+        \item $W\in\opens[\RealTopology]$
+        \item $S\in\funs{W}{\carrier[N]}$
+        \item $R\in\funs{W}{\carrier[N]}$
+        \item $S$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+            to $\metricTopology{\realNormMetric{N}{q}}$
+        \item $R$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+            to $\metricTopology{\realNormMetric{N}{q}}$
+        \item $S(0)=\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{h}$ and $S(1)=f(\vectorAdd[M](a,h))$
+        \item for every $t\in W$ we have
+            $S$ has Frechet derivative $\affineLineMap{N}{\vectorZero[N]}{R(t)}$ at $t$
+                from $R_0$ with norm $p_0$ to $N$ with norm $q$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\suc{k}\in\naturals$ and $\natPlusTwo{k}\in\naturals$ by \auto{omega_successor}.
+    $p$ is a norm on $M$ and $q$ is a norm on $N$ and
+        $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$ by
+        \obv{cont_diff_data}.
+    $p_0$ is a norm on $R_0$ and $\carrier[R_0]=\reals$ and
+        $\metricTopology{\realNormMetric{R_0}{p_0}}=\RealTopology$ by
+        \auto{real_scalar_absolute_value_is_norm,left_regular_module_carrier,
+            real_field_carrier,real_scalar_norm_metric_topology}.
+    $M$ is a left module over $\RealField$ and $N$ is a left module over $\RealField$ and
+        $M$ is a unital magma and $N$ is a commutative group and $N$ is a group and
+        $N$ is a monoid and $N$ is a unital magma and $N$ is a magma and
+        $\RealField$ is a ring and $\carrier[\RealField]=\reals$ and
+        $\ringOne[\RealField]=1$ by
+        \auto{real_norm_module,module_is_commutative_group,module_is_group,
+            group_is_monoid,monoid_is_unital_magma,monoid_is_magma,module_scalar_ring,
+            real_field_carrier,real_field_one}.
+    Let $G=\ModuleAdditiveGroup{N}$.
+    $G$ is a monoid and
+        (for all $x,y\in\carrier[G]$ we have $\mul[G](x,y)=\mul[G](y,x)$) and
+        $\carrier[G]=\carrier[N]$ and $\mul[G]=\mul[N]$ and $\neutral[G]=\vectorZero[N]$ by
+        \auto{module_additive_group_is_group,module_is_commutative_group,
+            group_is_monoid,commutative_group_commutative,module_additive_group_fields}.
+    $\emptyset\in\suc{k}$ by \auto{natural_nonzero_contains_zero,suc_neq_emptyset}.
+    $W\in\opens[\RealTopology]$ and $W\subseteq\reals$ by
+        \auto{taylor_telescoping_term_properties}.
+    $0\in\reals$ and $1\in\reals$ and $0\realLe 1$ by
+        \auto{real_zero_is_real,real_one_is_real,real_zero_lt_one,real_le_iff}.
+    $0\in W$ and $1\in W$ by
+        \auto{real_closed_interval_member_iff,real_le_reflexive,subseteq}.
+    $\gamma(0)=a$ and $\gamma(1)=\vectorAdd[M](a,h)$ by
+        \auto{affine_line_map_apply,module_scalar_zero,module_scalar_one,
+            real_field_zero,real_field_one,unitalmagma_right,unitalmagma_type}.
+    $f$ is a function and $\gamma$ is a function and $\dom{\gamma}=\reals$ by
+        \auto{funs_is_function,affine_line_map_type,funs}.
+    For every $t\in W$ we have $t\in\reals$ and $\gamma(t)\in\dom{f}$ by
+        \auto{partial_composition_domain_iff}.
+    $a\in\dom{f}$ and $\vectorAdd[M](a,h)\in\dom{f}$ by \auto.
+    Show that for every $j\in\natPlusTwo{k}$ we have for every $t\in W$ we have
+        $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h}\in\carrier[N]$.
+    \begin{subproof}
+        Fix $j\in\natPlusTwo{k}$.
+        $j\in\naturals$ and $j\natLe\suc{k}$ by
+            \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq,
+                suc_iff,subseteq_refl,ordinal_elem_implies_subseteq,natural_number_is_ordinal}.
+        $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}=\dom{f}$ by
+            \auto{cont_diff_iterated_frechet_derivative}.
+        Fix $t\in W$.
+        Follows by \auto{iterated_frechet_derivative_multilinear_basic}.
+    \end{subproof}
+
+    $R\in\funs{W}{\carrier[N]}$ and
+        $R$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+            to $\metricTopology{\realNormMetric{N}{q}}$ by \obv{taylor_weighted_last_derivative_continuous}.
+
+    Let $C=\{m\in\naturals\mid
+        \text{if $m\natLe k$, then for every $S_m$ such that
+            $S_m=\graphOnDomainOp{W}{t}{
+                \finiteSum{G}{\suc{m}}{
+                    \graphOnDomainOp{\suc{m}}{j}{
+                        \scalarMul[N](\realMul{\invFactorial{j}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}}}$
+            we have $S_m\in\funs{W}{\carrier[N]}$ and
+            $S_m$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+                to $\metricTopology{\realNormMetric{N}{q}}$ and
+            $S_m(0)=\taylorPolynomial{M}{p}{N}{q}{f}{m}{a}{h}$ and
+            $S_m(1)=f(\vectorAdd[M](a,h))$ and
+            for every $t\in W$ we have
+                $S_m$ has Frechet derivative
+                    $\affineLineMap{N}{\vectorZero[N]}{
+                        \scalarMul[N](\realMul{\invFactorial{m}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{m}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{m}}{\gamma(t)}{h})}$
+                    at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$}\}$.
+
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that if $\emptyset\subseteq k$, then for every $S_0$ such that
+            $S_0=\graphOnDomainOp{W}{t}{
+                \finiteSum{G}{\Fin{1}}{
+                    \graphOnDomainOp{\Fin{1}}{j}{
+                        \scalarMul[N](\realMul{\invFactorial{j}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}}}$
+            we have $S_0\in\funs{W}{\carrier[N]}$ and
+            $S_0$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+                to $\metricTopology{\realNormMetric{N}{q}}$ and
+            $S_0(0)=\taylorPolynomial{M}{p}{N}{q}{f}{\emptyset}{a}{h}$ and
+            $S_0(1)=f(\vectorAdd[M](a,h))$ and
+            for every $t\in W$ we have
+                $S_0$ has Frechet derivative
+                    $\affineLineMap{N}{\vectorZero[N]}{
+                        \scalarMul[N](\realMul{\invFactorial{0}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{0}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{1}{\gamma(t)}{h})}$
+                    at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$.
+        \begin{subproof}
+            Assume $\emptyset\subseteq k$.
+            Fix $S_0$.
+            Assume $S_0=\graphOnDomainOp{W}{t}{
+                \finiteSum{G}{\Fin{1}}{
+                    \graphOnDomainOp{\Fin{1}}{j}{
+                        \scalarMul[N](\realMul{\invFactorial{j}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}}}$.
+            Let $T_0=\graphOnDomainOp{W}{t}{
+                \scalarMul[N](\realMul{\invFactorial{0}}{
+                    \realNaturalPower{\realAdd{1}{\realNeg{t}}}{0}},
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\emptyset}{\gamma(t)}{h})}$.
+            $T_0\in\funs{W}{\carrier[N]}$ and
+                $T_0$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+                    to $\metricTopology{\realNormMetric{N}{q}}$ and
+                (for every $t\in W$ we have
+                    $T_0$ has Frechet derivative
+                        $\affineLineMap{N}{\vectorZero[N]}{
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{1}{\gamma(t)}{h}}$
+                        at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$) by
+                \auto{taylor_telescoping_term_properties}.
+            Show that $S_0=T_0$.
+            \begin{subproof}
+                $1=\{\emptyset\}$ by \auto{suc,setext,cons_iff,singleton_iff,emptyset}.
+                Show that for every $t\in W$ we have
+                    $\finiteSum{G}{\Fin{1}}{
+                        \graphOnDomainOp{\Fin{1}}{j}{
+                            \scalarMul[N](\realMul{\invFactorial{j}}{
+                                \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+                                \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}}
+                        =T_0(t)$.
+                \begin{subproof}
+                    Fix $t\in W$.
+                    Let $u=\graphOnDomainOp{\Fin{1}}{j}{
+                        \scalarMul[N](\realMul{\invFactorial{j}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}$.
+                    $T_0(t)\in\carrier[N]$ by \obv{funs_type_apply}.
+                    $T_0(t)=\scalarMul[N](\realMul{\invFactorial{0}}{
+                        \realNaturalPower{\realAdd{1}{\realNeg{t}}}{0}},
+                        \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\emptyset}{\gamma(t)}{h})$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    $u\in\tuples{\carrier[G]}{1}$ by
+                        \auto{logical_graph_on_domain_type,singleton_iff}.
+                    $u\in\funs{\{\emptyset\}}{\carrier[G]}$ and $u(0)=T_0(t)$ by
+                        \auto{logical_graph_on_domain_apply,singleton_iff}.
+                    Follows by \auto{finite_sum_is_finite_fold,monoid_finite_fold_singleton}.
+                \end{subproof}
+                $S_0\in\funs{W}{\carrier[N]}$ and
+                    (for every $t\in W$ we have $S_0(t)=T_0(t)$) by
+                    \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,funs_type_apply}.
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            $T_0(0)=\scalarMul[N](\realMul{\invFactorial{0}}{
+                \realNaturalPower{\realAdd{1}{\realNeg{0}}}{0}},
+                \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\emptyset}{a}{h})$ and
+                $T_0(1)=\scalarMul[N](\realMul{\invFactorial{0}}{
+                    \realNaturalPower{\realAdd{1}{\realNeg{1}}}{0}},
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\emptyset}{\vectorAdd[M](a,h)}{h})$ by
+                \auto{logical_graph_on_domain_apply}.
+            $S_0(0)=f(a)$ and $S_0(1)=f(\vectorAdd[M](a,h))$ by
+                \auto{real_reciprocal_factorial_zero,real_power_zero,
+                    real_mul_one_right,real_add_closed,real_neg_closed,
+                    iterated_frechet_derivative_diagonal_low_orders,module_scalar_one,
+                    funs_type_apply}.
+            $S_0(0)=\taylorPolynomial{M}{p}{N}{q}{f}{\emptyset}{a}{h}$ by
+                \auto{taylor_polynomial_basic}.
+            Show that for every $t\in W$ we have
+                $\scalarMul[N](\realMul{\invFactorial{0}}{
+                    \realNaturalPower{\realAdd{1}{\realNeg{t}}}{0}},
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{1}{\gamma(t)}{h})
+                    =\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{1}{\gamma(t)}{h}$.
+            \begin{subproof}
+                Fix $t\in W$.
+                $t\in\reals$ by \obv{subseteq}.
+                $1\in\naturals$ and $\suc{k}\natGe 1$ by
+                    \auto{omega_successor,ordinal_suc_subseteq,natural_number_is_ordinal}.
+                $1\in\natPlusTwo{k}$ by
+                    \auto{suc_iff,ordinal_subseteq_implies_elem_or_eq,natural_number_is_ordinal}.
+                $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{1}{\gamma(t)}{h}\in\carrier[N]$ by
+                    \auto.
+                Follows by \auto{real_reciprocal_factorial_zero,real_power_zero,
+                    real_mul_one_right,real_add_closed,real_neg_closed,module_scalar_one}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $m\in C$ we have $\suc{m}\in C$.
+    \begin{subproof}
+        Fix $m\in C$.
+        $m\in\naturals$ and $\suc{m}\in\naturals$ and $\natPlusTwo{m}\in\naturals$ by
+            \auto{omega_successor}.
+        Show that if $\suc{m}\natLe k$, then for every $S'$ such that
+            $S'=\graphOnDomainOp{W}{t}{
+                \finiteSum{G}{\natPlusTwo{m}}{
+                    \graphOnDomainOp{\natPlusTwo{m}}{j}{
+                        \scalarMul[N](\realMul{\invFactorial{j}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}}}$
+            we have $S'\in\funs{W}{\carrier[N]}$ and
+            $S'$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+                to $\metricTopology{\realNormMetric{N}{q}}$ and
+            $S'(0)=\taylorPolynomial{M}{p}{N}{q}{f}{\suc{m}}{a}{h}$ and
+            $S'(1)=f(\vectorAdd[M](a,h))$ and
+            for every $t\in W$ we have
+                $S'$ has Frechet derivative
+                    $\affineLineMap{N}{\vectorZero[N]}{
+                        \scalarMul[N](\realMul{\invFactorial{\suc{m}}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{\suc{m}}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\natPlusTwo{m}}{\gamma(t)}{h})}$
+                    at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$.
+        \begin{subproof}
+            Assume $\suc{m}\natLe k$.
+            Fix $S'$.
+            Assume $S'=\graphOnDomainOp{W}{t}{
+                \finiteSum{G}{\natPlusTwo{m}}{
+                    \graphOnDomainOp{\natPlusTwo{m}}{j}{
+                        \scalarMul[N](\realMul{\invFactorial{j}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}}}$.
+            $m\natLe\suc{m}$ by \auto{subseteq,suc_iff}.
+            $m\natLe k$ by \obv{subseteq_transitive}.
+            $\suc{m}\in\suc{k}$ and $\natPlusTwo{m}\in\natPlusTwo{k}$ by
+                \auto{ordinal_subseteq_implies_elem_or_eq,natural_number_is_ordinal,suc_iff,
+                    ordinal_suc_subseteq}.
+            Let $S_m=\graphOnDomainOp{W}{t}{
+                \finiteSum{G}{\suc{m}}{
+                    \graphOnDomainOp{\suc{m}}{j}{
+                        \scalarMul[N](\realMul{\invFactorial{j}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}}}$.
+            $S_m\in\funs{W}{\carrier[N]}$ and
+                $S_m$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+                    to $\metricTopology{\realNormMetric{N}{q}}$ and
+                $S_m(0)=\taylorPolynomial{M}{p}{N}{q}{f}{m}{a}{h}$ and
+                $S_m(1)=f(\vectorAdd[M](a,h))$ and
+                (for every $t\in W$ we have
+                    $S_m$ has Frechet derivative
+                        $\affineLineMap{N}{\vectorZero[N]}{
+                            \scalarMul[N](\realMul{\invFactorial{m}}{
+                                \realNaturalPower{\realAdd{1}{\realNeg{t}}}{m}},
+                                \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{m}}{\gamma(t)}{h})}$
+                        at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$) by \auto.
+            Let $T_s=\graphOnDomainOp{W}{t}{
+                \scalarMul[N](\realMul{\invFactorial{\suc{m}}}{
+                    \realNaturalPower{\realAdd{1}{\realNeg{t}}}{\suc{m}}},
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{m}}{\gamma(t)}{h})}$.
+            $\dom{T_s}=W$ and $T_s\in\funs{W}{\carrier[N]}$ and
+                $T_s$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+                    to $\metricTopology{\realNormMetric{N}{q}}$ and
+                (for every $t\in W$ we have
+                    $T_s$ has Frechet derivative
+                        $\affineLineMap{N}{\vectorZero[N]}{\vectorAdd[N](
+                            \vectorNeg[N](\scalarMul[N](
+                                \realMul{\invFactorial{m}}{
+                                    \realNaturalPower{\realAdd{1}{\realNeg{t}}}{m}},
+                                \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{m}}{\gamma(t)}{h})),
+                            \scalarMul[N](
+                                \realMul{\invFactorial{\suc{m}}}{
+                                    \realNaturalPower{\realAdd{1}{\realNeg{t}}}{\suc{m}}},
+                                \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\natPlusTwo{m}}{\gamma(t)}{h}))}$
+                        at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$) by
+                \auto{taylor_telescoping_term_properties}.
+            Show that $S'=\moduleMapAdd{N}{W}{S_m}{T_s}$.
+            \begin{subproof}
+                $\suc{m}$ is finite and $\suc{m}\notin\suc{m}$ and
+                    $\natPlusTwo{m}=\cons{\suc{m}}{\suc{m}}$ and $\suc{m}\natLe\natPlusTwo{m}$ by
+                    \auto{natural_number_is_finite,in_irrefl,suc_eq_cons,subseteq,suc_iff}.
+                $\moduleMapAdd{N}{W}{S_m}{T_s}\in\funs{W}{\carrier[N]}$ by
+                    \auto{module_map_add_type,funs_type_apply}.
+                Show that for every $t\in W$ we have
+                    $\finiteSum{G}{\natPlusTwo{m}}{
+                        \graphOnDomainOp{\natPlusTwo{m}}{j}{
+                            \scalarMul[N](\realMul{\invFactorial{j}}{
+                                \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+                                \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}}
+                        =\apply{\moduleMapAdd{N}{W}{S_m}{T_s}}{t}$.
+                \begin{subproof}
+                    Fix $t\in W$.
+                    Let $u=\graphOnDomainOp{\natPlusTwo{m}}{j}{
+                        \scalarMul[N](\realMul{\invFactorial{j}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}$.
+                    Let $v=\graphOnDomainOp{\suc{m}}{j}{
+                        \scalarMul[N](\realMul{\invFactorial{j}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}$.
+                    Show that for every $j\in\natPlusTwo{m}$ we have
+                        $\scalarMul[N](\realMul{\invFactorial{j}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})\in\carrier[G]$.
+                    \begin{subproof}
+                        Fix $j\in\natPlusTwo{m}$.
+                        $j\in\suc{k}$ and $j\in\natPlusTwo{k}$ and $j\in\naturals$ by
+                            \auto{suc_iff,ordinal_subseteq_implies_elem_or_eq,
+                                natural_number_is_ordinal,ordinal_transitivity,
+                                naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq}.
+                        $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h}\in\carrier[N]$ by
+                            \auto.
+                        Follows by \auto{real_reciprocal_factorial,real_power_type,real_add_closed,
+                            real_neg_closed,real_mul_closed,module_scalar_type}.
+                    \end{subproof}
+                    $u\in\funs{\natPlusTwo{m}}{\carrier[G]}$ and $v\in\funs{\suc{m}}{\carrier[G]}$ by
+                        \auto{logical_graph_on_domain_type,subseteq}.
+                    $\restrl{u}{\suc{m}}\in\funs{\suc{m}}{\carrier[G]}$ by \obv{funs_restrl}.
+                    $u$ is a function and $\dom{u}=\natPlusTwo{m}$ by \auto{funs_is_function,funs_elim}.
+                    For every $j\in\suc{m}$ we have $\apply{\restrl{u}{\suc{m}}}{j}=u(j)=v(j)$ by
+                        \auto{restrl_of_function_apply,logical_graph_on_domain_apply,subseteq}.
+                    $\restrl{u}{\suc{m}}=v$ by \auto{typed_functions_equal_from_agreement}.
+                    $\suc{m}\in\natPlusTwo{m}$ by \obv{suc_intro_self}.
+                    $u(\suc{m})=T_s(t)$ by \auto{logical_graph_on_domain_apply}.
+                    $\finiteSum{G}{\natPlusTwo{m}}{u}=\vectorAdd[N](\finiteSum{G}{\suc{m}}{v},T_s(t))$ by
+                        \auto{finite_sum_is_finite_fold,monoid_finite_fold_fresh_adjoin}.
+                    $S_m(t)=\finiteSum{G}{\suc{m}}{v}$ by \auto{logical_graph_on_domain_apply}.
+                    Follows by \auto{module_map_add_apply,funs_type_apply}.
+                \end{subproof}
+                $S'\in\funs{W}{\carrier[N]}$ and
+                    (for every $t\in W$ we have $S'(t)=\apply{\moduleMapAdd{N}{W}{S_m}{T_s}}{t}$) by
+                    \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,funs_type_apply}.
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            $S'\in\funs{W}{\carrier[N]}$ by \auto{module_map_add_type,funs_type_apply}.
+            $\dom{S_m}=W$ and $\dom{S'}=W$ by \auto{funs}.
+            $\dom{S_m}\inter\dom{T_s}=W$ by \auto{inter_idempotent}.
+            $S_m$ is $\emptyset$ times continuously Frechet differentiable
+                from $R_0$ with norm $p_0$ to $N$ with norm $q$ and
+                $T_s$ is $\emptyset$ times continuously Frechet differentiable
+                from $R_0$ with norm $p_0$ to $N$ with norm $q$ by \auto{cont_diff_zero_iff}.
+            $S'$ is $\emptyset$ times continuously Frechet differentiable
+                from $R_0$ with norm $p_0$ to $N$ with norm $q$ by \auto{cont_diff_add}.
+            $S'$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+                to $\metricTopology{\realNormMetric{N}{q}}$ by \auto{cont_diff_zero_iff}.
+
+            $S'(0)=\vectorAdd[N](S_m(0),T_s(0))$ by
+                \auto{module_map_add_apply,funs_type_apply}.
+            $\realAdd{1}{\realNeg{0}}=1$ and
+                $\realNaturalPower{1}{\suc{m}}=1$ by
+                \auto{real_neg_zero,real_add_zero_right,real_multiplicative_monoid_data,
+                    monoid_power_neutral}.
+            $T_s(0)
+                =\scalarMul[N](\invFactorial{\suc{m}},
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{m}}{a}{h})$ by
+                \auto{logical_graph_on_domain_apply,real_mul_one_right,
+                    real_reciprocal_factorial}.
+            $\suc{m}\natLe\suc{k}$ by \auto{subseteq,suc_iff,subseteq_transitive}.
+            $a\in\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{m}}}$ by
+                \auto{cont_diff_iterated_frechet_derivative}.
+            $S'(0)=\taylorPolynomial{M}{p}{N}{q}{f}{\suc{m}}{a}{h}$ by
+                \auto{taylor_polynomial_basic}.
+
+            $S'(1)=\vectorAdd[N](S_m(1),T_s(1))$ by
+                \auto{module_map_add_apply,funs_type_apply}.
+            $\realAdd{1}{\realNeg{1}}=0$ and
+                $\realNaturalPower{0}{\suc{m}}=0$ by
+                \auto{real_add_inverse_right,real_power_zero_of_successor}.
+            $\suc{m}\in\natPlusTwo{k}$ by \auto{suc_iff}.
+            $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{m}}{\vectorAdd[M](a,h)}{h}\in\carrier[N]$ by
+                \auto.
+            $T_s(1)=\vectorZero[N]$ by
+                \auto{logical_graph_on_domain_apply,real_mul_zero_right,
+                    real_reciprocal_factorial,
+                    module_scalar_zero,real_field_zero}.
+            $S'(1)=f(\vectorAdd[M](a,h))$ by \auto{unitalmagma_right,funs_type_apply}.
+
+            Show that for every $t\in W$ we have
+                $S'$ has Frechet derivative
+                    $\affineLineMap{N}{\vectorZero[N]}{
+                        \scalarMul[N](\realMul{\invFactorial{\suc{m}}}{
+                            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{\suc{m}}},
+                            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\natPlusTwo{m}}{\gamma(t)}{h})}$
+                    at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$.
+            \begin{subproof}
+                Fix $t\in W$.
+                $t\in\reals$ by \obv{subseteq}.
+                Let $x_1=\scalarMul[N](\realMul{\invFactorial{m}}{
+                    \realNaturalPower{\realAdd{1}{\realNeg{t}}}{m}},
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{m}}{\gamma(t)}{h})$.
+                Let $x_2=\scalarMul[N](\realMul{\invFactorial{\suc{m}}}{
+                    \realNaturalPower{\realAdd{1}{\realNeg{t}}}{\suc{m}}},
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\natPlusTwo{m}}{\gamma(t)}{h})$.
+                $x_1\in\carrier[N]$ and $x_2\in\carrier[N]$ by
+                    \auto{suc_iff,real_reciprocal_factorial,
+                        real_power_type,real_add_closed,real_neg_closed,real_mul_closed,
+                        module_scalar_type}.
+                $\vectorNeg[N](x_1)\in\carrier[N]$ and $\vectorAdd[N](\vectorNeg[N](x_1),x_2)\in\carrier[N]$ by
+                    \auto{group_inverse_type,magma_welldef}.
+                $\vectorAdd[N](x_1,\vectorAdd[N](\vectorNeg[N](x_1),x_2))=x_2$ by
+                    \auto{monoid_assoc,group_inverse_right,unitalmagma_left}.
+                Let $A_1=\affineLineMap{N}{\vectorZero[N]}{x_1}$,
+                    $A_2=\affineLineMap{N}{\vectorZero[N]}{\vectorAdd[N](\vectorNeg[N](x_1),x_2)}$, and
+                    $A_3=\affineLineMap{N}{\vectorZero[N]}{x_2}$.
+                $S'$ has Frechet derivative $\moduleMapAdd{N}{\reals}{A_1}{A_2}$ at $t$
+                    from $R_0$ with norm $p_0$ to $N$ with norm $q$ by
+                    \auto{frechet_derivative_at_add}.
+                $A_1\in\funs{\reals}{\carrier[N]}$ and $A_2\in\funs{\reals}{\carrier[N]}$ and
+                    $A_3\in\funs{\reals}{\carrier[N]}$ by
+                    \auto{affine_line_map_type,unitalmagma_type}.
+                $\moduleMapAdd{N}{\reals}{A_1}{A_2}\in\funs{\reals}{\carrier[N]}$ by
+                    \auto{module_map_add_type,funs_type_apply}.
+                Show that for every $s\in\reals$ we have
+                    $\apply{\moduleMapAdd{N}{\reals}{A_1}{A_2}}{s}=A_3(s)$.
+                \begin{subproof}
+                    Fix $s\in\reals$.
+                    $A_1(s)=\scalarMul[N](s,x_1)$ and
+                        $A_2(s)=\scalarMul[N](s,\vectorAdd[N](\vectorNeg[N](x_1),x_2))$ and
+                        $A_3(s)=\scalarMul[N](s,x_2)$ by
+                        \auto{affine_line_map_zero_origin_apply}.
+                    $\apply{\moduleMapAdd{N}{\reals}{A_1}{A_2}}{s}
+                        =\vectorAdd[N](\scalarMul[N](s,x_1),
+                            \scalarMul[N](s,\vectorAdd[N](\vectorNeg[N](x_1),x_2)))$ by
+                        \auto{module_map_add_apply,funs_type_apply}.
+                    $\vectorAdd[N](\scalarMul[N](s,x_1),
+                        \scalarMul[N](s,\vectorAdd[N](\vectorNeg[N](x_1),x_2)))
+                        =\scalarMul[N](s,\vectorAdd[N](x_1,\vectorAdd[N](\vectorNeg[N](x_1),x_2)))$ by
+                        \auto{module_scalar_vector_distributive}.
+                    Follows by \auto.
+                \end{subproof}
+                $\moduleMapAdd{N}{\reals}{A_1}{A_2}=A_3$ by
+                    \auto{typed_functions_equal_from_agreement}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    $C$ is an inductive set by \obv{inductive_set}.
+    $k\in C$ by \obv{omega_minimal}.
+    $k\natLe k$ by \obv{subseteq_refl}.
+    Let $S_k=\graphOnDomainOp{W}{t}{
+        \finiteSum{G}{\suc{k}}{
+            \graphOnDomainOp{\suc{k}}{j}{
+                \scalarMul[N](\realMul{\invFactorial{j}}{
+                    \realNaturalPower{\realAdd{1}{\realNeg{t}}}{j}},
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}}}$.
+    $S_k\in\funs{W}{\carrier[N]}$ and
+        $S_k$ is continuous from $\subspaceTopology{\RealTopology}{W}$
+            to $\metricTopology{\realNormMetric{N}{q}}$ and
+        $S_k(0)=\taylorPolynomial{M}{p}{N}{q}{f}{k}{a}{h}$ and
+        $S_k(1)=f(\vectorAdd[M](a,h))$ and
+        (for every $t\in W$ we have
+            $S_k$ has Frechet derivative
+                $\affineLineMap{N}{\vectorZero[N]}{
+                    \scalarMul[N](\realMul{\invFactorial{k}}{
+                        \realNaturalPower{\realAdd{1}{\realNeg{t}}}{k}},
+                        \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{k}}{\gamma(t)}{h})}$
+                at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$) by \auto.
+    Show that $S=S_k$.
+    \begin{subproof}
+        Show that for every $t\in W$ we have
+            $\ModuleSumOver{N}{\suc{k}}{j}{
+                \scalarMul[N](\realMul{\invFactorial{j}}{
+                    \realNaturalPower{\realSub{1}{t}}{j}},
+                    \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{\gamma(t)}{h})}
+                =S_k(t)$ and $S_k(t)\in\carrier[N]$.
+        \begin{subproof}
+            Fix $t\in W$.
+            $S_k(t)\in\carrier[N]$ by \obv{funs_type_apply}.
+            Follows by \auto{module_sum_over,logical_graph_on_domain_apply}.
+        \end{subproof}
+        $S\in\funs{W}{\carrier[N]}$ by \auto{logical_graph_on_domain_type}.
+        For every $t\in W$ we have $S(t)=S_k(t)$ by \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    For every $t\in W$ we have
+        $R(t)=\scalarMul[N](\realMul{\invFactorial{k}}{
+            \realNaturalPower{\realAdd{1}{\realNeg{t}}}{k}},
+            \iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{k}}{\gamma(t)}{h})$ by
+        \auto{logical_graph_on_domain_apply}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Variable-majorant mean value bound for normed-space curves]
+\label{normed_curve_variable_majorant_bound}
+    Suppose $q$ is a norm on $N$.
+    Let $a,b\in\reals$.
+    Suppose $a\realLe b$.
+    Let $I=\realClosedInterval{a}{b}$ and $T=\realClosedIntervalTopology{a}{b}$.
+    Let $R_0=\LeftRegularModule{\RealField}$ and
+        $p_0=\realMapAbs{\reals}{\identity{\reals}}$.
+    Suppose $\psi$ is continuous from $T$ to $\metricTopology{\realNormMetric{N}{q}}$.
+    Suppose $\phi$ is continuous from $T$ to $\RealTopology$.
+    Suppose for every $t\in\realOpenInterval{a}{b}$ there exist $H,d$ such that
+        $\psi$ has Frechet derivative $H$ at $t$
+            from $R_0$ with norm $p_0$ to $N$ with norm $q$ and
+        $\phi$ has real derivative $d$ at $t$ and
+        $q(H(1))\realLe d$.
+    Then $q(\psi(b)-_{N}\psi(a))\realLe\realSub{\phi(b)}{\phi(a)}$.
+\end{theorem}
+\begin{proof}
+    $N$ is a left module over $\RealField$ and $N$ is a group and $N$ is a monoid and
+        $N$ is a unital magma and $N$ is a magma by
+        \auto{real_norm_module,module_is_group,group_is_monoid,monoid_is_unital_magma,monoid_is_magma}.
+    $\carrier[T]=I$ and $\carrier[\metricTopology{\realNormMetric{N}{q}}]=\carrier[N]$ and
+        $\carrier[\RealTopology]=\reals$ by
+        \auto{real_closed_interval_topology_carrier,metric_topology_carrier,
+            real_norm_metric_fields,real_topology_carrier}.
+    $\psi\in\funs{I}{\carrier[N]}$ and $\phi\in\funs{I}{\reals}$ and
+        $\dom{\psi}=I$ and $\dom{\phi}=I$ and $\psi$ is a function and $\phi$ is a function by
+        \auto{continuous_map,funs,funs_is_function}.
+    $a,b\in I$ by \auto{real_closed_interval_member_iff,real_le_reflexive}.
+    $\psi(a),\psi(b)\in\carrier[N]$ and $\phi(a),\phi(b)\in\reals$ by \obv{funs_type_apply}.
+    $\psi(b)-_{N}\psi(a)\in\carrier[N]$ and $q(\psi(b)-_{N}\psi(a))\in\reals$ by
+        \auto{group_inverse_type,magma_welldef,real_norm_graph,funs_type_apply}.
+    $a=b$ or $a\realLt b$ by \obv{real_le_iff}.
+    \begin{byCase}
+        \caseOf{$a=b$.}
+            $\psi(b)-_{N}\psi(a)=\vectorZero[N]$ and $q(\vectorZero[N])=0$ by
+                \auto{group_inverse_right,real_norm_zero}.
+            $\realAdd{\phi(b)}{\realNeg{\phi(a)}}=0$ by
+                \auto{real_add_inverse_right}.
+            Follows by \auto{real_le_reflexive,real_zero_is_real}.
+        \caseOf{$a\realLt b$.}
+            Suppose not.
+            Let $D=\realAdd{q(\psi(b)-_{N}\psi(a))}{
+                \realNeg{\realAdd{\phi(b)}{\realNeg{\phi(a)}}}}$.
+            $D\in\reals$ and $D\realGt 0$ by
+                \auto{real_le_total,real_le_iff,real_add_closed,real_neg_closed,
+                    real_sub_pos_iff,real_add_commutative}.
+            Let $L=\realAdd{b}{\realNeg{a}}$.
+            $L\in\reals$ and $L\realGt 0$ and $L\neq 0$ by
+                \auto{real_add_closed,real_neg_closed,real_sub_pos_iff,real_add_commutative,
+                    real_lt_irreflexive}.
+            Let $m=\realMul{D}{\realReciprocal{L}}$.
+            $m\in\reals$ and $m\realGt 0$ and $\realMul{m}{L}=D$ by
+                \auto{real_reciprocal_closed,real_reciprocal_positive,real_mul_closed,
+                    real_mul_pos_pos,real_mul_associative,real_reciprocal_inverse_left,
+                    real_mul_one_right}.
+
+            Let $g_0=\Apply{\graphOnOp}{\carrier[N],\reals,\fun{x:\Set}{q(x-_{N}\psi(a))}}$ and
+                $f_0=g_0\circ\psi$.
+            $g_0$ is continuous from $\metricTopology{\realNormMetric{N}{q}}$ to $\RealTopology$ by
+                \auto{real_norm_fixed_distance_continuous}.
+            $f_0$ is continuous from $T$ to $\RealTopology$ by \auto{continuous_composition}.
+            $g_0\in\funs{\carrier[N]}{\reals}$ and $g_0$ is a function and $\dom{g_0}=\carrier[N]$ by
+                \auto{continuous_map,funs_is_function,funs}.
+            For every $t\in I$ we have $f_0(t)=q(\psi(t)-_{N}\psi(a))$ by
+                \auto{partial_composition_apply,funs_type_apply,logical_graph_on_apply,
+                    group_inverse_type,magma_welldef,real_norm_graph}.
+            $f_0\in\funs{I}{\reals}$ by \auto{continuous_map}.
+
+            Let $h_0=\graphOnDomainOp{I}{t}{\realMul{m}{\realAdd{t}{\realNeg{a}}}}$.
+            $I\subseteq\reals$ by \obv{real_closed_interval_subset_reals}.
+            $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ by
+                \obv{real_topology_is_topological_space,real_topology_carrier}.
+            $T$ is a topological space and $\carrier[T]=I$ by
+                \auto{real_closed_interval_topology_is_topological_space,
+                    real_closed_interval_topology,subspace_topology_carrier,
+                    setext,inter,subseteq}.
+            Let $I_0=\restrl{\identity{\reals}}{I}$.
+            $\identity{\reals}$ is continuous from $\RealTopology$ to $\RealTopology$ by
+                \auto{identity_continuous}.
+            $I_0$ is continuous from $T$ to $\RealTopology$ by
+                \auto{continuous_domain_restriction_on_subset,real_closed_interval_topology}.
+            $I\times\{\realNeg{a}\}$ is continuous from $T$ to $\RealTopology$ by
+                \auto{real_constant_graph_continuous,real_neg_closed}.
+            Let $h_1=\realMapAdd{I}{I_0}{I\times\{\realNeg{a}\}}$ and
+                $h_2=\realMapScale{I}{m}{h_1}$.
+            $I_0\in\funs{I}{\reals}$ and $I\times\{\realNeg{a}\}\in\funs{I}{\reals}$ and
+                $h_1\in\funs{I}{\reals}$ and $h_2\in\funs{I}{\reals}$ by
+                \auto{funs_restrl,id_elem_funs,constant_graph_type,singleton_subset_intro,
+                    funs_weaken_codom,real_neg_closed,real_map_add_type,real_map_scale_type}.
+            Show that for every $t\in I$ we have
+                $\realMul{m}{\realAdd{t}{\realNeg{a}}}=h_2(t)$.
+            \begin{subproof}
+                Fix $t\in I$.
+                $t\in\reals$ by \obv{subseteq}.
+                $I_0(t)=t$ by \auto{restrl_of_function_apply,id_elem_funs,funs_is_function,funs,id_apply}.
+                $\apply{I\times\{\realNeg{a}\}}{t}=\realNeg{a}$ by \auto{constant_graph_application}.
+                $h_1(t)=\realAdd{t}{\realNeg{a}}$ by \auto{real_map_add_apply}.
+                Follows by \auto{real_map_scale_apply}.
+            \end{subproof}
+            $h_0\in\funs{I}{\reals}$ and (for every $t\in I$ we have $h_0(t)=h_2(t)$) by
+                \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,funs_type_apply}.
+            $h_0=h_2$ by \auto{typed_functions_equal_from_agreement}.
+            $h_1$ is continuous from $T$ to $\RealTopology$ by \auto{real_map_add_continuous}.
+            $h_0$ is continuous from $T$ to $\RealTopology$ by \auto{real_map_scale_continuous}.
+
+            Let $H_1=\realMapAdd{I}{\phi}{h_0}$,
+                $H_2=\realMapScale{I}{\realNeg{1}}{H_1}$, and
+                $H_0=\realMapAdd{I}{f_0}{H_2}$.
+            $H_1\in\funs{I}{\reals}$ and $H_2\in\funs{I}{\reals}$ and $H_0\in\funs{I}{\reals}$ by
+                \auto{real_map_add_type,real_map_scale_type,real_one_is_real,real_neg_closed}.
+            $H_1$ is continuous from $T$ to $\RealTopology$ by \auto{real_map_add_continuous}.
+            $H_2$ is continuous from $T$ to $\RealTopology$ by
+                \auto{real_map_scale_continuous,real_one_is_real,real_neg_closed}.
+            $H_0$ is continuous from $T$ to $\RealTopology$ by \auto{real_map_add_continuous}.
+            Show that for every $t\in I$ we have
+                $H_0(t)=\realAdd{f_0(t)}{\realNeg{\realAdd{\phi(t)}{\realMul{m}{\realAdd{t}{\realNeg{a}}}}}}$.
+            \begin{subproof}
+                Fix $t\in I$.
+                $t\in\reals$ by \obv{subseteq}.
+                $h_0(t)=\realMul{m}{\realAdd{t}{\realNeg{a}}}$ by \auto{logical_graph_on_domain_apply}.
+                $H_1(t)=\realAdd{\phi(t)}{\realMul{m}{\realAdd{t}{\realNeg{a}}}}$ and $H_1(t)\in\reals$ by
+                    \auto{real_map_add_apply,funs_type_apply}.
+                $H_2(t)=\realNeg{H_1(t)}$ by
+                    \auto{real_map_scale_apply,real_mul_neg_left,real_mul_one_left,
+                        real_one_is_real,real_neg_closed}.
+                Follows by \auto{real_map_add_apply}.
+            \end{subproof}
+            $f_0(a)=0$ and $f_0(b)=q(\psi(b)-_{N}\psi(a))$ by
+                \auto{group_inverse_right,real_norm_zero}.
+            $H_0(a)=\realNeg{\phi(a)}$ by
+                \auto{real_add_inverse_right,real_mul_zero_right,real_add_zero_right,
+                    real_add_zero_left,real_zero_is_real,real_neg_closed,funs_type_apply}.
+            $\realMul{m}{\realAdd{b}{\realNeg{a}}}
+                =\realAdd{f_0(b)}{\realAdd{\realNeg{\phi(b)}}{\phi(a)}}$ by
+                \auto{real_neg_additive,real_neg_involutive,real_neg_closed}.
+            $\realAdd{\realNeg{\phi(b)}}{\phi(a)}\in\reals$ and
+                $\realAdd{\phi(b)}{\realNeg{\phi(b)}}=0$ by
+                \auto{real_add_closed,real_neg_closed,real_add_inverse_right}.
+            \begin{align*}
+                \realAdd{\phi(b)}{\realMul{m}{\realAdd{b}{\realNeg{a}}}}
+                    &= \realAdd{\phi(b)}{\realAdd{f_0(b)}{\realAdd{\realNeg{\phi(b)}}{\phi(a)}}}
+                        \explanation{by \auto} \\
+                    &= \realAdd{f_0(b)}{\realAdd{\phi(b)}{\realAdd{\realNeg{\phi(b)}}{\phi(a)}}}
+                        \explanation{by \auto{real_add_associative,real_add_commutative,real_add_closed}} \\
+                    &= \realAdd{f_0(b)}{\realAdd{\realAdd{\phi(b)}{\realNeg{\phi(b)}}}{\phi(a)}}
+                        \explanation{by \auto{real_add_associative,real_neg_closed}} \\
+                    &= \realAdd{f_0(b)}{\phi(a)}
+                        \explanation{by \auto{real_add_zero_left}}
+            \end{align*}
+            $H_0(b)=\realAdd{f_0(b)}{\realNeg{\realAdd{f_0(b)}{\phi(a)}}}$ by \auto.
+            \begin{align*}
+                H_0(b)
+                    &= \realAdd{f_0(b)}{\realAdd{\realNeg{f_0(b)}}{\realNeg{\phi(a)}}}
+                        \explanation{by \auto{real_neg_additive}} \\
+                    &= \realAdd{\realAdd{f_0(b)}{\realNeg{f_0(b)}}}{\realNeg{\phi(a)}}
+                        \explanation{by \auto{real_add_associative,real_neg_closed}} \\
+                    &= \realNeg{\phi(a)}
+                        \explanation{by \auto{real_add_inverse_right,real_add_zero_left,real_neg_closed}}
+            \end{align*}
+
+            Take $t\in\realOpenInterval{a}{b}$ such that
+                (for every $y\in I$ we have $H_0(t)\realLe H_0(y)$) or
+                (for every $y\in I$ we have $H_0(y)\realLe H_0(t)$) by
+                \auto{real_equal_endpoints_interior_extremum}.
+            $t\in\reals$ and $a\realLt t$ and $t\realLt b$ and $t\in I$ by
+                \auto{real_open_interval_member_iff,real_open_interval_subset_closed_interval,subseteq}.
+            Take $K,d$ such that
+                $\psi$ has Frechet derivative $K$ at $t$ from $R_0$ with norm $p_0$ to $N$ with norm $q$ and
+                $\phi$ has real derivative $d$ at $t$ and $q(K(1))\realLe d$ by \auto.
+            $d\in\reals$ by \obv{real_derivative_at_data}.
+            Let $e_1=\metricHalfRadius{m}$ and $e=\metricHalfRadius{e_1}$.
+            $e_1,e\in\reals$ and $e_1\realGt 0$ and $e\realGt 0$ and
+                $\realAdd{e_1}{e_1}=m$ and $\realAdd{e}{e}=e_1$ by
+                \auto{metric_half_radius_positive_real,metric_half_radius_double}.
+            $\realAdd{e}{e}\realLt m$ by
+                \auto{real_add_lt_right,real_add_zero_right,real_zero_is_real}.
+            $\realAdd{\realAdd{d}{\realNeg{e}}}{\realAdd{e}{e}}=\realAdd{d}{e}$ by
+                \auto{real_add_associative,real_add_inverse_left,real_add_zero_left,
+                    real_add_closed,real_neg_closed}.
+            $\realAdd{d}{e}\realLt\realAdd{\realAdd{d}{\realNeg{e}}}{m}$ by
+                \auto{real_add_lt_right,real_add_closed,real_neg_closed}.
+            Take $r_1\in\reals$ such that $r_1\realGt 0$ and
+                for every $y\in I$ we have if $\abs{\realAdd{y}{\realNeg{t}}}\realLt r_1$, then
+                    $q(\psi(y)-_{N}\psi(t))\realLe\realMul{\realAdd{d}{e}}{\abs{\realAdd{y}{\realNeg{t}}}}$ by
+                \auto{normed_curve_local_slope_bound}.
+            Take $r_2\in\reals$ such that $r_2\realGt 0$ and
+                for every $y\in I$ we have if $\abs{\realAdd{y}{\realNeg{t}}}\realLt r_2$, then
+                    $\abs{\realAdd{\realAdd{\phi(y)}{\realNeg{\phi(t)}}}
+                        {\realNeg{\realMul{d}{\realAdd{y}{\realNeg{t}}}}}}
+                        \realLe\realMul{e}{\abs{\realAdd{y}{\realNeg{t}}}}$ by
+                \auto{real_derivative_at_remainder}.
+            Let $s_1=\realAdd{b}{\realNeg{t}}$ and $s_2=\realAdd{t}{\realNeg{a}}$.
+            $s_1,s_2\in\reals$ and $s_1\realGt 0$ and $s_2\realGt 0$ by
+                \auto{real_add_closed,real_neg_closed,real_sub_pos_iff,real_add_commutative}.
+            Show that there exists $\delta\in\reals$ such that
+                $\delta\realGt 0$ and $\delta\realLt r_1$ and $\delta\realLt r_2$ and
+                $\delta\realLt s_1$ and $\delta\realLt s_2$.
+            \begin{subproof}
+                $1\in\reals$ and $0\realLt 1$ by
+                    \obv{real_one_is_real,real_zero_lt_one}.
+                Take $u_1\in\reals$ such that $u_1\realGt 0$ and $u_1\realLt r_1$ and
+                    $\realMul{u_1}{1}\realLt r_2$ by
+                    \auto{positive_real_has_lower_scaled_budget}.
+                Take $u_2\in\reals$ such that $u_2\realGt 0$ and $u_2\realLt u_1$ and
+                    $\realMul{u_2}{1}\realLt s_1$ by
+                    \auto{positive_real_has_lower_scaled_budget}.
+                Take $\delta\in\reals$ such that $\delta\realGt 0$ and $\delta\realLt u_2$ and
+                    $\realMul{\delta}{1}\realLt s_2$ by
+                    \auto{positive_real_has_lower_scaled_budget}.
+                Follows by \auto{real_mul_one_right,real_lt_transitive}.
+            \end{subproof}
+            Take $\delta\in\reals$ such that $\delta\realGt 0$ and
+                $\delta\realLt r_1$ and $\delta\realLt r_2$ and
+                $\delta\realLt s_1$ and $\delta\realLt s_2$ by \auto.
+            $\abs{\delta}=\delta$ and $\abs{\realNeg{\delta}}=\delta$ by
+                \auto{real_abs_of_nonneg,real_abs_neg,real_le_iff,real_neg_closed}.
+
+            \begin{byCase}
+                \caseOf{for every $y\in I$ we have $H_0(t)\realLe H_0(y)$.}
+                    Let $y=\realAdd{t}{\delta}$.
+                    $y\in\reals$ and $\realAdd{y}{\realNeg{t}}=\delta$ by
+                        \auto{real_add_closed,real_neg_closed,real_add_commutative,
+                            real_add_associative,real_add_inverse_right,real_add_zero_right}.
+                    $\realAdd{t}{0}=t$ and $\realAdd{t}{s_1}=b$ by
+                        \auto{real_add_zero_right,real_add_commutative,real_sub_add_cancel}.
+                    $t\realLt y$ and $y\realLt b$ by
+                        \auto{real_add_lt_right,real_zero_is_real}.
+                    $a\realLe y$ and $y\realLe b$ and $y\in I$ by
+                        \auto{real_lt_transitive,real_le_iff,real_closed_interval_member_iff}.
+                    $f_0(t)\in\reals$ and $f_0(y)\in\reals$ and
+                        $\phi(t)\in\reals$ and $\phi(y)\in\reals$ and
+                        $\psi(t)\in\carrier[N]$ and $\psi(y)\in\carrier[N]$ by
+                        \obv{funs_type_apply}.
+                    $\psi(y)-_{N}\psi(t)\in\carrier[N]$ and
+                        $q(\psi(y)-_{N}\psi(t))\in\reals$ by
+                        \auto{group_inverse_type,magma_welldef,real_norm_graph,funs_type_apply}.
+                    $H_0(t)\realLe H_0(y)$ by \auto.
+                    $\realAdd{\realAdd{y}{\realNeg{a}}}{\realNeg{\realAdd{t}{\realNeg{a}}}}=\delta$ by
+                        \auto{real_neg_additive,real_neg_involutive,real_add_associative,
+                            real_add_commutative,real_add_inverse_right,real_add_zero_right,
+                            real_add_closed,real_neg_closed}.
+                    $\realNeg{\realMul{m}{\realAdd{t}{\realNeg{a}}}}
+                        =\realMul{m}{\realNeg{\realAdd{t}{\realNeg{a}}}}$ by
+                        \auto{real_mul_neg_right,real_add_closed,real_neg_closed}.
+                    $\realAdd{\realMul{m}{\realAdd{y}{\realNeg{a}}}}{\realNeg{\realMul{m}{\realAdd{t}{\realNeg{a}}}}}
+                        =\realMul{m}{\delta}$ by
+                        \auto{real_mul_distributive_left,real_add_closed,real_neg_closed}.
+                    Let $u_y=\realMul{m}{\realAdd{y}{\realNeg{a}}}$ and
+                        $u_t=\realMul{m}{\realAdd{t}{\realNeg{a}}}$.
+                    $u_y\in\reals$ and $u_t\in\reals$ and $\realAdd{u_y}{\realNeg{u_t}}=\realMul{m}{\delta}$ by
+                        \auto{real_add_closed,real_neg_closed,real_mul_closed}.
+                    Let $A_y=\realAdd{\phi(y)}{u_y}$ and $A_t=\realAdd{\phi(t)}{u_t}$.
+                    $A_y\in\reals$ and $A_t\in\reals$ by \auto{real_add_closed}.
+                    $\realAdd{f_0(t)}{\realNeg{A_t}}\realLe\realAdd{f_0(y)}{\realNeg{A_y}}$ by \auto.
+                    \begin{align*}
+                        \realAdd{A_y}{\realNeg{A_t}}
+                            &= \realAdd{\realAdd{\phi(y)}{u_y}}{\realAdd{\realNeg{\phi(t)}}{\realNeg{u_t}}}
+                                \explanation{by \auto{real_neg_additive}} \\
+                            &= \realAdd{\phi(y)}{\realAdd{\realAdd{\realNeg{\phi(t)}}{u_y}}{\realNeg{u_t}}}
+                                \explanation{by \auto{real_add_associative,real_add_commutative,real_add_closed,real_neg_closed}} \\
+                            &= \realAdd{\realAdd{\phi(y)}{\realNeg{\phi(t)}}}{\realAdd{u_y}{\realNeg{u_t}}}
+                                \explanation{by \auto{real_add_associative,real_add_closed,real_neg_closed}} \\
+                            &= \realAdd{\realAdd{\phi(y)}{\realNeg{\phi(t)}}}{\realMul{m}{\delta}}
+                                \explanation{by \auto}
+                    \end{align*}
+                    \begin{align*}
+                        \realAdd{\realAdd{f_0(t)}{\realNeg{A_t}}}{\realAdd{A_y}{\realNeg{f_0(t)}}}
+                            &= \realAdd{\realAdd{f_0(t)}{\realNeg{f_0(t)}}}{\realAdd{A_y}{\realNeg{A_t}}}
+                                \explanation{by \auto{real_add_associative,real_add_commutative,real_add_closed,real_neg_closed}} \\
+                            &= \realAdd{A_y}{\realNeg{A_t}}
+                                \explanation{by \auto{real_add_inverse_right,real_add_zero_left,real_add_closed,real_neg_closed}}
+                    \end{align*}
+                    \begin{align*}
+                        \realAdd{\realAdd{f_0(y)}{\realNeg{A_y}}}{\realAdd{A_y}{\realNeg{f_0(t)}}}
+                            &= \realAdd{f_0(y)}{\realAdd{\realAdd{\realNeg{A_y}}{A_y}}{\realNeg{f_0(t)}}}
+                                \explanation{by \auto{real_add_associative,real_add_closed,real_neg_closed}} \\
+                            &= \realAdd{f_0(y)}{\realNeg{f_0(t)}}
+                                \explanation{by \auto{real_add_inverse_left,real_add_zero_left,real_neg_closed}}
+                    \end{align*}
+                    $\realAdd{\realAdd{\phi(y)}{\realNeg{\phi(t)}}}{\realMul{m}{\delta}}
+                        \realLe\realAdd{f_0(y)}{\realNeg{f_0(t)}}$ by
+                        \auto{real_add_le_left,real_add_closed,real_neg_closed}.
+                    $\abs{\realAdd{f_0(y)}{\realNeg{f_0(t)}}}\realLe q(\psi(y)-_{N}\psi(t))$ by
+                        \auto{real_norm_fixed_distance_bound}.
+                    $\realAdd{f_0(y)}{\realNeg{f_0(t)}}\realLe\abs{\realAdd{f_0(y)}{\realNeg{f_0(t)}}}$ by
+                        \auto{real_le_abs,real_add_closed,real_neg_closed}.
+                    $\realAdd{f_0(y)}{\realNeg{f_0(t)}}\realLe q(\psi(y)-_{N}\psi(t))$ by
+                        \auto{real_le_transitive,real_add_closed,real_neg_closed,real_abs_closed}.
+                    $q(\psi(y)-_{N}\psi(t))\realLe\realMul{\realAdd{d}{e}}{\delta}$ by \auto.
+                    $\abs{\realAdd{\realAdd{\phi(y)}{\realNeg{\phi(t)}}}{\realNeg{\realMul{d}{\delta}}}}
+                        \realLe\realMul{e}{\delta}$ by \auto.
+                    $\realNeg{\realAdd{\realAdd{\phi(y)}{\realNeg{\phi(t)}}}{\realNeg{\realMul{d}{\delta}}}}
+                        \realLe\realMul{e}{\delta}$ by
+                        \auto{real_abs_le_iff,real_add_closed,real_neg_closed,real_mul_closed}.
+                    Let $D_1=\realAdd{\phi(y)}{\realNeg{\phi(t)}}$.
+                    $D_1\in\reals$ and $\realMul{d}{\delta}\in\reals$ and $\realMul{e}{\delta}\in\reals$ by
+                        \auto{real_add_closed,real_neg_closed,real_mul_closed}.
+                    $\realAdd{\realMul{d}{\delta}}{\realNeg{D_1}}\realLe\realMul{e}{\delta}$ by
+                        \auto{real_neg_additive,real_neg_involutive,real_add_commutative,
+                            real_add_closed,real_neg_closed}.
+                    \begin{align*}
+                        \realAdd{\realAdd{\realMul{d}{\delta}}{\realNeg{D_1}}}{\realAdd{D_1}{\realNeg{\realMul{e}{\delta}}}}
+                            &= \realAdd{\realMul{d}{\delta}}{\realAdd{\realAdd{\realNeg{D_1}}{D_1}}{\realNeg{\realMul{e}{\delta}}}}
+                                \explanation{by \auto{real_add_associative,real_add_closed,real_neg_closed}} \\
+                            &= \realAdd{\realMul{d}{\delta}}{\realNeg{\realMul{e}{\delta}}}
+                                \explanation{by \auto{real_add_inverse_left,real_add_zero_left,real_neg_closed}}
+                    \end{align*}
+                    \begin{align*}
+                        \realAdd{\realMul{e}{\delta}}{\realAdd{D_1}{\realNeg{\realMul{e}{\delta}}}}
+                            &= \realAdd{\realAdd{\realMul{e}{\delta}}{\realNeg{\realMul{e}{\delta}}}}{D_1}
+                                \explanation{by \auto{real_add_associative,real_add_commutative,real_neg_closed}} \\
+                            &= D_1
+                                \explanation{by \auto{real_add_inverse_right,real_add_zero_left}}
+                    \end{align*}
+                    $\realAdd{\realMul{d}{\delta}}{\realNeg{\realMul{e}{\delta}}}\realLe D_1$ by
+                        \auto{real_add_le_left,real_add_closed,real_neg_closed}.
+                    $\realMul{\realAdd{d}{\realNeg{e}}}{\delta}
+                        =\realAdd{\realMul{d}{\delta}}{\realNeg{\realMul{e}{\delta}}}$ by
+                        \auto{real_mul_distributive_right,real_mul_neg_left,real_neg_closed}.
+                    $\realMul{\realAdd{d}{\realNeg{e}}}{\delta}\realLe\realAdd{\phi(y)}{\realNeg{\phi(t)}}$ by
+                        \auto.
+                    $\realAdd{d}{e}\in\reals$ and $\realAdd{d}{\realNeg{e}}\in\reals$ and
+                        $\realAdd{\realAdd{d}{\realNeg{e}}}{m}\in\reals$ and
+                        $\realMul{\realAdd{d}{e}}{\delta}\in\reals$ and
+                        $\realMul{\realAdd{d}{\realNeg{e}}}{\delta}\in\reals$ and
+                        $\realMul{m}{\delta}\in\reals$ by
+                        \auto{real_add_closed,real_neg_closed,real_mul_closed}.
+                    $\realMul{\realAdd{\realAdd{d}{\realNeg{e}}}{m}}{\delta}\in\reals$ and
+                        $\realAdd{\realMul{\realAdd{d}{\realNeg{e}}}{\delta}}{\realMul{m}{\delta}}\in\reals$ and
+                        $\realAdd{\realAdd{\phi(y)}{\realNeg{\phi(t)}}}{\realMul{m}{\delta}}\in\reals$ and
+                        $\realAdd{f_0(y)}{\realNeg{f_0(t)}}\in\reals$ by
+                        \auto{real_add_closed,real_neg_closed,real_mul_closed}.
+                    \begin{align*}
+                        \realMul{\realAdd{d}{e}}{\delta}
+                            &\realLt \realMul{\realAdd{\realAdd{d}{\realNeg{e}}}{m}}{\delta}
+                                \explanation{by \auto{real_pos_mul_lt_right}} \\
+                            &= \realAdd{\realMul{\realAdd{d}{\realNeg{e}}}{\delta}}{\realMul{m}{\delta}}
+                                \explanation{by \auto{real_mul_distributive_right}} \\
+                            &\realLe \realAdd{\realAdd{\phi(y)}{\realNeg{\phi(t)}}}{\realMul{m}{\delta}}
+                                \explanation{by \auto{real_add_le_left}} \\
+                            &\realLe \realAdd{f_0(y)}{\realNeg{f_0(t)}}
+                                \explanation{by \auto} \\
+                            &\realLe q(\psi(y)-_{N}\psi(t))
+                                \explanation{by \auto} \\
+                            &\realLe \realMul{\realAdd{d}{e}}{\delta}
+                                \explanation{by \auto}
+                    \end{align*}
+                    Contradiction by \obv{real_lt_irreflexive}.
+
+                \caseOf{for every $y\in I$ we have $H_0(y)\realLe H_0(t)$.}
+                    Let $y=\realAdd{t}{\realNeg{\delta}}$.
+                    $y\in\reals$ and $\realAdd{y}{\realNeg{t}}=\realNeg{\delta}$ and
+                        $\realAdd{t}{\realNeg{y}}=\delta$ by
+                        \auto{real_add_closed,real_neg_closed,real_add_commutative,
+                            real_add_associative,real_add_inverse_right,real_add_zero_right,
+                            real_neg_additive,real_neg_involutive}.
+                    $\realNeg{s_2}\realLt\realNeg{\delta}$ and $\realNeg{\delta}\realLt 0$ by
+                        \auto{real_neg_lt_reverses,real_neg_zero,real_zero_is_real}.
+                    $\realNeg{s_2}=\realAdd{\realNeg{t}}{a}$ by
+                        \auto{real_neg_additive,real_neg_involutive,real_neg_closed}.
+                    $\realAdd{t}{\realNeg{s_2}}=a$ and $\realAdd{t}{0}=t$ by
+                        \auto{real_add_associative,real_add_inverse_right,real_add_zero_left,
+                            real_add_zero_right,real_neg_closed}.
+                    $a\realLt y$ and $y\realLt t$ by
+                        \auto{real_add_lt_right,real_neg_closed,real_zero_is_real}.
+                    $a\realLe y$ and $y\realLe b$ and $y\in I$ by
+                        \auto{real_lt_transitive,real_le_iff,real_closed_interval_member_iff}.
+                    $f_0(t)\in\reals$ and $f_0(y)\in\reals$ and
+                        $\phi(t)\in\reals$ and $\phi(y)\in\reals$ and
+                        $\psi(t)\in\carrier[N]$ and $\psi(y)\in\carrier[N]$ by
+                        \obv{funs_type_apply}.
+                    $\psi(y)-_{N}\psi(t)\in\carrier[N]$ and
+                        $q(\psi(y)-_{N}\psi(t))\in\reals$ by
+                        \auto{group_inverse_type,magma_welldef,real_norm_graph,funs_type_apply}.
+                    $H_0(y)\realLe H_0(t)$ by \auto.
+                    $\realAdd{\realAdd{t}{\realNeg{a}}}{\realNeg{\realAdd{y}{\realNeg{a}}}}=\delta$ by
+                        \auto{real_neg_additive,real_neg_involutive,real_add_associative,
+                            real_add_commutative,real_add_inverse_right,real_add_zero_right,
+                            real_add_closed,real_neg_closed}.
+                    $\realNeg{\realMul{m}{\realAdd{y}{\realNeg{a}}}}
+                        =\realMul{m}{\realNeg{\realAdd{y}{\realNeg{a}}}}$ by
+                        \auto{real_mul_neg_right,real_add_closed,real_neg_closed}.
+                    $\realAdd{\realMul{m}{\realAdd{t}{\realNeg{a}}}}{\realNeg{\realMul{m}{\realAdd{y}{\realNeg{a}}}}}
+                        =\realMul{m}{\delta}$ by
+                        \auto{real_mul_distributive_left,real_add_closed,real_neg_closed}.
+                    Let $u_y=\realMul{m}{\realAdd{y}{\realNeg{a}}}$ and
+                        $u_t=\realMul{m}{\realAdd{t}{\realNeg{a}}}$.
+                    $u_y\in\reals$ and $u_t\in\reals$ and $\realAdd{u_t}{\realNeg{u_y}}=\realMul{m}{\delta}$ by
+                        \auto{real_add_closed,real_neg_closed,real_mul_closed}.
+                    Let $A_y=\realAdd{\phi(y)}{u_y}$ and $A_t=\realAdd{\phi(t)}{u_t}$.
+                    $A_y\in\reals$ and $A_t\in\reals$ by \auto{real_add_closed}.
+                    $\realAdd{f_0(y)}{\realNeg{A_y}}\realLe\realAdd{f_0(t)}{\realNeg{A_t}}$ by \auto.
+                    \begin{align*}
+                        \realAdd{A_t}{\realNeg{A_y}}
+                            &= \realAdd{\realAdd{\phi(t)}{u_t}}{\realAdd{\realNeg{\phi(y)}}{\realNeg{u_y}}}
+                                \explanation{by \auto{real_neg_additive}} \\
+                            &= \realAdd{\phi(t)}{\realAdd{\realAdd{\realNeg{\phi(y)}}{u_t}}{\realNeg{u_y}}}
+                                \explanation{by \auto{real_add_associative,real_add_commutative,real_add_closed,real_neg_closed}} \\
+                            &= \realAdd{\realAdd{\phi(t)}{\realNeg{\phi(y)}}}{\realAdd{u_t}{\realNeg{u_y}}}
+                                \explanation{by \auto{real_add_associative,real_add_closed,real_neg_closed}} \\
+                            &= \realAdd{\realAdd{\phi(t)}{\realNeg{\phi(y)}}}{\realMul{m}{\delta}}
+                                \explanation{by \auto}
+                    \end{align*}
+                    \begin{align*}
+                        \realAdd{\realAdd{f_0(y)}{\realNeg{A_y}}}{\realAdd{A_t}{\realNeg{f_0(y)}}}
+                            &= \realAdd{\realAdd{f_0(y)}{\realNeg{f_0(y)}}}{\realAdd{A_t}{\realNeg{A_y}}}
+                                \explanation{by \auto{real_add_associative,real_add_commutative,real_add_closed,real_neg_closed}} \\
+                            &= \realAdd{A_t}{\realNeg{A_y}}
+                                \explanation{by \auto{real_add_inverse_right,real_add_zero_left,real_add_closed,real_neg_closed}}
+                    \end{align*}
+                    \begin{align*}
+                        \realAdd{\realAdd{f_0(t)}{\realNeg{A_t}}}{\realAdd{A_t}{\realNeg{f_0(y)}}}
+                            &= \realAdd{f_0(t)}{\realAdd{\realAdd{\realNeg{A_t}}{A_t}}{\realNeg{f_0(y)}}}
+                                \explanation{by \auto{real_add_associative,real_add_closed,real_neg_closed}} \\
+                            &= \realAdd{f_0(t)}{\realAdd{0}{\realNeg{f_0(y)}}}
+                                \explanation{by \auto{real_add_inverse_left}} \\
+                            &= \realAdd{f_0(t)}{\realNeg{f_0(y)}}
+                                \explanation{by \auto{real_add_zero_left,real_neg_closed}}
+                    \end{align*}
+                    $\realAdd{\realAdd{\phi(t)}{\realNeg{\phi(y)}}}{\realMul{m}{\delta}}
+                        \realLe\realAdd{f_0(t)}{\realNeg{f_0(y)}}$ by
+                        \auto{real_add_le_left,real_add_closed,real_neg_closed}.
+                    $\abs{\realAdd{f_0(y)}{\realNeg{f_0(t)}}}\realLe q(\psi(y)-_{N}\psi(t))$ by
+                        \auto{real_norm_fixed_distance_bound}.
+                    $\realAdd{f_0(t)}{\realNeg{f_0(y)}}=\realNeg{\realAdd{f_0(y)}{\realNeg{f_0(t)}}}$ by
+                        \auto{real_neg_additive,real_neg_involutive,real_add_commutative,
+                            real_add_closed,real_neg_closed}.
+                    $\abs{\realAdd{f_0(t)}{\realNeg{f_0(y)}}}=\abs{\realAdd{f_0(y)}{\realNeg{f_0(t)}}}$ by
+                        \auto{real_abs_neg,real_add_closed,real_neg_closed}.
+                    $\realAdd{f_0(t)}{\realNeg{f_0(y)}}\realLe\abs{\realAdd{f_0(t)}{\realNeg{f_0(y)}}}$ by
+                        \auto{real_le_abs,real_add_closed,real_neg_closed}.
+                    $\realAdd{f_0(t)}{\realNeg{f_0(y)}}\realLe q(\psi(y)-_{N}\psi(t))$ by
+                        \auto{real_le_transitive,real_add_closed,real_neg_closed,real_abs_closed}.
+                    $q(\psi(y)-_{N}\psi(t))\realLe\realMul{\realAdd{d}{e}}{\delta}$ by \auto.
+                    $\abs{\realAdd{\realAdd{\phi(y)}{\realNeg{\phi(t)}}}{\realNeg{\realMul{d}{\realNeg{\delta}}}}}
+                        \realLe\realMul{e}{\delta}$ by \auto.
+                    $\realAdd{\realAdd{\phi(y)}{\realNeg{\phi(t)}}}{\realNeg{\realMul{d}{\realNeg{\delta}}}}
+                        \realLe\realMul{e}{\delta}$ by
+                        \auto{real_abs_le_iff,real_add_closed,real_neg_closed,real_mul_closed}.
+                    Let $D_2=\realAdd{\phi(t)}{\realNeg{\phi(y)}}$.
+                    $D_2\in\reals$ and $\realMul{d}{\delta}\in\reals$ and $\realMul{e}{\delta}\in\reals$ by
+                        \auto{real_add_closed,real_neg_closed,real_mul_closed}.
+                    $\realNeg{D_2}=\realAdd{\realNeg{\phi(t)}}{\realNeg{\realNeg{\phi(y)}}}$ by
+                        \auto{real_neg_additive,real_neg_closed}.
+                    $\realAdd{\phi(y)}{\realNeg{\phi(t)}}=\realNeg{D_2}$ by
+                        \auto{real_neg_involutive,real_add_commutative,real_neg_closed}.
+                    $\realNeg{\realMul{d}{\realNeg{\delta}}}=\realMul{d}{\delta}$ by
+                        \auto{real_mul_neg_right,real_neg_involutive,real_mul_closed,real_neg_closed}.
+                    $\realAdd{\realMul{d}{\delta}}{\realNeg{D_2}}\realLe\realMul{e}{\delta}$ by
+                        \auto{real_add_commutative,real_neg_closed}.
+                    \begin{align*}
+                        \realAdd{\realAdd{\realMul{d}{\delta}}{\realNeg{D_2}}}{\realAdd{D_2}{\realNeg{\realMul{e}{\delta}}}}
+                            &= \realAdd{\realMul{d}{\delta}}{\realAdd{\realAdd{\realNeg{D_2}}{D_2}}{\realNeg{\realMul{e}{\delta}}}}
+                                \explanation{by \auto{real_add_associative,real_add_closed,real_neg_closed}} \\
+                            &= \realAdd{\realMul{d}{\delta}}{\realNeg{\realMul{e}{\delta}}}
+                                \explanation{by \auto{real_add_inverse_left,real_add_zero_left,real_neg_closed}}
+                    \end{align*}
+                    \begin{align*}
+                        \realAdd{\realMul{e}{\delta}}{\realAdd{D_2}{\realNeg{\realMul{e}{\delta}}}}
+                            &= \realAdd{\realAdd{\realMul{e}{\delta}}{\realNeg{\realMul{e}{\delta}}}}{D_2}
+                                \explanation{by \auto{real_add_associative,real_add_commutative,real_neg_closed}} \\
+                            &= D_2
+                                \explanation{by \auto{real_add_inverse_right,real_add_zero_left}}
+                    \end{align*}
+                    $\realAdd{\realMul{d}{\delta}}{\realNeg{\realMul{e}{\delta}}}\realLe D_2$ by
+                        \auto{real_add_le_left,real_add_closed,real_neg_closed}.
+                    $\realMul{\realAdd{d}{\realNeg{e}}}{\delta}
+                        =\realAdd{\realMul{d}{\delta}}{\realNeg{\realMul{e}{\delta}}}$ by
+                        \auto{real_mul_distributive_right,real_mul_neg_left,real_neg_closed}.
+                    $\realMul{\realAdd{d}{\realNeg{e}}}{\delta}\realLe\realAdd{\phi(t)}{\realNeg{\phi(y)}}$ by
+                        \auto.
+                    $\realAdd{d}{e}\in\reals$ and $\realAdd{d}{\realNeg{e}}\in\reals$ and
+                        $\realAdd{\realAdd{d}{\realNeg{e}}}{m}\in\reals$ by
+                        \auto{real_add_closed,real_neg_closed}.
+                    $\realMul{\realAdd{d}{e}}{\delta}\in\reals$ and
+                        $\realMul{\realAdd{d}{\realNeg{e}}}{\delta}\in\reals$ and
+                        $\realMul{m}{\delta}\in\reals$ by
+                        \auto{real_mul_closed}.
+                    $\realMul{\realAdd{\realAdd{d}{\realNeg{e}}}{m}}{\delta}\in\reals$ and
+                        $\realAdd{\realMul{\realAdd{d}{\realNeg{e}}}{\delta}}{\realMul{m}{\delta}}\in\reals$ and
+                        $\realAdd{\realAdd{\phi(t)}{\realNeg{\phi(y)}}}{\realMul{m}{\delta}}\in\reals$ and
+                        $\realAdd{f_0(t)}{\realNeg{f_0(y)}}\in\reals$ by
+                        \auto{real_add_closed,real_neg_closed,real_mul_closed}.
+                    \begin{align*}
+                        \realMul{\realAdd{d}{e}}{\delta}
+                            &\realLt \realMul{\realAdd{\realAdd{d}{\realNeg{e}}}{m}}{\delta}
+                                \explanation{by \auto{real_pos_mul_lt_right}} \\
+                            &= \realAdd{\realMul{\realAdd{d}{\realNeg{e}}}{\delta}}{\realMul{m}{\delta}}
+                                \explanation{by \auto{real_mul_distributive_right}} \\
+                            &\realLe \realAdd{\realAdd{\phi(t)}{\realNeg{\phi(y)}}}{\realMul{m}{\delta}}
+                                \explanation{by \auto{real_add_le_left}} \\
+                            &\realLe \realAdd{f_0(t)}{\realNeg{f_0(y)}}
+                                \explanation{by \auto} \\
+                            &\realLe q(\psi(y)-_{N}\psi(t))
+                                \explanation{by \auto} \\
+                            &\realLe \realMul{\realAdd{d}{e}}{\delta}
+                                \explanation{by \auto}
+                    \end{align*}
+                    Contradiction by \obv{real_lt_irreflexive}.
+            \end{byCase}
+    \end{byCase}
+\end{proof}

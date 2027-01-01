@@ -1,0 +1,350 @@
+\import{algebra/module/determinant/determinant-pair-diagonal.tex}
+\import{algebra/module/determinant/determinant-outer-pair-index-sum.tex}
+\import{algebra/module/determinant/determinant-term-swap.tex}
+\import{algebra/module/determinant/determinant-double-expansion.tex}
+\import{algebra/module/determinant/determinant-lemmas.tex}
+\import{algebra/module/determinant/determinant-laplace-split.tex}
+\import{algebra/module/determinant/determinant.tex}
+\import{algebra/monoid/finite-fold.tex}
+\import{algebra/ring/finite-fubini.tex}
+\import{algebra/ring/finite-union.tex}
+\import{algebra/ring/finite-reindex.tex}
+\import{algebra/ring/finite-congr.tex}
+\import{algebra/ring/additive-group-commutative.tex}
+\import{logic/conditional.tex}
+
+\section{The determinant as a sum over the pair index set}
+
+The determinant of a matrix of size the successor of the successor of a natural
+number is the sum of the double-term family over the ordered pairs of distinct
+columns.  When the last two rows agree, transposing the two entries of a pair
+pairs each summand with its additive inverse.  Each two-element orbit of this
+fixed-point-free involution contributes zero, giving the alternation argument.
+
+The sum is assembled in two stages.  The outer Laplace level writes the
+determinant as a sum over the columns, and each summand is the sum of the
+double-term family over the row of the pair index set at that column.  Summing
+those rows reassembles the whole index set, because the rows of the pair index
+set partition it.
+
+The reassembly runs through the full product rather than through the pair index
+set directly, because the product is where the row decomposition is already
+available.  The double term is only known to be a scalar on pairs of distinct
+entries, so the family on the product is defined with a guard: it is the double
+term off the diagonal and the zero of the ring on the diagonal.  The zero
+extension makes the diagonal contribution vanish, so the sum over a product
+row equals the sum over the corresponding row of the pair index set.  The product
+and the pair index set then carry the same total sum.  The determinant is that
+total sum, and the pair index set is where the cancellation argument acts.
+
+\subsection{The double term on the full product}
+
+The double term is defined on the pair index set, where its two entries differ.
+On the product it is extended by the ring zero on the diagonal.  Both branches
+are ring scalars, and every diagonal contribution to the finite sum vanishes.
+
+\begin{definition}\label{determinant_pair_term_family}
+    % @render F_{\mathrm{pair}}
+    $\determinantPairTermFamilyOp:\Set\to\Set\to\Set\to\Set
+        =\fun{R,j,A:\Set}{\graphOnDomainOp{
+            \natPlusTwo{j}\times\natPlusTwo{j}}{u}{\Apply{\logicalIfSetOp}{(\fst{u}=\snd{u}),
+                \ringZero[R],
+                \Apply{\determinantDoubleTermOp}{R,\suc{j},j,A,
+                    \fst{u},\snd{u}}}}}$.
+\end{definition}
+
+\begin{lemma}\label{determinant_pair_term_family_apply}
+    Let $R,j,A$ be sets.
+    Let $u\in\natPlusTwo{j}\times\natPlusTwo{j}$.
+    Then
+        $\apply{\Apply{\determinantPairTermFamilyOp}{R,j,A}}{u}
+            =\Apply{\logicalIfSetOp}{(\fst{u}=\snd{u}),\ringZero[R],
+                \Apply{\determinantDoubleTermOp}{R,\suc{j},j,A,
+                    \fst{u},\snd{u}}}$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{determinant_pair_term_family,
+        logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{lemma}\label{determinant_pair_term_family_diagonal}
+    Let $R,j,A$ be sets.
+    Let $u\in\natPlusTwo{j}\times\natPlusTwo{j}$.
+    Suppose $\fst{u}=\snd{u}$.
+    Then
+        $\apply{\Apply{\determinantPairTermFamilyOp}{R,j,A}}{u}
+            =\ringZero[R]$.
+\end{lemma}
+\begin{proof}
+    $\apply{\Apply{\determinantPairTermFamilyOp}{R,j,A}}{u}
+        =\Apply{\logicalIfSetOp}{(\fst{u}=\snd{u}),\ringZero[R],
+            \Apply{\determinantDoubleTermOp}{R,\suc{j},j,A,\fst{u},\snd{u}}}$
+        by \auto{determinant_pair_term_family_apply}.
+    Follows by \auto{logical_if_set_true}.
+\end{proof}
+
+\begin{lemma}\label{determinant_pair_term_family_type}
+    Let $R$ be a commutative ring.
+    Let $j$ be a natural number.
+    Let $A\in\funs{\natPlusTwo{j}\times\natPlusTwo{j}}{\carrier[R]}$.
+    Then
+        $\Apply{\determinantPairTermFamilyOp}{R,j,A}
+            \in\funs{\natPlusTwo{j}\times\natPlusTwo{j}}{\carrier[R]}$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\natPlusTwo{j}$ is a natural number by \auto{omega_successor}.
+    $\ringZero[R]\in\carrier[R]$ by \auto{ring_zero_type}.
+    Show that for every $u\in\natPlusTwo{j}\times\natPlusTwo{j}$ we have
+        $\Apply{\logicalIfSetOp}{(\fst{u}=\snd{u}),\ringZero[R],
+            \Apply{\determinantDoubleTermOp}{R,\suc{j},j,A,
+                \fst{u},\snd{u}}}\in\carrier[R]$.
+    \begin{subproof}
+        Fix $u\in\natPlusTwo{j}\times\natPlusTwo{j}$.
+        Take $a,b$ such that $a\in\natPlusTwo{j}$ and $b\in\natPlusTwo{j}$ and
+            $u=(a,b)$ by \auto{times_elem_is_tuple}.
+        $\fst{u}=a$ and $\snd{u}=b$ by \auto{fst_eq,snd_eq}.
+        $\fst{u}=\snd{u}$ or $\fst{u}\neq\snd{u}$.
+        \begin{byCase}
+            \caseOf{$\fst{u}=\snd{u}$.}
+                Hence $\Apply{\logicalIfSetOp}{(\fst{u}=\snd{u}),\ringZero[R],
+                    \Apply{\determinantDoubleTermOp}{R,\suc{j},j,A,
+                        \fst{u},\snd{u}}}=\ringZero[R]$ by
+                    \auto{logical_if_set_true}.
+                Follows.
+            \caseOf{$\fst{u}\neq\snd{u}$.}
+                $(\suc{j},\fst{u})\in\natPlusTwo{j}\times\natPlusTwo{j}$ and
+                    $(j,\snd{u})\in\natPlusTwo{j}\times\natPlusTwo{j}$ by
+                    \auto{times_tuple_intro,suc_intro_self,ordinal_transitivity,
+                        natural_number_is_ordinal,omega_successor}.
+                $\fst{u}\in\natPlusTwo{j}$ and $\snd{u}\in\natPlusTwo{j}$ by \auto.
+                $\suc{j}$ is a natural number by \auto{omega_successor}.
+                $\DeleteIndex{\fst{u}}{\snd{u}}
+                    \in\suc{j}$ by \auto{determinant_punctured_shift_index_member}.
+                Hence $\Apply{\determinantDoubleTermOp}{R,\suc{j},j,A,
+                    \fst{u},\snd{u}}\in\carrier[R]$ by
+                    \auto{determinant_double_term_carrier}.
+                Hence $\Apply{\logicalIfSetOp}{(\fst{u}=\snd{u}),\ringZero[R],
+                    \Apply{\determinantDoubleTermOp}{R,\suc{j},j,A,
+                        \fst{u},\snd{u}}}
+                    =\Apply{\determinantDoubleTermOp}{R,\suc{j},j,A,
+                        \fst{u},\snd{u}}$ by \auto{logical_if_set_false}.
+                Follows.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{determinant_pair_term_family,
+        logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{lemma}\label{determinant_pair_term_family_restrl}
+    Let $R$ be a commutative ring.
+    Let $j$ be a natural number.
+    Let $A\in\funs{\natPlusTwo{j}\times\natPlusTwo{j}}{\carrier[R]}$.
+    Then
+        $\restrl{\Apply{\determinantPairTermFamilyOp}{R,j,A}}{
+            \Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}}
+            =\Apply{\determinantDoubleTermFamilyOp}{R,j,A}$.
+\end{lemma}
+\begin{proof}
+    $\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}\subseteq
+        \natPlusTwo{j}\times\natPlusTwo{j}$ by
+        \auto{monoid_fold_pair_index_iff,subseteq}.
+    Show that for every $u\in\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}$ we
+        have
+        $\apply{\restrl{\Apply{\determinantPairTermFamilyOp}{R,j,A}}{
+                \Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}}}{u}
+            =\apply{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{u}$.
+    \begin{subproof}
+        Fix $u\in\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}$.
+        $u\in\natPlusTwo{j}\times\natPlusTwo{j}$ by \auto.
+        $\fst{u}\neq\snd{u}$ by \auto{monoid_fold_pair_index_iff}.
+        $\apply{\restrl{\Apply{\determinantPairTermFamilyOp}{R,j,A}}{
+                \Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}}}{u}
+            =\apply{\Apply{\determinantPairTermFamilyOp}{R,j,A}}{u}$ by
+            \auto{restrl_apply}.
+        $\apply{\Apply{\determinantPairTermFamilyOp}{R,j,A}}{u}
+            =\Apply{\logicalIfSetOp}{(\fst{u}=\snd{u}),\ringZero[R],
+                \Apply{\determinantDoubleTermOp}{R,\suc{j},j,A,
+                    \fst{u},\snd{u}}}$ by
+            \auto{determinant_pair_term_family_apply}.
+        Hence $\apply{\Apply{\determinantPairTermFamilyOp}{R,j,A}}{u}
+            =\Apply{\determinantDoubleTermOp}{R,\suc{j},j,A,\fst{u},\snd{u}}$
+            by \auto{logical_if_set_false}.
+        $\apply{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{u}
+            =\Apply{\determinantDoubleTermOp}{R,\suc{j},j,A,\fst{u},\snd{u}}$
+            by \auto{determinant_double_term_family_apply}.
+        Follows.
+    \end{subproof}
+    $\Apply{\determinantPairTermFamilyOp}{R,j,A}
+        \in\funs{\natPlusTwo{j}\times\natPlusTwo{j}}{\carrier[R]}$ by
+        \auto{determinant_pair_term_family_type}.
+    $\restrl{\Apply{\determinantPairTermFamilyOp}{R,j,A}}{
+        \Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}}
+        \in\funs{\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}}{\carrier[R]}$ by
+        \auto{funs_restrl}.
+    $\Apply{\determinantDoubleTermFamilyOp}{R,j,A}
+        \in\funs{\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}}{\carrier[R]}$ by
+        \auto{determinant_double_term_family_funs}.
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\subsection{The sum over a product row is the outer summand}
+
+For a fixed first column, sum the extended family over every second column.
+Splitting at the first column separates the diagonal term, which contributes
+zero, from the sum over the corresponding row of the pair index set.  That
+latter sum equals the outer Laplace summand.
+
+\begin{lemma}\label{determinant_pair_row_family_split}
+    Let $R$ be a commutative ring.
+    Let $j$ be a natural number.
+    Let $A\in\funs{\natPlusTwo{j}\times\natPlusTwo{j}}{\carrier[R]}$.
+    Let $c\in\natPlusTwo{j}$.
+    Then
+        $\apply{\monoidFiniteFoldRows{\AdditiveGroup{R}}{\natPlusTwo{j}}{
+                \natPlusTwo{j}}{
+                \Apply{\determinantPairTermFamilyOp}{R,j,A}}}{c}
+            =\apply{\Apply{\determinantSumFamilyOp}{R,\suc{j},
+                \Apply{\determinantFamilyOp}{R,\suc{j}},A}}{c}$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\natPlusTwo{j}$ is a natural number by \auto{omega_successor}.
+    $\natPlusTwo{j}$ is finite by \auto{natural_number_is_finite}.
+    $\natPlusTwo{j}\setminus\{c\}\subseteq\natPlusTwo{j}$ by
+        \auto{setminus_elim_left,subseteq}.
+    $\natPlusTwo{j}\setminus\{c\}$ is finite by \obv{subseteq_finite_is_finite}.
+    Let $F=\Apply{\determinantPairTermFamilyOp}{R,j,A}$.
+    Let $r=\monoidFiniteFoldRow{\natPlusTwo{j}}{F}{c}$.
+    $F\in\funs{\natPlusTwo{j}\times\natPlusTwo{j}}{\carrier[R]}$ by
+        \auto{determinant_pair_term_family_type}.
+    $r\in\funs{\natPlusTwo{j}}{\carrier[R]}$ by
+        \auto{monoid_finite_fold_row_type}.
+    $\apply{\monoidFiniteFoldRows{\AdditiveGroup{R}}{\natPlusTwo{j}}{
+            \natPlusTwo{j}}{F}}{c}
+        =\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}}{r}$ by
+        \auto{monoid_finite_fold_rows_apply,finite_sum_is_finite_fold}.
+    $\apply{r}{c}=\apply{F}{(c,c)}$ by \auto{monoid_finite_fold_row_apply}.
+    $(c,c)\in\natPlusTwo{j}\times\natPlusTwo{j}$ by \auto{times_tuple_intro}.
+    $\fst{(c,c)}=c$ and $\snd{(c,c)}=c$ by \auto{fst_eq,snd_eq}.
+    $\apply{F}{(c,c)}=\ringZero[R]$ by
+        \auto{determinant_pair_term_family_diagonal}.
+    Hence $\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}}{r}
+        =\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}\setminus\{c\}}{
+            \restrl{r}{\natPlusTwo{j}\setminus\{c\}}}$ by
+        \auto{determinant_finite_sum_split_point_zero_at}.
+    Show that for every $w\in\natPlusTwo{j}\setminus\{c\}$ we have
+        $\apply{\restrl{r}{\natPlusTwo{j}\setminus\{c\}}}{w}
+            =\apply{\Apply{\determinantDoubleRowFamilyOp}{R,j,A,c}}{w}$.
+    \begin{subproof}
+        Fix $w\in\natPlusTwo{j}\setminus\{c\}$.
+        $w\in\natPlusTwo{j}$ and $w\neq c$ by \auto{setminus,singleton_iff}.
+        $(c,w)\in\natPlusTwo{j}\times\natPlusTwo{j}$ by \auto{times_tuple_intro}.
+        $(c,w)\in\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}$ by
+            \auto{monoid_fold_pair_index_iff,fst_eq,snd_eq}.
+        $\apply{\restrl{r}{\natPlusTwo{j}\setminus\{c\}}}{w}=\apply{r}{w}$ by
+            \auto{restrl_apply}.
+        $\apply{r}{w}=\apply{F}{(c,w)}$ by \auto{monoid_finite_fold_row_apply}.
+        $\apply{F}{(c,w)}
+            =\apply{\restrl{F}{\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}}}{(c,w)}$
+            by \auto{restrl_apply}.
+        $\restrl{F}{\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}}
+            =\Apply{\determinantDoubleTermFamilyOp}{R,j,A}$ by
+            \auto{determinant_pair_term_family_restrl}.
+        $\apply{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{(c,w)}
+            =\Apply{\determinantDoubleTermOp}{R,\suc{j},j,A,c,w}$ by
+            \auto{determinant_double_term_family_apply}.
+        $\apply{\Apply{\determinantDoubleRowFamilyOp}{R,j,A,c}}{w}
+            =\Apply{\determinantDoubleTermOp}{R,\suc{j},j,A,c,w}$ by
+            \auto{determinant_double_row_family_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $\restrl{r}{\natPlusTwo{j}\setminus\{c\}}
+        \in\funs{\natPlusTwo{j}\setminus\{c\}}{\carrier[R]}$ by \obv{funs_restrl}.
+    $\Apply{\determinantDoubleRowFamilyOp}{R,j,A,c}
+        \in\funs{\natPlusTwo{j}\setminus\{c\}}{\carrier[R]}$ by
+        \auto{determinant_row_family_funs}.
+    $\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}\setminus\{c\}}{
+            \restrl{r}{\natPlusTwo{j}\setminus\{c\}}}
+        =\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}\setminus\{c\}}{
+            \Apply{\determinantDoubleRowFamilyOp}{R,j,A,c}}$ by
+        \auto{ring_finite_sum_congr}.
+    $\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}\setminus\{c\}}{
+            \Apply{\determinantDoubleRowFamilyOp}{R,j,A,c}}
+        =\apply{\Apply{\determinantSumFamilyOp}{R,\suc{j},
+            \Apply{\determinantFamilyOp}{R,\suc{j}},A}}{c}$ by
+        \auto{determinant_outer_summand_eq_double_row_family_sum}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{The reassembly}
+
+The determinant is the sum over the columns of the outer summands, and each
+outer summand is a row of the product.  A single off-diagonal and diagonal split
+on the product drops the vanishing diagonal contribution and identifies the
+product sum with the sum over the pair index set.
+
+\begin{theorem}\label{determinant_double_expansion_pair_sum}
+    Let $R$ be a commutative ring.
+    Let $j$ be a natural number.
+    Let $A\in\funs{\natPlusTwo{j}\times\natPlusTwo{j}}{\carrier[R]}$.
+    Then
+        $\determinant{R}{\natPlusTwo{j}}{A}
+            =\finiteSum{\AdditiveGroup{R}}{
+                \Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}}{
+                \Apply{\determinantDoubleTermFamilyOp}{R,j,A}}$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\AdditiveGroup{R}$ is a monoid by
+        \auto{additive_group_is_group,group_is_monoid}.
+    For all $x,y\in\carrier[\AdditiveGroup{R}]$ we have
+        $\mul[\AdditiveGroup{R}](x,y)=\mul[\AdditiveGroup{R}](y,x)$ by
+        \auto{commutative_group_commutative,
+            additive_group_of_commutative_ring_commutative}.
+    $\carrier[\AdditiveGroup{R}]=\carrier[R]$ by \auto{additive_group_fields}.
+    $\suc{j}$ is a natural number and $\natPlusTwo{j}$ is a natural number by
+        \auto{omega_successor}.
+    $\natPlusTwo{j}$ is finite by \obv{natural_number_is_finite}.
+    Let $F=\Apply{\determinantPairTermFamilyOp}{R,j,A}$.
+    Let $S=\Apply{\determinantSumFamilyOp}{R,\suc{j},
+        \Apply{\determinantFamilyOp}{R,\suc{j}},A}$.
+    $F\in\funs{\natPlusTwo{j}\times\natPlusTwo{j}}{\carrier[R]}$ by
+        \auto{determinant_pair_term_family_type}.
+    $S\in\funs{\natPlusTwo{j}}{\carrier[R]}$ by
+        \auto{determinant_sum_family_of_determinant_type}.
+    For every $c\in\natPlusTwo{j}$ we have
+        $\apply{\monoidFiniteFoldRows{\AdditiveGroup{R}}{\natPlusTwo{j}}{
+                \natPlusTwo{j}}{F}}{c}=\apply{S}{c}$ by
+        \auto{determinant_pair_row_family_split}.
+    $\monoidFiniteFoldRows{\AdditiveGroup{R}}{\natPlusTwo{j}}{\natPlusTwo{j}}{F}
+        \in\funs{\natPlusTwo{j}}{\carrier[R]}$ by
+        \auto{monoid_finite_fold_rows_type,additive_group_fields,
+            additive_group_is_group,group_is_monoid}.
+    $\monoidFiniteFoldRows{\AdditiveGroup{R}}{\natPlusTwo{j}}{\natPlusTwo{j}}{F}
+        =S$ by \auto{typed_functions_equal_from_agreement}.
+    $\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}\times\natPlusTwo{j}}{F}
+        =\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}}{
+            \monoidFiniteFoldRows{\AdditiveGroup{R}}{\natPlusTwo{j}}{
+                \natPlusTwo{j}}{F}}$ by \auto{ring_finite_sum_fubini}.
+    Show that for every $u\in\Apply{\determinantPairDiagonalOp}{\natPlusTwo{j}}$
+        we have $\apply{F}{u}=\ringZero[R]$.
+    \begin{subproof}
+        Fix $u\in\Apply{\determinantPairDiagonalOp}{\natPlusTwo{j}}$.
+        $u\in\natPlusTwo{j}\times\natPlusTwo{j}$ and $\fst{u}=\snd{u}$ by
+            \obv{determinant_pair_diagonal_member}.
+        Follows by \auto{determinant_pair_term_family_diagonal}.
+    \end{subproof}
+    $\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}\times\natPlusTwo{j}}{F}
+        =\finiteSum{\AdditiveGroup{R}}{
+            \Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}}{
+            \restrl{F}{\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}}}$ by
+        \auto{determinant_pair_sum_zero_diagonal}.
+    $\restrl{F}{\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}}
+        =\Apply{\determinantDoubleTermFamilyOp}{R,j,A}$ by
+        \auto{determinant_pair_term_family_restrl}.
+    $\determinant{R}{\natPlusTwo{j}}{A}
+        =\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}}{S}$ by
+        \auto{determinant_double_outer_expansion}.
+    Follows by \auto.
+\end{proof}

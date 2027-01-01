@@ -1,0 +1,192 @@
+\import{nat/skip-index.tex}
+\import{set/partial-map.tex}
+\import{nat/finite-sequence-strict.tex}
+
+\section{Renumbering after a deletion}
+
+Omit position $j$ from $0,\ldots,n$. The map $\SkipMap{n}{j}$
+sends a new position back to its original position. In the other
+direction, the new number $\DeleteIndex{j}{w}$ of a surviving
+position $w$ is unchanged below $j$ and is one less above $j$.
+
+\begin{definition}[Renumbering as a logical function]\label{determinant_punctured_shift_index}
+    % @doc The logical function assigning a new position after one deletion.
+    % @render \rho
+    $\determinantPuncturedShiftIndexOp:\Set\to\Set\to\Set
+        =\fun{j,w:\Set}{\Apply{\logicalIfSetOp}{(w\natLt j),w,\natPred{w}}}$.
+\end{definition}
+
+\begin{abbreviation}[Position after a deletion]\label{delete_index}
+    % @doc The new index of w after deleting j, for w distinct from j.
+    % @render \rho_{#1}(#2)
+    $\DeleteIndex{j}{w}=\Apply{\determinantPuncturedShiftIndexOp}{j,w}$.
+\end{abbreviation}
+
+\begin{lemma}[Before and after the removed position]\label{delete_index_cases}
+    \begin{itemize}
+        \item if $w\natLt j$, then $\DeleteIndex{j}{w}=w$
+        \item if $w\notin\Fin{j}$, then $\DeleteIndex{j}{w}=\natPred{w}$
+    \end{itemize}.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{determinant_punctured_shift_index,logical_if_set_true,logical_if_set_false}.
+\end{proof}
+
+\begin{theorem}[Recovering a surviving position]\label{delete_index_preimage}
+    Let $n\in\naturals$ and $j,w\in\indicesThrough{n}$. Suppose $w\neq j$.
+    Then
+    \begin{enumerate}
+        \item $\DeleteIndex{j}{w}\in\Fin{n}$
+        \item $\apply{\SkipMap{n}{j}}{\DeleteIndex{j}{w}}=w$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $d=\SkipMap{n}{j}$.
+    $w\in\indicesThrough{n}\setminus\{j\}$ by \auto{setminus,singleton_iff}.
+    Take $i\in\Fin{n}$ such that $d(i)=w$ and
+        (($w\natLt j$ and $i=w$) or ($j\natLt w$ and $i=\natPred{w}$))
+        by \auto{suc_skip_coord_bijection}.
+    $\DeleteIndex{j}{w}=i$ by \auto{delete_index_cases,in_asymmetric}.
+    Follows.
+\end{proof}
+
+\begin{corollary}[Renumbering undoes the inclusion]\label{delete_index_skip}
+    Let $n\in\naturals$ and $j\in\indicesThrough{n}$. Let $i\in\Fin{n}$.
+    Then $\DeleteIndex{j}{\apply{\SkipMap{n}{j}}{i}}=i$.
+\end{corollary}
+\begin{proof}
+    Let $d=\SkipMap{n}{j}$ and $w=d(i)$.
+    $d\in\bijections{\Fin{n}}{\indicesThrough{n}\setminus\{j\}}$ and
+        $w\in\indicesThrough{n}$ and $w\neq j$ by \auto{skip_index_properties}.
+    $\DeleteIndex{j}{w}\in\Fin{n}$ and $d(\DeleteIndex{j}{w})=w$ by
+        \auto{delete_index_preimage}.
+    Follows by \auto{bijection_converse_apply_left}.
+\end{proof}
+
+\begin{lemma}[The inclusion preserves strict order]\label{skip_map_strictly_increasing}
+    Let $n\in\naturals$ and $j\in\indicesThrough{n}$.
+    Let $a,b\in\Fin{n}$. Suppose $a\natLt b$.
+    Then $\apply{\SkipMap{n}{j}}{a}\natLt\apply{\SkipMap{n}{j}}{b}$.
+\end{lemma}
+\begin{proof}
+    Let $d=\SkipMap{n}{j}$.
+    $j,a,b\in\naturals$ by \auto{natural_index_bound,finite_indices_member_iff}.
+    If $b\natLt j$, then $a\natLt j$ by
+        \obv{natural_lt_transitive}.
+    If $a\natLt j$, then $d(a)=a$ and $d(b)\in\{b,\suc{b}\}$ by
+        \auto{skip_map_before,skip_map_after,upair_iff}.
+    If $a\notin\Fin{j}$, then $d(a)=\suc{a}$ and $d(b)=\suc{b}$ by \auto{skip_map_after}.
+    Follows by \auto{upair_elim,suc_iff,natural_successor_in_successor_bound}.
+\end{proof}
+
+\begin{lemma}[The omitted position is never attained]\label{skip_map_avoids}
+    Let $n\in\naturals$ and $j\in\indicesThrough{n}$. Let $i\in\Fin{n}$.
+    Then $\apply{\SkipMap{n}{j}}{i}\in\indicesThrough{n}$ and
+        $\apply{\SkipMap{n}{j}}{i}\neq j$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{skip_index_properties}.
+\end{proof}
+
+\begin{lemma}[Cancelling an inclusion]\label{skip_map_injective}
+    Let $n\in\naturals$ and $j\in\indicesThrough{n}$. Let $a,b\in\Fin{n}$.
+    Suppose $\apply{\SkipMap{n}{j}}{a}=\apply{\SkipMap{n}{j}}{b}$.
+    Then $a=b$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{delete_index_skip}.
+\end{proof}
+
+\subsection{Omitting two coordinates}
+
+After omitting position $c$ the old position $w$ has number
+$\DeleteIndex{c}{w}$. The two inclusions in the composite below
+therefore leave out $c$ and $w$. Reversing the order of deletion
+gives the same increasing enumeration of the remaining coordinates.
+
+\begin{abbreviation}[Inclusion after two deletions]\label{skip_pair}
+    % @doc Map from n indices to n+2 indices that omits c and then w in the original numbering.
+    % @render \delta^{#1}_{\row{#2,#3}}
+    $\SkipPair{n}{c}{w}=\SkipMap{\suc{n}}{c}\circ\SkipMap{n}{\DeleteIndex{c}{w}}$.
+\end{abbreviation}
+
+\begin{theorem}[Range and order of a double inclusion]\label{skip_pair_properties}
+    Let $n\in\naturals$ and $c,w\in\natPlusTwo{n}$. Suppose $c\neq w$.
+    Let $s=\SkipPair{n}{c}{w}$.
+    Then
+    \begin{enumerate}
+        \item $s\in\funs{\Fin{n}}{\natPlusTwo{n}}$
+        \item $\ran{s}=\natPlusTwo{n}\setminus\{c,w\}$
+        \item for all $a,b\in\Fin{n}$ such that $a\natLt b$ we have $s(a)\natLt s(b)$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $i=\DeleteIndex{c}{w}$.
+    Let $f=\SkipMap{n}{i}$ and $g=\SkipMap{\suc{n}}{c}$.
+    $\suc{n}\in\naturals$ by \obv{omega_successor}.
+    $i\in\indicesThrough{n}$ and $g(i)=w$ by \auto{delete_index_preimage}.
+    $f\in\funs{\Fin{n}}{\indicesThrough{n}}$ and
+        $g\in\funs{\indicesThrough{n}}{\natPlusTwo{n}}$ by \auto{skip_map_type}.
+    $s\in\funs{\Fin{n}}{\natPlusTwo{n}}$ by \auto{funs_circ}.
+    $f\in\bijections{\Fin{n}}{\indicesThrough{n}\setminus\{i\}}$ and
+        $g\in\bijections{\indicesThrough{n}}{\natPlusTwo{n}\setminus\{c\}}$ by
+        \auto{skip_index_properties}.
+    $\ran{f}=\indicesThrough{n}\setminus\{i\}$ by \auto{bijections,ran_of_surj}.
+    $\ran{s}=\img{g}{\ran{f}}$ by \auto{relation_composition_range,funs_is_relation}.
+    $\img{g}{\ran{f}}=(\natPlusTwo{n}\setminus\{c\})\setminus\{w\}$ by
+        \auto{bijection_image_without_point}.
+    $\ran{s}=\natPlusTwo{n}\setminus\{c,w\}$ by
+        \auto{setext,setminus,singleton_iff,upair_iff}.
+    Show that for all $a,b\in\Fin{n}$ such that $a\natLt b$ we have $s(a)\natLt s(b)$.
+    \begin{subproof}
+        Fix $a,b\in\Fin{n}$.
+        Suppose $a\natLt b$.
+        $f(a),f(b)\in\indicesThrough{n}$ and $s(a)=g(f(a))$ and $s(b)=g(f(b))$ by
+            \auto{funs_circ_apply}.
+        $f(a)\natLt f(b)$ by \auto{skip_map_strictly_increasing}.
+        Follows by \auto{skip_map_strictly_increasing}.
+    \end{subproof}
+    Follows.
+\end{proof}
+
+\begin{theorem}[The order of two deletions does not matter]\label{skip_pair_commute}
+    Let $n\in\naturals$ and $c,w\in\natPlusTwo{n}$. Suppose $c\neq w$.
+    Then $\SkipPair{n}{c}{w}=\SkipPair{n}{w}{c}$.
+\end{theorem}
+\begin{proof}
+    Let $p=\SkipPair{n}{c}{w}$ and $q=\SkipPair{n}{w}{c}$.
+    $p,q\in\funs{\Fin{n}}{\natPlusTwo{n}}$ by \auto{skip_pair_properties}.
+    For all $a,b\in\Fin{n}$ such that $a\natLt b$ we have
+        $p(a)\natLt p(b)$ and $q(a)\natLt q(b)$ by \auto{skip_pair_properties}.
+    $\{c,w\}=\{w,c\}$ by \auto{setext,upair_iff}.
+    $\ran{p}=\ran{q}$ by \auto{skip_pair_properties}.
+    Follows by \auto{omega_successor,finite_increasing_enumerations_equal}.
+\end{proof}
+
+\subsection{The two index sums}
+
+With the smaller position first, the second position decreases by
+one. Reversing the order leaves the smaller position unchanged.
+Hence the two index sums are consecutive and have opposite parity.
+
+\begin{lemma}[Deleting the smaller position first]\label{delete_index_sum_step}
+    Let $c,w\in\naturals$. Suppose $c\natLt w$.
+    Then $\suc{c+\DeleteIndex{c}{w}}=w+\DeleteIndex{w}{c}$.
+\end{lemma}
+\begin{proof}
+    $w\neq 0$ and $w\notin\Fin{c}$ by \auto{emptyset,in_asymmetric}.
+    $\natPred{w}\in\naturals$ and $w=\suc{\natPred{w}}$ by
+        \auto{natural_successor_of_predecessor}.
+    $\DeleteIndex{c}{w}=\natPred{w}$ and $\DeleteIndex{w}{c}=c$ by \auto{delete_index_cases}.
+    $\natPred{w}+c=c+\natPred{w}$ by \obv{natural_addition_commutative}.
+    Follows by \auto{num_addition_successor_left}.
+\end{proof}
+
+\begin{corollary}[The two sums are consecutive]\label{delete_index_sums_consecutive}
+    Let $c,w\in\naturals$. Suppose $c\neq w$.
+    Then $\suc{c+\DeleteIndex{c}{w}}=w+\DeleteIndex{w}{c}$ or
+        $\suc{w+\DeleteIndex{w}{c}}=c+\DeleteIndex{c}{w}$.
+\end{corollary}
+\begin{proof}
+    Follows by \auto{natural_order_trichotomy,delete_index_sum_step}.
+\end{proof}

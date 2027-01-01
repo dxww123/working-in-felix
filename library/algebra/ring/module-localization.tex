@@ -1,0 +1,2212 @@
+\import{algebra/ring/localization.tex}
+\import{algebra/ring/localization-universal.tex}
+\import{algebra/module/basic/basic.tex}
+\import{algebra/module/basic/add-laws.tex}
+\import{algebra/module/basic/subtraction.tex}
+\import{algebra/module/basic/submodule.tex}
+\import{algebra/module/basic/linear-map.tex}
+\import{algebra/module/basic/kernel-image.tex}
+\import{algebra/module/basic/quotient.tex}
+\import{algebra/module/basic/module-quotient-descent.tex}
+\import{algebra/module/basic/isomorphism-theorems.tex}
+\import{relation/quotient-lift.tex}
+\import{set/logical-graph.tex}
+\import{algebra/ring/multiplication-notation.tex}
+\import{algebra/module/basic/scalar-cancellation.tex}
+
+\section{Localization of modules and exactness}
+
+Let $S$ be a multiplicative subset of a commutative ring $R$ and let $M$
+be a left $R$-module. In $\LocMod{R}{S}{M}$ two fractions $m/s$ and $n/t$
+agree precisely when some $u\in S$ satisfies
+\[
+    (ut)\cdot m=(us)\cdot n.
+\]
+This extra factor allows elements of $S$ to annihilate nonzero vectors.
+
+The map $m\mapsto m/1$ gives the universal factorization of semilinear maps
+from $M$ to modules over $\Localization{R}{S}$. Localization preserves
+exact sequences. In particular, kernels and cokernels can be computed
+before or after localization.
+
+\subsection{Module fractions and the localization equivalence}
+
+\begin{definition}\label{loc_mod_pairs}
+    % @doc numerator-denominator pairs for module localization · Cartesian product `carrier[M] \times S`
+    % @render \mathrm{Pairs}(#1,#2)
+    $\locModPairs{M}{S}=\carrier[M]\times S$.
+\end{definition}
+
+\begin{definition}\label{loc_mod_relation}
+    % @doc module localization equivalence on `\locModPairs{M}{S}` · `(m,s) ~ (n,t)` iff `(u*t) \cdot m = (u*s) \cdot n` for some `u in S`
+    % @render \sim_{#2,#3}
+    % @hide R
+    $\locModRelation{R}{S}{M}=
+        \{w\in\locModPairs{M}{S}\times\locModPairs{M}{S}\mid
+            \text{there exists $u\in S$ such that
+                $(u*_{R}\snd{\snd{w}})\bullet_{M}\fst{\fst{w}}
+                    =(u*_{R}\snd{\fst{w}})\bullet_{M}\fst{\snd{w}}$}\}$.
+\end{definition}
+
+\begin{proposition}\label{loc_mod_pairs_iff}
+    $p\in\locModPairs{M}{S}$ iff
+        there exists $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $p=(m,s)$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{loc_mod_pairs,times_elem_is_tuple,times_tuple_intro,
+            times_tuple_elim}.
+\end{proof}
+
+\begin{proposition}\label{loc_mod_pair_proj}
+    Let $p\in\locModPairs{M}{S}$.
+    Then $\fst{p}\in\carrier[M]$ and $\snd{p}\in S$ and $p=(\fst{p},\snd{p})$.
+\end{proposition}
+\begin{proof}
+    Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+        $p=(m,s)$ by \obv{loc_mod_pairs_iff}.
+    Take $s\in S$ such that $p=(m,s)$.
+    Follows by \auto{fst_eq,snd_eq}.
+\end{proof}
+
+\begin{proposition}\label{loc_pair_proj}
+    Let $p\in\locPairs{R}{S}$.
+    Then $\fst{p}\in\carrier[R]$ and $\snd{p}\in S$ and $p=(\fst{p},\snd{p})$.
+\end{proposition}
+\begin{proof}
+    Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+        $p=(a,s)$ by \obv{loc_pairs_iff}.
+    Take $s\in S$ such that $p=(a,s)$.
+    Follows by \auto{fst_eq,snd_eq}.
+\end{proof}
+
+\begin{proposition}\label{loc_mod_relation_iff}
+    Let $m,n\in\carrier[M]$ and $s,t\in S$.
+    Then $(m,s)\mathrel{\locModRelation{R}{S}{M}}(n,t)$ iff
+        there exists $u\in S$ such that
+            $(u*_{R}t)\bullet_{M}m
+                =(u*_{R}s)\bullet_{M}n$.
+\end{proposition}
+\begin{proof}
+    $(m,s),(n,t)\in\locModPairs{M}{S}$ by \auto{loc_mod_pairs,times_tuple_intro}.
+    $((m,s),(n,t))\in\locModPairs{M}{S}\times\locModPairs{M}{S}$ by
+        \obv{times_tuple_intro}.
+    $\fst{((m,s),(n,t))}=(m,s)$ and $\snd{((m,s),(n,t))}=(n,t)$ and
+        $\fst{(m,s)}=m$ and $\snd{(m,s)}=s$ and
+        $\fst{(n,t)}=n$ and $\snd{(n,t)}=t$ by \obv{fst_eq,snd_eq}.
+    Follows by \auto{loc_mod_relation}.
+\end{proof}
+
+\begin{theorem}\label{loc_mod_relation_is_equivalence}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Then $\locModRelation{R}{S}{M}$ is an equivalence on $\locModPairs{M}{S}$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ and $\ringOne[R]\in S$ by
+        \obv{multiplicative_subset_subseteq_carrier,multiplicative_subset_one}.
+    Let $A=\locModPairs{M}{S}$ and $E=\locModRelation{R}{S}{M}$.
+    $E\subseteq A\times A$ by \auto{loc_mod_relation,subseteq}.
+    Show that $E$ is reflexive on $A$.
+    \begin{subproof}
+        Show that for every $p\in A$ we have $p\mathrel{E}p$.
+        \begin{subproof}
+            Fix $p\in A$.
+            Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+                $p=(m,s)$ by \obv{loc_mod_pairs_iff}.
+            Take $s\in S$ such that $p=(m,s)$.
+            $(\ringOne[R]*_{R}s)\bullet_{M}m
+                =(\ringOne[R]*_{R}s)\bullet_{M}m$.
+            Follows by \auto{loc_mod_relation_iff}.
+        \end{subproof}
+        Follows by \obv{reflexive_on}.
+    \end{subproof}
+    Show that $E$ is symmetric.
+    \begin{subproof}
+        Show that for all $p,q$ such that $p\mathrel{E}q$ we have $q\mathrel{E}p$.
+        \begin{subproof}
+            Fix $p,q$.
+            Assume $p\mathrel{E}q$.
+            $(p,q)\in A\times A$ by \obv{subseteq}.
+            $p,q\in A$ by \obv{times_tuple_elim}.
+            Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+                $p=(m,s)$ by \obv{loc_mod_pairs_iff}.
+            Take $s\in S$ such that $p=(m,s)$.
+            Take $n\in\carrier[M]$ such that there exists $t\in S$ such that
+                $q=(n,t)$ by \obv{loc_mod_pairs_iff}.
+            Take $t\in S$ such that $q=(n,t)$.
+            Take $u\in S$ such that
+                $(u*_{R}t)\bullet_{M}m
+                    =(u*_{R}s)\bullet_{M}n$ by
+                \auto{loc_mod_relation_iff}.
+            Follows by \auto{loc_mod_relation_iff}.
+        \end{subproof}
+        Follows by \obv{symmetric}.
+    \end{subproof}
+    Show that $E$ is transitive.
+    \begin{subproof}
+        Show that for all $p,q,w$ such that $p\mathrel{E}q$ and $q\mathrel{E}w$
+            we have $p\mathrel{E}w$.
+        \begin{subproof}
+            Fix $p,q,w$.
+            Assume $p\mathrel{E}q$ and $q\mathrel{E}w$.
+            $(p,q),(q,w)\in A\times A$ by \obv{subseteq}.
+            $p,q,w\in A$ by \obv{times_tuple_elim}.
+            Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+                $p=(m,s)$ by \obv{loc_mod_pairs_iff}.
+            Take $s\in S$ such that $p=(m,s)$.
+            Take $n\in\carrier[M]$ such that there exists $t\in S$ such that
+                $q=(n,t)$ by \obv{loc_mod_pairs_iff}.
+            Take $t\in S$ such that $q=(n,t)$.
+            Take $k\in\carrier[M]$ such that there exists $r\in S$ such that
+                $w=(k,r)$ by \obv{loc_mod_pairs_iff}.
+            Take $r\in S$ such that $w=(k,r)$.
+            Take $u_1\in S$ such that
+                $(u_1*_{R}t)\bullet_{M}m
+                    =(u_1*_{R}s)\bullet_{M}n$ by
+                \auto{loc_mod_relation_iff}.
+            Take $u_2\in S$ such that
+                $(u_2*_{R}r)\bullet_{M}n
+                    =(u_2*_{R}t)\bullet_{M}k$ by
+                \auto{loc_mod_relation_iff}.
+            $s,t,r,u_1,u_2\in\carrier[R]$ by \obv{subseteq}.
+            Let $u=(u_1*_{R}u_2)*_{R}t$.
+            $u_1*_{R}u_2\in S$ by \obv{multiplicative_subset_mul}.
+            $u\in S$ by \obv{multiplicative_subset_mul}.
+            $u,u_1*_{R}u_2,u_2*_{R}r,u_1*_{R}t,
+                u_1*_{R}s,u_2*_{R}t\in\carrier[R]$ by
+                \auto{subseteq,ring_mul_type}.
+            $u*_{R}r=(u_2*_{R}r)*_{R}(u_1*_{R}t)$
+                by \auto{ring_mul_associative,commutative_ring_mul_commutative,
+                    ring_mul_type}.
+            $(u_2*_{R}r)*_{R}(u_1*_{R}s)
+                =(u_1*_{R}s)*_{R}(u_2*_{R}r)$ by
+                \obv{commutative_ring_mul_commutative}.
+            $u*_{R}s=(u_1*_{R}s)*_{R}(u_2*_{R}t)$
+                by \auto{ring_mul_associative,commutative_ring_mul_commutative,
+                    ring_mul_type}.
+            \begin{align*}
+                ((u*_{R}r)\bullet_{M}m)
+                    &= ((u_2*_{R}r)*_{R}(u_1*_{R}t))\bullet_{M}m \\
+                    &= ((u_2*_{R}r)\bullet_{M}((u_1*_{R}t)\bullet_{M}m))
+                        \explanation{by \obv{module_mul_associative}} \\
+                    &= (u_2*_{R}r)\bullet_{M}((u_1*_{R}s)\bullet_{M}n) \\
+                    &= (((u_2*_{R}r)*_{R}(u_1*_{R}s))\bullet_{M}n)
+                        \explanation{by \obv{module_mul_associative}} \\
+                    &= ((u_1*_{R}s)*_{R}(u_2*_{R}r))\bullet_{M}n \\
+                    &= ((u_1*_{R}s)\bullet_{M}((u_2*_{R}r)\bullet_{M}n))
+                        \explanation{by \obv{module_mul_associative}} \\
+                    &= (u_1*_{R}s)\bullet_{M}((u_2*_{R}t)\bullet_{M}k) \\
+                    &= (((u_1*_{R}s)*_{R}(u_2*_{R}t))\bullet_{M}k)
+                        \explanation{by \obv{module_mul_associative}} \\
+                    &= (u*_{R}s)\bullet_{M}k
+            \end{align*}
+            Follows by \auto{loc_mod_relation_iff}.
+        \end{subproof}
+        Follows by \obv{transitive}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}\label{loc_mod_carrier}
+    % @doc underlying carrier set of the localized module `S^{-1}M` · quotient of `\locModPairs{M}{S}` by `\locModRelation{R}{S}{M}`
+    % @render \mathrm{car}(#2^{-1}#3)
+    % @hide R
+    $\locModCarrier{R}{S}{M}=
+        \quotient{\locModPairs{M}{S}}{\locModRelation{R}{S}{M}}$.
+\end{definition}
+
+\begin{definition}\label{loc_mod_mk}
+    % @doc module fraction `m/s` in `S^{-1}M` · equivalence class of `(m,s)` under `\locModRelation{R}{S}{M}`
+    % @render (#4/#5)_{#2^{-1}#3}
+    % @hide R
+    $\LocModMk{R}{S}{M}{m}{s}=
+        \equivalenceClass{\locModRelation{R}{S}{M}}{(m,s)}$.
+\end{definition}
+
+\begin{proposition}\label{loc_mod_mk_type}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Let $m\in\carrier[M]$ and $s\in S$.
+    Then $\LocModMk{R}{S}{M}{m}{s}\in\locModCarrier{R}{S}{M}$.
+\end{proposition}
+\begin{proof}
+    $(m,s)\in\locModPairs{M}{S}$ by \auto{loc_mod_pairs,times_tuple_intro}.
+    Follows by \auto{loc_mod_mk,loc_mod_carrier,quotient}.
+\end{proof}
+
+\begin{proposition}\label{loc_mod_carrier_iff}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Then $x\in\locModCarrier{R}{S}{M}$ iff
+        there exists $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$.
+\end{proposition}
+\begin{proof}
+    Show that if $x\in\locModCarrier{R}{S}{M}$ then
+        there exists $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$.
+    \begin{subproof}
+        Assume $x\in\locModCarrier{R}{S}{M}$.
+        Take $p\in\locModPairs{M}{S}$ such that
+            $x=\equivalenceClass{\locModRelation{R}{S}{M}}{p}$ by
+            \auto{loc_mod_carrier,quotient}.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $p=(m,s)$ by \obv{loc_mod_pairs_iff}.
+        Take $s\in S$ such that $p=(m,s)$.
+        Follows with witness $m$ by \auto{loc_mod_mk}.
+    \end{subproof}
+    Show that if there exists $m\in\carrier[M]$ such that there exists $s\in S$
+        such that $x=\LocModMk{R}{S}{M}{m}{s}$ then
+        $x\in\locModCarrier{R}{S}{M}$.
+    \begin{subproof}
+        Assume there exists $m\in\carrier[M]$ such that there exists $s\in S$
+            such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        Follows by \auto{loc_mod_mk_type}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{loc_mod_mk_eq_iff}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Let $m,n\in\carrier[M]$ and $s,t\in S$.
+    Then $\LocModMk{R}{S}{M}{m}{s}=\LocModMk{R}{S}{M}{n}{t}$ iff
+        there exists $u\in S$ such that
+            $(u*_{R}t)\bullet_{M}m
+                =(u*_{R}s)\bullet_{M}n$.
+\end{theorem}
+\begin{proof}
+    $\locModRelation{R}{S}{M}$ is an equivalence on $\locModPairs{M}{S}$ by
+        \obv{loc_mod_relation_is_equivalence}.
+    $(m,s),(n,t)\in\locModPairs{M}{S}$ by \auto{loc_mod_pairs,times_tuple_intro}.
+    $\LocModMk{R}{S}{M}{m}{s}=\LocModMk{R}{S}{M}{n}{t}$ iff
+        $(m,s)\mathrel{\locModRelation{R}{S}{M}}(n,t)$ by
+        \auto{loc_mod_mk,equiv_iff_equivclasses_eq}.
+    Follows by \obv{loc_mod_relation_iff}.
+\end{proof}
+
+\begin{proposition}\label{loc_mod_mk_cancel}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Let $m\in\carrier[M]$ and $s,t\in S$.
+    Then $\LocModMk{R}{S}{M}{t\bullet_{M}m}{t*_{R}s}
+        =\LocModMk{R}{S}{M}{m}{s}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ and $\ringOne[R]\in S$ by
+        \obv{multiplicative_subset_subseteq_carrier,multiplicative_subset_one}.
+    $s,t,\ringOne[R]\in\carrier[R]$ by \obv{subseteq}.
+    $t*_{R}s\in S$ by \obv{multiplicative_subset_mul}.
+    $t\bullet_{M}m\in\carrier[M]$ by \obv{module_scalar_type}.
+    $\ringOne[R]*_{R}s=s$ and
+        $\ringOne[R]*_{R}(t*_{R}s)=t*_{R}s$ by
+        \obv{ring_mul_one_left,ring_mul_type}.
+    $(\ringOne[R]*_{R}s)\bullet_{M}(t\bullet_{M}m)
+        =(s*_{R}t)\bullet_{M}m$ by
+        \auto{module_mul_associative}.
+    $s*_{R}t=t*_{R}s$ by
+        \obv{commutative_ring_mul_commutative}.
+    Follows by \auto{loc_mod_mk_eq_iff}.
+\end{proof}
+
+\subsection{Exact $\Localization{R}{S}$-module structure on $\LocMod{R}{S}{M}$}
+
+Addition, negation, and scalar multiplication by $\Localization{R}{S}$ are
+descended directly from representatives via `quotientDescent` and
+`quotientBinaryDescent`.
+
+\begin{definition}\label{loc_mod_add}
+    % @doc addition graph on `S^{-1}M` · sends `(m/s, n/t)` to `(t \cdot m + s \cdot n)/(s*t)`
+    % @render +_{#2^{-1}#3}
+    % @hide R
+    $\locModAdd{R}{S}{M}=
+        \quotientBinaryDescent{
+            \Apply{\heteroBinaryGraphOnOp}{
+                \locModPairs{M}{S},\locModPairs{M}{S},
+                \fun{p,q:\Set}{
+                    \LocModMk{R}{S}{M}{
+                        \vectorAdd[M](\snd{q}\bullet_{M}\fst{p},\snd{p}\bullet_{M}\fst{q})}{
+                        \snd{p}*_{R}\snd{q}}}}}
+            {\locModPairs{M}{S}}{\locModRelation{R}{S}{M}}
+            {\locModPairs{M}{S}}{\locModRelation{R}{S}{M}}$.
+\end{definition}
+
+\begin{definition}\label{loc_mod_zero}
+    % @doc zero element of `S^{-1}M` · fraction `0_M / 1_R`
+    % @render 0_{#2^{-1}#3}
+    % @hide R
+    $\locModZero{R}{S}{M}=\LocModMk{R}{S}{M}{\vectorZero[M]}{\ringOne[R]}$.
+\end{definition}
+
+\begin{definition}\label{loc_mod_neg}
+    % @doc additive inverse graph on `S^{-1}M` · sends `m/s` to `(-m)/s`
+    % @render -_{#2^{-1}#3}
+    % @hide R
+    $\locModNeg{R}{S}{M}=
+        \quotientDescent{
+            \graphOnDomainOp{\locModPairs{M}{S}}{p}{\LocModMk{R}{S}{M}{\vectorNeg[M](\fst{p})}{\snd{p}}}}
+            {\locModPairs{M}{S}}{\locModRelation{R}{S}{M}}$.
+\end{definition}
+
+\begin{definition}\label{loc_mod_scalar}
+    % @doc scalar multiplication graph of `S^{-1}R` on `S^{-1}M` · sends `(a/s, m/t)` to `(a \cdot m)/(s*t)`
+    % @render \cdot_{#2^{-1}#3}
+    % @hide R
+    $\locModScalar{R}{S}{M}=
+        \quotientBinaryDescent{
+            \Apply{\heteroBinaryGraphOnOp}{
+                \locPairs{R}{S},\locModPairs{M}{S},
+                \fun{p,q:\Set}{
+                    \LocModMk{R}{S}{M}{
+                        \fst{p}\bullet_{M}\fst{q}}{
+                        \snd{p}*_{R}\snd{q}}}}}
+            {\locPairs{R}{S}}{\locRelation{R}{S}}
+            {\locModPairs{M}{S}}{\locModRelation{R}{S}{M}}$.
+\end{definition}
+
+\begin{definition}\label{loc_mod}
+    % @doc localized module `S^{-1}M` over `S^{-1}R` · exact left module record on `\locModCarrier{R}{S}{M}`
+    % @render #2^{-1}#3
+    % @hide R
+    $\LocMod{R}{S}{M}=
+        \structure[left module over \Localization{R}{S}]{
+            \carrier=\locModCarrier{R}{S}{M},
+            \mul=\locModAdd{R}{S}{M},
+            \neutral=\locModZero{R}{S}{M},
+            \groupInv=\locModNeg{R}{S}{M},
+            \scalarMul=\locModScalar{R}{S}{M}
+        }$.
+\end{definition}
+
+\begin{proposition}\label{loc_mod_fields}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $N=\LocMod{R}{S}{M}$.
+    Then
+    \begin{enumerate}
+        \item $\carrier[N]=\locModCarrier{R}{S}{M}$
+        \item $\mul[N]=\locModAdd{R}{S}{M}$
+        \item $\vectorZero[N]=\locModZero{R}{S}{M}$
+        \item $\groupInv[N]=\locModNeg{R}{S}{M}$
+        \item $\scalarMul[N]=\locModScalar{R}{S}{M}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\Localization{R}{S}$ is a ring by
+        \obv{localization_is_commutative_ring,commutative_ring_is_ring}.
+    Follows by
+        \auto{loc_mod,
+            left_moduleaggregateprojection_carrier,
+            left_moduleaggregateprojection_mul,
+            left_moduleaggregateprojection_neutral,
+            left_moduleaggregateprojection_groupInv,
+            left_moduleaggregateprojection_scalarMul}.
+\end{proof}
+
+\begin{proposition}\label{loc_mod_add_props}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Then $\locModAdd{R}{S}{M}
+            \in\funs{\locModCarrier{R}{S}{M}\times\locModCarrier{R}{S}{M}}
+                {\locModCarrier{R}{S}{M}}$ and
+        for all $m,n\in\carrier[M]$ we have for all $s,t\in S$ we have
+            $\apply{\locModAdd{R}{S}{M}}{
+                (\LocModMk{R}{S}{M}{m}{s},\LocModMk{R}{S}{M}{n}{t})}
+            =\LocModMk{R}{S}{M}{
+                \vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)}{
+                s*_{R}t}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $M$ is a commutative group by \obv{module_is_commutative_group}.
+    $M$ is a magma by
+        \obv{module_is_group,group_is_monoid,monoid_is_magma}.
+    Let $A=\locModPairs{M}{S}$, $E=\locModRelation{R}{S}{M}$, and
+        $B=\locModCarrier{R}{S}{M}$.
+    $E$ is an equivalence on $A$ by \obv{loc_mod_relation_is_equivalence}.
+    Let $F_0=\Apply{\heteroBinaryGraphOnOp}{A,A,
+        \fun{p,q:\Set}{\LocModMk{R}{S}{M}{
+            \vectorAdd[M](\snd{q}\bullet_{M}\fst{p},\snd{p}\bullet_{M}\fst{q})}{
+            \snd{p}*_{R}\snd{q}}}}$.
+    Show that for all $p,q$ such that $p\in A$ and $q\in A$ we have
+        $\LocModMk{R}{S}{M}{
+            \vectorAdd[M](\snd{q}\bullet_{M}\fst{p},\snd{p}\bullet_{M}\fst{q})}{
+            \snd{p}*_{R}\snd{q}}\in B$.
+    \begin{subproof}
+        Fix $p,q$.
+        Assume $p\in A$ and $q\in A$.
+        Let $m=\fst{p}$, $s=\snd{p}$, $n=\fst{q}$, and $t=\snd{q}$.
+        $m,n\in\carrier[M]$ and $s,t\in S$ by \obv{loc_mod_pair_proj}.
+        $s,t\in\carrier[R]$ by \obv{subseteq}.
+        $t\bullet_{M}m,s\bullet_{M}n\in\carrier[M]$ by
+            \obv{module_scalar_type}.
+        $\vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)\in\carrier[M]$ by
+            \obv{magma_welldef}.
+        $s*_{R}t\in S$ by \obv{multiplicative_subset_mul}.
+        Follows by \auto{loc_mod_mk_type}.
+    \end{subproof}
+    $F_0\in\funs{A\times A}{B}$ by
+        \auto{logical_heterogeneous_binary_graph_on_type}.
+    Show that for all $p,p'\in A$ we have for all $q,q'\in A$ such that
+        $p\mathrel{E}p'$ and $q\mathrel{E}q'$ we have
+        $F_0((p,q))=F_0((p',q'))$.
+    \begin{subproof}
+        Fix $p,p'\in A$ and $q,q'\in A$.
+        Assume $p\mathrel{E}p'$ and $q\mathrel{E}q'$.
+        Let $m=\fst{p}$ and $m'=\fst{p'}$.
+        Let $n=\fst{q}$ and $n'=\fst{q'}$.
+        $m,m',n,n'\in\carrier[M]$ by \obv{loc_mod_pair_proj}.
+        Let $s=\snd{p}$ and $s'=\snd{p'}$.
+        Let $t=\snd{q}$ and $t'=\snd{q'}$.
+        $s,s',t,t'\in S$ and
+            $p=(m,s)$ and
+            $p'=(m',s')$ and
+            $q=(n,t)$ and
+            $q'=(n',t')$ by \obv{loc_mod_pair_proj}.
+        Take $u_1\in S$ such that
+            $(u_1*_{R}s')\bullet_{M}m
+                =(u_1*_{R}s)\bullet_{M}m'$ by
+            \auto{loc_mod_relation_iff}.
+        Take $u_2\in S$ such that
+            $(u_2*_{R}t')\bullet_{M}n
+                =(u_2*_{R}t)\bullet_{M}n'$ by
+            \auto{loc_mod_relation_iff}.
+        $s,s',t,t',u_1,u_2\in\carrier[R]$ by \obv{subseteq}.
+        Let $u=u_1*_{R}u_2$.
+        $u\in S$ and $s*_{R}t\in S$ and $s'*_{R}t'\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $u\in\carrier[R]$ by \obv{subseteq}.
+        $t\bullet_{M}m,s\bullet_{M}n,
+            t'\bullet_{M}m',s'\bullet_{M}n'\in\carrier[M]$ by
+            \obv{module_scalar_type}.
+        $\vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)\in\carrier[M]$ and
+            $\vectorAdd[M](t'\bullet_{M}m',s'\bullet_{M}n')\in\carrier[M]$
+            by \obv{magma_welldef}.
+        Let $c_1=u*_{R}(s'*_{R}t')$ and
+            $c_2=u*_{R}(s*_{R}t)$.
+        $c_1,c_2,t*_{R}t',s*_{R}s',
+            u_2*_{R}(t*_{R}t'),
+            u_1*_{R}(s*_{R}s'),
+            u_1*_{R}s',u_1*_{R}s,
+            u_2*_{R}t',u_2*_{R}t\in\carrier[R]$ by
+            \obv{ring_mul_type}.
+        Show that $c_1*_{R}t
+            =(u_2*_{R}(t*_{R}t'))*_{R}(u_1*_{R}s')$.
+        \begin{subproof}
+            \begin{align*}
+                (c_1*_{R}t)
+                    &= ((u_1*_{R}u_2)*_{R}((s'*_{R}t')*_{R}t))
+                        \explanation{by \auto{ring_mul_associative,ring_mul_type}} \\
+                    &= ((u_1*_{R}u_2)*_{R}(s'*_{R}(t*_{R}t')))
+                        \explanation{by \auto{ring_mul_associative,
+                            commutative_ring_mul_commutative,ring_mul_type}} \\
+                    &= ((u_1*_{R}s')*_{R}(u_2*_{R}(t*_{R}t')))
+                        \explanation{by \auto{ring_mul_associative,
+                            commutative_ring_mul_commutative,ring_mul_type}} \\
+                    &= ((u_2*_{R}(t*_{R}t'))*_{R}(u_1*_{R}s'))
+                        \explanation{by \obv{commutative_ring_mul_commutative}}
+            \end{align*}
+            Follows by \auto.
+        \end{subproof}
+        Show that $c_2*_{R}t'
+            =(u_2*_{R}(t*_{R}t'))*_{R}(u_1*_{R}s)$.
+        \begin{subproof}
+            \begin{align*}
+                (c_2*_{R}t')
+                    &= ((u_1*_{R}u_2)*_{R}((s*_{R}t)*_{R}t'))
+                        \explanation{by \auto{ring_mul_associative,ring_mul_type}} \\
+                    &= ((u_1*_{R}u_2)*_{R}(s*_{R}(t*_{R}t')))
+                        \explanation{by \auto{ring_mul_associative,ring_mul_type}} \\
+                    &= ((u_1*_{R}s)*_{R}(u_2*_{R}(t*_{R}t')))
+                        \explanation{by \auto{ring_mul_associative,
+                            commutative_ring_mul_commutative,ring_mul_type}} \\
+                    &= ((u_2*_{R}(t*_{R}t'))*_{R}(u_1*_{R}s))
+                        \explanation{by \obv{commutative_ring_mul_commutative}}
+            \end{align*}
+            Follows by \auto.
+        \end{subproof}
+        Show that $c_1*_{R}s
+            =(u_1*_{R}(s*_{R}s'))*_{R}(u_2*_{R}t')$.
+        \begin{subproof}
+            \begin{align*}
+                (c_1*_{R}s)
+                    &= ((u_1*_{R}u_2)*_{R}((s'*_{R}t')*_{R}s))
+                        \explanation{by \auto{ring_mul_associative,ring_mul_type}} \\
+                    &= ((u_1*_{R}u_2)*_{R}((s*_{R}s')*_{R}t'))
+                        \explanation{by \auto{ring_mul_associative,
+                            commutative_ring_mul_commutative,ring_mul_type}} \\
+                    &= ((u_1*_{R}(s*_{R}s'))*_{R}(u_2*_{R}t'))
+                        \explanation{by \auto{ring_mul_associative,
+                            commutative_ring_mul_commutative,ring_mul_type}}
+            \end{align*}
+            Follows by \auto.
+        \end{subproof}
+        Show that $c_2*_{R}s'
+            =(u_1*_{R}(s*_{R}s'))*_{R}(u_2*_{R}t)$.
+        \begin{subproof}
+            \begin{align*}
+                (c_2*_{R}s')
+                    &= ((u_1*_{R}u_2)*_{R}((s*_{R}t)*_{R}s'))
+                        \explanation{by \auto{ring_mul_associative,ring_mul_type}} \\
+                    &= ((u_1*_{R}u_2)*_{R}((s*_{R}s')*_{R}t))
+                        \explanation{by \auto{ring_mul_associative,
+                            commutative_ring_mul_commutative,ring_mul_type}} \\
+                    &= ((u_1*_{R}(s*_{R}s'))*_{R}(u_2*_{R}t))
+                        \explanation{by \auto{ring_mul_associative,
+                            commutative_ring_mul_commutative,ring_mul_type}}
+            \end{align*}
+            Follows by \auto.
+        \end{subproof}
+        Show that $c_1\bullet_{M}(t\bullet_{M}m)
+            =c_2\bullet_{M}(t'\bullet_{M}m')$.
+        \begin{subproof}
+            \begin{align*}
+                (c_1\bullet_{M}(t\bullet_{M}m))
+                    &= ((c_1*_{R}t)\bullet_{M}m)
+                        \explanation{by \auto{module_mul_associative}} \\
+                    &= ((u_2*_{R}(t*_{R}t'))*_{R}(u_1*_{R}s'))\bullet_{M}m \\
+                    &= ((u_2*_{R}(t*_{R}t'))\bullet_{M}((u_1*_{R}s')\bullet_{M}m))
+                        \explanation{by \auto{module_mul_associative}} \\
+                    &= (u_2*_{R}(t*_{R}t'))\bullet_{M}((u_1*_{R}s)\bullet_{M}m') \\
+                    &= (((u_2*_{R}(t*_{R}t'))*_{R}(u_1*_{R}s))\bullet_{M}m')
+                        \explanation{by \auto{module_mul_associative}} \\
+                    &= (c_2*_{R}t')\bullet_{M}m' \\
+                    &= (c_2\bullet_{M}(t'\bullet_{M}m'))
+                        \explanation{by \auto{module_mul_associative}}
+            \end{align*}
+            Follows by \auto.
+        \end{subproof}
+        Show that $c_1\bullet_{M}(s\bullet_{M}n)
+            =c_2\bullet_{M}(s'\bullet_{M}n')$.
+        \begin{subproof}
+            \begin{align*}
+                (c_1\bullet_{M}(s\bullet_{M}n))
+                    &= ((c_1*_{R}s)\bullet_{M}n)
+                        \explanation{by \auto{module_mul_associative}} \\
+                    &= ((u_1*_{R}(s*_{R}s'))*_{R}(u_2*_{R}t'))\bullet_{M}n \\
+                    &= ((u_1*_{R}(s*_{R}s'))\bullet_{M}((u_2*_{R}t')\bullet_{M}n))
+                        \explanation{by \auto{module_mul_associative}} \\
+                    &= (u_1*_{R}(s*_{R}s'))\bullet_{M}((u_2*_{R}t)\bullet_{M}n') \\
+                    &= (((u_1*_{R}(s*_{R}s'))*_{R}(u_2*_{R}t))\bullet_{M}n')
+                        \explanation{by \auto{module_mul_associative}} \\
+                    &= (c_2*_{R}s')\bullet_{M}n' \\
+                    &= (c_2\bullet_{M}(s'\bullet_{M}n'))
+                        \explanation{by \auto{module_mul_associative}}
+            \end{align*}
+            Follows by \auto.
+        \end{subproof}
+        $c_1\bullet_{M}\vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)
+            =\vectorAdd[M](c_1\bullet_{M}(t\bullet_{M}m),c_1\bullet_{M}(s\bullet_{M}n))$ and
+            $c_2\bullet_{M}\vectorAdd[M](t'\bullet_{M}m',s'\bullet_{M}n')
+            =\vectorAdd[M](c_2\bullet_{M}(t'\bullet_{M}m'),c_2\bullet_{M}(s'\bullet_{M}n'))$ by
+            \obv{module_scalar_vector_distributive}.
+        $F_0((p,q))=\LocModMk{R}{S}{M}{
+                \vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)}{
+                s*_{R}t}$ and
+            $F_0((p',q'))=\LocModMk{R}{S}{M}{
+                \vectorAdd[M](t'\bullet_{M}m',s'\bullet_{M}n')}{
+                s'*_{R}t'}$ by
+            \auto{logical_heterogeneous_binary_graph_on_apply}.
+        Follows by \auto{loc_mod_mk_eq_iff}.
+    \end{subproof}
+    $\quotientBinaryCompatible{F_0}{A}{E}{A}{E}$ by
+        \obv{quotient_binary_compatible}.
+    $\locModAdd{R}{S}{M}\in\funs{B\times B}{B}$ by
+        \auto{loc_mod_add,loc_mod_carrier,quotient_binary_descent_type}.
+    Show that for all $m,n\in\carrier[M]$ we have for all $s,t\in S$ we have
+        $\apply{\locModAdd{R}{S}{M}}{
+            (\LocModMk{R}{S}{M}{m}{s},\LocModMk{R}{S}{M}{n}{t})}
+        =\LocModMk{R}{S}{M}{
+            \vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)}{
+            s*_{R}t}$.
+    \begin{subproof}
+        Fix $m,n\in\carrier[M]$ and $s,t\in S$.
+        $(m,s),(n,t)\in A$ by \auto{loc_mod_pairs,times_tuple_intro}.
+        $\apply{\locModAdd{R}{S}{M}}{
+            (\LocModMk{R}{S}{M}{m}{s},\LocModMk{R}{S}{M}{n}{t})}
+            =F_0(((m,s),(n,t)))$ by
+            \auto{loc_mod_add,loc_mod_mk,quotient_binary_descent_apply}.
+        Follows by
+            \auto{logical_heterogeneous_binary_graph_on_apply,fst_eq,snd_eq}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{loc_mod_neg_props}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Then $\locModNeg{R}{S}{M}
+            \in\funs{\locModCarrier{R}{S}{M}}{\locModCarrier{R}{S}{M}}$ and
+        for every $m\in\carrier[M]$ we have for every $s\in S$ we have
+            $\apply{\locModNeg{R}{S}{M}}{\LocModMk{R}{S}{M}{m}{s}}
+                =\LocModMk{R}{S}{M}{\vectorNeg[M](m)}{s}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $M$ is a group by \obv{module_is_group}.
+    Let $A=\locModPairs{M}{S}$, $E=\locModRelation{R}{S}{M}$, and
+        $B=\locModCarrier{R}{S}{M}$.
+    $E$ is an equivalence on $A$ by \obv{loc_mod_relation_is_equivalence}.
+    Let $F_0=\graphOnDomainOp{A}{p}{\LocModMk{R}{S}{M}{\vectorNeg[M](\fst{p})}{\snd{p}}}$.
+    Show that for every $p\in A$ we have
+        $\LocModMk{R}{S}{M}{\vectorNeg[M](\fst{p})}{\snd{p}}\in B$.
+    \begin{subproof}
+        Fix $p\in A$.
+        Let $m=\fst{p}$ and $s=\snd{p}$.
+        $m\in\carrier[M]$ and $s\in S$ by \obv{loc_mod_pair_proj}.
+        $\vectorNeg[M](m)\in\carrier[M]$ by \obv{group_inverse_type}.
+        Follows by \auto{loc_mod_mk_type}.
+    \end{subproof}
+    $F_0\in\funs{A}{B}$ by \auto{logical_graph_on_domain_type}.
+    Show that for all $p,q\in A$ such that $p\mathrel{E}q$ we have
+        $F_0(p)=F_0(q)$.
+    \begin{subproof}
+        Fix $p,q\in A$.
+        Assume $p\mathrel{E}q$.
+        Let $m=\fst{p}$, $s=\snd{p}$, $n=\fst{q}$, and $t=\snd{q}$.
+        $m,n\in\carrier[M]$ and $s,t\in S$ and $p=(m,s)$ and $q=(n,t)$ by
+            \obv{loc_mod_pair_proj}.
+        Take $u\in S$ such that
+            $(u*_{R}t)\bullet_{M}m
+                =(u*_{R}s)\bullet_{M}n$ by
+            \auto{loc_mod_relation_iff}.
+        $s,t,u\in\carrier[R]$ by \obv{subseteq}.
+        $u*_{R}t,u*_{R}s\in\carrier[R]$ by \obv{ring_mul_type}.
+        $\vectorNeg[M](m),\vectorNeg[M](n)\in\carrier[M]$ by
+            \obv{group_inverse_type}.
+        $(u*_{R}t)\bullet_{M}\vectorNeg[M](m)
+            =\vectorNeg[M]((u*_{R}t)\bullet_{M}m)$ and
+            $(u*_{R}s)\bullet_{M}\vectorNeg[M](n)
+            =\vectorNeg[M]((u*_{R}s)\bullet_{M}n)$ by
+            \obv{module_vector_negation_scalar}.
+        $F_0(p)=\LocModMk{R}{S}{M}{\vectorNeg[M](m)}{s}$ and
+            $F_0(q)=\LocModMk{R}{S}{M}{\vectorNeg[M](n)}{t}$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{loc_mod_mk_eq_iff}.
+    \end{subproof}
+    $\quotientCompatible{F_0}{A}{E}$ by \obv{quotient_compatible}.
+    $\locModNeg{R}{S}{M}\in\funs{B}{B}$ by
+        \auto{loc_mod_neg,loc_mod_carrier,quotient_descent_type}.
+    Show that for every $m\in\carrier[M]$ we have for every $s\in S$ we have
+        $\apply{\locModNeg{R}{S}{M}}{\LocModMk{R}{S}{M}{m}{s}}
+            =\LocModMk{R}{S}{M}{\vectorNeg[M](m)}{s}$.
+    \begin{subproof}
+        Fix $m\in\carrier[M]$ and $s\in S$.
+        $(m,s)\in A$ by \auto{loc_mod_pairs,times_tuple_intro}.
+        $\apply{\locModNeg{R}{S}{M}}{\LocModMk{R}{S}{M}{m}{s}}=F_0((m,s))$ by
+            \auto{loc_mod_neg,loc_mod_mk,quotient_descent_apply}.
+        Follows by \auto{logical_graph_on_domain_apply,fst_eq,snd_eq}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{loc_mod_scalar_props}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Then $\locModScalar{R}{S}{M}
+            \in\funs{\locCarrier{R}{S}\times\locModCarrier{R}{S}{M}}
+                {\locModCarrier{R}{S}{M}}$ and
+        for all $a,m,s,t$ such that $a\in\carrier[R]$ and $m\in\carrier[M]$ and
+            $s,t\in S$ we have
+            $\apply{\locModScalar{R}{S}{M}}{
+                (\LocMk{R}{S}{a}{s},\LocModMk{R}{S}{M}{m}{t})}
+            =\LocModMk{R}{S}{M}{a\bullet_{M}m}{s*_{R}t}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    Let $A_1=\locPairs{R}{S}$, $E_1=\locRelation{R}{S}$,
+        $A_2=\locModPairs{M}{S}$, $E_2=\locModRelation{R}{S}{M}$, and
+        $B=\locModCarrier{R}{S}{M}$.
+    $E_1$ is an equivalence on $A_1$ by \obv{loc_relation_is_equivalence}.
+    $E_2$ is an equivalence on $A_2$ by \obv{loc_mod_relation_is_equivalence}.
+    Let $F_0=\Apply{\heteroBinaryGraphOnOp}{A_1,A_2,
+        \fun{p,q:\Set}{\LocModMk{R}{S}{M}{\fst{p}\bullet_{M}\fst{q}}
+            {\snd{p}*_{R}\snd{q}}}}$.
+    Show that for all $p,q$ such that $p\in A_1$ and $q\in A_2$ we have
+        $\LocModMk{R}{S}{M}{\fst{p}\bullet_{M}\fst{q}}
+            {\snd{p}*_{R}\snd{q}}\in B$.
+    \begin{subproof}
+        Fix $p,q$.
+        Assume $p\in A_1$ and $q\in A_2$.
+        Let $a=\fst{p}$, $s=\snd{p}$, $m=\fst{q}$, and $t=\snd{q}$.
+        $a\in\carrier[R]$ and $m\in\carrier[M]$ and $s,t\in S$ by
+            \obv{loc_pair_proj,loc_mod_pair_proj}.
+        $a\bullet_{M}m\in\carrier[M]$ by \obv{module_scalar_type}.
+        $s*_{R}t\in S$ by \obv{multiplicative_subset_mul}.
+        Follows by \auto{loc_mod_mk_type}.
+    \end{subproof}
+    $F_0\in\funs{A_1\times A_2}{B}$ by
+        \auto{logical_heterogeneous_binary_graph_on_type}.
+    Show that for all $p,p'\in A_1$ we have for all $q,q'\in A_2$ such that
+        $p\mathrel{E_1}p'$ and $q\mathrel{E_2}q'$ we have
+        $F_0((p,q))=F_0((p',q'))$.
+    \begin{subproof}
+        Fix $p,p'\in A_1$ and $q,q'\in A_2$.
+        Assume $p\mathrel{E_1}p'$ and $q\mathrel{E_2}q'$.
+        Let $a=\fst{p}$ and $a'=\fst{p'}$.
+        Let $m=\fst{q}$ and $m'=\fst{q'}$.
+        $a,a'\in\carrier[R]$ and
+            $m,m'\in\carrier[M]$ by \obv{loc_pair_proj,loc_mod_pair_proj}.
+        Let $s=\snd{p}$ and $s'=\snd{p'}$.
+        Let $t=\snd{q}$ and $t'=\snd{q'}$.
+        $s,s',t,t'\in S$ and
+            $p=(a,s)$ and
+            $p'=(a',s')$ and
+            $q=(m,t)$ and
+            $q'=(m',t')$ by \obv{loc_pair_proj,loc_mod_pair_proj}.
+        Take $u_1\in S$ such that
+            $u_1*_{R}(a*_{R}s')
+                =u_1*_{R}(a'*_{R}s)$ by
+            \auto{loc_relation_iff}.
+        Take $u_2\in S$ such that
+            $(u_2*_{R}t')\bullet_{M}m
+                =(u_2*_{R}t)\bullet_{M}m'$ by
+            \auto{loc_mod_relation_iff}.
+        $s,s',t,t',u_1,u_2\in\carrier[R]$ by \obv{subseteq}.
+        Let $u=u_1*_{R}u_2$.
+        $u\in S$ and $s*_{R}t\in S$ and $s'*_{R}t'\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $u,u_1*_{R}(a*_{R}s'),
+            u_1*_{R}(a'*_{R}s),
+            u_2*_{R}t',u_2*_{R}t,
+            s*_{R}t,s'*_{R}t',
+            u*_{R}(s'*_{R}t'),
+            u*_{R}(s*_{R}t)\in\carrier[R]$ by
+            \auto{subseteq,ring_mul_type}.
+        $a\bullet_{M}m,a'\bullet_{M}m'\in\carrier[M]$ by
+            \obv{module_scalar_type}.
+        Show that $(u*_{R}(s'*_{R}t'))*_{R}a
+            =(u_1*_{R}(a*_{R}s'))*_{R}(u_2*_{R}t')$.
+        \begin{subproof}
+            \begin{align*}
+                ((u*_{R}(s'*_{R}t'))*_{R}a)
+                    &= ((u_1*_{R}u_2)*_{R}((s'*_{R}t')*_{R}a))
+                        \explanation{by \auto{ring_mul_associative,ring_mul_type}} \\
+                    &= ((u_1*_{R}u_2)*_{R}((a*_{R}s')*_{R}t'))
+                        \explanation{by \auto{ring_mul_associative,
+                            commutative_ring_mul_commutative,ring_mul_type}} \\
+                    &= ((u_1*_{R}(a*_{R}s'))*_{R}(u_2*_{R}t'))
+                        \explanation{by \auto{ring_mul_associative,
+                            commutative_ring_mul_commutative,ring_mul_type}}
+            \end{align*}
+            Follows by \auto.
+        \end{subproof}
+        Show that $(u*_{R}(s*_{R}t))*_{R}a'
+            =(u_1*_{R}(a'*_{R}s))*_{R}(u_2*_{R}t)$.
+        \begin{subproof}
+            \begin{align*}
+                ((u*_{R}(s*_{R}t))*_{R}a')
+                    &= ((u_1*_{R}u_2)*_{R}((s*_{R}t)*_{R}a'))
+                        \explanation{by \auto{ring_mul_associative,ring_mul_type}} \\
+                    &= ((u_1*_{R}u_2)*_{R}((a'*_{R}s)*_{R}t))
+                        \explanation{by \auto{ring_mul_associative,
+                            commutative_ring_mul_commutative,ring_mul_type}} \\
+                    &= ((u_1*_{R}(a'*_{R}s))*_{R}(u_2*_{R}t))
+                        \explanation{by \auto{ring_mul_associative,
+                            commutative_ring_mul_commutative,ring_mul_type}}
+            \end{align*}
+            Follows by \auto.
+        \end{subproof}
+        \begin{align*}
+            ((u*_{R}(s'*_{R}t'))\bullet_{M}(a\bullet_{M}m))
+                &= (((u*_{R}(s'*_{R}t'))*_{R}a)\bullet_{M}m)
+                    \explanation{by \auto{module_mul_associative}} \\
+                &= ((u_1*_{R}(a*_{R}s'))*_{R}(u_2*_{R}t'))\bullet_{M}m \\
+                &= ((u_1*_{R}(a*_{R}s'))\bullet_{M}((u_2*_{R}t')\bullet_{M}m))
+                    \explanation{by \auto{module_mul_associative}} \\
+                &= (u_1*_{R}(a'*_{R}s))\bullet_{M}((u_2*_{R}t)\bullet_{M}m') \\
+                &= (((u_1*_{R}(a'*_{R}s))*_{R}(u_2*_{R}t))\bullet_{M}m')
+                    \explanation{by \auto{module_mul_associative}} \\
+                &= ((u*_{R}(s*_{R}t))*_{R}a')\bullet_{M}m' \\
+                &= ((u*_{R}(s*_{R}t))\bullet_{M}(a'\bullet_{M}m'))
+                    \explanation{by \auto{module_mul_associative}}
+        \end{align*}
+        $F_0((p,q))=\LocModMk{R}{S}{M}{a\bullet_{M}m}{s*_{R}t}$
+            and
+            $F_0((p',q'))=\LocModMk{R}{S}{M}{a'\bullet_{M}m'}
+                {s'*_{R}t'}$ by
+            \auto{logical_heterogeneous_binary_graph_on_apply}.
+        Follows by \auto{loc_mod_mk_eq_iff}.
+    \end{subproof}
+    $\quotientBinaryCompatible{F_0}{A_1}{E_1}{A_2}{E_2}$ by
+        \obv{quotient_binary_compatible}.
+    $\locModScalar{R}{S}{M}\in\funs{\locCarrier{R}{S}\times B}{B}$ by
+        \auto{loc_mod_scalar,loc_carrier,loc_mod_carrier,
+            quotient_binary_descent_type}.
+    Show that for all $a,m,s,t$ such that $a\in\carrier[R]$ and
+        $m\in\carrier[M]$ and $s,t\in S$ we have
+        $\apply{\locModScalar{R}{S}{M}}{
+            (\LocMk{R}{S}{a}{s},\LocModMk{R}{S}{M}{m}{t})}
+        =\LocModMk{R}{S}{M}{a\bullet_{M}m}{s*_{R}t}$.
+    \begin{subproof}
+        Fix $a,m,s,t$.
+        Assume $a\in\carrier[R]$ and $m\in\carrier[M]$ and $s,t\in S$.
+        $(a,s)\in A_1$ and $(m,t)\in A_2$ by
+            \auto{loc_pair_intro,loc_mod_pairs,times_tuple_intro}.
+        $\apply{\locModScalar{R}{S}{M}}{
+            (\LocMk{R}{S}{a}{s},\LocModMk{R}{S}{M}{m}{t})}
+            =F_0(((a,s),(m,t)))$ by
+            \auto{loc_mod_scalar,loc_mk,loc_mod_mk,
+                quotient_binary_descent_apply}.
+        Follows by
+            \auto{logical_heterogeneous_binary_graph_on_apply,fst_eq,snd_eq}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{loc_mod_is_exact}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Then $\LocMod{R}{S}{M}$ is an exact left module over $\Localization{R}{S}$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ and $\ringOne[R]\in S$ by
+        \obv{multiplicative_subset_subseteq_carrier,multiplicative_subset_one}.
+    $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+    Let $L=\Localization{R}{S}$ and $N=\LocMod{R}{S}{M}$.
+    $L$ is a commutative ring by \obv{localization_is_commutative_ring}.
+    $L$ is a ring by \obv{commutative_ring_is_ring}.
+    $M$ is a commutative group by \obv{module_is_commutative_group}.
+    $M$ is a group by \obv{module_is_group}.
+    $M$ is a monoid by \obv{group_is_monoid}.
+    $M$ is a unital magma by \obv{monoid_is_unital_magma}.
+    $M$ is a magma by \obv{monoid_is_magma}.
+    $\vectorZero[M]\in\carrier[M]$ by \obv{unitalmagma_type}.
+    $\carrier[N]=\locModCarrier{R}{S}{M}$ and
+        $\mul[N]=\locModAdd{R}{S}{M}$ and
+        $\vectorZero[N]=\locModZero{R}{S}{M}$ and
+        $\groupInv[N]=\locModNeg{R}{S}{M}$ and
+        $\scalarMul[N]=\locModScalar{R}{S}{M}$ by \obv{loc_mod_fields}.
+    $\carrier[L]=\locCarrier{R}{S}$ by \obv{localization_fields}.
+    $\mul[N]\in\funs{\carrier[N]\times\carrier[N]}{\carrier[N]}$ by
+        \auto{loc_mod_add_props}.
+    $\vectorZero[N]\in\carrier[N]$ by \auto{loc_mod_zero,loc_mod_mk_type}.
+    $\groupInv[N]\in\funs{\carrier[N]}{\carrier[N]}$ by
+        \auto{loc_mod_neg_props}.
+    $\scalarMul[N]\in\funs{\carrier[L]\times\carrier[N]}{\carrier[N]}$ by
+        \auto{loc_mod_scalar_props}.
+    Show that for all $x,y,z\in\carrier[N]$ we have
+        $\vectorAdd[N](x,\vectorAdd[N](y,z))=\vectorAdd[N](\vectorAdd[N](x,y),z)$.
+    \begin{subproof}
+        Fix $x,y,z\in\carrier[N]$.
+        Take $m_1\in\carrier[M]$ such that there exists $s_1\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m_1}{s_1}$ by \auto{loc_mod_carrier_iff}.
+        Take $s_1\in S$ such that $x=\LocModMk{R}{S}{M}{m_1}{s_1}$.
+        Take $m_2\in\carrier[M]$ such that there exists $s_2\in S$ such that
+            $y=\LocModMk{R}{S}{M}{m_2}{s_2}$ by \auto{loc_mod_carrier_iff}.
+        Take $s_2\in S$ such that $y=\LocModMk{R}{S}{M}{m_2}{s_2}$.
+        Take $m_3\in\carrier[M]$ such that there exists $s_3\in S$ such that
+            $z=\LocModMk{R}{S}{M}{m_3}{s_3}$ by \auto{loc_mod_carrier_iff}.
+        Take $s_3\in S$ such that $z=\LocModMk{R}{S}{M}{m_3}{s_3}$.
+        $s_1,s_2,s_3\in\carrier[R]$ by \obv{subseteq}.
+        $s_2*_{R}s_3,s_1*_{R}s_2\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $s_1*_{R}(s_2*_{R}s_3)\in S$ and
+            $(s_1*_{R}s_2)*_{R}s_3\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $s_1*_{R}(s_2*_{R}s_3)
+            =(s_1*_{R}s_2)*_{R}s_3$ by
+            \obv{ring_mul_associative}.
+        $s_2*_{R}s_3,s_1*_{R}s_2,
+            s_1*_{R}s_3\in\carrier[R]$ by \obv{ring_mul_type}.
+        $s_3\bullet_{M}m_2,s_2\bullet_{M}m_3,
+            s_2\bullet_{M}m_1,s_1\bullet_{M}m_2,
+            (s_2*_{R}s_3)\bullet_{M}m_1,
+            (s_1*_{R}s_3)\bullet_{M}m_2,
+            (s_1*_{R}s_2)\bullet_{M}m_3\in\carrier[M]$ by
+            \obv{module_scalar_type}.
+        $\vectorAdd[M](s_3\bullet_{M}m_2,s_2\bullet_{M}m_3),
+            \vectorAdd[M](s_2\bullet_{M}m_1,s_1\bullet_{M}m_2)\in\carrier[M]$
+            by \obv{magma_welldef}.
+        $\vectorAdd[N](y,z)
+            =\LocModMk{R}{S}{M}{
+                \vectorAdd[M](s_3\bullet_{M}m_2,s_2\bullet_{M}m_3)}{
+                s_2*_{R}s_3}$ and
+            $\vectorAdd[N](x,y)
+            =\LocModMk{R}{S}{M}{
+                \vectorAdd[M](s_2\bullet_{M}m_1,s_1\bullet_{M}m_2)}{
+                s_1*_{R}s_2}$ by \auto{loc_mod_add_props}.
+        $\vectorAdd[N](x,\vectorAdd[N](y,z))
+            =\LocModMk{R}{S}{M}{
+                \vectorAdd[M]((s_2*_{R}s_3)\bullet_{M}m_1,s_1\bullet_{M}\vectorAdd[M](s_3\bullet_{M}m_2,s_2\bullet_{M}m_3))}{
+                s_1*_{R}(s_2*_{R}s_3)}$ and
+            $\vectorAdd[N](\vectorAdd[N](x,y),z)
+            =\LocModMk{R}{S}{M}{
+                \vectorAdd[M](s_3\bullet_{M}\vectorAdd[M](s_2\bullet_{M}m_1,s_1\bullet_{M}m_2),(s_1*_{R}s_2)\bullet_{M}m_3)}{
+                (s_1*_{R}s_2)*_{R}s_3}$ by
+            \auto{loc_mod_add_props}.
+        $s_1\bullet_{M}(s_3\bullet_{M}m_2)
+            =(s_1*_{R}s_3)\bullet_{M}m_2$ and
+            $s_1\bullet_{M}(s_2\bullet_{M}m_3)
+            =(s_1*_{R}s_2)\bullet_{M}m_3$ by
+            \auto{module_mul_associative}.
+        $s_1\bullet_{M}\vectorAdd[M](s_3\bullet_{M}m_2,s_2\bullet_{M}m_3)
+            =\vectorAdd[M]((s_1*_{R}s_3)\bullet_{M}m_2,(s_1*_{R}s_2)\bullet_{M}m_3)$ by
+            \auto{module_scalar_vector_distributive}.
+        $s_3*_{R}s_2=s_2*_{R}s_3$ and
+            $s_3*_{R}s_1=s_1*_{R}s_3$ by
+            \obv{commutative_ring_mul_commutative}.
+        $s_3\bullet_{M}(s_2\bullet_{M}m_1)
+            =(s_3*_{R}s_2)\bullet_{M}m_1$ and
+            $s_3\bullet_{M}(s_1\bullet_{M}m_2)
+            =(s_3*_{R}s_1)\bullet_{M}m_2$ by
+            \auto{module_mul_associative}.
+        $s_3\bullet_{M}(s_2\bullet_{M}m_1)
+            =(s_2*_{R}s_3)\bullet_{M}m_1$ and
+            $s_3\bullet_{M}(s_1\bullet_{M}m_2)
+            =(s_1*_{R}s_3)\bullet_{M}m_2$ by \auto.
+        $s_3\bullet_{M}\vectorAdd[M](s_2\bullet_{M}m_1,s_1\bullet_{M}m_2)
+            =\vectorAdd[M]((s_2*_{R}s_3)\bullet_{M}m_1,(s_1*_{R}s_3)\bullet_{M}m_2)$ by
+            \auto{module_scalar_vector_distributive}.
+        Follows by \auto{module_add_associative}.
+    \end{subproof}
+    Show that for all $x,y\in\carrier[N]$ we have $\vectorAdd[N](x,y)=\vectorAdd[N](y,x)$.
+    \begin{subproof}
+        Fix $x,y\in\carrier[N]$.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$ by \auto{loc_mod_carrier_iff}.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        Take $n\in\carrier[M]$ such that there exists $t\in S$ such that
+            $y=\LocModMk{R}{S}{M}{n}{t}$ by \auto{loc_mod_carrier_iff}.
+        Take $t\in S$ such that $y=\LocModMk{R}{S}{M}{n}{t}$.
+        $s,t\in\carrier[R]$ by \obv{subseteq}.
+        $t\bullet_{M}m,s\bullet_{M}n\in\carrier[M]$ by
+            \obv{module_scalar_type}.
+        $s*_{R}t=t*_{R}s$ by
+            \obv{commutative_ring_mul_commutative}.
+        $\vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)
+            =\vectorAdd[M](s\bullet_{M}n,t\bullet_{M}m)$ by
+            \obv{commutative_group_commutative}.
+        Follows by \auto{loc_mod_add_props}.
+    \end{subproof}
+    Show that for every $x\in\carrier[N]$ we have $\vectorAdd[N](\vectorZero[N],x)=x$ and
+        $\vectorAdd[N](x,\vectorZero[N])=x$.
+    \begin{subproof}
+        Fix $x\in\carrier[N]$.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$ by \auto{loc_mod_carrier_iff}.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        $s\in\carrier[R]$ by \obv{subseteq}.
+        $s\bullet_{M}\vectorZero[M]=\vectorZero[M]$ and
+            $\ringOne[R]\bullet_{M}m=m$ by
+            \obv{module_scalar_vector_zero,module_scalar_one}.
+        $\ringOne[R]*_{R}s=s$ and
+            $\vectorAdd[M](\vectorZero[M],m)=m$ by
+            \obv{ring_mul_one_left,module_add_zero_left}.
+        $\vectorAdd[N](\vectorZero[N],x)=x$ by \auto{loc_mod_zero,loc_mod_add_props}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $x\in\carrier[N]$ we have
+        $\vectorAdd[N](\vectorNeg[N](x),x)=\vectorZero[N]$ and
+        $\vectorAdd[N](x,\vectorNeg[N](x))=\vectorZero[N]$.
+    \begin{subproof}
+        Fix $x\in\carrier[N]$.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$ by \auto{loc_mod_carrier_iff}.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        $s\in\carrier[R]$ by \obv{subseteq}.
+        $\vectorNeg[M](m)\in\carrier[M]$ by \obv{group_inverse_type}.
+        $s*_{R}s\in S$ by \obv{multiplicative_subset_mul}.
+        $\vectorNeg[N](x)=\LocModMk{R}{S}{M}{\vectorNeg[M](m)}{s}$ by
+            \auto{loc_mod_neg_props}.
+        $\vectorAdd[N](\vectorNeg[N](x),x)
+            =\LocModMk{R}{S}{M}{
+                \vectorAdd[M](s\bullet_{M}\vectorNeg[M](m),s\bullet_{M}m)}{
+                s*_{R}s}$ by \auto{loc_mod_add_props}.
+        $s\bullet_{M}\vectorNeg[M](m)=\vectorNeg[M](s\bullet_{M}m)$ by
+            \obv{module_vector_negation_scalar}.
+        $s\bullet_{M}m\in\carrier[M]$ by \obv{module_scalar_type}.
+        $\vectorAdd[M](\vectorNeg[M](s\bullet_{M}m),s\bullet_{M}m)
+            =\vectorZero[M]$ by \obv{module_add_inverse_left}.
+        $(\ringOne[R]*_{R}\ringOne[R])\bullet_{M}\vectorZero[M]
+            =\vectorZero[M]$ and
+            $(\ringOne[R]*_{R}(s*_{R}s))\bullet_{M}\vectorZero[M]
+            =\vectorZero[M]$ by
+            \auto{ring_mul_type,subseteq,module_scalar_vector_zero}.
+        $\LocModMk{R}{S}{M}{\vectorZero[M]}{s*_{R}s}=\vectorZero[N]$ by
+            \auto{loc_mod_zero,loc_mod_mk_eq_iff}.
+        $\vectorNeg[N](x)\in\carrier[N]$ by \obv{funs_type_apply}.
+        $\vectorAdd[N](\vectorNeg[N](x),x)=\vectorZero[N]$ by \auto.
+        $\vectorAdd[N](x,\vectorNeg[N](x))=\vectorAdd[N](\vectorNeg[N](x),x)$ by \auto.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $a,x,y$ such that $a\in\carrier[L]$ and
+        $x,y\in\carrier[N]$ we have
+        $a\bullet_{N}\vectorAdd[N](x,y)
+            =\vectorAdd[N](a\bullet_{N}x,a\bullet_{N}y)$.
+    \begin{subproof}
+        Fix $a,x,y$.
+        Assume $a\in\carrier[L]$ and $x,y\in\carrier[N]$.
+        Take $r\in\carrier[R]$ such that there exists $u\in S$ such that
+            $a=\LocMk{R}{S}{r}{u}$ by \auto{loc_carrier_iff}.
+        Take $u\in S$ such that $a=\LocMk{R}{S}{r}{u}$.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$ by \auto{loc_mod_carrier_iff}.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        Take $n\in\carrier[M]$ such that there exists $t\in S$ such that
+            $y=\LocModMk{R}{S}{M}{n}{t}$ by \auto{loc_mod_carrier_iff}.
+        Take $t\in S$ such that $y=\LocModMk{R}{S}{M}{n}{t}$.
+        $u,s,t\in\carrier[R]$ by \obv{subseteq}.
+        $s*_{R}t,u*_{R}s,u*_{R}t\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $u*_{R}(s*_{R}t),
+            (u*_{R}s)*_{R}(u*_{R}t)\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $t\bullet_{M}m,s\bullet_{M}n,
+            r\bullet_{M}m,r\bullet_{M}n\in\carrier[M]$ by
+            \obv{module_scalar_type}.
+        $\vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)\in\carrier[M]$ by
+            \obv{magma_welldef}.
+        $a\bullet_{N}\vectorAdd[N](x,y)
+            =\LocModMk{R}{S}{M}{
+                r\bullet_{M}\vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)}{
+                u*_{R}(s*_{R}t)}$ by
+            \auto{loc_mod_add_props,loc_mod_scalar_props}.
+        $\vectorAdd[N](a\bullet_{N}x,a\bullet_{N}y)
+            =\LocModMk{R}{S}{M}{
+                \vectorAdd[M]((u*_{R}t)\bullet_{M}(r\bullet_{M}m),(u*_{R}s)\bullet_{M}(r\bullet_{M}n))}{
+                (u*_{R}s)*_{R}(u*_{R}t)}$ by
+            \auto{loc_mod_add_props,loc_mod_scalar_props}.
+        $(u*_{R}s)*_{R}(u*_{R}t)
+            =u*_{R}(u*_{R}(s*_{R}t))$ by
+            \auto{ring_mul_associative,commutative_ring_mul_commutative,
+                ring_mul_type}.
+        $u*_{R}r,u*_{R}t,u*_{R}s,
+            r*_{R}t,r*_{R}s\in\carrier[R]$ by
+            \obv{ring_mul_type}.
+        $(u*_{R}r)*_{R}t=(u*_{R}t)*_{R}r$ and
+            $(u*_{R}r)*_{R}s=(u*_{R}s)*_{R}r$ by
+            \auto{ring_mul_associative,commutative_ring_mul_commutative,
+                ring_mul_type}.
+        $u\bullet_{M}(r\bullet_{M}\vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n))
+            =(u*_{R}r)\bullet_{M}\vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)$ by
+            \auto{module_mul_associative}.
+        $(u*_{R}r)\bullet_{M}\vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)
+            =\vectorAdd[M]((u*_{R}r)\bullet_{M}(t\bullet_{M}m),(u*_{R}r)\bullet_{M}(s\bullet_{M}n))$ by
+            \auto{module_scalar_vector_distributive}.
+        $(u*_{R}r)\bullet_{M}(t\bullet_{M}m)
+            =((u*_{R}r)*_{R}t)\bullet_{M}m$ and
+            $(u*_{R}t)\bullet_{M}(r\bullet_{M}m)
+            =((u*_{R}t)*_{R}r)\bullet_{M}m$ by
+            \auto{module_mul_associative}.
+        $(u*_{R}r)\bullet_{M}(s\bullet_{M}n)
+            =((u*_{R}r)*_{R}s)\bullet_{M}n$ and
+            $(u*_{R}s)\bullet_{M}(r\bullet_{M}n)
+            =((u*_{R}s)*_{R}r)\bullet_{M}n$ by
+            \auto{module_mul_associative}.
+        $(u*_{R}r)\bullet_{M}(t\bullet_{M}m)
+            =(u*_{R}t)\bullet_{M}(r\bullet_{M}m)$ and
+            $(u*_{R}r)\bullet_{M}(s\bullet_{M}n)
+            =(u*_{R}s)\bullet_{M}(r\bullet_{M}n)$ by \auto.
+        $r\bullet_{M}\vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)
+            \in\carrier[M]$ by \obv{module_scalar_type}.
+        Follows by \auto{loc_mod_mk_cancel}.
+    \end{subproof}
+    Show that for all $a,b,x$ such that $a,b\in\carrier[L]$ and
+        $x\in\carrier[N]$ we have
+        $(a+_{L}b)\bullet_{N}x
+            =\vectorAdd[N](a\bullet_{N}x,b\bullet_{N}x)$.
+    \begin{subproof}
+        Fix $a,b,x$.
+        Assume $a,b\in\carrier[L]$ and $x\in\carrier[N]$.
+        Take $r_1\in\carrier[R]$ such that there exists $u_1\in S$ such that
+            $a=\LocMk{R}{S}{r_1}{u_1}$ by \auto{loc_carrier_iff}.
+        Take $u_1\in S$ such that $a=\LocMk{R}{S}{r_1}{u_1}$.
+        Take $r_2\in\carrier[R]$ such that there exists $u_2\in S$ such that
+            $b=\LocMk{R}{S}{r_2}{u_2}$ by \auto{loc_carrier_iff}.
+        Take $u_2\in S$ such that $b=\LocMk{R}{S}{r_2}{u_2}$.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$ by \auto{loc_mod_carrier_iff}.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        $u_1,u_2,s\in\carrier[R]$ by \obv{subseteq}.
+        $u_1*_{R}u_2,u_1*_{R}s,u_2*_{R}s\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $(u_1*_{R}u_2)*_{R}s,
+            (u_1*_{R}s)*_{R}(u_2*_{R}s)\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $(r_1*_{R}u_2)+_{R}(r_2*_{R}u_1)\in\carrier[R]$
+            by \auto{ring_mul_type,ring_add_type}.
+        $a+_{L}b
+            =\LocMk{R}{S}{(r_1*_{R}u_2)+_{R}(r_2*_{R}u_1)}{u_1*_{R}u_2}$ by
+            \obv{loc_mk_add}.
+        $r_1\bullet_{M}m,r_2\bullet_{M}m\in\carrier[M]$ by
+            \obv{module_scalar_type}.
+        $(a+_{L}b)\bullet_{N}x
+            =\LocModMk{R}{S}{M}{
+                ((r_1*_{R}u_2)+_{R}(r_2*_{R}u_1))\bullet_{M}m}{
+                (u_1*_{R}u_2)*_{R}s}$ by
+            \auto{loc_mod_scalar_props}.
+        $\vectorAdd[N](a\bullet_{N}x,b\bullet_{N}x)
+            =\LocModMk{R}{S}{M}{
+                \vectorAdd[M]((u_2*_{R}s)\bullet_{M}(r_1\bullet_{M}m),(u_1*_{R}s)\bullet_{M}(r_2\bullet_{M}m))}{
+                (u_1*_{R}s)*_{R}(u_2*_{R}s)}$ by
+            \auto{loc_mod_scalar_props,loc_mod_add_props}.
+        $(u_1*_{R}s)*_{R}(u_2*_{R}s)
+            =s*_{R}((u_1*_{R}u_2)*_{R}s)$ by
+            \auto{ring_mul_associative,commutative_ring_mul_commutative,
+                ring_mul_type}.
+        $r_1*_{R}u_2,r_2*_{R}u_1,
+            u_2*_{R}s,u_1*_{R}s\in\carrier[R]$ by
+            \obv{ring_mul_type}.
+        $s*_{R}(r_1*_{R}u_2)=(u_2*_{R}s)*_{R}r_1$
+            and
+            $s*_{R}(r_2*_{R}u_1)=(u_1*_{R}s)*_{R}r_2$
+            by \auto{ring_mul_associative,commutative_ring_mul_commutative,
+                ring_mul_type}.
+        $(r_1*_{R}u_2)\bullet_{M}m,
+            (r_2*_{R}u_1)\bullet_{M}m\in\carrier[M]$ by
+            \obv{module_scalar_type}.
+        $((r_1*_{R}u_2)+_{R}(r_2*_{R}u_1))\bullet_{M}m
+            =\vectorAdd[M]((r_1*_{R}u_2)\bullet_{M}m,(r_2*_{R}u_1)\bullet_{M}m)$ by
+            \auto{module_scalar_add}.
+        $s\bullet_{M}\vectorAdd[M]((r_1*_{R}u_2)\bullet_{M}m,(r_2*_{R}u_1)\bullet_{M}m)
+            =\vectorAdd[M](s\bullet_{M}((r_1*_{R}u_2)\bullet_{M}m),s\bullet_{M}((r_2*_{R}u_1)\bullet_{M}m))$ by
+            \auto{module_scalar_vector_distributive}.
+        $s\bullet_{M}((r_1*_{R}u_2)\bullet_{M}m)
+            =(s*_{R}(r_1*_{R}u_2))\bullet_{M}m$ and
+            $(u_2*_{R}s)\bullet_{M}(r_1\bullet_{M}m)
+            =((u_2*_{R}s)*_{R}r_1)\bullet_{M}m$ by
+            \auto{module_mul_associative}.
+        $s\bullet_{M}((r_2*_{R}u_1)\bullet_{M}m)
+            =(s*_{R}(r_2*_{R}u_1))\bullet_{M}m$ and
+            $(u_1*_{R}s)\bullet_{M}(r_2\bullet_{M}m)
+            =((u_1*_{R}s)*_{R}r_2)\bullet_{M}m$ by
+            \auto{module_mul_associative}.
+        $s\bullet_{M}((r_1*_{R}u_2)\bullet_{M}m)
+            =(u_2*_{R}s)\bullet_{M}(r_1\bullet_{M}m)$ and
+            $s\bullet_{M}((r_2*_{R}u_1)\bullet_{M}m)
+            =(u_1*_{R}s)\bullet_{M}(r_2\bullet_{M}m)$ by \auto.
+        $((r_1*_{R}u_2)+_{R}(r_2*_{R}u_1))\bullet_{M}m\in\carrier[M]$ by \obv{module_scalar_type}.
+        Follows by \auto{loc_mod_mk_cancel}.
+    \end{subproof}
+    Show that for all $a,b,x$ such that $a,b\in\carrier[L]$ and
+        $x\in\carrier[N]$ we have
+        $(a*_{L}b)\bullet_{N}x
+            =a\bullet_{N}(b\bullet_{N}x)$.
+    \begin{subproof}
+        Fix $a,b,x$.
+        Assume $a,b\in\carrier[L]$ and $x\in\carrier[N]$.
+        Take $r_1\in\carrier[R]$ such that there exists $u_1\in S$ such that
+            $a=\LocMk{R}{S}{r_1}{u_1}$ by \auto{loc_carrier_iff}.
+        Take $u_1\in S$ such that $a=\LocMk{R}{S}{r_1}{u_1}$.
+        Take $r_2\in\carrier[R]$ such that there exists $u_2\in S$ such that
+            $b=\LocMk{R}{S}{r_2}{u_2}$ by \auto{loc_carrier_iff}.
+        Take $u_2\in S$ such that $b=\LocMk{R}{S}{r_2}{u_2}$.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$ by \auto{loc_mod_carrier_iff}.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        $u_1,u_2,s\in\carrier[R]$ by \obv{subseteq}.
+        $r_1*_{R}r_2\in\carrier[R]$ and
+            $u_1*_{R}u_2,u_2*_{R}s\in S$ by
+            \obv{ring_mul_type,multiplicative_subset_mul}.
+        $r_2\bullet_{M}m\in\carrier[M]$ by \obv{module_scalar_type}.
+        $a*_{L}b
+            =\LocMk{R}{S}{r_1*_{R}r_2}{u_1*_{R}u_2}$ by
+            \obv{loc_mk_mul}.
+        $(u_1*_{R}u_2)*_{R}s
+            =u_1*_{R}(u_2*_{R}s)$ by \obv{ring_mul_associative}.
+        $(r_1*_{R}r_2)\bullet_{M}m
+            =r_1\bullet_{M}(r_2\bullet_{M}m)$ by
+            \auto{module_mul_associative}.
+        $b\bullet_{N}x
+            =\LocModMk{R}{S}{M}{r_2\bullet_{M}m}{u_2*_{R}s}$ by
+            \auto{loc_mod_scalar_props}.
+        $a\bullet_{N}(b\bullet_{N}x)
+            =\LocModMk{R}{S}{M}{r_1\bullet_{M}(r_2\bullet_{M}m)}
+                {u_1*_{R}(u_2*_{R}s)}$ by
+            \auto{loc_mod_scalar_props}.
+        $(a*_{L}b)\bullet_{N}x
+            =\LocModMk{R}{S}{M}{(r_1*_{R}r_2)\bullet_{M}m}
+                {(u_1*_{R}u_2)*_{R}s}$ by
+            \auto{loc_mod_scalar_props}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $x\in\carrier[N]$ we have
+        $\ringOne[L]\bullet_{N}x=x$.
+    \begin{subproof}
+        Fix $x\in\carrier[N]$.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$ by \auto{loc_mod_carrier_iff}.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        $s\in\carrier[R]$ by \obv{subseteq}.
+        $\ringOne[L]=\LocMk{R}{S}{\ringOne[R]}{\ringOne[R]}$ by
+            \auto{localization_fields,loc_one}.
+        $\ringOne[R]\bullet_{M}m=m$ and $\ringOne[R]*_{R}s=s$ by
+            \obv{module_scalar_one,ring_mul_one_left}.
+        Follows by \auto{loc_mod_scalar_props}.
+    \end{subproof}
+    Follows by
+        \auto{loc_mod,left_moduleaggregateexact,left_module,
+            commutative_group,group,monoid,unitalmagma,magma}.
+\end{proof}
+
+\begin{classification}\label{loc_mod_is_module}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Then $\LocMod{R}{S}{M}$ is a left module over $\Localization{R}{S}$.
+\end{classification}
+\begin{proof}
+    Follows by \obv{loc_mod_is_exact}.
+\end{proof}
+
+\begin{proposition}\label{loc_mod_mk_eq_zero_iff}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Let $m\in\carrier[M]$ and $s\in S$.
+    Then $\LocModMk{R}{S}{M}{m}{s}=\vectorZero[\LocMod{R}{S}{M}]$ iff
+        there exists $u\in S$ such that $u\bullet_{M}m=\vectorZero[M]$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ and $\ringOne[R]\in S$ by
+        \obv{multiplicative_subset_subseteq_carrier,multiplicative_subset_one}.
+    $\ringOne[R]\in\carrier[R]$ and $s\in\carrier[R]$ by \obv{subseteq}.
+    $\vectorZero[M]\in\carrier[M]$ by
+        \obv{module_is_group,group_is_monoid,monoid_is_unital_magma,
+            unitalmagma_type}.
+    $\vectorZero[\LocMod{R}{S}{M}]=\LocModMk{R}{S}{M}{\vectorZero[M]}{\ringOne[R]}$ by
+        \auto{loc_mod_fields,loc_mod_zero}.
+    For every $u\in S$ we have $u\in\carrier[R]$ and
+        $u*_{R}\ringOne[R]=u$ and
+        $(u*_{R}s)\bullet_{M}\vectorZero[M]=\vectorZero[M]$ by
+        \auto{subseteq,ring_mul_one_right,ring_mul_type,
+            module_scalar_vector_zero}.
+    Follows by \auto{loc_mod_mk_eq_iff}.
+\end{proof}
+
+\begin{proposition}\label{loc_mod_mk_ops}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Let $N=\LocMod{R}{S}{M}$.
+    Let $a\in\carrier[R]$, $m,n\in\carrier[M]$, and $s,t\in S$.
+    Then
+    \begin{enumerate}
+        \item $\vectorAdd[N](\LocModMk{R}{S}{M}{m}{s},\LocModMk{R}{S}{M}{n}{t})
+            =\LocModMk{R}{S}{M}{
+                \vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)}{
+                s*_{R}t}$
+        \item $\vectorAdd[N](\LocModMk{R}{S}{M}{m}{s},\LocModMk{R}{S}{M}{n}{s})
+            =\LocModMk{R}{S}{M}{\vectorAdd[M](m,n)}{s}$
+        \item $\vectorNeg[N](\LocModMk{R}{S}{M}{m}{s})
+            =\LocModMk{R}{S}{M}{\vectorNeg[M](m)}{s}$
+        \item $\LocMk{R}{S}{a}{s}\bullet_{N}\LocModMk{R}{S}{M}{m}{t}
+            =\LocModMk{R}{S}{M}{a\bullet_{M}m}{s*_{R}t}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $s\in\carrier[R]$ by \obv{subseteq}.
+    $M$ is a magma by \obv{module_is_group,group_is_monoid,monoid_is_magma}.
+    $\vectorAdd[M](m,n)\in\carrier[M]$ by \obv{magma_welldef}.
+    $\vectorAdd[M](s\bullet_{M}m,s\bullet_{M}n)
+        =s\bullet_{M}\vectorAdd[M](m,n)$ by
+        \obv{module_scalar_vector_distributive}.
+    $\LocModMk{R}{S}{M}{s\bullet_{M}\vectorAdd[M](m,n)}{s*_{R}s}
+        =\LocModMk{R}{S}{M}{\vectorAdd[M](m,n)}{s}$ by \obv{loc_mod_mk_cancel}.
+    Follows by
+        \auto{loc_mod_fields,loc_mod_add_props,loc_mod_neg_props,
+            loc_mod_scalar_props}.
+\end{proof}
+
+\subsection{Canonical localization map and universal property}
+
+The canonical map $\LocModMap{R}{S}{M}:M\to\LocMod{R}{S}{M}$ sends $m$ to
+$\LocModMk{R}{S}{M}{m}{\ringOne[R]}$.  Any additive map $f:\carrier[M]\to\carrier[N]$
+into a left $\Localization{R}{S}$-module $N$ that intertwines scalars via
+$\LocMap{R}{S}$ descends uniquely to a $\Localization{R}{S}$-linear map
+$\LocModLift{R}{S}{M}{N}{f}:\LocMod{R}{S}{M}\to N$.
+
+\begin{definition}\label{loc_mod_map}
+    % @doc canonical localization map `M -> S^{-1}M` sending `m` to `m/1`
+    % @render \iota_{#2,#3}
+    % @hide R
+    $\LocModMap{R}{S}{M}=
+        \graphOnDomainOp{\carrier[M]}{m}{\LocModMk{R}{S}{M}{m}{\ringOne[R]}}$.
+\end{definition}
+
+\begin{proposition}\label{loc_mod_map_props}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Let $j=\LocModMap{R}{S}{M}$ and $N=\LocMod{R}{S}{M}$.
+    Then
+    \begin{enumerate}
+        \item $j\in\funs{\carrier[M]}{\carrier[N]}$
+        \item for every $m\in\carrier[M]$ we have
+            $j(m)=\LocModMk{R}{S}{M}{m}{\ringOne[R]}$
+        \item for all $m,n\in\carrier[M]$ we have
+            $j(\vectorAdd[M](m,n))=\vectorAdd[N](j(m),j(n))$
+        \item for all $r,m$ such that $r\in\carrier[R]$ and $m\in\carrier[M]$ we
+            have $j(r\bullet_{M}m)
+                =\apply{\LocMap{R}{S}}{r}\bullet_{N}j(m)$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\ringOne[R]\in S$ and $\ringOne[R]\in\carrier[R]$ by
+        \obv{multiplicative_subset_one,ring_one_type}.
+    $M$ is a magma by \obv{module_is_group,group_is_monoid,monoid_is_magma}.
+    $j\in\funs{\carrier[M]}{\carrier[N]}$ by
+        \auto{loc_mod_map,logical_graph_on_domain_type,loc_mod_mk_type,
+            loc_mod_fields}.
+    For every $m\in\carrier[M]$ we have
+        $j(m)=\LocModMk{R}{S}{M}{m}{\ringOne[R]}$ by
+        \auto{loc_mod_map,logical_graph_on_domain_apply}.
+    Show that for all $m,n\in\carrier[M]$ we have
+        $j(\vectorAdd[M](m,n))=\vectorAdd[N](j(m),j(n))$.
+    \begin{subproof}
+        Fix $m,n\in\carrier[M]$.
+        $\vectorAdd[M](m,n)\in\carrier[M]$ by \obv{magma_welldef}.
+        Follows by \auto{loc_mod_mk_ops}.
+    \end{subproof}
+    Show that for all $r,m$ such that $r\in\carrier[R]$ and $m\in\carrier[M]$
+        we have
+        $j(r\bullet_{M}m)=\apply{\LocMap{R}{S}}{r}\bullet_{N}j(m)$.
+    \begin{subproof}
+        Fix $r,m$.
+        Assume $r\in\carrier[R]$ and $m\in\carrier[M]$.
+        $r\bullet_{M}m\in\carrier[M]$ by \obv{module_scalar_type}.
+        $\apply{\LocMap{R}{S}}{r}=\LocMk{R}{S}{r}{\ringOne[R]}$ by
+            \obv{loc_map_apply}.
+        $\ringOne[R]*_{R}\ringOne[R]=\ringOne[R]$ by
+            \obv{ring_mul_one_left}.
+        Follows by \auto{loc_mod_mk_ops}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}\label{loc_mod_lift}
+    % @doc universal localization lift `S^{-1}M -> N` of a `\LocMap{R}{S}`-semilinear map `f : M -> N` into an `S^{-1}R`-module `N`
+    % @render \mathrm{lift}_{#2,#3}(#5)
+    % @hide R N
+    $\LocModLift{R}{S}{M}{N}{f}=
+        \quotientDescent{
+            \graphOnDomainOp{\locModPairs{M}{S}}{p}{\LocMk{R}{S}{\ringOne[R]}{\snd{p}}\bullet_{N}f(\fst{p})}}
+            {\locModPairs{M}{S}}{\locModRelation{R}{S}{M}}$.
+\end{definition}
+
+\begin{theorem}\label{loc_mod_lift_universal}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Let $N$ be a left module over $\Localization{R}{S}$.
+    Let $f\in\funs{\carrier[M]}{\carrier[N]}$.
+    Suppose for all $m,n\in\carrier[M]$ we have
+        $f(\vectorAdd[M](m,n))=\vectorAdd[N](f(m),f(n))$.
+    Suppose for all $r,m$ such that $r\in\carrier[R]$ and $m\in\carrier[M]$ we
+        have $f(r\bullet_{M}m)=\apply{\LocMap{R}{S}}{r}\bullet_{N}f(m)$.
+    Let $h=\LocModLift{R}{S}{M}{N}{f}$.
+    Then
+    \begin{enumerate}
+        \item $h$ is a linear map from $\LocMod{R}{S}{M}$ to $N$ over
+            $\Localization{R}{S}$
+        \item for all $m,s$ such that $m\in\carrier[M]$ and $s\in S$ we have
+            $h(\LocModMk{R}{S}{M}{m}{s})
+                =\LocMk{R}{S}{\ringOne[R]}{s}\bullet_{N}f(m)$
+        \item $h\circ\LocModMap{R}{S}{M}=f$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ and $\ringOne[R]\in S$ and
+        $\ringOne[R]\in\carrier[R]$ by
+        \obv{multiplicative_subset_subseteq_carrier,multiplicative_subset_one,
+            ring_one_type}.
+    Let $L=\Localization{R}{S}$ and $P=\LocMod{R}{S}{M}$.
+    $L$ is a commutative ring by \obv{localization_is_commutative_ring}.
+    $L$ is a ring by \obv{commutative_ring_is_ring}.
+    $P$ is a left module over $L$ by \obv{loc_mod_is_module}.
+    Let $A=\locModPairs{M}{S}$ and $E=\locModRelation{R}{S}{M}$.
+    $E$ is an equivalence on $A$ by \obv{loc_mod_relation_is_equivalence}.
+    Let $F_0=\graphOnDomainOp{A}{p}{\LocMk{R}{S}{\ringOne[R]}{\snd{p}}\bullet_{N}f(\fst{p})}$.
+    Show that for every $p\in A$ we have
+        $\LocMk{R}{S}{\ringOne[R]}{\snd{p}}\bullet_{N}f(\fst{p})
+            \in\carrier[N]$.
+    \begin{subproof}
+        Fix $p\in A$.
+        Let $m=\fst{p}$ and $s=\snd{p}$.
+        $m\in\carrier[M]$ and $s\in S$ by \obv{loc_mod_pair_proj}.
+        $\LocMk{R}{S}{\ringOne[R]}{s}\in\carrier[L]$ and
+            $f(m)\in\carrier[N]$ by \obv{loc_mk_in_carrier,funs_type_apply}.
+        Follows by \auto{module_scalar_type}.
+    \end{subproof}
+    $F_0\in\funs{A}{\carrier[N]}$ by \auto{logical_graph_on_domain_type}.
+    Show that for all $p,q\in A$ such that $p\mathrel{E}q$ we have
+        $F_0(p)=F_0(q)$.
+    \begin{subproof}
+        Fix $p,q\in A$.
+        Assume $p\mathrel{E}q$.
+        Let $m=\fst{p}$, $s=\snd{p}$, $n=\fst{q}$, and $t=\snd{q}$.
+        $m,n\in\carrier[M]$ and $s,t\in S$ and $p=(m,s)$ and $q=(n,t)$ by
+            \obv{loc_mod_pair_proj}.
+        Take $u\in S$ such that
+            $(u*_{R}t)\bullet_{M}m
+                =(u*_{R}s)\bullet_{M}n$ by
+            \auto{loc_mod_relation_iff}.
+        $s,t,u\in\carrier[R]$ by \obv{subseteq}.
+        $u*_{R}t,u*_{R}s\in\carrier[R]$ by \obv{ring_mul_type}.
+        $u*_{R}(s*_{R}t)\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $f(m),f(n)\in\carrier[N]$ by \obv{funs_type_apply}.
+        Let $c=\LocMk{R}{S}{\ringOne[R]}{u*_{R}(s*_{R}t)}$.
+        $c,\apply{\LocMap{R}{S}}{u*_{R}t},
+            \apply{\LocMap{R}{S}}{u*_{R}s}\in\carrier[L]$ by
+            \auto{loc_mk_in_carrier,loc_map_type,funs_type_apply}.
+        $u*_{R}t,u*_{R}s\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $\apply{\LocMap{R}{S}}{u*_{R}t}
+            =\LocMk{R}{S}{u*_{R}t}{\ringOne[R]}$ and
+            $\apply{\LocMap{R}{S}}{u*_{R}s}
+            =\LocMk{R}{S}{u*_{R}s}{\ringOne[R]}$ by \obv{loc_map_apply}.
+        $c*_{L}\apply{\LocMap{R}{S}}{u*_{R}t}
+            =\LocMk{R}{S}{\ringOne[R]*_{R}(u*_{R}t)}
+                {(u*_{R}(s*_{R}t))*_{R}\ringOne[R]}$ and
+            $c*_{L}\apply{\LocMap{R}{S}}{u*_{R}s}
+            =\LocMk{R}{S}{\ringOne[R]*_{R}(u*_{R}s)}
+                {(u*_{R}(s*_{R}t))*_{R}\ringOne[R]}$ by
+            \auto{loc_mk_mul}.
+        $\ringOne[R]*_{R}(u*_{R}t)
+            =(u*_{R}t)*_{R}\ringOne[R]$ and
+            $\ringOne[R]*_{R}(u*_{R}s)
+            =(u*_{R}s)*_{R}\ringOne[R]$ by
+            \obv{ring_mul_one_left,ring_mul_one_right}.
+        $(u*_{R}(s*_{R}t))*_{R}\ringOne[R]
+            =(u*_{R}t)*_{R}s$ and
+            $(u*_{R}(s*_{R}t))*_{R}\ringOne[R]
+            =(u*_{R}s)*_{R}t$ by
+            \auto{ring_mul_one_right,ring_mul_associative,
+                commutative_ring_mul_commutative,ring_mul_type}.
+        $c*_{L}\apply{\LocMap{R}{S}}{u*_{R}t}
+            =\LocMk{R}{S}{\ringOne[R]}{s}$ and
+            $c*_{L}\apply{\LocMap{R}{S}}{u*_{R}s}
+            =\LocMk{R}{S}{\ringOne[R]}{t}$ by \auto{loc_mk_cancel}.
+        $\apply{\LocMap{R}{S}}{u*_{R}t}\bullet_{N}f(m)
+            =\apply{\LocMap{R}{S}}{u*_{R}s}\bullet_{N}f(n)$ by
+            \auto.
+        \begin{align*}
+            (\LocMk{R}{S}{\ringOne[R]}{s}\bullet_{N}f(m))
+                &= (c*_{L}\apply{\LocMap{R}{S}}{u*_{R}t})\bullet_{N}f(m) \\
+                &= (c\bullet_{N}(\apply{\LocMap{R}{S}}{u*_{R}t}\bullet_{N}f(m)))
+                    \explanation{by \auto{module_mul_associative}} \\
+                &= c\bullet_{N}(\apply{\LocMap{R}{S}}{u*_{R}s}\bullet_{N}f(n)) \\
+                &= ((c*_{L}\apply{\LocMap{R}{S}}{u*_{R}s})\bullet_{N}f(n))
+                    \explanation{by \auto{module_mul_associative}} \\
+                &= \LocMk{R}{S}{\ringOne[R]}{t}\bullet_{N}f(n)
+        \end{align*}
+        $F_0(p)=\LocMk{R}{S}{\ringOne[R]}{s}\bullet_{N}f(m)$ and
+            $F_0(q)=\LocMk{R}{S}{\ringOne[R]}{t}\bullet_{N}f(n)$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $\quotientCompatible{F_0}{A}{E}$ by \obv{quotient_compatible}.
+    $h\in\funs{\carrier[P]}{\carrier[N]}$ by
+        \auto{loc_mod_lift,loc_mod_fields,loc_mod_carrier,
+            quotient_descent_type}.
+    Show that for all $m,s$ such that $m\in\carrier[M]$ and $s\in S$ we have
+        $h(\LocModMk{R}{S}{M}{m}{s})
+            =\LocMk{R}{S}{\ringOne[R]}{s}\bullet_{N}f(m)$.
+    \begin{subproof}
+        Fix $m,s$.
+        Assume $m\in\carrier[M]$ and $s\in S$.
+        $(m,s)\in A$ by \auto{loc_mod_pairs,times_tuple_intro}.
+        $h(\LocModMk{R}{S}{M}{m}{s})=F_0((m,s))$ by
+            \auto{loc_mod_lift,loc_mod_mk,quotient_descent_apply}.
+        Follows by \auto{logical_graph_on_domain_apply,fst_eq,snd_eq}.
+    \end{subproof}
+    Show that for all $x,y\in\carrier[P]$ we have
+        $h(\vectorAdd[P](x,y))=\vectorAdd[N](h(x),h(y))$.
+    \begin{subproof}
+        Fix $x,y\in\carrier[P]$.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$ by
+            \auto{loc_mod_fields,loc_mod_carrier_iff}.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        Take $n\in\carrier[M]$ such that there exists $t\in S$ such that
+            $y=\LocModMk{R}{S}{M}{n}{t}$ by
+            \auto{loc_mod_fields,loc_mod_carrier_iff}.
+        Take $t\in S$ such that $y=\LocModMk{R}{S}{M}{n}{t}$.
+        $s,t\in\carrier[R]$ by \obv{subseteq}.
+        $s*_{R}t\in S$ by \obv{multiplicative_subset_mul}.
+        $t\bullet_{M}m,s\bullet_{M}n\in\carrier[M]$ by
+            \obv{module_scalar_type}.
+        $M$ is a magma by \obv{module_is_group,group_is_monoid,monoid_is_magma}.
+        $\vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)\in\carrier[M]$ by
+            \obv{magma_welldef}.
+        $f(m),f(n),f(t\bullet_{M}m),f(s\bullet_{M}n)\in\carrier[N]$ by
+            \obv{funs_type_apply}.
+        $\LocMk{R}{S}{\ringOne[R]}{s*_{R}t},
+            \apply{\LocMap{R}{S}}{t},\apply{\LocMap{R}{S}}{s}\in\carrier[L]$ by
+            \auto{loc_mk_in_carrier,loc_map_type,funs_type_apply}.
+        $\apply{\LocMap{R}{S}}{t}=\LocMk{R}{S}{t}{\ringOne[R]}$ and
+            $\apply{\LocMap{R}{S}}{s}=\LocMk{R}{S}{s}{\ringOne[R]}$ by
+            \obv{loc_map_apply}.
+        $\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}*_{L}\apply{\LocMap{R}{S}}{t}
+            =\LocMk{R}{S}{\ringOne[R]*_{R}t}
+                {(s*_{R}t)*_{R}\ringOne[R]}$ and
+            $\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}*_{L}\apply{\LocMap{R}{S}}{s}
+            =\LocMk{R}{S}{\ringOne[R]*_{R}s}
+                {(s*_{R}t)*_{R}\ringOne[R]}$ by
+            \auto{loc_mk_mul}.
+        $\ringOne[R]*_{R}t=t*_{R}\ringOne[R]$ and
+            $\ringOne[R]*_{R}s=s*_{R}\ringOne[R]$ and
+            $(s*_{R}t)*_{R}\ringOne[R]=t*_{R}s$ and
+            $(s*_{R}t)*_{R}\ringOne[R]=s*_{R}t$ by
+            \auto{ring_mul_one_left,ring_mul_one_right,
+                commutative_ring_mul_commutative,ring_mul_type}.
+        $\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}*_{L}\apply{\LocMap{R}{S}}{t}
+            =\LocMk{R}{S}{\ringOne[R]}{s}$ and
+            $\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}*_{L}\apply{\LocMap{R}{S}}{s}
+            =\LocMk{R}{S}{\ringOne[R]}{t}$ by \auto{loc_mk_cancel}.
+        $\vectorAdd[P](x,y)
+            =\LocModMk{R}{S}{M}{
+                \vectorAdd[M](t\bullet_{M}m,s\bullet_{M}n)}{
+                s*_{R}t}$ by \auto{loc_mod_mk_ops}.
+        $h(\vectorAdd[P](x,y))
+            =\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}\bullet_{N}\vectorAdd[N](f(t\bullet_{M}m),f(s\bullet_{M}n))$ by \auto.
+        $\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}\bullet_{N}\vectorAdd[N](f(t\bullet_{M}m),f(s\bullet_{M}n))
+            =\vectorAdd[N](\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}\bullet_{N}f(t\bullet_{M}m),\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}\bullet_{N}f(s\bullet_{M}n))$ by
+            \auto{module_scalar_vector_distributive}.
+        $f(t\bullet_{M}m)=\apply{\LocMap{R}{S}}{t}\bullet_{N}f(m)$
+            and
+            $f(s\bullet_{M}n)=\apply{\LocMap{R}{S}}{s}\bullet_{N}f(n)$
+            by \auto.
+        $\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}\bullet_{N}(\apply{\LocMap{R}{S}}{t}\bullet_{N}f(m))
+            =(\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}*_{L}\apply{\LocMap{R}{S}}{t})\bullet_{N}f(m)$ and
+            $\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}\bullet_{N}(\apply{\LocMap{R}{S}}{s}\bullet_{N}f(n))
+            =(\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}*_{L}\apply{\LocMap{R}{S}}{s})\bullet_{N}f(n)$ by
+            \auto{module_mul_associative}.
+        $\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}\bullet_{N}f(t\bullet_{M}m)
+            =\LocMk{R}{S}{\ringOne[R]}{s}\bullet_{N}f(m)$ and
+            $\LocMk{R}{S}{\ringOne[R]}{s*_{R}t}\bullet_{N}f(s\bullet_{M}n)
+            =\LocMk{R}{S}{\ringOne[R]}{t}\bullet_{N}f(n)$ by \auto.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $a,x$ such that $a\in\carrier[L]$ and $x\in\carrier[P]$
+        we have $h(a\bullet_{P}x)=a\bullet_{N}h(x)$.
+    \begin{subproof}
+        Fix $a,x$.
+        Assume $a\in\carrier[L]$ and $x\in\carrier[P]$.
+        Take $r\in\carrier[R]$ such that there exists $u\in S$ such that
+            $a=\LocMk{R}{S}{r}{u}$ by \auto{localization_fields,loc_carrier_iff}.
+        Take $u\in S$ such that $a=\LocMk{R}{S}{r}{u}$.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$ by
+            \auto{loc_mod_fields,loc_mod_carrier_iff}.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        $u,s\in\carrier[R]$ by \obv{subseteq}.
+        $u*_{R}s\in S$ by \obv{multiplicative_subset_mul}.
+        $r\bullet_{M}m\in\carrier[M]$ by \obv{module_scalar_type}.
+        $f(m)\in\carrier[N]$ by \obv{funs_type_apply}.
+        $\LocMk{R}{S}{\ringOne[R]}{u*_{R}s},
+            \LocMk{R}{S}{\ringOne[R]}{s},
+            \apply{\LocMap{R}{S}}{r}\in\carrier[L]$ by
+            \auto{loc_mk_in_carrier,loc_map_type,funs_type_apply}.
+        $\apply{\LocMap{R}{S}}{r}=\LocMk{R}{S}{r}{\ringOne[R]}$ by
+            \obv{loc_map_apply}.
+        $\LocMk{R}{S}{\ringOne[R]}{u*_{R}s}*_{L}\apply{\LocMap{R}{S}}{r}
+            =\LocMk{R}{S}{\ringOne[R]*_{R}r}
+                {(u*_{R}s)*_{R}\ringOne[R]}$ and
+            $\LocMk{R}{S}{r}{u}*_{L}\LocMk{R}{S}{\ringOne[R]}{s}
+            =\LocMk{R}{S}{r*_{R}\ringOne[R]}{u*_{R}s}$ by
+            \auto{loc_mk_mul}.
+        $\ringOne[R]*_{R}r=r$ and $r*_{R}\ringOne[R]=r$ and
+            $(u*_{R}s)*_{R}\ringOne[R]=u*_{R}s$ by
+            \auto{ring_mul_one_left,ring_mul_one_right,ring_mul_type}.
+        $\LocMk{R}{S}{\ringOne[R]}{u*_{R}s}*_{L}\apply{\LocMap{R}{S}}{r}
+            =a*_{L}\LocMk{R}{S}{\ringOne[R]}{s}$ by \auto.
+        $a\bullet_{P}x
+            =\LocModMk{R}{S}{M}{r\bullet_{M}m}{u*_{R}s}$ by
+            \auto{loc_mod_mk_ops}.
+        $h(a\bullet_{P}x)
+            =\LocMk{R}{S}{\ringOne[R]}{u*_{R}s}\bullet_{N}(\apply{\LocMap{R}{S}}{r}\bullet_{N}f(m))$ by \auto.
+        $\LocMk{R}{S}{\ringOne[R]}{u*_{R}s}\bullet_{N}(\apply{\LocMap{R}{S}}{r}\bullet_{N}f(m))
+            =(\LocMk{R}{S}{\ringOne[R]}{u*_{R}s}*_{L}\apply{\LocMap{R}{S}}{r})\bullet_{N}f(m)$ by
+            \auto{module_mul_associative}.
+        $(a*_{L}\LocMk{R}{S}{\ringOne[R]}{s})\bullet_{N}f(m)
+            =a\bullet_{N}(\LocMk{R}{S}{\ringOne[R]}{s}\bullet_{N}f(m))$
+            by \auto{module_mul_associative}.
+        Follows by \auto.
+    \end{subproof}
+    $h$ is a linear map from $P$ to $N$ over $L$ by
+        \auto{linear_map_expanded_iff}.
+    Show that $h\circ\LocModMap{R}{S}{M}=f$.
+    \begin{subproof}
+        $\LocModMap{R}{S}{M}\in\funs{\carrier[M]}{\carrier[P]}$ by
+            \obv{loc_mod_map_props}.
+        $h\circ\LocModMap{R}{S}{M}\in\funs{\carrier[M]}{\carrier[N]}$ by
+            \obv{funs_circ}.
+        Show that for every $m\in\carrier[M]$ we have
+            $\apply{h\circ\LocModMap{R}{S}{M}}{m}=f(m)$.
+        \begin{subproof}
+            Fix $m\in\carrier[M]$.
+            $\apply{h\circ\LocModMap{R}{S}{M}}{m}
+                =h(\apply{\LocModMap{R}{S}{M}}{m})$ by
+                \auto{circ_apply,funs_is_function,funs_elim,funs_ran}.
+            $\apply{\LocModMap{R}{S}{M}}{m}
+                =\LocModMk{R}{S}{M}{m}{\ringOne[R]}$ by \obv{loc_mod_map_props}.
+            $\LocMk{R}{S}{\ringOne[R]}{\ringOne[R]}=\ringOne[L]$ by
+                \auto{localization_fields,loc_one}.
+            $f(m)\in\carrier[N]$ by \obv{funs_type_apply}.
+            Follows by \auto{module_scalar_one}.
+        \end{subproof}
+        $h\circ\LocModMap{R}{S}{M}$ is a function and $f$ is a function and
+            $\dom{h\circ\LocModMap{R}{S}{M}}=\carrier[M]$ and
+            $\dom{f}=\carrier[M]$ by \obv{funs_is_function,funs_elim}.
+        $\dom{h\circ\LocModMap{R}{S}{M}}=\dom{f}$ by \auto.
+        Follows by \obv{funext_on_domain}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{loc_mod_lift_unique}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Let $N$ be a left module over $\Localization{R}{S}$.
+    Suppose $h_1$ is a linear map from $\LocMod{R}{S}{M}$ to $N$ over
+        $\Localization{R}{S}$ and
+        $h_2$ is a linear map from $\LocMod{R}{S}{M}$ to $N$ over
+        $\Localization{R}{S}$.
+    Suppose $h_1\circ\LocModMap{R}{S}{M}=h_2\circ\LocModMap{R}{S}{M}$.
+    Then $h_1=h_2$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\ringOne[R]\in S$ and $\ringOne[R]\in\carrier[R]$ by
+        \obv{multiplicative_subset_one,ring_one_type}.
+    Let $L=\Localization{R}{S}$ and $P=\LocMod{R}{S}{M}$.
+    $L$ is a commutative ring by \obv{localization_is_commutative_ring}.
+    $L$ is a ring by \obv{commutative_ring_is_ring}.
+    $P$ is a left module over $L$ by \obv{loc_mod_is_module}.
+    $h_1,h_2\in\funs{\carrier[P]}{\carrier[N]}$ by \obv{linear_map_type}.
+    $\LocModMap{R}{S}{M}\in\funs{\carrier[M]}{\carrier[P]}$ by
+        \obv{loc_mod_map_props}.
+    Show that for every $x\in\carrier[P]$ we have $h_1(x)=h_2(x)$.
+    \begin{subproof}
+        Fix $x\in\carrier[P]$.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$ by
+            \auto{loc_mod_fields,loc_mod_carrier_iff}.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        $s\in\carrier[R]$ by
+            \obv{multiplicative_subset_subseteq_carrier,subseteq}.
+        $\LocMk{R}{S}{\ringOne[R]}{s}\in\carrier[L]$ by \obv{loc_mk_in_carrier}.
+        $\apply{\LocModMap{R}{S}{M}}{m}=\LocModMk{R}{S}{M}{m}{\ringOne[R]}$ by
+            \obv{loc_mod_map_props}.
+        $\LocModMk{R}{S}{M}{m}{\ringOne[R]}\in\carrier[P]$ by
+            \auto{loc_mod_fields,loc_mod_mk_type}.
+        $\LocMk{R}{S}{\ringOne[R]}{s}\bullet_{P}\LocModMk{R}{S}{M}{m}{\ringOne[R]}=x$ by
+            \auto{loc_mod_mk_ops,module_scalar_one,ring_mul_one_right}.
+        $h_1(x)=\LocMk{R}{S}{\ringOne[R]}{s}\bullet_{N}h_1(\apply{\LocModMap{R}{S}{M}}{m})$ and
+            $h_2(x)=\LocMk{R}{S}{\ringOne[R]}{s}\bullet_{N}h_2(\apply{\LocModMap{R}{S}{M}}{m})$ by
+            \auto{linear_map_scalar}.
+        $h_1(\apply{\LocModMap{R}{S}{M}}{m})
+            =\apply{h_1\circ\LocModMap{R}{S}{M}}{m}$ and
+            $h_2(\apply{\LocModMap{R}{S}{M}}{m})
+            =\apply{h_2\circ\LocModMap{R}{S}{M}}{m}$ by
+            \auto{circ_apply,funs_is_function,funs_elim,funs_ran}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \obv{linear_map_extensionality}.
+\end{proof}
+
+\subsection{Functoriality and exactness of localization}
+
+Every $R$-linear map $f:M\to N$ induces an $\Localization{R}{S}$-linear map
+$\LocModHom{R}{S}{M}{N}{f}:\LocMod{R}{S}{M}\to\LocMod{R}{S}{N}$ sending $m/s$
+to $f(m)/s$.  This functor preserves identities, compositions, injectivity,
+surjectivity, kernels, cokernels, and exact sequences.
+
+\begin{definition}\label{loc_mod_hom}
+    % @doc localized linear map `S^{-1}f : S^{-1}M -> S^{-1}N` induced by an `R`-linear map `f : M -> N`
+    % @render #2^{-1}#5
+    % @hide R M N
+    $\LocModHom{R}{S}{M}{N}{f}=
+        \LocModLift{R}{S}{M}{\LocMod{R}{S}{N}}{\LocModMap{R}{S}{N}\circ f}$.
+\end{definition}
+
+\begin{theorem}\label{loc_mod_hom_props}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Suppose $f$ is a linear map from $M$ to $N$ over $R$.
+    Let $g=\LocModHom{R}{S}{M}{N}{f}$.
+    Then $g$ is a linear map from $\LocMod{R}{S}{M}$ to $\LocMod{R}{S}{N}$ over
+        $\Localization{R}{S}$ and
+        for all $m,s$ such that $m\in\carrier[M]$ and $s\in S$ we have
+            $g(\LocModMk{R}{S}{M}{m}{s})=\LocModMk{R}{S}{N}{f(m)}{s}$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $M$ is a left module over $R$ and $N$ is a left module over $R$ by
+        \obv{linear_map_source_module,linear_map_target_module}.
+    $S\subseteq\carrier[R]$ and $\ringOne[R]\in S$ and
+        $\ringOne[R]\in\carrier[R]$ by
+        \obv{multiplicative_subset_subseteq_carrier,multiplicative_subset_one,
+            ring_one_type}.
+    Let $Q=\LocMod{R}{S}{N}$ and $j=\LocModMap{R}{S}{N}$.
+    $Q$ is a left module over $\Localization{R}{S}$ by \obv{loc_mod_is_module}.
+    $f\in\funs{\carrier[M]}{\carrier[N]}$ and
+        $j\in\funs{\carrier[N]}{\carrier[Q]}$ by
+        \obv{linear_map_type,loc_mod_map_props}.
+    $j\circ f\in\funs{\carrier[M]}{\carrier[Q]}$ by \obv{funs_circ}.
+    For every $m\in\carrier[M]$ we have $(j\circ f)(m)=j(f(m))$ by
+        \auto{circ_apply,funs_is_function,funs_elim,funs_ran}.
+    Show that for all $m_1,m_2\in\carrier[M]$ we have
+        $(j\circ f)(\vectorAdd[M](m_1,m_2))=\vectorAdd[Q]((j\circ f)(m_1),(j\circ f)(m_2))$.
+    \begin{subproof}
+        Fix $m_1,m_2\in\carrier[M]$.
+        $M$ is a magma by \obv{module_is_group,group_is_monoid,monoid_is_magma}.
+        $\vectorAdd[M](m_1,m_2)\in\carrier[M]$ by \obv{magma_welldef}.
+        $f(m_1),f(m_2)\in\carrier[N]$ by \obv{linear_map_apply_type}.
+        Follows by \auto{linear_map_addition,loc_mod_map_props}.
+    \end{subproof}
+    Show that for all $r,m$ such that $r\in\carrier[R]$ and $m\in\carrier[M]$
+        we have
+        $(j\circ f)(r\bullet_{M}m)
+            =\apply{\LocMap{R}{S}}{r}\bullet_{Q}(j\circ f)(m)$.
+    \begin{subproof}
+        Fix $r,m$.
+        Assume $r\in\carrier[R]$ and $m\in\carrier[M]$.
+        $r\bullet_{M}m\in\carrier[M]$ by \obv{module_scalar_type}.
+        $f(m)\in\carrier[N]$ by \obv{linear_map_apply_type}.
+        Follows by \auto{linear_map_scalar,loc_mod_map_props}.
+    \end{subproof}
+    $g$ is a linear map from $\LocMod{R}{S}{M}$ to $Q$ over $\Localization{R}{S}$
+        and for all $m,s$ such that $m\in\carrier[M]$ and $s\in S$ we have
+        $g(\LocModMk{R}{S}{M}{m}{s})
+            =\LocMk{R}{S}{\ringOne[R]}{s}\bullet_{Q}(j\circ f)(m)$ by
+        \auto{loc_mod_hom,loc_mod_lift_universal}.
+    Show that for all $m,s$ such that $m\in\carrier[M]$ and $s\in S$ we have
+        $g(\LocModMk{R}{S}{M}{m}{s})=\LocModMk{R}{S}{N}{f(m)}{s}$.
+    \begin{subproof}
+        Fix $m,s$.
+        Assume $m\in\carrier[M]$ and $s\in S$.
+        $s\in\carrier[R]$ by \obv{subseteq}.
+        $f(m)\in\carrier[N]$ by \obv{linear_map_apply_type}.
+        $(j\circ f)(m)=\LocModMk{R}{S}{N}{f(m)}{\ringOne[R]}$ by
+            \auto{loc_mod_map_props}.
+        Follows by
+            \auto{loc_mod_mk_ops,module_scalar_one,ring_mul_one_right}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{loc_mod_hom_id}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $M$ be a left module over $R$.
+    Then $\LocModHom{R}{S}{M}{M}{\identity{\carrier[M]}}
+        =\identity{\carrier[\LocMod{R}{S}{M}]}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\Localization{R}{S}$ is a ring by
+        \obv{localization_is_commutative_ring,commutative_ring_is_ring}.
+    Let $P=\LocMod{R}{S}{M}$.
+    $P$ is a left module over $\Localization{R}{S}$ by \obv{loc_mod_is_module}.
+    $\identity{\carrier[M]}$ is a linear map from $M$ to $M$ over $R$ by
+        \obv{identity_linear_map}.
+    $\LocModHom{R}{S}{M}{M}{\identity{\carrier[M]}}$ is a linear map from $P$ to
+        $P$ over $\Localization{R}{S}$ by \obv{loc_mod_hom_props}.
+    $\identity{\carrier[P]}$ is a linear map from $P$ to $P$ over
+        $\Localization{R}{S}$ by \obv{identity_linear_map}.
+    Show that for every $x\in\carrier[P]$ we have
+        $\apply{\LocModHom{R}{S}{M}{M}{\identity{\carrier[M]}}}{x}
+            =\apply{\identity{\carrier[P]}}{x}$.
+    \begin{subproof}
+        Fix $x\in\carrier[P]$.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$ by
+            \auto{loc_mod_fields,loc_mod_carrier_iff}.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        Follows by \auto{loc_mod_hom_props,id_apply}.
+    \end{subproof}
+    Follows by \obv{linear_map_extensionality}.
+\end{proof}
+
+\begin{proposition}\label{loc_mod_hom_comp}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Suppose $f$ is a linear map from $M$ to $N$ over $R$ and
+        $g$ is a linear map from $N$ to $P$ over $R$.
+    Then $\LocModHom{R}{S}{M}{P}{g\circ f}
+        =\LocModHom{R}{S}{N}{P}{g}\circ\LocModHom{R}{S}{M}{N}{f}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $M$ is a left module over $R$ and $N$ is a left module over $R$ and
+        $P$ is a left module over $R$ by
+        \obv{linear_map_source_module,linear_map_target_module}.
+    $g\circ f$ is a linear map from $M$ to $P$ over $R$ by
+        \obv{linear_map_composition}.
+    Let $h_1=\LocModHom{R}{S}{M}{P}{g\circ f}$,
+        $f_S=\LocModHom{R}{S}{M}{N}{f}$, and
+        $g_S=\LocModHom{R}{S}{N}{P}{g}$.
+    $h_1$ is a linear map from $\LocMod{R}{S}{M}$ to $\LocMod{R}{S}{P}$ over
+        $\Localization{R}{S}$ and
+        $f_S$ is a linear map from $\LocMod{R}{S}{M}$ to $\LocMod{R}{S}{N}$ over
+        $\Localization{R}{S}$ and
+        $g_S$ is a linear map from $\LocMod{R}{S}{N}$ to $\LocMod{R}{S}{P}$ over
+        $\Localization{R}{S}$ by \obv{loc_mod_hom_props}.
+    $g_S\circ f_S$ is a linear map from $\LocMod{R}{S}{M}$ to $\LocMod{R}{S}{P}$
+        over $\Localization{R}{S}$ by \obv{linear_map_composition}.
+    Show that for every $x\in\carrier[\LocMod{R}{S}{M}]$ we have
+        $h_1(x)=(g_S\circ f_S)(x)$.
+    \begin{subproof}
+        Fix $x\in\carrier[\LocMod{R}{S}{M}]$.
+        Take $m\in\carrier[M]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m}{s}$ by
+            \auto{loc_mod_fields,loc_mod_carrier_iff}.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M}{m}{s}$.
+        $f(m)\in\carrier[N]$ by \obv{linear_map_apply_type}.
+        $(g\circ f)(m)=g(f(m))$ by \obv{linear_map_composition_apply}.
+        $(g_S\circ f_S)(x)=g_S(f_S(x))$ by \obv{linear_map_composition_apply}.
+        Follows by \auto{loc_mod_hom_props}.
+    \end{subproof}
+    Follows by \obv{linear_map_extensionality}.
+\end{proof}
+
+\begin{theorem}\label{loc_mod_preserves_injective}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Suppose $f$ is a module embedding from $M$ to $N$ over $R$.
+    Then $\LocModHom{R}{S}{M}{N}{f}$ is a module embedding from
+        $\LocMod{R}{S}{M}$ to $\LocMod{R}{S}{N}$ over $\Localization{R}{S}$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $f$ is a linear map from $M$ to $N$ over $R$ and $f$ is injective by
+        \obv{module_embedding_is_linear_map,module_embedding_injective}.
+    $M$ is a left module over $R$ and $N$ is a left module over $R$ by
+        \obv{linear_map_source_module,linear_map_target_module}.
+    Let $g=\LocModHom{R}{S}{M}{N}{f}$.
+    $g$ is a linear map from $\LocMod{R}{S}{M}$ to $\LocMod{R}{S}{N}$ over
+        $\Localization{R}{S}$ by \obv{loc_mod_hom_props}.
+    $g\in\funs{\carrier[\LocMod{R}{S}{M}]}{\carrier[\LocMod{R}{S}{N}]}$ by
+        \obv{linear_map_type}.
+    $g$ is a function and $\dom{g}=\carrier[\LocMod{R}{S}{M}]$ by
+        \obv{funs_is_function,funs_elim}.
+    $f\in\funs{\carrier[M]}{\carrier[N]}$ by \obv{linear_map_type}.
+    $f$ is a function and $\dom{f}=\carrier[M]$ by
+        \obv{funs_is_function,funs_elim}.
+    Show that for all $x,y\in\dom{g}$ such that $g(x)=g(y)$ we have $x=y$.
+    \begin{subproof}
+        Fix $x,y\in\dom{g}$.
+        Assume $g(x)=g(y)$.
+        Take $m_1\in\carrier[M]$ such that there exists $s_1\in S$ such that
+            $x=\LocModMk{R}{S}{M}{m_1}{s_1}$ by
+            \auto{loc_mod_fields,loc_mod_carrier_iff}.
+        Take $s_1\in S$ such that $x=\LocModMk{R}{S}{M}{m_1}{s_1}$.
+        Take $m_2\in\carrier[M]$ such that there exists $s_2\in S$ such that
+            $y=\LocModMk{R}{S}{M}{m_2}{s_2}$ by
+            \auto{loc_mod_fields,loc_mod_carrier_iff}.
+        Take $s_2\in S$ such that $y=\LocModMk{R}{S}{M}{m_2}{s_2}$.
+        $g(x)=\LocModMk{R}{S}{N}{f(m_1)}{s_1}$ and
+            $g(y)=\LocModMk{R}{S}{N}{f(m_2)}{s_2}$ by \obv{loc_mod_hom_props}.
+        $f(m_1),f(m_2)\in\carrier[N]$ by \obv{linear_map_apply_type}.
+        Take $u\in S$ such that
+            $(u*_{R}s_2)\bullet_{N}f(m_1)
+                =(u*_{R}s_1)\bullet_{N}f(m_2)$ by
+            \auto{loc_mod_mk_eq_iff}.
+        $s_1,s_2,u\in\carrier[R]$ by \obv{subseteq}.
+        $u*_{R}s_2,u*_{R}s_1\in\carrier[R]$ by
+            \obv{ring_mul_type}.
+        $(u*_{R}s_2)\bullet_{M}m_1,
+            (u*_{R}s_1)\bullet_{M}m_2\in\carrier[M]$ by
+            \obv{module_scalar_type}.
+        $f((u*_{R}s_2)\bullet_{M}m_1)
+            =f((u*_{R}s_1)\bullet_{M}m_2)$ by
+            \auto{linear_map_scalar}.
+        $(u*_{R}s_2)\bullet_{M}m_1
+            =(u*_{R}s_1)\bullet_{M}m_2$ by
+            \auto{injective_function}.
+        Follows by \auto{loc_mod_mk_eq_iff}.
+    \end{subproof}
+    $g$ is injective by \obv{injective_function}.
+    Follows by \obv{module_embedding}.
+\end{proof}
+
+\begin{theorem}\label{loc_mod_preserves_surjective}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Suppose $f$ is a module surjection from $M$ to $N$ over $R$.
+    Then $\LocModHom{R}{S}{M}{N}{f}$ is a module surjection from
+        $\LocMod{R}{S}{M}$ to $\LocMod{R}{S}{N}$ over $\Localization{R}{S}$.
+\end{theorem}
+\begin{proof}
+    $f$ is a linear map from $M$ to $N$ over $R$ and
+        $f\in\surj{\carrier[M]}{\carrier[N]}$ by
+        \obv{module_surjection_is_linear_map,module_surjection_is_surj}.
+    $M$ is a left module over $R$ and $N$ is a left module over $R$ by
+        \obv{linear_map_source_module,linear_map_target_module}.
+    Let $g=\LocModHom{R}{S}{M}{N}{f}$.
+    $g$ is a linear map from $\LocMod{R}{S}{M}$ to $\LocMod{R}{S}{N}$ over
+        $\Localization{R}{S}$ by \obv{loc_mod_hom_props}.
+    $g\in\funs{\carrier[\LocMod{R}{S}{M}]}{\carrier[\LocMod{R}{S}{N}]}$ by
+        \obv{linear_map_type}.
+    Show that for every $y\in\carrier[\LocMod{R}{S}{N}]$ there exists
+        $x\in\carrier[\LocMod{R}{S}{M}]$ such that $g(x)=y$.
+    \begin{subproof}
+        Fix $y\in\carrier[\LocMod{R}{S}{N}]$.
+        Take $n\in\carrier[N]$ such that there exists $s\in S$ such that
+            $y=\LocModMk{R}{S}{N}{n}{s}$ by
+            \auto{loc_mod_fields,loc_mod_carrier_iff}.
+        Take $s\in S$ such that $y=\LocModMk{R}{S}{N}{n}{s}$.
+        Take $m\in\carrier[M]$ such that $f(m)=n$ by \auto{surj}.
+        Let $x=\LocModMk{R}{S}{M}{m}{s}$.
+        $x\in\carrier[\LocMod{R}{S}{M}]$ by
+            \auto{loc_mod_fields,loc_mod_mk_type}.
+        $g(x)=\LocModMk{R}{S}{N}{f(m)}{s}$ by \obv{loc_mod_hom_props}.
+        Follows with witness $x$ by \auto.
+    \end{subproof}
+    $g\in\surj{\carrier[\LocMod{R}{S}{M}]}{\carrier[\LocMod{R}{S}{N}]}$ by
+        \auto{surj}.
+    Follows by \obv{module_surjection}.
+\end{proof}
+
+\begin{theorem}[Exactness of module localization]\label{loc_exact_seq_preserves}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Suppose $f$ is a linear map from $M_1$ to $M_2$ over $R$ and
+        $g$ is a linear map from $M_2$ to $M_3$ over $R$.
+    Suppose $\moduleImage{f}{M_1}=\moduleKernel{g}{M_2}$.
+    Then $\moduleImage{\LocModHom{R}{S}{M_1}{M_2}{f}}{\LocMod{R}{S}{M_1}}
+        =\moduleKernel{\LocModHom{R}{S}{M_2}{M_3}{g}}{\LocMod{R}{S}{M_2}}$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $M_1$ is a left module over $R$ and $M_2$ is a left module over $R$ and
+        $M_3$ is a left module over $R$ by
+        \obv{linear_map_source_module,linear_map_target_module}.
+    Let $f_S=\LocModHom{R}{S}{M_1}{M_2}{f}$ and
+        $g_S=\LocModHom{R}{S}{M_2}{M_3}{g}$.
+    Let $P_1=\LocMod{R}{S}{M_1}$, $P_2=\LocMod{R}{S}{M_2}$, and
+        $P_3=\LocMod{R}{S}{M_3}$.
+    $f_S$ is a linear map from $P_1$ to $P_2$ over $\Localization{R}{S}$ and
+        $g_S$ is a linear map from $P_2$ to $P_3$ over $\Localization{R}{S}$ by
+        \obv{loc_mod_hom_props}.
+    Show that for every $y\in\moduleImage{f_S}{P_1}$ we have
+        $y\in\moduleKernel{g_S}{P_2}$.
+    \begin{subproof}
+        Fix $y\in\moduleImage{f_S}{P_1}$.
+        Take $x\in\carrier[P_1]$ such that $f_S(x)=y$ by \obv{module_image_iff}.
+        Take $m_1\in\carrier[M_1]$ such that there exists $s\in S$ such that
+            $x=\LocModMk{R}{S}{M_1}{m_1}{s}$ by
+            \auto{loc_mod_fields,loc_mod_carrier_iff}.
+        Take $s\in S$ such that $x=\LocModMk{R}{S}{M_1}{m_1}{s}$.
+        $y=\LocModMk{R}{S}{M_2}{f(m_1)}{s}$ by \auto{loc_mod_hom_props}.
+        $y\in\carrier[P_2]$ by \auto{linear_map_apply_type}.
+        $f(m_1)\in\carrier[M_2]$ by \obv{linear_map_apply_type}.
+        $f(m_1)\in\moduleImage{f}{M_1}$ by \auto{module_image_iff}.
+        $f(m_1)\in\moduleKernel{g}{M_2}$ by \auto.
+        $g(f(m_1))=\vectorZero[M_3]$ by \obv{module_kernel_iff}.
+        $g_S(y)=\LocModMk{R}{S}{M_3}{g(f(m_1))}{s}$ by \auto{loc_mod_hom_props}.
+        $\ringOne[R]\in S$ and $\ringOne[R]\in\carrier[R]$ by
+            \obv{multiplicative_subset_one,ring_one_type}.
+        $\vectorZero[M_3]\in\carrier[M_3]$ by
+            \obv{module_is_group,group_is_monoid,monoid_is_unital_magma,
+                unitalmagma_type}.
+        $\ringOne[R]\bullet_{M_3}\vectorZero[M_3]=\vectorZero[M_3]$ by
+            \obv{module_scalar_vector_zero}.
+        $g_S(y)=\vectorZero[P_3]$ by \auto{loc_mod_mk_eq_zero_iff}.
+        Follows by \obv{module_kernel_iff}.
+    \end{subproof}
+    Show that for every $y\in\moduleKernel{g_S}{P_2}$ we have
+        $y\in\moduleImage{f_S}{P_1}$.
+    \begin{subproof}
+        Fix $y\in\moduleKernel{g_S}{P_2}$.
+        $y\in\carrier[P_2]$ and $g_S(y)=\vectorZero[P_3]$ by \obv{module_kernel_iff}.
+        Take $m_2\in\carrier[M_2]$ such that there exists $s\in S$ such that
+            $y=\LocModMk{R}{S}{M_2}{m_2}{s}$ by
+            \auto{loc_mod_fields,loc_mod_carrier_iff}.
+        Take $s\in S$ such that $y=\LocModMk{R}{S}{M_2}{m_2}{s}$.
+        $g_S(y)=\LocModMk{R}{S}{M_3}{g(m_2)}{s}$ by \auto{loc_mod_hom_props}.
+        $g(m_2)\in\carrier[M_3]$ by \obv{linear_map_apply_type}.
+        Take $u\in S$ such that $u\bullet_{M_3}g(m_2)=\vectorZero[M_3]$ by
+            \auto{loc_mod_mk_eq_zero_iff}.
+        $u\in\carrier[R]$ by \obv{subseteq}.
+        $u\bullet_{M_2}m_2\in\carrier[M_2]$ by \obv{module_scalar_type}.
+        $g(u\bullet_{M_2}m_2)=\vectorZero[M_3]$ by \auto{linear_map_scalar}.
+        $u\bullet_{M_2}m_2\in\moduleKernel{g}{M_2}$ by
+            \obv{module_kernel_iff}.
+        $u\bullet_{M_2}m_2\in\moduleImage{f}{M_1}$ by \auto.
+        Take $m_1\in\carrier[M_1]$ such that
+            $f(m_1)=u\bullet_{M_2}m_2$ by \obv{module_image_iff}.
+        $u*_{R}s\in S$ by \obv{multiplicative_subset_mul}.
+        Let $x=\LocModMk{R}{S}{M_1}{m_1}{u*_{R}s}$.
+        $x\in\carrier[P_1]$ by \auto{loc_mod_fields,loc_mod_mk_type}.
+        $f_S(x)=\LocModMk{R}{S}{M_2}{f(m_1)}{u*_{R}s}$ by
+            \auto{loc_mod_hom_props}.
+        $\LocModMk{R}{S}{M_2}{u\bullet_{M_2}m_2}{u*_{R}s}=y$ by
+            \auto{loc_mod_mk_cancel}.
+        Follows by \auto{module_image_iff}.
+    \end{subproof}
+    Follows by \auto{setext}.
+\end{proof}
+
+\begin{corollary}\label{loc_ker_iso}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Suppose $f$ is a linear map from $M$ to $N$ over $R$.
+    Let $K=\moduleKernel{f}{M}$, $K_M=\InducedSubmodule{R}{M}{K}$, and
+        $L=\Localization{R}{S}$.
+    Let $K_S=\moduleKernel{\LocModHom{R}{S}{M}{N}{f}}{\LocMod{R}{S}{M}}$.
+    Then $\LocModHom{R}{S}{K_M}{M}{\identity{K}}$ is a module isomorphism from
+        $\LocMod{R}{S}{K_M}$ to
+        $\InducedSubmodule{L}{\LocMod{R}{S}{M}}{K_S}$ over $L$.
+\end{corollary}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $M$ is a left module over $R$ and $N$ is a left module over $R$ by
+        \obv{linear_map_source_module,linear_map_target_module}.
+    $K$ is a submodule of $M$ over $R$ by \obv{module_kernel_is_submodule}.
+    $K_M$ is an exact left module over $R$ by \obv{induced_submodule_is_exact}.
+    $K\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+    $\carrier[K_M]=K$ by \obv{induced_submodule_carrier}.
+    Let $i=\identity{K}$.
+    Show that $i$ is a module embedding from $K_M$ to $M$ over $R$ and
+        $\moduleImage{i}{K_M}=K$.
+    \begin{subproof}
+        $i\in\funs{K}{K}$ and $i$ is injective by
+            \obv{id_elem_bijections,bijections,bijections_to_funs}.
+        $i$ is a function and $\dom{i}=K$ by \obv{funs_is_function,funs_elim}.
+        For every $x\in K$ we have $i(x)\in\carrier[M]$ by
+            \auto{id_apply,subseteq}.
+        $i\in\funs{\carrier[K_M]}{\carrier[M]}$ by \auto{funs_intro}.
+        Show that for all $x,y\in K$ we have
+            $i(\vectorAdd[K_M](x,y))=\vectorAdd[M](i(x),i(y))$.
+        \begin{subproof}
+            Fix $x,y\in K$.
+            $\vectorAdd[K_M](x,y)=\vectorAdd[M](x,y)$ by
+                \auto{induced_submodule_fields,submodule_additive_subgroup,
+                    subgroup_structure_mul_apply,module_additive_group_fields}.
+            $\vectorAdd[M](x,y)\in K$ by \obv{submodule_addition}.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        Show that for all $a,x$ such that $a\in\carrier[R]$ and $x\in K$ we have
+            $i(a\bullet_{K_M}x)=a\bullet_{M}i(x)$.
+        \begin{subproof}
+            Fix $a,x$.
+            Assume $a\in\carrier[R]$ and $x\in K$.
+            $a\bullet_{K_M}x=a\bullet_{M}x$ by
+                \obv{induced_submodule_scalar_apply}.
+            $a\bullet_{M}x\in K$ by \obv{submodule_scalar}.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        $i$ is a linear map from $K_M$ to $M$ over $R$ by
+            \auto{linear_map_expanded_iff}.
+        $i$ is a module embedding from $K_M$ to $M$ over $R$ by
+            \obv{module_embedding}.
+        $\moduleImage{i}{K_M}=K$ by
+            \auto{setext,module_image_iff,id_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Let $i_S=\LocModHom{R}{S}{K_M}{M}{i}$ and $P=\LocMod{R}{S}{M}$.
+    $i_S$ is a module embedding from $\LocMod{R}{S}{K_M}$ to $P$ over $L$ by
+        \obv{loc_mod_preserves_injective}.
+    $i_S$ is a linear map from $\LocMod{R}{S}{K_M}$ to $P$ over $L$ and
+        $i_S$ is injective by
+        \obv{module_embedding_is_linear_map,module_embedding_injective}.
+    $\moduleImage{i_S}{\LocMod{R}{S}{K_M}}=K_S$ by
+        \obv{loc_exact_seq_preserves}.
+    $K_S$ is a submodule of $P$ over $L$ by
+        \obv{loc_mod_hom_props,module_kernel_is_submodule}.
+    Let $Q=\InducedSubmodule{L}{P}{K_S}$.
+    $Q$ is an exact left module over $L$ and $\carrier[Q]=K_S$ by
+        \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+    $\img{i_S}{\carrier[\LocMod{R}{S}{K_M}]}\subseteq K_S$ by
+        \auto{module_image,subseteq_refl}.
+    $i_S$ is a linear map from $\LocMod{R}{S}{K_M}$ to $Q$ over $L$ by
+        \obv{linear_map_codomain_corestriction}.
+    $i_S\in\funs{\carrier[\LocMod{R}{S}{K_M}]}{\carrier[Q]}$ by
+        \obv{linear_map_type}.
+    For every $y\in\carrier[Q]$ there exists $x\in\carrier[\LocMod{R}{S}{K_M}]$
+        such that $i_S(x)=y$ by \auto{module_image_iff}.
+    $i_S\in\surj{\carrier[\LocMod{R}{S}{K_M}]}{\carrier[Q]}$ by \auto{surj}.
+    $i_S\in\bijections{\carrier[\LocMod{R}{S}{K_M}]}{\carrier[Q]}$ by
+        \obv{bijections}.
+    Follows by \obv{module_isomorphism}.
+\end{proof}
+
+\begin{corollary}\label{loc_coker_iso}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Suppose $f$ is a linear map from $M$ to $N$ over $R$.
+    Let $I=\moduleImage{f}{M}$, $Q=\QuotientModule{R}{N}{I}$, and
+        $L=\Localization{R}{S}$.
+    Let $q=\groupQuotientProjection{\ModuleAdditiveGroup{N}}{I}$.
+    Let $I_S=\moduleImage{\LocModHom{R}{S}{M}{N}{f}}{\LocMod{R}{S}{M}}$.
+    Then $\groupQuotientLift{\LocModHom{R}{S}{N}{Q}{q}}
+            {\ModuleAdditiveGroup{\LocMod{R}{S}{N}}}{I_S}$
+        is a module isomorphism from
+        $\QuotientModule{L}{\LocMod{R}{S}{N}}{I_S}$ to
+        $\LocMod{R}{S}{Q}$ over $L$.
+\end{corollary}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $M$ is a left module over $R$ and $N$ is a left module over $R$ by
+        \obv{linear_map_source_module,linear_map_target_module}.
+    $I$ is a submodule of $N$ over $R$ by \obv{module_image_is_submodule}.
+    $Q$ is a left module over $R$ by \obv{quotient_module_is_module}.
+    $q$ is a module surjection from $N$ to $Q$ over $R$ and
+        $\moduleKernel{q}{N}=I$ by
+        \obv{quotient_module_projection_module_surjection,
+            quotient_module_projection_kernel}.
+    Let $q_S=\LocModHom{R}{S}{N}{Q}{q}$, $P=\LocMod{R}{S}{N}$, and
+        $T=\LocMod{R}{S}{Q}$.
+    $q_S$ is a module surjection from $P$ to $T$ over $L$ by
+        \obv{loc_mod_preserves_surjective}.
+    $q_S$ is a linear map from $P$ to $T$ over $L$ and
+        $q_S\in\surj{\carrier[P]}{\carrier[T]}$ by
+        \obv{module_surjection_is_linear_map,module_surjection_is_surj}.
+    $I_S=\moduleKernel{q_S}{P}$ by \obv{loc_exact_seq_preserves}.
+    Let $d=\groupQuotientLift{q_S}{\ModuleAdditiveGroup{P}}{I_S}$.
+    $I_S$ is a submodule of $P$ over $L$ by \obv{module_kernel_is_submodule}.
+    $I_S\subseteq\moduleKernel{q_S}{P}$ by \obv{subseteq_refl}.
+    $d$ is a linear map from $\QuotientModule{L}{P}{I_S}$ to $T$ over $L$ by
+        \obv{module_quotient_lift}.
+    $\moduleImage{q_S}{P}=\carrier[T]$ by
+        \auto{setext,module_image_iff,surj,linear_map_apply_type}.
+    $d=\firstIsomorphismMap{q_S}{\ModuleAdditiveGroup{P}}
+        {\ModuleAdditiveGroup{T}}$ by
+        \auto{first_isomorphism_map_eq_group_quotient_lift,module_kernel}.
+    $d$ is a module isomorphism from $\QuotientModule{L}{P}{I_S}$ to
+        $\InducedSubmodule{L}{T}{\carrier[T]}$ over $L$ by
+        \auto{module_first_isomorphism_theorem}.
+    $d\in\bijections{\carrier[\QuotientModule{L}{P}{I_S}]}
+        {\carrier[\InducedSubmodule{L}{T}{\carrier[T]}]}$ by
+        \obv{module_isomorphism_is_bijection}.
+    $\carrier[T]$ is a submodule of $T$ over $L$ by
+        \auto{module_image_is_submodule}.
+    $\carrier[\InducedSubmodule{L}{T}{\carrier[T]}]=\carrier[T]$ by
+        \obv{induced_submodule_carrier}.
+    $d\in\bijections{\carrier[\QuotientModule{L}{P}{I_S}]}{\carrier[T]}$ by
+        \auto.
+    Follows by \obv{module_isomorphism}.
+\end{proof}

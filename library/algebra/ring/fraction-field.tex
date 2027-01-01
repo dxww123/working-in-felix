@@ -1,0 +1,494 @@
+\import{algebra/ring.tex}
+\import{algebra/ring/domain-propositions.tex}
+\import{algebra/ring/mul-propositions.tex}
+\import{relation/equivalence.tex}
+\import{relation/quotient-lift.tex}
+\import{set/support.tex}
+
+\section{The field of fractions of an integral domain}
+
+An integral domain has no division, but its nonzero elements still cancel.  The
+field of fractions supplies the divisions formally: a fraction is a pair of ring
+elements whose second coordinate is nonzero, and two fractions denote the same
+element exactly when the cross products agree.  The construction is the classical
+one, carried out on the set of pairs and then passed to the quotient by that
+relation.  Addition and multiplication are read from the representatives,
+$ad+cb$ over $bd$ and $ac$ over $bd$, and their independence of the chosen
+representatives is the statement that the relation is a congruence for the two
+operations.
+
+This file builds the set of fractions, the relation, and the quotient with its
+membership and equality descriptions.  The operations, the field structure and
+the canonical embedding are built on top of this quotient.
+
+\subsection{The set of fractions}
+
+A fraction of $R$ is a pair $(a,b)$ with $a$ in the carrier and $b$ a nonzero
+element of the carrier.  The denominator is kept apart from zero from the start,
+because it is the coordinate that the addition multiplies.
+
+\begin{definition}\label{fraction_pairs}
+    % @doc fractions over an integral domain · pairs `(a,b)` with `a` in the carrier and `b` a nonzero carrier element
+    % @render P_{\mathrm{Frac}}(#1)
+    $\fractionPairs{R}=\carrier[R]\times
+        (\carrier[R]\setminus\{\ringZero[R]\})$.
+\end{definition}
+
+\begin{proposition}\label{fraction_pairs_iff}
+    Let $R$ be a ring.
+    Then $(a,b)\in\fractionPairs{R}$ iff
+        $a\in\carrier[R]$ and $b\in\carrier[R]$ and
+        $b\neq\ringZero[R]$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{fraction_pairs,times_tuple_intro,times_tuple_elim,
+            setminus_intro,setminus_elim_left,setminus_elim_right,
+            singleton_iff}.
+\end{proof}
+
+\subsection{The relation of equal fractions}
+
+Two fractions with the same value have equal cross products; over an integral
+domain this pairwise condition is an equivalence relation.
+
+\begin{definition}\label{fraction_relation}
+    % @doc equality of fractions · the relation on `\fractionPairs{R}` whose pairs have equal cross products; an equivalence relation
+    % @render ∼_{\row{\mathrm{Frac}(#1)}}
+    $\fractionRelation{R}=
+        \{w\in\fractionPairs{R}\times\fractionPairs{R}\mid
+            \text{$\ringMul[R](\fst{\fst{w}},\snd{\snd{w}})
+                =\ringMul[R](\fst{\snd{w}},\snd{\fst{w}})$}\}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_relation_iff}
+    Let $R$ be a ring.
+    Then $((a,b),(c,d))\in\fractionRelation{R}$ iff
+        $(a,b)\in\fractionPairs{R}$ and $(c,d)\in\fractionPairs{R}$ and
+        $\ringMul[R](a,d)=\ringMul[R](c,b)$.
+\end{proposition}
+\begin{proof}
+    Show that if $((a,b),(c,d))\in\fractionRelation{R}$ then
+        $(a,b)\in\fractionPairs{R}$ and $(c,d)\in\fractionPairs{R}$ and
+        $\ringMul[R](a,d)=\ringMul[R](c,b)$.
+    \begin{subproof}
+        Assume $((a,b),(c,d))\in\fractionRelation{R}$.
+        $((a,b),(c,d))\in
+            \fractionPairs{R}\times\fractionPairs{R}$ and
+            $\ringMul[R](\fst{\fst{((a,b),(c,d))}},
+                \snd{\snd{((a,b),(c,d))}})
+                =\ringMul[R](\fst{\snd{((a,b),(c,d))}},
+                    \snd{\fst{((a,b),(c,d))}})$ by
+            \auto{fraction_relation,logical_separation_iff}.
+        $\fst{((a,b),(c,d))}=(a,b)$ and
+            $\snd{((a,b),(c,d))}=(c,d)$ by \auto{fst_eq,snd_eq}.
+        Hence $(a,b)\in\fractionPairs{R}$ and
+            $(c,d)\in\fractionPairs{R}$ by \auto{times_tuple_elim}.
+        $\fst{(a,b)}=a$ and $\snd{(a,b)}=b$ and
+            $\fst{(c,d)}=c$ and $\snd{(c,d)}=d$ by \auto{fst_eq,snd_eq}.
+        Follows by \auto.
+    \end{subproof}
+    Show that if $(a,b)\in\fractionPairs{R}$ and
+        $(c,d)\in\fractionPairs{R}$ and
+        $\ringMul[R](a,d)=\ringMul[R](c,b)$
+        then $((a,b),(c,d))\in\fractionRelation{R}$.
+    \begin{subproof}
+        Assume $(a,b)\in\fractionPairs{R}$ and
+            $(c,d)\in\fractionPairs{R}$ and
+            $\ringMul[R](a,d)=\ringMul[R](c,b)$.
+        $((a,b),(c,d))\in
+            \fractionPairs{R}\times\fractionPairs{R}$ by
+            \auto{times_tuple_intro}.
+        $\fst{((a,b),(c,d))}=(a,b)$ and
+            $\snd{((a,b),(c,d))}=(c,d)$ by \auto{fst_eq,snd_eq}.
+        $\fst{(a,b)}=a$ and $\snd{(a,b)}=b$ and
+            $\fst{(c,d)}=c$ and $\snd{(c,d)}=d$ by \auto{fst_eq,snd_eq}.
+        Follows by \auto{fraction_relation,logical_separation_iff}.
+    \end{subproof}
+\end{proof}
+
+\begin{proposition}\label{fraction_relation_subseteq}
+    Let $R$ be a ring and $A=\fractionPairs{R}$.
+    Then $\fractionRelation{R}\subseteq A\times A$.
+\end{proposition}
+\begin{proof}
+    Show that for every $w\in\fractionRelation{R}$ we have $w\in A\times A$.
+    \begin{subproof}
+        Fix $w\in\fractionRelation{R}$.
+        Follows by \auto{fraction_relation,logical_separation_subseteq}.
+    \end{subproof}
+    Follows by \obv{subseteq}.
+\end{proof}
+
+\begin{proposition}\label{fraction_relation_reflexive}
+    Let $R$ be a ring and $A=\fractionPairs{R}$.
+    Then for every $u\in A$ we have $u\mathrel{\fractionRelation{R}}u$.
+\end{proposition}
+\begin{proof}
+    Fix $u\in A$.
+    Take $a,b$ such that $a\in\carrier[R]$ and
+        $b\in\carrier[R]\setminus\{\ringZero[R]\}$ and
+        $u=(a,b)$ by \auto{fraction_pairs,times}.
+    Hence $a\in\carrier[R]$ and $b\in\carrier[R]$ and
+        $b\neq\ringZero[R]$ by
+        \auto{setminus_elim_left,setminus_elim_right}.
+    Hence $(a,b)\in\fractionPairs{R}$ by \auto{fraction_pairs_iff}.
+    $\ringMul[R](a,b)=\ringMul[R](a,b)$.
+    Hence $(a,b)\mathrel{\fractionRelation{R}}(a,b)$ by
+        \auto{fraction_relation_iff}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{fraction_relation_symmetric}
+    Let $R$ be a ring and $A=\fractionPairs{R}$.
+    Then for all $u,v\in A$ such that
+        $u\mathrel{\fractionRelation{R}}v$ we have
+        $v\mathrel{\fractionRelation{R}}u$.
+\end{proposition}
+\begin{proof}
+    Fix $u,v\in A$.
+    Assume $u\mathrel{\fractionRelation{R}}v$.
+    Take $a,b$ such that $a\in\carrier[R]$ and
+        $b\in\carrier[R]\setminus\{\ringZero[R]\}$ and
+        $u=(a,b)$ by \auto{fraction_pairs,times}.
+    Take $c,d$ such that $c\in\carrier[R]$ and
+        $d\in\carrier[R]\setminus\{\ringZero[R]\}$ and
+        $v=(c,d)$ by \auto{fraction_pairs,times}.
+    Hence $b,d\in\carrier[R]$ and
+        $b\neq\ringZero[R]$ and $d\neq\ringZero[R]$ by
+        \auto{setminus_elim_left,setminus_elim_right}.
+    Hence $(a,b)\in\fractionPairs{R}$ and
+        $(c,d)\in\fractionPairs{R}$ by \auto{fraction_pairs_iff}.
+    Hence $\ringMul[R](a,d)=\ringMul[R](c,b)$ by
+        \auto{fraction_relation_iff}.
+    Thus $\ringMul[R](c,b)=\ringMul[R](a,d)$.
+    Hence $(c,d)\mathrel{\fractionRelation{R}}(a,b)$ by
+        \auto{fraction_relation_iff}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{fraction_cross_transitive}
+    Let $R$ be an integral domain.
+    Let $b,d,f\in\carrier[R]$.
+    Suppose $b\neq\ringZero[R]$ and $d\neq\ringZero[R]$ and
+        $f\neq\ringZero[R]$.
+    Let $a,c,e\in\carrier[R]$.
+    Suppose $\ringMul[R](a,d)=\ringMul[R](c,b)$ and
+        $\ringMul[R](c,f)=\ringMul[R](e,d)$.
+    Then $\ringMul[R](a,f)=\ringMul[R](e,b)$.
+\end{lemma}
+\begin{proof}
+    $R$ is a commutative ring by
+        \auto{integral_domain_is_commutative_ring}.
+    $R$ is a ring by \auto{commutative_ring_is_ring}.
+    $\ringMul[R](\ringMul[R](a,d),f)
+        =\ringMul[R](\ringMul[R](c,b),f)$ by \auto.
+    $\ringMul[R](\ringMul[R](c,f),b)
+        =\ringMul[R](\ringMul[R](e,d),b)$ by \auto.
+    Hence $\ringMul[R](a,\ringMul[R](d,f))
+        =\ringMul[R](e,\ringMul[R](d,b))$ by
+        \auto{ring_mul_associative,
+            commutative_ring_mul_commutative_proposition}.
+    Hence $\ringMul[R](d,\ringMul[R](a,f))
+        =\ringMul[R](d,\ringMul[R](e,b))$ by
+        \auto{ring_mul_associative,
+            commutative_ring_mul_commutative_proposition}.
+    $\ringMul[R](a,f)\in\carrier[R]$ and
+        $\ringMul[R](e,b)\in\carrier[R]$ by \auto{ring_mul_type}.
+    Follows by \auto{integral_domain_mul_cancel_left}.
+\end{proof}
+
+\begin{proposition}\label{fraction_relation_cross}
+    Let $R$ be a ring.
+    Let $b,d\in\carrier[R]$.
+    Suppose $b\neq\ringZero[R]$ and $d\neq\ringZero[R]$.
+    Let $a,c\in\carrier[R]$.
+    Then $(a,b)\mathrel{\fractionRelation{R}}(c,d)$ iff
+        $\ringMul[R](a,d)=\ringMul[R](c,b)$.
+\end{proposition}
+\begin{proof}
+    $(a,b)\in\fractionPairs{R}$ and
+        $(c,d)\in\fractionPairs{R}$ by \auto{fraction_pairs_iff}.
+    Follows by \auto{fraction_relation_iff}.
+\end{proof}
+
+\begin{proposition}\label{fraction_relation_apply}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Let $u,v\in A$.
+    Then $u\mathrel{\fractionRelation{R}}v$ iff
+        $\ringMul[R](\fst{u},\snd{v})=\ringMul[R](\fst{v},\snd{u})$.
+\end{proposition}
+\begin{proof}
+    Show that if $u\mathrel{\fractionRelation{R}}v$ then $u,v\in A$ and
+        $\ringMul[R](\fst{u},\snd{v})=\ringMul[R](\fst{v},\snd{u})$.
+    \begin{subproof}
+        Assume $u\mathrel{\fractionRelation{R}}v$.
+        $(u,v)\in A\times A$ and
+            $\ringMul[R](\fst{\fst{(u,v)}},\snd{\snd{(u,v)}})
+                =\ringMul[R](\fst{\snd{(u,v)}},\snd{\fst{(u,v)}})$ by
+            \auto{fraction_relation,logical_separation_iff}.
+        $\fst{(u,v)}=u$ and $\snd{(u,v)}=v$ by \auto{fst_eq,snd_eq}.
+        Hence $\fst{\fst{(u,v)}}=\fst{u}$ and
+            $\snd{\snd{(u,v)}}=\snd{v}$ and
+            $\fst{\snd{(u,v)}}=\fst{v}$ and
+            $\snd{\fst{(u,v)}}=\snd{u}$ by \auto.
+        Hence $u,v\in A$ by \auto{times_tuple_elim}.
+        Follows by \auto.
+    \end{subproof}
+    Show that if $u,v\in A$ and
+        $\ringMul[R](\fst{u},\snd{v})=\ringMul[R](\fst{v},\snd{u})$
+        then $u\mathrel{\fractionRelation{R}}v$.
+    \begin{subproof}
+        Assume $u,v\in A$ and
+            $\ringMul[R](\fst{u},\snd{v})=\ringMul[R](\fst{v},\snd{u})$.
+        $(u,v)\in A\times A$ by \auto{times_tuple_intro}.
+        $\fst{(u,v)}=u$ and $\snd{(u,v)}=v$ by \auto{fst_eq,snd_eq}.
+        Hence $\fst{\fst{(u,v)}}=\fst{u}$ and
+            $\snd{\snd{(u,v)}}=\snd{v}$ and
+            $\fst{\snd{(u,v)}}=\fst{v}$ and
+            $\snd{\fst{(u,v)}}=\snd{u}$ by \auto.
+        Follows by \auto{fraction_relation,logical_separation_iff}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{fraction_relation_cross_left}
+    Let $R$ be an integral domain.
+    Let $b,d\in\carrier[R]$.
+    Suppose $b\neq\ringZero[R]$ and $d\neq\ringZero[R]$.
+    Let $a,c\in\carrier[R]$.
+    Suppose $(a,b)\mathrel{\fractionRelation{R}}(c,d)$.
+    Then $\ringMul[R](a,d)=\ringMul[R](c,b)$.
+\end{proposition}
+\begin{proof}
+    $R$ is a commutative ring by
+        \auto{integral_domain_is_commutative_ring}.
+    $R$ is a ring by \auto{commutative_ring_is_ring}.
+    $(a,b)\in\fractionPairs{R}$ and
+        $(c,d)\in\fractionPairs{R}$ by \auto{fraction_pairs_iff}.
+    Follows by \auto{fraction_relation_cross,fraction_relation_iff}.
+\end{proof}
+
+\begin{proposition}\label{fraction_relation_cross_right}
+    Let $R$ be an integral domain.
+    Let $b,d\in\carrier[R]$.
+    Suppose $b\neq\ringZero[R]$ and $d\neq\ringZero[R]$.
+    Let $a,c\in\carrier[R]$.
+    Suppose $\ringMul[R](a,d)=\ringMul[R](c,b)$.
+    Then $(a,b)\mathrel{\fractionRelation{R}}(c,d)$.
+\end{proposition}
+\begin{proof}
+    $R$ is a commutative ring by
+        \auto{integral_domain_is_commutative_ring}.
+    $R$ is a ring by \auto{commutative_ring_is_ring}.
+    $(a,b)\in\fractionPairs{R}$ and
+        $(c,d)\in\fractionPairs{R}$ by \auto{fraction_pairs_iff}.
+    Follows by \auto{fraction_relation_cross,fraction_relation_iff}.
+\end{proof}
+
+\begin{proposition}\label{fraction_relation_transitive}
+    Let $R$ be an integral domain.
+    Let $b,d,f\in\carrier[R]$.
+    Suppose $b\neq\ringZero[R]$ and $d\neq\ringZero[R]$ and
+        $f\neq\ringZero[R]$.
+    Let $a,c,e\in\carrier[R]$.
+    Suppose $(a,b)\mathrel{\fractionRelation{R}}(c,d)$ and
+        $(c,d)\mathrel{\fractionRelation{R}}(e,f)$.
+    Then $(a,b)\mathrel{\fractionRelation{R}}(e,f)$.
+\end{proposition}
+\begin{proof}
+    $R$ is a commutative ring by
+        \auto{integral_domain_is_commutative_ring}.
+    $R$ is a ring by \auto{commutative_ring_is_ring}.
+    Hence $(a,b)\in\fractionPairs{R}$ and
+        $(c,d)\in\fractionPairs{R}$ and
+        $(e,f)\in\fractionPairs{R}$ by
+        \auto{fraction_pairs,times_tuple_intro,setminus_intro}.
+    Hence $\ringMul[R](a,d)=\ringMul[R](c,b)$ by
+        \auto{fraction_relation_cross_left}.
+    Hence $\ringMul[R](c,f)=\ringMul[R](e,d)$ by
+        \auto{fraction_relation_cross_left}.
+    Hence $\ringMul[R](a,f)=\ringMul[R](e,b)$ by
+        \obv{fraction_cross_transitive}.
+    Follows by \auto{fraction_relation_cross_right}.
+\end{proof}
+
+\begin{proposition}\label{fraction_relation_transitive_set}
+    Let $R$ be an integral domain.
+    Let $u,v,w\in \fractionPairs{R}$.
+    Suppose $u\mathrel{\fractionRelation{R}}v$ and
+        $v\mathrel{\fractionRelation{R}}w$.
+    Then $u\mathrel{\fractionRelation{R}}w$.
+\end{proposition}
+\begin{proof}
+    Hence $u\in\carrier[R]\times(\carrier[R]\setminus\{\ringZero[R]\})$ and
+        $v\in\carrier[R]\times(\carrier[R]\setminus\{\ringZero[R]\})$ and
+        $w\in\carrier[R]\times(\carrier[R]\setminus\{\ringZero[R]\})$ by
+        \auto{fraction_pairs}.
+    Hence $\fst{u}\in\carrier[R]$ and $\snd{u}\in\carrier[R]$ by
+        \auto{times_proj_elim,setminus_elim_left}.
+    Hence $\fst{v}\in\carrier[R]$ and $\snd{v}\in\carrier[R]$ by
+        \auto{times_proj_elim,setminus_elim_left}.
+    Hence $\fst{w}\in\carrier[R]$ and $\snd{w}\in\carrier[R]$ by
+        \auto{times_proj_elim,setminus_elim_left}.
+    Hence $\snd{u}\neq\ringZero[R]$ by
+        \auto{times_proj_elim,setminus_elim_right}.
+    Hence $\snd{v}\neq\ringZero[R]$ by
+        \auto{times_proj_elim,setminus_elim_right}.
+    Hence $\snd{w}\neq\ringZero[R]$ by
+        \auto{times_proj_elim,setminus_elim_right}.
+    Hence $\ringMul[R](\fst{u},\snd{v})=\ringMul[R](\fst{v},\snd{u})$ and
+        $\ringMul[R](\fst{v},\snd{w})=\ringMul[R](\fst{w},\snd{v})$ by
+        \auto{fraction_relation_apply}.
+    Hence $\ringMul[R](\fst{u},\snd{w})=\ringMul[R](\fst{w},\snd{u})$ by
+        \auto{fraction_cross_transitive}.
+    Follows by \auto{fraction_relation_apply}.
+\end{proof}
+
+\begin{theorem}\label{fraction_relation_is_equivalence}
+    Let $R$ be an integral domain and $A=\fractionPairs{R}$.
+    Then $\fractionRelation{R}$ is an equivalence on $A$.
+\end{theorem}
+\begin{proof}
+    $R$ is a commutative ring by
+        \auto{integral_domain_is_commutative_ring}.
+    $R$ is a ring by \auto{commutative_ring_is_ring}.
+    $\fractionRelation{R}$ is a binary relation on $A$ by
+        \auto{fraction_relation_subseteq}.
+    $\fractionRelation{R}$ is reflexive on $A$ by
+        \auto{fraction_relation_reflexive,reflexive_on}.
+    Show that for all $u,v$ we have
+        $u\mathrel{\fractionRelation{R}}v$ iff
+        $v\mathrel{\fractionRelation{R}}u$.
+    \begin{subproof}
+        Fix $u,v$.
+        Show that if $u\mathrel{\fractionRelation{R}}v$ then
+            $v\mathrel{\fractionRelation{R}}u$.
+        \begin{subproof}
+            Assume $u\mathrel{\fractionRelation{R}}v$.
+            Hence $u,v\in A$ by
+                \auto{fraction_relation_subseteq,subseteq,times_tuple_elim}.
+            Follows by \auto{fraction_relation_symmetric}.
+        \end{subproof}
+        Show that if $v\mathrel{\fractionRelation{R}}u$ then
+            $u\mathrel{\fractionRelation{R}}v$.
+        \begin{subproof}
+            Assume $v\mathrel{\fractionRelation{R}}u$.
+            Hence $u,v\in A$ by
+                \auto{fraction_relation_subseteq,subseteq,times_tuple_elim}.
+            Follows by \auto{fraction_relation_symmetric}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Hence $\fractionRelation{R}$ is symmetric by definition.
+    Show that for all $u,v,w$ such that
+        $u\mathrel{\fractionRelation{R}}v$ and
+        $v\mathrel{\fractionRelation{R}}w$ we have
+        $u\mathrel{\fractionRelation{R}}w$.
+    \begin{subproof}
+        Fix $u,v,w$.
+        Assume $u\mathrel{\fractionRelation{R}}v$ and
+            $v\mathrel{\fractionRelation{R}}w$.
+        Hence $u,v,w\in A$ by
+            \auto{fraction_relation_subseteq,subseteq,times_tuple_elim}.
+        Follows by \auto{fraction_relation_transitive_set}.
+    \end{subproof}
+    Hence $\fractionRelation{R}$ is transitive by \auto{transitive}.
+    Follows by definition.
+\end{proof}
+
+\subsection{The quotient of fractions}
+
+The elements of the field of fractions are the equivalence classes of fractions
+under the relation of equal cross products.
+
+\begin{definition}\label{fraction_field_carrier}
+    % @doc carrier of the field of fractions · the quotient of `\fractionPairs{R}` by `\fractionRelation{R}`
+    % @render \mathrm{car}(\mathrm{Frac}(#1))
+    $\fractionFieldCarrier{R}=
+        \quotient{\fractionPairs{R}}{\fractionRelation{R}}$.
+\end{definition}
+
+\begin{definition}\label{fraction_field_element}
+    % @doc class of a fraction · the equivalence class of `(a,b)`, displayed as `a/b`; two classes are equal exactly when `a*d=c*b`
+    % @render (#2/#3)
+    % @hide R
+    $\fractionFieldElement{R}{a}{b}=
+        \equivalenceClass{\fractionRelation{R}}{(a,b)}$.
+\end{definition}
+
+\begin{proposition}\label{fraction_field_element_type}
+    Let $R$ be an integral domain.
+    Let $a,b\in\carrier[R]$.
+    Suppose $b\neq\ringZero[R]$.
+    Then $\fractionFieldElement{R}{a}{b}\in\fractionFieldCarrier{R}$.
+\end{proposition}
+\begin{proof}
+    $\fractionRelation{R}$ is an equivalence on $\fractionPairs{R}$ by
+        \auto{fraction_relation_is_equivalence}.
+    $R$ is a commutative ring by
+        \auto{integral_domain_is_commutative_ring}.
+    $R$ is a ring by \auto{commutative_ring_is_ring}.
+    $(a,b)\in\fractionPairs{R}$ by \auto{fraction_pairs_iff}.
+    Hence $\fractionFieldElement{R}{a}{b}
+        \in\quotient{\fractionPairs{R}}{\fractionRelation{R}}$ by
+        \auto{quotient,fraction_pairs,fraction_pairs_iff,
+            fraction_field_element}.
+    Follows by \auto{fraction_field_carrier}.
+\end{proof}
+
+\begin{proposition}\label{fraction_field_carrier_iff}
+    Let $R$ be an integral domain.
+    Let $C\in\fractionFieldCarrier{R}$.
+    Then there exist $a,b$ such that $a,b\in\carrier[R]$ and
+        $b\neq\ringZero[R]$ and $C=\fractionFieldElement{R}{a}{b}$.
+\end{proposition}
+\begin{proof}
+    $\fractionRelation{R}$ is an equivalence on $\fractionPairs{R}$ by
+        \auto{fraction_relation_is_equivalence}.
+    Take $u\in\fractionPairs{R}$ such that
+        $C=\equivalenceClass{\fractionRelation{R}}{u}$ by
+        \auto{quotient,fraction_field_carrier,fraction_pairs_iff}.
+    Take $a,b$ such that $u=(a,b)$ and $a\in\carrier[R]$ and
+        $b\in\carrier[R]\setminus\{\ringZero[R]\}$ by
+        \auto{fraction_pairs,times}.
+    Hence $b\neq\ringZero[R]$ by \auto{setminus_elim_right}.
+    Hence $(a,b)\in\fractionPairs{R}$ by \auto{fraction_pairs_iff}.
+    Hence $(a,b)\mathrel{\fractionRelation{R}}(a,b)$ by
+        \auto{fraction_relation_reflexive}.
+    Hence $u\mathrel{\fractionRelation{R}}(a,b)$ by \auto.
+    Hence $\equivalenceClass{\fractionRelation{R}}{u}
+        =\equivalenceClass{\fractionRelation{R}}{(a,b)}$ by
+        \auto{equiv_iff_equivclasses_eq}.
+    Hence $C=\equivalenceClass{\fractionRelation{R}}{(a,b)}$ by \auto.
+    Hence $C=\fractionFieldElement{R}{a}{b}$ by
+        \auto{fraction_field_element}.
+    Follows with witnesses $a,b$.
+\end{proof}
+
+\begin{proposition}\label{fraction_field_element_eq_iff}
+    Let $R$ be an integral domain.
+    Let $b,d\in\carrier[R]$.
+    Suppose $b\neq\ringZero[R]$ and $d\neq\ringZero[R]$.
+    Let $a,c\in\carrier[R]$.
+    Then $\fractionFieldElement{R}{a}{b}=\fractionFieldElement{R}{c}{d}$ iff
+        $\ringMul[R](a,d)=\ringMul[R](c,b)$.
+\end{proposition}
+\begin{proof}
+    $R$ is a commutative ring by
+        \auto{integral_domain_is_commutative_ring}.
+    $R$ is a ring by \auto{commutative_ring_is_ring}.
+    $\fractionRelation{R}$ is an equivalence on
+        $\fractionPairs{R}$ by
+        \auto{fraction_relation_is_equivalence}.
+    $(a,b)\in\fractionPairs{R}$ and
+        $(c,d)\in\fractionPairs{R}$ by \auto{fraction_pairs_iff}.
+    Hence $\fractionFieldElement{R}{a}{b}=
+        \fractionFieldElement{R}{c}{d}$ iff
+        $(a,b)\mathrel{\fractionRelation{R}}(c,d)$ by
+        \auto{equiv_iff_equivclasses_eq,fraction_field_element}.
+    Hence $(a,b)\mathrel{\fractionRelation{R}}(c,d)$ iff
+        $\ringMul[R](a,d)=\ringMul[R](c,b)$ by
+        \auto{fraction_relation_cross}.
+    Follows by \auto.
+\end{proof}

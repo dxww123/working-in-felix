@@ -1,0 +1,337 @@
+\import{real/core.tex}
+\import{analysis/elementary/functions.tex}
+\import{analysis/elementary/power-series-derivative.tex}
+\import{analysis/elementary/power-series-partial-evaluation.tex}
+\import{analysis/real/differentiation/derivative-rules/derivative.tex}
+\import{analysis/real/differentiation/derivative-rules/derivative-restrict.tex}
+\import{analysis/real-sequence/real-series-nonnegative.tex}
+\import{set/function-sequence.tex}
+\import{topology/real/real-order-intervals.tex}
+
+\section{The derivative of the exponential}
+
+The exponential value at a real argument is the sum of the power series whose
+coefficients are the reciprocals of the factorials. Its derivative series has
+the same coefficients: shifting the index downwards multiplies the coefficient
+by the successor of the index, and the reciprocal of the factorial absorbs
+exactly that factor. This module collects the algebraic identities that
+identify the series of the derivative with the exponential series itself: the
+successor identity for the coefficients, the shifted-term identity for the
+derivative terms, the bound of the derivative terms by the exponential value
+at an outer radius, and the evaluation of the partial-sum graphs. The
+given-sum differentiation theorem then proves that the original exponential
+graph has its own value as derivative at every real point.
+
+\subsection{The coefficient identity of the derivative series}
+
+The derivative series of a power series with coefficients $a$ has coefficients
+$\suc{n}a(\suc{n})$. For the exponential coefficients this is the original
+coefficient again. The proof expands both coefficients as factorial quotients, uses the
+successor identity of the factorial and applies the common denominator-factor
+cancellation law.
+
+\begin{lemma}\label{derivative_exp_coefficient_successor}
+    Let $n\in\naturals$.
+    Then $\realMul{\apply{\expSeriesCoefficient}{\suc{n}}}
+        {\suc{n}}
+        =\apply{\expSeriesCoefficient}{n}$.
+\end{lemma}
+\begin{proof}
+    $\suc{n}\in\naturals$ by \obv{omega_successor}.
+    Let $f=\naturalFactorial{n}$ and $s=\suc{n}$.
+    $f,s,0,1\in\reals$ by
+        \auto{real_factorial_type,natural_is_real,real_zero_is_real,real_one_is_real}.
+    $s\realGt 0$ by
+        \obv{real_nat_successor_positive}.
+    $s\neq 0$ by \auto{real_lt_irreflexive}.
+    $f\neq 0$ by \obv{natural_factorial_nonempty}.
+    $\naturalFactorial{\suc{n}}=\realMul{f}{s}$ by
+        \auto{real_factorial_successor}.
+    $\apply{\expSeriesCoefficient}{\suc{n}}
+        =\realDiv{1}{\realMul{f}{s}}$ and
+        $\apply{\expSeriesCoefficient}{n}=\realDiv{1}{f}$ by
+        \auto{exp_series_coefficient_apply}.
+    $\realReciprocal{f},\realReciprocal{s}\in\reals$ by
+        \obv{real_reciprocal_closed}.
+    $\realReciprocal{\realMul{f}{s}}=\realMul{\realReciprocal{f}}{\realReciprocal{s}}$ by
+        \obv{real_reciprocal_mul}.
+    $\realMul{\realDiv{1}{\realMul{f}{s}}}{s}
+        =\realMul{1}{\realMul{\realReciprocal{f}}{\realMul{\realReciprocal{s}}{s}}}$ by
+        \auto{real_div_def,real_mul_associative,real_mul_closed}.
+    $\realMul{\realReciprocal{s}}{s}=1$ by \obv{real_reciprocal_inverse_left}.
+    $\realMul{\realDiv{1}{\realMul{f}{s}}}{s}
+        =\realDiv{1}{f}$ by
+        \auto{real_div_def,real_mul_one_right}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{The term of the derivative series}
+
+The next term of the derivative series at the argument $x$ pairs the shifted
+coefficient with the exponent of the original term. Associativity of the
+real product and the coefficient identity identify the pairing with the
+original exponential term.
+
+\begin{lemma}\label{derivative_exp_shifted_term}
+    Let $x\in\reals$ and $n\in\naturals$.
+    Let $L=\MultiplicativeMonoid{\RealField}$.
+    Then $\realMul{\apply{\expSeriesCoefficient}{\suc{n}}}
+        {\realMul{\suc{n}}{\monoidPower{L}{x}{n}}}
+        =\expSeriesTerm{x}{n}$.
+\end{lemma}
+\begin{proof}
+    $\suc{n}\in\naturals$ by \obv{omega_successor}.
+    $\suc{n}\in\reals$ by
+        \auto{natural_is_real}.
+    $\apply{\expSeriesCoefficient}{\suc{n}}\in\reals$ and
+        $\monoidPower{L}{x}{n}\in\reals$ by
+        \auto{exp_series_coefficient_type,funs_type_apply,real_power_type}.
+    $\realMul{\apply{\expSeriesCoefficient}{\suc{n}}}
+        {\suc{n}}
+        =\apply{\expSeriesCoefficient}{n}$ by
+        \obv{derivative_exp_coefficient_successor}.
+    $\realMul{\apply{\expSeriesCoefficient}{\suc{n}}}
+        {\realMul{\suc{n}}{\monoidPower{L}{x}{n}}}
+        =\realMul{\realMul{\apply{\expSeriesCoefficient}{\suc{n}}}
+            {\suc{n}}}{\monoidPower{L}{x}{n}}$ by
+        \auto{real_mul_associative}.
+    Hence $\realMul{\apply{\expSeriesCoefficient}{\suc{n}}}
+        {\realMul{\suc{n}}{\monoidPower{L}{x}{n}}}
+        =\realMul{\apply{\expSeriesCoefficient}{n}}
+            {\monoidPower{L}{x}{n}}$ by \auto.
+    $\apply{\identity{\naturals}}{n}=n$ by \obv{id_apply}.
+    $\expSeriesTerm{x}{n}
+        =\seriesTerm{\expSeriesCoefficient}{\identity{\naturals}}{x}{n}$ by
+        \obv{exp_series_term}.
+    Hence $\expSeriesTerm{x}{n}
+        =\realMul{\apply{\expSeriesCoefficient}{n}}
+            {\monoidPower{L}{x}{n}}$ by \auto{series_term}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Bounding the coefficients at an outer radius}
+
+The power-series differentiation theorem needs a single bound for the terms
+$\abs{a(n)}R^n$ at an outer radius $R$. For the exponential coefficients the
+bound is the exponential value at that radius: the terms are nonnegative, so
+their absolute values are the terms themselves, and every partial sum of a
+convergent nonnegative series is at most its sum. Every term is at most the
+partial sum of the next index, and that partial sum obeys the same bound.
+
+\begin{lemma}\label{derivative_exp_derivative_coefficient_bound}
+    Let $R\in\reals$.
+    Suppose $R\realGe 0$.
+    Let $L=\MultiplicativeMonoid{\RealField}$.
+    Then
+    \begin{enumerate}
+        \item $\expValue{R}\in\reals$
+        \item $\expValue{R}\realGe 0$
+        \item for every $n\in\naturals$ we have
+            $\realMul{\abs{\apply{\expSeriesCoefficient}{n}}}
+                {\monoidPower{L}{R}{n}}\realLe\expValue{R}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $H=\AdditiveGroup{\RealField}$.
+    $\expSeriesCoefficient\in\funs{\naturals}{\reals}$ by
+        \obv{exp_series_coefficient_type}.
+    $\identity{\naturals}\in\funs{\naturals}{\naturals}$ by
+        \obv{id_elem_funs}.
+    Let $f=\seriesTermFamily{\expSeriesCoefficient}{\identity{\naturals}}{R}$.
+    $f\in\funs{\naturals}{\reals}$ by \auto{series_term_family_type}.
+    For every $n\in\naturals$ we have $f(n)\realGe 0$ by
+        \auto{series_term_family_apply,exp_series_term,exp_series_term_nonnegative}.
+    $\expValue{R}\in\reals$ by \obv{exp_value_real_and_converges}.
+    $\metricConverges{\RealMetric}{\expSeriesPartialSum{R}}{\expValue{R}}$
+        by \auto{exp_value_real_and_converges}.
+    $\expSeriesPartialSum{R}=\finiteSumSequence{H}{f}$ by
+        \auto{exp_series_partial_sum,series_partial_sum}.
+    Hence $\metricConverges{\RealMetric}{\finiteSumSequence{H}{f}}
+        {\expValue{R}}$ by \auto.
+    $\expValue{R}\realGe 0$ by
+        \auto{exp_value_nonnegative}.
+    Let $S=\finiteSumSequence{H}{f}$.
+    $S\in\funs{\naturals}{\reals}$ by \auto{real_series_partial_sum_data}.
+    For every $n\in\naturals$ we have
+        $S(n)\realLe\expValue{R}$ by
+        \auto{real_series_nonnegative_partial_sums_le_sum}.
+    Show that for every $n\in\naturals$ we have
+        $\realMul{\abs{\apply{\expSeriesCoefficient}{n}}}
+            {\monoidPower{L}{R}{n}}\realLe\expValue{R}$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        $\suc{n}\in\naturals$ by \obv{omega_successor}.
+        $\apply{\expSeriesCoefficient}{n}\in\reals$ by
+            \auto{funs_type_apply}.
+        $\apply{\expSeriesCoefficient}{n}\realGt 0$ by
+            \obv{exp_series_coefficient_positive}.
+        Hence $\apply{\expSeriesCoefficient}{n}\realGe 0$
+            by \obv{real_lt_implies_le}.
+        Hence $\abs{\apply{\expSeriesCoefficient}{n}}
+            =\apply{\expSeriesCoefficient}{n}$ by
+            \auto{real_abs_of_nonneg}.
+        $\apply{\identity{\naturals}}{n}=n$ by \obv{id_apply}.
+        Hence $f(n)=\realMul{\apply{\expSeriesCoefficient}{n}}
+            {\monoidPower{L}{R}{n}}$ by
+            \auto{series_term_family_apply,series_term}.
+        $\suc{n}\subseteq\naturals$ by
+            \obv{naturals_is_transitive_set,transitiveset_iff_subseteq}.
+        $\suc{n}$ is finite by \obv{natural_number_is_finite}.
+        $n\in\suc{n}$ by \obv{suc_intro_self}.
+        $\restrl{f}{\suc{n}}\in\funs{\suc{n}}{\reals}$ by
+            \obv{funs_restrl}.
+        For every $i\in\suc{n}$ we have
+            $\apply{\restrl{f}{\suc{n}}}{i}\realGe 0$
+            by \auto{restrl_apply,subseteq}.
+        Hence $\apply{\restrl{f}{\suc{n}}}{n}\realLe\finiteSum{H}{\suc{n}}{\restrl{f}{\suc{n}}}$ by
+            \auto{real_finite_sum_term_le}.
+        Hence $f(n)\realLe S(\suc{n})$ by
+            \auto{restrl_apply,finite_sum_sequence_apply}.
+        Hence $f(n)\realLe\expValue{R}$ by
+            \auto{real_le_transitive,funs_type_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Evaluating the derivative partial sums}
+
+The partial sums of the derivative series, evaluated at a point of the
+closed interval, are exactly the partial sums of the exponential series. The
+evaluation of the derivative term family at the point is the shifted term
+family, and the shifted term family is the exponential term family by the
+preceding lemma. Hence the two sequences of partial sums agree at every index.
+
+\begin{lemma}\label{derivative_exp_derivative_partial_maps_evaluation}
+    Suppose $A\subseteq\reals$.
+    Let $L=\MultiplicativeMonoid{\RealField}$.
+    Let $G=\graphOnDomainOp{\naturals}{n}{
+        \graphOnDomainOp{\reals}{y}{
+            \realMul{\apply{\expSeriesCoefficient}{\suc{n}}}
+                {\realMul{\suc{n}}
+                    {\monoidPower{L}{y}{n}}}}}$.
+    Let $W=\graphOnDomainOp{A}{y}{
+        \graphOnDomainOp{\naturals}{n}{\apply{G(n)}{y}}}$.
+    Let $Q=\graphOnDomainOp{\naturals}{n}{
+        \graphOnDomainOp{A}{y}{
+            \apply{\finiteSumSequence{\AdditiveGroup{\RealField}}{W(y)}}
+                {n}}}$.
+    Let $x\in A$.
+    Then $Q\in\funs{\naturals}{\funs{A}{\reals}}$ and
+        $\mapSequenceAt{Q}{x}=\expSeriesPartialSum{x}$.
+\end{lemma}
+\begin{proof}
+    $\expSeriesCoefficient\in\funs{\naturals}{\reals}$ by
+        \obv{exp_series_coefficient_type}.
+    For every $n\in\naturals$ we have
+        $\apply{\expSeriesCoefficient}{n}
+            =\realMul{\apply{\expSeriesCoefficient}{\suc{n}}}
+                {\suc{n}}$ by
+        \auto{derivative_exp_coefficient_successor}.
+    $Q\in\funs{\naturals}{\funs{A}{\reals}}$ and
+        $\mapSequenceAt{Q}{x}=\seriesPartialSum{\expSeriesCoefficient}
+            {\identity{\naturals}}{x}$ by
+        \auto{power_series_derivative_partial_maps_evaluation}.
+    Follows by \auto{exp_series_partial_sum}.
+\end{proof}
+
+\begin{lemma}\label{derivative_exp_partial_maps_evaluation}
+    Suppose $A\subseteq\reals$.
+    Let $P=\graphOnDomainOp{\naturals}{n}{
+        \graphOnDomainOp{A}{y}{
+            \apply{\seriesPartialSum{\expSeriesCoefficient}
+                {\identity{\naturals}}{y}}{n}}}$.
+    Let $x\in A$.
+    Then $P\in\funs{\naturals}{\funs{A}{\reals}}$ and
+        $\mapSequenceAt{P}{x}=\expSeriesPartialSum{x}$.
+\end{lemma}
+\begin{proof}
+    $x\in\reals$ by \obv{subseteq}.
+    $\expSeriesCoefficient\in\funs{\naturals}{\reals}$ by
+        \obv{exp_series_coefficient_type}.
+    $\identity{\naturals}\in\funs{\naturals}{\naturals}$ by
+        \obv{id_elem_funs}.
+    $P\in\funs{\naturals}{\funs{A}{\reals}}$ and
+        $\mapSequenceAt{P}{x}=\seriesPartialSum{\expSeriesCoefficient}
+            {\identity{\naturals}}{x}$ by
+        \auto{power_series_partial_maps_evaluation}.
+    Follows by \auto{exp_series_partial_sum}.
+\end{proof}
+
+\subsection{The derivative on the whole real line}
+
+Fix a real point p. The radius |p|+1 places it strictly inside a closed
+interval, and one more unit gives an outer radius for the coefficient bound.
+The original exponential is already the sum of its series at every point
+of this interval. Its derivative coefficient family is the same family,
+so the given-sum theorem differentiates the original restriction. The
+restriction theorem then returns the derivative to the whole original graph.
+
+\begin{theorem}\label{real_exponential_has_derivative_at}
+    Let $p\in\reals$.
+    Then $\realExponential$ has real derivative $\expValue{p}$ at $p$.
+\end{theorem}
+\begin{proof}
+    Let $r=\realAdd{\abs{p}}{1}$ and
+        $R=\realAdd{r}{1}$.
+    $0,1,\abs{p},r,R\in\reals$ by
+        \auto{real_zero_is_real,real_one_is_real,real_abs_closed,real_add_closed}.
+    $0\realLt 1$ by \obv{real_zero_lt_one}.
+    $\abs{p}\realLt r$ and $r\realLt R$ by
+        \auto{real_add_lt_left,real_add_zero_left,real_add_commutative}.
+    $\abs{p}\realGe 0$ by
+        \auto{real_abs_nonneg}.
+    $r\realGe 0$ and $R\realGe 0$ by
+        \auto{real_le_lt_transitive,real_lt_implies_le}.
+    $p\in\reals$ and $\realNeg{p}\in\reals$ by
+        \auto{real_neg_closed}.
+    $p\in\realOpenInterval{\realNeg{r}}{r}$ by
+        \auto{real_open_interval_member_iff,real_abs_lt_iff,real_neg_lt_reverses,real_neg_involutive}.
+    $\realNeg{r}\in\reals$ by \auto{real_neg_closed}.
+    Let $a=\expSeriesCoefficient$ and $e=\identity{\naturals}$.
+    Let $L=\MultiplicativeMonoid{\RealField}$.
+    $a\in\funs{\naturals}{\reals}$ by \auto{exp_series_coefficient_type}.
+    $\expValue{R}\in\reals$ and
+        $\expValue{R}\realGe 0$ and
+        for every $n\in\naturals$ we have
+        $\realMul{\abs{a(n)}}{\monoidPower{L}{R}{n}}\realLe\expValue{R}$ by
+        \auto{derivative_exp_derivative_coefficient_bound}.
+    For every $n\in\naturals$ we have
+        $a(n)=\realMul{a(\suc{n})}{\suc{n}}$ by
+        \auto{derivative_exp_coefficient_successor}.
+    Let $A=\realClosedInterval{\realNeg{r}}{r}$.
+    Let $h=\restrl{\realExponential}{A}$.
+    $A\subseteq\reals$ by \auto{real_closed_interval_subset_reals}.
+    $\realExponential\in\funs{\reals}{\reals}$ by
+        \obv{real_exponential_type}.
+    $\realExponential$ is a function and $\dom{\realExponential}=\reals$ by
+        \obv{funs_is_function,funs}.
+    $h\in\funs{A}{\reals}$ by \auto{funs_restrl}.
+    For every $y\in A$ we have $h(y)=\expValue{y}$ by
+        \auto{restrl_of_function_apply,real_exponential_apply,subseteq}.
+    For every $y\in A$ we have
+        $\seriesPartialSum{a}{e}{y}=\expSeriesPartialSum{y}$ by
+        \auto{exp_series_partial_sum}.
+    For every $y\in A$ we have
+        $\metricConverges{\RealMetric}{\seriesPartialSum{a}{e}{y}}{h(y)}$ by
+        \auto{exp_value_real_and_converges,subseteq}.
+    For every $y\in\realOpenInterval{\realNeg{r}}{r}$ we have
+        $h$ has real derivative $h(y)$ at $y$ by
+        \auto{real_power_series_given_sums_derivative_inside_bounded_radius}.
+    $p\in A$ by \auto{real_open_interval_subset_closed_interval,subseteq}.
+    $\realExponential$ has real derivative $h(p)$ at $p$ by
+        \auto{real_derivative_at_of_restrict_closed_interval,subseteq_refl}.
+    Follows by \auto.
+\end{proof}
+
+\section{Scope of this module}
+
+This module proves the algebraic identities that identify the derivative
+series of the exponential with the exponential series itself: the successor
+identity for the exponential series coefficients, the shifted-term identity
+for the terms of the derivative series, the bound of the derivative terms by
+the exponential value at an outer radius, and the evaluation of the
+partial-sum graphs. The original exponential graph has real derivative
+exp(x) at every real point x, by the common given-sum theorem and the
+closed-interval restriction interface. Derivatives of the logarithmic and
+trigonometric functions remain separate work.

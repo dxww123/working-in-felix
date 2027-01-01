@@ -1,0 +1,1632 @@
+\import{analysis/elementary/factorial.tex}
+\import{analysis/real/series/power/power-order.tex}
+\import{analysis/real/differentiation/derivative-rules/derivative-chain.tex}
+\import{analysis/real/differentiation/derivative-rules/elementary-rules.tex}
+\import{analysis/real/differentiation/mean-value/positive-endpoint.tex}
+\import{algebra/ordered/finite-sums/scaled-bounds.tex}
+\import{analysis/functional-analysis/sobolev-ordered-derivative.tex}
+\import{analysis/functional-analysis/sobolev-weak-second.tex}
+\import{analysis/functional-analysis/sobolev-difference.tex}
+\import{analysis/functional-analysis/weak-partial-averages.tex}
+\import{analysis/functional-analysis/sobolev/averages/identification.tex}
+\import{analysis/functional-analysis/sobolev/averages/bound.tex}
+\import{set/function-replace.tex}
+\import{set/finite-sequence-successor.tex}
+\import{set/natural-shift.tex}
+
+\section{General-dimension Sobolev embedding on Euclidean space}
+
+Let $N=|I|$ and let $s>N/2$ be an integer. Every distribution $T \in H^s(ℝ^I)$
+admits a unique bounded continuous representative. We prove this without
+Fourier analysis by iterating the scale-derivative correction of a local
+average: recursively applying $φ \mapsto (1 - 1/j)φ + (1/j)C_I(φ)$ produces
+a single compactly supported smooth kernel $w$ of integral one whose
+squared-scale average $R(t) = A_I(x, t^2, f, w)$ has derivative bounded
+uniformly on $(0, 1]$ by a constant multiple of the $H^s$ norm of $T$.
+Differentiating the distributional jet then yields the full higher-order
+embedding $H^{s_0 + m}(ℝ^I) \hookrightarrow C^m_b(ℝ^I)$ for every $m \in ℕ$.
+
+\subsection{Scaling test kernels and iterated scale derivatives}
+
+\begin{lemma}[Testing a distribution on a scaled test]\label{sh_distribution_scaled_test}
+    Suppose $T$ is a real distribution on $U$ in coordinates $I$.
+    Let $E=\CompactlySupportedSmoothFunctionSpace{I}{U}$, $c\in\reals$, and $v\in\carrier[E]$.
+    Let $b=\realMapScale{U}{c}{v}$.
+    Then $b\in\carrier[E]$ and $T(b)=\realMul{c}{T(v)}$.
+\end{lemma}
+\begin{proof}
+    Let $N=\LeftRegularModule{\RealField}$.
+    $I$ is finite and $U\in\opens[\RealCoordinateSpace{I}]$ and
+        $T$ is a linear map from $E$ to $N$ over $\RealField$ by \obv{real_distribution_on}.
+    $E$ is a left module over $\RealField$ by \obv{compactly_supported_smooth_function_space_is_module}.
+    $\carrier[N]=\reals$ and $\carrier[\RealField]=\reals$ by \auto{real_field_carrier,left_regular_module_carrier}.
+    Let $z=\scalarMul[E](c,v)$.
+    $z\in\carrier[E]$ by \obv{module_scalar_type}.
+    $z,v\in\funs{U}{\reals}$ by \auto{compactly_supported_smooth_function_space_iff,smooth_real_coordinate_function_on}.
+    $b\in\funs{U}{\reals}$ by \obv{real_map_scale_type}.
+    For every $x\in U$ we have $z(x)=\realMul{c}{v(x)}$ by \auto{compactly_supported_smooth_pointwise_operations}.
+    For every $x\in U$ we have $z(x)=b(x)$ by \auto{real_map_scale_apply}.
+    $z=b$ by \obv{typed_functions_equal_from_agreement}.
+    $T(v)\in\reals$ by \auto{linear_map_type,funs_type_apply}.
+    $T(z)=\scalarMul[N](c,T(v))$ by \obv{linear_map_scalar}.
+    Follows by \auto{left_regular_module_fields,real_field_multiplication}.
+\end{proof}
+
+\begin{lemma}[Scaling a kernel in a local average]\label{sh_dilation_pairing_scale_test}
+    Let $I$ be a finite set.
+    Let $x\in \funs{I}{\reals}$ and $h,c\in\reals$.
+    Suppose $h\realGt 0$.
+    Suppose $f$ is locally integrable on $\funs{I}{\reals}$ in coordinates $I$.
+    Let $E=\CompactlySupportedSmoothFunctionSpace{I}{\funs{I}{\reals}}$ and $v\in\carrier[E]$.
+    Let $b=\realMapScale{\funs{I}{\reals}}{c}{v}$.
+    Then $b\in\carrier[E]$ and
+        $\realCoordinateDilationPairing{I}{x}{h}{f}{b}=\realMul{c}{\realCoordinateDilationPairing{I}{x}{h}{f}{v}}$.
+\end{lemma}
+\begin{proof}
+    Let $D=\funs{I}{\reals}$.
+    Let $A=\realCoordinateAffineMap{I}{I\times\{h\}}{x}$.
+    Let $T=\realRegularDistributionPairing{I}{D}{f\circ A}$.
+    $f\circ A$ is locally integrable on $D$ in coordinates $I$ by \obv{real_coordinate_dilation_locally_integrable}.
+    $T$ is a real distribution on $D$ in coordinates $I$ by \obv{real_locally_integrable_function_defines_distribution}.
+    $b\in\carrier[E]$ and $T(b)=\realMul{c}{T(v)}$ by \obv{sh_distribution_scaled_test}.
+    For every $a\in\carrier[E]$ we have $T(a)=\realCoordinateDilationPairing{I}{x}{h}{f}{a}$
+        by \auto{real_coordinate_dilation_regular_distribution}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[One step of the weighted correction kernel]\label{sh_corrected_average_step_test}
+    Let $I$ be a finite set and $D=\funs{I}{\reals}$.
+    Suppose $v\in\carrier[\CompactlySupportedSmoothFunctionSpace{I}{D}]$ and $c\in\reals$.
+    Let $w=\realMapAdd{D}{\realMapScale{D}{\realSub{1}{c}}{v}}{\realMapScale{D}{c}{\realCorrectedAverageTest{I}{v}}}$.
+    Then
+    \begin{enumerate}
+        \item $w\in\carrier[\CompactlySupportedSmoothFunctionSpace{I}{D}]$
+        \item $\realLebesgueIntegral{\realCoordinateLebesgueSpace{I}}{\realCoordinateLebesgueMeasure{I}}{w}=\realLebesgueIntegral{\realCoordinateLebesgueSpace{I}}{\realCoordinateLebesgueMeasure{I}}{v}$
+        \item for all $f,x,U,F,h,d$ such that
+            \begin{itemize}
+                \item $f$ is locally integrable on $D$ in coordinates $I$
+                \item $x\in D$
+                \item $U=\realOpenUpperRay{0}$
+                \item $F=\graphOnDomainOp{U}{t}{\realCoordinateDilationPairing{I}{x}{t}{f}{v}}$
+                \item $h\in U$
+                \item $F$ has real derivative $d$ at $h$
+            \end{itemize}
+            we have $\realCoordinateDilationPairing{I}{x}{h}{f}{w}=\realSub{F(h)}{\realMul{c}{\realMul{h}{d}}}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $X=\realCoordinateLebesgueSpace{I}$.
+    Let $\mu=\realCoordinateLebesgueMeasure{I}$.
+    Let $E=\CompactlySupportedSmoothFunctionSpace{I}{D}$.
+    Let $v_1=\realCorrectedAverageTest{I}{v}$.
+    $v_1\in\carrier[E]$ and $\realLebesgueIntegral{X}{\mu}{v_1}=\realLebesgueIntegral{X}{\mu}{v}$
+        by \obv{real_corrected_average_test_data,real_corrected_average_test_integral}.
+    Let $a=\realSub{1}{c}$.
+    $1,a\in\reals$ by \obv{real_one_is_real,real_sub_closed}.
+    Let $u_0=\realMapScale{D}{a}{v}$ and $u_1=\realMapScale{D}{c}{v_1}$.
+    Let $T=\realRegularDistributionPairing{I}{D}{D\times\{1\}}$.
+    $D\times\{1\}$ is locally integrable on $D$ in coordinates $I$
+        by \obv{real_coordinate_constant_locally_integrable}.
+    $T$ is a real distribution on $D$ in coordinates $I$
+        by \obv{real_locally_integrable_function_defines_distribution}.
+    $u_0,u_1\in\carrier[E]$ and $T(u_0)=\realMul{a}{T(v)}$ and $T(u_1)=\realMul{c}{T(v_1)}$
+        by \obv{sh_distribution_scaled_test}.
+    $w\in\carrier[E]$ and $T(w)=\realAdd{T(u_0)}{T(u_1)}$ by \obv{real_distribution_added_tests}.
+    $T(v)=\realLebesgueIntegral{X}{\mu}{v}$ and $T(v_1)=\realLebesgueIntegral{X}{\mu}{v_1}$ and
+        $T(w)=\realLebesgueIntegral{X}{\mu}{w}$ by \auto{real_test_integral_whole}.
+    $T(v)\in\reals$ by \auto{real_test_integral_whole}.
+    $\realAdd{\realMul{a}{T(v)}}{\realMul{c}{T(v)}}=\realMul{\realAdd{a}{c}}{T(v)}$
+        by \obv{real_mul_distributive_right}.
+    $\realAdd{a}{c}=1$ by \obv{real_sub_add_cancel}.
+    $\realLebesgueIntegral{X}{\mu}{w}=\realLebesgueIntegral{X}{\mu}{v}$ by \auto{real_mul_one_left}.
+    Show that for all $f,x,U,F,h,d$ such that $f$ is locally integrable on $D$ in coordinates $I$ and
+            $x\in D$ and $U=\realOpenUpperRay{0}$ and
+            $F=\graphOnDomainOp{U}{t}{\realCoordinateDilationPairing{I}{x}{t}{f}{v}}$ and
+            $h\in U$ and $F$ has real derivative $d$ at $h$
+        we have $\realCoordinateDilationPairing{I}{x}{h}{f}{w}=\realSub{F(h)}{\realMul{c}{\realMul{h}{d}}}$.
+    \begin{subproof}
+        Fix $f,x,U,F,h,d$.
+        Suppose $f$ is locally integrable on $D$ in coordinates $I$ and $x\in D$ and
+            $U=\realOpenUpperRay{0}$ and
+            $F=\graphOnDomainOp{U}{t}{\realCoordinateDilationPairing{I}{x}{t}{f}{v}}$ and
+            $h\in U$ and $F$ has real derivative $d$ at $h$.
+        $h\in\reals$ and $h\realGt 0$ by \auto{real_zero_is_real,real_open_upper_ray_mem_elim}.
+        $F(h)=\realCoordinateDilationPairing{I}{x}{h}{f}{v}$ by \auto{logical_graph_on_domain_apply}.
+        $F(h),d\in\reals$ by \auto{real_coordinate_dilation_pairing_test,real_derivative_at_data}.
+        $\realCoordinateDilationPairing{I}{x}{h}{f}{v_1}=\realSub{F(h)}{\realMul{h}{d}}$
+            by \obv{real_local_average_single_test}.
+        $\realCoordinateDilationPairing{I}{x}{h}{f}{u_0}=\realMul{a}{F(h)}$ and
+            $\realCoordinateDilationPairing{I}{x}{h}{f}{u_1}=\realMul{c}{\realSub{F(h)}{\realMul{h}{d}}}$
+            by \auto{sh_dilation_pairing_scale_test}.
+        $\realCoordinateDilationPairing{I}{x}{h}{f}{w}=\realAdd{\realMul{a}{F(h)}}{\realMul{c}{\realSub{F(h)}{\realMul{h}{d}}}}$
+            by \auto{real_coordinate_dilation_pairing_add_tests}.
+        Let $q=\realMul{h}{d}$.
+        $q,\realMul{a}{F(h)},\realMul{c}{F(h)},\realMul{c}{q}\in\reals$ by \obv{real_mul_closed}.
+        $\realMul{c}{\realSub{F(h)}{q}}=\realSub{\realMul{c}{F(h)}}{\realMul{c}{q}}$
+            by \obv{real_mul_sub_right}.
+        $\realAdd{\realMul{a}{F(h)}}{\realSub{\realMul{c}{F(h)}}{\realMul{c}{q}}}
+            =\realSub{\realAdd{\realMul{a}{F(h)}}{\realMul{c}{F(h)}}}{\realMul{c}{q}}$
+            by \auto{real_sub_eq_add_neg,real_add_associative,real_neg_closed}.
+        $\realAdd{\realMul{a}{F(h)}}{\realMul{c}{F(h)}}=F(h)$
+            by \auto{real_mul_distributive_right,real_sub_add_cancel,real_mul_one_left}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Derivative of the negative power over factorial]\label{sh_neg_power_over_factorial_derivative}
+    Let $k\in\naturals$, $U=\realOpenUpperRay{0}$, and $h\in U$.
+    Let $g=\graphOnDomainOp{U}{t}{\realMul{\invFactorial{\suc{k}}}{\realNaturalPower{\realNeg{t}}{\suc{k}}}}$.
+    Then $g\in\funs{U}{\reals}$ and $g$ has real derivative
+        $\realNeg{\realMul{\invFactorial{k}}{\realNaturalPower{\realNeg{h}}{k}}}$ at $h$.
+\end{lemma}
+\begin{proof}
+    Let $m=\suc{k}$.
+    Let $r=\invFactorial{m}$.
+    $m\in\naturals$ by \obv{omega_successor}.
+    $m\in\reals$ by \obv{natural_is_real}.
+    $r,\invFactorial{k}\in\reals$ by \obv{real_reciprocal_factorial}.
+    $h\in\reals$ and $U\in\opens[\RealTopology]$ and $U\subseteq\reals$
+        by \auto{real_zero_is_real,real_open_upper_ray_mem_elim,real_open_upper_ray_is_open,opens_type,real_topology_is_topological_space,real_topology_carrier}.
+    Let $n=\realMapNeg{U}{\identity{U}}$ and $P=\realPowerMap{m}$.
+    Let $Q=P\circ n$.
+    $\identity{U}\in\funs{U}{\reals}$ and $\identity{\reals}\in\funs{\reals}{\reals}$ and
+        $\dom{\identity{U}}=U$ and $\dom{\identity{\reals}}=\reals$
+        by \auto{id_elem_funs,funs_weaken_codom,id_dom}.
+    $n\in\funs{U}{\reals}$ and $P\in\funs{\reals}{\reals}$ and $Q\in\funs{U}{\reals}$
+        by \auto{real_map_neg_type,real_power_map_type,funs_circ}.
+    Show that for every $t\in U$ we have $t\in\reals$ and $n(t)=\realNeg{t}$ and $Q(t)=\realNaturalPower{\realNeg{t}}{m}$.
+    \begin{subproof}
+        Fix $t\in U$.
+        $t\in\reals$ and $\realNeg{t}\in\reals$ by \auto{subseteq,real_neg_closed}.
+        $\apply{\identity{U}}{t}=t$ by \obv{id_apply}.
+        $n(t)=\realNeg{t}$ by \auto{real_map_neg_apply}.
+        $Q(t)=P(n(t))$ by \auto{circ_apply,funs_is_function,funs,funs_ran}.
+        Follows by \auto{real_power_map_apply}.
+    \end{subproof}
+    For every $t\in U$ we have $\realMul{r}{\realNaturalPower{\realNeg{t}}{m}}\in\reals$
+        by \auto{real_neg_closed,real_power_type,real_mul_closed}.
+    $g\in\funs{U}{\reals}$ and $\realMapScale{U}{r}{Q}\in\funs{U}{\reals}$
+        by \auto{logical_graph_on_domain_type,real_map_scale_type}.
+    For every $t\in U$ we have $g(t)=\apply{\realMapScale{U}{r}{Q}}{t}$
+        by \auto{logical_graph_on_domain_apply,real_map_scale_apply}.
+    $g=\realMapScale{U}{r}{Q}$ by \obv{typed_functions_equal_from_agreement}.
+    $\identity{U}=\restrl{\identity{\reals}}{U}$ by \auto{restrl_apply,id_apply,id_elem_funs,funs_restrl,typed_functions_equal_from_agreement}.
+    $\identity{\reals}$ has real derivative $1$ at $h$ by \obv{real_identity_has_derivative}.
+    $\identity{U}$ has real derivative $1$ at $h$ by \auto{real_derivative_at_restrict_open_iff,subseteq_refl}.
+    $n=\realMapScale{U}{\realNeg{1}}{\identity{U}}$
+        by \auto{real_map_scale_type,real_map_scale_apply,id_apply,real_one_is_real,real_neg_closed,real_mul_neg_left,real_mul_one_left,typed_functions_equal_from_agreement}.
+    $n$ has real derivative $\realNeg{1}$ at $h$ by \auto{real_derivative_at_neg}.
+    $P$ has real derivative $\realMul{m}{\realNaturalPower{\realNeg{h}}{k}}$ at $\realNeg{h}$
+        by \auto{real_power_map,real_positive_power_has_derivative,real_neg_closed}.
+    $Q$ has real derivative $\realMul{\realMul{m}{\realNaturalPower{\realNeg{h}}{k}}}{\realNeg{1}}$ at $h$
+        by \auto{real_derivative_at_comp}.
+    $g$ has real derivative $\realMul{r}{\realMul{\realMul{m}{\realNaturalPower{\realNeg{h}}{k}}}{\realNeg{1}}}$ at $h$
+        by \auto{real_derivative_at_scale,funs}.
+    Let $a=\realNaturalPower{\realNeg{h}}{k}$ and $s=\invFactorial{k}$.
+    $a,\realNeg{1}\in\reals$ by \auto{real_neg_closed,real_power_type,real_one_is_real}.
+    $\realMul{r}{m}=s$ by \obv{real_reciprocal_factorial_cancel}.
+    $\realMul{m}{a}\in\reals$ and $\realMul{r}{\realMul{m}{a}}=\realMul{s}{a}$
+        by \auto{real_mul_closed,real_mul_associative}.
+    $\realMul{r}{\realMul{\realMul{m}{a}}{\realNeg{1}}}=\realNeg{\realMul{s}{a}}$
+        by \auto{real_mul_neg_one,real_mul_neg_right}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Iterated Taylor-corrected average kernel]\label{sh_iterated_corrected_test}
+    Let $I$ be a finite set.
+    Let $E=\CompactlySupportedSmoothFunctionSpace{I}{\funs{I}{\reals}}$ and $U=\realOpenUpperRay{0}$.
+    Let $k\in\naturals$.
+    Then for every $v\in\carrier[E]$ we have
+        there exists $w\in\carrier[E]$ such that
+        \begin{enumerate}
+            \item $\realLebesgueIntegral{\realCoordinateLebesgueSpace{I}}{\realCoordinateLebesgueMeasure{I}}{w}=\realLebesgueIntegral{\realCoordinateLebesgueSpace{I}}{\realCoordinateLebesgueMeasure{I}}{v}$
+            \item for all $f,x,F,A$ such that
+                \begin{itemize}
+                    \item $f$ is locally integrable on $\funs{I}{\reals}$ in coordinates $I$
+                    \item $x\in \funs{I}{\reals}$
+                    \item $F\in\funs{\natPlusTwo{k}}{\funs{U}{\reals}}$
+                    \item for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v}$
+                    \item for every $j\in\suc{k}$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$
+                    \item $A=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{w}}$
+                \end{itemize}
+                we have $A\in\funs{U}{\reals}$ and for every $h\in U$ we have
+                    $A$ has real derivative $\realMul{\invFactorial{k}}{\realMul{\realNaturalPower{\realNeg{h}}{k}}{\apply{F(\suc{k})}{h}}}$ at $h$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Fix $v\in\carrier[E]$.
+    Let $D=\funs{I}{\reals}$.
+    Let $X=\realCoordinateLebesgueSpace{I}$.
+    Let $\mu=\realCoordinateLebesgueMeasure{I}$.
+    Let $J=\{k_0\in\naturals\mid\text{for every $v_0\in\carrier[E]$ there exists $w\in\carrier[E]$ such that
+        $\realLebesgueIntegral{X}{\mu}{w}=\realLebesgueIntegral{X}{\mu}{v_0}$ and
+        for all $f,x,F,A$ such that $f$ is locally integrable on $D$ in coordinates $I$ and
+            $x\in D$ and $F\in\funs{\natPlusTwo{k_0}}{\funs{U}{\reals}}$ and
+            (for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}$) and
+            (for every $j\in\suc{k_0}$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$) and
+            $A=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{w}}$
+        we have $A\in\funs{U}{\reals}$ and for every $h\in U$ we have
+            $A$ has real derivative $\realMul{\invFactorial{k_0}}{\realMul{\realNaturalPower{\realNeg{h}}{k_0}}{\apply{F(\suc{k_0})}{h}}}$ at $h$}\}$.
+    Show that $0\in J$.
+    \begin{subproof}
+        $0\in\naturals$ and $0\in\Fin{1}$ by \obv{omega_empty,suc_intro_self}.
+        Show that for every $v_0\in\carrier[E]$ there exists $w\in\carrier[E]$ such that
+            $\realLebesgueIntegral{X}{\mu}{w}=\realLebesgueIntegral{X}{\mu}{v_0}$ and
+            for all $f,x,F,A$ such that $f$ is locally integrable on $D$ in coordinates $I$ and
+                $x\in D$ and $F\in\tuples{\funs{U}{\reals}}{2}$ and
+                (for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}$) and
+                (for every $j\in\Fin{1}$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$) and
+                $A=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{w}}$
+            we have $A\in\funs{U}{\reals}$ and for every $h\in U$ we have
+                $A$ has real derivative $\realMul{\invFactorial{0}}{\realMul{\realNaturalPower{\realNeg{h}}{0}}{\apply{F(1)}{h}}}$ at $h$.
+        \begin{subproof}
+            Fix $v_0\in\carrier[E]$.
+            Show that for all $f,x,F,A$ such that $f$ is locally integrable on $D$ in coordinates $I$ and
+                $x\in D$ and $F\in\tuples{\funs{U}{\reals}}{2}$ and
+                (for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}$) and
+                (for every $j\in\Fin{1}$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$) and
+                $A=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}}$
+            we have $A\in\funs{U}{\reals}$ and for every $h\in U$ we have
+                $A$ has real derivative $\realMul{\invFactorial{0}}{\realMul{\realNaturalPower{\realNeg{h}}{0}}{\apply{F(1)}{h}}}$ at $h$.
+            \begin{subproof}
+                Fix $f,x,F,A$.
+                Suppose $f$ is locally integrable on $D$ in coordinates $I$ and $x\in D$ and
+                    $F\in\tuples{\funs{U}{\reals}}{2}$ and
+                    (for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}$) and
+                    (for every $j\in\Fin{1}$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$) and
+                    $A=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}}$.
+                $0,1\in\Fin{2}$ by \auto{suc_iff}.
+                $F(0),F(1)\in\funs{U}{\reals}$ by \auto{funs_type_apply}.
+                $A\in\funs{U}{\reals}$ by \obv{real_positive_scale_pairing_quotient}.
+                For every $h\in U$ we have $A(h)=\apply{F(0)}{h}$ by \auto{logical_graph_on_domain_apply}.
+                $A=F(0)$ by \obv{typed_functions_equal_from_agreement}.
+                $\invFactorial{0}=1$ by \obv{real_reciprocal_factorial_zero}.
+                Show that for every $h\in U$ we have
+                    $A$ has real derivative $\realMul{\invFactorial{0}}{\realMul{\realNaturalPower{\realNeg{h}}{0}}{\apply{F(1)}{h}}}$ at $h$.
+                \begin{subproof}
+                    Fix $h\in U$.
+                    $h\in\reals$ and $\realNeg{h}\in\reals$ by \auto{real_zero_is_real,real_open_upper_ray_mem_elim,real_neg_closed}.
+                    $\apply{F(1)}{h}\in\reals$ by \obv{funs_type_apply}.
+                    $\realNaturalPower{\realNeg{h}}{0}=1$ by \obv{real_power_zero}.
+                    Follows by \auto{real_mul_one_left}.
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            Follows with witness $v_0$ by \auto.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for every $k_0\in J$ we have $\suc{k_0}\in J$.
+    \begin{subproof}
+        Fix $k_0\in J$.
+        Let $m=\suc{k_0}$.
+        $k_0,m\in\naturals$ by \auto{logical_separation_iff,omega_successor}.
+        $m\in\reals$ and $m\realGt 0$
+            by \auto{natural_is_real,omega_empty,natural_nonzero_contains_zero,suc_neq_emptyset,real_nat_lt_iff,natural_number_is_ordinal}.
+        Let $c=\realReciprocal{m}$.
+        $c\in\reals$ by \obv{real_reciprocal_closed}.
+        Show that for every $v_0\in\carrier[E]$ there exists $w\in\carrier[E]$ such that
+            $\realLebesgueIntegral{X}{\mu}{w}=\realLebesgueIntegral{X}{\mu}{v_0}$ and
+            for all $f,x,F,A$ such that $f$ is locally integrable on $D$ in coordinates $I$ and
+                $x\in D$ and $F\in\funs{\natPlusTwo{m}}{\funs{U}{\reals}}$ and
+                (for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}$) and
+                (for every $j\in\suc{m}$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$) and
+                $A=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{w}}$
+            we have $A\in\funs{U}{\reals}$ and for every $h\in U$ we have
+                $A$ has real derivative $\realMul{\invFactorial{m}}{\realMul{\realNaturalPower{\realNeg{h}}{m}}{\apply{F(\suc{m})}{h}}}$ at $h$.
+        \begin{subproof}
+            Fix $v_0\in\carrier[E]$.
+            Take $w_0\in\carrier[E]$ such that
+                $\realLebesgueIntegral{X}{\mu}{w_0}=\realLebesgueIntegral{X}{\mu}{v_0}$ and
+                for all $f,x,F_0,A_0$ such that $f$ is locally integrable on $D$ in coordinates $I$ and
+                    $x\in D$ and $F_0\in\funs{\natPlusTwo{k_0}}{\funs{U}{\reals}}$ and
+                    (for every $h\in U$ we have $\apply{F_0(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}$) and
+                    (for every $j\in\suc{k_0}$ we have for every $h\in U$ we have $F_0(j)$ has real derivative $\apply{F_0(\suc{j})}{h}$ at $h$) and
+                    $A_0=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{w_0}}$
+                we have $A_0\in\funs{U}{\reals}$ and for every $h\in U$ we have
+                    $A_0$ has real derivative $\realMul{\invFactorial{k_0}}{\realMul{\realNaturalPower{\realNeg{h}}{k_0}}{\apply{F_0(\suc{k_0})}{h}}}$ at $h$
+                by \auto{logical_separation_iff}.
+            Let $w=\realMapAdd{D}{\realMapScale{D}{\realSub{1}{c}}{w_0}}{\realMapScale{D}{c}{\realCorrectedAverageTest{I}{w_0}}}$.
+            $w\in\carrier[E]$ and $\realLebesgueIntegral{X}{\mu}{w}=\realLebesgueIntegral{X}{\mu}{w_0}$
+                by \obv{sh_corrected_average_step_test}.
+            Show that for all $f,x,F,A$ such that $f$ is locally integrable on $D$ in coordinates $I$ and
+                $x\in D$ and $F\in\funs{\natPlusTwo{m}}{\funs{U}{\reals}}$ and
+                (for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}$) and
+                (for every $j\in\suc{m}$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$) and
+                $A=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{w}}$
+            we have $A\in\funs{U}{\reals}$ and for every $h\in U$ we have
+                $A$ has real derivative $\realMul{\invFactorial{m}}{\realMul{\realNaturalPower{\realNeg{h}}{m}}{\apply{F(\suc{m})}{h}}}$ at $h$.
+            \begin{subproof}
+                Fix $f,x,F,A$.
+                Suppose $f$ is locally integrable on $D$ in coordinates $I$ and $x\in D$ and
+                    $F\in\funs{\natPlusTwo{m}}{\funs{U}{\reals}}$ and
+                    (for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}$) and
+                    (for every $j\in\suc{m}$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$) and
+                    $A=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{w}}$.
+                Let $F_0=\restrl{F}{\suc{m}}$ and
+                    $A_0=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{w_0}}$.
+                $\suc{m}\natLe\natPlusTwo{m}$ and $m\in\suc{m}$ and $m\in\natPlusTwo{m}$ and $\suc{m}\in\natPlusTwo{m}$
+                    by \auto{subseteq_self_suc_intro,suc_intro_self,suc_intro_in}.
+                $0\in\suc{m}$ by \auto{omega_empty,natural_nonzero_contains_zero,suc_neq_emptyset,omega_successor}.
+                $F_0\in\funs{\suc{m}}{\funs{U}{\reals}}$ by \obv{funs_restrl}.
+                For every $j\in\suc{m}$ we have $F_0(j)=F(j)$ by \auto{restrl_apply}.
+                For every $j\in m$ we have $j\in\naturals$ and $j\in\suc{m}$ and $\suc{j}\in\suc{m}$
+                    by \auto{naturals_is_transitive_set,transitiveset,suc_intro_in,natural_successor_in_successor_bound}.
+                $A_0\in\funs{U}{\reals}$ and for every $h\in U$ we have
+                    $A_0$ has real derivative $\realMul{\invFactorial{k_0}}{\realMul{\realNaturalPower{\realNeg{h}}{k_0}}{\apply{F(m)}{h}}}$ at $h$
+                    by \auto.
+                $A\in\funs{U}{\reals}$ by \obv{real_positive_scale_pairing_quotient}.
+                Let $r=\invFactorial{m}$ and $s=\invFactorial{k_0}$.
+                Let $g=\graphOnDomainOp{U}{t}{\realMul{r}{\realNaturalPower{\realNeg{t}}{m}}}$.
+                Let $P=\realMapMul{U}{g}{F(m)}$.
+                $r,s\in\reals$ by \obv{real_reciprocal_factorial}.
+                $m\neq 0$ by \auto{real_lt_irreflexive}.
+                $\realMul{c}{s}=r$ by \auto{real_reciprocal_factorial_successor,real_mul_commutative}.
+                $1\in U$ by \auto{real_open_upper_ray_mem_intro,real_zero_is_real,real_one_is_real,real_zero_lt_one}.
+                $g\in\funs{U}{\reals}$ and $F(m),F(\suc{m})\in\funs{U}{\reals}$
+                    by \auto{sh_neg_power_over_factorial_derivative,funs_type_apply}.
+                $P,\realMapAdd{U}{A_0}{P}\in\funs{U}{\reals}$ by \obv{real_map_mul_type,real_map_add_type}.
+                Show that for every $h\in U$ we have $A(h)=\apply{\realMapAdd{U}{A_0}{P}}{h}$.
+                \begin{subproof}
+                    Fix $h\in U$.
+                    $h\in\reals$ and $\realNeg{h}\in\reals$ by \auto{real_zero_is_real,real_open_upper_ray_mem_elim,real_neg_closed}.
+                    Let $d=\realMul{s}{\realMul{\realNaturalPower{\realNeg{h}}{k_0}}{\apply{F(m)}{h}}}$.
+                    $A(h)=\realCoordinateDilationPairing{I}{x}{h}{f}{w}$ by \auto{logical_graph_on_domain_apply}.
+                    $A(h)=\realSub{A_0(h)}{\realMul{c}{\realMul{h}{d}}}$ by \auto{sh_corrected_average_step_test}.
+                    $g(h)=\realMul{r}{\realNaturalPower{\realNeg{h}}{m}}$ by \auto{logical_graph_on_domain_apply}.
+                    $P(h)=\realMul{g(h)}{\apply{F(m)}{h}}$ by \obv{real_map_mul_apply}.
+                    $\realNaturalPower{\realNeg{h}}{m}=\realMul{\realNaturalPower{\realNeg{h}}{k_0}}{\realNeg{h}}$
+                        by \obv{real_power_successor}.
+                    Let $a_0=\realNaturalPower{\realNeg{h}}{k_0}$ and $y_0=\apply{F(m)}{h}$.
+                    $A_0(h),y_0,a_0,d,\realMul{h}{d},\realMul{a_0}{\realNeg{h}}\in\reals$
+                        by \auto{funs_type_apply,real_power_type,real_mul_closed}.
+                    $\realNeg{\realMul{c}{\realMul{h}{d}}}=\realMul{c}{\realMul{\realNeg{h}}{d}}$
+                        by \auto{real_mul_neg_right,real_mul_neg_left,real_mul_closed}.
+                    $\realMul{c}{\realMul{\realNeg{h}}{d}}=\realMul{\realMul{c}{s}}{\realMul{\realMul{a_0}{\realNeg{h}}}{y_0}}$
+                        by \auto{real_mul_associative,real_mul_commutative,real_mul_closed}.
+                    $\realNeg{\realMul{c}{\realMul{h}{d}}}=P(h)$
+                        by \auto{real_mul_associative,real_mul_closed}.
+                    Follows by \auto{real_sub_eq_add_neg,real_map_add_apply,real_mul_closed}.
+                \end{subproof}
+                $A=\realMapAdd{U}{A_0}{P}$ by \obv{typed_functions_equal_from_agreement}.
+                Show that for every $h\in U$ we have
+                    $A$ has real derivative $\realMul{r}{\realMul{\realNaturalPower{\realNeg{h}}{m}}{\apply{F(\suc{m})}{h}}}$ at $h$.
+                \begin{subproof}
+                    Fix $h\in U$.
+                    $h\in\reals$ and $\realNeg{h}\in\reals$ by \auto{real_zero_is_real,real_open_upper_ray_mem_elim,real_neg_closed}.
+                    $g$ has real derivative $\realNeg{\realMul{s}{\realNaturalPower{\realNeg{h}}{k_0}}}$ at $h$
+                        by \obv{sh_neg_power_over_factorial_derivative}.
+                    $F(m)$ has real derivative $\apply{F(\suc{m})}{h}$ at $h$ by \auto.
+                    $\dom{g}=U$ and $\dom{F(m)}=U$ and $\dom{A_0}=U$ and $\dom{P}=U$ and $U\inter U=U$
+                        by \auto{funs,inter_idempotent}.
+                    $P$ has real derivative
+                        $\realAdd{\realMul{\realNeg{\realMul{s}{\realNaturalPower{\realNeg{h}}{k_0}}}}{\apply{F(m)}{h}}}
+                            {\realMul{g(h)}{\apply{F(\suc{m})}{h}}}$ at $h$ by \auto{real_derivative_at_product}.
+                    $A$ has real derivative
+                        $\realAdd{\realMul{s}{\realMul{\realNaturalPower{\realNeg{h}}{k_0}}{\apply{F(m)}{h}}}}
+                            {\realAdd{\realMul{\realNeg{\realMul{s}{\realNaturalPower{\realNeg{h}}{k_0}}}}{\apply{F(m)}{h}}}
+                                {\realMul{g(h)}{\apply{F(\suc{m})}{h}}}}$ at $h$ by \auto{real_derivative_at_add}.
+                    $g(h)=\realMul{r}{\realNaturalPower{\realNeg{h}}{m}}$ by \auto{logical_graph_on_domain_apply}.
+                    $\apply{F(m)}{h},\apply{F(\suc{m})}{h},\realNaturalPower{\realNeg{h}}{k_0},\realNaturalPower{\realNeg{h}}{m}\in\reals$
+                        by \auto{funs_type_apply,real_power_type}.
+                    $\realAdd{\realMul{s}{\realMul{\realNaturalPower{\realNeg{h}}{k_0}}{\apply{F(m)}{h}}}}
+                        {\realAdd{\realMul{\realNeg{\realMul{s}{\realNaturalPower{\realNeg{h}}{k_0}}}}{\apply{F(m)}{h}}}
+                            {\realMul{g(h)}{\apply{F(\suc{m})}{h}}}}=
+                        \realMul{r}{\realMul{\realNaturalPower{\realNeg{h}}{m}}{\apply{F(\suc{m})}{h}}}$
+                        by \auto{real_mul_associative,real_mul_neg_left,real_add_associative,real_add_inverse_right,real_add_zero_left,real_mul_closed,real_neg_closed}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            Follows with witness $w$ by \auto.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $J$ is an inductive set by \auto{inductive_set}.
+    $k\in J$ by \auto{omega_minimal}.
+    Follows by \auto{logical_separation_iff}.
+\end{proof}
+
+\begin{definition}[Order-k Sobolev scale-derivative bound]\label{sh_sobolev_scale_derivative_bound}
+    % @doc predicate that M >= 0 bounds the k-th scale derivative of dilation averages with test v for all H-distributions with norm q on R^I
+    $M$ controls the order-$k$ scale derivatives of $v$ on $I$ for $H$ and $q$ iff
+    \begin{itemize}
+        \item $I$ is finite
+        \item $M\in\reals$ and $M\realGe 0$
+        \item for all $T,f,x$ such that
+            \begin{itemize}
+                \item $T\in\carrier[H]$
+                \item $f\in\funs{\funs{I}{\reals}}{\reals}$
+                \item $f$ is locally integrable on $\funs{I}{\reals}$ in coordinates $I$
+                \item $T=\realRegularDistributionPairing{I}{\funs{I}{\reals}}{f}$
+                \item $x\in\funs{I}{\reals}$
+            \end{itemize}
+            there exists $F\in\funs{\suc{k}}{\funs{\realOpenUpperRay{0}}{\reals}}$ such that
+                (for every $h\in\realOpenUpperRay{0}$ we have
+                    $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v}$) and
+                (for every $j\in k$ we have for every $h\in\realOpenUpperRay{0}$ we have
+                    $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$) and
+                for every $t\in\realOpenUpperRay{0}$ we have
+                    $\realMul{\realNaturalPower{t}{\card{I}}}{\abs{\apply{F(k)}{\realMul{t}{t}}}}\realLe
+                        \realMul{M}{q(T)}$
+    \end{itemize}.
+\end{definition}
+
+\begin{lemma}[Inductive step for the iterated scale-derivative bound]\label{sh_iterated_average_sobolev_step}
+    Let $I$ be a finite set and $D=\funs{I}{\reals}$.
+    Suppose $D\in\opens[\RealCoordinateSpace{I}]$.
+    Let $X=\realCoordinateLebesgueSpace{I}$ and $\mu=\realCoordinateLebesgueMeasure{I}$.
+    Let $U=\realOpenUpperRay{0}$.
+    Let $E=\CompactlySupportedSmoothFunctionSpace{I}{D}$.
+    Let $k_0\in\naturals$, $m=\suc{k_0}$, and $v_0\in\carrier[E]$.
+    Let $H_0=\RealSobolevSpace{I}{D}{k_0}{2}$ and $H_1=\RealSobolevSpace{I}{D}{m}{2}$.
+    Let $q_0=\formInducedNorm{H_0}{\realSobolevInnerProduct{I}{D}{k_0}}$ and
+        $q_1=\formInducedNorm{H_1}{\realSobolevInnerProduct{I}{D}{m}}$.
+    Suppose for every $v_1\in\carrier[E]$ there exists $M_1\in\reals$ such that
+        $M_1$ controls the order-$k_0$ scale derivatives of $v_1$ on $I$ for $H_0$ and $q_0$.
+    Then there exists $M\in\reals$ such that
+        $M$ controls the order-$m$ scale derivatives of $v_0$ on $I$ for $H_1$ and $q_1$.
+\end{lemma}
+\begin{proof}
+    $m\in\naturals$ and $2\in\reals$ and $1\realLe 2$
+        by \auto{omega_successor,real_two_self_conjugate,real_lt_implies_le}.
+    Let $Y=\MeasurableSubspace{X}{D}$ and $\nu=\restrl{\mu}{\measurables[Y]}$.
+    $Y=X$ and $\nu=\mu$ by \obv{real_coordinate_lebesgue_whole}.
+    Let $V=\graphOnDomainOp{I}{i}{\realMapMul{D}{v_0}{\functionEvaluation{I}{\reals}{i}}}$.
+    For every $i\in I$ we have $V(i)=\realMapMul{D}{v_0}{\functionEvaluation{I}{\reals}{i}}$ and $V(i)\in\carrier[E]$
+        by \auto{logical_graph_on_domain_apply,real_test_coordinate_product_partial}.
+    Let $B=\graphOnDomainOp{I}{i}{\choice{\{c\in\reals\mid\text{$c$ controls the order-$k_0$ scale derivatives of $V(i)$ on $I$ for $H_0$ and $q_0$}\}}}$.
+    Show that for every $i\in I$ we have $B(i)\in\reals$ and $B(i)$ controls the order-$k_0$ scale derivatives of $V(i)$ on $I$ for $H_0$ and $q_0$.
+    \begin{subproof}
+        Fix $i\in I$.
+        Let $C=\{c\in\reals\mid\text{$c$ controls the order-$k_0$ scale derivatives of $V(i)$ on $I$ for $H_0$ and $q_0$}\}$.
+        Take $c_0\in\reals$ such that $c_0$ controls the order-$k_0$ scale derivatives of $V(i)$ on $I$ for $H_0$ and $q_0$ by \auto.
+        $c_0\in C$ by \auto{logical_separation_iff}.
+        $B(i)=\choice{C}$ and $\choice{C}\in C$ by \auto{logical_graph_on_domain_apply,choice_in}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $B\in\funs{I}{\reals}$ by \auto{logical_graph_on_domain_type}.
+    Let $M=\finiteSum{\AdditiveGroup{\RealField}}{I}{B}$.
+    For every $i\in I$ we have $B(i)\realGe 0$ by \auto{sh_sobolev_scale_derivative_bound}.
+    $M\in\reals$ and $M\realGe 0$ by \auto{real_finite_sum_nonnegative}.
+    Show that for all $T,f,x$ such that $T\in\carrier[H_1]$ and $f\in\funs{D}{\reals}$ and
+        $f$ is locally integrable on $D$ in coordinates $I$ and
+        $T=\realRegularDistributionPairing{I}{D}{f}$ and $x\in D$
+    there exists $F\in\funs{\suc{m}}{\funs{U}{\reals}}$ such that
+        (for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}$) and
+        (for every $j\in m$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$) and
+        for every $t\in U$ we have
+            $\realMul{\realNaturalPower{t}{\card{I}}}{\abs{\apply{F(m)}{\realMul{t}{t}}}}\realLe\realMul{M}{q_1(T)}$.
+    \begin{subproof}
+        Fix $T,f,x$.
+        Suppose $T\in\carrier[H_1]$ and $f\in\funs{D}{\reals}$ and
+            $f$ is locally integrable on $D$ in coordinates $I$ and
+            $T=\realRegularDistributionPairing{I}{D}{f}$ and $x\in D$.
+        Take $r\in\funs{\finiteSequencesAtMost{I}{m}}{\funs{D}{\reals}}$ such that
+            $T=\realRegularDistributionPairing{I}{D}{r(0)}$ and
+            (for every $w\in\finiteSequencesAtMost{I}{m}$ we have
+                $r(w)\in\realLpFunctions{X}{\mu}{2}$ and
+                $\apply{\apply{\realSobolevJet{I}{D}{m}{2}}{T}}{w}=\realLpClass{X}{\mu}{2}{r(w)}$) and
+            for all $w,i$ such that $w\in\finiteSequencesAtMost{I}{m}$ and $i\in I$ and
+                $\sequenceAppend{w}{i}\in\finiteSequencesAtMost{I}{m}$
+            we have $r(\sequenceAppend{w}{i})$ is a weak coordinate derivative of $r(w)$ along $i$ on $D$ in coordinates $I$
+            by \auto{real_sobolev_jet_weak_representatives}.
+        $0\in\finiteSequencesAtMost{I}{m}$ by \obv{finite_sequences_at_most_empty}.
+        Let $g=\graphOnDomainOp{I}{i}{r(\singletonSequence{i})}$.
+        Show that for every $i\in I$ we have $g(i)\in\funs{D}{\reals}$ and
+            $g(i)$ is a weak coordinate derivative of $f$ along $i$ on $D$ in coordinates $I$ and
+            $\RealDistributionPartial{I}{D}{T}{i}\in\carrier[H_0]$ and
+            $q_0(\RealDistributionPartial{I}{D}{T}{i})\realLe q_1(T)$ and
+            $\RealDistributionPartial{I}{D}{T}{i}=\realRegularDistributionPairing{I}{D}{g(i)}$.
+        \begin{subproof}
+            Fix $i\in I$.
+            $0\in\finiteSequencesAtMost{I}{k_0}$ and $\sequenceAppend{0}{i}=\singletonSequence{i}$
+                by \auto{finite_sequences_at_most_empty,singleton_sequence_eq_append}.
+            $\singletonSequence{i}\in\finiteSequencesAtMost{I}{m}$
+                by \auto{finite_sequences_at_most_append}.
+            $g(i)=r(\singletonSequence{i})$ and $g(i)\in\funs{D}{\reals}$
+                by \auto{logical_graph_on_domain_apply,funs_type_apply}.
+            $r(\singletonSequence{i})$ is a weak coordinate derivative of $r(0)$ along $i$ on $D$ in coordinates $I$ by \auto.
+            $g(i)$ is locally integrable on $D$ in coordinates $I$ and
+                $\RealDistributionPartial{I}{D}{T}{i}=\realRegularDistributionPairing{I}{D}{g(i)}$
+                by \auto{real_weak_coordinate_derivative}.
+            $g(i)$ is a weak coordinate derivative of $f$ along $i$ on $D$ in coordinates $I$
+                by \auto{real_weak_coordinate_derivative}.
+            $\apply{\RealDistributionPartialOperator{I}{D}{i}}{T}=\RealDistributionPartial{I}{D}{T}{i}$
+                by \auto{real_distribution_partial_operator_linear,real_sobolev_space_substructure,real_sobolev_distributions_iff}.
+            $\apply{\RealDistributionPartialOperator{I}{D}{i}}{T}\in\carrier[H_0]$ and
+                $q_0(\apply{\RealDistributionPartialOperator{I}{D}{i}}{T})\realLe q_1(T)$
+                by \auto{real_sobolev_hilbert_partial_order_drop}.
+            Follows by \auto.
+        \end{subproof}
+        Let $W=\graphOnDomainOp{I}{i}{\choice{\{G\in\funs{\suc{k_0}}{\funs{U}{\reals}}\mid\text{
+            (for every $h\in U$ we have $\apply{G(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{g(i)}{V(i)}$) and
+            (for every $j\in k_0$ we have for every $h\in U$ we have $G(j)$ has real derivative $\apply{G(\suc{j})}{h}$ at $h$) and
+            for every $t\in U$ we have
+                $\realMul{\realNaturalPower{t}{\card{I}}}{\abs{\apply{G(k_0)}{\realMul{t}{t}}}}\realLe
+                    \realMul{B(i)}{q_0(\RealDistributionPartial{I}{D}{T}{i})}$}\}}}$.
+        Show that for every $i\in I$ we have $W(i)\in\funs{\suc{k_0}}{\funs{U}{\reals}}$ and
+            (for every $h\in U$ we have $\apply{\apply{W(i)}{0}}{h}=\realCoordinateDilationPairing{I}{x}{h}{g(i)}{V(i)}$) and
+            (for every $j\in k_0$ we have for every $h\in U$ we have $\apply{W(i)}{j}$ has real derivative $\apply{\apply{W(i)}{\suc{j}}}{h}$ at $h$) and
+            for every $t\in U$ we have
+                $\realMul{\realNaturalPower{t}{\card{I}}}{\abs{\apply{\apply{W(i)}{k_0}}{\realMul{t}{t}}}}\realLe
+                    \realMul{B(i)}{q_0(\RealDistributionPartial{I}{D}{T}{i})}$.
+        \begin{subproof}
+            Fix $i\in I$.
+            Let $S_i=\RealDistributionPartial{I}{D}{T}{i}$.
+            $S_i\in\carrier[H_0]$ and $g(i)\in\funs{D}{\reals}$ and
+                $g(i)$ is locally integrable on $D$ in coordinates $I$ and
+                $S_i=\realRegularDistributionPairing{I}{D}{g(i)}$ and
+                $B(i)$ controls the order-$k_0$ scale derivatives of $V(i)$ on $I$ for $H_0$ and $q_0$
+                by \auto{real_weak_coordinate_derivative}.
+            Let $C=\{G\in\funs{\suc{k_0}}{\funs{U}{\reals}}\mid\text{
+                (for every $h\in U$ we have $\apply{G(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{g(i)}{V(i)}$) and
+                (for every $j\in k_0$ we have for every $h\in U$ we have $G(j)$ has real derivative $\apply{G(\suc{j})}{h}$ at $h$) and
+                for every $t\in U$ we have
+                    $\realMul{\realNaturalPower{t}{\card{I}}}{\abs{\apply{G(k_0)}{\realMul{t}{t}}}}\realLe
+                        \realMul{B(i)}{q_0(S_i)}$}\}$.
+            Take $G_0\in\funs{\suc{k_0}}{\funs{U}{\reals}}$ such that
+                (for every $h\in U$ we have $\apply{G_0(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{g(i)}{V(i)}$) and
+                (for every $j\in k_0$ we have for every $h\in U$ we have $G_0(j)$ has real derivative $\apply{G_0(\suc{j})}{h}$ at $h$) and
+                for every $t\in U$ we have
+                    $\realMul{\realNaturalPower{t}{\card{I}}}{\abs{\apply{G_0(k_0)}{\realMul{t}{t}}}}\realLe
+                        \realMul{B(i)}{q_0(S_i)}$
+                by \auto{sh_sobolev_scale_derivative_bound}.
+            $G_0\in C$ by \auto{logical_separation_iff}.
+            $W(i)=\choice{C}$ and $\choice{C}\in C$ by \auto{logical_graph_on_domain_apply,choice_in}.
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        Let $F_0=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}}$.
+        $F_0\in\funs{U}{\reals}$ by \obv{real_positive_scale_pairing_quotient}.
+        Let $S=\graphOnDomainOp{m}{j}{\realFieldSum{U}{I}{\graphOnDomainOp{I}{i}{\apply{W(i)}{j}}}}$.
+        Show that for every $j\in m$ we have $S(j)\in\funs{U}{\reals}$ and
+            for every $h\in U$ we have
+                $\apply{S(j)}{h}=\finiteSum{\AdditiveGroup{\RealField}}{I}{\graphOnDomainOp{I}{i}{\apply{\apply{W(i)}{j}}{h}}}$.
+        \begin{subproof}
+            Fix $j\in m$.
+            Let $K=\graphOnDomainOp{I}{i}{\apply{W(i)}{j}}$.
+            For every $i\in I$ we have $\apply{W(i)}{j}\in\funs{U}{\reals}$ by \auto{funs_type_apply}.
+            $K\in\funs{I}{\funs{U}{\reals}}$ and for every $i\in I$ we have $K(i)=\apply{W(i)}{j}$
+                by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+            $S(j)=\realFieldSum{U}{I}{K}$ by \auto{logical_graph_on_domain_apply}.
+            $S(j)\in\funs{U}{\reals}$ by \obv{real_field_sum_data}.
+            Show that for every $h\in U$ we have
+                $\apply{S(j)}{h}=\finiteSum{\AdditiveGroup{\RealField}}{I}{\graphOnDomainOp{I}{i}{\apply{\apply{W(i)}{j}}{h}}}$.
+            \begin{subproof}
+                Fix $h\in U$.
+                Let $a_1=\graphOnDomainOp{I}{i}{\apply{K(i)}{h}}$ and
+                    $a_2=\graphOnDomainOp{I}{i}{\apply{\apply{W(i)}{j}}{h}}$.
+                $a_1,a_2\in\funs{I}{\reals}$
+                    by \auto{logical_graph_on_domain_type,funs_type_apply}.
+                For every $i\in I$ we have $a_1(i)=a_2(i)$
+                    by \auto{logical_graph_on_domain_apply}.
+                $a_1=a_2$ by \obv{typed_functions_equal_from_agreement}.
+                Follows by \auto{real_field_sum_data}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Let $F=\graphOnDomainOp{\suc{m}}{j}{\Apply{\logicalIfSetOp}{(j=0),F_0,S(\natPred{j})}}$.
+        Show that $F\in\funs{\suc{m}}{\funs{U}{\reals}}$ and $F(0)=F_0$ and
+            for every $j\in m$ we have $F(\suc{j})=S(j)$.
+        \begin{subproof}
+            $0\in\suc{m}$ by \auto{omega_empty,natural_nonzero_contains_zero,suc_neq_emptyset,omega_successor}.
+            $F(0)=F_0$ by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+            Show that for every $j\in m$ we have $\suc{j}\in\suc{m}$ and $F(\suc{j})=S(j)$.
+            \begin{subproof}
+                Fix $j\in m$.
+                $j\in\naturals$ and $\suc{j}\in\suc{m}$ by \auto{natural_number_is_ordinal,naturals_is_transitive_set,transitiveset,natural_successor_in_successor_bound}.
+                $\suc{j}\neq 0$ and $\natPred{\suc{j}}=j$ by \auto{suc_neq_emptyset,natural_predecessor_successor}.
+                Follows by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+            \end{subproof}
+            Show that for every $l\in\suc{m}$ we have $\Apply{\logicalIfSetOp}{(l=0),F_0,S(\natPred{l})}\in\funs{U}{\reals}$.
+            \begin{subproof}
+                Fix $l\in\suc{m}$.
+                \begin{byCase}
+                    \caseOf{$l=0$.}
+                        Follows by \auto{logical_if_set_true}.
+                    \caseOf{$l\neq 0$.}
+                        $l\in\naturals$ by \auto{omega_successor,natural_number_is_ordinal,naturals_is_transitive_set,transitiveset}.
+                        Take $j\in\naturals$ such that $l=\suc{j}$ by \obv{natural_zero_or_successor}.
+                        $j\in\suc{j}$ and ($l\in m$ or $l=m$) by \auto{suc_intro_self,suc_iff}.
+                        $j\in m$ by \auto{natural_number_is_ordinal,ordinal_is_transitiveset,transitiveset}.
+                        Follows by \auto{logical_if_set_false,natural_predecessor_successor}.
+                \end{byCase}
+            \end{subproof}
+            $F\in\funs{\suc{m}}{\funs{U}{\reals}}$ by \auto{logical_graph_on_domain_type}.
+            Follows by \auto.
+        \end{subproof}
+        Show that for every $h\in U$ we have $F(0)$ has real derivative $\apply{F(1)}{h}$ at $h$.
+        \begin{subproof}
+            Fix $h\in U$.
+            $m\natGt 0$ by \auto{omega_empty,natural_nonzero_contains_zero,suc_neq_emptyset}.
+            $F(1)=S(0)$ by \auto.
+            Let $d=\graphOnDomainOp{I}{i}{\realCoordinateDilationPairing{I}{x}{h}{g(i)}{\realMapMul{D}{v_0}{\functionEvaluation{I}{\reals}{i}}}}$.
+            $F_0$ has real derivative $\finiteSum{\AdditiveGroup{\RealField}}{I}{d}$ at $h$
+                by \auto{real_local_average_weak_derivative}.
+            For every $i\in I$ we have $\apply{\apply{W(i)}{0}}{h}=\realCoordinateDilationPairing{I}{x}{h}{g(i)}{\realMapMul{D}{v_0}{\functionEvaluation{I}{\reals}{i}}}$ by \auto.
+            $d=\graphOnDomainOp{I}{i}{\apply{\apply{W(i)}{0}}{h}}$
+                by \auto{logical_graph_on_domain_extensional}.
+            Follows by \auto.
+        \end{subproof}
+        Show that for every $j\in m$ we have for every $h\in U$ we have
+            $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$.
+        \begin{subproof}
+            Fix $j\in m$ and $h\in U$.
+            \begin{byCase}
+                \caseOf{$j=0$.}
+                    Follows by \auto.
+                \caseOf{$j\neq 0$.}
+                    $j\in\naturals$ by \auto{natural_number_is_ordinal,naturals_is_transitive_set,transitiveset}.
+                    Take $a\in\naturals$ such that $j=\suc{a}$ by \obv{natural_zero_or_successor}.
+                    $a\in\suc{a}$ and ($j\in k_0$ or $j=k_0$) by \auto{suc_intro_self,suc_iff}.
+                    $a\in k_0$ and $a\in m$ by \auto{natural_number_is_ordinal,ordinal_is_transitiveset,transitiveset,suc_iff}.
+                    $F(j)=S(a)$ and $F(\suc{j})=S(j)$ by \auto.
+                    Let $K=\graphOnDomainOp{I}{i}{\apply{W(i)}{a}}$ and
+                        $d=\graphOnDomainOp{I}{i}{\apply{\apply{W(i)}{j}}{h}}$.
+                    For every $i\in I$ we have $K(i)=\apply{W(i)}{a}$ and $d(i)=\apply{\apply{W(i)}{j}}{h}$
+                        by \auto{logical_graph_on_domain_apply}.
+                    $d\in\funs{I}{\reals}$ by \auto{logical_graph_on_domain_type,funs_type_apply}.
+                    For every $i\in I$ we have $K(i)\in\funs{U}{\reals}$ and
+                        $K(i)$ has real derivative $d(i)$ at $h$
+                        by \auto{funs_type_apply}.
+                    $S(a)=\realFieldSum{U}{I}{K}$ by \auto{logical_graph_on_domain_apply}.
+                    $U\in\opens[\RealTopology]$ by \auto{real_zero_is_real,real_open_upper_ray_is_open}.
+                    $S(a)$ has real derivative $\finiteSum{\AdditiveGroup{\RealField}}{I}{d}$ at $h$
+                        by \obv{real_field_sum_derivative_at}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Show that for every $t\in U$ we have
+            $\realMul{\realNaturalPower{t}{\card{I}}}{\abs{\apply{F(m)}{\realMul{t}{t}}}}\realLe\realMul{M}{q_1(T)}$.
+        \begin{subproof}
+            Fix $t\in U$.
+            $t\in\reals$ and $t\realGt 0$ by \auto{real_zero_is_real,real_open_upper_ray_mem_elim}.
+            Let $h=\realMul{t}{t}$ and $c=\realNaturalPower{t}{\card{I}}$.
+            $h\in U$ and $c\in\reals$ and $c\realGe 0$
+                by \auto{real_mul_closed,real_mul_pos_pos,real_open_upper_ray_mem_intro,finite_cardinality_card_natural,real_power_type,real_power_nonnegative,real_lt_implies_le}.
+            $k_0\in m$ and $F(m)=S(k_0)$ by \auto{suc_intro_self}.
+            Let $u=\graphOnDomainOp{I}{i}{\apply{\apply{W(i)}{k_0}}{h}}$ and
+                $w_1=\graphOnDomainOp{I}{i}{\realMul{B(i)}{q_1(T)}}$.
+            $q_1(T)\in\reals$ and $q_1(T)\realGe 0$ by \obv{real_sobolev_hilbert_jet_bounds}.
+            For every $i\in I$ we have $\apply{\apply{W(i)}{k_0}}{h}\in\reals$ by \auto{funs_type_apply}.
+            $u,w_1\in\funs{I}{\reals}$ by \auto{logical_graph_on_domain_type,real_mul_closed,funs_type_apply}.
+            Show that for every $i\in I$ we have $\realMul{c}{\abs{u(i)}}\realLe w_1(i)$.
+            \begin{subproof}
+                Fix $i\in I$.
+                $u(i)=\apply{\apply{W(i)}{k_0}}{h}$ and $w_1(i)=\realMul{B(i)}{q_1(T)}$
+                    by \auto{logical_graph_on_domain_apply}.
+                $\realMul{c}{\abs{u(i)}}\realLe\realMul{B(i)}{q_0(\RealDistributionPartial{I}{D}{T}{i})}$ by \auto.
+                $q_0(\RealDistributionPartial{I}{D}{T}{i})\in\reals$ by \auto{real_sobolev_hilbert_jet_bounds}.
+                $\realMul{B(i)}{q_0(\RealDistributionPartial{I}{D}{T}{i})}\realLe\realMul{B(i)}{q_1(T)}$
+                    by \auto{real_nonneg_mul_le_left}.
+                Follows by \auto{real_le_transitive,real_mul_closed,real_abs_closed}.
+            \end{subproof}
+            $\realMul{c}{\abs{\finiteSum{\AdditiveGroup{\RealField}}{I}{u}}}\realLe
+                \finiteSum{\AdditiveGroup{\RealField}}{I}{w_1}$
+                by \auto{real_finite_sum_scaled_abs_bound}.
+            For every $i\in I$ we have $w_1(i)=\realMul{q_1(T)}{B(i)}$
+                by \auto{logical_graph_on_domain_apply,real_mul_commutative,funs_type_apply}.
+            $\finiteSum{\AdditiveGroup{\RealField}}{I}{w_1}=\realMul{q_1(T)}{M}$
+                by \auto{real_finite_sum_scaled_values}.
+            $\finiteSum{\AdditiveGroup{\RealField}}{I}{w_1}=\realMul{M}{q_1(T)}$
+                by \auto{real_mul_commutative}.
+            $\apply{F(m)}{h}=\finiteSum{\AdditiveGroup{\RealField}}{I}{u}$ by \auto.
+            Follows by \auto.
+        \end{subproof}
+        Follows with witness $F$ by \auto{logical_graph_on_domain_apply}.
+    \end{subproof}
+    $M$ controls the order-$m$ scale derivatives of $v_0$ on $I$ for $H_1$ and $q_1$ by \auto{sh_sobolev_scale_derivative_bound}.
+    Follows with witness $M$ by \auto.
+\end{proof}
+
+\begin{theorem}[Iterated scale-derivative bound for Sobolev distributions]\label{sh_iterated_average_sobolev_bound}
+    Let $I$ be a finite set and $D=\funs{I}{\reals}$.
+    Suppose $D\in\opens[\RealCoordinateSpace{I}]$.
+    Let $X=\realCoordinateLebesgueSpace{I}$ and $\mu=\realCoordinateLebesgueMeasure{I}$.
+    Let $U=\realOpenUpperRay{0}$.
+    Let $E=\CompactlySupportedSmoothFunctionSpace{I}{D}$.
+    Let $k\in\naturals$ and $v\in\carrier[E]$.
+    Let $H=\RealSobolevSpace{I}{D}{k}{2}$ and $q=\formInducedNorm{H}{\realSobolevInnerProduct{I}{D}{k}}$.
+    Then there exists $M\in\reals$ such that $M\realGe 0$ and
+        for all $T,f,x$ such that $T\in\carrier[H]$ and $f\in\funs{D}{\reals}$ and
+            $f$ is locally integrable on $D$ in coordinates $I$ and
+            $T=\realRegularDistributionPairing{I}{D}{f}$ and $x\in D$
+        there exists $F\in\funs{\suc{k}}{\funs{U}{\reals}}$ such that
+            \begin{enumerate}
+                \item for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v}$
+                \item for every $j\in k$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$
+                \item for every $t\in U$ we have
+                    $\realMul{\realNaturalPower{t}{\card{I}}}{\abs{\apply{F(k)}{\realMul{t}{t}}}}\realLe\realMul{M}{q(T)}$
+            \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $2\in\reals$ and $1\realLe 2$ by \auto{real_two_self_conjugate,real_lt_implies_le}.
+    Let $Y=\MeasurableSubspace{X}{D}$ and $\nu=\restrl{\mu}{\measurables[Y]}$.
+    $Y=X$ and $\nu=\mu$ by \obv{real_coordinate_lebesgue_whole}.
+    $X$ is a measurable space and $\mu$ is a measure on $X$
+        by \obv{real_coordinate_lebesgue_space_is_measurable,real_coordinate_lebesgue_measure_is_measure}.
+    Let $J=\{k_0\in\naturals\mid\text{for every $v_0\in\carrier[E]$ there exists $M\in\reals$ such that
+        $M$ controls the order-$k_0$ scale derivatives of $v_0$ on $I$ for
+            $\RealSobolevSpace{I}{D}{k_0}{2}$ and
+            $\formInducedNorm{\RealSobolevSpace{I}{D}{k_0}{2}}{\realSobolevInnerProduct{I}{D}{k_0}}$}\}$.
+    Show that $0\in J$.
+    \begin{subproof}
+        $0\in\naturals$ and $1=\{0\}$ by \auto{omega_empty,suc,singleton_iff,setext,emptyset}.
+        Let $H_0=\RealSobolevSpace{I}{D}{0}{2}$ and $q_0=\formInducedNorm{H_0}{\realSobolevInnerProduct{I}{D}{0}}$.
+        Show that for every $v_0\in\carrier[E]$ there exists $M\in\reals$ such that
+            $M$ controls the order-$0$ scale derivatives of $v_0$ on $I$ for $H_0$ and $q_0$.
+        \begin{subproof}
+            Fix $v_0\in\carrier[E]$.
+            $0\realLt 2$ by \obv{real_two_self_conjugate}.
+            $v_0\in\realLpFunctions{X}{\mu}{2}$ by \obv{real_test_lp_whole}.
+            Let $M=\realLpSize{X}{\mu}{2}{v_0}$.
+            $M\in\reals$ and $M\realGe 0$ by \auto{real_lp_size_nonnegative,nonnegative_reals_member_iff}.
+            Show that for all $T,f,x$ such that $T\in\carrier[H_0]$ and $f\in\funs{D}{\reals}$ and
+                $f$ is locally integrable on $D$ in coordinates $I$ and
+                $T=\realRegularDistributionPairing{I}{D}{f}$ and $x\in D$
+            there exists $F\in\tuples{\funs{U}{\reals}}{1}$ such that
+                (for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}$) and
+                (for every $j\in 0$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$) and
+                for every $t\in U$ we have
+                    $\realMul{\realNaturalPower{t}{\card{I}}}{\abs{\apply{F(0)}{\realMul{t}{t}}}}\realLe\realMul{M}{q_0(T)}$.
+            \begin{subproof}
+                Fix $T,f,x$.
+                Suppose $T\in\carrier[H_0]$ and $f\in\funs{D}{\reals}$ and
+                    $f$ is locally integrable on $D$ in coordinates $I$ and
+                    $T=\realRegularDistributionPairing{I}{D}{f}$ and $x\in D$.
+                Take $r\in\funs{\finiteSequencesAtMost{I}{0}}{\funs{D}{\reals}}$ such that
+                    $T=\realRegularDistributionPairing{I}{D}{r(0)}$ and
+                    for every $w\in\finiteSequencesAtMost{I}{0}$ we have
+                        $r(w)\in\realLpFunctions{X}{\mu}{2}$ and
+                        $\apply{\apply{\realSobolevJet{I}{D}{0}{2}}{T}}{w}=\realLpClass{X}{\mu}{2}{r(w)}$
+                    by \auto{real_sobolev_jet_weak_representatives}.
+                $0\in\finiteSequencesAtMost{I}{0}$ by \obv{finite_sequences_at_most_empty}.
+                $r(0)\in\realLpFunctions{X}{\mu}{2}$ and $\realLpSize{X}{\mu}{2}{r(0)}\realLe q_0(T)$
+                    by \auto{real_sobolev_hilbert_representative_bound}.
+                $r(0)$ is locally integrable on $D$ in coordinates $I$
+                    by \obv{real_coordinate_lp_whole_locally_integrable}.
+                $r(0)$ is almost everywhere equal to $f$ for $\mu$ on $X$ with values in $\reals$
+                    by \auto{regular_distributions_equal_iff_almost_everywhere}.
+                $f$ is measurable from $X$ to $\BorelSpace{\RealTopology}$
+                    by \auto{real_coordinate_locally_integrable_on}.
+                $f\in\realLpFunctions{X}{\mu}{2}$ and $\realLpSize{X}{\mu}{2}{f}=\realLpSize{X}{\mu}{2}{r(0)}$
+                    by \auto{real_lp_integrable_almost_everywhere_equal}.
+                Let $g=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}}$
+                    and $F=1\times\{g\}$.
+                $g\in\funs{U}{\reals}$ by \obv{real_positive_scale_pairing_quotient}.
+                $F\in\tuples{\funs{U}{\reals}}{1}$ and $F(0)=g$
+                    by \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom,constant_graph_application,suc_intro_self}.
+                For every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v_0}$
+                    by \auto{logical_graph_on_domain_apply}.
+                For every $j\in 0$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$
+                    by \auto{emptyset}.
+                Show that for every $t\in U$ we have
+                    $\realMul{\realNaturalPower{t}{\card{I}}}{\abs{\apply{F(0)}{\realMul{t}{t}}}}\realLe\realMul{M}{q_0(T)}$.
+                \begin{subproof}
+                    Fix $t\in U$.
+                    $t\in\reals$ and $t\realGt 0$ by \auto{real_zero_is_real,real_open_upper_ray_mem_elim}.
+                    $\realMul{t}{t}\in U$ by \auto{real_mul_closed,real_mul_pos_pos,real_open_upper_ray_mem_intro}.
+                    $\apply{F(0)}{\realMul{t}{t}}=\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{f}{v_0}$ by \auto.
+                    $\realMul{\realNaturalPower{t}{\card{I}}}{\abs{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{f}{v_0}}}
+                        \realLe\realMul{\realLpSize{X}{\mu}{2}{f}}{M}$
+                        by \auto{real_coordinate_dilation_pairing,real_l2_dilation_bound}.
+                    $q_0(T)\in\reals$ and $\realLpSize{X}{\mu}{2}{f}\in\reals$
+                        by \auto{real_sobolev_hilbert_jet_bounds,real_lp_size_nonnegative,nonnegative_reals_member_iff}.
+                    $\realMul{\realLpSize{X}{\mu}{2}{f}}{M}\realLe\realMul{q_0(T)}{M}$
+                        by \auto{real_nonneg_mul_le_right}.
+                    Follows by \auto{real_le_transitive,real_mul_commutative,real_mul_closed,real_abs_closed,real_power_type,finite_cardinality_card_natural,funs_type_apply}.
+                \end{subproof}
+                Follows with witness $F$ by \auto.
+            \end{subproof}
+            $M$ controls the order-$0$ scale derivatives of $v_0$ on $I$ for $H_0$ and $q_0$ by \auto{sh_sobolev_scale_derivative_bound}.
+            Follows with witness $M$ by \auto.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for every $k_0\in J$ we have $\suc{k_0}\in J$.
+    \begin{subproof}
+        Fix $k_0\in J$.
+        $k_0,\suc{k_0}\in\naturals$ by \auto{logical_separation_iff,omega_successor}.
+        Let $H_0=\RealSobolevSpace{I}{D}{k_0}{2}$ and $H_1=\RealSobolevSpace{I}{D}{\suc{k_0}}{2}$.
+        Let $q_0=\formInducedNorm{H_0}{\realSobolevInnerProduct{I}{D}{k_0}}$ and
+            $q_1=\formInducedNorm{H_1}{\realSobolevInnerProduct{I}{D}{\suc{k_0}}}$.
+        For every $v_1\in\carrier[E]$ there exists $M_1\in\reals$ such that
+            $M_1$ controls the order-$k_0$ scale derivatives of $v_1$ on $I$ for $H_0$ and $q_0$
+            by \auto{logical_separation_iff}.
+        For every $v_0\in\carrier[E]$ there exists $M\in\reals$ such that
+            $M$ controls the order-$\suc{k_0}$ scale derivatives of $v_0$ on $I$ for $H_1$ and $q_1$
+            by \auto{sh_iterated_average_sobolev_step}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $J$ is an inductive set by \auto{inductive_set}.
+    $k\in J$ by \auto{omega_minimal}.
+    Take $M\in\reals$ such that $M$ controls the order-$k$ scale derivatives of $v$ on $I$ for $H$ and $q$
+        by \auto{logical_separation_iff}.
+    Follows with witness $M$ by \auto{sh_sobolev_scale_derivative_bound}.
+\end{proof}
+
+\subsection{The continuous representative in any dimension}
+
+When $2s > N$, write $s = k + 1$. Then $2k + 1 \ge N$,
+so for the squared-scale profile $R(t) = A(t^2)$ on $(0, 1]$ the factor
+$t^{2k+1 - N}$ is at most one and cancels the $t^{-N}$ dilation scaling.
+For $t > 1$ the $L^2$ dilation estimate already bounds $|R(t)|$ uniformly,
+yielding a linear error bound $|R(t) - a| \le C t$ on the entire positive
+half-line.
+
+\begin{lemma}[Natural subtraction under the supercritical threshold]\label{sh_supercritical_exponent_gap}
+    Let $N,k\in\naturals$ and $s=\suc{k}$.
+    Suppose $N\natLt s+s$.
+    Then there exists $r\in\naturals$ such that $N+r=k+s$.
+\end{lemma}
+\begin{proof}
+    $s\in\naturals$ and $s+s=\suc{k+s}$ by \auto{omega_successor,num_addition_successor_left,num_addition_successor_right,num_addition_on_naturals}.
+    $k+s\in\naturals$ by \obv{num_addition_on_naturals}.
+    $N\in k+s$ or $N=k+s$ by \auto{suc_iff}.
+    $N\natLe k+s$ by \auto{natural_number_is_ordinal,ordinal_is_transitiveset,transitiveset,subseteq,subseteq_refl}.
+    Take $r\in\naturals$ such that $k+s=N+r$ by \obv{natural_additive_difference}.
+    Follows with witness $r$ by \auto.
+\end{proof}
+
+\begin{lemma}[Linear endpoint estimate from an order-$s$ supercritical derivative]\label{sh_supercritical_endpoint_bound}
+    Let $N,k\in\naturals$ and $s=\suc{k}$.
+    Suppose $N\natLt s+s$.
+    Let $U=\realOpenUpperRay{0}$.
+    Let $A,G\in\funs{U}{\reals}$ and $L,B\in\reals$.
+    Suppose $L\realGe 0$ and $B\realGe 0$.
+    Suppose for every $h\in U$ we have $A$ has real derivative
+        $\realMul{\invFactorial{k}}{\realMul{\realNaturalPower{\realNeg{h}}{k}}{G(h)}}$ at $h$.
+    Suppose for every $t\in U$ we have
+        $\realMul{\realNaturalPower{t}{N}}{\abs{G(\realMul{t}{t})}}\realLe L$ and
+        $\realMul{\realNaturalPower{t}{N}}{\abs{A(\realMul{t}{t})}}\realLe B$.
+    Let $C_1=\realMul{2}{\realMul{\invFactorial{k}}{L}}$ and
+        $C=\realAdd{\realAdd{B}{B}}{C_1}$.
+    Then
+    \begin{enumerate}
+        \item $C\in\reals$ and $C\realGe 0$
+        \item there exists $a\in\reals$ such that
+            $\abs{a}\realLe\realAdd{B}{C_1}$ and
+            for every $t\in U$ we have $\abs{\realSub{A(\realMul{t}{t})}{a}}\realLe\realMul{C}{t}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Take $r\in\naturals$ such that $N+r=k+s$ by \obv{sh_supercritical_exponent_gap}.
+    $k+s\in\naturals$ and $k+s=\suc{k+k}$ by \auto{num_addition_on_naturals,num_addition_successor_right}.
+    Let $Q=\graphOnDomainOp{U}{t}{\realMul{t}{t}}$ and $R=A\circ Q$.
+    $U\in\opens[\RealTopology]$ and $U\subseteq\reals$
+        by \auto{real_zero_is_real,real_open_upper_ray_is_open,opens_type,real_topology_is_topological_space,real_topology_carrier}.
+    For every $t\in U$ we have $t\in\reals$ and $t\realGt 0$ and $\realMul{t}{t}\in U$
+        by \auto{real_open_upper_ray_mem_elim,real_mul_closed,real_mul_pos_pos,real_open_upper_ray_mem_intro}.
+    $Q\in\funs{U}{U}$ and $R\in\funs{U}{\reals}$ by \auto{logical_graph_on_domain_type,funs_circ}.
+    For every $t\in U$ we have $Q(t)=\realMul{t}{t}$ and $R(t)=A(\realMul{t}{t})$
+        by \auto{logical_graph_on_domain_apply,circ_apply,funs_is_function,funs,funs_ran}.
+    Let $f_0=\invFactorial{k}$.
+    $f_0,2\in\reals$ and $f_0\realGt 0$ and $2\realGt 0$
+        by \auto{real_reciprocal_factorial_positive,real_two_self_conjugate}.
+    $C_1,C\in\reals$ and $C_1\realGe 0$ and $C\realGe 0$
+        by \auto{real_mul_closed,real_add_closed,real_mul_nonneg_nonneg,real_add_nonneg,real_lt_implies_le}.
+    Let $I_1=\{t\in\reals\mid\text{$t\realGt 0$ and $t\realLe 1$}\}$.
+    Show that for every $t\in I_1$ there exists $d\in\reals$ such that
+        $R$ has real derivative $d$ at $t$ and $\abs{d}\realLe C_1$.
+    \begin{subproof}
+        Fix $t\in I_1$.
+        $t\in\reals$ and $t\realGt 0$ and $t\realLe 1$ and $t\in U$
+            by \auto{logical_separation_iff,real_open_upper_ray_mem_intro,real_zero_is_real}.
+        Let $h=\realMul{t}{t}$.
+        $Q=\realMapMul{U}{\identity{U}}{\identity{U}}$
+            by \auto{real_map_mul_type,real_map_mul_apply,id_apply,id_elem_funs,funs_weaken_codom,typed_functions_equal_from_agreement}.
+        $\identity{U}\in\funs{U}{\reals}$ and $\identity{\reals}\in\funs{\reals}{\reals}$ and
+            $\dom{\identity{U}}=U$ and $\dom{\identity{\reals}}=\reals$ and $U\inter U=U$
+            by \auto{id_elem_funs,funs_weaken_codom,id_dom,inter_idempotent}.
+        $\identity{U}$ has real derivative $1$ at $t$
+            by \auto{real_identity_has_derivative,real_derivative_at_restrict_open_iff,subseteq_refl,restrl_apply,id_apply,funs_restrl,typed_functions_equal_from_agreement}.
+        $Q$ has real derivative $\realMul{2}{t}$ at $t$
+            by \auto{real_derivative_at_product,id_apply,real_mul_one_left,real_mul_one_right,real_mul_distributive_right,real_one_is_real,real_nat_two}.
+        Let $d_0=\realMul{f_0}{\realMul{\realNaturalPower{\realNeg{h}}{k}}{G(h)}}$ and
+            $d=\realMul{d_0}{\realMul{2}{t}}$.
+        $R$ has real derivative $d$ at $t$ by \auto{real_derivative_at_comp}.
+        $G(h),\realNaturalPower{\realNeg{h}}{k},d_0,d\in\reals$
+            by \auto{funs_type_apply,real_neg_closed,real_power_type,real_mul_closed}.
+        $\abs{\realNeg{h}}=h$ by \auto{real_abs_neg,real_abs_of_nonneg,real_lt_implies_le,real_mul_pos_pos}.
+        $\abs{\realNaturalPower{\realNeg{h}}{k}}=\realNaturalPower{h}{k}$ by \auto{real_power_abs,real_neg_closed}.
+        $\realNaturalPower{h}{k}=\realNaturalPower{t}{k+k}$
+            by \auto{real_power_product,monoid_power_addition,real_multiplicative_monoid_data,real_power_type}.
+        $k+s=\suc{k+k}$ by \auto{num_addition_successor_right,num_addition_on_naturals}.
+        $\realMul{\realNaturalPower{t}{k+k}}{t}=\realNaturalPower{t}{k+s}$
+            by \auto{real_power_successor,num_addition_on_naturals}.
+        $\realNaturalPower{t}{k+s}=\realMul{\realNaturalPower{t}{N}}{\realNaturalPower{t}{r}}$
+            by \auto{monoid_power_addition,real_multiplicative_monoid_data,real_power_type}.
+        $\realNaturalPower{t}{r}\realGe 0$ and $\realNaturalPower{t}{r}\realLe 1$
+            by \auto{real_power_nonnegative,real_power_le_one,real_lt_implies_le}.
+        $\abs{d_0}=\realMul{f_0}{\realMul{\realNaturalPower{t}{k+k}}{\abs{G(h)}}}$
+            by \auto{real_abs_multiplicative,real_abs_of_nonneg,real_lt_implies_le,real_mul_closed,real_power_type,real_abs_closed}.
+        $0\realLe 2$ and $t\realGe 0$ and $\realMul{2}{t}\in\reals$ and $\realMul{2}{t}\realGe 0$
+            by \auto{real_lt_implies_le,real_mul_closed,real_mul_nonneg_nonneg}.
+        $\abs{\realMul{2}{t}}=\realMul{2}{t}$ by \obv{real_abs_of_nonneg}.
+        $\abs{d}=\realMul{2}{\realMul{f_0}{\realMul{\realNaturalPower{t}{r}}{\realMul{\realNaturalPower{t}{N}}{\abs{G(h)}}}}}$
+            by \auto{real_abs_multiplicative,real_mul_associative,real_mul_commutative,real_mul_four_rearrange,real_mul_closed,real_power_type,real_abs_closed}.
+        $\realMul{\realNaturalPower{t}{N}}{\abs{G(h)}}\realLe L$ and $\realMul{\realNaturalPower{t}{N}}{\abs{G(h)}}\realGe 0$
+            by \auto{real_mul_nonneg_nonneg,real_power_nonnegative,real_abs_nonneg,real_lt_implies_le,real_power_type,real_abs_closed}.
+        $\realMul{\realNaturalPower{t}{r}}{\realMul{\realNaturalPower{t}{N}}{\abs{G(h)}}}\realLe\realMul{1}{L}$
+            by \auto{real_mul_le_mul_of_le_of_le,real_power_type,real_abs_closed,real_mul_closed,real_one_is_real,real_zero_lt_one,real_lt_implies_le}.
+        $\realMul{\realNaturalPower{t}{r}}{\realMul{\realNaturalPower{t}{N}}{\abs{G(h)}}}\realLe L$
+            by \auto{real_mul_one_left}.
+        $\abs{d}\realLe C_1$
+            by \auto{real_nonneg_mul_le_left,real_lt_implies_le,real_mul_closed,real_power_type,real_abs_closed}.
+        Follows with witness $d$.
+    \end{subproof}
+    Show that for all $x,y\in I_1$ we have
+        $\metricDistance[\RealMetric](R(x),R(y))\realLe\realMul{C_1}{\metricDistance[\RealMetric](x,y)}$.
+    \begin{subproof}
+        Fix $x,y\in I_1$.
+        $x,y\in\reals$ and $x\realGt 0$ and $x\realLe 1$ and $y\realGt 0$ and $y\realLe 1$
+            by \auto{logical_separation_iff}.
+        Let $S=\realClosedInterval{y}{x}\union\realClosedInterval{x}{y}$.
+        Show that for every $t\in S$ we have $t\in I_1$.
+        \begin{subproof}
+            Fix $t\in S$.
+            $t\in\realClosedInterval{y}{x}$ or $t\in\realClosedInterval{x}{y}$ by \obv{union_iff}.
+            $t\in\reals$ by \auto{real_closed_interval_subset_reals,subseteq}.
+            \begin{byCase}
+                \caseOf{$t\in\realClosedInterval{y}{x}$.}
+                    $y\realLe t$ and $t\realLe x$ by \obv{real_closed_interval_member_iff}.
+                    $t\realGt 0$ and $t\realLe 1$ by \auto{real_lt_le_transitive,real_le_transitive,real_zero_is_real,real_one_is_real}.
+                    Follows by \auto{logical_separation_iff}.
+                \caseOf{$t\in\realClosedInterval{x}{y}$.}
+                    $x\realLe t$ and $t\realLe y$ by \obv{real_closed_interval_member_iff}.
+                    $t\realGt 0$ and $t\realLe 1$ by \auto{real_lt_le_transitive,real_le_transitive,real_zero_is_real,real_one_is_real}.
+                    Follows by \auto{logical_separation_iff}.
+            \end{byCase}
+        \end{subproof}
+        $S\subseteq U$ by \auto{logical_separation_iff,real_open_upper_ray_mem_intro,real_zero_is_real,subseteq}.
+        Follows by \auto{real_segment_derivative_lipschitz_bound,subseteq}.
+    \end{subproof}
+    $1\in I_1$ and $I_1\subseteq U$ and $I_1\subseteq\reals$
+        by \auto{logical_separation_iff,real_one_is_real,real_zero_lt_one,real_le_reflexive,real_open_upper_ray_mem_intro,real_zero_is_real,subseteq}.
+    Let $R_1=\restrl{R}{I_1}$.
+    $R_1\in\funs{I_1}{\reals}$ and for every $t\in I_1$ we have $R_1(t)=R(t)$ and $t\realGe 0$
+        by \auto{funs_restrl,restrl_apply,logical_separation_iff,real_lt_implies_le}.
+    Take $a\in\reals$ such that for every $t\in I_1$ we have $\abs{\realSub{R(t)}{a}}\realLe\realMul{C_1}{t}$
+        by \auto{real_lipschitz_endpoint_bound}.
+    $1\in U$ and $\realMul{1}{1}=1$ by \auto{subseteq,real_mul_one_left}.
+    $\realNaturalPower{1}{N}\realLe 1$ and $\realNaturalPower{1}{N}\realGe 1$
+        by \auto{real_power_le_one,real_power_le_of_one_le,real_power_zero,omega_empty,emptyset_subseteq,real_le_reflexive,real_one_is_real,real_zero_lt_one,real_lt_implies_le}.
+    $\realNaturalPower{1}{N}=1$ by \auto{real_le_antisymmetric,real_power_type,real_one_is_real}.
+    $\realMul{\realNaturalPower{1}{N}}{\abs{A(\realMul{1}{1})}}\realLe B$ by \auto.
+    $R(1)=A(\realMul{1}{1})$ by \auto.
+    $\abs{R(1)}\realLe B$ by \auto{real_mul_one_left,real_abs_closed,funs_type_apply}.
+    $\abs{\realSub{R(1)}{a}}\realLe C_1$ by \auto{real_mul_one_right}.
+    $a=\realAdd{R(1)}{\realSub{a}{R(1)}}$
+        by \auto{real_sub_eq_add_neg,real_add_associative,real_add_commutative,real_add_inverse_right,real_add_zero_right,funs_type_apply,real_neg_closed,real_add_closed}.
+    $\abs{a}\realLe\realAdd{\abs{R(1)}}{\abs{\realSub{a}{R(1)}}}$
+        by \auto{real_abs_triangle,funs_type_apply,real_sub_closed}.
+    $\abs{\realSub{a}{R(1)}}=\abs{\realSub{R(1)}{a}}$
+        by \auto{real_abs_sub_symmetric,funs_type_apply}.
+    $\abs{a}\realLe\realAdd{B}{C_1}$
+        by \auto{real_add_le_both,real_le_transitive,real_abs_closed,real_add_closed,funs_type_apply,real_sub_closed}.
+    Show that for every $t\in U$ we have $\abs{\realSub{R(t)}{a}}\realLe\realMul{C}{t}$.
+    \begin{subproof}
+        Fix $t\in U$.
+        $t\in\reals$ and $t\realGt 0$ by \auto{real_zero_is_real,real_open_upper_ray_mem_elim}.
+        $t\realLe 1$ or $t\realGe 1$ by \obv{real_le_total,real_one_is_real}.
+        \begin{byCase}
+            \caseOf{$t\realLe 1$.}
+                $t\in I_1$ by \auto{logical_separation_iff}.
+                $\abs{\realSub{R(t)}{a}}\realLe\realMul{C_1}{t}$ by \auto.
+                $\realAdd{B}{B}\realGe 0$ and $\realAdd{B}{B}\in\reals$ by \auto{real_add_nonneg,real_add_closed}.
+                $\realAdd{0}{C_1}\realLe\realAdd{\realAdd{B}{B}}{C_1}$
+                    by \auto{real_add_le_left,real_add_le_right,real_zero_is_real}.
+                $C_1\realLe C$ by \auto{real_add_zero_left}.
+                Follows by \auto{real_nonneg_mul_le_right,real_lt_implies_le,real_le_transitive,real_mul_closed,real_abs_closed,real_sub_closed,funs_type_apply}.
+            \caseOf{$t\realGe 1$.}
+                $\realNaturalPower{t}{N}\realGe 1$
+                    by \auto{real_power_le_of_one_le,real_power_zero,omega_empty,emptyset_subseteq}.
+                $\abs{R(t)}\realLe\realMul{\realNaturalPower{t}{N}}{\abs{R(t)}}$
+                    by \auto{real_nonneg_mul_le_right,real_abs_nonneg,real_mul_one_left,real_abs_closed,funs_type_apply,real_power_type,real_one_is_real}.
+                $\abs{R(t)}\realLe B$ by \auto{real_le_transitive,real_mul_closed,real_power_type,real_abs_closed,funs_type_apply}.
+                $\abs{\realSub{R(t)}{a}}\realLe\realAdd{\abs{R(t)}}{\abs{a}}$ by \auto{real_abs_sub_le,funs_type_apply}.
+                $\realAdd{\abs{R(t)}}{\abs{a}}\realLe C$
+                    by \auto{real_add_le_both,real_add_associative,real_add_closed,real_abs_closed,funs_type_apply}.
+                $C\realLe\realMul{C}{t}$ by \auto{real_nonneg_mul_le_left,real_mul_one_right}.
+                Follows by \auto{real_le_transitive,real_abs_closed,real_sub_closed,funs_type_apply,real_add_closed,real_mul_closed}.
+        \end{byCase}
+    \end{subproof}
+    Show that there exists $a_0\in\reals$ such that
+        $\abs{a_0}\realLe\realAdd{B}{C_1}$ and
+        for every $t\in U$ we have $\abs{\realSub{A(\realMul{t}{t})}{a_0}}\realLe\realMul{C}{t}$.
+    \begin{subproof}
+        Follows with witness $a$ by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Uniform Sobolev approximation in arbitrary dimension]\label{sh_sobolev_uniform_approximation_rn}
+    Let $I$ be a finite set and $D=\funs{I}{\reals}$.
+    Suppose $D\in\opens[\RealCoordinateSpace{I}]$.
+    Let $s\in\naturals$.
+    Suppose $\card{I}\natLt s+s$.
+    Let $Y=\RealCoordinateSpace{I}$, $X=\realCoordinateLebesgueSpace{I}$, and $\mu=\realCoordinateLebesgueMeasure{I}$.
+    Let $U=\realOpenUpperRay{0}$.
+    Let $H=\RealSobolevSpace{I}{D}{s}{2}$ and $q=\formInducedNorm{H}{\realSobolevInnerProduct{I}{D}{s}}$.
+    Let $E=\CompactlySupportedSmoothFunctionSpace{I}{D}$.
+    Then there exist $w,A$ such that
+        \begin{enumerate}
+            \item $w\in\carrier[E]$
+            \item $A\in\reals$
+            \item $\realLebesgueIntegral{X}{\mu}{w}=1$
+            \item $A\realGe 0$
+            \item for every $T\in\carrier[H]$ there exists $b\in\funs{D}{\reals}$ such that
+                $b$ is continuous from $Y$ to $\RealTopology$ and
+                $T=\realRegularDistributionPairing{I}{D}{b}$ and
+                $b\in\realLpFunctions{X}{\mu}{2}$ and
+                $\realLpSize{X}{\mu}{2}{b}\realLe q(T)$ and
+                (for every $x\in D$ we have $\abs{b(x)}\realLe\realMul{A}{q(T)}$) and
+                (for every $x\in D$ we have for every $t\in U$ we have
+                    $\abs{\realSub{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{b}{w}}{b(x)}}\realLe\realMul{\realMul{A}{q(T)}}{t}$)
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $N=\card{I}$.
+    $N\in\naturals$ by \obv{finite_cardinality_card_natural}.
+    $s\neq 0$ by \auto{num_addition_zero_right,emptyset}.
+    Take $k\in\naturals$ such that $s=\suc{k}$ by \obv{natural_zero_or_successor}.
+    $2\in\reals$ and $0\realLt 2$ and $1\realLt 2$ and
+        $\realAdd{\realReciprocal{2}}{\realReciprocal{2}}=1$ and $1\realLe 2$
+        by \auto{real_two_self_conjugate,real_lt_implies_le}.
+    $X$ is a measurable space and $\mu$ is a measure on $X$
+        by \obv{real_coordinate_lebesgue_space_is_measurable,real_coordinate_lebesgue_measure_is_measure}.
+    $\MeasurableSubspace{X}{D}=X$ and $\restrl{\mu}{\measurables[\MeasurableSubspace{X}{D}]}=\mu$
+        by \obv{real_coordinate_lebesgue_whole}.
+    Let $o=I\times\{0\}$.
+    $o\in D$ by \auto{real_zero_is_real,constant_graph_type,singleton_subset_intro,funs_weaken_codom}.
+    Take $v\in\carrier[E]$ such that $\realLebesgueIntegral{X}{\mu}{v}=1$
+        by \auto{real_nonnegative_unit_test}.
+    Take $w\in\carrier[E]$ such that $\realLebesgueIntegral{X}{\mu}{w}=\realLebesgueIntegral{X}{\mu}{v}$ and
+        for all $f,x,F,A_0$ such that $f$ is locally integrable on $D$ in coordinates $I$ and
+            $x\in D$ and $F\in\funs{\suc{s}}{\funs{U}{\reals}}$ and
+            (for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v}$) and
+            (for every $j\in s$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$) and
+            $A_0=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{w}}$
+        we have $A_0\in\funs{U}{\reals}$ and for every $h\in U$ we have
+            $A_0$ has real derivative $\realMul{\invFactorial{k}}{\realMul{\realNaturalPower{\realNeg{h}}{k}}{\apply{F(s)}{h}}}$ at $h$
+        by \obv{sh_iterated_corrected_test}.
+    Take $M\in\reals$ such that $M\realGe 0$ and
+        for all $T,f,x$ such that $T\in\carrier[H]$ and $f\in\funs{D}{\reals}$ and
+            $f$ is locally integrable on $D$ in coordinates $I$ and
+            $T=\realRegularDistributionPairing{I}{D}{f}$ and $x\in D$
+        there exists $F\in\funs{\suc{s}}{\funs{U}{\reals}}$ such that
+            (for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v}$) and
+            (for every $j\in s$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$) and
+            for every $t\in U$ we have
+                $\realMul{\realNaturalPower{t}{N}}{\abs{\apply{F(s)}{\realMul{t}{t}}}}\realLe\realMul{M}{q(T)}$
+        by \obv{sh_iterated_average_sobolev_bound}.
+    $w\in\realLpFunctions{X}{\mu}{2}$ by \obv{real_test_lp_whole}.
+    Let $W_0=\realLpSize{X}{\mu}{2}{w}$,
+        $C_0=\realMul{2}{\realMul{\invFactorial{k}}{M}}$, and
+        $A=\realAdd{\realAdd{W_0}{W_0}}{C_0}$.
+    $W_0,\invFactorial{k},C_0,A\in\reals$ and
+        $W_0\realGe 0$ and $C_0\realGe 0$ and $A\realGe 0$
+        by \auto{real_lp_size_nonnegative,nonnegative_reals_member_iff,real_factorial_type,real_factorial_positive,real_reciprocal_closed,real_reciprocal_positive,real_mul_closed,real_add_closed,real_mul_nonneg_nonneg,real_add_nonneg,real_lt_implies_le}.
+    Show that for every $T\in\carrier[H]$ there exists $b\in\funs{D}{\reals}$ such that
+            $b$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{b}$ and
+            $b\in\realLpFunctions{X}{\mu}{2}$ and
+            $\realLpSize{X}{\mu}{2}{b}\realLe q(T)$ and
+            (for every $x\in D$ we have $\abs{b(x)}\realLe\realMul{A}{q(T)}$) and
+            (for every $x\in D$ we have for every $t\in U$ we have
+                $\abs{\realSub{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{b}{w}}{b(x)}}\realLe\realMul{\realMul{A}{q(T)}}{t}$).
+    \begin{subproof}
+        Fix $T\in\carrier[H]$.
+        $q(T)\in\reals$ and $q(T)\realGe 0$ by \obv{real_sobolev_hilbert_jet_bounds}.
+        Take $r\in\funs{\finiteSequencesAtMost{I}{s}}{\funs{D}{\reals}}$ such that
+            $T=\realRegularDistributionPairing{I}{D}{r(0)}$ and
+            for every $u\in\finiteSequencesAtMost{I}{s}$ we have
+                $r(u)\in\realLpFunctions{X}{\mu}{2}$ and
+                $\apply{\apply{\realSobolevJet{I}{D}{s}{2}}{T}}{u}=\realLpClass{X}{\mu}{2}{r(u)}$
+            by \auto{real_sobolev_jet_weak_representatives}.
+        $0\in\finiteSequencesAtMost{I}{s}$ by \obv{finite_sequences_at_most_empty}.
+        Let $f=r(0)$.
+        $f\in\funs{D}{\reals}$ and $f\in\realLpFunctions{X}{\mu}{2}$ and $\realLpSize{X}{\mu}{2}{f}\realLe q(T)$
+            by \auto{funs_type_apply,real_sobolev_hilbert_representative_bound}.
+        $f$ is locally integrable on $D$ in coordinates $I$ by \obv{real_coordinate_lp_whole_locally_integrable}.
+        Let $L=\realMul{M}{q(T)}$, $B=\realMul{W_0}{q(T)}$, and $C=\realMul{A}{q(T)}$.
+        $L,B,C\in\reals$ and $L\realGe 0$ and $B\realGe 0$ and $C\realGe 0$
+            by \auto{real_mul_closed,real_mul_nonneg_nonneg}.
+        Let $C_1=\realMul{2}{\realMul{\invFactorial{k}}{L}}$.
+        $C=\realAdd{\realAdd{B}{B}}{C_1}$
+            by \auto{real_mul_distributive_right,real_mul_associative,real_mul_closed,real_add_closed}.
+        Show that for every $x\in D$ there exists $a\in\reals$ such that
+            $\abs{a}\realLe\realAdd{B}{C_1}$ and
+            for every $t\in U$ we have
+                $\abs{\realSub{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{f}{w}}{a}}\realLe\realMul{C}{t}$.
+        \begin{subproof}
+            Fix $x\in D$.
+            Take $F\in\funs{\suc{s}}{\funs{U}{\reals}}$ such that
+                (for every $h\in U$ we have $\apply{F(0)}{h}=\realCoordinateDilationPairing{I}{x}{h}{f}{v}$) and
+                (for every $j\in s$ we have for every $h\in U$ we have $F(j)$ has real derivative $\apply{F(\suc{j})}{h}$ at $h$) and
+                for every $t\in U$ we have
+                    $\realMul{\realNaturalPower{t}{N}}{\abs{\apply{F(s)}{\realMul{t}{t}}}}\realLe L$ by \auto.
+            Let $A_0=\graphOnDomainOp{U}{h}{\realCoordinateDilationPairing{I}{x}{h}{f}{w}}$.
+            $A_0\in\funs{U}{\reals}$ and for every $h\in U$ we have
+                $A_0$ has real derivative $\realMul{\invFactorial{k}}{\realMul{\realNaturalPower{\realNeg{h}}{k}}{\apply{F(s)}{h}}}$ at $h$ by \auto.
+            $s\in\suc{s}$ and $F(s)\in\funs{U}{\reals}$ by \auto{suc_intro_self,funs_type_apply}.
+            Show that for every $t\in U$ we have
+                $\realMul{\realNaturalPower{t}{N}}{\abs{A_0(\realMul{t}{t})}}\realLe B$.
+            \begin{subproof}
+                Fix $t\in U$.
+                $t\in\reals$ and $t\realGt 0$ and $\realMul{t}{t}\in U$
+                    by \auto{real_zero_is_real,real_open_upper_ray_mem_elim,real_mul_closed,real_mul_pos_pos,real_open_upper_ray_mem_intro}.
+                $A_0(\realMul{t}{t})=\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{f}{w}$
+                    by \auto{logical_graph_on_domain_apply}.
+                $\realMul{\realNaturalPower{t}{N}}{\abs{A_0(\realMul{t}{t})}}\realLe\realMul{\realLpSize{X}{\mu}{2}{f}}{W_0}$
+                    by \auto{real_coordinate_dilation_pairing,real_l2_dilation_bound}.
+                $\realLpSize{X}{\mu}{2}{f}\in\reals$
+                    by \auto{real_lp_size_nonnegative,nonnegative_reals_member_iff}.
+                $\realMul{\realLpSize{X}{\mu}{2}{f}}{W_0}\realLe B$
+                    by \auto{real_nonneg_mul_le_right,real_mul_commutative}.
+                Follows by \auto{real_le_transitive,real_mul_closed,real_power_type,real_abs_closed,funs_type_apply}.
+            \end{subproof}
+            Take $a\in\reals$ such that $\abs{a}\realLe\realAdd{B}{C_1}$ and
+                for every $t\in U$ we have $\abs{\realSub{A_0(\realMul{t}{t})}{a}}\realLe\realMul{C}{t}$
+                by \auto{sh_supercritical_endpoint_bound}.
+            For every $t\in U$ we have $A_0(\realMul{t}{t})=\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{f}{w}$
+                by \auto{logical_graph_on_domain_apply,real_zero_is_real,real_open_upper_ray_mem_elim,real_mul_closed,real_mul_pos_pos,real_open_upper_ray_mem_intro}.
+            Follows with witness $a$ by \auto.
+        \end{subproof}
+        Take $b\in\funs{D}{\reals}$ such that $b$ is continuous from $Y$ to $\RealTopology$ and
+            for every $x\in D$ we have for every $t\in U$ we have
+                $\abs{\realSub{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{f}{w}}{b(x)}}\realLe\realMul{C}{t}$
+            by \auto{real_local_average_continuous_endpoint}.
+        $T=\realRegularDistributionPairing{I}{D}{b}$ and
+            $f$ is almost everywhere equal to $b$ for $\mu$ on $X$ with values in $\reals$
+            by \auto{real_uniform_average_representative}.
+        $b$ is locally integrable on $D$ in coordinates $I$ by \obv{continuous_real_coordinate_whole_locally_integrable}.
+        $b$ is measurable from $X$ to $\BorelSpace{\RealTopology}$ by \auto{real_coordinate_locally_integrable_on}.
+        $b\in\realLpFunctions{X}{\mu}{2}$ and $\realLpSize{X}{\mu}{2}{b}\realLe q(T)$
+            by \auto{real_lp_integrable_almost_everywhere_equal}.
+        Show that for every $x\in D$ we have $\abs{b(x)}\realLe C$ and
+            for every $t\in U$ we have
+                $\abs{\realSub{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{b}{w}}{b(x)}}\realLe\realMul{C}{t}$.
+        \begin{subproof}
+            Fix $x\in D$.
+            Take $a\in\reals$ such that $\abs{a}\realLe\realAdd{B}{C_1}$ and
+                for every $t\in U$ we have
+                    $\abs{\realSub{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{f}{w}}{a}}\realLe\realMul{C}{t}$ by \auto.
+            Let $P=\graphOnDomainOp{U}{t}{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{f}{w}}$.
+            $P\in\funs{U}{\reals}$ and for every $t\in U$ we have $P(t)=\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{f}{w}$
+                by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,real_coordinate_dilation_pairing_test,real_zero_is_real,real_open_upper_ray_mem_elim,real_mul_closed,real_mul_pos_pos}.
+            $b(x)=a$ by \auto{real_positive_endpoint_unique,funs_type_apply}.
+            $C_1=\realMul{C_0}{q(T)}$
+                by \auto{real_mul_associative,real_mul_closed,real_sobolev_hilbert_jet_bounds,real_two_self_conjugate}.
+            $\realAdd{W_0}{C_0}\realLe A$
+                by \auto{real_add_le_right,real_add_le_left,real_add_zero_left,real_add_zero_right,real_add_associative,real_add_closed,real_zero_is_real}.
+            $\realAdd{B}{C_1}=\realMul{\realAdd{W_0}{C_0}}{q(T)}$
+                by \auto{real_mul_distributive_right,real_add_closed,real_sobolev_hilbert_jet_bounds}.
+            $\realAdd{B}{C_1}\realLe C$
+                by \auto{real_nonneg_mul_le_right,real_add_closed,real_sobolev_hilbert_jet_bounds}.
+            $\abs{b(x)}\realLe C$ by \auto{real_le_transitive,real_abs_closed,real_add_closed,real_mul_closed}.
+            Show that for every $t\in U$ we have
+                $\abs{\realSub{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{b}{w}}{b(x)}}\realLe\realMul{C}{t}$.
+            \begin{subproof}
+                Fix $t\in U$.
+                $t\in\reals$ and $\realMul{t}{t}\in\reals$ and $\realMul{t}{t}\realGt 0$
+                    by \auto{real_zero_is_real,real_open_upper_ray_mem_elim,real_mul_closed,real_mul_pos_pos}.
+                $\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{f}{w}=\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{b}{w}$
+                    by \auto{real_coordinate_dilation_pairing_ae_left,real_two_self_conjugate}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows with witness $b$ by \auto.
+    \end{subproof}
+    Follows with witnesses $w,A$ by \auto.
+\end{proof}
+
+\begin{theorem}[Sobolev embedding into bounded continuous functions]\label{sh_sobolev_embedding_cb}
+    Let $I$ be a finite set and $D=\funs{I}{\reals}$.
+    Suppose $D\in\opens[\RealCoordinateSpace{I}]$.
+    Let $s\in\naturals$.
+    Suppose $\card{I}\natLt s+s$.
+    Let $Y=\RealCoordinateSpace{I}$.
+    Let $H=\RealSobolevSpace{I}{D}{s}{2}$ and $q=\formInducedNorm{H}{\realSobolevInnerProduct{I}{D}{s}}$.
+    Then there exists $A\in\reals$ such that
+        \begin{enumerate}
+            \item $A\realGe 0$
+            \item for every $T\in\carrier[H]$ there exists $b\in\funs{D}{\reals}$ such that
+                $b$ is continuous from $Y$ to $\RealTopology$ and
+                $T=\realRegularDistributionPairing{I}{D}{b}$ and
+                (for every $x\in D$ we have $\abs{b(x)}\realLe\realMul{A}{q(T)}$) and
+                for every $c$ such that $c$ is continuous from $Y$ to $\RealTopology$ and
+                    $T=\realRegularDistributionPairing{I}{D}{c}$ we have $c=b$
+            \item for all $T,S,b,c$ such that $T,S\in\carrier[H]$ and
+                    $b$ and $c$ are continuous from $Y$ to $\RealTopology$ and
+                    $T=\realRegularDistributionPairing{I}{D}{b}$ and
+                    $S=\realRegularDistributionPairing{I}{D}{c}$
+                we have for every $x\in D$ we have $\abs{\realSub{b(x)}{c(x)}}\realLe\realMul{A}{q(T-_{H}S)}$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $X=\realCoordinateLebesgueSpace{I}$, $\mu=\realCoordinateLebesgueMeasure{I}$, and
+        $E=\CompactlySupportedSmoothFunctionSpace{I}{D}$.
+    Take $w,A$ such that $w\in\carrier[E]$ and $A\in\reals$ and $\realLebesgueIntegral{X}{\mu}{w}=1$ and $A\realGe 0$ and
+        for every $T\in\carrier[H]$ there exists $b\in\funs{D}{\reals}$ such that
+            $b$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{b}$ and
+            for every $x\in D$ we have $\abs{b(x)}\realLe\realMul{A}{q(T)}$
+        by \auto{sh_sobolev_uniform_approximation_rn}.
+    Show that for every $T\in\carrier[H]$ there exists $b\in\funs{D}{\reals}$ such that
+            $b$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{b}$ and
+            (for every $x\in D$ we have $\abs{b(x)}\realLe\realMul{A}{q(T)}$) and
+            for every $c$ such that $c$ is continuous from $Y$ to $\RealTopology$ and
+                $T=\realRegularDistributionPairing{I}{D}{c}$ we have $c=b$.
+    \begin{subproof}
+        Fix $T\in\carrier[H]$.
+        Take $b\in\funs{D}{\reals}$ such that $b$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{b}$ and
+            for every $x\in D$ we have $\abs{b(x)}\realLe\realMul{A}{q(T)}$ by \auto.
+        For every $c$ such that $c$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{c}$ we have $c=b$
+            by \auto{real_continuous_representative_unique_whole}.
+        Follows with witness $b$ by \auto.
+    \end{subproof}
+    Show that for all $T,S,b,c$ such that $T,S\in\carrier[H]$ and
+            $b$ and $c$ are continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{b}$ and
+            $S=\realRegularDistributionPairing{I}{D}{c}$
+        we have for every $x\in D$ we have $\abs{\realSub{b(x)}{c(x)}}\realLe\realMul{A}{q(T-_{H}S)}$.
+    \begin{subproof}
+        Fix $T,S,b,c$.
+        Suppose $T,S\in\carrier[H]$ and $b$ and $c$ are continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{b}$ and
+            $S=\realRegularDistributionPairing{I}{D}{c}$.
+        $2\in\reals$ and $1\realLe 2$ by \auto{real_two_self_conjugate,real_lt_implies_le}.
+        $Y$ is a topological space and $\carrier[Y]=D$
+            by \obv{real_coordinate_space_is_topological_space,real_coordinate_space_carrier}.
+        $b,c\in\funs{D}{\reals}$ by \auto{continuous_map,real_topology_carrier}.
+        Let $d=\realMapSub{D}{b}{c}$.
+        $d$ is continuous from $Y$ to $\RealTopology$ by \obv{real_map_sub_continuous}.
+        $T-_{H}S\in\carrier[H]$ and $T-_{H}S=\realRegularDistributionPairing{I}{D}{d}$
+            by \obv{real_sobolev_continuous_sub}.
+        Take $b_0\in\funs{D}{\reals}$ such that $b_0$ is continuous from $Y$ to $\RealTopology$ and
+            $T-_{H}S=\realRegularDistributionPairing{I}{D}{b_0}$ and
+            for every $x\in D$ we have $\abs{b_0(x)}\realLe\realMul{A}{q(T-_{H}S)}$ by \auto.
+        $d=b_0$ by \obv{real_continuous_representative_unique_whole}.
+        For every $x\in D$ we have $d(x)=\realSub{b(x)}{c(x)}$ by \obv{real_map_sub_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Follows with witness $A$ by \auto.
+\end{proof}
+
+\begin{theorem}[Canonical continuous selection on a supercritical Sobolev space]\label{sh_sobolev_continuous_selection}
+    Let $I$ be a finite set and $D=\funs{I}{\reals}$.
+    Suppose $D\in\opens[\RealCoordinateSpace{I}]$.
+    Let $s\in\naturals$.
+    Suppose $\card{I}\natLt s+s$.
+    Let $Y=\RealCoordinateSpace{I}$.
+    Let $H=\RealSobolevSpace{I}{D}{s}{2}$.
+    Then there exists $R\in\funs{\carrier[H]}{\funs{D}{\reals}}$ such that
+        for every $T\in\carrier[H]$ we have $R(T)$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{R(T)}$.
+\end{theorem}
+\begin{proof}
+    Let $F=\funs{D}{\reals}$ and $q=\formInducedNorm{H}{\realSobolevInnerProduct{I}{D}{s}}$.
+    Take $A\in\reals$ such that $A\realGe 0$ and
+        for every $T\in\carrier[H]$ there exists $b\in F$ such that
+            $b$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{b}$
+        by \auto{sh_sobolev_embedding_cb}.
+    Let $R=\graphOnDomainOp{\carrier[H]}{T}{\choice{
+        \{c\in F\mid\text{$c$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{c}$}\}}}$.
+    Show that for every $T\in\carrier[H]$ we have $R(T)\in F$ and
+        $R(T)$ is continuous from $Y$ to $\RealTopology$ and
+        $T=\realRegularDistributionPairing{I}{D}{R(T)}$.
+    \begin{subproof}
+        Fix $T\in\carrier[H]$.
+        Take $b\in F$ such that $b$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{b}$ by \auto.
+        Let $C=\{c\in F\mid\text{$c$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{c}$}\}$.
+        $b\in C$ by \auto{logical_separation_iff}.
+        $R(T)=\choice{C}$ and $\choice{C}\in C$ by \auto{logical_graph_on_domain_apply,choice_in}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $R\in\funs{\carrier[H]}{F}$ by \auto{logical_graph_on_domain_type}.
+    Follows with witness $R$ by \auto.
+\end{proof}
+
+\subsection{Higher-order embedding into $C^1_b$ and $C^m_b$}
+
+\begin{theorem}[Sobolev embedding into bounded C1 functions]\label{sh_sobolev_embedding_c1}
+    Let $I$ be a finite set and $D=\funs{I}{\reals}$.
+    Suppose $D\in\opens[\RealCoordinateSpace{I}]$.
+    Let $s_0\in\naturals$.
+    Suppose $\card{I}\natLt s_0+s_0$.
+    Let $s=\suc{s_0}$ and $Y=\RealCoordinateSpace{I}$.
+    Let $H=\RealSobolevSpace{I}{D}{s}{2}$ and $q=\formInducedNorm{H}{\realSobolevInnerProduct{I}{D}{s}}$.
+    Then there exists $A\in\reals$ such that $A\realGe 0$ and
+        for all $T,b$ such that $T\in\carrier[H]$ and
+            $b$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{b}$
+        we have
+        \begin{enumerate}
+            \item $b$ is a continuously differentiable scalar field on $D$ in coordinates $I$
+            \item for every $x\in D$ we have $\abs{b(x)}\realLe\realMul{A}{q(T)}$
+            \item for every $i\in I$ we have
+                \begin{itemize}
+                    \item $\realCoordinatePartial{I}{b}{i}$ is continuous from $Y$ to $\RealTopology$
+                    \item $\RealDistributionPartial{I}{D}{T}{i}=\realRegularDistributionPairing{I}{D}{\realCoordinatePartial{I}{b}{i}}$
+                    \item for every $x\in D$ we have $\abs{\apply{\realCoordinatePartial{I}{b}{i}}{x}}\realLe\realMul{A}{q(T)}$
+                \end{itemize}
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $s\in\naturals$ and $\naturalAtMost{s_0}{s}$ by \auto{omega_successor,natural_at_most,suc_intro_self,suc_intro_in}.
+    $2\in\reals$ and $1\realLe 2$ by \auto{real_two_self_conjugate,real_lt_implies_le}.
+    Let $X=\realCoordinateLebesgueSpace{I}$, $\mu=\realCoordinateLebesgueMeasure{I}$, $E=\CompactlySupportedSmoothFunctionSpace{I}{D}$, and $U=\realOpenUpperRay{0}$.
+    Let $H_0=\RealSobolevSpace{I}{D}{s_0}{2}$ and $q_0=\formInducedNorm{H_0}{\realSobolevInnerProduct{I}{D}{s_0}}$.
+    Take $w,A$ such that $w\in\carrier[E]$ and $A\in\reals$ and
+        $\realLebesgueIntegral{X}{\mu}{w}=1$ and $A\realGe 0$ and
+        for every $S\in\carrier[H_0]$ there exists $c\in\funs{D}{\reals}$ such that
+            $c$ is continuous from $Y$ to $\RealTopology$ and
+            $S=\realRegularDistributionPairing{I}{D}{c}$ and
+            (for every $x\in D$ we have $\abs{c(x)}\realLe\realMul{A}{q_0(S)}$) and
+            (for every $x\in D$ we have for every $t\in U$ we have
+                $\abs{\realSub{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{c}{w}}{c(x)}}\realLe\realMul{\realMul{A}{q_0(S)}}{t}$)
+        by \auto{sh_sobolev_uniform_approximation_rn}.
+    Let $M=\CoordinateModule{\RealField}{I}$, $N=\LeftRegularModule{\RealField}$, and $l=\realMapAbs{\reals}{\identity{\reals}}$.
+    Show that for all $T,b$ such that $T\in\carrier[H]$ and
+            $b$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{b}$
+        we have
+        \begin{enumerate}
+            \item $b$ is a continuously differentiable scalar field on $D$ in coordinates $I$
+            \item for every $x\in D$ we have $\abs{b(x)}\realLe\realMul{A}{q(T)}$
+            \item for every $i\in I$ we have
+                \begin{itemize}
+                    \item $\realCoordinatePartial{I}{b}{i}$ is continuous from $Y$ to $\RealTopology$
+                    \item $\RealDistributionPartial{I}{D}{T}{i}=\realRegularDistributionPairing{I}{D}{\realCoordinatePartial{I}{b}{i}}$
+                    \item for every $x\in D$ we have $\abs{\apply{\realCoordinatePartial{I}{b}{i}}{x}}\realLe\realMul{A}{q(T)}$
+                \end{itemize}
+        \end{enumerate}.
+    \begin{subproof}
+        Fix $T,b$.
+        Suppose $T\in\carrier[H]$ and $b$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{b}$.
+        $T\in\carrier[H_0]$ and $q_0(T)\realLe q(T)$ by \obv{real_sobolev_hilbert_order_drop}.
+        $q_0(T),q(T)\in\reals$ by \obv{real_sobolev_hilbert_jet_bounds}.
+        Take $c_0\in\funs{D}{\reals}$ such that $c_0$ is continuous from $Y$ to $\RealTopology$ and
+            $T=\realRegularDistributionPairing{I}{D}{c_0}$ and
+            (for every $x\in D$ we have $\abs{c_0(x)}\realLe\realMul{A}{q_0(T)}$) and
+            (for every $x\in D$ we have for every $t\in U$ we have
+                $\abs{\realSub{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{c_0}{w}}{c_0(x)}}\realLe\realMul{\realMul{A}{q_0(T)}}{t}$) by \auto.
+        $b=c_0$ by \obv{real_continuous_representative_unique_whole}.
+        $b\in\funs{D}{\reals}$ and $b$ is locally integrable on $D$ in coordinates $I$
+            by \auto{continuous_real_coordinate_whole_locally_integrable}.
+        $\realMul{A}{q_0(T)}\realLe\realMul{A}{q(T)}$ by \auto{real_nonneg_mul_le_left}.
+        For every $x\in D$ we have $\abs{b(x)}\realLe\realMul{A}{q(T)}$
+            by \auto{real_le_transitive,real_abs_closed,funs_type_apply,real_mul_closed}.
+        Let $P=\graphOnDomainOp{I}{i}{\choice{
+            \{c\in\funs{D}{\reals}\mid\text{$c$ is continuous from $Y$ to $\RealTopology$ and
+                $\RealDistributionPartial{I}{D}{T}{i}=\realRegularDistributionPairing{I}{D}{c}$}\}}}$.
+        Show that for every $i\in I$ we have $P(i)\in\funs{D}{\reals}$ and
+            $P(i)$ is continuous from $Y$ to $\RealTopology$ and
+            $\RealDistributionPartial{I}{D}{T}{i}=\realRegularDistributionPairing{I}{D}{P(i)}$ and
+            $P(i)$ is a weak coordinate derivative of $b$ along $i$ on $D$ in coordinates $I$ and
+            (for every $x\in D$ we have $\abs{\apply{P(i)}{x}}\realLe\realMul{A}{q(T)}$) and
+            there exists $N_0\in\reals$ such that for every $x\in D$ we have for every $t\in U$ we have
+                $\abs{\realSub{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{P(i)}{w}}{\apply{P(i)}{x}}}\realLe\realMul{N_0}{t}$.
+        \begin{subproof}
+            Fix $i\in I$.
+            Let $S=\RealDistributionPartial{I}{D}{T}{i}$.
+            $\apply{\RealDistributionPartialOperator{I}{D}{i}}{T}=S$
+                by \auto{real_distribution_partial_operator_linear,real_sobolev_space_substructure,real_sobolev_distributions_iff}.
+            $S\in\carrier[H_0]$ and $q_0(S)\realLe q(T)$ by \auto{real_sobolev_hilbert_partial_order_drop}.
+            $q_0(S)\in\reals$ by \obv{real_sobolev_hilbert_jet_bounds}.
+            Take $c\in\funs{D}{\reals}$ such that $c$ is continuous from $Y$ to $\RealTopology$ and
+                $S=\realRegularDistributionPairing{I}{D}{c}$ and
+                (for every $x\in D$ we have $\abs{c(x)}\realLe\realMul{A}{q_0(S)}$) and
+                (for every $x\in D$ we have for every $t\in U$ we have
+                    $\abs{\realSub{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{c}{w}}{c(x)}}\realLe\realMul{\realMul{A}{q_0(S)}}{t}$) by \auto.
+            Let $C=\{c_1\in\funs{D}{\reals}\mid\text{$c_1$ is continuous from $Y$ to $\RealTopology$ and
+                $S=\realRegularDistributionPairing{I}{D}{c_1}$}\}$.
+            $c\in C$ by \auto{logical_separation_iff}.
+            $P(i)=\choice{C}$ and $\choice{C}\in C$ by \auto{logical_graph_on_domain_apply,choice_in}.
+            $P(i)=c$ by \auto{logical_separation_iff,real_continuous_representative_unique_whole}.
+            $P(i)$ is locally integrable on $D$ in coordinates $I$
+                by \auto{continuous_real_coordinate_whole_locally_integrable}.
+            $P(i)$ is a weak coordinate derivative of $b$ along $i$ on $D$ in coordinates $I$
+                by \auto{real_weak_coordinate_derivative}.
+            $\realMul{A}{q_0(S)}\realLe\realMul{A}{q(T)}$ by \auto{real_nonneg_mul_le_left}.
+            For every $x\in D$ we have $\abs{c(x)}\realLe\realMul{A}{q(T)}$
+                by \auto{real_le_transitive,real_abs_closed,funs_type_apply,real_mul_closed}.
+            Show that there exists $N_0\in\reals$ such that for every $x\in D$ we have for every $t\in U$ we have
+                $\abs{\realSub{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{P(i)}{w}}{\apply{P(i)}{x}}}\realLe\realMul{N_0}{t}$.
+            \begin{subproof}
+                Follows with witness $\realMul{A}{q_0(S)}$ by \auto{real_mul_closed}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        $P\in\funs{I}{\funs{D}{\reals}}$ by \auto{logical_graph_on_domain_type}.
+        Let $M_0=\realMul{A}{q_0(T)}$.
+        $M_0\in\reals$ by \obv{real_mul_closed}.
+        For every $x\in D$ we have for every $t\in U$ we have
+            $\abs{\realSub{\realCoordinateDilationPairing{I}{x}{\realMul{t}{t}}{b}{w}}{b(x)}}\realLe\realMul{M_0}{t}$
+            by \auto.
+        $b$ is continuously Frechet differentiable from $M$ with norm $\realCoordinateMaxNorm{I}$ to $N$ with norm $l$ and
+            for every $i\in I$ we have $\realCoordinatePartial{I}{b}{i}=P(i)$
+            by \auto{real_c1_of_weak_partial_averages}.
+        $\realCoordinateMaxNorm{I}$ is a norm on $M$ and $l$ is a norm on $N$
+            by \obv{real_coordinate_max_norm_is_norm,real_scalar_absolute_value_is_norm}.
+        $b$ is $1$ times continuously Frechet differentiable from $M$ with norm $\realCoordinateMaxNorm{I}$ to $N$ with norm $l$
+            by \obv{cont_diff_one_iff}.
+        $b$ is a continuously differentiable scalar field on $D$ in coordinates $I$ by \obv{real_c1_scalar_field}.
+        Follows by \auto.
+    \end{subproof}
+    Follows with witness $A$ by \auto.
+\end{proof}
+
+\begin{theorem}[Higher-order Sobolev embedding into bounded Cm jets]\label{sh_sobolev_embedding_cm}
+    Let $I$ be a finite set and $D=\funs{I}{\reals}$.
+    Suppose $D\in\opens[\RealCoordinateSpace{I}]$.
+    Let $s_0,m\in\naturals$.
+    Suppose $\card{I}\natLt s_0+s_0$.
+    Let $s=s_0+m$, $W=\finiteSequencesAtMost{I}{m}$, and $Y=\RealCoordinateSpace{I}$.
+    Let $H=\RealSobolevSpace{I}{D}{s}{2}$ and $q=\formInducedNorm{H}{\realSobolevInnerProduct{I}{D}{s}}$.
+    Then there exists $A\in\reals$ such that
+        \begin{enumerate}
+            \item $A\realGe 0$
+            \item for every $T\in\carrier[H]$ there exists $f\in\funs{W}{\funs{D}{\reals}}$ such that
+                $T=\realRegularDistributionPairing{I}{D}{f(0)}$ and
+                for every $w\in W$ we have
+                    $f(w)$ is continuous from $Y$ to $\RealTopology$ and
+                    $\apply{\RealDistributionIteratedPartialOperator{I}{D}{w}}{T}=\realRegularDistributionPairing{I}{D}{f(w)}$ and
+                    (for every $x\in D$ we have $\abs{\apply{f(w)}{x}}\realLe\realMul{A}{q(T)}$) and
+                    for every $i\in I$ such that $\sequenceAppend{w}{i}\in W$ we have
+                        $f(w)$ is a continuously differentiable scalar field on $D$ in coordinates $I$ and
+                        $\realCoordinatePartial{I}{f(w)}{i}=f(\sequenceAppend{w}{i})$
+            \item for all $T,S,w,b,c$ such that
+                \begin{itemize}
+                    \item $T,S\in\carrier[H]$
+                    \item $w\in W$
+                    \item $b$ and $c$ are continuous from $Y$ to $\RealTopology$
+                    \item $\apply{\RealDistributionIteratedPartialOperator{I}{D}{w}}{T}=\realRegularDistributionPairing{I}{D}{b}$
+                    \item $\apply{\RealDistributionIteratedPartialOperator{I}{D}{w}}{S}=\realRegularDistributionPairing{I}{D}{c}$
+                \end{itemize}
+                we have for every $x\in D$ we have $\abs{\realSub{b(x)}{c(x)}}\realLe\realMul{A}{q(T-_{H}S)}$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $s,\suc{s_0}\in\naturals$ by \obv{num_addition_on_naturals,omega_successor}.
+    $2\in\reals$ and $1\realLe 2$ by \auto{real_two_self_conjugate,real_lt_implies_le}.
+    Let $H_0=\RealSobolevSpace{I}{D}{s_0}{2}$ and $q_0=\formInducedNorm{H_0}{\realSobolevInnerProduct{I}{D}{s_0}}$.
+    Let $H_1=\RealSobolevSpace{I}{D}{\suc{s_0}}{2}$.
+    Let $V=\RealDistributionSpace{I}{D}$.
+    Take $A\in\reals$ such that $A\realGe 0$ and
+        (for every $S\in\carrier[H_0]$ there exists $b\in\funs{D}{\reals}$ such that
+            $b$ is continuous from $Y$ to $\RealTopology$ and
+            $S=\realRegularDistributionPairing{I}{D}{b}$ and
+            (for every $x\in D$ we have $\abs{b(x)}\realLe\realMul{A}{q_0(S)}$) and
+            for every $c$ such that $c$ is continuous from $Y$ to $\RealTopology$ and
+                $S=\realRegularDistributionPairing{I}{D}{c}$ we have $c=b$) and
+        for all $T_0,S_0,b,c$ such that $T_0,S_0\in\carrier[H_0]$ and
+            $b$ and $c$ are continuous from $Y$ to $\RealTopology$ and
+            $T_0=\realRegularDistributionPairing{I}{D}{b}$ and
+            $S_0=\realRegularDistributionPairing{I}{D}{c}$
+        we have for every $x\in D$ we have $\abs{\realSub{b(x)}{c(x)}}\realLe\realMul{A}{q_0(T_0-_{H_0}S_0)}$
+        by \obv{sh_sobolev_embedding_cb}.
+    Take $A_1\in\reals$ such that $A_1\realGe 0$ and
+        for all $S,b$ such that $S\in\carrier[H_1]$ and
+            $b$ is continuous from $Y$ to $\RealTopology$ and
+            $S=\realRegularDistributionPairing{I}{D}{b}$
+        we have $b$ is a continuously differentiable scalar field on $D$ in coordinates $I$ and
+            for every $i\in I$ we have
+                $\realCoordinatePartial{I}{b}{i}$ is continuous from $Y$ to $\RealTopology$ and
+                $\RealDistributionPartial{I}{D}{S}{i}=\realRegularDistributionPairing{I}{D}{\realCoordinatePartial{I}{b}{i}}$
+        by \auto{sh_sobolev_embedding_c1}.
+    Take $R\in\funs{\carrier[H_0]}{\funs{D}{\reals}}$ such that
+        for every $S\in\carrier[H_0]$ we have $R(S)$ is continuous from $Y$ to $\RealTopology$ and
+            $S=\realRegularDistributionPairing{I}{D}{R(S)}$ by \obv{sh_sobolev_continuous_selection}.
+    Show that for every $w\in W$ we have $w$ is a finite sequence in $I$ and
+        $\naturalAtMost{s_0+\dom{w}}{s}$ and
+        for every $i\in I$ such that $\sequenceAppend{w}{i}\in W$ we have $\naturalAtMost{\suc{s_0}+\dom{w}}{s}$.
+    \begin{subproof}
+        Fix $w\in W$.
+        $w$ is a finite sequence in $I$ and $\dom{w}\in\suc{m}$ by \auto{finite_sequences_at_most_iff,finite_sequences_mem_elim}.
+        $\dom{w},\suc{m}\in\naturals$ by \obv{finite_sequence_domain,omega_successor}.
+        $s_0+\suc{m}=\suc{s}$ and $s_0+\dom{w}\in s_0+\suc{m}$
+            by \auto{num_addition_successor_right,natural_addition_membership_iff}.
+        $\naturalAtMost{s_0+\dom{w}}{s}$ by \auto{natural_at_most}.
+        Show that for every $i\in I$ such that $\sequenceAppend{w}{i}\in W$ we have $\naturalAtMost{\suc{s_0}+\dom{w}}{s}$.
+        \begin{subproof}
+            Fix $i\in I$.
+            Assume $\sequenceAppend{w}{i}\in W$.
+            $\suc{\dom{w}}\in\suc{m}$ by \auto{finite_sequences_at_most_iff,sequence_append_domain}.
+            $s_0+\suc{\dom{w}}\in s_0+\suc{m}$ by \auto{omega_successor,natural_addition_membership_iff}.
+            $\suc{s_0}+\dom{w}=s_0+\suc{\dom{w}}$ by \auto{num_addition_successor_left,num_addition_successor_right}.
+            Follows by \auto{natural_at_most}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $T\in\carrier[H]$ there exists $f\in\funs{W}{\funs{D}{\reals}}$ such that
+            $T=\realRegularDistributionPairing{I}{D}{f(0)}$ and
+            for every $w\in W$ we have
+                $f(w)$ is continuous from $Y$ to $\RealTopology$ and
+                $\apply{\RealDistributionIteratedPartialOperator{I}{D}{w}}{T}=\realRegularDistributionPairing{I}{D}{f(w)}$ and
+                (for every $x\in D$ we have $\abs{\apply{f(w)}{x}}\realLe\realMul{A}{q(T)}$) and
+                for every $i\in I$ such that $\sequenceAppend{w}{i}\in W$ we have
+                    $f(w)$ is a continuously differentiable scalar field on $D$ in coordinates $I$ and
+                    $\realCoordinatePartial{I}{f(w)}{i}=f(\sequenceAppend{w}{i})$.
+    \begin{subproof}
+        Fix $T\in\carrier[H]$.
+        $T\in\carrier[V]$ and $q(T)\in\reals$
+            by \auto{real_sobolev_space_substructure,real_sobolev_distributions_iff,real_sobolev_hilbert_jet_bounds}.
+        Let $f=\graphOnDomainOp{W}{w}{R(\apply{\RealDistributionIteratedPartialOperator{I}{D}{w}}{T})}$.
+        Show that for every $w\in W$ we have $f(w)\in\funs{D}{\reals}$ and
+            $f(w)$ is continuous from $Y$ to $\RealTopology$ and
+            $\apply{\RealDistributionIteratedPartialOperator{I}{D}{w}}{T}=\realRegularDistributionPairing{I}{D}{f(w)}$ and
+            for every $x\in D$ we have $\abs{\apply{f(w)}{x}}\realLe\realMul{A}{q(T)}$.
+        \begin{subproof}
+            Fix $w\in W$.
+            Let $S=\apply{\RealDistributionIteratedPartialOperator{I}{D}{w}}{T}$.
+            $S\in\carrier[H_0]$ and $q_0(S)\realLe q(T)$ by \auto{real_sobolev_hilbert_ordered_derivative}.
+            $q_0(S)\in\reals$ by \obv{real_sobolev_hilbert_jet_bounds}.
+            $f(w)=R(S)$ and $R(S)\in\funs{D}{\reals}$ by \auto{logical_graph_on_domain_apply,funs_type_apply}.
+            $f(w)$ is continuous from $Y$ to $\RealTopology$ and $S=\realRegularDistributionPairing{I}{D}{f(w)}$ by \auto.
+            Take $b\in\funs{D}{\reals}$ such that $b$ is continuous from $Y$ to $\RealTopology$ and
+                $S=\realRegularDistributionPairing{I}{D}{b}$ and
+                for every $x\in D$ we have $\abs{b(x)}\realLe\realMul{A}{q_0(S)}$ by \auto.
+            $b=f(w)$ by \obv{real_continuous_representative_unique_whole}.
+            $\realMul{A}{q_0(S)}\realLe\realMul{A}{q(T)}$ by \auto{real_nonneg_mul_le_left}.
+            Follows by \auto{real_le_transitive,funs_type_apply,real_abs_closed,real_mul_closed}.
+        \end{subproof}
+        $f\in\funs{W}{\funs{D}{\reals}}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        $0\in W$ and $\apply{\RealDistributionIteratedPartialOperator{I}{D}{0}}{T}=T$
+            by \auto{finite_sequences_at_most_empty,real_distribution_iterated_partial_empty,id_apply}.
+        Show that for every $w\in W$ we have for every $i\in I$ such that $\sequenceAppend{w}{i}\in W$ we have
+            $f(w)$ is a continuously differentiable scalar field on $D$ in coordinates $I$ and
+            $\realCoordinatePartial{I}{f(w)}{i}=f(\sequenceAppend{w}{i})$.
+        \begin{subproof}
+            Fix $w\in W$ and $i\in I$.
+            Assume $\sequenceAppend{w}{i}\in W$.
+            Let $S=\apply{\RealDistributionIteratedPartialOperator{I}{D}{w}}{T}$ and $v=\sequenceAppend{w}{i}$.
+            $S\in\carrier[H_1]$ by \auto{real_sobolev_hilbert_ordered_derivative}.
+            $\apply{\RealDistributionIteratedPartialOperator{I}{D}{v}}{T}=\apply{\RealDistributionPartialOperator{I}{D}{i}}{S}$
+                by \auto{real_distribution_iterated_partial_append_apply}.
+            $\apply{\RealDistributionPartialOperator{I}{D}{i}}{S}=\RealDistributionPartial{I}{D}{S}{i}$
+                by \auto{real_distribution_partial_operator_linear,real_sobolev_space_substructure,real_sobolev_distributions_iff}.
+            $f(w)$ is a continuously differentiable scalar field on $D$ in coordinates $I$ and
+                $\realCoordinatePartial{I}{f(w)}{i}$ is continuous from $Y$ to $\RealTopology$ and
+                $\RealDistributionPartial{I}{D}{S}{i}=\realRegularDistributionPairing{I}{D}{\realCoordinatePartial{I}{f(w)}{i}}$ by \auto.
+            $\realCoordinatePartial{I}{f(w)}{i}=f(v)$ by \auto{real_continuous_representative_unique_whole}.
+            Follows by \auto.
+        \end{subproof}
+        Follows with witness $f$ by \auto.
+    \end{subproof}
+    Show that for all $T,S,w,b,c$ such that $T,S\in\carrier[H]$ and $w\in W$ and
+            $b$ and $c$ are continuous from $Y$ to $\RealTopology$ and
+            $\apply{\RealDistributionIteratedPartialOperator{I}{D}{w}}{T}=\realRegularDistributionPairing{I}{D}{b}$ and
+            $\apply{\RealDistributionIteratedPartialOperator{I}{D}{w}}{S}=\realRegularDistributionPairing{I}{D}{c}$
+        we have for every $x\in D$ we have $\abs{\realSub{b(x)}{c(x)}}\realLe\realMul{A}{q(T-_{H}S)}$.
+    \begin{subproof}
+        Fix $T,S,w,b,c$.
+        Suppose $T,S\in\carrier[H]$ and $w\in W$ and $b$ and $c$ are continuous from $Y$ to $\RealTopology$ and
+            $\apply{\RealDistributionIteratedPartialOperator{I}{D}{w}}{T}=\realRegularDistributionPairing{I}{D}{b}$ and
+            $\apply{\RealDistributionIteratedPartialOperator{I}{D}{w}}{S}=\realRegularDistributionPairing{I}{D}{c}$.
+        Let $L=\RealDistributionIteratedPartialOperator{I}{D}{w}$ and $Z=T-_{H}S$.
+        $T,S\in\carrier[V]$ by \auto{real_sobolev_space_substructure,real_sobolev_distributions_iff}.
+        $Z\in\carrier[H]$ and $Z=T-_{V}S$ by \obv{real_sobolev_sub_apply}.
+        $L(T),L(S),L(Z)\in\carrier[H_0]$ and $q_0(L(Z))\realLe q(Z)$ by \auto{real_sobolev_hilbert_ordered_derivative}.
+        $L$ is a linear map from $V$ to $V$ over $\RealField$ by \obv{real_distribution_iterated_partial_linear}.
+        $L(Z)=L(T)-_{H_0}L(S)$ by \auto{linear_map_subtraction,real_sobolev_sub_apply}.
+        $q(Z),q_0(L(Z))\in\reals$ by \obv{real_sobolev_hilbert_jet_bounds}.
+        $\realMul{A}{q_0(L(Z))}\realLe\realMul{A}{q(Z)}$ by \auto{real_nonneg_mul_le_left}.
+        Fix $x\in D$.
+        $\abs{\realSub{b(x)}{c(x)}}\realLe\realMul{A}{q_0(L(Z))}$ by \auto.
+        $b,c\in\funs{D}{\reals}$ by \auto{continuous_map,real_coordinate_space_is_topological_space,real_topology_is_topological_space,real_coordinate_space_carrier,real_topology_carrier}.
+        Follows by \auto{real_le_transitive,funs_type_apply,real_sub_closed,real_abs_closed,real_mul_closed}.
+    \end{subproof}
+    Follows with witness $A$ by \auto.
+\end{proof}

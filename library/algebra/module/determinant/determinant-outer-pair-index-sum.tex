@@ -1,0 +1,262 @@
+\import{algebra/module/determinant/determinant-term-swap.tex}
+\import{algebra/module/determinant/determinant-row-family-properties.tex}
+\import{algebra/module/determinant/determinant-pair-row.tex}
+\import{algebra/module/determinant/determinant-row-family.tex}
+\import{algebra/monoid/finite-fold.tex}
+\import{algebra/ring/additive-group-commutative.tex}
+
+\section{Determinant outer pair index sum}
+
+\subsection{The outer summand as a sum of double terms}
+
+The outer expansion of the determinant writes each summand as the product of the
+sign, the entry of the last row in the chosen column, and the determinant of the
+minor that deletes that column.  The double expansion writes the same quantity as
+a sum over the columns different from the chosen one, and the summand of that sum
+is the double term at the chosen column and the other one.
+
+This module identifies the two.  The identity is a sum identity and not a
+pointwise one: the outer summand at the chosen column is not the double term at
+any single other column, it is the sum of the double terms over all the columns
+different from the chosen one.  The distinction matters, and it is the reason the
+pointwise version of this statement is false: the summand carries the sign at the
+chosen column and the determinant of the minor that deletes it, while a single
+double term carries the sign at the chosen column, the sign at the other column,
+and the determinant of the minor that deletes both.  Only the sum over all the
+other columns reproduces the minor determinant:
+`determinant_row_family_sum_collapsed` applies the inner Laplace expansion of
+that minor over the punctured column set.
+
+The proof is a regrouping.  The left side is the sign times the entry times the
+minor determinant; the right side is the sign times the entry, times the same
+minor determinant, in the other association.  The only ingredients are the two
+expanded forms and the associativity of the ring multiplication, together with
+the carrier facts that the multiplication needs.  The exponent of the sign is a
+natural number, so its type is established before the sign's carrier is used.
+
+\subsubsection{The sum identity}
+
+The left side is the outer summand at the chosen column, in the form in which the
+Laplace recursion produces it.  The right side is the sum of the fixed-column
+double-row family over the punctured column set.  They are equal because both are
+the product of the same three factors, associated differently.
+
+\begin{theorem}\label{determinant_outer_summand_eq_double_row_family_sum}
+    Let $R$ be a commutative ring.
+    Let $j$ be a natural number.
+    Let $A\in\funs{\natPlusTwo{j}\times\natPlusTwo{j}}{\carrier[R]}$.
+    Let $c\in\natPlusTwo{j}$.
+    Then
+        $\apply{\Apply{\determinantSumFamilyOp}{R,\suc{j},
+                \Apply{\determinantFamilyOp}{R,\suc{j}},A}}{c}
+            =\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}\setminus\{c\}}{
+                \Apply{\determinantDoubleRowFamilyOp}{R,j,A,c}}$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\suc{j}$ is a natural number by \auto{omega_successor}.
+    $\natPlusTwo{j}$ is a natural number by \auto{omega_successor}.
+    $\lastRowMinor{\suc{j}}{A}{c}
+        \in\funs{\suc{j}\times\suc{j}}{\carrier[R]}$ by
+        \auto{determinant_single_minor_type_last}.
+    $c$ is a natural number by \auto{determinant_punctured_shift_natural}.
+    $\suc{j}+c$ is a natural number by \auto{num_addition_on_naturals}.
+    $\alternatingUnit{R}{\suc{j}+c}\in\carrier[R]$ by
+        \auto{determinant_sign_type}.
+    $(\suc{j},c)\in\natPlusTwo{j}\times\natPlusTwo{j}$ by
+        \auto{suc_intro_self,times_tuple_intro}.
+    $\apply{A}{(\suc{j},c)}\in\carrier[R]$ by \auto{funs_type_apply}.
+    $\determinant{R}{\suc{j}}
+        {\lastRowMinor{\suc{j}}{A}{c}}\in\carrier[R]$ by
+        \auto{determinant_value_type}.
+    $\apply{\Apply{\determinantSumFamilyOp}{R,\suc{j},
+            \Apply{\determinantFamilyOp}{R,\suc{j}},A}}{c}
+        =\ringMul[R](\alternatingUnit{R}{\suc{j}+c},
+            \ringMul[R](\apply{A}{(\suc{j},c)},
+                \determinant{R}{\suc{j}}
+                    {\lastRowMinor{\suc{j}}{A}{c}}))$ by
+        \auto{determinant_double_outer_term_value}.
+    $\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}\setminus\{c\}}{
+            \Apply{\determinantDoubleRowFamilyOp}{R,j,A,c}}
+        =\ringMul[R](
+            \ringMul[R](\alternatingUnit{R}{\suc{j}+c},
+                \apply{A}{(\suc{j},c)}),
+            \determinant{R}{\suc{j}}
+                {\lastRowMinor{\suc{j}}{A}{c}})$ by
+        \auto{determinant_row_family_sum_collapsed}.
+    $\ringMul[R](\alternatingUnit{R}{\suc{j}+c},
+            \ringMul[R](\apply{A}{(\suc{j},c)},
+                \determinant{R}{\suc{j}}
+                    {\lastRowMinor{\suc{j}}{A}{c}}))
+        =\ringMul[R](
+            \ringMul[R](\alternatingUnit{R}{\suc{j}+c},
+                \apply{A}{(\suc{j},c)}),
+            \determinant{R}{\suc{j}}
+                {\lastRowMinor{\suc{j}}{A}{c}})$ by
+        \auto{ring_mul_associative}.
+    Follows.
+\end{proof}
+
+\subsection{The outer summand as a sum over a row of the pair index set}
+
+The outer Laplace summand at a chosen column is the sum of the fixed-column
+double-row family over the columns different from the chosen one.  The equal-rows
+argument does not work with that sum as it stands: the cancellation of the double
+expansion acts on the pair index set, and the summands it pairs are the double
+terms at the ordered pairs of distinct columns.
+
+This module moves the sum onto that index set.  The columns different from the
+chosen one enumerate the row of the pair index set whose first entry is the chosen
+column, so the sum over the punctured column set is the sum over that row of the
+pair family restricted to it.  The reindexing is along the enumeration of the row,
+which is a bijection, and it is legitimate because the ring addition is
+commutative.
+
+The result is the form the cancellation consumes: the determinant is the sum over
+the columns of the sums over the rows, and each row is a sum of double terms over
+the pairs that begin with that column.  Summing over the columns then gives the
+sum over the whole pair index set, which is the object that vanishes when two rows
+agree.
+
+\subsubsection{The reindexing}
+
+The sum over the punctured column set is reindexed along the enumeration of the
+row.  The only obligation is that the restricted pair family, composed with the
+enumeration, is the fixed-column row family; that is the pointwise identity of the
+support module, and the rest is the bijective reindexing of a finite fold.
+
+\begin{theorem}\label{determinant_outer_summand_eq_pair_index_sum}
+    Let $R$ be a commutative ring.
+    Let $j$ be a natural number.
+    Let $A\in\funs{\natPlusTwo{j}\times\natPlusTwo{j}}{\carrier[R]}$.
+    Let $c\in\natPlusTwo{j}$.
+    Then
+        $\apply{\Apply{\determinantSumFamilyOp}{R,\suc{j},
+                \Apply{\determinantFamilyOp}{R,\suc{j}},A}}{c}
+            =\finiteSum{\AdditiveGroup{R}}{\Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}{
+                \restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+                    \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}}$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\suc{j}$ is a natural number by \auto{omega_successor}.
+    $\natPlusTwo{j}$ is a natural number by \auto{omega_successor}.
+    $\natPlusTwo{j}$ is finite by \auto{natural_number_is_finite}.
+    $\natPlusTwo{j}\setminus\{c\}\subseteq\natPlusTwo{j}$ by
+        \auto{setminus_elim_left,subseteq}.
+    Hence $\natPlusTwo{j}\setminus\{c\}$ is finite by
+        \auto{subseteq_finite_is_finite}.
+    $\Apply{\determinantPairRowOp}{\natPlusTwo{j},c}
+        \subseteq\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}$ by
+        \auto{determinant_pair_row_subseteq_index}.
+    $\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}\subseteq
+        \natPlusTwo{j}\times\natPlusTwo{j}$ by
+        \auto{monoid_fold_pair_index_iff,subseteq}.
+    Hence $\Apply{\determinantPairRowOp}{\natPlusTwo{j},c}
+        \subseteq\natPlusTwo{j}\times\natPlusTwo{j}$ by \auto{subseteq_transitive}.
+    $\natPlusTwo{j}\times\natPlusTwo{j}$ is finite by \auto{finite_times}.
+    Hence $\Apply{\determinantPairRowOp}{\natPlusTwo{j},c}$ is finite by
+        \auto{subseteq_finite_is_finite}.
+    $\graphOnDomainOp{\natPlusTwo{j}\setminus\{c\}}{u}{(c,u)}
+        \in\bijections{\natPlusTwo{j}\setminus\{c\}}{
+            \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}$ by
+        \auto{determinant_pair_row_bijection}.
+    $\restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+            \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}
+        \in\funs{\Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}{
+            \carrier[R]}$ by
+        \auto{funs_restrl,determinant_double_term_family_funs}.
+    $\AdditiveGroup{R}$ is a monoid by
+        \auto{additive_group_is_group,group_is_monoid}.
+    $\carrier[\AdditiveGroup{R}]=\carrier[R]$ and
+        $\mul[\AdditiveGroup{R}]=\ringAdd[R]$ by \auto{additive_group_fields}.
+    For all $x,y\in\carrier[\AdditiveGroup{R}]$ we have
+        $\mul[\AdditiveGroup{R}](x,y)=\mul[\AdditiveGroup{R}](y,x)$ by
+        \auto{commutative_group_commutative,
+            additive_group_of_commutative_ring_commutative}.
+    $\finiteFold{\AdditiveGroup{R}}{\natPlusTwo{j}\setminus\{c\}}{
+            \restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+                \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}\circ
+            \graphOnDomainOp{\natPlusTwo{j}\setminus\{c\}}{u}{(c,u)}}
+        =\finiteFold{\AdditiveGroup{R}}{
+            \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}{
+            \restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+                \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}}$ by
+        \auto{monoid_finite_fold_bijective_reindex}.
+    Show that for every $w\in\natPlusTwo{j}\setminus\{c\}$ we have
+        $\apply{\restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+                \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}\circ
+            \graphOnDomainOp{\natPlusTwo{j}\setminus\{c\}}{u}{(c,u)}}{w}
+            =\apply{\Apply{\determinantDoubleRowFamilyOp}{R,j,A,c}}{w}$.
+    \begin{subproof}
+        Fix $w\in\natPlusTwo{j}\setminus\{c\}$.
+        $\graphOnDomainOp{\natPlusTwo{j}\setminus\{c\}}{u}{(c,u)}$ is a function by \auto{bijection_is_function}.
+        $\dom{\graphOnDomainOp{\natPlusTwo{j}\setminus\{c\}}{u}{(c,u)}}=\natPlusTwo{j}\setminus\{c\}$ by
+            \auto{bijections_dom}.
+        $w\in\dom{\graphOnDomainOp{\natPlusTwo{j}\setminus\{c\}}{u}{(c,u)}}$ by \auto.
+        $\apply{\graphOnDomainOp{\natPlusTwo{j}\setminus\{c\}}{u}{(c,u)}}{w}=(c,w)$ by
+            \auto{determinant_pair_row_map_apply}.
+        $w\in\natPlusTwo{j}$ by \auto{setminus_elim_left}.
+        $w\neq c$ by \auto{setminus_elim_right,singleton_iff}.
+        $(c,w)\in\Apply{\determinantPairRowOp}{\natPlusTwo{j},c}$ by
+            \auto{determinant_pair_row_member,suc_intro_self}.
+        $\Apply{\determinantDoubleTermFamilyOp}{R,j,A}
+            \in\funs{\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}}{\carrier[R]}$ by
+            \auto{determinant_double_term_family_funs}.
+        $\Apply{\determinantDoubleTermFamilyOp}{R,j,A}$ is a relation by
+            \auto{funs_is_relation}.
+        $\dom{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}
+            =\Apply{\monoidFoldPairIndexOp}{\natPlusTwo{j}}$ by \auto{funs_elim}.
+        $\dom{\restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+            \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}}
+            =\Apply{\determinantPairRowOp}{\natPlusTwo{j},c}$ by
+            \auto{dom_of_restrl_eq_inter,determinant_pair_row_subseteq_index,
+                inter_absorb_supseteq_left}.
+        $(c,w)\in\dom{\restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+            \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}}$ by \auto.
+        $\restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+            \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}$ is a function by
+            \auto{funs_is_function}.
+        $(\restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+            \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}\circ
+            \graphOnDomainOp{\natPlusTwo{j}\setminus\{c\}}{u}{(c,u)})(w)
+            =\apply{\restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+                \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}}{(c,w)}$ by
+            \auto{partial_composition_apply}.
+        Follows by \auto{determinant_pair_row_family_compose}.
+    \end{subproof}
+    $\restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+            \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}\circ
+        \graphOnDomainOp{\natPlusTwo{j}\setminus\{c\}}{u}{(c,u)}\in\funs{\natPlusTwo{j}\setminus\{c\}}{\carrier[R]}$ by
+        \auto{funs_circ,bijections_to_funs}.
+    $\Apply{\determinantDoubleRowFamilyOp}{R,j,A,c}
+        \in\funs{\natPlusTwo{j}\setminus\{c\}}{\carrier[R]}$ by
+        \auto{determinant_row_family_funs}.
+    Hence $\finiteFold{\AdditiveGroup{R}}{\natPlusTwo{j}\setminus\{c\}}{
+            \restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+                \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}\circ
+            \graphOnDomainOp{\natPlusTwo{j}\setminus\{c\}}{u}{(c,u)}}
+        =\finiteFold{\AdditiveGroup{R}}{\natPlusTwo{j}\setminus\{c\}}{
+            \Apply{\determinantDoubleRowFamilyOp}{R,j,A,c}}$ by
+        \auto{monoid_finite_fold_pointwise_congr}.
+    $\finiteFold{\AdditiveGroup{R}}{\natPlusTwo{j}\setminus\{c\}}{
+            \Apply{\determinantDoubleRowFamilyOp}{R,j,A,c}}
+        =\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}\setminus\{c\}}{
+            \Apply{\determinantDoubleRowFamilyOp}{R,j,A,c}}$ by
+        \auto{finite_sum_is_finite_fold}.
+    $\finiteFold{\AdditiveGroup{R}}{
+            \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}{
+            \restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+                \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}}
+        =\finiteSum{\AdditiveGroup{R}}{
+            \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}{
+            \restrl{\Apply{\determinantDoubleTermFamilyOp}{R,j,A}}{
+                \Apply{\determinantPairRowOp}{\natPlusTwo{j},c}}}$ by
+        \auto{finite_sum_is_finite_fold}.
+    $\apply{\Apply{\determinantSumFamilyOp}{R,\suc{j},
+            \Apply{\determinantFamilyOp}{R,\suc{j}},A}}{c}
+        =\finiteSum{\AdditiveGroup{R}}{\natPlusTwo{j}\setminus\{c\}}{
+            \Apply{\determinantDoubleRowFamilyOp}{R,j,A,c}}$ by
+        \auto{determinant_outer_summand_eq_double_row_family_sum}.
+    Follows.
+\end{proof}

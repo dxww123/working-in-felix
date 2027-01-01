@@ -1,0 +1,1781 @@
+\import{category/homological/ext-tor-balancing.tex}
+\import{number-theory/integers.tex}
+\import{algebra/ring/domain-propositions.tex}
+\import{algebra/ring/natural-gcd-bezout.tex}
+\import{nat/gcd-prime.tex}
+\import{nat/divides-iff-gcd.tex}
+
+\section{Ext and Tor of finite cyclic abelian groups}
+
+As a concrete application of the homological algebra library, we explicitly compute
+$\ExtGroup{\IntegerRing}{n}{\CyclicZMod{m}}{\CyclicZMod{k}}$ and
+$\TorGroup{\IntegerRing}{n}{\CyclicZMod{m}}{\CyclicZMod{k}}$ for all positive
+natural numbers $m,k$ and all degrees $n\in\naturals$, where
+$\CyclicZMod{m}=\QuotientModule{\IntegerRing}{
+\LeftRegularModule{\IntegerRing}}{\principalIdeal{\IntegerRing}{m}}$
+denotes the cyclic $\IntegerRing$-module of order $m$.  Using the explicit
+two-term free resolution
+$0\to\LeftRegularModule{\IntegerRing}\xrightarrow{\cdot m}
+\LeftRegularModule{\IntegerRing}\to\CyclicZMod{m}\to 0$
+together with the derived-functor bridge and the canonical identifications
+$\HomModule{\IntegerRing}{\LeftRegularModule{\IntegerRing}}{N}\cong N$ and
+$\TensorProduct{\IntegerRing}{\LeftRegularModule{\IntegerRing}}{N}\cong N$, we
+obtain
+$\ExtGroup{\IntegerRing}{0}{\CyclicZMod{m}}{\CyclicZMod{k}}\cong
+\CyclicZMod{\naturalGcd{m}{k}}$ and
+$\TorGroup{\IntegerRing}{0}{\CyclicZMod{m}}{\CyclicZMod{k}}\cong
+\CyclicZMod{\naturalGcd{m}{k}}$ in degree $0$,
+$\ExtGroup{\IntegerRing}{1}{\CyclicZMod{m}}{\CyclicZMod{k}}\cong
+\CyclicZMod{\naturalGcd{m}{k}}$ and
+$\TorGroup{\IntegerRing}{1}{\CyclicZMod{m}}{\CyclicZMod{k}}\cong
+\CyclicZMod{\naturalGcd{m}{k}}$ in degree $1$, and
+$\ExtGroup{\IntegerRing}{\natPlusTwo{j}}{\CyclicZMod{m}}{\CyclicZMod{k}}\cong
+\ZeroModule{\IntegerRing}$ and
+$\TorGroup{\IntegerRing}{\natPlusTwo{j}}{\CyclicZMod{m}}{\CyclicZMod{k}}\cong
+\ZeroModule{\IntegerRing}$ for every $j\in\naturals$.
+
+\subsection{Cyclic Z-modules and multiplication endomorphisms}
+
+\begin{definition}[Cyclic module Z/mZ over the integer ring]\label{cyclic_z_mod}
+    % @doc quotient module `Z / mZ` of the left regular `Z`-module by the principal ideal `(m)`
+    % @render (\mathrm{Z}/#1\mathrm{Z})
+    $\CyclicZMod{m}=\QuotientModule{\IntegerRing}{
+        \LeftRegularModule{\IntegerRing}}{
+        \principalIdeal{\IntegerRing}{m}}$.
+\end{definition}
+
+\begin{definition}[Scalar multiplication endomorphism on a Z-module]\label{z_mod_mul_map}
+    % @doc `Z`-linear endomorphism `x \mapsto m \cdot x` on a `Z`-module `N`
+    % @render \mathrm{mul}_{#1,#2}
+    $\ZModMulMap{m}{N}=\graphOnDomainOp{\carrier[N]}{x}{m\bullet_{N}x}$.
+\end{definition}
+
+\begin{lemma}[Basic properties of cyclic Z-modules and scalar multiplication maps]\label{cyclic_z_mod_basic}
+    Let $m\in\naturals$.
+    Let $R=\IntegerRing$ and $L=\LeftRegularModule{R}$.
+    Then
+    \begin{enumerate}
+        \item $\CyclicZMod{m}$ is an exact left module over $R$
+        \item $\principalIdeal{R}{m}$ is a submodule of $L$ over $R$
+        \item for every $N$ such that $N$ is a left module over $R$ we have
+            $\ZModMulMap{m}{N}$ is a linear map from $N$ to $N$ over $R$ and
+            for every $x\in\carrier[N]$ we have
+                $\apply{\ZModMulMap{m}{N}}{x}=m\bullet_{N}x$
+        \item for every $U$ such that $U$ is an ext-tor module universe over $R$ we
+            have $L\in\ModCatObj{U}{R}$ and $L$ is a projective object in
+            $\ModCat{U}{R}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $R$ is an integral domain and $R$ is a commutative ring and $R$ is a ring
+        by \obv{integer_ring_is_integral_domain,integer_ring_is_commutative_ring,
+            integer_ring_is_ring}.
+    $\carrier[R]=\Integers$ and $m\in\carrier[R]$ by
+        \obv{integer_ring_carrier,natural_is_integer}.
+    $\principalIdeal{R}{m}$ is an ideal of $R$ by
+        \obv{principal_ideal_is_ideal}.
+    $\principalIdeal{R}{m}$ is a submodule of $L$ over $R$ by
+        \obv{ideal,left_ideal_is_submodule}.
+    $\CyclicZMod{m}$ is an exact left module over $R$ by
+        \obv{cyclic_z_mod,quotient_module_is_exact,
+            left_regular_module_is_exact}.
+    Show that for every $N$ such that $N$ is a left module over $R$ we have
+        $\ZModMulMap{m}{N}$ is a linear map from $N$ to $N$ over $R$ and
+        for every $x\in\carrier[N]$ we have
+            $\apply{\ZModMulMap{m}{N}}{x}=m\bullet_{N}x$.
+    \begin{subproof}
+        Fix $N$.
+        Assume $N$ is a left module over $R$.
+        Let $f=\ZModMulMap{m}{N}$.
+        For every $x\in\carrier[N]$ we have $f(x)=m\bullet_{N}x$ by
+            \auto{z_mod_mul_map,logical_graph_on_domain_apply}.
+        $f\in\funs{\carrier[N]}{\carrier[N]}$ by
+            \auto{z_mod_mul_map,logical_graph_on_domain_type,
+                module_scalar_type}.
+        Show that for all $x,y\in\carrier[N]$ we have
+            $f(\vectorAdd[N](x,y))=\vectorAdd[N](f(x),f(y))$.
+        \begin{subproof}
+            Fix $x,y\in\carrier[N]$.
+            $\vectorAdd[N](x,y)\in\carrier[N]$ by
+                \obv{module_is_group,group_is_monoid,monoid_is_magma,
+                    magma_welldef}.
+            Follows by \auto{module_scalar_vector_distributive}.
+        \end{subproof}
+        For every $a\in\carrier[R]$ we have
+            for every $x\in\carrier[N]$ we have
+                $f(a\bullet_{N}x)=a\bullet_{N}f(x)$ by
+            \auto{module_scalar_associative,commutative_ring_mul_commutative,
+                module_scalar_type}.
+        Follows by \auto{linear_map_expanded_iff}.
+    \end{subproof}
+    Show that for every $U$ such that $U$ is an ext-tor module universe over $R$
+        we have $L\in\ModCatObj{U}{R}$ and $L$ is a projective object in
+        $\ModCat{U}{R}$.
+    \begin{subproof}
+        Fix $U$.
+        Assume $U$ is an ext-tor module universe over $R$.
+        $U$ is a homological module universe over $R$ and
+            $U$ is a module universe over $R$ by
+            \obv{ext_tor_module_universe,homological_module_universe}.
+        $L\in U$ by \obv{homological_module_universe}.
+        $L\in\ModCatObj{U}{R}$ by
+            \auto{left_regular_module_is_exact,mod_cat_obj,
+                logical_separation_iff}.
+        Follows by \obv{left_regular_module_is_projective}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Cohomology of two-term complexes and conjugate endomorphisms}
+
+\begin{lemma}[Kernels and cokernels of conjugate endomorphisms]\label{kernel_cokernel_conjugate}
+    Let $A$ be an abelian category.
+    Let $X,N\in\catObj[A]$.
+    Suppose $\Phi$ is an isomorphism from $X$ to $N$ in $A$ and
+        $\Phi_i$ is a categorical inverse of $\Phi$ from $X$ to $N$ in $A$.
+    Let $K_0,C_0\in\catObj[A]$.
+    Let $f\in\CatHom{A}{X}{X}$ and $g\in\CatHom{A}{N}{N}$.
+    Suppose $\CatComp{A}{\Phi}{f}=\CatComp{A}{g}{\Phi}$.
+    Suppose $k_0$ is a kernel from $K_0$ of $g$ between $N$ and $N$ in $A$.
+    Suppose $q_0$ is a cokernel to $C_0$ of $g$ between $N$ and $N$ in $A$.
+    Then $\CatComp{A}{\Phi_i}{k_0}$ is a kernel from $K_0$ of $f$ between $X$
+        and $X$ in $A$ and
+        $\CatComp{A}{q_0}{\Phi}$ is a cokernel to $C_0$ of $f$ between $X$ and
+        $X$ in $A$.
+\end{lemma}
+\begin{proof}
+    $A$ is an additive category and $A$ is a preadditive category and $A$ is a
+        category by
+        \obv{abelian_is_additive,additive_is_preadditive,
+            preadditive_is_category}.
+    $\Phi\in\CatHom{A}{X}{N}$ and $\Phi_i\in\CatHom{A}{N}{X}$ and
+        $\CatComp{A}{\Phi_i}{\Phi}=\CatId{A}{X}$ and
+        $\CatComp{A}{\Phi}{\Phi_i}=\CatId{A}{N}$ by
+        \obv{cat_is_iso,cat_is_inverse}.
+    $k_0\in\CatHom{A}{K_0}{N}$ and $\CatComp{A}{g}{k_0}=\MorZero{A}{K_0}{N}$
+        and $q_0\in\CatHom{A}{N}{C_0}$ and
+        $\CatComp{A}{q_0}{g}=\MorZero{A}{N}{C_0}$ by
+        \obv{is_kernel,is_cokernel}.
+    $\CatComp{A}{f}{\Phi_i}=\CatComp{A}{\Phi_i}{g}$ by
+        \auto{cat_comp_assoc,cat_id_comp,cat_comp_id,cat_comp_mem}.
+    Show that $\CatComp{A}{\Phi_i}{k_0}$ is a kernel from $K_0$ of $f$ between
+        $X$ and $X$ in $A$.
+    \begin{subproof}
+        Let $k=\CatComp{A}{\Phi_i}{k_0}$.
+        $k\in\CatHom{A}{K_0}{X}$ by \obv{cat_comp_mem}.
+        $\CatComp{A}{f}{k}=\CatComp{A}{\CatComp{A}{f}{\Phi_i}}{k_0}=
+            \CatComp{A}{\CatComp{A}{\Phi_i}{g}}{k_0}=
+            \CatComp{A}{\Phi_i}{\CatComp{A}{g}{k_0}}=\MorZero{A}{K_0}{X}$ by
+            \auto{cat_comp_assoc,cat_comp_zero_right,cat_comp_mem}.
+        Show that for every $T\in\catObj[A]$ we have
+            for every $h\in\CatHom{A}{T}{X}$ such that
+                $\CatComp{A}{f}{h}=\MorZero{A}{T}{X}$ there exists
+                $u\in\CatHom{A}{T}{K_0}$ such that
+                ($\CatComp{A}{k}{u}=h$ and
+                for every $u'\in\CatHom{A}{T}{K_0}$ such that
+                    $\CatComp{A}{k}{u'}=h$ we have $u'=u$).
+        \begin{subproof}
+            Fix $T\in\catObj[A]$.
+            Fix $h\in\CatHom{A}{T}{X}$.
+            Assume $\CatComp{A}{f}{h}=\MorZero{A}{T}{X}$.
+            Let $h'=\CatComp{A}{\Phi}{h}$.
+            $h'\in\CatHom{A}{T}{N}$ by \obv{cat_comp_mem}.
+            $\CatComp{A}{g}{h'}=\CatComp{A}{\CatComp{A}{g}{\Phi}}{h}=
+                \CatComp{A}{\CatComp{A}{\Phi}{f}}{h}=
+                \CatComp{A}{\Phi}{\CatComp{A}{f}{h}}=\MorZero{A}{T}{N}$ by
+                \auto{cat_comp_assoc,cat_comp_zero_right,cat_comp_mem}.
+            Take $u\in\CatHom{A}{T}{K_0}$ such that
+                $\CatComp{A}{k_0}{u}=h'$ and
+                for every $u'\in\CatHom{A}{T}{K_0}$ such that
+                    $\CatComp{A}{k_0}{u'}=h'$ we have $u'=u$ by
+                \auto{is_kernel}.
+            $\CatComp{A}{k}{u}=\CatComp{A}{\Phi_i}{\CatComp{A}{k_0}{u}}=
+                \CatComp{A}{\Phi_i}{\CatComp{A}{\Phi}{h}}=
+                \CatComp{A}{\CatComp{A}{\Phi_i}{\Phi}}{h}=h$ by
+                \auto{cat_comp_assoc,cat_id_comp,cat_comp_mem}.
+            Show that for every $u'\in\CatHom{A}{T}{K_0}$ such that
+                $\CatComp{A}{k}{u'}=h$ we have $u'=u$.
+            \begin{subproof}
+                Fix $u'\in\CatHom{A}{T}{K_0}$.
+                Assume $\CatComp{A}{k}{u'}=h$.
+                $\CatComp{A}{k_0}{u'}=
+                    \CatComp{A}{\CatComp{A}{\Phi}{\Phi_i}}{\CatComp{A}{k_0}{u'}}=
+                    \CatComp{A}{\Phi}{\CatComp{A}{k}{u'}}=h'$ by
+                    \auto{cat_comp_assoc,cat_id_comp,cat_comp_mem}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{is_kernel}.
+    \end{subproof}
+    Show that $\CatComp{A}{q_0}{\Phi}$ is a cokernel to $C_0$ of $f$ between
+        $X$ and $X$ in $A$.
+    \begin{subproof}
+        Let $q=\CatComp{A}{q_0}{\Phi}$.
+        $q\in\CatHom{A}{X}{C_0}$ by \obv{cat_comp_mem}.
+        $\CatComp{A}{q}{f}=\CatComp{A}{q_0}{\CatComp{A}{\Phi}{f}}=
+            \CatComp{A}{q_0}{\CatComp{A}{g}{\Phi}}=
+            \CatComp{A}{\CatComp{A}{q_0}{g}}{\Phi}=\MorZero{A}{X}{C_0}$ by
+            \auto{cat_comp_assoc,cat_comp_zero_left,cat_comp_mem}.
+        Show that for every $T\in\catObj[A]$ we have
+            for every $h\in\CatHom{A}{X}{T}$ such that
+                $\CatComp{A}{h}{f}=\MorZero{A}{X}{T}$ there exists
+                $u\in\CatHom{A}{C_0}{T}$ such that
+                ($\CatComp{A}{u}{q}=h$ and
+                for every $u'\in\CatHom{A}{C_0}{T}$ such that
+                    $\CatComp{A}{u'}{q}=h$ we have $u'=u$).
+        \begin{subproof}
+            Fix $T\in\catObj[A]$.
+            Fix $h\in\CatHom{A}{X}{T}$.
+            Assume $\CatComp{A}{h}{f}=\MorZero{A}{X}{T}$.
+            Let $h'=\CatComp{A}{h}{\Phi_i}$.
+            $h'\in\CatHom{A}{N}{T}$ by \obv{cat_comp_mem}.
+            $\CatComp{A}{h'}{g}=\CatComp{A}{h}{\CatComp{A}{\Phi_i}{g}}=
+                \CatComp{A}{h}{\CatComp{A}{f}{\Phi_i}}=
+                \CatComp{A}{\CatComp{A}{h}{f}}{\Phi_i}=\MorZero{A}{N}{T}$ by
+                \auto{cat_comp_assoc,cat_comp_zero_left,cat_comp_mem}.
+            Take $u\in\CatHom{A}{C_0}{T}$ such that
+                $\CatComp{A}{u}{q_0}=h'$ and
+                for every $u'\in\CatHom{A}{C_0}{T}$ such that
+                    $\CatComp{A}{u'}{q_0}=h'$ we have $u'=u$ by
+                \auto{is_cokernel}.
+            $\CatComp{A}{u}{q}=\CatComp{A}{\CatComp{A}{u}{q_0}}{\Phi}=
+                \CatComp{A}{h}{\CatComp{A}{\Phi_i}{\Phi}}=h$ by
+                \auto{cat_comp_assoc,cat_comp_id,cat_comp_mem}.
+            Show that for every $u'\in\CatHom{A}{C_0}{T}$ such that
+                $\CatComp{A}{u'}{q}=h$ we have $u'=u$.
+            \begin{subproof}
+                Fix $u'\in\CatHom{A}{C_0}{T}$.
+                Assume $\CatComp{A}{u'}{q}=h$.
+                $\CatComp{A}{u'}{q_0}=
+                    \CatComp{A}{\CatComp{A}{u'}{q_0}}{\CatComp{A}{\Phi}{\Phi_i}}=
+                    \CatComp{A}{\CatComp{A}{u'}{q}}{\Phi_i}=h'$ by
+                    \auto{cat_comp_assoc,cat_comp_id,cat_comp_mem}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{is_cokernel}.
+    \end{subproof}
+    Follows.
+\end{proof}
+
+\begin{lemma}[Cohomology of a two-term cochain complex]\label{cohom_two_term_complex}
+    Let $A$ be an abelian category.
+    Suppose $K$ is a cochain complex in $A$.
+    Let $a\in\Integers$ and $b=\ZSucc{a}$.
+    Suppose for every $s\in\Integers$ such that $s\neq a$ and $s\neq b$
+        we have $\CochainAt{K}{s}$ is a zero object in $A$.
+    Suppose $k$ is a kernel from $K_0$ of $\CochainD{K}{a}$ between
+        $\CochainAt{K}{a}$ and $\CochainAt{K}{b}$ in $A$.
+    Suppose $q$ is a cokernel to $C_0$ of $\CochainD{K}{a}$ between
+        $\CochainAt{K}{a}$ and $\CochainAt{K}{b}$ in $A$.
+    Then
+    \begin{enumerate}
+        \item $\CatId{A}{K_0}$ is a cohomology projection to $K_0$ of $K$ at $a$
+            through $k$ from $K_0$ in $A$
+        \item $q$ is a cohomology projection to $C_0$ of $K$ at $b$ through
+            $\CatId{A}{\CochainAt{K}{b}}$ from $\CochainAt{K}{b}$ in $A$
+        \item for every $s\in\Integers$ such that $s\neq a$ and $s\neq b$ we
+            have $\CohomObj{A}{s}{K}$ is a zero object in $A$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $A$ is an additive category and $A$ is a preadditive category and $A$ is a
+        category by
+        \obv{abelian_is_additive,additive_is_preadditive,
+            preadditive_is_category}.
+    $b\in\Integers$ and $\ZPred{a}\in\Integers$ and
+        $\ZPred{b}=a$ and $\ZSucc{\ZPred{a}}=a$ by \auto{z_succ_pred_laws}.
+    $\ZSucc{b}\in\Integers$ by \auto{z_succ_pred_laws}.
+    $\ZPred{a}\realLt a$ and $a\realLt b$ and
+        $b\realLt\ZSucc{b}$ by
+        \auto{integer_lt_successor}.
+    $\ZPred{a}\neq a$ and $\ZPred{a}\neq b$ and
+        $\ZSucc{b}\neq a$ and $\ZSucc{b}\neq b$ by
+        \auto{real_lt_irreflexive,real_lt_transitive,
+            integer_is_real}.
+    Let $X=\CochainAt{K}{a}$, $Y=\CochainAt{K}{b}$,
+        $W=\CochainAt{K}{\ZPred{a}}$, and $V=\CochainAt{K}{\ZSucc{b}}$.
+    $X,Y,W,V\in\catObj[A]$ and $W$ is a zero object in $A$ and
+        $V$ is a zero object in $A$ by \auto{cochain_complex_props}.
+    $K_0\in\catObj[A]$ and $C_0\in\catObj[A]$ and
+        $k\in\CatHom{A}{K_0}{X}$ and $q\in\CatHom{A}{Y}{C_0}$ by
+        \obv{is_kernel,is_cokernel}.
+    Show that $\CatId{A}{K_0}$ is a cohomology projection to $K_0$ of $K$ at
+        $a$ through $k$ from $K_0$ in $A$.
+    \begin{subproof}
+        Let $b_a=\MorZero{A}{W}{K_0}$.
+        $b_a\in\CatHom{A}{W}{K_0}$ by \obv{mor_zero_mem_any}.
+        $\CochainD{K}{\ZPred{a}}\in\CatHom{A}{W}{X}$ by
+            \auto{cochain_complex_props,z_succ_pred_laws}.
+        $\CochainD{K}{\ZPred{a}}=\MorZero{A}{W}{X}$ by
+            \auto{comp_through_zero_object_eq_zero,cat_comp_id,cat_id_mem}.
+        $\CatComp{A}{k}{b_a}=\CochainD{K}{\ZPred{a}}$ by
+            \auto{cat_comp_zero_right}.
+        Show that $\CatId{A}{K_0}$ is a cokernel to $K_0$ of $b_a$ between $W$
+            and $K_0$ in $A$.
+        \begin{subproof}
+            $\CatId{A}{K_0}\in\CatHom{A}{K_0}{K_0}$ and
+                $\CatComp{A}{\CatId{A}{K_0}}{b_a}=\MorZero{A}{W}{K_0}$ by
+                \auto{cat_id_mem,cat_id_comp}.
+            Show that for every $T\in\catObj[A]$ we have
+                for every $h\in\CatHom{A}{K_0}{T}$ such that
+                    $\CatComp{A}{h}{b_a}=\MorZero{A}{W}{T}$ there exists
+                    $u\in\CatHom{A}{K_0}{T}$ such that
+                    ($\CatComp{A}{u}{\CatId{A}{K_0}}=h$ and
+                    for every $u'\in\CatHom{A}{K_0}{T}$ such that
+                        $\CatComp{A}{u'}{\CatId{A}{K_0}}=h$ we have $u'=u$).
+            \begin{subproof}
+                Fix $T\in\catObj[A]$.
+                Fix $h\in\CatHom{A}{K_0}{T}$.
+                Assume $\CatComp{A}{h}{b_a}=\MorZero{A}{W}{T}$.
+                $\CatComp{A}{h}{\CatId{A}{K_0}}=h$ and
+                    for every $u'\in\CatHom{A}{K_0}{T}$ such that
+                        $\CatComp{A}{u'}{\CatId{A}{K_0}}=h$ we have $u'=h$ by
+                    \auto{cat_comp_id}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{is_cokernel}.
+        \end{subproof}
+        Follows by \auto{is_cohomology_at}.
+    \end{subproof}
+    Show that $q$ is a cohomology projection to $C_0$ of $K$ at $b$ through
+        $\CatId{A}{Y}$ from $Y$ in $A$.
+    \begin{subproof}
+        $\CochainD{K}{b}\in\CatHom{A}{Y}{V}$ by \auto{cochain_complex_props}.
+        $\CochainD{K}{b}=\MorZero{A}{Y}{V}$ by
+            \auto{comp_through_zero_object_eq_zero,cat_id_comp,cat_id_mem}.
+        Show that $\CatId{A}{Y}$ is a kernel from $Y$ of $\CochainD{K}{b}$
+            between $Y$ and $V$ in $A$.
+        \begin{subproof}
+            $\CatId{A}{Y}\in\CatHom{A}{Y}{Y}$ and
+                $\CatComp{A}{\CochainD{K}{b}}{\CatId{A}{Y}}=\MorZero{A}{Y}{V}$
+                by \auto{cat_id_mem,cat_comp_id}.
+            Show that for every $T\in\catObj[A]$ we have
+                for every $h\in\CatHom{A}{T}{Y}$ such that
+                    $\CatComp{A}{\CochainD{K}{b}}{h}=\MorZero{A}{T}{V}$ there
+                    exists $u\in\CatHom{A}{T}{Y}$ such that
+                    ($\CatComp{A}{\CatId{A}{Y}}{u}=h$ and
+                    for every $u'\in\CatHom{A}{T}{Y}$ such that
+                        $\CatComp{A}{\CatId{A}{Y}}{u'}=h$ we have $u'=u$).
+            \begin{subproof}
+                Fix $T\in\catObj[A]$.
+                Fix $h\in\CatHom{A}{T}{Y}$.
+                Assume $\CatComp{A}{\CochainD{K}{b}}{h}=\MorZero{A}{T}{V}$.
+                $\CatComp{A}{\CatId{A}{Y}}{h}=h$ and
+                    for every $u'\in\CatHom{A}{T}{Y}$ such that
+                        $\CatComp{A}{\CatId{A}{Y}}{u'}=h$ we have $u'=h$ by
+                    \auto{cat_id_comp}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{is_kernel}.
+        \end{subproof}
+        $\CochainD{K}{\ZPred{b}}=\CochainD{K}{a}$ and
+            $\CochainD{K}{a}\in\CatHom{A}{X}{Y}$ and
+            $\CatComp{A}{\CatId{A}{Y}}{\CochainD{K}{\ZPred{b}}}=
+                \CochainD{K}{\ZPred{b}}$ by
+            \auto{cochain_complex_props,cat_id_comp}.
+        Follows by \auto{is_cohomology_at}.
+    \end{subproof}
+    Show that for every $s\in\Integers$ such that $s\neq a$ and
+        $s\neq b$ we have $\CohomObj{A}{s}{K}$ is a zero object in $A$.
+    \begin{subproof}
+        Fix $s\in\Integers$.
+        Assume $s\neq a$ and $s\neq b$.
+        Let $H=\CohomObj{A}{s}{K}$.
+        $H\in\catObj[A]$ by \auto{cohom_witness_props}.
+        Let $w=\CohomWitness{A}{s}{K}$.
+        Let $Z=\snd{\fst{w}}$, $k_s=\fst{\snd{w}}$, and $q_s=\snd{\snd{w}}$.
+        $q_s$ is a cohomology projection to $H$ of $K$ at $s$ through $k_s$
+            from $Z$ in $A$ by \auto{cohom_witness_props}.
+        $k_s$ is a kernel from $Z$ of $\CochainD{K}{s}$ between
+            $\CochainAt{K}{s}$ and $\CochainAt{K}{\ZSucc{s}}$ in $A$ by
+            \auto{is_cohomology_at}.
+        $Z\in\catObj[A]$ by \auto{is_kernel}.
+        Take $b_s\in\CatHom{A}{\CochainAt{K}{\ZPred{s}}}{Z}$ such that
+            $\CatComp{A}{k_s}{b_s}=\CochainD{K}{\ZPred{s}}$ and
+            $q_s$ is a cokernel to $H$ of $b_s$ between
+                $\CochainAt{K}{\ZPred{s}}$ and $Z$ in $A$ by
+            \auto{is_cohomology_at}.
+        $\CochainAt{K}{s}$ is a zero object in $A$ and
+            $\CochainAt{K}{s}\in\catObj[A]$ and
+            $\CochainAt{K}{\ZSucc{s}}\in\catObj[A]$ by
+            \auto{cochain_complex_props,z_succ_pred_laws}.
+        Let $h_0=\MorZero{A}{Z}{\CochainAt{K}{s}}$.
+        $k_s\in\CatHom{A}{Z}{\CochainAt{K}{s}}$ and
+            $h_0\in\CatHom{A}{Z}{\CochainAt{K}{s}}$ and
+            $\CatComp{A}{\CochainD{K}{s}}{h_0}=
+                \MorZero{A}{Z}{\CochainAt{K}{\ZSucc{s}}}$ by
+            \auto{is_kernel,mor_zero_mem_any,cat_comp_zero_right,
+                cochain_complex_props}.
+        $\CatId{A}{Z}\in\CatHom{A}{Z}{Z}$ and
+            $\MorZero{A}{Z}{Z}\in\CatHom{A}{Z}{Z}$ by
+            \obv{cat_id_mem,mor_zero_mem_any}.
+        $\CatComp{A}{k_s}{\CatId{A}{Z}}=h_0$ and
+            $\CatComp{A}{k_s}{\MorZero{A}{Z}{Z}}=h_0$ by
+            \auto{comp_through_zero_object_eq_zero,cat_id_comp,cat_comp_id,
+                cat_id_mem,cat_comp_zero_right}.
+        Take $u_Z\in\CatHom{A}{Z}{Z}$ such that
+            $\CatComp{A}{k_s}{u_Z}=h_0$ and
+            for every $u'\in\CatHom{A}{Z}{Z}$ such that
+                $\CatComp{A}{k_s}{u'}=h_0$ we have $u'=u_Z$ by \auto{is_kernel}.
+        $\CatId{A}{Z}=\MorZero{A}{Z}{Z}$ by \auto.
+        $Z$ is a zero object in $A$ by \obv{zero_object_iff_id_eq_zero}.
+        Let $g_0=\MorZero{A}{Z}{H}$.
+        $q_s\in\CatHom{A}{Z}{H}$ and $g_0\in\CatHom{A}{Z}{H}$ and
+            $\CatComp{A}{g_0}{b_s}=\MorZero{A}{\CochainAt{K}{\ZPred{s}}}{H}$ by
+            \auto{is_cokernel,mor_zero_mem_any,cat_comp_zero_left,
+                cochain_complex_props,z_succ_pred_laws}.
+        $\CatId{A}{H}\in\CatHom{A}{H}{H}$ and
+            $\MorZero{A}{H}{H}\in\CatHom{A}{H}{H}$ by
+            \obv{cat_id_mem,mor_zero_mem_any}.
+        $\CatComp{A}{\CatId{A}{H}}{q_s}=g_0$ and
+            $\CatComp{A}{\MorZero{A}{H}{H}}{q_s}=g_0$ by
+            \auto{comp_through_zero_object_eq_zero,cat_id_comp,cat_comp_id,
+                cat_id_mem,cat_comp_zero_left}.
+        Take $u_H\in\CatHom{A}{H}{H}$ such that
+            $\CatComp{A}{u_H}{q_s}=g_0$ and
+            for every $u'\in\CatHom{A}{H}{H}$ such that
+                $\CatComp{A}{u'}{q_s}=g_0$ we have $u'=u_H$ by
+            \auto{is_cokernel}.
+        $\CatId{A}{H}=\MorZero{A}{H}{H}$ by \auto.
+        Follows by \obv{zero_object_iff_id_eq_zero}.
+    \end{subproof}
+    Follows.
+\end{proof}
+
+\begin{lemma}[Exactness at zero objects and monomorphisms out of zero objects]\label{exact_at_zero_and_mono}
+    Let $A$ be an abelian category.
+    Let $X,Y,Z\in\catObj[A]$.
+    Then
+    \begin{enumerate}
+        \item if $Z$ is a zero object in $A$, then
+            for every $f\in\CatHom{A}{X}{Z}$ we have
+            for every $g\in\CatHom{A}{Z}{Y}$ we have
+                $f$ is sequentially exact with $g$ from $X$ at $Z$ to $Y$ in $A$
+        \item if $X$ is a zero object in $A$, then
+            for every $g$ such that $g$ is a monomorphism from $Y$ to $Z$ in $A$
+                we have
+                $\MorZero{A}{X}{Y}$ is sequentially exact with $g$ from $X$ at
+                $Y$ to $Z$ in $A$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $A$ is an additive category and $A$ is a preadditive category and $A$ is a
+        category by
+        \obv{abelian_is_additive,additive_is_preadditive,
+            preadditive_is_category}.
+    Show that if $Z$ is a zero object in $A$, then
+        for every $f\in\CatHom{A}{X}{Z}$ we have
+        for every $g\in\CatHom{A}{Z}{Y}$ we have
+            $f$ is sequentially exact with $g$ from $X$ at $Z$ to $Y$ in $A$.
+    \begin{subproof}
+        Assume $Z$ is a zero object in $A$.
+        Fix $f\in\CatHom{A}{X}{Z}$.
+        Fix $g\in\CatHom{A}{Z}{Y}$.
+        $f=\MorZero{A}{X}{Z}$ and $g=\MorZero{A}{Z}{Y}$ by
+            \auto{comp_through_zero_object_eq_zero,cat_id_comp,cat_comp_id,
+                cat_id_mem}.
+        $\CatComp{A}{g}{f}=\MorZero{A}{X}{Y}$ by \auto{cat_comp_zero_left}.
+        Show that $\CatId{A}{Z}$ is a kernel from $Z$ of $g$ between $Z$ and
+            $Y$ in $A$.
+        \begin{subproof}
+            $\CatId{A}{Z}\in\CatHom{A}{Z}{Z}$ and
+                $\CatComp{A}{g}{\CatId{A}{Z}}=\MorZero{A}{Z}{Y}$ by
+                \auto{cat_id_mem,cat_comp_id}.
+            Show that for every $T\in\catObj[A]$ we have
+                for every $h\in\CatHom{A}{T}{Z}$ such that
+                    $\CatComp{A}{g}{h}=\MorZero{A}{T}{Y}$ there exists
+                    $u\in\CatHom{A}{T}{Z}$ such that
+                    ($\CatComp{A}{\CatId{A}{Z}}{u}=h$ and
+                    for every $u'\in\CatHom{A}{T}{Z}$ such that
+                        $\CatComp{A}{\CatId{A}{Z}}{u'}=h$ we have $u'=u$).
+            \begin{subproof}
+                Fix $T\in\catObj[A]$.
+                Fix $h\in\CatHom{A}{T}{Z}$.
+                Assume $\CatComp{A}{g}{h}=\MorZero{A}{T}{Y}$.
+                $\CatComp{A}{\CatId{A}{Z}}{h}=h$ and
+                    for every $u'\in\CatHom{A}{T}{Z}$ such that
+                        $\CatComp{A}{\CatId{A}{Z}}{u'}=h$ we have $u'=h$ by
+                    \auto{cat_id_comp}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{is_kernel}.
+        \end{subproof}
+        Show that $f$ is an epimorphism from $X$ to $Z$ in $A$.
+        \begin{subproof}
+            For every $T\in\catObj[A]$ we have
+                for all $h_1,h_2\in\CatHom{A}{Z}{T}$ we have
+                    $h_1=\MorZero{A}{Z}{T}=h_2$ by
+                \auto{comp_through_zero_object_eq_zero,cat_comp_id,cat_id_mem}.
+            Follows by \auto{cat_is_epi}.
+        \end{subproof}
+        $\CatComp{A}{\CatId{A}{Z}}{f}=f$ by \obv{cat_id_comp}.
+        Follows by \auto{is_exact_at}.
+    \end{subproof}
+    Show that if $X$ is a zero object in $A$, then
+        for every $g$ such that $g$ is a monomorphism from $Y$ to $Z$ in $A$
+            we have
+            $\MorZero{A}{X}{Y}$ is sequentially exact with $g$ from $X$ at $Y$
+            to $Z$ in $A$.
+    \begin{subproof}
+        Assume $X$ is a zero object in $A$.
+        Fix $g$.
+        Assume $g$ is a monomorphism from $Y$ to $Z$ in $A$.
+        $g\in\CatHom{A}{Y}{Z}$ by \obv{cat_is_mono}.
+        Let $f=\MorZero{A}{X}{Y}$.
+        $f\in\CatHom{A}{X}{Y}$ and $\CatComp{A}{g}{f}=\MorZero{A}{X}{Z}$ by
+            \auto{mor_zero_mem_any,cat_comp_zero_right}.
+        Show that $f$ is a kernel from $X$ of $g$ between $Y$ and $Z$ in $A$.
+        \begin{subproof}
+            Show that for every $T\in\catObj[A]$ we have
+                for every $h\in\CatHom{A}{T}{Y}$ such that
+                    $\CatComp{A}{g}{h}=\MorZero{A}{T}{Z}$ there exists
+                    $u\in\CatHom{A}{T}{X}$ such that
+                    ($\CatComp{A}{f}{u}=h$ and
+                    for every $u'\in\CatHom{A}{T}{X}$ such that
+                        $\CatComp{A}{f}{u'}=h$ we have $u'=u$).
+            \begin{subproof}
+                Fix $T\in\catObj[A]$.
+                Fix $h\in\CatHom{A}{T}{Y}$.
+                Assume $\CatComp{A}{g}{h}=\MorZero{A}{T}{Z}$.
+                $\MorZero{A}{T}{Y}\in\CatHom{A}{T}{Y}$ and
+                    $\CatComp{A}{g}{\MorZero{A}{T}{Y}}=\MorZero{A}{T}{Z}$ by
+                    \auto{mor_zero_mem_any,cat_comp_zero_right}.
+                $h=\MorZero{A}{T}{Y}$ by \auto{cat_is_mono}.
+                Let $u=\MorZero{A}{T}{X}$.
+                $u\in\CatHom{A}{T}{X}$ and $\CatComp{A}{f}{u}=h$ by
+                    \auto{mor_zero_mem_any,cat_comp_zero_left}.
+                For every $u'\in\CatHom{A}{T}{X}$ we have $u'=u$ by
+                    \auto{comp_through_zero_object_eq_zero,cat_id_comp,
+                        cat_id_mem}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{is_kernel}.
+        \end{subproof}
+        $\CatId{A}{X}$ is an epimorphism from $X$ to $X$ in $A$ and
+            $\CatComp{A}{f}{\CatId{A}{X}}=f$ by
+            \auto{cat_id_is_iso,cat_iso_is_mono_and_epi,cat_comp_id}.
+        Follows by \auto{is_exact_at}.
+    \end{subproof}
+    Follows.
+\end{proof}
+
+\subsection{Two-term projective resolution and general Ext/Tor formulas}
+
+\begin{lemma}[The two-term projective resolution of a finite cyclic group]\label{cyclic_z_mod_two_term_projective_resolution}
+    Let $m\in\naturals$.
+    Suppose $m\neq0$.
+    Let $R=\IntegerRing$.
+    Suppose $U$ is an ext-tor module universe over $R$.
+    Let $M=\CyclicZMod{m}$.
+    Suppose $M\in\ModCatObj{U}{R}$.
+    Let $A=\ModCat{U}{R}$ and $L=\LeftRegularModule{R}$.
+    Let $m_1=\ZPred{0}$.
+    Then there exist $P,\pi$ such that
+        \begin{enumerate}
+            \item $\pi$ is a projective resolution of $M$ by $P$ in $A$
+            \item $\CochainAt{P}{0}=L$
+            \item $\CochainAt{P}{m_1}=L$
+            \item $\CochainD{P}{m_1}=\ZModMulMap{m}{L}$
+            \item for every $s\in\Integers$ such that
+                $s\neq 0$ and $s\neq m_1$ we have
+                $\CochainAt{P}{s}=\ZeroModule{R}$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $R$ is an integral domain and $R$ is a commutative ring and $R$ is a ring
+        by \obv{integer_ring_is_integral_domain,integer_ring_is_commutative_ring,
+            integer_ring_is_ring}.
+    $U$ is a homological module universe over $R$ and
+        $U$ is a module universe over $R$ by
+        \obv{ext_tor_module_universe,homological_module_universe}.
+    $A$ is an abelian category by \obv{mod_cat_abelian_class}.
+    $A$ is an additive category and $A$ is a preadditive category and $A$ is a
+        category by
+        \obv{abelian_is_additive,additive_is_preadditive,
+            preadditive_is_category}.
+    $\carrier[L]=\carrier[R]$ and $\vectorZero[L]=\ringZero[R]$ by
+        \auto{left_regular_module_carrier,left_regular_module_fields,
+            additive_group_fields}.
+    $\principalIdeal{R}{m}$ is a submodule of $L$ over $R$ by
+        \obv{cyclic_z_mod_basic}.
+    $L$ is a left module over $R$ and $M$ is a left module over $R$ by
+        \auto{left_regular_module_is_exact,cyclic_z_mod_basic}.
+    Show that $M\in\ModCatObj{U}{R}$ and
+        $L\in\ModCatObj{U}{R}$ and $L$ is a projective object in $A$ and
+        $\ZeroModule{R}\in\ModCatObj{U}{R}$ and
+        $\ZeroModule{R}$ is a zero object in $A$.
+    \begin{subproof}
+        Follows by \auto{cyclic_z_mod_basic,mod_cat_obj,logical_separation_iff,
+            pairset_iff,subseteq,module_universe,zero_module_is_exact,
+            mod_cat_is_additive}.
+    \end{subproof}
+    Let $\mu=\ZModMulMap{m}{L}$ and
+        $\pi=\groupQuotientProjection{\ModuleAdditiveGroup{L}}{
+            \principalIdeal{R}{m}}$.
+    Show that $\mu$ is short exact with $\pi$ from $L$ at $L$ to $M$ in $A$.
+    \begin{subproof}
+        $\mu$ is a linear map from $L$ to $L$ over $R$ by
+            \auto{cyclic_z_mod_basic}.
+        $\pi$ is a linear map from $L$ to $M$ over $R$ by
+            \auto{quotient_module_projection_linear,cyclic_z_mod}.
+        $\mu\in\CatHom{A}{L}{L}$ and $\pi\in\CatHom{A}{L}{M}$ by
+            \auto{mod_cat_ops,mod_cat_fields}.
+        $m\in\carrier[R]$ and $m\neq\ringZero[R]$ by
+            \auto{integer_ring_carrier,integer_ring_zero,natural_is_integer,omega_empty}.
+        Show that $\mu$ is injective.
+        \begin{subproof}
+            Show that for every $x\in\carrier[L]$ such that
+                $\mu(x)=\vectorZero[L]$ we have $x=\vectorZero[L]$.
+            \begin{subproof}
+                Fix $x\in\carrier[L]$.
+                Assume $\mu(x)=\vectorZero[L]$.
+                $m*_{R}x=\ringZero[R]$ by
+                    \auto{cyclic_z_mod_basic,left_regular_scalar_apply}.
+                $x=\ringZero[R]$ by
+                    \auto{integral_domain_no_zero_divisors}.
+                Follows.
+            \end{subproof}
+            $\moduleKernel{\mu}{L}=\{\vectorZero[L]\}$ by
+                \auto{module_kernel_iff,linear_map_zero,singleton_iff,
+                    subseteq_antisymmetric,subseteq,module_is_group,
+                    group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+            Follows by \auto{linear_map_injective_iff_kernel_zero}.
+        \end{subproof}
+        $\pi\in\surj{\carrier[L]}{\carrier[M]}$ by
+            \auto{quotient_module_projection_surjective,cyclic_z_mod}.
+        $\mu$ is a monomorphism from $L$ to $L$ in $A$ by
+            \auto{mod_cat_mono_epi_iso,mod_cat_fields}.
+        $\pi$ is an epimorphism from $L$ to $M$ in $A$ by
+            \auto{mod_cat_mono_epi_iso,mod_cat_fields}.
+        Show that $\moduleImage{\mu}{L}=\principalIdeal{R}{m}$.
+        \begin{subproof}
+            Show that for every $y\in\moduleImage{\mu}{L}$ we have
+                $y\in\principalIdeal{R}{m}$.
+            \begin{subproof}
+                Fix $y\in\moduleImage{\mu}{L}$.
+                Take $x\in\carrier[L]$ such that $\mu(x)=y$ by
+                    \obv{module_image_iff}.
+                $y=m*_{R}x$ by
+                    \auto{cyclic_z_mod_basic,left_regular_scalar_apply}.
+                Follows by \auto{principal_ideal_eq_multiple_carrier}.
+            \end{subproof}
+            Show that for every $y\in\principalIdeal{R}{m}$ we have
+                $y\in\moduleImage{\mu}{L}$.
+            \begin{subproof}
+                Fix $y\in\principalIdeal{R}{m}$.
+                Take $x\in\carrier[R]$ such that $y=m*_{R}x$ by
+                    \auto{principal_ideal_eq_multiple_carrier}.
+                $\mu(x)=y$ by
+                    \auto{cyclic_z_mod_basic,left_regular_scalar_apply}.
+                Follows by \auto{module_image_iff}.
+            \end{subproof}
+            Follows by \obv{subseteq_antisymmetric,subseteq}.
+        \end{subproof}
+        $\moduleKernel{\pi}{L}=\principalIdeal{R}{m}$ by
+            \auto{quotient_module_projection_kernel}.
+        $\mu$ is sequentially exact with $\pi$ from $L$ at $L$ to $M$ in $A$ by
+            \auto{mod_cat_exact_at_iff,mod_cat_fields,mod_cat_ops}.
+        Follows by \obv{is_short_exact}.
+    \end{subproof}
+    Let $m_2=\ZPred{m_1}$.
+    Let $O=\graphOnDomainOp{\Integers}{s}{
+        \choice{\{X\in\{L,\ZeroModule{R}\}\mid
+            \text{(($s=0$ or $s=m_1$) and $X=L$) or
+            ($s\neq 0$ and $s\neq m_1$ and
+                $X=\ZeroModule{R}$)}\}}}$.
+    Let $D=\graphOnDomainOp{\Integers}{s}{
+        \choice{\{h\in\{\mu\}\union\repl{\Integers}{\fun{t:\Set}{
+                \MorZero{A}{\apply{O}{t}}{\apply{O}{\ZSucc{t}}}}}\mid
+            \text{($s=m_1$ and $h=\mu$) or
+            ($s\neq m_1$ and
+                $h=\MorZero{A}{\apply{O}{s}}{\apply{O}{\ZSucc{s}}}$)}\}}}$.
+    Let $P=\CochainComplexOn{O}{D}$.
+    Show that $\pi$ is a projective resolution of $M$ by $P$ in $A$ and
+        $\CochainAt{P}{0}=L$ and $\CochainAt{P}{m_1}=L$ and
+        $\CochainD{P}{m_1}=\mu$ and
+        (for every $s\in\Integers$ such that
+            $s\neq 0$ and $s\neq m_1$ we have
+            $\CochainAt{P}{s}=\ZeroModule{R}$).
+    \begin{subproof}
+        $0\in\Integers$ and $m_1\in\Integers$ and
+            $m_2\in\Integers$ and $\ZSucc{m_1}=0$ and
+            $\ZSucc{m_2}=m_1$ by \auto{integer_zero,z_succ_pred_laws}.
+        $m_1\realLt 0$ and $m_2\realLt m_1$ by
+            \auto{integer_lt_successor}.
+        $m_1\neq 0$ and $m_2\neq m_1$ and $m_2\neq 0$ by
+            \auto{real_lt_irreflexive,real_lt_transitive,
+                integer_is_real}.
+        Show that for every $s\in\Integers$ we have
+            ((if $s=0$ or $s=m_1$ then $\apply{O}{s}=L$) and
+             (if $s\neq 0$ and $s\neq m_1$ then
+                $\apply{O}{s}=\ZeroModule{R}$) and
+             $\apply{O}{s}\in\catObj[A]$).
+        \begin{subproof}
+            Fix $s\in\Integers$.
+            Let $S=\{X\in\{L,\ZeroModule{R}\}\mid
+                \text{(($s=0$ or $s=m_1$) and $X=L$) or
+                ($s\neq 0$ and $s\neq m_1$ and
+                    $X=\ZeroModule{R}$)}\}$.
+            $\apply{O}{s}=\choice{S}$ by \auto{logical_graph_on_domain_apply}.
+            \begin{byCase}
+                \caseOf{$s=0$ or $s=m_1$.}
+                    $L\in S$ by \auto{logical_separation_iff,pairset_iff}.
+                    $\choice{S}\in S$ by \obv{choice_member}.
+                    $\apply{O}{s}=L$ by \auto{logical_separation_iff}.
+                    Follows by \auto{mod_cat_fields}.
+                \caseOf{$s\neq 0$ and $s\neq m_1$.}
+                    $\ZeroModule{R}\in S$ by
+                        \auto{logical_separation_iff,pairset_iff}.
+                    $\choice{S}\in S$ by \obv{choice_member}.
+                    $\apply{O}{s}=\ZeroModule{R}$ by
+                        \auto{logical_separation_iff}.
+                    Follows by \auto{mod_cat_fields}.
+            \end{byCase}
+        \end{subproof}
+        Show that for every $s\in\Integers$ we have
+            ((if $s=m_1$ then $\apply{D}{s}=\mu$) and
+             (if $s\neq m_1$ then
+                $\apply{D}{s}=\MorZero{A}{\apply{O}{s}}{
+                    \apply{O}{\ZSucc{s}}}$) and
+             $\apply{D}{s}\in\CatHom{A}{\apply{O}{s}}{\apply{O}{\ZSucc{s}}}$).
+        \begin{subproof}
+            Fix $s\in\Integers$.
+            Let $T=\{\mu\}\union\repl{\Integers}{\fun{t:\Set}{
+                \MorZero{A}{\apply{O}{t}}{\apply{O}{\ZSucc{t}}}}}$.
+            Let $W=\{h\in T\mid
+                \text{($s=m_1$ and $h=\mu$) or
+                ($s\neq m_1$ and
+                    $h=\MorZero{A}{\apply{O}{s}}{\apply{O}{\ZSucc{s}}}$)}\}$.
+            $\apply{D}{s}=\choice{W}$ by \auto{logical_graph_on_domain_apply}.
+            $\ZSucc{s}\in\Integers$ by \obv{z_succ_pred_laws}.
+            \begin{byCase}
+                \caseOf{$s=m_1$.}
+                    $\mu\in T$ by \auto{union_iff,singleton_iff}.
+                    $\mu\in W$ by \auto{logical_separation_iff}.
+                    $\choice{W}\in W$ by \obv{choice_member}.
+                    $\apply{D}{s}=\mu$ by \auto{logical_separation_iff}.
+                    Follows by \auto{is_short_exact,cat_is_mono}.
+                \caseOf{$s\neq m_1$.}
+                    Let $z=\MorZero{A}{\apply{O}{s}}{\apply{O}{\ZSucc{s}}}$.
+                    $z\in T$ by \auto{union_iff,logical_replacement_iff}.
+                    $z\in W$ by \auto{logical_separation_iff}.
+                    $\choice{W}\in W$ by \obv{choice_member}.
+                    $\apply{D}{s}=z$ by \auto{logical_separation_iff}.
+                    Follows by \auto{mor_zero_mem_any}.
+            \end{byCase}
+        \end{subproof}
+        Show that $P$ is a cochain complex in $A$.
+        \begin{subproof}
+            $O\in\funs{\Integers}{\catObj[A]}$ by
+                \auto{logical_graph_on_domain_type,
+                    logical_graph_on_domain_apply}.
+            $D$ is a function on $\Integers$ by
+                \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+            $P$ is a cochain complex record and $\cochainObj[P]=O$ and
+                $\cochainDiff[P]=D$ by \obv{cochain_complex_on_fields}.
+            Show that for every $s\in\Integers$ we have
+                $\CatComp{A}{\apply{D}{\ZSucc{s}}}{\apply{D}{s}}=
+                    \MorZero{A}{\apply{O}{s}}{\apply{O}{\ZSucc{\ZSucc{s}}}}$.
+            \begin{subproof}
+                Fix $s\in\Integers$.
+                $\ZSucc{s}\in\Integers$ and
+                    $\ZSucc{\ZSucc{s}}\in\Integers$ by
+                    \obv{z_succ_pred_laws}.
+                \begin{byCase}
+                    \caseOf{$s=m_1$.}
+                        $\ZSucc{s}=0$ and $\ZSucc{s}\neq m_1$ by
+                            \auto.
+                        $\apply{D}{\ZSucc{s}}=
+                            \MorZero{A}{\apply{O}{\ZSucc{s}}}{
+                                \apply{O}{\ZSucc{\ZSucc{s}}}}$ by \auto.
+                        Follows by \auto{cat_comp_zero_left}.
+                    \caseOf{$s\neq m_1$.}
+                        $\apply{D}{s}=\MorZero{A}{\apply{O}{s}}{
+                            \apply{O}{\ZSucc{s}}}$ by \auto.
+                        Follows by \auto{cat_comp_zero_right}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{is_cochain_complex}.
+        \end{subproof}
+        Show that $\pi$ is a left resolution of $M$ by $P$ in $A$.
+        \begin{subproof}
+            For every $s\in\Integers$ such that
+                $s\realGt 0$ we have
+                $s\neq 0$ and $s\neq m_1$ by
+                \auto{real_lt_irreflexive,real_lt_transitive,
+                    integer_is_real}.
+            For every $s\in\Integers$ such that
+                $s\realGt 0$ we have
+                $\CochainAt{P}{s}$ is a zero object in $A$ by
+                \auto{cochain_complex_on_fields}.
+            $\pi$ is a cokernel to $M$ of $\mu$ between $L$ and $L$ in $A$ by
+                \obv{short_exact_is_kernel_cokernel}.
+            $\pi$ is a cokernel to $M$ of $\CochainD{P}{\ZPred{0}}$
+                between $\CochainAt{P}{\ZPred{0}}$ and
+                $\CochainAt{P}{0}$ in $A$ by
+                \auto{cochain_complex_on_fields}.
+            Show that for every $s\in\Integers$ such that
+                $s\realLt 0$ we have
+                $\CochainD{P}{\ZPred{s}}$ is sequentially exact with
+                $\CochainD{P}{s}$ from $\CochainAt{P}{\ZPred{s}}$ at
+                $\CochainAt{P}{s}$ to $\CochainAt{P}{\ZSucc{s}}$ in $A$.
+            \begin{subproof}
+                Fix $s\in\Integers$.
+                Assume $s\realLt 0$.
+                $\ZPred{s}\in\Integers$ and
+                    $\ZSucc{s}\in\Integers$ by \obv{z_succ_pred_laws}.
+                \begin{byCase}
+                    \caseOf{$s=m_1$.}
+                        $\ZPred{s}=m_2$ and $\ZSucc{s}=0$ by \auto.
+                        $\CochainAt{P}{m_2}=\ZeroModule{R}$ and
+                            $\CochainAt{P}{m_1}=L$ and
+                            $\CochainAt{P}{0}=L$ and
+                            $\CochainD{P}{m_2}=\MorZero{A}{\ZeroModule{R}}{L}$
+                            and $\CochainD{P}{m_1}=\mu$ by
+                            \auto{cochain_complex_on_fields}.
+                        $\mu$ is a monomorphism from $L$ to $L$ in $A$ by
+                            \obv{is_short_exact}.
+                        Follows by \auto{exact_at_zero_and_mono,mod_cat_fields}.
+                    \caseOf{$s\neq m_1$.}
+                        $s\neq 0$ by
+                            \auto{real_lt_irreflexive,
+                                integer_is_real}.
+                        $\CochainAt{P}{s}=\ZeroModule{R}$ by
+                            \auto{cochain_complex_on_fields}.
+                        $\CochainAt{P}{s}$ is a zero object in $A$ by \auto.
+                        $\CochainAt{P}{\ZPred{s}}\in\catObj[A]$ and
+                            $\CochainAt{P}{s}\in\catObj[A]$ and
+                            $\CochainAt{P}{\ZSucc{s}}\in\catObj[A]$ and
+                            $\CochainD{P}{\ZPred{s}}\in
+                                \CatHom{A}{\CochainAt{P}{\ZPred{s}}}{
+                                    \CochainAt{P}{s}}$ and
+                            $\CochainD{P}{s}\in
+                                \CatHom{A}{\CochainAt{P}{s}}{
+                                    \CochainAt{P}{\ZSucc{s}}}$ by
+                            \auto{cochain_complex_props,z_succ_pred_laws}.
+                        Follows by \auto{exact_at_zero_and_mono}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{is_left_resolution,mod_cat_fields}.
+        \end{subproof}
+        For every $s\in\Integers$ we have $\CochainAt{P}{s}$ is a
+            projective object in $A$ by
+            \auto{cochain_complex_on_fields,zero_object_proj_inj}.
+        Follows by \auto{is_projective_resolution,cochain_complex_on_fields}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Ext and Tor of Z/mZ with an arbitrary Z-module]\label{cyclic_z_mod_ext_tor_general}
+    Let $m\in\naturals$.
+    Suppose $m\neq0$.
+    Let $R=\IntegerRing$.
+    Let $N$ be a left module over $R$.
+    Suppose $N$ is an exact left module over $R$.
+    Let $U=\ExtTorModUniverse{R}{\{\CyclicZMod{m},N\}}$ and $A=\ModCat{U}{R}$.
+    Suppose $k_0$ is a kernel from $K_0$ of $\ZModMulMap{m}{N}$ between $N$ and
+        $N$ in $A$.
+    Suppose $q_0$ is a cokernel to $C_0$ of $\ZModMulMap{m}{N}$ between $N$ and
+        $N$ in $A$.
+    Then
+    \begin{enumerate}
+        \item there exists $u$ such that
+            $u$ is a module isomorphism from
+            $\ExtGroup{R}{0}{\CyclicZMod{m}}{N}$ to $K_0$ over $R$
+        \item there exists $u$ such that
+            $u$ is a module isomorphism from
+            $\ExtGroup{R}{1}{\CyclicZMod{m}}{N}$ to $C_0$ over
+            $R$
+        \item for every $j\in\naturals$ there exists $u$ such that
+            $u$ is a module isomorphism from
+            $\ExtGroup{R}{\natPlusTwo{j}}{\CyclicZMod{m}}{N}$ to $\ZeroModule{R}$
+            over $R$
+        \item there exists $v$ such that
+            $v$ is a module isomorphism from
+            $\TorGroup{R}{0}{\CyclicZMod{m}}{N}$ to $C_0$ over $R$
+        \item there exists $v$ such that
+            $v$ is a module isomorphism from
+            $\TorGroup{R}{1}{\CyclicZMod{m}}{N}$ to $K_0$ over $R$
+        \item for every $j\in\naturals$ there exists $v$ such that
+            $v$ is a module isomorphism from
+            $\TorGroup{R}{\natPlusTwo{j}}{\CyclicZMod{m}}{N}$ to $\ZeroModule{R}$
+            over $R$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $R$ is an integral domain and $R$ is a commutative ring and $R$ is a ring
+        by \obv{integer_ring_is_integral_domain,integer_ring_is_commutative_ring,
+            integer_ring_is_ring}.
+    $\{\CyclicZMod{m},N\}\subseteq U$ and $U$ is an ext-tor module universe
+        over $R$ and $A$ is an abelian category by
+        \obv{every_set_in_ext_tor_universe}.
+    $U$ is a homological module universe over $R$ and
+        $U$ is a module universe over $R$ by
+        \obv{ext_tor_module_universe,homological_module_universe}.
+    $A$ is an additive category and $A$ is a preadditive category and $A$ is a
+        category by
+        \obv{abelian_is_additive,additive_is_preadditive,
+            preadditive_is_category}.
+    Let $L=\LeftRegularModule{R}$ and $M=\CyclicZMod{m}$.
+    $\carrier[L]=\carrier[R]$ and $\vectorZero[L]=\ringZero[R]$ by
+        \auto{left_regular_module_carrier,left_regular_module_fields,
+            additive_group_fields}.
+    $\principalIdeal{R}{m}$ is a submodule of $L$ over $R$ by
+        \obv{cyclic_z_mod_basic}.
+    $L$ is a left module over $R$ and $M$ is a left module over $R$ by
+        \auto{left_regular_module_is_exact,cyclic_z_mod_basic}.
+    Show that $M\in\ModCatObj{U}{R}$ and $N\in\ModCatObj{U}{R}$ and
+        $L\in\ModCatObj{U}{R}$ and $L$ is a projective object in $A$ and
+        $\ZeroModule{R}\in\ModCatObj{U}{R}$ and
+        $\ZeroModule{R}$ is a zero object in $A$.
+    \begin{subproof}
+        Follows by \auto{cyclic_z_mod_basic,mod_cat_obj,logical_separation_iff,
+            pairset_iff,subseteq,module_universe,zero_module_is_exact,
+            mod_cat_is_additive}.
+    \end{subproof}
+    $K_0\in\catObj[A]$ and $C_0\in\catObj[A]$ by \obv{is_kernel,is_cokernel}.
+    Let $\mu=\ZModMulMap{m}{L}$.
+    $\mu$ is a linear map from $L$ to $L$ over $R$ by
+        \auto{cyclic_z_mod_basic}.
+    $\mu\in\CatHom{A}{L}{L}$ by \auto{mod_cat_ops}.
+    Let $m_1=\ZPred{0}$.
+    Take $P,\pi$ such that $\pi$ is a projective resolution of $M$ by $P$ in $A$ and
+        $\CochainAt{P}{0}=L$ and $\CochainAt{P}{m_1}=L$ and
+        $\CochainD{P}{m_1}=\mu$ and
+        (for every $s\in\Integers$ such that
+            $s\neq 0$ and $s\neq m_1$ we have
+            $\CochainAt{P}{s}=\ZeroModule{R}$) by
+        \obv{cyclic_z_mod_two_term_projective_resolution}.
+    $P$ is a cochain complex in $A$ by
+        \obv{is_projective_resolution,is_left_resolution}.
+    Let $K_E=\FunctorCochainComplex{\HomContraFunctor{U}{R}{N}}{\CochainOp{P}}$
+        and
+        $K_T=\FunctorCochainComplex{\TensorRightFunctor{U}{R}{N}}{P}$.
+    $K_E$ is a cochain complex in $A$ and $K_T$ is a cochain complex in $A$ by
+        \auto{additive_functor_cochain_props,cochain_op_duality,
+            hom_functors_left_exact,tensor_functors_right_exact,
+            is_left_exact_functor,is_right_exact_functor}.
+    Let $\Phi=\graphOnDomainOp{\carrier[\HomModule{R}{L}{N}]}{g}{g(\ringOne[R])}$ and
+        $\Psi=\TensorRingIso{R}{N}$.
+    $\Phi$ is a module isomorphism from $\HomModule{R}{L}{N}$ to $N$ over $R$
+        by \auto{hom_from_ring_iso}.
+    $\Psi$ is a module isomorphism from $\TensorProduct{R}{L}{N}$ to $N$ over
+        $R$ by \auto{tensor_ring_iso_apply}.
+    Show that $\HomModule{R}{L}{N}\in\ModCatObj{U}{R}$ and
+        $\TensorProduct{R}{L}{N}\in\ModCatObj{U}{R}$.
+    \begin{subproof}
+        Follows by \auto{ext_tor_module_universe,hom_module_is_exact,
+            tensor_product_is_exact,mod_cat_obj,logical_separation_iff}.
+    \end{subproof}
+    $\Phi$ is an isomorphism from $\HomModule{R}{L}{N}$ to $N$ in $A$ and
+        $\Psi$ is an isomorphism from $\TensorProduct{R}{L}{N}$ to $N$ in $A$ by
+        \obv{mod_iso_to_cat_iso}.
+    Show that
+        $\CatComp{A}{\Phi}{\HomPrecomp{R}{L}{L}{N}{\mu}}=
+            \CatComp{A}{\ZModMulMap{m}{N}}{\Phi}$ and
+        $\CatComp{A}{\Psi}{\TensorMapLeft{R}{L}{L}{N}{\mu}}=
+            \CatComp{A}{\ZModMulMap{m}{N}}{\Psi}$.
+    \begin{subproof}
+        Let $H=\HomModule{R}{L}{N}$ and $T_0=\TensorProduct{R}{L}{N}$.
+        $H$ is a left module over $R$ and $T_0$ is a left module over $R$ by
+            \auto{hom_module_is_exact,tensor_product_is_exact}.
+        $\HomPrecomp{R}{L}{L}{N}{\mu}$ is a linear map from $H$ to $H$ over $R$
+            and $\TensorMapLeft{R}{L}{L}{N}{\mu}$ is a linear map from $T_0$ to
+            $T_0$ over $R$ and $\ZModMulMap{m}{N}$ is a linear map from $N$ to
+            $N$ over $R$ by
+            \auto{hom_precomp_linear,tensor_map_left_linear,cyclic_z_mod_basic}.
+        $\Phi$ is a linear map from $H$ to $N$ over $R$ and
+            $\Psi$ is a linear map from $T_0$ to $N$ over $R$ by
+            \obv{module_isomorphism}.
+        Show that $\Phi\circ\HomPrecomp{R}{L}{L}{N}{\mu}=
+            \ZModMulMap{m}{N}\circ\Phi$.
+        \begin{subproof}
+            Let $f_1=\Phi\circ\HomPrecomp{R}{L}{L}{N}{\mu}$ and
+                $f_2=\ZModMulMap{m}{N}\circ\Phi$.
+            $f_1\in\funs{\carrier[H]}{\carrier[N]}$ and
+                $f_2\in\funs{\carrier[H]}{\carrier[N]}$ by
+                \auto{linear_map_composition,linear_map_type}.
+            Show that for every $g\in\carrier[H]$ we have $f_1(g)=f_2(g)$.
+            \begin{subproof}
+                Fix $g\in\carrier[H]$.
+                $g$ is a linear map from $L$ to $N$ over $R$ by
+                    \obv{hom_module_carrier_iff}.
+                $\ringOne[R]\in\carrier[R]$ and $m\in\carrier[R]$ by
+                    \obv{ring_one_type,integer_ring_carrier,
+                        natural_is_integer}.
+                $\apply{\HomPrecomp{R}{L}{L}{N}{\mu}}{g}=g\circ\mu$ by
+                    \auto{hom_precomp_linear}.
+                $g\circ\mu\in\carrier[H]$ by
+                    \auto{hom_module_carrier_iff,linear_map_composition}.
+                $\Phi(g)=g(\ringOne[R])$ and
+                    $\Phi(g\circ\mu)=\apply{g\circ\mu}{\ringOne[R]}$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $f_1(g)=\Phi(g\circ\mu)$ by
+                    \auto{linear_map_composition_apply}.
+                $\apply{g\circ\mu}{\ringOne[R]}=g(\mu(\ringOne[R]))$ by
+                    \auto{linear_map_composition_apply}.
+                $\mu(\ringOne[R])=m\bullet_{L}\ringOne[R]$ by
+                    \auto{cyclic_z_mod_basic}.
+                $g(\mu(\ringOne[R]))=m\bullet_{N}g(\ringOne[R])$ by
+                    \auto{linear_map_scalar}.
+                $f_2(g)=\apply{\ZModMulMap{m}{N}}{\Phi(g)}=
+                    m\bullet_{N}g(\ringOne[R])$ by
+                    \auto{linear_map_composition_apply,linear_map_apply_type,
+                        cyclic_z_mod_basic}.
+                Follows.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Show that $\Psi\circ\TensorMapLeft{R}{L}{L}{N}{\mu}=
+            \ZModMulMap{m}{N}\circ\Psi$.
+        \begin{subproof}
+            Let $h_1=\Psi\circ\TensorMapLeft{R}{L}{L}{N}{\mu}$ and
+                $h_2=\ZModMulMap{m}{N}\circ\Psi$.
+            $h_1$ is a linear map from $T_0$ to $N$ over $R$ and
+                $h_2$ is a linear map from $T_0$ to $N$ over $R$ by
+                \obv{linear_map_composition}.
+            Show that for all $r,y$ such that $r\in\carrier[L]$ and
+                $y\in\carrier[N]$ we have
+                $\apply{h_1}{\tensorPair{R}{L}{N}{r}{y}}=
+                    \apply{h_2}{\tensorPair{R}{L}{N}{r}{y}}$.
+            \begin{subproof}
+                Fix $r,y$.
+                Assume $r\in\carrier[L]$ and $y\in\carrier[N]$.
+                $m\in\carrier[R]$ by
+                    \obv{integer_ring_carrier,natural_is_integer}.
+                $\mu(r)=m*_{R}r$ and $\mu(r)\in\carrier[R]$ by
+                    \auto{cyclic_z_mod_basic,left_regular_scalar_apply,
+                        ring_mul_type}.
+                $\apply{\TensorMapLeft{R}{L}{L}{N}{\mu}}{
+                    \tensorPair{R}{L}{N}{r}{y}}=
+                    \tensorPair{R}{L}{N}{\mu(r)}{y}$ by
+                    \auto{tensor_map_left_linear}.
+                $\Psi(\tensorPair{R}{L}{N}{r}{y})=r\bullet_{N}y$ and
+                    $\Psi(\tensorPair{R}{L}{N}{\mu(r)}{y})=
+                        (m*_{R}r)\bullet_{N}y$ by
+                    \auto{tensor_ring_iso_apply}.
+                $h_1(\tensorPair{R}{L}{N}{r}{y})=
+                    (m*_{R}r)\bullet_{N}y$ by
+                    \auto{linear_map_composition_apply,tensor_pair_type}.
+                $h_2(\tensorPair{R}{L}{N}{r}{y})=
+                    m\bullet_{N}(r\bullet_{N}y)$ by
+                    \auto{linear_map_composition_apply,tensor_pair_type,
+                        module_scalar_type,cyclic_z_mod_basic}.
+                Follows by \auto{module_scalar_associative}.
+            \end{subproof}
+            Follows by \auto{tensor_maps_equal_on_pure_tensors_aux}.
+        \end{subproof}
+        Follows by \auto{mod_cat_ops,mod_cat_fields}.
+    \end{subproof}
+    Take $\Phi_i$ such that $\Phi_i$ is a categorical inverse of $\Phi$ from
+        $\HomModule{R}{L}{N}$ to $N$ in $A$ by \obv{cat_is_iso}.
+    Take $\Psi_i$ such that $\Psi_i$ is a categorical inverse of $\Psi$ from
+        $\TensorProduct{R}{L}{N}$ to $N$ in $A$ by \obv{cat_is_iso}.
+    Let $p_1=\ZSucc{0}$.
+    $0\in\Integers$ and $m_1\in\Integers$ and
+        $p_1\in\Integers$ and $\ZSucc{m_1}=0$ and
+        $\realNeg{0}=0$ and
+        $\realNeg{m_1}=p_1$ and $\realNeg{p_1}=m_1$ by
+        \auto{z_succ_pred_laws,z_neg_shift_laws,real_neg_zero,
+            real_neg_involutive,integer_zero}.
+    Show that $\CochainAt{K_E}{0}=\HomModule{R}{L}{N}$ and
+        $\CochainAt{K_E}{p_1}=\HomModule{R}{L}{N}$ and
+        $\CochainD{K_E}{0}=\HomPrecomp{R}{L}{L}{N}{\mu}$ and
+        (for every $s\in\Integers$ such that $s\neq 0$ and
+            $s\neq p_1$ we have $\CochainAt{K_E}{s}$ is a zero object in $A$).
+    \begin{subproof}
+        Let $F_E=\HomContraFunctor{U}{R}{N}$.
+        $\CochainOp{P}$ is a cochain complex in $\PreaddCatOp{A}$ and
+            $\CochainAt{\CochainOp{P}}{0}=L$ and
+            $\CochainAt{\CochainOp{P}}{p_1}=L$ and
+            $\CochainD{\CochainOp{P}}{0}=\mu$ by
+            \auto{cochain_op_duality}.
+        $F_E$ is an additive functor from $\PreaddCatOp{A}$ to $A$ by
+            \auto{hom_functors_left_exact,is_left_exact_functor}.
+        $\PreaddCatOp{A}$ is a preadditive category and
+            $\PreaddCatOp{A}$ is an additive category by
+            \obv{preadd_cat_op_class,preadd_cat_op_additive_class}.
+        $\CochainAt{K_E}{0}=\FunObj{F_E}{L}$ and
+            $\CochainAt{K_E}{p_1}=\FunObj{F_E}{L}$ and
+            $\CochainD{K_E}{0}=\FunMor{F_E}{L}{L}{\mu}$ by
+            \auto{additive_functor_cochain_props}.
+        $L\in\catObj[A]$ by \obv{mod_cat_fields}.
+        $\mu\in\CatHom{\PreaddCatOp{A}}{L}{L}$ by \auto{preadd_cat_op_ops}.
+        $\FunObj{F_E}{L}=\HomModule{R}{L}{N}$ and
+            $\FunMor{F_E}{L}{L}{\mu}=\HomPrecomp{R}{L}{L}{N}{\mu}$ by
+            \auto{hom_functors_left_exact}.
+        Show that for every $s\in\Integers$ such that
+            $s\neq 0$ and $s\neq p_1$ we have
+            $\CochainAt{K_E}{s}$ is a zero object in $A$.
+        \begin{subproof}
+            Fix $s\in\Integers$.
+            Assume $s\neq 0$ and $s\neq p_1$.
+            $\realNeg{s}\in\Integers$ and
+                $\realNeg{s}\neq 0$ and
+                $\realNeg{s}\neq m_1$ by
+                \auto{z_neg_shift_laws,real_neg_involutive}.
+            $\CochainAt{\CochainOp{P}}{s}=\ZeroModule{R}$ by
+                \auto{cochain_op_duality}.
+            $\ZeroModule{R}$ is a zero object in $\PreaddCatOp{A}$ by
+                \auto{zero_object_iff_id_eq_zero,preadd_cat_op_ops,
+                    preadd_cat_op_fields,preadd_cat_op_additive_class,
+                    preadd_cat_op_class,mod_cat_is_additive,mod_cat_fields}.
+            Follows by \auto{additive_functor_cochain_props,
+                additive_functor_preserves_zero_and_biproduct,
+                preadd_cat_op_additive_class}.
+        \end{subproof}
+        Follows.
+    \end{subproof}
+    Show that $\CochainAt{K_T}{m_1}=\TensorProduct{R}{L}{N}$ and
+        $\CochainAt{K_T}{0}=\TensorProduct{R}{L}{N}$ and
+        $\CochainD{K_T}{m_1}=\TensorMapLeft{R}{L}{L}{N}{\mu}$ and
+        (for every $s\in\Integers$ such that $s\neq m_1$ and
+            $s\neq 0$ we have $\CochainAt{K_T}{s}$ is a zero object
+            in $A$).
+    \begin{subproof}
+        Let $F_T=\TensorRightFunctor{U}{R}{N}$.
+        $F_T$ is an additive functor from $A$ to $A$ by
+            \auto{tensor_functors_right_exact,is_right_exact_functor}.
+        $\CochainAt{K_T}{m_1}=\FunObj{F_T}{L}$ and
+            $\CochainAt{K_T}{0}=\FunObj{F_T}{L}$ and
+            $\CochainD{K_T}{m_1}=\FunMor{F_T}{L}{L}{\mu}$ by
+            \auto{additive_functor_cochain_props}.
+        $\FunObj{F_T}{L}=\TensorProduct{R}{L}{N}$ and
+            $\FunMor{F_T}{L}{L}{\mu}=\TensorMapLeft{R}{L}{L}{N}{\mu}$ by
+            \auto{tensor_functors_right_exact}.
+        Show that for every $s\in\Integers$ such that $s\neq m_1$ and
+            $s\neq 0$ we have $\CochainAt{K_T}{s}$ is a zero object
+            in $A$.
+        \begin{subproof}
+            Fix $s\in\Integers$.
+            Assume $s\neq m_1$ and $s\neq 0$.
+            $\CochainAt{P}{s}=\ZeroModule{R}$ by \auto.
+            Follows by \auto{additive_functor_cochain_props,
+                additive_functor_preserves_zero_and_biproduct}.
+        \end{subproof}
+        Follows.
+    \end{subproof}
+    $\ZModMulMap{m}{N}\in\CatHom{A}{N}{N}$ and
+        $\CochainD{K_E}{0}\in
+            \CatHom{A}{\HomModule{R}{L}{N}}{\HomModule{R}{L}{N}}$ and
+        $\CochainD{K_T}{m_1}\in
+            \CatHom{A}{\TensorProduct{R}{L}{N}}{\TensorProduct{R}{L}{N}}$ by
+        \auto{cochain_complex_props,cyclic_z_mod_basic,mod_cat_ops,
+            mod_cat_fields}.
+    $\CatComp{A}{\Phi_i}{k_0}$ is a kernel from $K_0$ of
+        $\CochainD{K_E}{0}$ between $\CochainAt{K_E}{0}$
+        and $\CochainAt{K_E}{p_1}$ in $A$ and
+        $\CatComp{A}{q_0}{\Phi}$ is a cokernel to $C_0$ of
+        $\CochainD{K_E}{0}$ between $\CochainAt{K_E}{0}$
+        and $\CochainAt{K_E}{p_1}$ in $A$ by
+        \auto{kernel_cokernel_conjugate,mod_cat_fields}.
+    $\CatComp{A}{\Psi_i}{k_0}$ is a kernel from $K_0$ of
+        $\CochainD{K_T}{m_1}$ between $\CochainAt{K_T}{m_1}$ and
+        $\CochainAt{K_T}{0}$ in $A$ and
+        $\CatComp{A}{q_0}{\Psi}$ is a cokernel to $C_0$ of
+        $\CochainD{K_T}{m_1}$ between $\CochainAt{K_T}{m_1}$ and
+        $\CochainAt{K_T}{0}$ in $A$ by
+        \auto{kernel_cokernel_conjugate,mod_cat_fields}.
+    $\CatId{A}{K_0}$ is a cohomology projection to $K_0$ of $K_E$ at
+        $0$ through $\CatComp{A}{\Phi_i}{k_0}$ from $K_0$ in $A$ and
+        $\CatComp{A}{q_0}{\Phi}$ is a cohomology projection to $C_0$ of $K_E$ at
+        $p_1$ through $\CatId{A}{\CochainAt{K_E}{p_1}}$ from
+        $\CochainAt{K_E}{p_1}$ in $A$ and
+        (for every $s\in\Integers$ such that $s\neq 0$ and
+            $s\neq p_1$ we have $\CohomObj{A}{s}{K_E}$ is a zero object in $A$)
+        by \auto{cohom_two_term_complex}.
+    $\CatId{A}{K_0}$ is a cohomology projection to $K_0$ of $K_T$ at $m_1$
+        through $\CatComp{A}{\Psi_i}{k_0}$ from $K_0$ in $A$ and
+        $\CatComp{A}{q_0}{\Psi}$ is a cohomology projection to $C_0$ of $K_T$ at
+        $0$ through $\CatId{A}{\CochainAt{K_T}{0}}$ from
+        $\CochainAt{K_T}{0}$ in $A$ and
+        (for every $s\in\Integers$ such that $s\neq m_1$ and
+            $s\neq 0$ we have $\CohomObj{A}{s}{K_T}$ is a zero object
+            in $A$) by \auto{cohom_two_term_complex,z_succ_pred_laws}.
+    Show that there exists $u$ such that $u$ is a module isomorphism from
+        $\ExtGroup{R}{0}{M}{N}$ to $K_0$ over $R$.
+    \begin{subproof}
+        Take $u_1$ such that $u_1$ is a module isomorphism from
+            $\ExtGroup{R}{0}{M}{N}$ to $\CohomObj{A}{0}{K_E}$
+            over $R$ by \auto{ext_tor_derived_bridge,omega_empty}.
+        Take $u_Z,u_2$ such that $u_2$ is an isomorphism from
+            $\CohomObj{A}{0}{K_E}$ to $K_0$ in $A$ by
+            \auto{cohom_witness_props,cohomology_unique_up_to_iso}.
+        $u_2$ is a module isomorphism from $\CohomObj{A}{0}{K_E}$ to
+            $K_0$ over $R$ by \obv{mod_cat_iso_iff_mod_iso}.
+        $u_2\circ u_1$ is a module isomorphism from $\ExtGroup{R}{0}{M}{N}$ to
+            $K_0$ over $R$ by \obv{module_isomorphism_composition}.
+        Follows by \auto.
+    \end{subproof}
+    Show that there exists $u$ such that $u$ is a module isomorphism from
+        $\ExtGroup{R}{1}{M}{N}$ to $C_0$ over $R$.
+    \begin{subproof}
+        Take $u_1$ such that $u_1$ is a module isomorphism from
+            $\ExtGroup{R}{1}{M}{N}$ to $\CohomObj{A}{1}{K_E}$
+            over $R$ by \auto{ext_tor_derived_bridge,omega_empty,omega_successor}.
+        $1=p_1$ by
+            \auto{z_succ_natural,omega_empty}.
+        Take $u_Z,u_2$ such that $u_2$ is an isomorphism from
+            $\CohomObj{A}{p_1}{K_E}$ to $C_0$ in $A$ by
+            \auto{cohom_witness_props,cohomology_unique_up_to_iso}.
+        $u_2$ is a module isomorphism from $\CohomObj{A}{p_1}{K_E}$ to $C_0$
+            over $R$ by \obv{mod_cat_iso_iff_mod_iso}.
+        $u_2\circ u_1$ is a module isomorphism from $\ExtGroup{R}{1}{M}{N}$ to
+            $C_0$ over $R$ by \obv{module_isomorphism_composition}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $j\in\naturals$ there exists $u$ such that
+        $u$ is a module isomorphism from
+        $\ExtGroup{R}{\natPlusTwo{j}}{M}{N}$ to $\ZeroModule{R}$ over $R$.
+    \begin{subproof}
+        Fix $j\in\naturals$.
+        Let $k=\natPlusTwo{j}$.
+        $k\in\naturals$ and $k\in\Integers$ and
+            $k\neq 0$ and $k\neq p_1$ by
+            \auto{omega_empty,omega_successor,z_succ_natural,
+                natural_number_is_ordinal,suc_neq_emptyset,suc_injective}.
+        $\CohomObj{A}{k}{K_E}$ is a zero object in $A$ by \auto.
+        Take $u_1$ such that $u_1$ is a module isomorphism from
+            $\ExtGroup{R}{k}{M}{N}$ to $\CohomObj{A}{k}{K_E}$ over $R$ by
+            \auto{ext_tor_derived_bridge}.
+        Take $u_2$ such that $u_2$ is an isomorphism from
+            $\CohomObj{A}{k}{K_E}$ to $\ZeroModule{R}$ in $A$ by
+            \auto{zero_object_unique_up_to_iso,mod_cat_fields}.
+        $u_2$ is a module isomorphism from $\CohomObj{A}{k}{K_E}$ to
+            $\ZeroModule{R}$ over $R$ by \obv{mod_cat_iso_iff_mod_iso}.
+        $u_2\circ u_1$ is a module isomorphism from $\ExtGroup{R}{k}{M}{N}$ to
+            $\ZeroModule{R}$ over $R$ by \obv{module_isomorphism_composition}.
+        Follows by \auto.
+    \end{subproof}
+    Show that there exists $v$ such that $v$ is a module isomorphism from
+        $\TorGroup{R}{0}{M}{N}$ to $C_0$ over $R$.
+    \begin{subproof}
+        Take $v_1$ such that $v_1$ is a module isomorphism from
+            $\TorGroup{R}{0}{M}{N}$ to
+            $\CohomObj{A}{\realNeg{0}}{K_T}$ over $R$ by
+            \auto{ext_tor_derived_bridge,omega_empty}.
+        $\realNeg{0}=0$ by
+            \obv{real_neg_zero}.
+        Take $v_Z,v_2$ such that $v_2$ is an isomorphism from
+            $\CohomObj{A}{0}{K_T}$ to $C_0$ in $A$ by
+            \auto{cohom_witness_props,cohomology_unique_up_to_iso}.
+        $v_2$ is a module isomorphism from $\CohomObj{A}{0}{K_T}$ to
+            $C_0$ over $R$ by \obv{mod_cat_iso_iff_mod_iso}.
+        $v_2\circ v_1$ is a module isomorphism from $\TorGroup{R}{0}{M}{N}$ to
+            $C_0$ over $R$ by \obv{module_isomorphism_composition}.
+        Follows by \auto.
+    \end{subproof}
+    Show that there exists $v$ such that $v$ is a module isomorphism from
+        $\TorGroup{R}{1}{M}{N}$ to $K_0$ over $R$.
+    \begin{subproof}
+        Take $v_1$ such that $v_1$ is a module isomorphism from
+            $\TorGroup{R}{1}{M}{N}$ to
+            $\CohomObj{A}{\realNeg{1}}{K_T}$ over $R$ by
+            \auto{ext_tor_derived_bridge,omega_empty,omega_successor}.
+        $\realNeg{1}=m_1$ by
+            \auto{z_succ_natural,omega_empty}.
+        Take $v_Z,v_2$ such that $v_2$ is an isomorphism from
+            $\CohomObj{A}{m_1}{K_T}$ to $K_0$ in $A$ by
+            \auto{cohom_witness_props,cohomology_unique_up_to_iso}.
+        $v_2$ is a module isomorphism from $\CohomObj{A}{m_1}{K_T}$ to $K_0$
+            over $R$ by \obv{mod_cat_iso_iff_mod_iso}.
+        $v_2\circ v_1$ is a module isomorphism from $\TorGroup{R}{1}{M}{N}$ to
+            $K_0$ over $R$ by \obv{module_isomorphism_composition}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $j\in\naturals$ there exists $v$ such that
+        $v$ is a module isomorphism from
+        $\TorGroup{R}{\natPlusTwo{j}}{M}{N}$ to $\ZeroModule{R}$ over $R$.
+    \begin{subproof}
+        Fix $j\in\naturals$.
+        Let $k=\natPlusTwo{j}$ and $s=\realNeg{k}$.
+        $k\in\naturals$ and $k\in\Integers$ and
+            $s\in\Integers$ by
+            \auto{omega_successor,z_succ_natural,z_neg_nat_laws}.
+        $1=p_1$ by
+            \auto{z_succ_natural,omega_empty}.
+        $k\neq 0$ and
+            $k\neq p_1$ by
+            \auto{omega_empty,omega_successor,natural_number_is_ordinal,
+                suc_neq_emptyset,suc_injective}.
+        $s\neq 0$ and $s\neq m_1$ by
+            \auto{real_neg_involutive,integer_is_real}.
+        $\CohomObj{A}{s}{K_T}$ is a zero object in $A$ by \auto.
+        Take $v_1$ such that $v_1$ is a module isomorphism from
+            $\TorGroup{R}{k}{M}{N}$ to $\CohomObj{A}{s}{K_T}$ over $R$ by
+            \auto{ext_tor_derived_bridge}.
+        Take $v_2$ such that $v_2$ is an isomorphism from
+            $\CohomObj{A}{s}{K_T}$ to $\ZeroModule{R}$ in $A$ by
+            \auto{zero_object_unique_up_to_iso,mod_cat_fields}.
+        $v_2$ is a module isomorphism from $\CohomObj{A}{s}{K_T}$ to
+            $\ZeroModule{R}$ over $R$ by \obv{mod_cat_iso_iff_mod_iso}.
+        $v_2\circ v_1$ is a module isomorphism from $\TorGroup{R}{k}{M}{N}$ to
+            $\ZeroModule{R}$ over $R$ by \obv{module_isomorphism_composition}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Explicit computation of Ext and Tor of Z/mZ and Z/kZ}
+
+\begin{theorem}[Ext and Tor of finite cyclic abelian groups]\label{ext_tor_cyclic_groups}
+    Let $m,k\in\naturals$.
+    Suppose $m\neq0$ and $k\neq0$.
+    Let $d=\naturalGcd{m}{k}$ and $R=\IntegerRing$.
+    Then
+    \begin{enumerate}
+        \item there exists $u$ such that
+            $u$ is a module isomorphism from
+            $\ExtGroup{R}{0}{\CyclicZMod{m}}{\CyclicZMod{k}}$ to
+            $\CyclicZMod{d}$ over $R$
+        \item there exists $u$ such that
+            $u$ is a module isomorphism from
+            $\ExtGroup{R}{1}{\CyclicZMod{m}}{\CyclicZMod{k}}$ to
+            $\CyclicZMod{d}$ over $R$
+        \item for every $j\in\naturals$ there exists $u$ such that
+            $u$ is a module isomorphism from
+            $\ExtGroup{R}{\natPlusTwo{j}}{\CyclicZMod{m}}{\CyclicZMod{k}}$ to
+            $\ZeroModule{R}$ over $R$
+        \item there exists $v$ such that
+            $v$ is a module isomorphism from
+            $\TorGroup{R}{0}{\CyclicZMod{m}}{\CyclicZMod{k}}$ to
+            $\CyclicZMod{d}$ over $R$
+        \item there exists $v$ such that
+            $v$ is a module isomorphism from
+            $\TorGroup{R}{1}{\CyclicZMod{m}}{\CyclicZMod{k}}$ to
+            $\CyclicZMod{d}$ over $R$
+        \item for every $j\in\naturals$ there exists $v$ such that
+            $v$ is a module isomorphism from
+            $\TorGroup{R}{\natPlusTwo{j}}{\CyclicZMod{m}}{\CyclicZMod{k}}$ to
+            $\ZeroModule{R}$ over $R$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $R$ is an integral domain and $R$ is a commutative ring and $R$ is a ring
+        by \obv{integer_ring_is_integral_domain,integer_ring_is_commutative_ring,
+            integer_ring_is_ring}.
+    $d\in\naturals$ and $d\neq0$ by
+        \obv{natural_gcd,natural_gcd_nonzero_of_left_nonzero}.
+    $d$ divides $m$ as natural numbers and $d$ divides $k$ as natural numbers
+        by \obv{natural_gcd_common_divisor}.
+    Take $m'\in\naturals$ such that $m=\naturalMul{d}{m'}$ by
+        \obv{natural_divisibility}.
+    Take $k'\in\naturals$ such that $k=\naturalMul{d}{k'}$ by
+        \obv{natural_divisibility}.
+    $m'\neq0$ and $k'\neq0$ by
+        \auto{natural_multiplication_zero_right}.
+    Take $a,b\in\carrier[R]$ such that
+        $\ringNatural{R}{d}=
+            a*_{R}\ringNatural{R}{m}+_{R}b*_{R}\ringNatural{R}{k}$ by
+        \obv{ring_natural_gcd_bezout}.
+    $\ringNatural{R}{d}=d$ and $\ringNatural{R}{m}=m$
+        and $\ringNatural{R}{k}=k$ by \obv{integer_ring_natural}.
+    $m=d*_{R}m'$ and
+        $k=d*_{R}k'$ by
+        \auto{real_nat_mul,integer_ring_multiplication,
+            natural_is_integer}.
+    $d,m,k,m',k'\in
+        \carrier[R]$ and $d\neq\ringZero[R]$ and
+        $k'\neq\ringZero[R]$ by
+        \auto{integer_ring_carrier,integer_ring_zero,natural_is_integer,omega_empty}.
+    Show that $a*_{R}m'+_{R}b*_{R}k'=\ringOne[R]$.
+    \begin{subproof}
+        Let $s=a*_{R}m'+_{R}b*_{R}k'$.
+        $s\in\carrier[R]$ by \auto{ring_mul_type,ring_add_type}.
+        $d*_{R}(a*_{R}m')=a*_{R}m$ and
+            $d*_{R}(b*_{R}k')=b*_{R}k$ by
+            \auto{ring_mul_associative,commutative_ring_mul_commutative,
+                ring_mul_type}.
+        $d*_{R}s=d*_{R}\ringOne[R]$ by
+            \auto{ring_distributive_left,ring_mul_one_right,ring_mul_type}.
+        Follows by \auto{integral_domain_mul_cancel_left,ring_one_type}.
+    \end{subproof}
+    Let $M=\CyclicZMod{m}$ and $N=\CyclicZMod{k}$.
+    Let $D=\CyclicZMod{d}$ and $L=\LeftRegularModule{R}$.
+    Let $U=\ExtTorModUniverse{R}{\{M,N\}}$ and $A=\ModCat{U}{R}$.
+    $\{M,N\}\subseteq U$ and $U$ is an ext-tor module universe over $R$ and
+        $A$ is an abelian category by \obv{every_set_in_ext_tor_universe}.
+    $U$ is a homological module universe over $R$ and
+        $U$ is a module universe over $R$ by
+        \obv{ext_tor_module_universe,homological_module_universe}.
+    $A$ is an additive category and $A$ is a preadditive category and $A$ is a
+        category by
+        \obv{abelian_is_additive,additive_is_preadditive,
+            preadditive_is_category}.
+    $\carrier[L]=\carrier[R]$ and $\vectorZero[L]=\ringZero[R]$ and
+        (for all $x,y\in\carrier[R]$ we have $\vectorAdd[L](x,y)=x+_{R}y$) by
+        \auto{left_regular_module_carrier,left_regular_module_fields,
+            additive_group_fields}.
+    $L$ is a left module over $R$ and $M$ is a left module over $R$ and
+        $N$ is a left module over $R$ and $D$ is a left module over $R$ by
+        \auto{left_regular_module_is_exact,cyclic_z_mod_basic}.
+    Show that $M,N,L\in\ModCatObj{U}{R}$.
+    \begin{subproof}
+        Follows by \auto{cyclic_z_mod_basic,mod_cat_obj,logical_separation_iff,
+            pairset_iff,subseteq}.
+    \end{subproof}
+    Let $\pi_k=\groupQuotientProjection{\ModuleAdditiveGroup{L}}{
+        \principalIdeal{R}{k}}$ and
+        $\pi_d=\groupQuotientProjection{\ModuleAdditiveGroup{L}}{
+            \principalIdeal{R}{d}}$.
+    $\principalIdeal{R}{k}$ is a submodule of $L$ over $R$ and
+        $\principalIdeal{R}{d}$ is a submodule of $L$ over $R$ by
+        \obv{cyclic_z_mod_basic}.
+    $\pi_k$ is a linear map from $L$ to $N$ over $R$ and
+        $\pi_k\in\surj{\carrier[L]}{\carrier[N]}$ and
+        $\moduleKernel{\pi_k}{L}=\principalIdeal{R}{k}$ by
+        \auto{quotient_module_projection_linear,
+            quotient_module_projection_surjective,
+            quotient_module_projection_kernel,cyclic_z_mod}.
+    $\pi_d$ is a linear map from $L$ to $D$ over $R$ and
+        $\pi_d\in\surj{\carrier[L]}{\carrier[D]}$ and
+        $\moduleKernel{\pi_d}{L}=\principalIdeal{R}{d}$ by
+        \auto{quotient_module_projection_linear,
+            quotient_module_projection_surjective,
+            quotient_module_projection_kernel,cyclic_z_mod}.
+    Show that $\moduleImage{\ZModMulMap{k}{L}}{L}=
+        \principalIdeal{R}{k}$ and
+        $\moduleImage{\ZModMulMap{d}{L}}{L}=\principalIdeal{R}{d}$.
+    \begin{subproof}
+        Show that for every $t\in\naturals$ we have
+            $\moduleImage{\ZModMulMap{t}{L}}{L}=
+                \principalIdeal{R}{t}$.
+        \begin{subproof}
+            Fix $t\in\naturals$.
+            $t\in\carrier[R]$ by
+                \obv{integer_ring_carrier,natural_is_integer}.
+            Show that for every $y\in\moduleImage{\ZModMulMap{t}{L}}{L}$ we
+                have $y\in\principalIdeal{R}{t}$.
+            \begin{subproof}
+                Fix $y\in\moduleImage{\ZModMulMap{t}{L}}{L}$.
+                Take $x\in\carrier[L]$ such that
+                    $\apply{\ZModMulMap{t}{L}}{x}=y$ by
+                    \auto{module_image_iff,cyclic_z_mod_basic}.
+                $y=t*_{R}x$ by
+                    \auto{cyclic_z_mod_basic,left_regular_scalar_apply}.
+                Follows by \auto{principal_ideal_eq_multiple_carrier}.
+            \end{subproof}
+            Show that for every $y\in\principalIdeal{R}{t}$ we have
+                $y\in\moduleImage{\ZModMulMap{t}{L}}{L}$.
+            \begin{subproof}
+                Fix $y\in\principalIdeal{R}{t}$.
+                Take $x\in\carrier[R]$ such that $y=t*_{R}x$ by
+                    \auto{principal_ideal_eq_multiple_carrier}.
+                $\apply{\ZModMulMap{t}{L}}{x}=y$ by
+                    \auto{cyclic_z_mod_basic,left_regular_scalar_apply}.
+                Follows by \auto{module_image_iff,cyclic_z_mod_basic}.
+            \end{subproof}
+            Follows by \obv{subseteq_antisymmetric,subseteq}.
+        \end{subproof}
+        Follows.
+    \end{subproof}
+    Show that $D\in\ModCatObj{U}{R}$.
+    \begin{subproof}
+        Follows by \auto{cyclic_z_mod,module_universe,mod_cat_obj,
+            logical_separation_iff,quotient_module_is_exact}.
+    \end{subproof}
+    Let $f=\ZModMulMap{m}{N}$.
+    $f$ is a linear map from $N$ to $N$ over $R$ and $f\in\CatHom{A}{N}{N}$ by
+        \auto{cyclic_z_mod_basic,mod_cat_ops,mod_cat_fields}.
+    $\ZModMulMap{k}{L}\in\CatHom{A}{L}{L}$ and
+        $\ZModMulMap{d}{L}\in\CatHom{A}{L}{L}$ and
+        $\pi_k\in\CatHom{A}{L}{N}$ and $\pi_d\in\CatHom{A}{L}{D}$ by
+        \auto{cyclic_z_mod_basic,mod_cat_ops,mod_cat_fields}.
+    $\pi_k$ is a cokernel to $N$ of $\ZModMulMap{k}{L}$ between $L$ and $L$ in
+        $A$ and
+        $\pi_d$ is a cokernel to $D$ of $\ZModMulMap{d}{L}$ between $L$ and $L$
+        in $A$ by
+        \auto{mod_cat_cokernel,cyclic_z_mod,mod_cat_ops,mod_cat_fields}.
+    Show that there exists $q_0$ such that
+        $q_0$ is a cokernel to $D$ of $f$ between $N$ and $N$ in $A$.
+    \begin{subproof}
+        Show that $\CatComp{A}{\pi_d}{\ZModMulMap{k}{L}}=\MorZero{A}{L}{D}$.
+        \begin{subproof}
+            $\pi_d\circ\ZModMulMap{k}{L}\in\funs{\carrier[L]}{\carrier[D]}$ and
+                $\MorZero{A}{L}{D}\in\funs{\carrier[L]}{\carrier[D]}$ by
+                \auto{cyclic_z_mod_basic,linear_map_composition,
+                    linear_map_type,mor_zero_mem_any,mod_cat_ops,
+                    mod_cat_fields}.
+            Show that for every $x\in\carrier[L]$ we have
+                $\apply{\pi_d\circ\ZModMulMap{k}{L}}{x}=
+                    \apply{\MorZero{A}{L}{D}}{x}$.
+            \begin{subproof}
+                Fix $x\in\carrier[L]$.
+                $\apply{\ZModMulMap{k}{L}}{x}=k*_{R}x=
+                    d*_{R}(k'*_{R}x)$ by
+                    \auto{cyclic_z_mod_basic,left_regular_scalar_apply,
+                        ring_mul_associative,ring_mul_type}.
+                $\apply{\ZModMulMap{k}{L}}{x}\in
+                    \principalIdeal{R}{d}$ by
+                    \auto{principal_ideal_eq_multiple_carrier,ring_mul_type}.
+                $\pi_d(\apply{\ZModMulMap{k}{L}}{x})=\vectorZero[D]$ by
+                    \auto{module_kernel_iff,ring_mul_type}.
+                Follows by \auto{linear_map_composition_apply,
+                    cyclic_z_mod_basic,mod_cat_ops,mod_cat_fields,
+                    constant_graph_application}.
+            \end{subproof}
+            Follows by \auto{typed_functions_equal_from_agreement,mod_cat_ops,
+                mod_cat_fields}.
+        \end{subproof}
+        Take $\phi\in\CatHom{A}{N}{D}$ such that
+            $\CatComp{A}{\phi}{\pi_k}=\pi_d$ by \auto{is_cokernel}.
+        $\phi$ is a linear map from $N$ to $D$ over $R$ and
+            $\phi\circ\pi_k=\pi_d$ by \auto{mod_cat_ops,mod_cat_fields}.
+        Show that $\phi$ is an epimorphism from $N$ to $D$ in $A$.
+        \begin{subproof}
+            $\phi\in\funs{\carrier[N]}{\carrier[D]}$ by \obv{linear_map_type}.
+            Show that for every $w\in\carrier[D]$ there exists $y\in\carrier[N]$
+                such that $\phi(y)=w$.
+            \begin{subproof}
+                Fix $w\in\carrier[D]$.
+                Take $x\in\carrier[L]$ such that $\pi_d(x)=w$ by
+                    \obv{surj_elim}.
+                $\pi_k(x)\in\carrier[N]$ and $\phi(\pi_k(x))=\pi_d(x)$ by
+                    \auto{linear_map_apply_type,linear_map_composition_apply}.
+                Follows by \auto.
+            \end{subproof}
+            $\phi\in\surj{\carrier[N]}{\carrier[D]}$ by \obv{surj_intro}.
+            Follows by \auto{mod_cat_mono_epi_iso,mod_cat_fields}.
+        \end{subproof}
+        Show that $\moduleImage{f}{N}=\moduleKernel{\phi}{N}$.
+        \begin{subproof}
+            Show that for every $y\in\moduleImage{f}{N}$ we have
+                $y\in\moduleKernel{\phi}{N}$.
+            \begin{subproof}
+                Fix $y\in\moduleImage{f}{N}$.
+                Take $z\in\carrier[N]$ such that $f(z)=y$ by
+                    \obv{module_image_iff}.
+                Take $r\in\carrier[L]$ such that $\pi_k(r)=z$ by
+                    \obv{surj_elim}.
+                $y=m\bullet_{N}\pi_k(r)=\pi_k(m*_{R}r)$ by
+                    \auto{cyclic_z_mod_basic,linear_map_scalar,
+                        left_regular_scalar_apply}.
+                $m*_{R}r=d*_{R}(m'*_{R}r)$ and
+                    $m*_{R}r\in\principalIdeal{R}{d}$ by
+                    \auto{ring_mul_associative,ring_mul_type,
+                        principal_ideal_eq_multiple_carrier}.
+                $\phi(y)=\pi_d(m*_{R}r)=\vectorZero[D]$ by
+                    \auto{linear_map_composition_apply,ring_mul_type,
+                        module_kernel_iff}.
+                Follows by \auto{module_kernel_iff,linear_map_apply_type}.
+            \end{subproof}
+            Show that for every $y\in\moduleKernel{\phi}{N}$ we have
+                $y\in\moduleImage{f}{N}$.
+            \begin{subproof}
+                Fix $y\in\moduleKernel{\phi}{N}$.
+                $y\in\carrier[N]$ and $\phi(y)=\vectorZero[D]$ by
+                    \obv{module_kernel_iff}.
+                Take $x\in\carrier[L]$ such that $\pi_k(x)=y$ by
+                    \obv{surj_elim}.
+                $\pi_d(x)=\phi(\pi_k(x))=\vectorZero[D]$ by
+                    \auto{linear_map_composition_apply}.
+                $x\in\principalIdeal{R}{d}$ by
+                    \auto{module_kernel_iff}.
+                Take $c\in\carrier[R]$ such that $x=d*_{R}c$ by
+                    \auto{principal_ideal_eq_multiple_carrier}.
+                Let $r_1=a*_{R}c$ and $r_2=b*_{R}c$.
+                $r_1\in\carrier[R]$ and $r_2\in\carrier[R]$ by
+                    \obv{ring_mul_type}.
+                $x=m*_{R}r_1+_{R}k*_{R}r_2$ by
+                    \auto{ring_distributive_right,ring_mul_associative,
+                        commutative_ring_mul_commutative,ring_mul_type,
+                        ring_mul_one_left}.
+                $\pi_k(k*_{R}r_2)=\vectorZero[N]$ by
+                    \auto{module_kernel_iff,
+                        principal_ideal_eq_multiple_carrier,ring_mul_type}.
+                $\pi_k(x)=\vectorAdd[N](\pi_k(m*_{R}r_1),
+                    \pi_k(k*_{R}r_2))$ by
+                    \auto{linear_map_addition,ring_mul_type}.
+                $y=\pi_k(m*_{R}r_1)$ by
+                    \auto{unitalmagma_right,ring_mul_type,linear_map_apply_type,
+                        module_is_group,group_is_monoid,
+                        monoid_is_unital_magma}.
+                $y=m\bullet_{N}\pi_k(r_1)$ by
+                    \auto{linear_map_scalar,left_regular_scalar_apply}.
+                $y=f(\pi_k(r_1))$ by
+                    \auto{cyclic_z_mod_basic,linear_map_apply_type}.
+                Follows by \auto{module_image_iff,linear_map_apply_type}.
+            \end{subproof}
+            Follows by \obv{subseteq_antisymmetric,subseteq}.
+        \end{subproof}
+        $f$ is sequentially exact with $\phi$ from $N$ at $N$ to $D$ in $A$ by
+            \auto{mod_cat_exact_at_iff,mod_cat_fields,mod_cat_ops}.
+        $\phi$ is a cokernel to $D$ of $f$ between $N$ and $N$ in $A$ by
+            \obv{exact_at_epi_is_cokernel}.
+        Follows by \auto.
+    \end{subproof}
+    Show that there exists $k_0$ such that
+        $k_0$ is a kernel from $D$ of $f$ between $N$ and $N$ in $A$.
+    \begin{subproof}
+        Let $g=\CatComp{A}{\pi_k}{\ZModMulMap{k'}{L}}$.
+        $\ZModMulMap{k'}{L}$ is a linear map from $L$ to $L$ over $R$ and
+            $\ZModMulMap{k'}{L}\in\CatHom{A}{L}{L}$ by
+            \auto{cyclic_z_mod_basic,mod_cat_ops,mod_cat_fields}.
+        $g\in\CatHom{A}{L}{N}$ and $g=\pi_k\circ\ZModMulMap{k'}{L}$ and
+            $g$ is a linear map from $L$ to $N$ over $R$ by
+            \auto{cat_comp_mem,mod_cat_ops,mod_cat_fields}.
+        Show that $\CatComp{A}{g}{\ZModMulMap{d}{L}}=\MorZero{A}{L}{N}$.
+        \begin{subproof}
+            $g\circ\ZModMulMap{d}{L}\in\funs{\carrier[L]}{\carrier[N]}$ and
+                $\MorZero{A}{L}{N}\in\funs{\carrier[L]}{\carrier[N]}$ by
+                \auto{cyclic_z_mod_basic,linear_map_composition,
+                    linear_map_type,mor_zero_mem_any,mod_cat_ops,
+                    mod_cat_fields}.
+            Show that for every $x\in\carrier[L]$ we have
+                $\apply{g\circ\ZModMulMap{d}{L}}{x}=
+                    \apply{\MorZero{A}{L}{N}}{x}$.
+            \begin{subproof}
+                Fix $x\in\carrier[L]$.
+                $\apply{\ZModMulMap{d}{L}}{x}=d*_{R}x$ and
+                    $d*_{R}x\in\carrier[R]$ by
+                    \auto{cyclic_z_mod_basic,left_regular_scalar_apply,
+                        ring_mul_type}.
+                $\apply{\ZModMulMap{k'}{L}}{d*_{R}x}=
+                    k'*_{R}(d*_{R}x)=k*_{R}x$
+                    by \auto{cyclic_z_mod_basic,left_regular_scalar_apply,
+                        ring_mul_associative,commutative_ring_mul_commutative,
+                        ring_mul_type}.
+                $k*_{R}x\in\principalIdeal{R}{k}$ by
+                    \auto{principal_ideal_eq_multiple_carrier}.
+                $\pi_k(k*_{R}x)=\vectorZero[N]$ by
+                    \auto{module_kernel_iff,ring_mul_type}.
+                $g(\apply{\ZModMulMap{d}{L}}{x})=\vectorZero[N]$ by
+                    \auto{linear_map_composition_apply}.
+                Follows by \auto{linear_map_composition_apply,
+                    cyclic_z_mod_basic,mod_cat_ops,mod_cat_fields,
+                    constant_graph_application}.
+            \end{subproof}
+            Follows by \auto{typed_functions_equal_from_agreement,mod_cat_ops,
+                mod_cat_fields}.
+        \end{subproof}
+        Take $\theta\in\CatHom{A}{D}{N}$ such that
+            $\CatComp{A}{\theta}{\pi_d}=g$ by \auto{is_cokernel}.
+        $\theta$ is a linear map from $D$ to $N$ over $R$ and
+            $\theta\circ\pi_d=g$ by \auto{mod_cat_ops,mod_cat_fields}.
+        Show that $\theta$ is a monomorphism from $D$ to $N$ in $A$.
+        \begin{subproof}
+            Show that for every $w\in\carrier[D]$ such that
+                $\theta(w)=\vectorZero[N]$ we have $w=\vectorZero[D]$.
+            \begin{subproof}
+                Fix $w\in\carrier[D]$.
+                Assume $\theta(w)=\vectorZero[N]$.
+                Take $r\in\carrier[L]$ such that $\pi_d(r)=w$ by
+                    \obv{surj_elim}.
+                $\pi_k(k'*_{R}r)=g(r)=\theta(\pi_d(r))=
+                    \vectorZero[N]$ by
+                    \auto{linear_map_composition_apply,linear_map_apply_type,
+                        cyclic_z_mod_basic,left_regular_scalar_apply}.
+                $k'*_{R}r\in\principalIdeal{R}{k}$ by
+                    \auto{module_kernel_iff,ring_mul_type}.
+                Take $c\in\carrier[R]$ such that
+                    $k'*_{R}r=k*_{R}c$ by
+                    \auto{principal_ideal_eq_multiple_carrier}.
+                $k'*_{R}r=k'*_{R}(d*_{R}c)$ by
+                    \auto{ring_mul_associative,
+                        commutative_ring_mul_commutative,ring_mul_type}.
+                $r=d*_{R}c$ by
+                    \auto{integral_domain_mul_cancel_left,ring_mul_type}.
+                $r\in\principalIdeal{R}{d}$ by
+                    \auto{principal_ideal_eq_multiple_carrier}.
+                Follows by \auto{module_kernel_iff}.
+            \end{subproof}
+            Show that $\moduleKernel{\theta}{D}=\{\vectorZero[D]\}$.
+            \begin{subproof}
+                $\vectorZero[D]\in\carrier[D]$ and
+                    $\theta(\vectorZero[D])=\vectorZero[N]$ by
+                    \auto{linear_map_zero,module_is_group,group_is_monoid,
+                        monoid_is_unital_magma,unitalmagma_type}.
+                For every $w$ we have
+                    ($w\in\moduleKernel{\theta}{D}$ iff $w=\vectorZero[D]$) by
+                    \auto{module_kernel_iff}.
+                Follows by \auto{singleton_iff,subseteq_antisymmetric,subseteq}.
+            \end{subproof}
+            $\theta$ is injective by
+                \auto{linear_map_injective_iff_kernel_zero}.
+            Follows by \auto{mod_cat_mono_epi_iso,mod_cat_fields}.
+        \end{subproof}
+        Show that $\moduleImage{\theta}{D}=\moduleKernel{f}{N}$.
+        \begin{subproof}
+            Show that for every $y\in\moduleImage{\theta}{D}$ we have
+                $y\in\moduleKernel{f}{N}$.
+            \begin{subproof}
+                Fix $y\in\moduleImage{\theta}{D}$.
+                Take $w\in\carrier[D]$ such that $\theta(w)=y$ by
+                    \obv{module_image_iff}.
+                Take $r\in\carrier[L]$ such that $\pi_d(r)=w$ by
+                    \obv{surj_elim}.
+                $y=\theta(\pi_d(r))=g(r)=\pi_k(k'*_{R}r)$ by
+                    \auto{linear_map_composition_apply,linear_map_apply_type,
+                        cyclic_z_mod_basic,left_regular_scalar_apply}.
+                $m*_{R}(k'*_{R}r)=
+                    k*_{R}(m'*_{R}r)$ by
+                    \auto{ring_mul_associative,
+                        commutative_ring_mul_commutative,ring_mul_type}.
+                $f(y)=m\bullet_{N}\pi_k(k'*_{R}r)$ by
+                    \auto{cyclic_z_mod_basic,linear_map_apply_type,
+                        ring_mul_type}.
+                $m\bullet_{N}\pi_k(k'*_{R}r)=
+                    \pi_k(m*_{R}(k'*_{R}r))$ by
+                    \auto{linear_map_scalar,left_regular_scalar_apply,
+                        ring_mul_type}.
+                $f(y)=\pi_k(m*_{R}(k'*_{R}r))$ by \auto.
+                $f(y)=\vectorZero[N]$ by
+                    \auto{principal_ideal_eq_multiple_carrier,module_kernel_iff,
+                        ring_mul_type}.
+                Follows by \auto{module_kernel_iff,linear_map_apply_type}.
+            \end{subproof}
+            Show that for every $y\in\moduleKernel{f}{N}$ we have
+                $y\in\moduleImage{\theta}{D}$.
+            \begin{subproof}
+                Fix $y\in\moduleKernel{f}{N}$.
+                $y\in\carrier[N]$ and $f(y)=\vectorZero[N]$ by
+                    \obv{module_kernel_iff}.
+                Take $x\in\carrier[L]$ such that $\pi_k(x)=y$ by
+                    \obv{surj_elim}.
+                $\pi_k(m*_{R}x)=f(y)=\vectorZero[N]$ by
+                    \auto{cyclic_z_mod_basic,linear_map_scalar,
+                        left_regular_scalar_apply}.
+                $m*_{R}x\in\principalIdeal{R}{k}$ by
+                    \auto{module_kernel_iff,ring_mul_type}.
+                Take $c\in\carrier[R]$ such that
+                    $m*_{R}x=k*_{R}c$ by
+                    \auto{principal_ideal_eq_multiple_carrier}.
+                $d*_{R}(m'*_{R}x)=
+                    d*_{R}(k'*_{R}c)$ by
+                    \auto{ring_mul_associative,ring_mul_type}.
+                $m'*_{R}x=k'*_{R}c$ by
+                    \auto{integral_domain_mul_cancel_left,ring_mul_type}.
+                Let $r=a*_{R}c+_{R}b*_{R}x$.
+                $r\in\carrier[R]$ by \auto{ring_mul_type,ring_add_type}.
+                $k'*_{R}r=
+                    a*_{R}(k'*_{R}c)+_{R}
+                    (b*_{R}k')*_{R}x=
+                    (a*_{R}m'+_{R}b*_{R}k')*_{R}x=x$ by
+                    \auto{ring_distributive_left,ring_distributive_right,
+                        ring_mul_associative,commutative_ring_mul_commutative,
+                        ring_mul_one_left,ring_mul_type,ring_add_type}.
+                $g(r)=\pi_k(k'*_{R}r)=y$ by
+                    \auto{linear_map_composition_apply,cyclic_z_mod_basic,
+                        left_regular_scalar_apply}.
+                $\theta(\pi_d(r))=y$ by
+                    \auto{linear_map_composition_apply}.
+                Follows by \auto{module_image_iff,linear_map_apply_type}.
+            \end{subproof}
+            Follows by \obv{subseteq_antisymmetric,subseteq}.
+        \end{subproof}
+        $\theta$ is sequentially exact with $f$ from $D$ at $N$ to $N$ in $A$ by
+            \auto{mod_cat_exact_at_iff,mod_cat_fields,mod_cat_ops}.
+        $\theta$ is a kernel from $D$ of $f$ between $N$ and $N$ in $A$ by
+            \obv{exact_at_mono_is_kernel}.
+        Follows by \auto.
+    \end{subproof}
+    Take $q_0$ such that $q_0$ is a cokernel to $D$ of $f$ between $N$ and $N$
+        in $A$ by \auto.
+    Take $k_0$ such that $k_0$ is a kernel from $D$ of $f$ between $N$ and $N$
+        in $A$ by \auto.
+    $N$ is an exact left module over $R$ by \obv{cyclic_z_mod_basic}.
+    Follows by \auto{cyclic_z_mod_ext_tor_general}.
+\end{proof}

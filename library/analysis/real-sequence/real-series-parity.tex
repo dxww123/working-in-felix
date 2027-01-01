@@ -1,0 +1,543 @@
+\import{nat.tex}
+\import{set/logical-graph.tex}
+\import{algebra/ordered/real-functions.tex}
+\import{analysis/real-sequence/real-series.tex}
+\import{analysis/real-sequence/real-series-nonnegative.tex}
+\import{analysis/real-sequence/real-series-absolute.tex}
+\import{analysis/real-sequence/real-sequence-limit-algebra.tex}
+\import{analysis/real-sequence/real-sequence-subsequence.tex}
+\import{analysis/real-sequence/real-series-geometric.tex}
+\import{analysis/real-sequence/real-series-sum.tex}
+\import{real/metric.tex}
+
+\section{Even and odd parts of a real series}
+
+Every sequence indexed by the natural numbers splits into its even index and
+its odd index terms.  Taking finite prefixes of the given series in the
+natural order, a prefix with an even number of terms is the sum of the even
+part and the odd part of that length, and a prefix with an odd number of terms
+is the sum of the two parts at that length together with the next term at the
+even index.  This module records
+the two term families, the finite splitting identity, and how convergence,
+absolute convergence and the chosen sum of the whole series decompose.  Only
+the natural order is used; no rearrangement of a series is claimed.
+
+\subsection{The even and odd term families}
+
+The even part keeps the terms at the doubled indices and the odd part keeps
+the terms at the doubled indices increased by one.  Both are set-coded
+function graphs on the natural numbers, as for every other sequence family of
+this chapter.
+
+\begin{definition}\label{real_series_parity_even_part}
+    % @doc the even-index subsequence `k \mapsto f(2k)` of a real sequence `f`
+    % @render #1_{e}
+    $\realSeriesEvenPart{f}=\graphOnDomainOp{\naturals}{k}{\apply{f}{k+k}}$.
+\end{definition}
+
+\begin{definition}\label{real_series_parity_odd_part}
+    % @doc the odd-index subsequence `k \mapsto f(2k + 1)` of a real sequence `f`
+    % @render #1_{o}
+    $\realSeriesOddPart{f}=\graphOnDomainOp{\naturals}{k}{\apply{f}{\suc{k+k}}}$.
+\end{definition}
+
+\begin{proposition}\label{real_series_parity_even_part_apply}
+    Let $f\in\funs{\naturals}{\reals}$ and $k\in\naturals$.
+    Then $\apply{\realSeriesEvenPart{f}}{k}=\apply{f}{k+k}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{real_series_parity_even_part,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{real_series_parity_odd_part_apply}
+    Let $f\in\funs{\naturals}{\reals}$ and $k\in\naturals$.
+    Then $\apply{\realSeriesOddPart{f}}{k}
+        =\apply{f}{\suc{k+k}}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{real_series_parity_odd_part,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{real_series_parity_even_part_type}
+    Let $f\in\funs{\naturals}{\reals}$.
+    Then $\realSeriesEvenPart{f}\in\funs{\naturals}{\reals}$.
+\end{proposition}
+\begin{proof}
+    Show that for every $k\in\naturals$ we have $\apply{f}{k+k}\in\reals$.
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        $k+k\in\naturals$ by \obv{num_addition_on_naturals}.
+        Follows by \obv{funs_type_apply}.
+    \end{subproof}
+    Follows by \auto{real_series_parity_even_part,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{proposition}\label{real_series_parity_odd_part_type}
+    Let $f\in\funs{\naturals}{\reals}$.
+    Then $\realSeriesOddPart{f}\in\funs{\naturals}{\reals}$.
+\end{proposition}
+\begin{proof}
+    Show that for every $k\in\naturals$ we have
+        $\apply{f}{\suc{k+k}}\in\reals$.
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        $k+k\in\naturals$ by \obv{num_addition_on_naturals}.
+        $\suc{k+k}\in\naturals$ by \obv{omega_successor}.
+        Follows by \obv{funs_type_apply}.
+    \end{subproof}
+    Follows by \auto{real_series_parity_odd_part,logical_graph_on_domain_type}.
+\end{proof}
+
+\subsection{The finite splitting identity}
+
+An even prefix of length twice a natural number consists of exactly the first
+that many even terms and the first that many odd terms.  The identity is
+proved by induction over the natural number, using the successor laws of the
+partial sums and the two term families.  The induction step only regroups
+four real summands, which the following lemma records.
+
+\begin{lemma}\label{real_series_parity_add_four}
+    Let $a,b,c,d\in\reals$.
+    Then
+        $\realAdd{\realAdd{\realAdd{a}{b}}{c}}{d}
+            =\realAdd{\realAdd{a}{c}}{\realAdd{b}{d}}$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{real_add_associative,real_add_commutative,real_add_closed}.
+\end{proof}
+
+\begin{theorem}\label{real_series_parity_partial_sum_split}
+    Let $f\in\funs{\naturals}{\reals}$.
+    Let $G=\AdditiveGroup{\RealField}$.
+    Let $E=\finiteSumSequence{G}{\realSeriesEvenPart{f}}$.
+    Let $O=\finiteSumSequence{G}{\realSeriesOddPart{f}}$.
+    Then for every $k\in\naturals$ we have
+        $\apply{\finiteSumSequence{G}{f}}{k+k}
+            =\realAdd{\apply{E}{k}}{\apply{O}{k}}$.
+\end{theorem}
+\begin{proof}
+    Let $e=\realSeriesEvenPart{f}$.
+    Let $o=\realSeriesOddPart{f}$.
+    Let $S=\finiteSumSequence{G}{f}$.
+    $e,o\in\funs{\naturals}{\reals}$ by
+        \auto{real_series_parity_even_part_type,real_series_parity_odd_part_type}.
+    $S(0)=0$ and for every $n\in\naturals$ we have
+        $S(\suc{n})=\realAdd{S(n)}{f(n)}$ by
+        \auto{real_series_partial_sum_data}.
+    $E(0)=0$ and for every $n\in\naturals$ we have
+        $E(\suc{n})=\realAdd{E(n)}{e(n)}$ by
+        \auto{real_series_partial_sum_data}.
+    $O(0)=0$ and for every $n\in\naturals$ we have
+        $O(\suc{n})=\realAdd{O(n)}{o(n)}$ by
+        \auto{real_series_partial_sum_data}.
+    $S,E,O\in\funs{\naturals}{\reals}$ by
+        \auto{real_series_partial_sum_data}.
+    Let $C=\{k\in\naturals\mid
+        S(k+k)=\realAdd{E(k)}{O(k)}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        $0+0=\emptyset$ by
+            \obv{num_addition_zero_right}.
+        $S(0+0)=0$ by \auto.
+        $E(0)=0$ and $O(0)=0$ by
+            \auto.
+        $\realAdd{0}{0}=0$ by
+            \auto{real_add_zero_left,real_zero_is_real}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $k\in C$ we have $\suc{k}\in C$.
+    \begin{subproof}
+        Fix $k\in C$.
+        Hence $k\in\naturals$ and
+            $S(k+k)=\realAdd{E(k)}{O(k)}$.
+        Let $d=k+k$.
+        $d\in\naturals$ by \auto{num_addition_on_naturals}.
+        $\suc{k}\in\naturals$ by \obv{omega_successor}.
+        $\suc{k}+\suc{k}=\suc{\suc{k}+k}$ by
+            \auto{num_addition_successor_right}.
+        $\suc{k}+k=\suc{k+k}$ by \auto{num_addition_successor_left}.
+        Hence $\suc{k}+\suc{k}=\natPlusTwo{d}$ by \auto.
+        $\suc{d}\in\naturals$ by \obv{omega_successor}.
+        $S(\natPlusTwo{d})=\realAdd{S(\suc{d})}{f(\suc{d})}$ by \auto.
+        $S(\suc{d})=\realAdd{S(d)}{f(d)}$ by \auto.
+        $S(d)=\realAdd{E(k)}{O(k)}$ by \auto.
+        $f(d)=\apply{e}{k}$ by
+            \auto{real_series_parity_even_part_apply}.
+        $f(\suc{d})=\apply{o}{k}$ by
+            \auto{real_series_parity_odd_part_apply}.
+        $E(\suc{k})=\realAdd{E(k)}{\apply{e}{k}}$ by \auto.
+        $O(\suc{k})=\realAdd{O(k)}{\apply{o}{k}}$ by \auto.
+        $E(k),O(k),\apply{e}{k},\apply{o}{k}\in\reals$ by
+            \auto{funs_type_apply}.
+        $\realAdd{\realAdd{\realAdd{E(k)}{O(k)}}
+                {\apply{e}{k}}}{\apply{o}{k}}
+            =\realAdd{\realAdd{E(k)}{\apply{e}{k}}}
+                {\realAdd{O(k)}{\apply{o}{k}}}$ by
+            \auto{real_series_parity_add_four}.
+        Follows by \auto.
+    \end{subproof}
+    Hence $C$ is an inductive set by \obv{inductive_set}.
+    Hence every natural number is an element of $C$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Inheritance of absolute convergence}
+
+If the series of absolute values of the original sequence converges, then the
+series of absolute values of each part converges as well.  The even partial
+sums of absolute values are bounded by the prefix of the original series of
+absolute values with twice as many terms, and the odd partial sums are bounded
+by the prefix with one more than twice as many terms.  Both bounds are proved
+by induction, and the nonnegative bounded-prefix criterion then gives
+convergence to the supremum of the range.
+
+\begin{theorem}\label{real_series_parity_even_abs_converges}
+    Let $f\in\funs{\naturals}{\reals}$.
+    Let $a=\realMapAbs{\naturals}{f}$.
+    Let $G=\AdditiveGroup{\RealField}$.
+    Let $q\in\reals$.
+    Suppose $\metricConverges{\RealMetric}{\finiteSumSequence{G}{a}}{q}$.
+    Let $e=\realSeriesEvenPart{f}$.
+    Let $U=\finiteSumSequence{G}{\realMapAbs{\naturals}{e}}$.
+    Then $\metricConverges{\RealMetric}{U}{\realSupremum{\ran{U}}}$.
+\end{theorem}
+\begin{proof}
+    Let $A=\finiteSumSequence{G}{a}$.
+    $a,e\in\funs{\naturals}{\reals}$ by
+        \auto{real_map_abs_type,real_series_parity_even_part_type}.
+    $\realMapAbs{\naturals}{e}\in\funs{\naturals}{\reals}$ by
+        \auto{real_map_abs_type}.
+    $A,U\in\funs{\naturals}{\reals}$ by
+        \auto{real_series_partial_sum_data}.
+    $\apply{A}{0}=0$ and for every $n\in\naturals$
+        we have $\apply{A}{\suc{n}}=\realAdd{\apply{A}{n}}{a(n)}$ by
+        \auto{real_series_partial_sum_data}.
+    $\apply{U}{0}=0$ and for every $n\in\naturals$
+        we have $\apply{U}{\suc{n}}
+            =\realAdd{\apply{U}{n}}
+                {\apply{\realMapAbs{\naturals}{e}}{n}}$ by
+        \auto{real_series_partial_sum_data}.
+    For every $n\in\naturals$ we have $a(n)\realGe 0$ by
+        \auto{real_map_abs_nonnegative}.
+    For every $n\in\naturals$ we have
+        $\apply{\realMapAbs{\naturals}{e}}{n}\realGe 0$
+        by \auto{real_map_abs_nonnegative}.
+    For every $n\in\naturals$ we have $A(n)\realLe q$ by
+        \auto{real_series_nonnegative_partial_sums_le_sum}.
+    Let $C=\{k\in\naturals\mid
+        \apply{U}{k}\realLe\apply{A}{k+k}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        $0+0=\emptyset$ by
+            \auto{num_addition_zero_right}.
+        $\apply{U}{0}=0$ and
+            $\apply{A}{0}=0$ by
+            \auto{real_series_partial_sum_data}.
+        $0\realLe 0$ by
+            \auto{real_le_reflexive,real_zero_is_real}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $k\in C$ we have $\suc{k}\in C$.
+    \begin{subproof}
+        Fix $k\in C$.
+        Hence $k\in\naturals$ and
+            $\apply{U}{k}\realLe\apply{A}{k+k}$.
+        Let $d=k+k$.
+        $d\in\naturals$ by \auto{num_addition_on_naturals}.
+        $\suc{k}\in\naturals$ by \obv{omega_successor}.
+        $\suc{d}\in\naturals$ by \obv{omega_successor}.
+        $\suc{k}+\suc{k}=\suc{\suc{k}+k}$ by
+            \auto{num_addition_successor_right}.
+        $\suc{k}+k=\suc{k+k}$ by \auto{num_addition_successor_left}.
+        Hence $\suc{k}+\suc{k}=\natPlusTwo{d}$ by \auto.
+        $\apply{U}{\suc{k}}
+            =\realAdd{\apply{U}{k}}
+                {\apply{\realMapAbs{\naturals}{e}}{k}}$ by \auto.
+        $\apply{\realMapAbs{\naturals}{e}}{k}=a(d)$ by
+            \auto{real_map_abs_apply,real_series_parity_even_part_apply}.
+        Hence $\apply{U}{\suc{k}}
+            =\realAdd{\apply{U}{k}}{a(d)}$ by \auto.
+        $\apply{A}{\suc{d}}=\realAdd{\apply{A}{d}}{a(d)}$ by \auto.
+        $\apply{A}{\natPlusTwo{d}}
+            =\realAdd{\apply{A}{\suc{d}}}{a(\suc{d})}$ by \auto.
+        $\apply{U}{k},\apply{A}{d},\apply{A}{\suc{d}},a(d),
+            a(\suc{d})\in\reals$ by
+            \auto{funs_type_apply}.
+        $\realAdd{\apply{U}{k}}{a(d)}\in\reals$ and
+            $\realAdd{\apply{A}{d}}{a(d)}\in\reals$ and
+            $\realAdd{\apply{A}{\suc{d}}}{a(\suc{d})}\in\reals$ by
+            \auto{real_add_closed}.
+        $a(\suc{d})\realGe 0$ by \auto.
+        $\realAdd{\apply{A}{\suc{d}}}{0}
+            =\apply{A}{\suc{d}}$ by
+            \auto{real_add_zero_right}.
+        $\realAdd{\apply{U}{k}}{a(d)}\realLe\realAdd{\apply{A}{d}}{a(d)}$ by
+            \auto{real_add_le_left}.
+        $\apply{A}{\suc{d}}\realLe\realAdd{\apply{A}{\suc{d}}}{a(\suc{d})}$ by
+            \auto{real_add_le_right,real_zero_is_real}.
+        Follows by \auto{real_le_transitive}.
+    \end{subproof}
+    Hence $C$ is an inductive set by \obv{inductive_set}.
+    Hence every natural number is an element of $C$ by \obv{omega_minimal}.
+    For every $k\in\naturals$ we have
+        $\apply{U}{k}\realLe\apply{A}{k+k}$ by \auto.
+    For every $k\in\naturals$ we have
+        $\apply{A}{k+k}\realLe q$ by
+        \auto{num_addition_on_naturals}.
+    For every $k\in\naturals$ we have $\apply{U}{k}\realLe q$ by
+        \auto{real_le_transitive,funs_type_apply,num_addition_on_naturals}.
+    Follows by
+        \auto{real_series_nonnegative_converges_of_bounded_partial_sums}.
+\end{proof}
+
+\begin{theorem}\label{real_series_parity_odd_abs_converges}
+    Let $f\in\funs{\naturals}{\reals}$.
+    Let $a=\realMapAbs{\naturals}{f}$.
+    Let $G=\AdditiveGroup{\RealField}$.
+    Let $q\in\reals$.
+    Suppose $\metricConverges{\RealMetric}{\finiteSumSequence{G}{a}}{q}$.
+    Let $o=\realSeriesOddPart{f}$.
+    Let $V=\finiteSumSequence{G}{\realMapAbs{\naturals}{o}}$.
+    Then $\metricConverges{\RealMetric}{V}{\realSupremum{\ran{V}}}$.
+\end{theorem}
+\begin{proof}
+    Let $A=\finiteSumSequence{G}{a}$.
+    $a,o\in\funs{\naturals}{\reals}$ by
+        \auto{real_map_abs_type,real_series_parity_odd_part_type}.
+    $\realMapAbs{\naturals}{o}\in\funs{\naturals}{\reals}$ by
+        \auto{real_map_abs_type}.
+    $A,V\in\funs{\naturals}{\reals}$ by
+        \auto{real_series_partial_sum_data}.
+    $\apply{A}{0}=0$ and for every $n\in\naturals$
+        we have $\apply{A}{\suc{n}}=\realAdd{\apply{A}{n}}{a(n)}$ by
+        \auto{real_series_partial_sum_data}.
+    $\apply{V}{0}=0$ and for every $n\in\naturals$
+        we have $\apply{V}{\suc{n}}
+            =\realAdd{\apply{V}{n}}
+                {\apply{\realMapAbs{\naturals}{o}}{n}}$ by
+        \auto{real_series_partial_sum_data}.
+    For every $n\in\naturals$ we have $a(n)\realGe 0$ by
+        \auto{real_map_abs_nonnegative}.
+    For every $n\in\naturals$ we have
+        $\apply{\realMapAbs{\naturals}{o}}{n}\realGe 0$
+        by \auto{real_map_abs_nonnegative}.
+    For every $n\in\naturals$ we have $A(n)\realLe q$ by
+        \auto{real_series_nonnegative_partial_sums_le_sum}.
+    Let $C=\{k\in\naturals\mid
+        \apply{V}{k}\realLe\apply{A}{\suc{k+k}}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        $0+0=\emptyset$ by
+            \auto{num_addition_zero_right}.
+        $1\in\naturals$ by notion.
+        $\apply{V}{0}=0$ by
+            \auto{real_series_partial_sum_data}.
+        $\apply{A}{1}
+            =\realAdd{\apply{A}{0}}{a(0)}$ by \auto.
+        $\apply{A}{0}=0$ by
+            \auto{real_series_partial_sum_data}.
+        $a(0)\realGe 0$ by \auto.
+        $\realAdd{\apply{A}{0}}{a(0)}
+            =\realAdd{0}{a(0)}$ by \auto.
+        $\realAdd{0}{a(0)}=a(0)$ by
+            \auto{real_add_zero_left,funs_type_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $k\in C$ we have $\suc{k}\in C$.
+    \begin{subproof}
+        Fix $k\in C$.
+        Hence $k\in\naturals$ and
+            $\apply{V}{k}\realLe\apply{A}{\suc{k+k}}$.
+        Let $d=k+k$.
+        $d\in\naturals$ by \auto{num_addition_on_naturals}.
+        $\suc{k}\in\naturals$ by \obv{omega_successor}.
+        $\suc{d}\in\naturals$ by \obv{omega_successor}.
+        $\natPlusTwo{d}\in\naturals$ by \obv{omega_successor}.
+        $\suc{k}+\suc{k}=\suc{\suc{k}+k}$ by
+            \auto{num_addition_successor_right}.
+        $\suc{k}+k=\suc{k+k}$ by \auto{num_addition_successor_left}.
+        Hence $\suc{k}+\suc{k}=\natPlusTwo{d}$ by \auto.
+        Hence $\suc{\suc{k}+\suc{k}}=\natPlusThree{d}$ by \auto.
+        $\apply{V}{\suc{k}}
+            =\realAdd{\apply{V}{k}}
+                {\apply{\realMapAbs{\naturals}{o}}{k}}$ by \auto.
+        $\apply{\realMapAbs{\naturals}{o}}{k}=a(\suc{d})$ by
+            \auto{real_map_abs_apply,real_series_parity_odd_part_apply}.
+        Hence $\apply{V}{\suc{k}}
+            =\realAdd{\apply{V}{k}}{a(\suc{d})}$ by \auto.
+        $\apply{A}{\suc{d}}=\realAdd{\apply{A}{d}}{a(d)}$ by \auto.
+        $\apply{A}{\natPlusTwo{d}}
+            =\realAdd{\apply{A}{\suc{d}}}{a(\suc{d})}$ by \auto.
+        $\apply{A}{\natPlusThree{d}}
+            =\realAdd{\apply{A}{\natPlusTwo{d}}}{a(\natPlusTwo{d})}$ by
+            \auto.
+        $\apply{V}{k},\apply{A}{\suc{d}},\apply{A}{\natPlusTwo{d}},
+            a(\suc{d}),a(\natPlusTwo{d})\in\reals$ by
+            \auto{funs_type_apply}.
+        $\realAdd{\apply{V}{k}}{a(\suc{d})}\in\reals$ and
+            $\realAdd{\apply{A}{\suc{d}}}{a(\suc{d})}\in\reals$ and
+            $\realAdd{\apply{A}{\natPlusTwo{d}}}
+                {a(\natPlusTwo{d})}\in\reals$ by
+            \auto{real_add_closed}.
+        $a(\natPlusTwo{d})\realGe 0$ by \auto.
+        $\realAdd{\apply{A}{\natPlusTwo{d}}}{0}
+            =\apply{A}{\natPlusTwo{d}}$ by
+            \auto{real_add_zero_right}.
+        $\realAdd{\apply{V}{k}}{a(\suc{d})}\realLe\realAdd{\apply{A}{\suc{d}}}{a(\suc{d})}$ by
+            \auto{real_add_le_left}.
+        $\apply{A}{\natPlusTwo{d}}\realLe\realAdd{\apply{A}{\natPlusTwo{d}}}{a(\natPlusTwo{d})}$
+            by \auto{real_add_le_right,real_zero_is_real}.
+        Follows by \auto{real_le_transitive}.
+    \end{subproof}
+    Hence $C$ is an inductive set by \obv{inductive_set}.
+    Hence every natural number is an element of $C$ by \obv{omega_minimal}.
+    For every $k\in\naturals$ we have
+        $\apply{V}{k}\realLe\apply{A}{\suc{k+k}}$ by \auto.
+    For every $k\in\naturals$ we have
+        $\apply{A}{\suc{k+k}}\realLe q$ by
+        \auto{num_addition_on_naturals,omega_successor}.
+    For every $k\in\naturals$ we have $\apply{V}{k}\realLe q$ by
+        \auto{real_le_transitive,funs_type_apply,num_addition_on_naturals,omega_successor}.
+    Follows by
+        \auto{real_series_nonnegative_converges_of_bounded_partial_sums}.
+\end{proof}
+
+\subsection{Convergence and sums of the two parts}
+
+An absolutely convergent series has convergent even and odd parts, and the
+chosen sum of the whole series is the sum of the two chosen sums.  The sum
+identity is obtained by passing the finite splitting identity to the limit
+along the subsequence of doubled indices: the subsequence of the partial sums
+converges to the sum of the whole series, while the same sequence is the
+pointwise sum of the two part sequences, which converges to the sum of their
+chosen sums.  Uniqueness of real limits identifies the two candidates.
+
+\begin{theorem}\label{real_series_parity_even_converges}
+    Let $f\in\funs{\naturals}{\reals}$.
+    Let $a=\realMapAbs{\naturals}{f}$.
+    Let $G=\AdditiveGroup{\RealField}$.
+    Let $q\in\reals$.
+    Suppose $\metricConverges{\RealMetric}{\finiteSumSequence{G}{a}}{q}$.
+    Let $e=\realSeriesEvenPart{f}$.
+    Let $E=\finiteSumSequence{G}{e}$.
+    Then there exists $p\in\reals$ such that
+        $\metricConverges{\RealMetric}{E}{p}$.
+\end{theorem}
+\begin{proof}
+    $e\in\funs{\naturals}{\reals}$ by
+        \auto{real_series_parity_even_part_type}.
+    Let $U=\finiteSumSequence{G}{\realMapAbs{\naturals}{e}}$.
+    $\metricConverges{\RealMetric}{U}{\realSupremum{\ran{U}}}$ by
+        \auto{real_series_parity_even_abs_converges}.
+    Then there exists $p\in\reals$ such that
+        $\metricConverges{\RealMetric}{E}{p}$ by
+        \auto{real_series_converges_of_absolute_convergence}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{real_series_parity_odd_converges}
+    Let $f\in\funs{\naturals}{\reals}$.
+    Let $a=\realMapAbs{\naturals}{f}$.
+    Let $G=\AdditiveGroup{\RealField}$.
+    Let $q\in\reals$.
+    Suppose $\metricConverges{\RealMetric}{\finiteSumSequence{G}{a}}{q}$.
+    Let $o=\realSeriesOddPart{f}$.
+    Let $O=\finiteSumSequence{G}{o}$.
+    Then there exists $p\in\reals$ such that
+        $\metricConverges{\RealMetric}{O}{p}$.
+\end{theorem}
+\begin{proof}
+    $o\in\funs{\naturals}{\reals}$ by
+        \auto{real_series_parity_odd_part_type}.
+    Let $V=\finiteSumSequence{G}{\realMapAbs{\naturals}{o}}$.
+    $\metricConverges{\RealMetric}{V}{\realSupremum{\ran{V}}}$ by
+        \auto{real_series_parity_odd_abs_converges}.
+    Then there exists $p\in\reals$ such that
+        $\metricConverges{\RealMetric}{O}{p}$ by
+        \auto{real_series_converges_of_absolute_convergence}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{real_series_parity_sum_split}
+    Let $f\in\funs{\naturals}{\reals}$.
+    Let $a=\realMapAbs{\naturals}{f}$.
+    Let $G=\AdditiveGroup{\RealField}$.
+    Let $q\in\reals$.
+    Suppose $\metricConverges{\RealMetric}{\finiteSumSequence{G}{a}}{q}$.
+    Let $e=\realSeriesEvenPart{f}$.
+    Let $o=\realSeriesOddPart{f}$.
+    Then $\realAdd{\realSeriesSum{e}}{\realSeriesSum{o}}
+        =\realSeriesSum{f}$.
+\end{theorem}
+\begin{proof}
+    Let $S=\finiteSumSequence{G}{f}$.
+    Let $E=\finiteSumSequence{G}{e}$.
+    Let $O=\finiteSumSequence{G}{o}$.
+    $e,o\in\funs{\naturals}{\reals}$ by
+        \auto{real_series_parity_even_part_type,real_series_parity_odd_part_type}.
+    $S,E,O\in\funs{\naturals}{\reals}$ by
+        \auto{real_series_partial_sum_data}.
+    Take $p\in\reals$ such that $\metricConverges{\RealMetric}{S}{p}$ by
+        \auto{real_series_converges_of_absolute_convergence}.
+    Take $r\in\reals$ such that $\metricConverges{\RealMetric}{E}{r}$ by
+        \auto{real_series_parity_even_converges}.
+    Take $t\in\reals$ such that $\metricConverges{\RealMetric}{O}{t}$ by
+        \auto{real_series_parity_odd_converges}.
+    $\realSeriesSum{f}=p$ by \auto{real_series_sum_spec}.
+    $\realSeriesSum{e}=r$ by \auto{real_series_sum_spec}.
+    $\realSeriesSum{o}=t$ by \auto{real_series_sum_spec}.
+    $\metricConverges{\RealMetric}
+        {\realMapAdd{\naturals}{E}{O}}{\realAdd{r}{t}}$ by
+        \auto{real_sequence_limit_add}.
+    Let $h=\graphOnDomainOp{\naturals}{k}{k+k}$.
+    $h\in\funs{\naturals}{\naturals}$ by
+        \auto{logical_graph_on_domain_type,num_addition_on_naturals}.
+    For every $n\in\naturals$ we have $h(n)=n+n$ by
+        \auto{logical_graph_on_domain_apply}.
+    For every $n\in\naturals$ we have $h(n)\in h(\suc{n})$ by
+        \auto{suc_intro_self,subseteq_self_suc_intro,subseteq,num_addition_successor_right,num_addition_successor_left,omega_successor}.
+    $h$ is a natural subsequence selector by
+        \auto{natural_subsequence_selector_from_successors}.
+    $\metricConverges{\RealMetric}{S\circ h}{p}$ by
+        \auto{real_sequence_subsequence_converges}.
+    Show that for every $k\in\naturals$ we have
+        $\apply{S\circ h}{k}
+            =\apply{\realMapAdd{\naturals}{E}{O}}{k}$.
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        $(S\circ h)(k)=S(h(k))$ by
+            \auto{circ_apply,funs_is_function,funs,funs_ran}.
+        $h(k)=k+k$ by \auto.
+        $S(k+k)=\realAdd{E(k)}{O(k)}$ by
+            \auto{real_series_parity_partial_sum_split}.
+        $\apply{\realMapAdd{\naturals}{E}{O}}{k}
+            =\realAdd{E(k)}{O(k)}$ by
+            \auto{real_map_add_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $S\circ h\in\funs{\naturals}{\reals}$ by \auto{funs_circ}.
+    $\realMapAdd{\naturals}{E}{O}\in\funs{\naturals}{\reals}$ by
+        \auto{real_map_add_type}.
+    $S\circ h=\realMapAdd{\naturals}{E}{O}$ by
+        \auto{typed_functions_equal_from_agreement}.
+    Hence $\metricConverges{\RealMetric}
+        {\realMapAdd{\naturals}{E}{O}}{p}$ by \auto.
+    Hence $\realAdd{r}{t}=p$ by
+        \auto{metric_limit_unique,real_metric_space}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Scope of the splitting results}
+
+Only the parity of the index is treated above.  The results concern the
+natural order of the original series and make no claim about rearrangements of
+an arbitrary convergent series.  In particular the elementary sine and cosine
+series carry odd and even powers of the variable while their index still runs
+over all natural numbers, so a reduction of those series to powers of one
+index parity would need a regrouping by the parities of the two indices.  No
+trigonometric specialisation is claimed in this module; the
+inheritance and splitting statements above are the interface that such a
+specialisation can build on.

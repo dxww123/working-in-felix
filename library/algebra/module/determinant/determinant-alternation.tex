@@ -1,0 +1,723 @@
+\import{algebra/module/determinant/determinant-laws.tex}
+\import{algebra/module/determinant/determinant-laplace-split.tex}
+\import{algebra/ring/finite-add.tex}
+\import{algebra/ring/finite-mul.tex}
+
+\section{Row replacement and last-row linearity of the determinant}
+
+Replacing the last row leaves each minor in its Laplace expansion unchanged.
+The expansion is therefore linear in that row. For a replacement in a
+different row, the surviving rows are numbered by a shift that skips the
+deleted row.
+
+Over a general commutative ring, a sign change under a row swap only gives
+$2d=0$ when the rows coincide. Showing that the determinant $d$ vanishes
+requires a separate argument in rings with two-torsion.
+
+\subsection{Distribution laws for finite sums}
+
+The Laplace expansion is a finite sum of products of scalars, so the row laws
+below follow by pushing addition and scalar multiplication through such a sum.
+The finite-set inductions are proved once in the shared ring finite-sum layer.
+The local distribution lemmas directly apply those interfaces to the given
+value families, including when the finite index set is empty.
+
+\begin{lemma}\label{determinant_ring_add_rearrange}
+    Let $R$ be a ring.
+    Then for all $a,b,c,d\in\carrier[R]$ we have
+        $\ringAdd[R](\ringAdd[R](a,b),\ringAdd[R](c,d))
+            =\ringAdd[R](\ringAdd[R](a,c),\ringAdd[R](b,d))$.
+\end{lemma}
+\begin{proof}
+    Fix $a,b,c,d\in\carrier[R]$.
+    $\ringAdd[R](c,d)\in\carrier[R]$ and $\ringAdd[R](b,d)\in\carrier[R]$
+        by \obv{ring_add_type}.
+    \begin{align*}
+        \ringAdd[R](\ringAdd[R](a,b),\ringAdd[R](c,d))
+            &= \ringAdd[R](a,\ringAdd[R](b,\ringAdd[R](c,d)))
+                \explanation{by \obv{ring_add_associative}}
+            \\
+            &= \ringAdd[R](a,\ringAdd[R](\ringAdd[R](b,c),d))
+                \explanation{by \obv{ring_add_associative}}
+            \\
+            &= \ringAdd[R](a,\ringAdd[R](\ringAdd[R](c,b),d))
+                \explanation{by \obv{ring_add_commutative}}
+            \\
+            &= \ringAdd[R](a,\ringAdd[R](c,\ringAdd[R](b,d)))
+                \explanation{by \obv{ring_add_associative}}
+            \\
+            &= \ringAdd[R](\ringAdd[R](a,c),\ringAdd[R](b,d))
+                \explanation{by \obv{ring_add_associative}}
+    \end{align*}
+\end{proof}
+
+\begin{lemma}\label{determinant_ring_neg_one_mul}
+    Let $R$ be a ring.
+    Let $x\in\carrier[R]$.
+    Then
+        $\ringMul[R](\ringNeg[R](\ringOne[R]),x)=\ringNeg[R](x)$.
+\end{lemma}
+\begin{proof}
+    $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+    $\ringNeg[R](\ringOne[R])\in\carrier[R]$ by \obv{ring_neg_type}.
+    $\ringNeg[R](\ringMul[R](\ringOne[R],x))
+        =\ringMul[R](\ringNeg[R](\ringOne[R]),x)$ by
+        \obv{ring_neg_product_left}.
+    $\ringMul[R](\ringOne[R],x)=x$ by \obv{ring_mul_one_left}.
+    Follows.
+\end{proof}
+
+\begin{theorem}\label{determinant_finite_sum_smul}
+    Let $R$ be a ring.
+    Suppose $I$ is finite.
+    Let $t\in\carrier[R]$.
+    Let $f,h\in\funs{I}{\carrier[R]}$.
+    Suppose for every $i\in I$ we have
+        $h(i)=\ringMul[R](t,f(i))$.
+    Then
+        $\finiteSum{\AdditiveGroup{R}}{I}{h}
+            =\ringMul[R](t,\finiteSum{\AdditiveGroup{R}}{I}{f})$.
+\end{theorem}
+\begin{proof}
+    Follows by \auto{ring_finite_sum_multiply_left_explicit}.
+\end{proof}
+
+\begin{theorem}\label{determinant_finite_sum_neg}
+    Let $R$ be a ring.
+    Suppose $I$ is finite.
+    Let $f,h\in\funs{I}{\carrier[R]}$.
+    Suppose for every $i\in I$ we have $h(i)=\ringNeg[R](f(i))$.
+    Then
+        $\finiteSum{\AdditiveGroup{R}}{I}{h}
+            =\ringNeg[R](\finiteSum{\AdditiveGroup{R}}{I}{f})$.
+\end{theorem}
+\begin{proof}
+    Follows by \obv{ring_finite_sum_neg_values}.
+\end{proof}
+
+\subsection{Replacing one row}
+
+Varying a single row of a matrix is the operation behind multilinearity. We
+record the matrix obtained by replacing the row indexed by $i$ by a prescribed
+family of scalars, leaving all other rows untouched. A minor that deletes the
+replaced row does not see the replacement at all; a minor that deletes another
+row sees the replacement in the surviving row, transported through the column
+puncturing. These two facts reduce the Laplace recursion to a statement about
+sums of scalars, which the distribution laws above finish.
+
+\begin{definition}\label{determinant_row_replace}
+    % @render \mathrm{row}_{\mathrm{rep}}
+    $\determinantRowOp:\Set\to\Set\to\Set\to\Set\to\Set
+        =\fun{n,A,i,x:\Set}{
+            \Apply{\heteroBinaryGraphOnOp}{n,n,
+                \fun{t,d:\Set}{
+                    \Apply{\logicalIfSetOp}{(t=i),x(d),
+                        \apply{A}{(t,d)}}}}}$.
+\end{definition}
+
+\begin{abbreviation}[Replacing a row]\label{replace_row}
+    % @doc Replace row i of a square matrix A of size n by x.
+    % @render \mathrm{row}_{#1}(#2,#3←#4)
+    $\replaceRow{n}{A}{i}{x}=\Apply{\determinantRowOp}{n,A,i,x}$.
+\end{abbreviation}
+
+\begin{proposition}\label{determinant_row_replace_apply}
+    Let $n,t,d$ be sets.
+    Suppose $t\in n$ and $d\in n$.
+    Let $A,i,x$ be sets.
+    Then
+        $\apply{\replaceRow{n}{A}{i}{x}}{(t,d)}
+            =\Apply{\logicalIfSetOp}{(t=i),x(d),\apply{A}{(t,d)}}$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{determinant_row_replace,
+            logical_heterogeneous_binary_graph_on_apply}.
+\end{proof}
+
+\begin{proposition}\label{determinant_row_replace_type}
+    Let $R$ be a commutative ring.
+    Let $n\in\naturals$.
+    Let $A\in\funs{n\times n}{\carrier[R]}$.
+    Let $i\in n$.
+    Then for every $x\in\funs{n}{\carrier[R]}$ we have
+        $\replaceRow{n}{A}{i}{x}
+            \in\funs{n\times n}{\carrier[R]}$.
+\end{proposition}
+\begin{proof}
+    Fix $x\in\funs{n}{\carrier[R]}$.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Show that for all $t,d$ such that $t\in n$ and $d\in n$ we have
+        $\Apply{\logicalIfSetOp}{(t=i),x(d),\apply{A}{(t,d)}}
+            \in\carrier[R]$.
+    \begin{subproof}
+        Fix $t,d$.
+        Assume $t\in n$ and $d\in n$.
+        $(t,d)\in n\times n$ by \obv{times_tuple_intro}.
+        $\apply{A}{(t,d)}\in\carrier[R]$ by \obv{funs_type_apply}.
+        $x(d)\in\carrier[R]$ by \obv{funs_type_apply}.
+        Follows by \auto{logical_if_set}.
+    \end{subproof}
+    Follows by
+        \auto{determinant_row_replace,
+            logical_heterogeneous_binary_graph_on_type}.
+\end{proof}
+
+\begin{proposition}\label{determinant_minor_row_replace_last}
+    Let $R$ be a commutative ring.
+    Let $k\in\naturals$.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $x\in\funs{\suc{k}}{\carrier[R]}$.
+    Then for every $j\in\suc{k}$ we have
+        $\lastRowMinor{k}
+            {\replaceRow{\suc{k}}{A}{k}{x}}{j}
+            =\lastRowMinor{k}{A}{j}$.
+\end{proposition}
+\begin{proof}
+    Fix $j\in\suc{k}$.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\suc{k}$ is a natural number by \obv{omega_successor}.
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    $\replaceRow{\suc{k}}{A}{k}{x}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_row_replace_type}.
+    $\lastRowMinor{k}
+        {\replaceRow{\suc{k}}{A}{k}{x}}{j}
+        \in\funs{k\times k}{\carrier[R]}$ by
+        \obv{determinant_minor_type}.
+    $\lastRowMinor{k}{A}{j}\in\funs{k\times k}{\carrier[R]}$ by
+        \obv{determinant_minor_type}.
+    Show that for every $p\in k\times k$ we have
+        $\apply{\lastRowMinor{k}
+            {\replaceRow{\suc{k}}{A}{k}{x}}{j}}{p}
+            =\apply{\lastRowMinor{k}{A}{j}}{p}$.
+    \begin{subproof}
+        Fix $p\in k\times k$.
+        Take $a,b$ such that $a\in k$ and $b\in k$ and $p=(a,b)$ by
+            \obv{times_elem_is_tuple}.
+        $a\in\suc{k}$ by \auto{subseteq_self_suc_intro,subseteq}.
+        $\apply{\SkipMap{k}{j}}{b}\in\suc{k}$ by
+            \obv{determinant_punctured_shift_value}.
+        $\apply{\lastRowMinor{k}
+            {\replaceRow{\suc{k}}{A}{k}{x}}{j}}{(a,b)}
+            =\apply{\replaceRow{\suc{k}}{A}{k}{x}}
+                {(a,\apply{\SkipMap{k}{j}}{b})}$ by
+            \obv{determinant_minor_apply}.
+        $\apply{\replaceRow{\suc{k}}{A}{k}{x}}
+            {(a,\apply{\SkipMap{k}{j}}{b})}
+            =\Apply{\logicalIfSetOp}{(a=k),
+                x(\apply{\SkipMap{k}{j}}{b}),
+                \apply{A}{(a,\apply{\SkipMap{k}{j}}{b})}}$ by
+            \obv{determinant_row_replace_apply}.
+        Show that $a\neq k$.
+        \begin{subproof}
+            Suppose $a=k$.
+            Hence $k\in k$.
+            Contradiction by \obv{in_irrefl}.
+        \end{subproof}
+        $\Apply{\logicalIfSetOp}{(a=k),
+            x(\apply{\SkipMap{k}{j}}{b}),
+            \apply{A}{(a,\apply{\SkipMap{k}{j}}{b})}}
+            =\apply{A}{(a,\apply{\SkipMap{k}{j}}{b})}$ by
+            \obv{logical_if_set_false}.
+        $\apply{\lastRowMinor{k}{A}{j}}{(a,b)}
+            =\apply{A}{(a,\apply{\SkipMap{k}{j}}{b})}$ by
+            \obv{determinant_minor_apply}.
+        Follows.
+    \end{subproof}
+    Follows by \obv{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{proposition}\label{determinant_minor_row_replace}
+    Let $R$ be a commutative ring.
+    Suppose $k\in\naturals$ and $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Let $i\in k$.
+    Let $x\in\funs{\suc{k}}{\carrier[R]}$.
+    Let $j\in\suc{k}$.
+    Then
+        $\lastRowMinor{k}
+            {\replaceRow{\suc{k}}{A}{i}{x}}{j}
+            =\replaceRow{k}
+                {\lastRowMinor{k}{A}{j}}{i}{x\circ\SkipMap{k}{j}}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\suc{k}$ is a natural number by \obv{omega_successor}.
+    $i\in\suc{k}$ by \auto{subseteq_self_suc_intro,subseteq}.
+    $\replaceRow{\suc{k}}{A}{i}{x}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_row_replace_type}.
+    $\lastRowMinor{k}
+        {\replaceRow{\suc{k}}{A}{i}{x}}{j}
+        \in\funs{k\times k}{\carrier[R]}$ by
+        \obv{determinant_minor_type}.
+    Show that for every $b\in k$ we have
+        $\Apply{\logicalIfSetOp}{(b\in j),b,\suc{b}}\in\suc{k}$.
+    \begin{subproof}
+        Fix $b\in k$.
+        $\apply{\SkipMap{k}{j}}{b}
+            =\Apply{\logicalIfSetOp}{(b\in j),b,\suc{b}}$ by
+            \obv{determinant_punctured_shift_apply}.
+        $\apply{\SkipMap{k}{j}}{b}\in\suc{k}$ and
+            $\apply{\SkipMap{k}{j}}{b}\neq j$ by
+            \obv{determinant_punctured_shift_value}.
+        Follows.
+    \end{subproof}
+    $\SkipMap{k}{j}\in\funs{k}{\suc{k}}$ by
+        \auto{determinant_punctured_shift,logical_graph_on_domain_type}.
+    $x\circ\SkipMap{k}{j}\in\funs{k}{\carrier[R]}$ by
+        \auto{funs_circ}.
+    $\lastRowMinor{k}{A}{j}\in\funs{k\times k}{\carrier[R]}$ by
+        \obv{determinant_minor_type}.
+    $\replaceRow{k}
+        {\lastRowMinor{k}{A}{j}}{i}{x\circ\SkipMap{k}{j}}
+        \in\funs{k\times k}{\carrier[R]}$ by
+        \obv{determinant_row_replace_type}.
+    Show that for every $p\in k\times k$ we have
+        $\apply{\lastRowMinor{k}
+            {\replaceRow{\suc{k}}{A}{i}{x}}{j}}{p}
+            =\apply{\replaceRow{k}
+                {\lastRowMinor{k}{A}{j}}{i}{x\circ\SkipMap{k}{j}}}{p}$.
+    \begin{subproof}
+        Fix $p\in k\times k$.
+        Take $a,b$ such that $a\in k$ and $b\in k$ and $p=(a,b)$ by
+            \obv{times_elem_is_tuple}.
+        $a\in\suc{k}$ by \auto{subseteq_self_suc_intro,subseteq}.
+        $\apply{\SkipMap{k}{j}}{b}\in\suc{k}$ by
+            \obv{determinant_punctured_shift_value}.
+        $\apply{\lastRowMinor{k}
+            {\replaceRow{\suc{k}}{A}{i}{x}}{j}}{(a,b)}
+            =\apply{\replaceRow{\suc{k}}{A}{i}{x}}
+                {(a,\apply{\SkipMap{k}{j}}{b})}$ by
+            \obv{determinant_minor_apply}.
+        $\apply{\replaceRow{\suc{k}}{A}{i}{x}}
+            {(a,\apply{\SkipMap{k}{j}}{b})}
+            =\Apply{\logicalIfSetOp}{(a=i),
+                x(\apply{\SkipMap{k}{j}}{b}),
+                \apply{A}{(a,\apply{\SkipMap{k}{j}}{b})}}$
+            by \obv{determinant_row_replace_apply}.
+        $\apply{\replaceRow{k}
+            {\lastRowMinor{k}{A}{j}}{i}{x\circ\SkipMap{k}{j}}}{(a,b)}
+            =\Apply{\logicalIfSetOp}{(a=i),
+                \apply{x\circ\SkipMap{k}{j}}{b},
+                \apply{\lastRowMinor{k}{A}{j}}{(a,b)}}$ by
+            \obv{determinant_row_replace_apply}.
+        $x$ is a function by \obv{funs_is_function}.
+        $\SkipMap{k}{j}$ is a function by
+            \obv{funs_is_function}.
+        $\dom{x}=\suc{k}$ by \obv{funs_elim}.
+        $\dom{\SkipMap{k}{j}}=k$ by \obv{funs_elim}.
+        $\ran{\SkipMap{k}{j}}\subseteq\suc{k}$ by
+            \obv{funs_ran}.
+        $\apply{x\circ\SkipMap{k}{j}}{b}
+            =x(\apply{\SkipMap{k}{j}}{b})$ by
+            \obv{circ_apply}.
+        $\apply{\lastRowMinor{k}{A}{j}}{(a,b)}
+            =\apply{A}{(a,\apply{\SkipMap{k}{j}}{b})}$ by
+            \obv{determinant_minor_apply}.
+        Follows.
+    \end{subproof}
+    Follows by \obv{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\subsection{Linearity in the last row}
+
+The determinant is defined by Laplace expansion along the last row, so its
+additivity and homogeneity in that row are direct consequences of the
+distribution laws for finite sums. We first isolate two elementary ring
+identities for a signed summand of the expansion; then we record the value of
+a summand after the last row has been replaced; finally we sum over the
+columns. The restriction to the last row is genuine here: extending these
+laws to an arbitrary row requires an induction that transports the
+replacement through the minors, and that induction is not carried out in this
+module.
+
+\begin{lemma}\label{determinant_ring_row_add_summand}
+    Let $R$ be a ring.
+    Then for all $s,a,b,d\in\carrier[R]$ we have
+        $\ringMul[R](s,\ringMul[R](\ringAdd[R](a,b),d))
+            =\ringAdd[R](\ringMul[R](s,\ringMul[R](a,d)),
+                \ringMul[R](s,\ringMul[R](b,d)))$.
+\end{lemma}
+\begin{proof}
+    Fix $s,a,b,d\in\carrier[R]$.
+    $\ringAdd[R](a,b)\in\carrier[R]$ by \obv{ring_add_type}.
+    $\ringMul[R](a,d)\in\carrier[R]$ by \obv{ring_mul_type}.
+    $\ringMul[R](b,d)\in\carrier[R]$ by \obv{ring_mul_type}.
+    $\ringMul[R](\ringAdd[R](a,b),d)
+        =\ringAdd[R](\ringMul[R](a,d),\ringMul[R](b,d))$ by
+        \obv{ring_distributive_right}.
+    $\ringMul[R](s,\ringAdd[R](\ringMul[R](a,d),\ringMul[R](b,d)))
+        =\ringAdd[R](\ringMul[R](s,\ringMul[R](a,d)),
+            \ringMul[R](s,\ringMul[R](b,d)))$ by
+        \obv{ring_distributive_left}.
+    Follows.
+\end{proof}
+
+\begin{lemma}\label{determinant_ring_row_smul_summand}
+    Let $R$ be a commutative ring.
+    Then for all $s,t,a,d\in\carrier[R]$ we have
+        $\ringMul[R](s,\ringMul[R](\ringMul[R](t,a),d))
+            =\ringMul[R](t,\ringMul[R](s,\ringMul[R](a,d)))$.
+\end{lemma}
+\begin{proof}
+    Fix $s,t,a,d\in\carrier[R]$.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\ringMul[R](a,d)\in\carrier[R]$ by \obv{ring_mul_type}.
+    $\ringMul[R](t,a)\in\carrier[R]$ by \obv{ring_mul_type}.
+    $\ringMul[R](s,t)\in\carrier[R]$ by \obv{ring_mul_type}.
+    $\ringMul[R](t,s)\in\carrier[R]$ by \obv{ring_mul_type}.
+    $\ringMul[R](\ringMul[R](t,a),d)
+        =\ringMul[R](t,\ringMul[R](a,d))$ by
+        \obv{ring_mul_associative}.
+    $\ringMul[R](s,\ringMul[R](t,\ringMul[R](a,d)))
+        =\ringMul[R](\ringMul[R](s,t),\ringMul[R](a,d))$ by
+        \obv{ring_mul_associative}.
+    $\ringMul[R](s,t)=\ringMul[R](t,s)$ by
+        \obv{commutative_ring_mul_commutative}.
+    $\ringMul[R](\ringMul[R](t,s),\ringMul[R](a,d))
+        =\ringMul[R](t,\ringMul[R](s,\ringMul[R](a,d)))$ by
+        \obv{ring_mul_associative}.
+    Follows.
+\end{proof}
+
+\begin{lemma}\label{determinant_sum_family_row_replace_last}
+    Let $R$ be a commutative ring and $k\in\naturals$.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Then for all $x,j$ such that $x\in\funs{\suc{k}}{\carrier[R]}$ and $j\in\suc{k}$ we have
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,p,
+                \replaceRow{\suc{k}}{A}{k}{x}}}{j}
+            =\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](x(j),
+                    \apply{p}{\lastRowMinor{k}{A}{j}}))$.
+\end{lemma}
+\begin{proof}
+    Fix $x,j$ such that $x\in\funs{\suc{k}}{\carrier[R]}$ and $j\in\suc{k}$.
+    $\suc{k}$ is a natural number by \obv{omega_successor}.
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    $\replaceRow{\suc{k}}{A}{k}{x}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_row_replace_type}.
+    $\apply{\Apply{\determinantSumFamilyOp}{R,k,p,
+            \replaceRow{\suc{k}}{A}{k}{x}}}{j}
+        =\ringMul[R](\alternatingUnit{R}{k+j},
+            \ringMul[R](
+                \apply{\replaceRow{\suc{k}}{A}{k}{x}}{(k,j)},
+                \apply{p}{\lastRowMinor{k}
+                    {\replaceRow{\suc{k}}{A}{k}{x}}{j}}))$ by
+        \obv{determinant_sum_family_value}.
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    $\apply{\replaceRow{\suc{k}}{A}{k}{x}}{(k,j)}
+        =\Apply{\logicalIfSetOp}{(k=k),x(j),\apply{A}{(k,j)}}$ by
+        \obv{determinant_row_replace_apply}.
+    $\Apply{\logicalIfSetOp}{(k=k),x(j),\apply{A}{(k,j)}}=x(j)$ by
+        \auto{logical_if_set_true}.
+    $\lastRowMinor{k}
+        {\replaceRow{\suc{k}}{A}{k}{x}}{j}
+        =\lastRowMinor{k}{A}{j}$ by
+        \obv{determinant_minor_row_replace_last}.
+    Follows.
+\end{proof}
+
+\begin{theorem}\label{determinant_last_row_add}
+    Let $R$ be a commutative ring and $k\in\naturals$.
+    Suppose $u,v,w\in\funs{\suc{k}}{\carrier[R]}$ and for every $d\in\suc{k}$ we have
+        $w(d)=\ringAdd[R](u(d),v(d))$.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Then
+        $\determinant{R}{\suc{k}}
+            {\replaceRow{\suc{k}}{A}{k}{w}}
+            =\ringAdd[R](
+                \determinant{R}{\suc{k}}
+                    {\replaceRow{\suc{k}}{A}{k}{u}},
+                \determinant{R}{\suc{k}}
+                    {\replaceRow{\suc{k}}{A}{k}{v}})$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\suc{k}$ is a natural number by \obv{omega_successor}.
+    Hence $\suc{k}$ is finite by \obv{natural_number_is_finite}.
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    Let $p=\Apply{\determinantFamilyOp}{R,k}$.
+    $\replaceRow{\suc{k}}{A}{k}{u}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_row_replace_type}.
+    $\replaceRow{\suc{k}}{A}{k}{v}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_row_replace_type}.
+    $\replaceRow{\suc{k}}{A}{k}{w}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_row_replace_type}.
+    Show that for every $D\in\funs{k\times k}{\carrier[R]}$ we have
+        $\apply{p}{D}\in\carrier[R]$.
+    \begin{subproof}
+        Fix $D\in\funs{k\times k}{\carrier[R]}$.
+        Follows by \obv{determinant_family_apply_type}.
+    \end{subproof}
+    $\Apply{\determinantSumFamilyOp}{R,k,p,
+            \replaceRow{\suc{k}}{A}{k}{u}}
+        \in\funs{\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_sum_family_type}.
+    $\Apply{\determinantSumFamilyOp}{R,k,p,
+            \replaceRow{\suc{k}}{A}{k}{v}}
+        \in\funs{\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_sum_family_type}.
+    $\Apply{\determinantSumFamilyOp}{R,k,p,
+            \replaceRow{\suc{k}}{A}{k}{w}}
+        \in\funs{\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_sum_family_type}.
+    $\determinant{R}{\suc{k}}
+        {\replaceRow{\suc{k}}{A}{k}{u}}
+        =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantSumFamilyOp}{R,k,
+                \Apply{\determinantFamilyOp}{R,k},
+                \replaceRow{\suc{k}}{A}{k}{u}}}$ by
+        \obv{determinant_value_successor}.
+    $\determinant{R}{\suc{k}}
+        {\replaceRow{\suc{k}}{A}{k}{v}}
+        =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantSumFamilyOp}{R,k,
+                \Apply{\determinantFamilyOp}{R,k},
+                \replaceRow{\suc{k}}{A}{k}{v}}}$ by
+        \obv{determinant_value_successor}.
+    $\determinant{R}{\suc{k}}
+        {\replaceRow{\suc{k}}{A}{k}{w}}
+        =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantSumFamilyOp}{R,k,
+                \Apply{\determinantFamilyOp}{R,k},
+                \replaceRow{\suc{k}}{A}{k}{w}}}$ by
+        \obv{determinant_value_successor}.
+    Show that for every $j\in\suc{k}$ we have
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,p,
+                \replaceRow{\suc{k}}{A}{k}{w}}}{j}
+            =\ringAdd[R](
+                \apply{\Apply{\determinantSumFamilyOp}{R,k,p,
+                    \replaceRow{\suc{k}}{A}{k}{u}}}{j},
+                \apply{\Apply{\determinantSumFamilyOp}{R,k,p,
+                    \replaceRow{\suc{k}}{A}{k}{v}}}{j})$.
+    \begin{subproof}
+        Fix $j\in\suc{k}$.
+        $j$ is a natural number by
+            \obv{determinant_punctured_shift_natural}.
+        $k+j$ is a natural number by \obv{num_addition_on_naturals}.
+        $\alternatingUnit{R}{k+j}\in\carrier[R]$ by
+            \obv{determinant_sign_type}.
+        $u(j)\in\carrier[R]$ by \obv{funs_type_apply}.
+        $v(j)\in\carrier[R]$ by \obv{funs_type_apply}.
+        $w(j)\in\carrier[R]$ by \obv{funs_type_apply}.
+        $\lastRowMinor{k}{A}{j}
+            \in\funs{k\times k}{\carrier[R]}$ by
+            \obv{determinant_minor_type}.
+        $\determinant{R}{k}
+            {\lastRowMinor{k}{A}{j}}
+            \in\carrier[R]$ by \obv{determinant_value_type}.
+        $\apply{p}{\lastRowMinor{k}{A}{j}}
+            =\determinant{R}{k}
+                {\lastRowMinor{k}{A}{j}}$ by
+            \obv{determinant_value}.
+        Hence $\apply{p}{\lastRowMinor{k}{A}{j}}
+            \in\carrier[R]$.
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,p,
+                \replaceRow{\suc{k}}{A}{k}{u}}}{j}
+            =\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](u(j),
+                    \apply{p}{\lastRowMinor{k}{A}{j}}))$ by
+            \obv{determinant_sum_family_row_replace_last}.
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,p,
+                \replaceRow{\suc{k}}{A}{k}{v}}}{j}
+            =\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](v(j),
+                    \apply{p}{\lastRowMinor{k}{A}{j}}))$ by
+            \obv{determinant_sum_family_row_replace_last}.
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,p,
+                \replaceRow{\suc{k}}{A}{k}{w}}}{j}
+            =\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](w(j),
+                    \apply{p}{\lastRowMinor{k}{A}{j}}))$ by
+            \obv{determinant_sum_family_row_replace_last}.
+        $w(j)=\ringAdd[R](u(j),v(j))$ by \auto.
+        $\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](\ringAdd[R](u(j),v(j)),
+                    \apply{p}{\lastRowMinor{k}{A}{j}}))
+            =\ringAdd[R](
+                \ringMul[R](\alternatingUnit{R}{k+j},
+                    \ringMul[R](u(j),
+                        \apply{p}{\lastRowMinor{k}{A}{j}})),
+                \ringMul[R](\alternatingUnit{R}{k+j},
+                    \ringMul[R](v(j),
+                        \apply{p}{\lastRowMinor{k}{A}{j}})))$ by
+            \obv{determinant_ring_row_add_summand}.
+        Follows by \auto.
+    \end{subproof}
+    $\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantSumFamilyOp}{R,k,p,
+                \replaceRow{\suc{k}}{A}{k}{w}}}
+        =\ringAdd[R](
+            \finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                \Apply{\determinantSumFamilyOp}{R,k,p,
+                    \replaceRow{\suc{k}}{A}{k}{u}}},
+            \finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                \Apply{\determinantSumFamilyOp}{R,k,p,
+                    \replaceRow{\suc{k}}{A}{k}{v}}})$ by
+        \obv{ring_finite_sum_add_values}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{determinant_last_row_smul}
+    Let $R$ be a commutative ring and $k\in\naturals$.
+    Let $t\in\carrier[R]$.
+    Suppose $u,w\in\funs{\suc{k}}{\carrier[R]}$ and for every $d\in\suc{k}$ we have
+        $w(d)=\ringMul[R](t,u(d))$.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Then
+        $\determinant{R}{\suc{k}}
+            {\replaceRow{\suc{k}}{A}{k}{w}}
+            =\ringMul[R](t,
+                \determinant{R}{\suc{k}}
+                    {\replaceRow{\suc{k}}{A}{k}{u}})$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\suc{k}$ is a natural number by \obv{omega_successor}.
+    Hence $\suc{k}$ is finite by \obv{natural_number_is_finite}.
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    Let $p=\Apply{\determinantFamilyOp}{R,k}$.
+    $\replaceRow{\suc{k}}{A}{k}{u}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_row_replace_type}.
+    $\replaceRow{\suc{k}}{A}{k}{w}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_row_replace_type}.
+    Show that for every $D\in\funs{k\times k}{\carrier[R]}$ we have
+        $\apply{p}{D}\in\carrier[R]$.
+    \begin{subproof}
+        Fix $D\in\funs{k\times k}{\carrier[R]}$.
+        Follows by \obv{determinant_family_apply_type}.
+    \end{subproof}
+    $\Apply{\determinantSumFamilyOp}{R,k,p,
+            \replaceRow{\suc{k}}{A}{k}{u}}
+        \in\funs{\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_sum_family_type}.
+    $\Apply{\determinantSumFamilyOp}{R,k,p,
+            \replaceRow{\suc{k}}{A}{k}{w}}
+        \in\funs{\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_sum_family_type}.
+    $\determinant{R}{\suc{k}}
+        {\replaceRow{\suc{k}}{A}{k}{u}}
+        =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantSumFamilyOp}{R,k,
+                \Apply{\determinantFamilyOp}{R,k},
+                \replaceRow{\suc{k}}{A}{k}{u}}}$ by
+        \obv{determinant_value_successor}.
+    $\determinant{R}{\suc{k}}
+        {\replaceRow{\suc{k}}{A}{k}{w}}
+        =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantSumFamilyOp}{R,k,
+                \Apply{\determinantFamilyOp}{R,k},
+                \replaceRow{\suc{k}}{A}{k}{w}}}$ by
+        \obv{determinant_value_successor}.
+    Show that for every $j\in\suc{k}$ we have
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,p,
+                \replaceRow{\suc{k}}{A}{k}{w}}}{j}
+            =\ringMul[R](t,
+                \apply{\Apply{\determinantSumFamilyOp}{R,k,p,
+                    \replaceRow{\suc{k}}{A}{k}{u}}}{j})$.
+    \begin{subproof}
+        Fix $j\in\suc{k}$.
+        $j$ is a natural number by
+            \obv{determinant_punctured_shift_natural}.
+        $k+j$ is a natural number by \obv{num_addition_on_naturals}.
+        $\alternatingUnit{R}{k+j}\in\carrier[R]$ by
+            \obv{determinant_sign_type}.
+        $u(j)\in\carrier[R]$ by \obv{funs_type_apply}.
+        $w(j)\in\carrier[R]$ by \obv{funs_type_apply}.
+        $\lastRowMinor{k}{A}{j}
+            \in\funs{k\times k}{\carrier[R]}$ by
+            \obv{determinant_minor_type}.
+        $\determinant{R}{k}
+            {\lastRowMinor{k}{A}{j}}
+            \in\carrier[R]$ by \obv{determinant_value_type}.
+        $\apply{p}{\lastRowMinor{k}{A}{j}}
+            =\determinant{R}{k}
+                {\lastRowMinor{k}{A}{j}}$ by
+            \obv{determinant_value}.
+        Hence $\apply{p}{\lastRowMinor{k}{A}{j}}
+            \in\carrier[R]$.
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,p,
+                \replaceRow{\suc{k}}{A}{k}{u}}}{j}
+            =\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](u(j),
+                    \apply{p}{\lastRowMinor{k}{A}{j}}))$ by
+            \obv{determinant_sum_family_row_replace_last}.
+        $\apply{\Apply{\determinantSumFamilyOp}{R,k,p,
+                \replaceRow{\suc{k}}{A}{k}{w}}}{j}
+            =\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](w(j),
+                    \apply{p}{\lastRowMinor{k}{A}{j}}))$ by
+            \obv{determinant_sum_family_row_replace_last}.
+        $w(j)=\ringMul[R](t,u(j))$ by \auto.
+        $\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](\ringMul[R](t,u(j)),
+                    \apply{p}{\lastRowMinor{k}{A}{j}}))
+            =\ringMul[R](t,
+                \ringMul[R](\alternatingUnit{R}{k+j},
+                    \ringMul[R](u(j),
+                        \apply{p}{\lastRowMinor{k}{A}{j}})))$ by
+            \obv{determinant_ring_row_smul_summand}.
+        Follows by \auto.
+    \end{subproof}
+    $\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+            \Apply{\determinantSumFamilyOp}{R,k,p,
+                \replaceRow{\suc{k}}{A}{k}{w}}}
+        =\ringMul[R](t,
+            \finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                \Apply{\determinantSumFamilyOp}{R,k,p,
+                    \replaceRow{\suc{k}}{A}{k}{u}}})$ by
+        \obv{determinant_finite_sum_smul}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}\label{determinant_last_row_neg}
+    Let $R$ be a commutative ring and $k\in\naturals$.
+    Let $u,w\in\funs{\suc{k}}{\carrier[R]}$.
+    Suppose for every $d\in\suc{k}$ we have
+        $w(d)=\ringNeg[R](u(d))$.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Then
+        $\determinant{R}{\suc{k}}
+            {\replaceRow{\suc{k}}{A}{k}{w}}
+            =\ringNeg[R](
+                \determinant{R}{\suc{k}}
+                    {\replaceRow{\suc{k}}{A}{k}{u}})$.
+\end{corollary}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\suc{k}$ is a natural number by \obv{omega_successor}.
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+    $\ringNeg[R](\ringOne[R])\in\carrier[R]$ by
+        \obv{ring_neg_type,ring_one_type}.
+    Show that for every $d\in\suc{k}$ we have
+        $w(d)=\ringMul[R](\ringNeg[R](\ringOne[R]),u(d))$.
+    \begin{subproof}
+        Fix $d\in\suc{k}$.
+        $u(d)\in\carrier[R]$ by \obv{funs_type_apply}.
+        $\ringMul[R](\ringNeg[R](\ringOne[R]),u(d))
+            =\ringNeg[R](u(d))$ by
+            \obv{determinant_ring_neg_one_mul}.
+        Follows.
+    \end{subproof}
+    $\determinant{R}{\suc{k}}
+        {\replaceRow{\suc{k}}{A}{k}{w}}
+        =\ringMul[R](\ringNeg[R](\ringOne[R]),
+            \determinant{R}{\suc{k}}
+                {\replaceRow{\suc{k}}{A}{k}{u}})$ by
+        \obv{determinant_last_row_smul}.
+    $\replaceRow{\suc{k}}{A}{k}{u}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_row_replace_type}.
+    $\determinant{R}{\suc{k}}
+        {\replaceRow{\suc{k}}{A}{k}{u}}
+        \in\carrier[R]$ by \obv{determinant_value_type}.
+    Follows by \obv{determinant_ring_neg_one_mul}.
+\end{proof}

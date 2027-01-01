@@ -1,0 +1,2478 @@
+\import{algebra/field/extension-degree.tex}
+\import{algebra/ring/prime-maximal-ideals.tex}
+\import{algebra/ring/isomorphism-theorems.tex}
+\import{algebra/ring/unit.tex}
+\import{algebra/polynomial/constant-ring-hom.tex}
+\import{algebra/polynomial/evaluation-homomorphism.tex}
+\import{algebra/polynomial/linear-factor-root.tex}
+\import{algebra/polynomial/monic-left.tex}
+\import{algebra/polynomial/monic-mul.tex}
+\import{algebra/polynomial/nat-degree-zero-eval-zero-iff.tex}
+\import{algebra/polynomial/pid-ufd.tex}
+\import{algebra/polynomial/polynomial-scale-mul.tex}
+\import{algebra/polynomial/variable-pow.tex}
+
+\section{Evaluation, minimal polynomials, and simple algebraic extensions}
+
+Evaluation of polynomials along a field extension classifies algebraic and
+transcendental elements, produces unique monic irreducible minimal polynomials,
+identifies simple algebraic extensions with quotients of the polynomial ring,
+and shows that the algebraic elements of an extension form an intermediate
+subfield.
+
+\subsection{Evaluation along a field extension}
+
+\begin{definition}\label{polynomial_change_ring_graph}
+    % @doc ring homomorphism induced on polynomial rings by a coefficient homomorphism `phi: R -> S`
+    % @render #3_{∗}[#1,#2]
+    $\PolynomialChangeRingGraph{R}{S}{\phi}=
+        \graphOnDomainOp{\carrier[\PolynomialRing{R}]}{f}{\polynomialChangeRing{R}{S}{\phi}{f}}$.
+\end{definition}
+
+\begin{proposition}\label{polynomial_change_ring_graph_apply}
+    Let $f\in\carrier[\PolynomialRing{R}]$.
+    Then $\apply{\PolynomialChangeRingGraph{R}{S}{\phi}}{f}
+        =\polynomialChangeRing{R}{S}{\phi}{f}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{polynomial_change_ring_graph,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_change_ring_graph_is_ring_hom}
+    Suppose $\phi$ is a ring homomorphism from $R$ to $S$.
+    Then $\PolynomialChangeRingGraph{R}{S}{\phi}$ is a ring homomorphism from
+        $\PolynomialRing{R}$ to $\PolynomialRing{S}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring and $S$ is a ring by \obv{ring_hom}.
+    Let $P=\PolynomialRing{R}$, $Q=\PolynomialRing{S}$, and
+        $\Phi=\PolynomialChangeRingGraph{R}{S}{\phi}$.
+    $P$ is a ring and $Q$ is a ring by \auto{polynomial_ring_is_exact}.
+    $\phi\in\funs{\carrier[R]}{\carrier[S]}$ and
+        $\apply{\phi}{\ringZero[R]}=\ringZero[S]$ and
+        $\apply{\phi}{\ringOne[R]}=\ringOne[S]$ and
+        (for all $a,b\in\carrier[R]$ we have
+            $\apply{\phi}{\ringAdd[R](a,b)}
+                =\ringAdd[S](\apply{\phi}{a},\apply{\phi}{b})$) and
+        (for all $a,b\in\carrier[R]$ we have
+            $\apply{\phi}{\ringMul[R](a,b)}
+                =\ringMul[S](\apply{\phi}{a},\apply{\phi}{b})$) by
+        \auto{ring_hom_type,ring_hom_zero,ring_hom_one,ring_hom_add,
+            ring_hom_mul}.
+    For every $f\in\carrier[P]$ we have
+        $\polynomialChangeRing{R}{S}{\phi}{f}\in\carrier[Q]$ by
+        \auto{polynomial_change_ring_member}.
+    $\Phi\in\funs{\carrier[P]}{\carrier[Q]}$ by
+        \auto{polynomial_change_ring_graph,logical_graph_on_domain_type}.
+    Let $G=\AdditiveGroup{P}$ and $H=\AdditiveGroup{Q}$.
+    $G$ is a group and $H$ is a group by \obv{additive_group_is_group}.
+    $\carrier[G]=\carrier[P]$ and $\carrier[H]=\carrier[Q]$ and
+        $\mul[G]=\ringAdd[P]$ and $\mul[H]=\ringAdd[Q]$ by
+        \obv{additive_group_fields}.
+    Show that for all $f,g\in\carrier[G]$ we have
+        $\apply{\Phi}{\mul[G](f,g)}=\mul[H](\apply{\Phi}{f},\apply{\Phi}{g})$.
+    \begin{subproof}
+        Fix $f,g\in\carrier[G]$.
+        $f,g\in\carrier[P]$ by \auto.
+        $\ringAdd[P](f,g)\in\carrier[P]$ by \obv{ring_add_type}.
+        Follows by
+            \auto{polynomial_change_ring_graph_apply,
+                polynomial_change_ring_add}.
+    \end{subproof}
+    $\groupHom{\Phi}{G}{H}$ by \auto{group_hom}.
+    Let $M=\MultiplicativeMonoid{P}$ and $N=\MultiplicativeMonoid{Q}$.
+    $M$ is a monoid and $N$ is a monoid by
+        \obv{multiplicative_monoid_is_exact_monoid}.
+    $M$ is a magma and $N$ is a magma by \obv{monoid_is_magma}.
+    $\carrier[M]=\carrier[P]$ and $\carrier[N]=\carrier[Q]$ and
+        $\mul[M]=\ringMul[P]$ and $\mul[N]=\ringMul[Q]$ and
+        $\neutral[M]=\ringOne[P]$ and $\neutral[N]=\ringOne[Q]$ by
+        \obv{multiplicative_monoid_fields}.
+    Show that for all $f,g\in\carrier[M]$ we have
+        $\apply{\Phi}{\mul[M](f,g)}=\mul[N](\apply{\Phi}{f},\apply{\Phi}{g})$.
+    \begin{subproof}
+        Fix $f,g\in\carrier[M]$.
+        $f,g\in\carrier[P]$ by \auto.
+        $\ringMul[P](f,g)\in\carrier[P]$ by \obv{ring_mul_type}.
+        Follows by
+            \auto{polynomial_change_ring_graph_apply,
+                polynomial_change_ring_mul}.
+    \end{subproof}
+    $\Phi$ is a magma homomorphism from $M$ to $N$ by \auto{magma_hom}.
+    $\ringOne[P]\in\carrier[P]$ by \obv{ring_one_type}.
+    Show that $\apply{\Phi}{\ringOne[P]}=\ringOne[Q]$.
+    \begin{subproof}
+        $\ringOne[R]=\ringZero[R]$ or $\ringOne[R]\neq\ringZero[R]$.
+        \begin{byCase}
+            \caseOf{$\ringOne[R]\neq\ringZero[R]$.}
+                Follows by
+                    \auto{polynomial_change_ring_graph_apply,
+                        polynomial_change_ring_one}.
+            \caseOf{$\ringOne[R]=\ringZero[R]$.}
+                $\ringOne[S]=\ringZero[S]$ by \auto.
+                $\ringOne[P]\in\funs{\naturals}{\carrier[R]}$ and
+                    $\ringZero[P]\in\funs{\naturals}{\carrier[R]}$ and
+                    $\ringOne[Q]\in\funs{\naturals}{\carrier[S]}$ and
+                    $\ringZero[Q]\in\funs{\naturals}{\carrier[S]}$ by
+                    \auto{ring_one_type,ring_zero_type,polynomial_ring_member_iff}.
+                $\ringZero[R]\in\carrier[R]$ and $\ringZero[S]\in\carrier[S]$ by
+                    \obv{ring_zero_type}.
+                $0\in\naturals$ by notion.
+                Show that for every $k\in\naturals$ we have
+                    $\apply{\ringOne[P]}{k}=\apply{\ringZero[P]}{k}$ and
+                    $\apply{\ringOne[Q]}{k}=\apply{\ringZero[Q]}{k}$.
+                \begin{subproof}
+                    Fix $k\in\naturals$.
+                    $\apply{\ringZero[P]}{k}=\ringZero[R]$ and
+                        $\apply{\ringZero[Q]}{k}=\ringZero[S]$ by
+                        \auto{polynomial_ring_zero_apply}.
+                    \begin{byCase}
+                        \caseOf{$k=\emptyset$.}
+                            $\apply{\ringOne[P]}{0}=\ringOne[R]$ and
+                                $\apply{\ringOne[Q]}{0}=\ringOne[S]$ by
+                                \auto{polynomial_ring_fields,point_mass_selected}.
+                            Follows by \auto.
+                        \caseOf{$k\neq\emptyset$.}
+                            $\apply{\ringOne[P]}{k}=\ringZero[R]$ and
+                                $\apply{\ringOne[Q]}{k}=\ringZero[S]$ by
+                                \auto{polynomial_ring_fields,point_mass_other}.
+                            Follows by \auto.
+                    \end{byCase}
+                \end{subproof}
+                $\ringOne[P]=\ringZero[P]$ and $\ringOne[Q]=\ringZero[Q]$ by
+                    \auto{typed_functions_equal_from_agreement}.
+                Follows by
+                    \auto{polynomial_change_ring_graph_apply,
+                        polynomial_change_ring_zero}.
+        \end{byCase}
+    \end{subproof}
+    $\Phi$ is a monoid homomorphism from $M$ to $N$ by \auto{monoid_hom}.
+    Follows by \obv{ring_hom}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_change_ring_constant}
+    Suppose $\phi$ is a ring homomorphism from $R$ to $S$.
+    Let $c\in\carrier[R]$.
+    Then $\polynomialChangeRing{R}{S}{\phi}{\PolynomialConstant{R}{c}}
+        =\PolynomialConstant{S}{\apply{\phi}{c}}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring and $S$ is a ring by \obv{ring_hom}.
+    $\phi\in\funs{\carrier[R]}{\carrier[S]}$ and
+        $\apply{\phi}{\ringZero[R]}=\ringZero[S]$ by
+        \obv{ring_hom_type,ring_hom_zero}.
+    Let $f=\PolynomialConstant{R}{c}$ and
+        $g=\PolynomialConstant{S}{\apply{\phi}{c}}$.
+    $\apply{\phi}{c}\in\carrier[S]$ by \obv{ring_hom_apply_type}.
+    $f\in\carrier[\PolynomialRing{R}]$ by
+        \auto{polynomial_constant_in_ring}.
+    $\polynomialChangeRing{R}{S}{\phi}{f}\in\funs{\naturals}{\carrier[S]}$ and
+        $g\in\funs{\naturals}{\carrier[S]}$ by
+        \auto{polynomial_change_ring_type,polynomial_constant_type}.
+    Show that for every $n\in\naturals$ we have
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}=\apply{g}{n}$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        $\ringZero[R]\in\carrier[R]$ and $\ringZero[S]\in\carrier[S]$ by
+            \obv{ring_zero_type}.
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+            =\apply{\phi}{\apply{f}{n}}$ by \auto{polynomial_change_ring_apply}.
+        $0\in\naturals$ by notion.
+        \begin{byCase}
+            \caseOf{$n=\emptyset$.}
+                $\apply{f}{0}=c$ and
+                    $\apply{g}{0}=\apply{\phi}{c}$ by
+                    \auto{polynomial_constant,point_mass_selected}.
+                Follows by \auto.
+            \caseOf{$n\neq\emptyset$.}
+                $\apply{f}{n}=\ringZero[R]$ and $\apply{g}{n}=\ringZero[S]$ by
+                    \auto{polynomial_constant,point_mass_other}.
+                Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_change_ring_variable}
+    Suppose $\phi$ is a ring homomorphism from $R$ to $S$.
+    Then $\polynomialChangeRing{R}{S}{\phi}{\PolynomialVariable{R}}
+        =\PolynomialVariable{S}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring and $S$ is a ring by \obv{ring_hom}.
+    $\phi\in\funs{\carrier[R]}{\carrier[S]}$ and
+        $\apply{\phi}{\ringZero[R]}=\ringZero[S]$ and
+        $\apply{\phi}{\ringOne[R]}=\ringOne[S]$ by
+        \obv{ring_hom_type,ring_hom_zero,ring_hom_one}.
+    Let $X=\PolynomialVariable{R}$ and $Y=\PolynomialVariable{S}$.
+    $X\in\carrier[\PolynomialRing{R}]$ by
+        \auto{polynomial_variable_in_ring}.
+    $\polynomialChangeRing{R}{S}{\phi}{X}\in\funs{\naturals}{\carrier[S]}$ and
+        $Y\in\funs{\naturals}{\carrier[S]}$ by
+        \auto{polynomial_change_ring_type,polynomial_variable_type}.
+    Show that for every $n\in\naturals$ we have
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{X}}{n}=\apply{Y}{n}$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        $\ringZero[R]\in\carrier[R]$ and $\ringZero[S]\in\carrier[S]$ and
+            $\ringOne[R]\in\carrier[R]$ and $\ringOne[S]\in\carrier[S]$ by
+            \obv{ring_zero_type,ring_one_type}.
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{X}}{n}
+            =\apply{\phi}{\apply{X}{n}}$ by \auto{polynomial_change_ring_apply}.
+        $1\in\naturals$ by notion.
+        \begin{byCase}
+            \caseOf{$n=1$.}
+                $\apply{X}{1}=\ringOne[R]$ and
+                    $\apply{Y}{1}=\ringOne[S]$ by
+                    \auto{polynomial_variable,point_mass_selected}.
+                Follows by \auto.
+            \caseOf{$n\neq1$.}
+                $\apply{X}{n}=\ringZero[R]$ and $\apply{Y}{n}=\ringZero[S]$ by
+                    \auto{polynomial_variable,point_mass_other}.
+                Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_change_ring_composition}
+    Suppose $\phi$ is a ring homomorphism from $R$ to $S$ and
+        $\psi$ is a ring homomorphism from $S$ to $T$.
+    Then $\PolynomialChangeRingGraph{S}{T}{\psi}\circ
+            \PolynomialChangeRingGraph{R}{S}{\phi}
+        =\PolynomialChangeRingGraph{R}{T}{\psi\circ\phi}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring and $S$ is a ring and $T$ is a ring by \obv{ring_hom}.
+    $\psi\circ\phi$ is a ring homomorphism from $R$ to $T$ by
+        \obv{ring_hom_composition}.
+    Let $P=\PolynomialRing{R}$, $Q=\PolynomialRing{S}$, $U=\PolynomialRing{T}$.
+    Let $\Phi=\PolynomialChangeRingGraph{R}{S}{\phi}$,
+        $\Psi=\PolynomialChangeRingGraph{S}{T}{\psi}$, and
+        $\Theta=\PolynomialChangeRingGraph{R}{T}{\psi\circ\phi}$.
+    $\Phi$ is a ring homomorphism from $P$ to $Q$ and
+        $\Psi$ is a ring homomorphism from $Q$ to $U$ and
+        $\Theta$ is a ring homomorphism from $P$ to $U$ by
+        \obv{polynomial_change_ring_graph_is_ring_hom}.
+    $\Psi\circ\Phi$ is a ring homomorphism from $P$ to $U$ by
+        \obv{ring_hom_composition}.
+    $\Psi\circ\Phi\in\funs{\carrier[P]}{\carrier[U]}$ and
+        $\Theta\in\funs{\carrier[P]}{\carrier[U]}$ by \obv{ring_hom_type}.
+    $\phi\in\funs{\carrier[R]}{\carrier[S]}$ and
+        $\psi\in\funs{\carrier[S]}{\carrier[T]}$ and
+        $\psi\circ\phi\in\funs{\carrier[R]}{\carrier[T]}$ and
+        $\apply{\phi}{\ringZero[R]}=\ringZero[S]$ and
+        $\apply{\psi}{\ringZero[S]}=\ringZero[T]$ and
+        $\apply{\psi\circ\phi}{\ringZero[R]}=\ringZero[T]$ by
+        \obv{ring_hom_type,ring_hom_zero}.
+    Show that for every $f\in\carrier[P]$ we have
+        $\apply{\Psi\circ\Phi}{f}=\apply{\Theta}{f}$.
+    \begin{subproof}
+        Fix $f\in\carrier[P]$.
+        Let $g=\polynomialChangeRing{R}{S}{\phi}{f}$,
+            $h_1=\polynomialChangeRing{S}{T}{\psi}{g}$, and
+            $h_2=\polynomialChangeRing{R}{T}{\psi\circ\phi}{f}$.
+        $g\in\carrier[Q]$ by \auto{polynomial_change_ring_member}.
+        $\apply{\Phi}{f}=g$ and $\apply{\Psi}{g}=h_1$ and
+            $\apply{\Theta}{f}=h_2$ by
+            \auto{polynomial_change_ring_graph_apply}.
+        $\apply{\Psi\circ\Phi}{f}=\apply{\Psi}{\apply{\Phi}{f}}$ by
+            \auto{ring_hom_type,circ_apply,funs_is_function,funs,funs_ran}.
+        $f\in\funs{\naturals}{\carrier[R]}$ by
+            \auto{polynomial_ring_member_iff}.
+        $h_1\in\funs{\naturals}{\carrier[T]}$ and
+            $h_2\in\funs{\naturals}{\carrier[T]}$ by
+            \auto{polynomial_change_ring_type}.
+        Show that for every $n\in\naturals$ we have
+            $\apply{h_1}{n}=\apply{h_2}{n}$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $\apply{f}{n}\in\carrier[R]$ by \obv{funs_type_apply}.
+            $\apply{g}{n}=\apply{\phi}{\apply{f}{n}}$ and
+                $\apply{h_1}{n}=\apply{\psi}{\apply{g}{n}}$ and
+                $\apply{h_2}{n}=\apply{\psi\circ\phi}{\apply{f}{n}}$ by
+                \auto{polynomial_change_ring_apply}.
+            $\apply{\psi\circ\phi}{\apply{f}{n}}
+                =\apply{\psi}{\apply{\phi}{\apply{f}{n}}}$ by
+                \auto{circ_apply,funs_is_function,funs,funs_ran}.
+            Follows by \auto.
+        \end{subproof}
+        $h_1=h_2$ by \auto{typed_functions_equal_from_agreement}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_change_ring_identity}
+    Let $R$ be a ring.
+    Then $\PolynomialChangeRingGraph{R}{R}{\identity{\carrier[R]}}
+        =\identity{\carrier[\PolynomialRing{R}]}$.
+\end{proposition}
+\begin{proof}
+    Let $P=\PolynomialRing{R}$, $e=\identity{\carrier[R]}$, and
+        $\Phi=\PolynomialChangeRingGraph{R}{R}{e}$.
+    $P$ is a ring by \auto{polynomial_ring_is_exact}.
+    $e$ is a ring homomorphism from $R$ to $R$ by \obv{identity_ring_hom}.
+    $\Phi$ is a ring homomorphism from $P$ to $P$ by
+        \obv{polynomial_change_ring_graph_is_ring_hom}.
+    $\Phi\in\funs{\carrier[P]}{\carrier[P]}$ and
+        $\identity{\carrier[P]}\in\funs{\carrier[P]}{\carrier[P]}$ by
+        \obv{ring_hom_type,id_elem_funs}.
+    $e\in\funs{\carrier[R]}{\carrier[R]}$ and
+        $\apply{e}{\ringZero[R]}=\ringZero[R]$ by
+        \obv{ring_hom_type,ring_hom_zero}.
+    Show that for every $f\in\carrier[P]$ we have
+        $\apply{\Phi}{f}=\apply{\identity{\carrier[P]}}{f}$.
+    \begin{subproof}
+        Fix $f\in\carrier[P]$.
+        Let $g=\polynomialChangeRing{R}{R}{e}{f}$.
+        $\apply{\Phi}{f}=g$ and $\apply{\identity{\carrier[P]}}{f}=f$ by
+            \auto{polynomial_change_ring_graph_apply,id_apply}.
+        $f\in\funs{\naturals}{\carrier[R]}$ and
+            $g\in\funs{\naturals}{\carrier[R]}$ by
+            \auto{polynomial_ring_member_iff,polynomial_change_ring_type}.
+        Show that for every $n\in\naturals$ we have
+            $\apply{g}{n}=\apply{f}{n}$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $\apply{f}{n}\in\carrier[R]$ by \obv{funs_type_apply}.
+            $\apply{g}{n}=\apply{e}{\apply{f}{n}}$ by
+                \auto{polynomial_change_ring_apply}.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        $g=f$ by \auto{typed_functions_equal_from_agreement}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_change_ring_isomorphism}
+    Suppose $\sigma$ is a ring isomorphism from $R$ to $S$.
+    Then $\PolynomialChangeRingGraph{R}{S}{\sigma}$ is a ring isomorphism from
+        $\PolynomialRing{R}$ to $\PolynomialRing{S}$ and
+        $\converse{\PolynomialChangeRingGraph{R}{S}{\sigma}}
+            =\PolynomialChangeRingGraph{S}{R}{\converse{\sigma}}$.
+\end{proposition}
+\begin{proof}
+    $\sigma$ is a ring homomorphism from $R$ to $S$ and
+        $\sigma\in\bijections{\carrier[R]}{\carrier[S]}$ by
+        \obv{ring_isomorphism}.
+    $R$ is a ring and $S$ is a ring by \obv{ring_hom}.
+    $\converse{\sigma}$ is a ring isomorphism from $S$ to $R$ by
+        \obv{ring_isomorphism_converse}.
+    $\converse{\sigma}$ is a ring homomorphism from $S$ to $R$ by
+        \obv{ring_isomorphism}.
+    Let $P=\PolynomialRing{R}$ and $Q=\PolynomialRing{S}$.
+    Let $\Phi=\PolynomialChangeRingGraph{R}{S}{\sigma}$ and
+        $\Psi=\PolynomialChangeRingGraph{S}{R}{\converse{\sigma}}$.
+    $\Phi$ is a ring homomorphism from $P$ to $Q$ and
+        $\Psi$ is a ring homomorphism from $Q$ to $P$ by
+        \obv{polynomial_change_ring_graph_is_ring_hom}.
+    $\Phi\in\funs{\carrier[P]}{\carrier[Q]}$ and
+        $\Psi\in\funs{\carrier[Q]}{\carrier[P]}$ by \obv{ring_hom_type}.
+    $\converse{\sigma}\circ\sigma=\identity{\carrier[R]}$ and
+        $\sigma\circ\converse{\sigma}=\identity{\carrier[S]}$ by
+        \auto{bijection_converse_circ,bijection_circ_converse}.
+    $\Psi\circ\Phi=\identity{\carrier[P]}$ and
+        $\Phi\circ\Psi=\identity{\carrier[Q]}$ by
+        \auto{polynomial_change_ring_composition,
+            polynomial_change_ring_identity}.
+    $\Phi$ is a ring isomorphism from $P$ to $Q$ by
+        \auto{ring_hom_two_sided_inverse_isomorphism}.
+    $\converse{\Phi}$ is a ring isomorphism from $Q$ to $P$ by
+        \obv{ring_isomorphism_converse}.
+    $\converse{\Phi}\in\funs{\carrier[Q]}{\carrier[P]}$ by
+        \obv{ring_isomorphism,ring_hom_type}.
+    Show that for every $g\in\carrier[Q]$ we have
+        $\apply{\converse{\Phi}}{g}=\apply{\Psi}{g}$.
+    \begin{subproof}
+        Fix $g\in\carrier[Q]$.
+        $\apply{\Psi}{g}\in\carrier[P]$ by \obv{funs_type_apply}.
+        $\apply{\Phi}{\apply{\Psi}{g}}=\apply{\Phi\circ\Psi}{g}$ by
+            \auto{circ_apply,funs_is_function,funs,funs_ran}.
+        $\apply{\Phi\circ\Psi}{g}=g$ by \auto{id_apply}.
+        $\converse{\Phi}\circ\Phi=\identity{\carrier[P]}$ by
+            \obv{ring_isomorphism_converse_circ}.
+        $\apply{\converse{\Phi}}{g}
+            =\apply{\converse{\Phi}}{\apply{\Phi}{\apply{\Psi}{g}}}$ by \auto.
+        $\apply{\converse{\Phi}}{\apply{\Phi}{\apply{\Psi}{g}}}
+            =\apply{\converse{\Phi}\circ\Phi}{\apply{\Psi}{g}}$ by
+            \auto{circ_apply,funs_is_function,funs,funs_ran}.
+        Follows by \auto{id_apply}.
+    \end{subproof}
+    $\converse{\Phi}=\Psi$ by \auto{typed_functions_equal_from_agreement}.
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}\label{extension_eval_graph}
+    % @doc evaluation homomorphism from `F[X]` to `E` along a field extension `h: F -> E` at `a in E`
+    % @render \mathrm{ev}_{#3,#4}
+    % @hide F E
+    $\ExtensionEvalGraph{F}{E}{h}{a}=
+        \PolynomialEvalGraph{E}{a}\circ\PolynomialChangeRingGraph{F}{E}{h}$.
+\end{definition}
+
+\begin{proposition}\label{extension_eval_graph_is_ring_hom}
+    Suppose $\iota$ is a field extension from $F$ to $E$ and
+        $\alpha\in\carrier[E]$.
+    Then $\ExtensionEvalGraph{F}{E}{\iota}{\alpha}$ is a ring homomorphism from
+        $\PolynomialRing{F}$ to $E$ and for every
+        $f\in\carrier[\PolynomialRing{F}]$ we have
+        $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{f}
+            =\polynomialEval{E}{\polynomialChangeRing{F}{E}{\iota}{f}}{\alpha}$.
+\end{proposition}
+\begin{proof}
+    $F$ is a field and $E$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ by
+        \obv{field_extension_guards}.
+    $E$ is a commutative ring by \obv{field_is_commutative_ring}.
+    $\PolynomialChangeRingGraph{F}{E}{\iota}$ is a ring homomorphism from
+        $\PolynomialRing{F}$ to $\PolynomialRing{E}$ by
+        \obv{polynomial_change_ring_graph_is_ring_hom}.
+    $\PolynomialEvalGraph{E}{\alpha}$ is a ring homomorphism from
+        $\PolynomialRing{E}$ to $E$ by \obv{polynomial_eval_graph_is_ring_hom}.
+    Hence $\ExtensionEvalGraph{F}{E}{\iota}{\alpha}$ is a ring homomorphism from
+        $\PolynomialRing{F}$ to $E$ by
+        \obv{extension_eval_graph,ring_hom_composition}.
+    Show that for every $f\in\carrier[\PolynomialRing{F}]$ we have
+        $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{f}
+            =\polynomialEval{E}{\polynomialChangeRing{F}{E}{\iota}{f}}{\alpha}$.
+    \begin{subproof}
+        Fix $f\in\carrier[\PolynomialRing{F}]$.
+        Let $g=\polynomialChangeRing{F}{E}{\iota}{f}$.
+        $\apply{\PolynomialChangeRingGraph{F}{E}{\iota}}{f}=g$ by
+            \obv{polynomial_change_ring_graph_apply}.
+        $g\in\carrier[\PolynomialRing{E}]$ by
+            \auto{ring_hom_apply_type}.
+        $\apply{\PolynomialEvalGraph{E}{\alpha}}{g}
+            =\polynomialEval{E}{g}{\alpha}$ by \obv{polynomial_eval_graph_apply}.
+        Follows by
+            \auto{extension_eval_graph,ring_hom_type,circ_apply,
+                funs_is_function,funs,funs_ran}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{extension_eval_constant}
+    Suppose $\iota$ is a field extension from $F$ to $E$ and
+        $\alpha\in\carrier[E]$ and $c\in\carrier[F]$.
+    Then $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{
+            \PolynomialConstant{F}{c}}=\apply{\iota}{c}$.
+\end{proposition}
+\begin{proof}
+    $F$ is a field and $E$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ by
+        \obv{field_extension_guards}.
+    $F$ is a ring and $E$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    $\PolynomialConstant{F}{c}\in\carrier[\PolynomialRing{F}]$ by
+        \auto{polynomial_constant_in_ring}.
+    $\apply{\iota}{c}\in\carrier[E]$ by \obv{ring_hom_apply_type}.
+    $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{
+            \PolynomialConstant{F}{c}}
+        =\polynomialEval{E}{
+            \polynomialChangeRing{F}{E}{\iota}{\PolynomialConstant{F}{c}}}{
+            \alpha}$ by \obv{extension_eval_graph_is_ring_hom}.
+    $\polynomialChangeRing{F}{E}{\iota}{\PolynomialConstant{F}{c}}
+        =\PolynomialConstant{E}{\apply{\iota}{c}}$ by
+        \obv{polynomial_change_ring_constant}.
+    Follows by \auto{polynomial_constant_eval}.
+\end{proof}
+
+\begin{proposition}\label{extension_eval_variable}
+    Suppose $\iota$ is a field extension from $F$ to $E$ and
+        $\alpha\in\carrier[E]$.
+    Then $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{
+            \PolynomialVariable{F}}=\alpha$.
+\end{proposition}
+\begin{proof}
+    $F$ is a field and $E$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ by
+        \obv{field_extension_guards}.
+    $F$ is a ring and $E$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    $\PolynomialVariable{F}\in\carrier[\PolynomialRing{F}]$ by
+        \auto{polynomial_variable_in_ring}.
+    $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{\PolynomialVariable{F}}
+        =\polynomialEval{E}{
+            \polynomialChangeRing{F}{E}{\iota}{\PolynomialVariable{F}}}{
+            \alpha}$ by \obv{extension_eval_graph_is_ring_hom}.
+    $\polynomialChangeRing{F}{E}{\iota}{\PolynomialVariable{F}}
+        =\PolynomialVariable{E}$ by \obv{polynomial_change_ring_variable}.
+    Follows by \auto{polynomial_variable_eval}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_monomial_eq_constant_mul_variable_power}
+    Let $R$ be a ring, $P=\PolynomialRing{R}$, $c\in\carrier[R]$, and
+        $k\in\naturals$.
+    Then $\pointMass{\naturals}{\carrier[R]}{\ringZero[R]}{k}{c}
+        =\ringMul[P](\PolynomialConstant{R}{c},
+            \ringPower{P}{\PolynomialVariable{R}}{k})$.
+\end{lemma}
+\begin{proof}
+    $P$ is a ring by \auto{polynomial_ring_is_exact}.
+    $c\in\carrier[R]$ and $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+    $0\in\naturals$ by notion.
+    $0+k=k$ by \auto{num_addition_zero_left}.
+    $\PolynomialConstant{R}{c}\in\carrier[P]$ and
+        $\PolynomialVariable{R}\in\carrier[P]$ by
+        \auto{polynomial_variable_in_ring,polynomial_constant_in_ring}.
+    $\ringPower{P}{\PolynomialVariable{R}}{k}\in\carrier[P]$ by
+        \obv{ring_power_type}.
+    $\ringPower{P}{\PolynomialVariable{R}}{k}
+        =\pointMass{\naturals}{\carrier[R]}{\ringZero[R]}{k}{\ringOne[R]}$ by
+        \auto{polynomial_variable_power_monomial}.
+    $\PolynomialConstant{R}{c}
+        =\pointMass{\naturals}{\carrier[R]}{\ringZero[R]}{\emptyset}{c}$ by
+        \obv{polynomial_constant}.
+    $\ringMul[P](\PolynomialConstant{R}{c},
+            \ringPower{P}{\PolynomialVariable{R}}{k})
+        =\polynomialMul{R}{\PolynomialConstant{R}{c}}{
+            \ringPower{P}{\PolynomialVariable{R}}{k}}$ by
+        \auto{polynomial_ring_mul_apply}.
+    $\polynomialMul{R}{\PolynomialConstant{R}{c}}{
+            \ringPower{P}{\PolynomialVariable{R}}{k}}
+        =\pointMass{\naturals}{\carrier[R]}{\ringZero[R]}{0+k}{
+            \ringMul[R](c,\ringOne[R])}$ by \auto{polynomial_mul_monomial}.
+    $\ringMul[R](c,\ringOne[R])=c$ by \obv{ring_mul_one_right}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{polynomial_finite_sum_monomials}
+    Let $R$ be a ring and $P=\PolynomialRing{R}$.
+    Let $T$ be a set.
+    Suppose $T$ is finite and $T\subseteq\naturals$.
+    Let $f\in\carrier[P]$.
+    Suppose $\supportOn{\naturals}{f}{\ringZero[R]}\subseteq T$.
+    Then $f=\finiteSum{\AdditiveGroup{P}}{T}{
+        \graphOnDomainOp{T}{k}{
+            \ringMul[P](\PolynomialConstant{R}{\apply{f}{k}},
+                \ringPower{P}{\PolynomialVariable{R}}{k})}}$.
+\end{lemma}
+\begin{proof}
+    $P$ is a ring by \auto{polynomial_ring_is_exact}.
+    Let $A=\carrier[R]$, $z=\ringZero[R]$, and $X=\PolynomialVariable{R}$.
+    $z\in A$ by \obv{ring_zero_type}.
+    $X\in\carrier[P]$ by
+        \auto{polynomial_variable_in_ring}.
+    Let $C=\{S\in\pow{T}\mid
+        \text{for every $g\in\carrier[P]$ such that
+            $\supportOn{\naturals}{g}{z}\subseteq S$ we have
+            $g=\finiteSum{\AdditiveGroup{P}}{S}{
+                \graphOnDomainOp{S}{k}{
+                    \ringMul[P](\PolynomialConstant{R}{\apply{g}{k}},
+                        \ringPower{P}{X}{k})}}$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $\emptyset\in\pow{T}$ by \auto{pow_iff,emptyset_subseteq}.
+        Show that for every $g\in\carrier[P]$ such that
+            $\supportOn{\naturals}{g}{z}\subseteq\emptyset$ we have
+            $g=\finiteSum{\AdditiveGroup{P}}{\emptyset}{
+                \graphOnDomainOp{\emptyset}{k}{
+                    \ringMul[P](\PolynomialConstant{R}{\apply{g}{k}},
+                        \ringPower{P}{X}{k})}}$.
+        \begin{subproof}
+            Fix $g\in\carrier[P]$.
+            Assume $\supportOn{\naturals}{g}{z}\subseteq\emptyset$.
+            $g\in\funs{\naturals}{A}$ by
+                \auto{polynomial_ring_member_iff}.
+            $\ringZero[P]=\naturals\times\{z\}$ by \obv{polynomial_ring_fields}.
+            $\naturals\times\{z\}\in\funs{\naturals}{A}$ by
+                \auto{constant_graph_type,singleton_subset_intro,
+                    funs_weaken_codom}.
+            Show that for every $n\in\naturals$ we have
+                $\apply{g}{n}=\apply{\naturals\times\{z\}}{n}$.
+            \begin{subproof}
+                Fix $n\in\naturals$.
+                $n\notin\supportOn{\naturals}{g}{z}$ by
+                    \auto{subseteq,emptyset}.
+                $\apply{g}{n}=z$ by \auto{support_on_iff}.
+                $\apply{\naturals\times\{z\}}{n}=z$ by
+                    \auto{constant_graph_application}.
+                Follows by \auto.
+            \end{subproof}
+            $g=\ringZero[P]$ by \auto{typed_functions_equal_from_agreement}.
+            $\graphOnDomainOp{\emptyset}{k}{
+                \ringMul[P](\PolynomialConstant{R}{\apply{g}{k}},
+                    \ringPower{P}{X}{k})}\in\funs{\emptyset}{\carrier[P]}$ by
+                \auto{logical_graph_on_domain_type,emptyset}.
+            $\AdditiveGroup{P}$ is a commutative group by
+                \obv{additive_group_is_exact_commutative_group}.
+            $\AdditiveGroup{P}$ is a monoid by
+                \obv{commutative_group_is_group,group_is_monoid}.
+            For all $u,v\in\carrier[\AdditiveGroup{P}]$ we have
+                $\mul[\AdditiveGroup{P}](u,v)
+                    =\mul[\AdditiveGroup{P}](v,u)$ by
+                \obv{commutative_group_commutative}.
+            $\carrier[\AdditiveGroup{P}]=\carrier[P]$ and
+                $\neutral[\AdditiveGroup{P}]=\ringZero[P]$ by
+                \obv{additive_group_fields}.
+            Follows by
+                \auto{finite_sum_is_finite_fold,monoid_finite_fold_empty}.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for all $S,m$ such that $S\in C$ and $m\in T$ we have
+        $\cons{m}{S}\in C$.
+    \begin{subproof}
+        Fix $S,m$.
+        Assume $S\in C$ and $m\in T$.
+        $S\in\pow{T}$ by \auto{logical_separation_iff}.
+        $S\subseteq T$ by \obv{pow_iff}.
+        $S$ is finite by \obv{subseteq_finite_is_finite}.
+        \begin{byCase}
+            \caseOf{$m\in S$.}
+                $\cons{m}{S}=S$ by \auto{setext,cons_iff}.
+                Follows by \auto.
+            \caseOf{$m\notin S$.}
+                Let $U=\cons{m}{S}$.
+                $U\subseteq T$ by \auto{subseteq,cons_iff}.
+                $U\in\pow{T}$ by \obv{pow_iff}.
+                $m\in\naturals$ by \obv{subseteq}.
+                $U$ is finite by \obv{subseteq_finite_is_finite}.
+                Show that for every $g\in\carrier[P]$ such that
+                    $\supportOn{\naturals}{g}{z}\subseteq U$ we have
+                    $g=\finiteSum{\AdditiveGroup{P}}{U}{
+                        \graphOnDomainOp{U}{k}{
+                            \ringMul[P](\PolynomialConstant{R}{\apply{g}{k}},
+                                \ringPower{P}{X}{k})}}$.
+                \begin{subproof}
+                    Fix $g\in\carrier[P]$.
+                    Assume $\supportOn{\naturals}{g}{z}\subseteq U$.
+                    $g\in\funs{\naturals}{A}$ by
+                        \auto{polynomial_ring_member_iff}.
+                    Let $c=\apply{g}{m}$.
+                    $c\in A$ by \obv{funs_type_apply}.
+                    Let $q=\pointMass{\naturals}{A}{z}{m}{c}$.
+                    $q=\ringMul[P](\PolynomialConstant{R}{c},\ringPower{P}{X}{m})$
+                        by \obv{polynomial_monomial_eq_constant_mul_variable_power}.
+                    $\PolynomialConstant{R}{c}\in\carrier[P]$ and
+                        $\ringPower{P}{X}{m}\in\carrier[P]$ by
+                        \auto{polynomial_constant_in_ring,ring_power_type}.
+                    $q\in\carrier[P]$ by \auto{ring_mul_type}.
+                    $q\in\funs{\naturals}{A}$ by
+                        \auto{polynomial_ring_member_iff}.
+                    Let $h=\ringAdd[P](g,\ringNeg[P](q))$.
+                    $h\in\carrier[P]$ by \obv{ring_neg_type,ring_add_type}.
+                    $h\in\funs{\naturals}{A}$ by
+                        \auto{polynomial_ring_member_iff}.
+                    $\ringAdd[P](h,q)=g$ by
+                        \auto{ring_add_associative_proposition,
+                            ring_add_inverse_left,ring_add_zero_right,
+                            ring_neg_type}.
+                    Show that for every $k\in\naturals$ we have
+                        $\apply{g}{k}=\ringAdd[R](\apply{h}{k},\apply{q}{k})$.
+                    \begin{subproof}
+                        Fix $k\in\naturals$.
+                        Follows by \auto{polynomial_ring_add_apply,
+                            polynomial_add_apply}.
+                    \end{subproof}
+                    Show that for every $k\in\naturals$ such that $k\neq m$
+                        we have $\apply{h}{k}=\apply{g}{k}$.
+                    \begin{subproof}
+                        Fix $k\in\naturals$.
+                        Assume $k\neq m$.
+                        $\apply{q}{k}=z$ by \auto{point_mass_other}.
+                        $\apply{h}{k}\in A$ by \obv{funs_type_apply}.
+                        $\ringAdd[R](\apply{h}{k},z)=\apply{h}{k}$ by
+                            \obv{ring_add_zero_right}.
+                        Follows by \auto.
+                    \end{subproof}
+                    Show that $\apply{h}{m}=z$.
+                    \begin{subproof}
+                        $\apply{q}{m}=c$ by \auto{point_mass_selected}.
+                        $\apply{h}{m}\in A$ by \obv{funs_type_apply}.
+                        $\ringAdd[R](\apply{h}{m},c)=c$ by \auto.
+                        $\ringAdd[R](z,c)=c$ by \obv{ring_add_zero_left}.
+                        Follows by \auto{ring_add_cancel_right}.
+                    \end{subproof}
+                    Show that $\supportOn{\naturals}{h}{z}\subseteq S$.
+                    \begin{subproof}
+                        Show that for every $k\in\supportOn{\naturals}{h}{z}$
+                            we have $k\in S$.
+                        \begin{subproof}
+                            Fix $k\in\supportOn{\naturals}{h}{z}$.
+                            $k\in\naturals$ and $\apply{h}{k}\neq z$ by
+                                \auto{support_on_iff}.
+                            $k\neq m$ by \auto.
+                            Hence $\apply{g}{k}\neq z$ by \auto.
+                            Hence $k\in\supportOn{\naturals}{g}{z}$ by
+                                \auto{support_on_iff}.
+                            Hence $k\in U$ by \obv{subseteq}.
+                            Follows by \auto{cons_iff}.
+                        \end{subproof}
+                        Follows by \obv{subseteq}.
+                    \end{subproof}
+                    Let $F_g=\graphOnDomainOp{U}{k}{
+                        \ringMul[P](\PolynomialConstant{R}{\apply{g}{k}},
+                            \ringPower{P}{X}{k})}$ and
+                        $F_h=\graphOnDomainOp{S}{k}{
+                        \ringMul[P](\PolynomialConstant{R}{\apply{h}{k}},
+                            \ringPower{P}{X}{k})}$.
+                    Show that $F_g\in\funs{U}{\carrier[P]}$ and
+                        $F_h\in\funs{S}{\carrier[P]}$.
+                    \begin{subproof}
+                        Show that for every $k\in U$ we have
+                            $\ringMul[P](\PolynomialConstant{R}{\apply{g}{k}},
+                                \ringPower{P}{X}{k})\in\carrier[P]$.
+                        \begin{subproof}
+                            Fix $k\in U$.
+                            $k\in\naturals$ by \obv{subseteq}.
+                            $\apply{g}{k}\in A$ by \obv{funs_type_apply}.
+                            $\PolynomialConstant{R}{\apply{g}{k}}\in\carrier[P]$
+                                and $\ringPower{P}{X}{k}\in\carrier[P]$ by
+                                \auto{polynomial_constant_in_ring,ring_power_type}.
+                            Follows by \obv{ring_mul_type}.
+                        \end{subproof}
+                        Show that for every $k\in S$ we have
+                            $\ringMul[P](\PolynomialConstant{R}{\apply{h}{k}},
+                                \ringPower{P}{X}{k})\in\carrier[P]$.
+                        \begin{subproof}
+                            Fix $k\in S$.
+                            $k\in\naturals$ by \auto{subseteq}.
+                            $\apply{h}{k}\in A$ by \obv{funs_type_apply}.
+                            $\PolynomialConstant{R}{\apply{h}{k}}\in\carrier[P]$
+                                and $\ringPower{P}{X}{k}\in\carrier[P]$ by
+                                \auto{polynomial_constant_in_ring,ring_power_type}.
+                            Follows by \obv{ring_mul_type}.
+                        \end{subproof}
+                        Follows by \auto{logical_graph_on_domain_type}.
+                    \end{subproof}
+                    $h=\finiteSum{\AdditiveGroup{P}}{S}{F_h}$ by
+                        \auto{logical_separation_iff}.
+                    Show that $\restrl{F_g}{S}=F_h$.
+                    \begin{subproof}
+                        $S\subseteq U$ by \auto{subseteq,cons_iff}.
+                        $\restrl{F_g}{S}\in\funs{S}{\carrier[P]}$ by
+                            \auto{funs_restrl}.
+                        Show that for every $k\in S$ we have
+                            $\apply{\restrl{F_g}{S}}{k}=\apply{F_h}{k}$.
+                        \begin{subproof}
+                            Fix $k\in S$.
+                            $k\in U$ and $k\neq m$ and $k\in\naturals$ by
+                                \auto{subseteq,cons_iff}.
+                            $\apply{\restrl{F_g}{S}}{k}=\apply{F_g}{k}$ by
+                                \auto{restrl_apply,funs_is_function,funs}.
+                            $\apply{F_g}{k}
+                                =\ringMul[P](\PolynomialConstant{R}{\apply{g}{k}},
+                                    \ringPower{P}{X}{k})$ and
+                                $\apply{F_h}{k}
+                                =\ringMul[P](\PolynomialConstant{R}{\apply{h}{k}},
+                                    \ringPower{P}{X}{k})$ by
+                                \auto{logical_graph_on_domain_apply}.
+                            Follows by \auto.
+                        \end{subproof}
+                        Follows by \auto{typed_functions_equal_from_agreement}.
+                    \end{subproof}
+                    $\apply{F_g}{m}=q$ by \auto{logical_graph_on_domain_apply,
+                        cons_iff}.
+                    $\AdditiveGroup{P}$ is a commutative group by
+                        \obv{additive_group_is_exact_commutative_group}.
+                    $\AdditiveGroup{P}$ is a monoid by
+                        \obv{commutative_group_is_group,group_is_monoid}.
+                    For all $u,v\in\carrier[\AdditiveGroup{P}]$ we have
+                        $\mul[\AdditiveGroup{P}](u,v)
+                            =\mul[\AdditiveGroup{P}](v,u)$ by
+                        \obv{commutative_group_commutative}.
+                    $\carrier[\AdditiveGroup{P}]=\carrier[P]$ and
+                        $\mul[\AdditiveGroup{P}]=\ringAdd[P]$ by
+                        \obv{additive_group_fields}.
+                    $\finiteSum{\AdditiveGroup{P}}{U}{F_g}
+                        =\ringAdd[P](\finiteSum{\AdditiveGroup{P}}{S}{
+                            \restrl{F_g}{S}},\apply{F_g}{m})$ by
+                        \auto{finite_sum_is_finite_fold,
+                            monoid_finite_fold_fresh_adjoin}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{logical_separation_iff}.
+        \end{byCase}
+    \end{subproof}
+    $T\in C$ by \auto{finite_induction}.
+    Follows by \auto{logical_separation_iff}.
+\end{proof}
+
+\begin{theorem}[Universal property uniqueness for polynomial ring homomorphisms]\label{polynomial_ring_hom_extensionality}
+    Let $R$ be a ring.
+    Suppose $\Phi$ is a ring homomorphism from $\PolynomialRing{R}$ to $S$ and
+        $\Psi$ is a ring homomorphism from $\PolynomialRing{R}$ to $S$.
+    Suppose for every $c\in\carrier[R]$ we have
+        $\apply{\Phi}{\PolynomialConstant{R}{c}}
+            =\apply{\Psi}{\PolynomialConstant{R}{c}}$.
+    Suppose $\apply{\Phi}{\PolynomialVariable{R}}
+        =\apply{\Psi}{\PolynomialVariable{R}}$.
+    Then $\Phi=\Psi$.
+\end{theorem}
+\begin{proof}
+    Let $P=\PolynomialRing{R}$ and $X=\PolynomialVariable{R}$.
+    $P$ is a ring and $S$ is a ring by \obv{ring_hom}.
+    $\Phi\in\funs{\carrier[P]}{\carrier[S]}$ and
+        $\Psi\in\funs{\carrier[P]}{\carrier[S]}$ by \obv{ring_hom_type}.
+    $X\in\carrier[P]$ by
+        \auto{polynomial_variable_in_ring}.
+    Show that for every $f\in\carrier[P]$ we have
+        $\apply{\Phi}{f}=\apply{\Psi}{f}$.
+    \begin{subproof}
+        Fix $f\in\carrier[P]$.
+        Let $T=\supportOn{\naturals}{f}{\ringZero[R]}$.
+        $f\in\funs{\naturals}{\carrier[R]}$ and $T$ is finite and
+            $T\subseteq\naturals$ by
+            \auto{polynomial_ring_member_iff,support_on_subseteq}.
+        $T\subseteq T$ by \obv{subseteq_refl}.
+        Let $G=\graphOnDomainOp{T}{k}{
+            \ringMul[P](\PolynomialConstant{R}{\apply{f}{k}},
+                \ringPower{P}{X}{k})}$.
+        Show that $G\in\funs{T}{\carrier[P]}$.
+        \begin{subproof}
+            Show that for every $k\in T$ we have
+                $\ringMul[P](\PolynomialConstant{R}{\apply{f}{k}},
+                    \ringPower{P}{X}{k})\in\carrier[P]$.
+            \begin{subproof}
+                Fix $k\in T$.
+                $k\in\naturals$ by \obv{subseteq}.
+                $\apply{f}{k}\in\carrier[R]$ by \obv{funs_type_apply}.
+                $\PolynomialConstant{R}{\apply{f}{k}}\in\carrier[P]$ and
+                    $\ringPower{P}{X}{k}\in\carrier[P]$ by
+                    \auto{polynomial_constant_in_ring,ring_power_type}.
+                Follows by \obv{ring_mul_type}.
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type}.
+        \end{subproof}
+        $f=\finiteSum{\AdditiveGroup{P}}{T}{G}$ by
+            \auto{polynomial_finite_sum_monomials}.
+        $\apply{\Phi}{\ringZero[P]}=\ringZero[S]$ and
+            $\apply{\Psi}{\ringZero[P]}=\ringZero[S]$ and
+            (for all $u,v\in\carrier[P]$ we have
+                $\apply{\Phi}{\ringAdd[P](u,v)}
+                    =\ringAdd[S](\apply{\Phi}{u},\apply{\Phi}{v})$) and
+            (for all $u,v\in\carrier[P]$ we have
+                $\apply{\Psi}{\ringAdd[P](u,v)}
+                    =\ringAdd[S](\apply{\Psi}{u},\apply{\Psi}{v})$) by
+            \obv{ring_hom_zero,ring_hom_add}.
+        $\apply{\Phi}{f}=\finiteSum{\AdditiveGroup{S}}{T}{\Phi\circ G}$ and
+            $\apply{\Psi}{f}=\finiteSum{\AdditiveGroup{S}}{T}{\Psi\circ G}$ by
+            \auto{ring_map_finite_sum}.
+        $\Phi\circ G\in\funs{T}{\carrier[S]}$ and
+            $\Psi\circ G\in\funs{T}{\carrier[S]}$ by \auto{funs_circ}.
+        Show that for every $k\in T$ we have
+            $\apply{\Phi\circ G}{k}=\apply{\Psi\circ G}{k}$.
+        \begin{subproof}
+            Fix $k\in T$.
+            $k\in\naturals$ by \obv{subseteq}.
+            $\apply{f}{k}\in\carrier[R]$ by \obv{funs_type_apply}.
+            $\PolynomialConstant{R}{\apply{f}{k}}\in\carrier[P]$ and
+                $\ringPower{P}{X}{k}\in\carrier[P]$ by
+                \auto{polynomial_constant_in_ring,ring_power_type}.
+            $\apply{G}{k}=\ringMul[P](\PolynomialConstant{R}{\apply{f}{k}},
+                \ringPower{P}{X}{k})$ by \auto{logical_graph_on_domain_apply}.
+            $\apply{\Phi\circ G}{k}=\apply{\Phi}{\apply{G}{k}}$ and
+                $\apply{\Psi\circ G}{k}=\apply{\Psi}{\apply{G}{k}}$ by
+                \auto{circ_apply,funs_is_function,funs,funs_ran}.
+            $\apply{\Phi}{\apply{G}{k}}
+                =\ringMul[S](\apply{\Phi}{\PolynomialConstant{R}{\apply{f}{k}}},
+                    \apply{\Phi}{\ringPower{P}{X}{k}})$ and
+                $\apply{\Psi}{\apply{G}{k}}
+                =\ringMul[S](\apply{\Psi}{\PolynomialConstant{R}{\apply{f}{k}}},
+                    \apply{\Psi}{\ringPower{P}{X}{k}})$ by \obv{ring_hom_mul}.
+            $\apply{\Phi}{\ringPower{P}{X}{k}}
+                =\ringPower{S}{\apply{\Phi}{X}}{k}$ and
+                $\apply{\Psi}{\ringPower{P}{X}{k}}
+                =\ringPower{S}{\apply{\Psi}{X}}{k}$ by
+                \obv{ring_hom_preserves_power}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{ring_finite_sum_congr}.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{proposition}\label{extension_eval_comp_change_ring}
+    Suppose $\sigma$ is a field extension from $F$ to $F'$ and
+        $\iota'$ is a field extension from $F'$ to $E'$ and
+        $\beta\in\carrier[E']$.
+    Then $\ExtensionEvalGraph{F'}{E'}{\iota'}{\beta}\circ
+            \PolynomialChangeRingGraph{F}{F'}{\sigma}
+        =\ExtensionEvalGraph{F}{E'}{\iota'\circ\sigma}{\beta}$.
+\end{proposition}
+\begin{proof}
+    $F$ is a field and $F'$ is a field and $E'$ is a field and
+        $\sigma$ is a ring homomorphism from $F$ to $F'$ and
+        $\iota'$ is a ring homomorphism from $F'$ to $E'$ by
+        \obv{field_extension_guards}.
+    $F$ is a ring by \obv{field_is_division_ring,division_ring_is_ring}.
+    $\iota'\circ\sigma$ is a field extension from $F$ to $E'$ by
+        \obv{field_extension_composition}.
+    Let $P=\PolynomialRing{F}$, $Q=\PolynomialRing{F'}$,
+        $\Phi=\ExtensionEvalGraph{F'}{E'}{\iota'}{\beta}\circ
+            \PolynomialChangeRingGraph{F}{F'}{\sigma}$, and
+        $\Psi=\ExtensionEvalGraph{F}{E'}{\iota'\circ\sigma}{\beta}$.
+    $\PolynomialChangeRingGraph{F}{F'}{\sigma}$ is a ring homomorphism from $P$
+        to $Q$ by \obv{polynomial_change_ring_graph_is_ring_hom}.
+    $\ExtensionEvalGraph{F'}{E'}{\iota'}{\beta}$ is a ring homomorphism from $Q$
+        to $E'$ and $\Psi$ is a ring homomorphism from $P$ to $E'$ by
+        \obv{extension_eval_graph_is_ring_hom}.
+    Hence $\Phi$ is a ring homomorphism from $P$ to $E'$ by
+        \obv{ring_hom_composition}.
+    Show that for every $c\in\carrier[F]$ we have
+        $\apply{\Phi}{\PolynomialConstant{F}{c}}
+            =\apply{\Psi}{\PolynomialConstant{F}{c}}$.
+    \begin{subproof}
+        Fix $c\in\carrier[F]$.
+        $\PolynomialConstant{F}{c}\in\carrier[P]$ by
+            \auto{polynomial_constant_in_ring}.
+        $\apply{\sigma}{c}\in\carrier[F']$ by \obv{ring_hom_apply_type}.
+        $\apply{\PolynomialChangeRingGraph{F}{F'}{\sigma}}{
+                \PolynomialConstant{F}{c}}
+            =\PolynomialConstant{F'}{\apply{\sigma}{c}}$ by
+            \auto{polynomial_change_ring_graph_apply,
+                polynomial_change_ring_constant}.
+        $\apply{\Phi}{\PolynomialConstant{F}{c}}
+            =\apply{\ExtensionEvalGraph{F'}{E'}{\iota'}{\beta}}{
+                \PolynomialConstant{F'}{\apply{\sigma}{c}}}$ by
+            \auto{ring_hom_type,circ_apply,funs_is_function,funs,funs_ran}.
+        $\apply{\ExtensionEvalGraph{F'}{E'}{\iota'}{\beta}}{
+                \PolynomialConstant{F'}{\apply{\sigma}{c}}}
+            =\apply{\iota'}{\apply{\sigma}{c}}$ by
+            \obv{extension_eval_constant}.
+        $\apply{\Psi}{\PolynomialConstant{F}{c}}
+            =\apply{\iota'\circ\sigma}{c}$ by \obv{extension_eval_constant}.
+        $\apply{\iota'\circ\sigma}{c}=\apply{\iota'}{\apply{\sigma}{c}}$ by
+            \auto{ring_hom_type,circ_apply,funs_is_function,funs,funs_ran}.
+        Follows by \auto.
+    \end{subproof}
+    Show that $\apply{\Phi}{\PolynomialVariable{F}}
+        =\apply{\Psi}{\PolynomialVariable{F}}$.
+    \begin{subproof}
+        $\PolynomialVariable{F}\in\carrier[P]$ by
+            \auto{polynomial_variable_in_ring}.
+        $\apply{\PolynomialChangeRingGraph{F}{F'}{\sigma}}{
+                \PolynomialVariable{F}}
+            =\PolynomialVariable{F'}$ by
+            \auto{polynomial_change_ring_graph_apply,
+                polynomial_change_ring_variable}.
+        $\apply{\Phi}{\PolynomialVariable{F}}
+            =\apply{\ExtensionEvalGraph{F'}{E'}{\iota'}{\beta}}{
+                \PolynomialVariable{F'}}$ by
+            \auto{ring_hom_type,circ_apply,funs_is_function,funs,funs_ran}.
+        Follows by \auto{extension_eval_variable}.
+    \end{subproof}
+    Follows by \obv{polynomial_ring_hom_extensionality}.
+\end{proof}
+
+\begin{proposition}\label{ring_hom_comp_extension_eval}
+    Suppose $\iota$ is a field extension from $F$ to $E$ and
+        $\psi$ is a field extension from $E$ to $E'$ and
+        $\alpha\in\carrier[E]$.
+    Then $\psi\circ\ExtensionEvalGraph{F}{E}{\iota}{\alpha}
+        =\ExtensionEvalGraph{F}{E'}{\psi\circ\iota}{\apply{\psi}{\alpha}}$.
+\end{proposition}
+\begin{proof}
+    $F$ is a field and $E$ is a field and $E'$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ and
+        $\psi$ is a ring homomorphism from $E$ to $E'$ by
+        \obv{field_extension_guards}.
+    $F$ is a ring by \obv{field_is_division_ring,division_ring_is_ring}.
+    $\psi\circ\iota$ is a field extension from $F$ to $E'$ by
+        \obv{field_extension_composition}.
+    $\apply{\psi}{\alpha}\in\carrier[E']$ by \obv{ring_hom_apply_type}.
+    Let $P=\PolynomialRing{F}$,
+        $\Phi=\psi\circ\ExtensionEvalGraph{F}{E}{\iota}{\alpha}$, and
+        $\Psi=\ExtensionEvalGraph{F}{E'}{\psi\circ\iota}{\apply{\psi}{\alpha}}$.
+    $\ExtensionEvalGraph{F}{E}{\iota}{\alpha}$ is a ring homomorphism from $P$
+        to $E$ and $\Psi$ is a ring homomorphism from $P$ to $E'$ by
+        \obv{extension_eval_graph_is_ring_hom}.
+    Hence $\Phi$ is a ring homomorphism from $P$ to $E'$ by
+        \obv{ring_hom_composition}.
+    Show that for every $c\in\carrier[F]$ we have
+        $\apply{\Phi}{\PolynomialConstant{F}{c}}
+            =\apply{\Psi}{\PolynomialConstant{F}{c}}$.
+    \begin{subproof}
+        Fix $c\in\carrier[F]$.
+        $\PolynomialConstant{F}{c}\in\carrier[P]$ by
+            \auto{polynomial_constant_in_ring}.
+        $\apply{\Phi}{\PolynomialConstant{F}{c}}
+            =\apply{\psi}{\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{
+                \PolynomialConstant{F}{c}}}$ by
+            \auto{ring_hom_type,circ_apply,funs_is_function,funs,funs_ran}.
+        $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{
+                \PolynomialConstant{F}{c}}=\apply{\iota}{c}$ and
+            $\apply{\Psi}{\PolynomialConstant{F}{c}}
+                =\apply{\psi\circ\iota}{c}$ by \obv{extension_eval_constant}.
+        $\apply{\psi\circ\iota}{c}=\apply{\psi}{\apply{\iota}{c}}$ by
+            \auto{ring_hom_type,circ_apply,funs_is_function,funs,funs_ran}.
+        Follows by \auto.
+    \end{subproof}
+    Show that $\apply{\Phi}{\PolynomialVariable{F}}
+        =\apply{\Psi}{\PolynomialVariable{F}}$.
+    \begin{subproof}
+        $\PolynomialVariable{F}\in\carrier[P]$ by
+            \auto{polynomial_variable_in_ring}.
+        $\apply{\Phi}{\PolynomialVariable{F}}
+            =\apply{\psi}{\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{
+                \PolynomialVariable{F}}}$ by
+            \auto{ring_hom_type,circ_apply,funs_is_function,funs,funs_ran}.
+        Follows by \auto{extension_eval_variable}.
+    \end{subproof}
+    Follows by \obv{polynomial_ring_hom_extensionality}.
+\end{proof}
+
+\subsection{Algebraic elements and minimal polynomials}
+
+\begin{definition}\label{is_algebraic_over}
+    % @doc algebraic element over a base field along an extension · annihilated by a nonzero polynomial over `F`
+    $\alpha$ is algebraic over $F$ in $E$ along $\iota$ iff
+    \begin{itemize}
+        \item $\iota$ is a field extension from $F$ to $E$
+        \item $\alpha\in\carrier[E]$
+        \item there exists $f\in\carrier[\PolynomialRing{F}]$ such that
+            $f\neq\ringZero[\PolynomialRing{F}]$ and
+            $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{f}=\ringZero[E]$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}\label{is_transcendental_over}
+    % @doc transcendental element over a base field along an extension · element of `E` that is not algebraic over `F`
+    $\alpha$ is transcendental over $F$ in $E$ along $\iota$ iff
+        $\iota$ is a field extension from $F$ to $E$ and
+        $\alpha\in\carrier[E]$ and
+        it is not the case that
+            $\alpha$ is algebraic over $F$ in $E$ along $\iota$.
+\end{definition}
+
+\begin{definition}\label{is_minimal_polynomial}
+    % @doc minimal polynomial of an algebraic element over `F` along `iota` · monic irreducible polynomial in `F[X]` annihilating `alpha`
+    $m$ is a minimal polynomial of $\alpha$ over $F$ in $E$ along $\iota$ iff
+    \begin{itemize}
+        \item $\iota$ is a field extension from $F$ to $E$
+        \item $\alpha\in\carrier[E]$
+        \item $m$ is monic over $F$
+        \item $m$ is irreducible in the ring $\PolynomialRing{F}$
+        \item $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{m}=\ringZero[E]$
+    \end{itemize}.
+\end{definition}
+
+\begin{theorem}\label{minimal_polynomial_kernel_eq_principal_ideal}
+    Suppose $m$ is a minimal polynomial of $\alpha$ over $F$ in $E$ along $\iota$.
+    Then $\ringKernel{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{
+            \PolynomialRing{F}}
+        =\principalIdeal{\PolynomialRing{F}}{m}$.
+\end{theorem}
+\begin{proof}
+    $\iota$ is a field extension from $F$ to $E$ and $\alpha\in\carrier[E]$ and
+        $m$ is monic over $F$ and $m$ is irreducible in the ring
+        $\PolynomialRing{F}$ and
+        $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{m}=\ringZero[E]$ by
+        \obv{is_minimal_polynomial}.
+    $F$ is a field and $E$ is a field by \obv{field_extension_guards}.
+    $E$ is a division ring by \obv{field_is_division_ring}.
+    Let $P=\PolynomialRing{F}$,
+        $\Phi=\ExtensionEvalGraph{F}{E}{\iota}{\alpha}$, and
+        $K=\ringKernel{\Phi}{P}$.
+    $P$ is a principal ideal domain by
+        \obv{polynomial_ring_is_principal_ideal_domain}.
+    $P$ is a commutative ring by
+        \obv{field_is_commutative_ring,polynomial_ring_is_commutative}.
+    $P$ is a ring by \obv{commutative_ring_is_ring}.
+    $\Phi$ is a ring homomorphism from $P$ to $E$ by
+        \obv{extension_eval_graph_is_ring_hom}.
+    $K$ is a two-sided ideal of $P$ by \auto{ring_kernel_is_two_sided_ideal}.
+    $K$ is an ideal of $P$ by \obv{ideal}.
+    $m\in\carrier[P]$ and $m\neq\ringZero[P]$ by
+        \obv{ring_irreducible_guards,ring_irreducible_nonzero}.
+    $\principalIdeal{P}{m}$ is a maximal ideal of $P$ by
+        \obv{pid_principal_ideal_maximal_iff_irreducible}.
+    $m\in K$ by \auto{ring_kernel_iff}.
+    $\{m\}\subseteq\carrier[P]$ and $\{m\}\subseteq K$ by
+        \obv{singleton_subset_intro}.
+    $\principalIdeal{P}{m}\subseteq K$ by
+        \auto{principal_ideal,generated_ideal_least}.
+    Show that $K\neq\carrier[P]$.
+    \begin{subproof}
+        Assume $K=\carrier[P]$.
+        $\ringOne[P]\in\carrier[P]$ by \obv{ring_one_type}.
+        Hence $\ringOne[P]\in K$ by \auto.
+        Hence $\apply{\Phi}{\ringOne[P]}=\ringZero[E]$ by \auto{ring_kernel_iff}.
+        $\apply{\Phi}{\ringOne[P]}=\ringOne[E]$ by \obv{ring_hom_one}.
+        Hence $\ringOne[E]=\ringZero[E]$ by \auto.
+        Contradiction by \obv{division_ring_nontrivial}.
+    \end{subproof}
+    Follows by \auto{maximal_ideal_no_intermediate}.
+\end{proof}
+
+\begin{corollary}\label{minimal_polynomial_divides_iff}
+    Suppose $m$ is a minimal polynomial of $\alpha$ over $F$ in $E$ along $\iota$.
+    Let $f\in\carrier[\PolynomialRing{F}]$.
+    Then $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{f}=\ringZero[E]$ iff
+        $m$ divides $f$ in $\PolynomialRing{F}$.
+\end{corollary}
+\begin{proof}
+    $\iota$ is a field extension from $F$ to $E$ and $\alpha\in\carrier[E]$ and
+        $m$ is irreducible in the ring $\PolynomialRing{F}$ by
+        \obv{is_minimal_polynomial}.
+    $F$ is a field by \obv{field_extension_guards}.
+    Let $P=\PolynomialRing{F}$ and
+        $\Phi=\ExtensionEvalGraph{F}{E}{\iota}{\alpha}$.
+    $P$ is a commutative ring by
+        \obv{field_is_commutative_ring,polynomial_ring_is_commutative}.
+    $P$ is a ring by \obv{commutative_ring_is_ring}.
+    $\Phi$ is a ring homomorphism from $P$ to $E$ by
+        \obv{extension_eval_graph_is_ring_hom}.
+    $m\in\carrier[P]$ by \obv{ring_irreducible_guards}.
+    $\ringKernel{\Phi}{P}=\principalIdeal{P}{m}$ by
+        \obv{minimal_polynomial_kernel_eq_principal_ideal}.
+    $\apply{\Phi}{f}=\ringZero[E]$ iff $f\in\ringKernel{\Phi}{P}$ by
+        \auto{ring_kernel_iff}.
+    $f\in\principalIdeal{P}{m}$ iff $m$ divides $f$ in $P$ by
+        \obv{principal_ideal_membership_iff_divisibility}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{minimal_polynomial_unique}
+    Suppose $m_1$ is a minimal polynomial of $\alpha$ over $F$ in $E$ along
+        $\iota$ and
+        $m_2$ is a minimal polynomial of $\alpha$ over $F$ in $E$ along
+        $\iota$.
+    Then $m_1=m_2$.
+\end{theorem}
+\begin{proof}
+    $\iota$ is a field extension from $F$ to $E$ and $\alpha\in\carrier[E]$ and
+        $m_1$ is monic over $F$ and $m_2$ is monic over $F$ and
+        $m_1$ is irreducible in the ring $\PolynomialRing{F}$ and
+        $m_2$ is irreducible in the ring $\PolynomialRing{F}$ and
+        $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{m_1}=\ringZero[E]$ and
+        $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{m_2}=\ringZero[E]$ by
+        \obv{is_minimal_polynomial}.
+    $F$ is a field by \obv{field_extension_guards}.
+    $F$ is a division ring and $F$ is a commutative ring and $F$ is a ring by
+        \obv{field_is_division_ring,field_is_commutative_ring,
+            division_ring_is_ring}.
+    Let $P=\PolynomialRing{F}$.
+    $P$ is a commutative ring and $P$ is a ring by
+        \obv{polynomial_ring_is_commutative,commutative_ring_is_ring}.
+    $m_1\in\carrier[P]$ and $m_2\in\carrier[P]$ and
+        $m_1\neq\ringZero[P]$ and $m_2\neq\ringZero[P]$ by
+        \obv{ring_irreducible_guards,ring_irreducible_nonzero}.
+    $m_1$ divides $m_2$ in $P$ and $m_2$ divides $m_1$ in $P$ by
+        \obv{minimal_polynomial_divides_iff}.
+    Take $q_1\in\carrier[P]$ such that $m_2=\ringMul[P](m_1,q_1)$ by
+        \auto{ring_divisibility_iff_cofactor}.
+    Take $q_2\in\carrier[P]$ such that $m_1=\ringMul[P](m_2,q_2)$ by
+        \auto{ring_divisibility_iff_cofactor}.
+    $q_1\neq\ringZero[P]$ and $q_2\neq\ringZero[P]$ by
+        \auto{ring_mul_zero_right}.
+    Let $c_1=\ringInv[F](\PolynomialLeadingCoefficient{F}{q_1})$ and
+        $u_1=\supportPointwiseBinary{\naturals}{\ringMul[F]}{
+            \naturals\times\{c_1\}}{q_1}$.
+    $c_1\in\carrier[F]$ and $u_1$ is monic over $F$ and
+        $\PolynomialNatDegree{F}{u_1}=\PolynomialNatDegree{F}{q_1}$ by
+        \obv{nonzero_polynomial_monic_normalization}.
+    Let $c_2=\ringInv[F](\PolynomialLeadingCoefficient{F}{q_2})$ and
+        $u_2=\supportPointwiseBinary{\naturals}{\ringMul[F]}{
+            \naturals\times\{c_2\}}{q_2}$.
+    $c_2\in\carrier[F]$ and $u_2$ is monic over $F$ and
+        $\PolynomialNatDegree{F}{u_2}=\PolynomialNatDegree{F}{q_2}$ by
+        \obv{nonzero_polynomial_monic_normalization}.
+    $u_1\in\carrier[P]$ and $u_2\in\carrier[P]$ by \obv{polynomial_is_monic}.
+    $m_2\in\funs{\naturals}{\carrier[F]}$ and
+        $m_1\in\funs{\naturals}{\carrier[F]}$ and
+        $q_1\in\funs{\naturals}{\carrier[F]}$ and
+        $q_2\in\funs{\naturals}{\carrier[F]}$ by
+        \auto{polynomial_ring_member_iff}.
+    $m_2=\polynomialMul{F}{m_1}{q_1}$ and $m_1=\polynomialMul{F}{m_2}{q_2}$ by
+        \auto{polynomial_ring_mul_apply}.
+    $\ringOne[F]\neq\ringZero[F]$ by \obv{division_ring_nontrivial}.
+    $\PolynomialNatDegree{F}{\polynomialMul{F}{m_1}{u_1}}
+        =\PolynomialNatDegree{F}{m_1}+\PolynomialNatDegree{F}{u_1}$ by
+        \auto{polynomial_nat_degree_monic_mul,polynomial_ring_member_iff}.
+    $\PolynomialNatDegree{F}{\polynomialMul{F}{m_2}{u_2}}
+        =\PolynomialNatDegree{F}{m_2}+\PolynomialNatDegree{F}{u_2}$ by
+        \auto{polynomial_nat_degree_monic_mul,polynomial_ring_member_iff}.
+    Let $d_1=\PolynomialNatDegree{F}{m_1}$, $d_2=\PolynomialNatDegree{F}{m_2}$,
+        $e_1=\PolynomialNatDegree{F}{q_1}$, and
+        $e_2=\PolynomialNatDegree{F}{q_2}$.
+    $d_1$ is a natural number and $d_2$ is a natural number and
+        $e_1$ is a natural number and $e_2$ is a natural number by
+        \auto{polynomial_ring_degree_type}.
+    Show that $\PolynomialNatDegree{F}{
+        \supportPointwiseBinary{\naturals}{\ringMul[F]}{
+            \naturals\times\{c_1\}}{m_2}}
+        =d_1+e_1$ and
+        $\PolynomialNatDegree{F}{
+        \supportPointwiseBinary{\naturals}{\ringMul[F]}{
+            \naturals\times\{c_2\}}{m_1}}
+        =d_2+e_2$.
+    \begin{subproof}
+        $\supportPointwiseBinary{\naturals}{\ringMul[F]}{
+            \naturals\times\{c_1\}}{\polynomialMul{F}{m_1}{q_1}}
+            =\polynomialMul{F}{m_1}{u_1}$ and
+            $\supportPointwiseBinary{\naturals}{\ringMul[F]}{
+            \naturals\times\{c_2\}}{\polynomialMul{F}{m_2}{q_2}}
+            =\polynomialMul{F}{m_2}{u_2}$ by
+            \auto{polynomial_scale_polynomial_mul_right,polynomial_ring_member_iff}.
+        Follows by \auto.
+    \end{subproof}
+    $d_1+e_1\natLe d_2$ and
+        $d_2+e_2\natLe d_1$ by
+        \auto{polynomial_nat_degree_scale_le,polynomial_ring_member_iff}.
+    $d_1+e_1\natLe d_2$ and $d_2+e_2\natLe d_1$ by
+        \auto{num_addition_on_naturals}.
+    $d_1\natLe d_1+e_1$ and $d_2\natLe d_2+e_2$ by
+        \auto{natural_addition_left_subseteq_sum}.
+    Hence $d_1=d_2$ by \auto{subseteq_transitive,subseteq_antisymmetric}.
+    $d_1+e_1=d_1$ by \auto{subseteq_antisymmetric}.
+    $d_1+0=d_1$ by \obv{num_addition_zero_right}.
+    Hence $e_1=\emptyset$ by \auto{natural_addition_cancel_left,omega_empty}.
+    Let $a=\PolynomialLeadingCoefficient{F}{q_1}$.
+    $q_1=\PolynomialConstant{F}{a}$ by
+        \auto{polynomial_nat_degree_zero_eq_constant,polynomial_ring_member_iff}.
+    $a\in\carrier[F]$ by
+        \auto{polynomial_leading_coefficient_type,polynomial_ring_member_iff}.
+    $m_2=\ringMul[P](\PolynomialConstant{F}{a},m_1)$ by
+        \auto{commutative_ring_mul_commutative}.
+    $m_2=\supportPointwiseBinary{\naturals}{\ringMul[F]}{
+        \naturals\times\{a\}}{m_1}$ by \obv{polynomial_scale_eq_constant_mul}.
+    $\apply{m_1}{d_1}=\ringOne[F]$ and $\apply{m_2}{d_1}=\ringOne[F]$ by
+        \auto{polynomial_is_monic,polynomial_leading_coefficient}.
+    $\apply{m_2}{d_1}=\ringMul[F](a,\apply{m_1}{d_1})$ by
+        \auto{polynomial_scale_apply}.
+    Hence $a=\ringOne[F]$ by \auto{ring_mul_one_right}.
+    Follows by \auto{polynomial_scale_one,polynomial_ring_member_iff}.
+\end{proof}
+
+\begin{theorem}[Existence of minimal polynomials]\label{minimal_polynomial_exists}
+    Suppose $\alpha$ is algebraic over $F$ in $E$ along $\iota$.
+    Then there exists $m$ such that
+        $m$ is a minimal polynomial of $\alpha$ over $F$ in $E$ along $\iota$
+        and $\PolynomialNatDegree{F}{m}\neq 0$.
+\end{theorem}
+\begin{proof}
+    $\iota$ is a field extension from $F$ to $E$ and $\alpha\in\carrier[E]$ by
+        \obv{is_algebraic_over}.
+    Take $f_0\in\carrier[\PolynomialRing{F}]$ such that
+        $f_0\neq\ringZero[\PolynomialRing{F}]$ and
+        $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{f_0}=\ringZero[E]$ by
+        \obv{is_algebraic_over}.
+    $F$ is a field and $E$ is a field by \obv{field_extension_guards}.
+    $F$ is a division ring and $E$ is a division ring and
+        $F$ is a commutative ring and $E$ is a commutative ring and
+        $E$ is an integral domain by
+        \obv{field_is_division_ring,field_is_commutative_ring,
+            field_is_integral_domain}.
+    $F$ is a ring and $E$ is a ring by \obv{division_ring_is_ring}.
+    Let $P=\PolynomialRing{F}$,
+        $\Phi=\ExtensionEvalGraph{F}{E}{\iota}{\alpha}$,
+        $K=\ringKernel{\Phi}{P}$, and $J=\ringImage{\Phi}{P}$.
+    $P$ is a principal ideal domain by
+        \obv{polynomial_ring_is_principal_ideal_domain}.
+    $P$ is a commutative ring and $P$ is a ring by
+        \obv{polynomial_ring_is_commutative,commutative_ring_is_ring}.
+    $\Phi$ is a ring homomorphism from $P$ to $E$ by
+        \obv{extension_eval_graph_is_ring_hom}.
+    $K$ is a two-sided ideal of $P$ by \auto{ring_kernel_is_two_sided_ideal}.
+    $K$ is an ideal of $P$ by \obv{ideal}.
+    Take $g\in\carrier[P]$ such that $K=\principalIdeal{P}{g}$ by
+        \obv{polynomial_ring_every_ideal_principal}.
+    $f_0\in K$ by \auto{ring_kernel_iff}.
+    Show that $g\neq\ringZero[P]$.
+    \begin{subproof}
+        Assume $g=\ringZero[P]$.
+        Hence $K=\{\ringZero[P]\}$ by \auto{principal_ideal_zero}.
+        Hence $f_0=\ringZero[P]$ by \auto{singleton_iff}.
+        Contradiction.
+    \end{subproof}
+    Let $c=\ringInv[F](\PolynomialLeadingCoefficient{F}{g})$ and
+        $m=\supportPointwiseBinary{\naturals}{\ringMul[F]}{\naturals\times\{c\}}{g}$.
+    $c\in\carrier[F]$ and $m$ is monic over $F$ by
+        \obv{nonzero_polynomial_monic_normalization}.
+    $m\in\carrier[P]$ by \obv{polynomial_is_monic}.
+    $m=\ringMul[P](\PolynomialConstant{F}{c},g)$ by
+        \obv{polynomial_scale_eq_constant_mul}.
+    Let $a=\PolynomialLeadingCoefficient{F}{g}$.
+    Show that $\supportOn{\naturals}{g}{\ringZero[F]}\neq\emptyset$.
+    \begin{subproof}
+        Assume $\supportOn{\naturals}{g}{\ringZero[F]}=\emptyset$.
+        $g\in\funs{\naturals}{\carrier[F]}$ by
+            \auto{polynomial_ring_member_iff}.
+        $\ringZero[P]=\naturals\times\{\ringZero[F]\}$ by
+            \obv{polynomial_ring_fields}.
+        $\ringZero[P]\in\funs{\naturals}{\carrier[F]}$ by
+            \auto{ring_zero_type,polynomial_ring_member_iff}.
+        Show that for every $k\in\naturals$ we have
+            $\apply{g}{k}=\apply{\ringZero[P]}{k}$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            $k\notin\supportOn{\naturals}{g}{\ringZero[F]}$ by \auto{emptyset}.
+            $\apply{g}{k}=\ringZero[F]$ by \auto{support_on_iff}.
+            $\apply{\ringZero[P]}{k}=\ringZero[F]$ by
+                \auto{polynomial_ring_zero_apply}.
+            Follows by \auto.
+        \end{subproof}
+        $g=\ringZero[P]$ by \auto{typed_functions_equal_from_agreement}.
+        Contradiction.
+    \end{subproof}
+    $a\in\carrier[F]$ and $a\neq\ringZero[F]$ by
+        \auto{polynomial_leading_coefficient_type,polynomial_leading_coefficient_nonzero,
+            polynomial_ring_member_iff}.
+    Show that $\PolynomialConstant{F}{c}$ is a unit of $\MultiplicativeMonoid{P}$.
+    \begin{subproof}
+        Let $u=\PolynomialConstant{F}{c}$ and $v=\PolynomialConstant{F}{a}$.
+        $u,v\in\carrier[P]$ by
+            \auto{polynomial_constant_in_ring}.
+        $\ringMul[F](c,a)=\ringOne[F]$ and $\ringMul[F](a,c)=\ringOne[F]$ by
+            \obv{division_ring_inverse_left,division_ring_inverse_right}.
+        $0\in\naturals$ and $0+0=\emptyset$ by
+            \auto{omega_empty,num_addition_zero_right}.
+        $\ringMul[P](u,v)=\ringOne[P]$ and $\ringMul[P](v,u)=\ringOne[P]$ by
+            \auto{polynomial_ring_fields,logical_binary_graph_on_apply,
+                polynomial_constant,polynomial_mul_monomial}.
+        Follows by \auto{ring_unit_iff}.
+    \end{subproof}
+    $K=\principalIdeal{P}{m}$ by \auto{principal_ideal_mul_unit_left}.
+    $m\in K$ by \auto{principal_ideal_contains_generator}.
+    Hence $\apply{\Phi}{m}=\ringZero[E]$ by \auto{ring_kernel_iff}.
+    Show that $m\neq\ringZero[P]$.
+    \begin{subproof}
+        Assume $m=\ringZero[P]$.
+        Hence $K=\{\ringZero[P]\}$ by \auto{principal_ideal_zero}.
+        Hence $f_0=\ringZero[P]$ by \auto{singleton_iff}.
+        Contradiction.
+    \end{subproof}
+    Let $Q=\QuotientRing{P}{K}$, $S=\InducedSubring{E}{J}$, and
+        $\theta=\firstIsomorphismMap{\Phi}{\AdditiveGroup{P}}{\AdditiveGroup{E}}$.
+    $J$ is a subring of $E$ by \obv{ring_image_is_subring}.
+    $S$ is a ring by \auto{induced_subring_is_exact}.
+    $\theta$ is a ring isomorphism from $Q$ to $S$ by
+        \obv{ring_first_isomorphism_theorem}.
+    $Q$ is a commutative ring by \obv{quotient_ring_is_commutative}.
+    Show that $Q$ is an integral domain.
+    \begin{subproof}
+        $\theta$ is a ring homomorphism from $Q$ to $S$ and
+            $\theta\in\bijections{\carrier[Q]}{\carrier[S]}$ by
+            \obv{ring_isomorphism}.
+        $J\subseteq\carrier[E]$ and $\carrier[S]=J$ and
+            $\ringZero[S]=\ringZero[E]$ and $\ringOne[S]=\ringOne[E]$ and
+            (for all $x,y\in J$ we have $\ringMul[S](x,y)=\ringMul[E](x,y)$) by
+            \auto{subring_subseteq_carrier,induced_subring_agreement}.
+        Show that $\ringZero[Q]\neq\ringOne[Q]$.
+        \begin{subproof}
+            Assume $\ringZero[Q]=\ringOne[Q]$.
+            $\apply{\theta}{\ringZero[Q]}=\ringZero[S]$ and
+                $\apply{\theta}{\ringOne[Q]}=\ringOne[S]$ by
+                \obv{ring_hom_zero,ring_hom_one}.
+            Hence $\ringZero[E]=\ringOne[E]$ by \auto.
+            Contradiction by \obv{division_ring_nontrivial}.
+        \end{subproof}
+        Show that for all $x,y\in\carrier[Q]$ such that
+            $\ringMul[Q](x,y)=\ringZero[Q]$ we have
+            $x=\ringZero[Q]$ or $y=\ringZero[Q]$.
+        \begin{subproof}
+            Fix $x,y\in\carrier[Q]$.
+            Assume $\ringMul[Q](x,y)=\ringZero[Q]$.
+            $\apply{\theta}{x},\apply{\theta}{y}\in\carrier[S]$ by
+                \obv{ring_hom_apply_type}.
+            $\apply{\theta}{x},\apply{\theta}{y}\in\carrier[E]$ by
+                \auto{subseteq}.
+            $\ringMul[E](\apply{\theta}{x},\apply{\theta}{y})
+                =\ringMul[S](\apply{\theta}{x},\apply{\theta}{y})$ by \auto.
+            $\ringMul[S](\apply{\theta}{x},\apply{\theta}{y})
+                =\apply{\theta}{\ringMul[Q](x,y)}$ by \obv{ring_hom_mul}.
+            Hence $\ringMul[E](\apply{\theta}{x},\apply{\theta}{y})
+                =\ringZero[E]$ by \auto{ring_hom_zero}.
+            Hence $\apply{\theta}{x}=\ringZero[E]$ or
+                $\apply{\theta}{y}=\ringZero[E]$ by
+                \obv{integral_domain_no_zero_divisors_proposition}.
+            $\ringZero[Q]\in\carrier[Q]$ and
+                $\apply{\theta}{\ringZero[Q]}=\ringZero[E]$ by
+                \auto{ring_zero_type,ring_hom_zero}.
+            Follows by
+                \auto{bijections,bijections_dom,bijection_is_function,
+                    injective_function}.
+        \end{subproof}
+        Follows by \obv{integral_domain_intro}.
+    \end{subproof}
+    $K$ is a prime ideal of $P$ by
+        \obv{quotient_ring_integral_domain_iff_prime_ideal}.
+    $K\neq\{\ringZero[P]\}$ by \auto{singleton_iff}.
+    $K$ is a maximal ideal of $P$ by \obv{pid_nonzero_prime_ideal_is_maximal}.
+    $m$ is irreducible in the ring $P$ by
+        \auto{pid_principal_ideal_maximal_iff_irreducible}.
+    Hence $m$ is a minimal polynomial of $\alpha$ over $F$ in $E$ along $\iota$
+        by \obv{is_minimal_polynomial}.
+    Show that $\PolynomialNatDegree{F}{m}\neq 0$.
+    \begin{subproof}
+        Assume $\PolynomialNatDegree{F}{m}=0$.
+        $m=\PolynomialConstant{F}{\PolynomialLeadingCoefficient{F}{m}}$ by
+            \auto{polynomial_nat_degree_zero_eq_constant,polynomial_ring_member_iff}.
+        $\PolynomialLeadingCoefficient{F}{m}=\ringOne[F]$ by
+            \obv{polynomial_is_monic}.
+        Hence $m=\ringOne[P]$ by \auto{polynomial_constant,polynomial_ring_fields}.
+        $\apply{\Phi}{m}=\ringOne[E]$ by \auto{ring_hom_one}.
+        Hence $\ringOne[E]=\ringZero[E]$ by \auto.
+        Contradiction by \obv{division_ring_nontrivial}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Simple algebraic extensions}
+
+\begin{definition}\label{simple_extension_carrier}
+    % @doc carrier of the simple extension `F[a]` inside `E` along `h: F -> E` · image of the polynomial evaluation homomorphism at `a`
+    % @render #1[#4]
+    % @hide E h
+    $\SimpleExtensionCarrier{F}{E}{h}{a}=
+        \ringImage{\ExtensionEvalGraph{F}{E}{h}{a}}{\PolynomialRing{F}}$.
+\end{definition}
+
+\begin{definition}\label{simple_extension}
+    % @doc simple extension field `F(a)` inside `E` along `h: F -> E` · induced subfield on the polynomial evaluation image
+    % @render #1(#4)
+    % @hide E h
+    $\SimpleExtension{F}{E}{h}{a}=
+        \InducedSubfield{E}{\SimpleExtensionCarrier{F}{E}{h}{a}}$.
+\end{definition}
+
+\begin{lemma}\label{polynomial_truncated_from_coords}
+    Let $F$ be a field and $d$ be a natural number.
+    Let $c\in\funs{d}{\carrier[F]}$.
+    Let $f=\graphOnDomainOp{\naturals}{k}{\Apply{\logicalIfSetOp}{k\in d,c(k),\ringZero[F]}}$.
+    Then $f\in\carrier[\PolynomialRing{F}]$ and $\supportOn{\naturals}{f}{\ringZero[F]}\subseteq d$
+        and (for every $k\in\Fin{d}$ we have $\apply{f}{k}=c(k)$).
+\end{lemma}
+\begin{proof}
+    Let $P=\PolynomialRing{F}$.
+    $F$ is a ring by \obv{field_is_division_ring,division_ring_is_ring}.
+    $\ringZero[F]\in\carrier[F]$ by \obv{ring_zero_type}.
+    $d\subseteq\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq}.
+    $d$ is finite by \obv{natural_number_is_finite}.
+    Show that $f\in\funs{\naturals}{\carrier[F]}$.
+    \begin{subproof}
+        Show that for every $k\in\naturals$ we have
+            $\Apply{\logicalIfSetOp}{k\in d,c(k),\ringZero[F]}\in\carrier[F]$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            \begin{byCase}
+                \caseOf{$k\natLt d$.}
+                    Follows by \auto{logical_if_set_true,funs_type_apply}.
+                \caseOf{$k\notin d$.}
+                    Follows by \auto{logical_if_set_false}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{logical_graph_on_domain_type}.
+    \end{subproof}
+    Show that for every $k\in\Fin{d}$ we have $\apply{f}{k}=c(k)$.
+    \begin{subproof}
+        Fix $k\in\Fin{d}$.
+        $k\in\naturals$ by \obv{subseteq}.
+        Follows by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+    \end{subproof}
+    Show that $\supportOn{\naturals}{f}{\ringZero[F]}\subseteq d$.
+    \begin{subproof}
+        Show that for every $k\in\supportOn{\naturals}{f}{\ringZero[F]}$ we
+            have $k\natLt d$.
+        \begin{subproof}
+            Fix $k\in\supportOn{\naturals}{f}{\ringZero[F]}$.
+            $k\in\naturals$ and $\apply{f}{k}\neq\ringZero[F]$ by
+                \auto{support_on_iff}.
+            Suppose not.
+            $\apply{f}{k}=\ringZero[F]$ by
+                \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+            Contradiction.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $\supportOn{\naturals}{f}{\ringZero[F]}$ is finite by
+        \obv{subseteq_finite_is_finite}.
+    $f\in\carrier[P]$ by
+        \auto{polynomial_ring_member_iff}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{extension_power_linear_combination_eq_eval}
+    Suppose $\iota$ is a field extension from $F$ to $E$ and
+        $\alpha\in\carrier[E]$.
+    Let $d$ be a natural number and $c\in\funs{d}{\carrier[F]}$.
+    Let $V=\ExtensionVectorSpace{F}{E}{\iota}$ and
+        $v=\graphOnDomainOp{d}{k}{\ringPower{E}{\alpha}{k}}$.
+    Let $f=\graphOnDomainOp{\naturals}{k}{\Apply{\logicalIfSetOp}{k\in d,c(k),\ringZero[F]}}$.
+    Then $v\in\funs{d}{\carrier[E]}$ and
+        $\apply{\linearCombinationMap{F}{d}{V}{v}}{c}
+            =\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{f}$.
+\end{lemma}
+\begin{proof}
+    $F$ is a field and $E$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ by
+        \obv{field_extension_guards}.
+    $F$ is a ring and $E$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    $d\subseteq\naturals$ and $d$ is finite by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,
+            natural_number_is_finite}.
+    For every $k\in\Fin{d}$ we have $k\in\naturals$ and
+        $\ringPower{E}{\alpha}{k}\in\carrier[E]$ by
+        \auto{subseteq,ring_power_type}.
+    $v\in\funs{d}{\carrier[E]}$ by \auto{logical_graph_on_domain_type}.
+    $f\in\carrier[\PolynomialRing{F}]$ and
+        $\supportOn{\naturals}{f}{\ringZero[F]}\subseteq d$ and
+        (for every $k\in\Fin{d}$ we have $\apply{f}{k}=c(k)$) by
+        \obv{polynomial_truncated_from_coords}.
+    Let $g=\polynomialChangeRing{F}{E}{\iota}{f}$.
+    $\iota\in\funs{\carrier[F]}{\carrier[E]}$ and
+        $\apply{\iota}{\ringZero[F]}=\ringZero[E]$ by
+        \obv{ring_hom_type,ring_hom_zero}.
+    $g\in\funs{\naturals}{\carrier[E]}$ and
+        $\supportOn{\naturals}{g}{\ringZero[E]}
+            \subseteq\supportOn{\naturals}{f}{\ringZero[F]}$ by
+        \auto{polynomial_change_ring_type,
+            polynomial_change_ring_support_subseteq}.
+    $\supportOn{\naturals}{g}{\ringZero[E]}\subseteq d$ by
+        \obv{subseteq_transitive}.
+    $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{f}
+        =\polynomialEval{E}{g}{\alpha}$ by
+        \obv{extension_eval_graph_is_ring_hom}.
+    Let $W_1=\graphOnDomainOp{d}{k}{
+        \ringMul[E](\apply{\iota}{c(k)},v(k))}$ and
+        $W_2=\graphOnDomainOp{d}{k}{
+        \ringMul[E](\apply{g}{k},\ringPower{E}{\alpha}{k})}$.
+    $W_1\in\funs{d}{\carrier[E]}$ and
+        $\apply{\linearCombinationMap{F}{d}{V}{v}}{c}
+            =\finiteSum{\AdditiveGroup{E}}{d}{W_1}$ by
+        \obv{extension_finite_combination_sum}.
+    $W_2\in\funs{d}{\carrier[E]}$ by \auto{polynomial_eval_summand_type_on}.
+    $\polynomialEval{E}{g}{\alpha}=\finiteSum{\AdditiveGroup{E}}{d}{W_2}$ by
+        \auto{polynomial_eval_on_finite_superset}.
+    Show that for every $k\in\Fin{d}$ we have $\apply{W_1}{k}=\apply{W_2}{k}$.
+    \begin{subproof}
+        Fix $k\in\Fin{d}$.
+        $k\in\naturals$ by \obv{subseteq}.
+        $v(k)=\ringPower{E}{\alpha}{k}$ by \auto{logical_graph_on_domain_apply}.
+        $\apply{g}{k}=\apply{\iota}{\apply{f}{k}}$ by
+            \auto{polynomial_change_ring_apply}.
+        $\apply{f}{k}=c(k)$ by \auto.
+        $\apply{W_1}{k}=\ringMul[E](\apply{\iota}{c(k)},v(k))$ and
+            $\apply{W_2}{k}=\ringMul[E](\apply{g}{k},\ringPower{E}{\alpha}{k})$
+            by \auto{logical_graph_on_domain_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{ring_finite_sum_congr}.
+\end{proof}
+
+\begin{lemma}[A subfield containing the coefficients and the generator contains every polynomial value]\label{simple_extension_carrier_subset_subfield}
+    Suppose $\iota$ is a field extension from $F$ to $E$.
+    Let $\alpha\in\carrier[E]$ and $K=\SimpleExtensionCarrier{F}{E}{\iota}{\alpha}$.
+    Then for every subfield $K'$ of $E$ such that
+        $\img{\iota}{\carrier[F]}\subseteq K'$ and $\alpha\in K'$,
+        we have $K\subseteq K'$.
+\end{lemma}
+\begin{proof}
+    $F$ is a field and $E$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ by
+        \obv{field_extension_guards}.
+    $F$ is a division ring and $E$ is a division ring and
+        $F$ is a commutative ring and $E$ is a commutative ring by
+        \obv{field_is_division_ring,field_is_commutative_ring}.
+    $F$ is a ring and $E$ is a ring by \obv{division_ring_is_ring}.
+    Let $P=\PolynomialRing{F}$ and $\Phi=\ExtensionEvalGraph{F}{E}{\iota}{\alpha}$.
+    $P$ is a commutative ring by \obv{polynomial_ring_is_commutative}.
+    $P$ is a ring by \obv{commutative_ring_is_ring}.
+    $\Phi$ is a ring homomorphism from $P$ to $E$ by
+        \obv{extension_eval_graph_is_ring_hom}.
+    $K=\ringImage{\Phi}{P}$ by \obv{simple_extension_carrier}.
+    Fix $K'$.
+    Assume $K'$ is a subfield of $E$ and
+        $\img{\iota}{\carrier[F]}\subseteq K'$ and $\alpha\in K'$.
+    $K'$ is a subring of $E$ by \obv{subfield}.
+    Let $L'=\InducedSubfield{E}{K'}$.
+    $L'$ is a field and $\carrier[L']=K'$ by \obv{induced_subfield_is_field}.
+    $L'$ is a ring by \obv{field_is_division_ring,division_ring_is_ring}.
+    $\identity{K'}$ is a field extension from $L'$ to $E$ by
+        \obv{subfield_inclusion_is_field_extension}.
+    $\iota\in\funs{\carrier[F]}{\carrier[E]}$ and
+        $\ran{\iota}=\img{\iota}{\carrier[F]}$ by
+        \auto{ring_hom_type,funs_is_function,funs,img_dom}.
+    $\iota$ is a ring homomorphism from $F$ to $\InducedSubring{E}{K'}$ by
+        \auto{ring_image,ring_hom_codomain_corestriction}.
+    $\AdditiveGroup{L'}=\AdditiveGroup{\InducedSubring{E}{K'}}$ and
+        $\MultiplicativeMonoid{L'}=\MultiplicativeMonoid{\InducedSubring{E}{K'}}$
+        by \obv{induced_subfield,division_ring_from_units_fields,
+            additive_group,multiplicative_monoid}.
+    $\iota$ is a ring homomorphism from $F$ to $L'$ by
+        \auto{ring_hom_is_additive_group_hom,
+            ring_hom_is_multiplicative_monoid_hom,ring_hom}.
+    $\iota$ is a field extension from $F$ to $L'$ by \obv{field_extension}.
+    Let $\Phi'=\ExtensionEvalGraph{F}{L'}{\iota}{\alpha}$.
+    $\Phi'$ is a ring homomorphism from $P$ to $L'$ by
+        \obv{extension_eval_graph_is_ring_hom}.
+    $\identity{K'}\circ\iota=\iota$ by
+        \auto{ring_hom_type,funs_identity_circ_left}.
+    $\apply{\identity{K'}}{\alpha}=\alpha$ by \obv{id_apply}.
+    $\identity{K'}\circ\Phi'=\Phi$ by \auto{ring_hom_comp_extension_eval}.
+    Show that for every $y\in K$ we have $y\in K'$.
+    \begin{subproof}
+        Fix $y\in K$.
+        $\Phi\in\funs{\carrier[P]}{\carrier[E]}$ by \obv{ring_hom_type}.
+        Take $f\in\carrier[P]$ such that $\apply{\Phi}{f}=y$ by
+            \auto{ring_image,funs_is_function,funs,
+                img_of_function_elim,inter}.
+        $\Phi'\in\funs{\carrier[P]}{K'}$ and
+            $\identity{K'}\in\funs{K'}{\carrier[E]}$ by
+            \auto{field_extension_guards,ring_hom_type}.
+        $\ran{\Phi'}\subseteq K'$ and $\dom{\identity{K'}}=K'$ by
+            \auto{funs_ran,funs}.
+        $\apply{\Phi'}{f}\in K'$ by \auto{funs_type_apply}.
+        $\apply{\Phi}{f}=\apply{\identity{K'}}{\apply{\Phi'}{f}}$ by
+            \auto{circ_apply,funs_is_function,funs}.
+        Follows by \auto{id_apply}.
+    \end{subproof}
+    Follows by \obv{subseteq}.
+\end{proof}
+
+\begin{theorem}[Structure and degree of a simple algebraic extension]\label{simple_algebraic_extension_structure}
+    Suppose $m$ is a minimal polynomial of $\alpha$ over $F$ in $E$ along $\iota$.
+    Let $P=\PolynomialRing{F}$,
+        $\Phi=\ExtensionEvalGraph{F}{E}{\iota}{\alpha}$,
+        $K=\SimpleExtensionCarrier{F}{E}{\iota}{\alpha}$, and
+        $L=\SimpleExtension{F}{E}{\iota}{\alpha}$.
+    Then
+    \begin{enumerate}
+        \item $K$ is a subfield of $E$
+        \item $\img{\iota}{\carrier[F]}\subseteq K$
+        \item $\alpha\in K$
+        \item for every $K'$ such that $K'$ is a subfield of $E$ and
+            $\img{\iota}{\carrier[F]}\subseteq K'$ and $\alpha\in K'$
+            we have $K\subseteq K'$
+        \item $\firstIsomorphismMap{\Phi}{\AdditiveGroup{P}}{\AdditiveGroup{E}}$
+            is a ring isomorphism from
+            $\DivisionRingFromUnits{\QuotientRing{P}{\principalIdeal{P}{m}}}$
+            to $L$
+        \item $\iota$ is a field extension from $F$ to $L$
+        \item $L$ has degree $\PolynomialNatDegree{F}{m}$ over $F$ along $\iota$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\iota$ is a field extension from $F$ to $E$ and $\alpha\in\carrier[E]$ and
+        $m$ is monic over $F$ and $m$ is irreducible in the ring $P$ and
+        $\apply{\Phi}{m}=\ringZero[E]$ by \obv{is_minimal_polynomial}.
+    $F$ is a field and $E$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ by
+        \obv{field_extension_guards}.
+    $F$ is a division ring and $E$ is a division ring and
+        $F$ is a commutative ring and $E$ is a commutative ring by
+        \obv{field_is_division_ring,field_is_commutative_ring}.
+    $F$ is a ring and $E$ is a ring by \obv{division_ring_is_ring}.
+    $P$ is a principal ideal domain by
+        \obv{polynomial_ring_is_principal_ideal_domain}.
+    $P$ is a commutative ring by \obv{polynomial_ring_is_commutative}.
+    $P$ is a ring by \obv{commutative_ring_is_ring}.
+    $\Phi$ is a ring homomorphism from $P$ to $E$ by
+        \obv{extension_eval_graph_is_ring_hom}.
+    $K=\ringImage{\Phi}{P}$ by \obv{simple_extension_carrier}.
+    $K$ is a subring of $E$ by \obv{ring_image_is_subring}.
+    $K\subseteq\carrier[E]$ by \obv{subring_subseteq_carrier}.
+    Let $M=\principalIdeal{P}{m}$, $Q=\QuotientRing{P}{M}$,
+        $Q_F=\DivisionRingFromUnits{Q}$, $S=\InducedSubring{E}{K}$, and
+        $\theta=\firstIsomorphismMap{\Phi}{\AdditiveGroup{P}}{\AdditiveGroup{E}}$.
+    $\ringKernel{\Phi}{P}=M$ by
+        \obv{minimal_polynomial_kernel_eq_principal_ideal}.
+    $m\in\carrier[P]$ and $m\neq\ringZero[P]$ by
+        \obv{ring_irreducible_guards,ring_irreducible_nonzero}.
+    $M$ is a maximal ideal of $P$ by
+        \obv{pid_principal_ideal_maximal_iff_irreducible}.
+    $M$ is an ideal of $P$ by \obv{maximal_ideal_guards}.
+    $\theta$ is a ring isomorphism from $Q$ to $S$ by
+        \auto{ring_first_isomorphism_theorem}.
+    $\theta$ is a ring homomorphism from $Q$ to $S$ and
+        $\theta\in\bijections{\carrier[Q]}{\carrier[S]}$ by
+        \obv{ring_isomorphism}.
+    $S$ is a ring by \auto{induced_subring_is_exact}.
+    $\carrier[S]=K$ and $\ringZero[S]=\ringZero[E]$ and
+        $\ringOne[S]=\ringOne[E]$ and
+        (for all $x,y\in K$ we have $\ringMul[S](x,y)=\ringMul[E](x,y)$) by
+        \auto{induced_subring_agreement}.
+    Show that $K$ is a subfield of $E$.
+    \begin{subproof}
+        Show that for every $a\in K$ such that $a\neq\ringZero[E]$ we have
+            $\ringInv[E](a)\in K$.
+        \begin{subproof}
+            Fix $a\in K$.
+            Assume $a\neq\ringZero[E]$.
+            $a\in\carrier[S]$ and $a\in\carrier[E]$ by \auto{subseteq}.
+            Take $u\in\carrier[Q]$ such that $\apply{\theta}{u}=a$ by
+                \auto{bijections,surj}.
+            $u\neq\ringZero[Q]$ by \auto{ring_hom_zero}.
+            $u$ is a unit of $\MultiplicativeMonoid{Q}$ by
+                \auto{maximal_ideal_iff_quotient_nonzero_units}.
+            Take $v\in\carrier[Q]$ such that $\ringMul[Q](u,v)=\ringOne[Q]$
+                and $\ringMul[Q](v,u)=\ringOne[Q]$ by \obv{ring_unit_iff}.
+            Let $b=\apply{\theta}{v}$.
+            $b\in K$ by \auto{ring_hom_apply_type}.
+            $b\in\carrier[E]$ by \obv{subseteq}.
+            $\ringMul[S](a,b)=\apply{\theta}{\ringMul[Q](u,v)}$ by
+                \auto{ring_hom_mul}.
+            Hence $\ringMul[E](a,b)=\ringOne[E]$ by \auto{ring_hom_one}.
+            $\ringMul[E](\ringInv[E](a),a)=\ringOne[E]$ and
+                $\ringInv[E](a)\in\carrier[E]$ by
+                \obv{division_ring_inverse_left,division_ring_inverse_type}.
+            $\ringMul[E](\ringInv[E](a),\ringMul[E](a,b))
+                =\ringMul[E](\ringMul[E](\ringInv[E](a),a),b)$ by
+                \obv{ring_mul_associative}.
+            Hence $\ringInv[E](a)=b$ by
+                \auto{ring_mul_one_right,ring_mul_one_left}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{subfield}.
+    \end{subproof}
+    $L=\InducedSubfield{E}{K}$ by \obv{simple_extension}.
+    $L$ is a field and
+        $\carrier[L]=K$ and $\ringAdd[L]=\ringAdd[S]$ and
+        $\ringZero[L]=\ringZero[S]$ and $\ringNeg[L]=\ringNeg[S]$ and
+        $\ringMul[L]=\ringMul[S]$ and $\ringOne[L]=\ringOne[S]$ by
+        \obv{induced_subfield_is_field,induced_subfield,
+            division_ring_from_units_fields}.
+    Show that $\img{\iota}{\carrier[F]}\subseteq K$ and $\alpha\in K$.
+    \begin{subproof}
+        $\Phi\in\funs{\carrier[P]}{\carrier[E]}$ by \obv{ring_hom_type}.
+        $\Phi$ is a function and $\dom{\Phi}=\carrier[P]$ by
+            \auto{funs_is_function,funs}.
+        Show that for every $y\in\img{\iota}{\carrier[F]}$ we have $y\in K$.
+        \begin{subproof}
+            Fix $y\in\img{\iota}{\carrier[F]}$.
+            $\iota\in\funs{\carrier[F]}{\carrier[E]}$ by \obv{ring_hom_type}.
+            Take $c\in\carrier[F]$ such that $\apply{\iota}{c}=y$ by
+                \auto{funs_is_function,funs,img_of_function_elim,inter}.
+            $\PolynomialConstant{F}{c}\in\carrier[P]$ by
+                \auto{polynomial_constant_in_ring}.
+            $\apply{\Phi}{\PolynomialConstant{F}{c}}=y$ by
+                \auto{extension_eval_constant}.
+            Follows by \auto{ring_image,img_of_function_intro,inter}.
+        \end{subproof}
+        $\img{\iota}{\carrier[F]}\subseteq K$ by \obv{subseteq}.
+        $\PolynomialVariable{F}\in\carrier[P]$ by
+            \auto{polynomial_variable_in_ring}.
+        $\apply{\Phi}{\PolynomialVariable{F}}=\alpha$ by
+            \obv{extension_eval_variable}.
+        $\alpha\in K$ by \auto{ring_image,img_of_function_intro,inter}.
+        Follows by \auto.
+    \end{subproof}
+    For every subfield $K'$ of $E$ such that
+        $\img{\iota}{\carrier[F]}\subseteq K'$ and $\alpha\in K'$,
+        we have $K\subseteq K'$ by \obv{simple_extension_carrier_subset_subfield}.
+    Show that $\theta$ is a ring isomorphism from $Q_F$ to $L$.
+    \begin{subproof}
+        $Q_F$ is a field by \obv{pid_irreducible_quotient_is_field}.
+        $Q_F$ is a ring and $L$ is a ring by
+            \obv{field_is_division_ring,division_ring_is_ring}.
+        $\carrier[Q_F]=\carrier[Q]$ and $\ringAdd[Q_F]=\ringAdd[Q]$ and
+            $\ringZero[Q_F]=\ringZero[Q]$ and $\ringNeg[Q_F]=\ringNeg[Q]$ and
+            $\ringMul[Q_F]=\ringMul[Q]$ and $\ringOne[Q_F]=\ringOne[Q]$ by
+            \obv{division_ring_from_units_fields}.
+        $\AdditiveGroup{Q_F}=\AdditiveGroup{Q}$ and
+            $\MultiplicativeMonoid{Q_F}=\MultiplicativeMonoid{Q}$ by
+            \obv{additive_group,multiplicative_monoid}.
+        $\AdditiveGroup{L}=\AdditiveGroup{S}$ and
+            $\MultiplicativeMonoid{L}=\MultiplicativeMonoid{S}$ by
+            \obv{additive_group,multiplicative_monoid}.
+        $\theta$ is a ring homomorphism from $Q_F$ to $L$ by
+            \auto{ring_hom_is_additive_group_hom,
+                ring_hom_is_multiplicative_monoid_hom,ring_hom}.
+        Follows by \auto{ring_isomorphism}.
+    \end{subproof}
+    $L$ is a ring by \obv{field_is_division_ring,division_ring_is_ring}.
+    Show that $\iota$ is a field extension from $F$ to $L$.
+    \begin{subproof}
+        $\iota\in\funs{\carrier[F]}{\carrier[E]}$ and
+            $\ran{\iota}=\img{\iota}{\carrier[F]}$ by
+            \auto{ring_hom_type,funs_is_function,funs,img_dom}.
+        $\iota$ is a ring homomorphism from $F$ to $S$ by
+            \auto{ring_image,ring_hom_codomain_corestriction}.
+        $\AdditiveGroup{L}=\AdditiveGroup{S}$ and
+            $\MultiplicativeMonoid{L}=\MultiplicativeMonoid{S}$ by
+            \obv{additive_group,multiplicative_monoid}.
+        $\iota$ is a ring homomorphism from $F$ to $L$ by
+            \auto{ring_hom_is_additive_group_hom,
+                ring_hom_is_multiplicative_monoid_hom,ring_hom}.
+        Follows by \obv{field_extension}.
+    \end{subproof}
+    Let $d=\PolynomialNatDegree{F}{m}$.
+    $d$ is a natural number by
+        \auto{polynomial_ring_degree_type}.
+    $d\subseteq\naturals$ and $d$ is finite and $\card{d}=d$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,
+            natural_number_is_finite,card_of_natural_number}.
+    Let $V=\ExtensionVectorSpace{F}{L}{\iota}$.
+    $V$ is a left module over $F$ and $\carrier[V]=K$ by
+        \obv{extension_vector_space_is_exact_left_module,
+            extension_vector_space_fields}.
+    Let $v=\graphOnDomainOp{d}{k}{\ringPower{L}{\alpha}{k}}$.
+    Show that for every $k\in\naturals$ we have
+        $\ringPower{L}{\alpha}{k}=\ringPower{E}{\alpha}{k}$.
+    \begin{subproof}
+        $\identity{K}$ is a field extension from $L$ to $E$ by
+            \obv{subfield_inclusion_is_field_extension}.
+        $\identity{K}$ is a ring homomorphism from $L$ to $E$ by
+            \obv{field_extension_guards}.
+        Fix $k\in\naturals$.
+        $\ringPower{L}{\alpha}{k}\in K$ by \auto{ring_power_type}.
+        $\apply{\identity{K}}{\ringPower{L}{\alpha}{k}}
+            =\ringPower{E}{\apply{\identity{K}}{\alpha}}{k}$ by
+            \auto{ring_hom_preserves_power}.
+        Follows by \auto{id_apply}.
+    \end{subproof}
+    For every $k\in\Fin{d}$ we have $k\in\naturals$ and
+        $\ringPower{L}{\alpha}{k}\in K$ by \auto{subseteq,ring_power_type}.
+    $v\in\funs{d}{K}$ by \auto{logical_graph_on_domain_type}.
+    Let $L_v=\linearCombinationMap{F}{d}{V}{v}$.
+    $L_v$ is a linear map from $\FreeModule{F}{d}$ to $V$ over $F$ by
+        \auto{linear_combination_map_linear}.
+    $\FreeModule{F}{d}=\CoordinateModule{F}{d}$ and
+        $\carrier[\FreeModule{F}{d}]=\funs{d}{\carrier[F]}$ by
+        \auto{finite_coordinate_module_eq_free_module,coordinate_module_carrier}.
+    Let $\Phi_L=\ExtensionEvalGraph{F}{L}{\iota}{\alpha}$.
+    $\identity{K}$ is a field extension from $L$ to $E$ by
+        \obv{subfield_inclusion_is_field_extension}.
+    $\identity{K}\circ\iota=\iota$ by
+        \auto{field_extension_guards,ring_hom_type,funs_identity_circ_left}.
+    $\identity{K}\circ\Phi_L=\Phi$ by
+        \auto{ring_hom_comp_extension_eval,id_apply}.
+    Show that for every $f\in\carrier[P]$ we have
+        $\apply{\Phi_L}{f}=\apply{\Phi}{f}$.
+    \begin{subproof}
+        Fix $f\in\carrier[P]$.
+        $\Phi_L$ is a ring homomorphism from $P$ to $L$ by
+            \obv{extension_eval_graph_is_ring_hom}.
+        $\Phi_L\in\funs{\carrier[P]}{K}$ and
+            $\identity{K}\in\funs{K}{\carrier[E]}$ by
+            \auto{field_extension_guards,ring_hom_type}.
+        $\ran{\Phi_L}\subseteq K$ and $\dom{\identity{K}}=K$ by
+            \auto{funs_ran,funs}.
+        $\apply{\Phi_L}{f}\in K$ by \auto{funs_type_apply}.
+        $\apply{\Phi}{f}=\apply{\identity{K}}{\apply{\Phi_L}{f}}$ by
+            \auto{circ_apply,funs_is_function,funs}.
+        Follows by \auto{id_apply}.
+    \end{subproof}
+    Show that $L_v$ is injective.
+    \begin{subproof}
+        $L_v\in\funs{\funs{d}{\carrier[F]}}{K}$ by \auto{linear_map_type}.
+        Show that for all $c_1,c_2\in\funs{d}{\carrier[F]}$ such that
+            $\apply{L_v}{c_1}=\apply{L_v}{c_2}$ we have $c_1=c_2$.
+        \begin{subproof}
+            Fix $c_1,c_2\in\funs{d}{\carrier[F]}$.
+            Assume $\apply{L_v}{c_1}=\apply{L_v}{c_2}$.
+            Let $f_1=\graphOnDomainOp{\naturals}{k}{\Apply{\logicalIfSetOp}{
+                    k\in d,c_1(k),\ringZero[F]}}$,
+                $f_2=\graphOnDomainOp{\naturals}{k}{\Apply{\logicalIfSetOp}{
+                    k\in d,c_2(k),\ringZero[F]}}$.
+            $f_1\in\carrier[P]$ and
+                $\supportOn{\naturals}{f_1}{\ringZero[F]}\subseteq d$ and
+                (for every $k\in\Fin{d}$ we have $\apply{f_1}{k}=c_1(k)$) by
+                \obv{polynomial_truncated_from_coords}.
+            $f_2\in\carrier[P]$ and
+                $\supportOn{\naturals}{f_2}{\ringZero[F]}\subseteq d$ and
+                (for every $k\in\Fin{d}$ we have $\apply{f_2}{k}=c_2(k)$) by
+                \obv{polynomial_truncated_from_coords}.
+            $\apply{L_v}{c_1}=\apply{\Phi_L}{f_1}$ and
+                $\apply{L_v}{c_2}=\apply{\Phi_L}{f_2}$ by
+                \auto{extension_power_linear_combination_eq_eval}.
+            Hence $\apply{\Phi}{f_1}=\apply{\Phi}{f_2}$ by \auto.
+            Let $h=\ringAdd[P](f_1,\ringNeg[P](f_2))$.
+            $\ringNeg[P](f_2)\in\carrier[P]$ and $h\in\carrier[P]$ by
+                \obv{ring_neg_type,ring_add_type}.
+            $\apply{\Phi}{h}=\ringAdd[E](\apply{\Phi}{f_1},
+                \apply{\Phi}{\ringNeg[P](f_2)})$ by \auto{ring_hom_add}.
+            $\apply{\Phi}{\ringNeg[P](f_2)}=\ringNeg[E](\apply{\Phi}{f_2})$ by
+                \obv{ring_hom_neg}.
+            $\apply{\Phi}{f_1}\in\carrier[E]$ by \auto{ring_hom_apply_type}.
+            $\apply{\Phi}{h}=\ringZero[E]$ by \auto{ring_add_inverse_right}.
+            Show that $h=\ringZero[P]$.
+            \begin{subproof}
+                Suppose not.
+                $m$ divides $h$ in $P$ by \obv{minimal_polynomial_divides_iff}.
+                Take $q\in\carrier[P]$ such that $h=\ringMul[P](m,q)$ by
+                    \auto{ring_divisibility_iff_cofactor}.
+                $q\neq\ringZero[P]$ by \auto{ring_mul_zero_right}.
+                Let $c_q=\ringInv[F](\PolynomialLeadingCoefficient{F}{q})$ and
+                    $u_q=\supportPointwiseBinary{\naturals}{\ringMul[F]}{
+                        \naturals\times\{c_q\}}{q}$.
+                $c_q\in\carrier[F]$ and $u_q$ is monic over $F$ and
+                    $\PolynomialNatDegree{F}{u_q}=\PolynomialNatDegree{F}{q}$ by
+                    \obv{nonzero_polynomial_monic_normalization}.
+                $h=\polynomialMul{F}{m}{q}$ by
+                    \auto{polynomial_ring_mul_apply}.
+                $\ringOne[F]\neq\ringZero[F]$ by \obv{division_ring_nontrivial}.
+                $d+\PolynomialNatDegree{F}{q}
+                    =\PolynomialNatDegree{F}{\polynomialMul{F}{m}{u_q}}$ by
+                    \auto{polynomial_nat_degree_monic_mul,polynomial_ring_member_iff,polynomial_is_monic}.
+                $\polynomialMul{F}{m}{u_q}
+                    =\supportPointwiseBinary{\naturals}{\ringMul[F]}{
+                        \naturals\times\{c_q\}}{h}$ by
+                    \auto{polynomial_scale_polynomial_mul_right,polynomial_ring_member_iff}.
+                $d+\PolynomialNatDegree{F}{q}
+                    \natLe\PolynomialNatDegree{F}{h}$
+                    by \auto{polynomial_nat_degree_scale_le,polynomial_ring_member_iff}.
+                $\PolynomialNatDegree{F}{q}\in\naturals$ and
+                    $\PolynomialNatDegree{F}{h}\in\naturals$ by
+                    \auto{polynomial_ring_degree_type}.
+                $d+\PolynomialNatDegree{F}{q}\in\naturals$ and
+                    $d\natLe d+\PolynomialNatDegree{F}{q}$ by
+                    \obv{num_addition_on_naturals,
+                        natural_addition_left_subseteq_sum}.
+                $d+\PolynomialNatDegree{F}{q}\natLe\PolynomialNatDegree{F}{h}$
+                    by \auto.
+                $d\natLe\PolynomialNatDegree{F}{h}$ by
+                    \obv{subseteq_transitive}.
+                Show that $\supportOn{\naturals}{h}{\ringZero[F]}\subseteq d$.
+                \begin{subproof}
+                    $\ringZero[F]\in\carrier[F]$ by \obv{ring_zero_type}.
+                    $h\in\funs{\naturals}{\carrier[F]}$ and
+                        $f_1\in\funs{\naturals}{\carrier[F]}$ and
+                        $f_2\in\funs{\naturals}{\carrier[F]}$ and
+                        $\ringNeg[P](f_2)\in\funs{\naturals}{\carrier[F]}$ by
+                        \auto{polynomial_ring_member_iff}.
+                    Show that for every $k\in\supportOn{\naturals}{h}{\ringZero[F]}$
+                        we have $k\natLt d$.
+                    \begin{subproof}
+                        Fix $k\in\supportOn{\naturals}{h}{\ringZero[F]}$.
+                        $k\in\naturals$ and $\apply{h}{k}\neq\ringZero[F]$ by
+                            \auto{support_on_iff}.
+                        Suppose not.
+                        $\apply{f_1}{k}=\ringZero[F]$ and
+                            $\apply{f_2}{k}=\ringZero[F]$ by
+                            \auto{support_on_iff,subseteq}.
+                        $\ringAdd[P](f_2,\ringNeg[P](f_2))=\ringZero[P]$ by
+                            \obv{ring_add_inverse_right}.
+                        $\ringAdd[P](f_2,\ringNeg[P](f_2))
+                            =\supportPointwiseBinary{\naturals}{\ringAdd[F]}{
+                                f_2}{\ringNeg[P](f_2)}$ by
+                            \auto{polynomial_ring_add_apply}.
+                        $\apply{\ringAdd[P](f_2,\ringNeg[P](f_2))}{k}
+                            =\ringAdd[F](\apply{f_2}{k},
+                                \apply{\ringNeg[P](f_2)}{k})$ by
+                            \auto{polynomial_add_apply}.
+                        $\apply{\ringZero[P]}{k}=\ringZero[F]$ by
+                            \auto{polynomial_ring_zero_apply}.
+                        $\apply{\ringNeg[P](f_2)}{k}\in\carrier[F]$ by
+                            \auto{funs_type_apply}.
+                        Hence $\apply{\ringNeg[P](f_2)}{k}=\ringZero[F]$ by
+                            \auto{ring_add_zero_left}.
+                        $h=\supportPointwiseBinary{\naturals}{\ringAdd[F]}{
+                            f_1}{\ringNeg[P](f_2)}$ by
+                            \auto{polynomial_ring_add_apply}.
+                        $\apply{h}{k}=\ringAdd[F](\apply{f_1}{k},
+                            \apply{\ringNeg[P](f_2)}{k})$ by
+                            \auto{polynomial_add_apply}.
+                        Hence $\apply{h}{k}=\ringZero[F]$ by
+                            \auto{ring_add_zero_left}.
+                        Contradiction.
+                    \end{subproof}
+                    Follows by \obv{subseteq}.
+                \end{subproof}
+                Show that $\supportOn{\naturals}{h}{\ringZero[F]}\neq\emptyset$.
+                \begin{subproof}
+                    Assume $\supportOn{\naturals}{h}{\ringZero[F]}=\emptyset$.
+                    $h\in\funs{\naturals}{\carrier[F]}$ and
+                        $\ringZero[P]\in\funs{\naturals}{\carrier[F]}$ by
+                        \auto{polynomial_ring_member_iff,ring_zero_type}.
+                    Show that for every $k\in\naturals$ we have
+                        $\apply{h}{k}=\apply{\ringZero[P]}{k}$.
+                    \begin{subproof}
+                        Fix $k\in\naturals$.
+                        $k\notin\supportOn{\naturals}{h}{\ringZero[F]}$ by
+                            \obv{emptyset}.
+                        $\apply{h}{k}=\ringZero[F]$ by \auto{support_on_iff}.
+                        $\apply{\ringZero[P]}{k}=\ringZero[F]$ by
+                            \auto{polynomial_ring_zero_apply}.
+                        Follows by \auto.
+                    \end{subproof}
+                    Hence $h=\ringZero[P]$ by
+                        \auto{typed_functions_equal_from_agreement}.
+                    Contradiction.
+                \end{subproof}
+                $\PolynomialNatDegree{F}{h}
+                    \in\supportOn{\naturals}{h}{\ringZero[F]}$ by
+                    \auto{polynomial_nat_degree,natural_finite_maximum_member,polynomial_ring_member_iff,
+                        support_on_subseteq}.
+                Hence $\PolynomialNatDegree{F}{h}\natLt d$ by \obv{subseteq}.
+                Hence $\PolynomialNatDegree{F}{h}\natLt\PolynomialNatDegree{F}{h}$ by \obv{subseteq}.
+                Contradiction by \obv{in_irrefl}.
+            \end{subproof}
+            Hence $f_1=f_2$ by
+                \auto{ring_add_associative_proposition,ring_add_inverse_left,
+                    ring_add_zero_right,ring_add_zero_left,ring_neg_type}.
+            Show that for every $k\in\Fin{d}$ we have $c_1(k)=c_2(k)$.
+            \begin{subproof}
+                Fix $k\in\Fin{d}$.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \auto{injective_function,funs_is_function,funs}.
+    \end{subproof}
+    Show that $L_v\in\surj{\carrier[\FreeModule{F}{d}]}{\carrier[V]}$.
+    \begin{subproof}
+        $L_v\in\funs{\funs{d}{\carrier[F]}}{K}$ by \auto{linear_map_type}.
+        Show that for every $y\in K$ there exists $c\in\funs{d}{\carrier[F]}$
+            such that $\apply{L_v}{c}=y$.
+        \begin{subproof}
+            Fix $y\in K$.
+            $\Phi\in\funs{\carrier[P]}{\carrier[E]}$ by \obv{ring_hom_type}.
+            Take $f\in\carrier[P]$ such that $\apply{\Phi}{f}=y$ by
+                \auto{ring_image,funs_is_function,funs,
+                    img_of_function_elim,inter}.
+            $\ringOne[F]\neq\ringZero[F]$ by \obv{division_ring_nontrivial}.
+            Take $q,r\in\carrier[P]$ such that
+                $f=\ringAdd[P](\ringMul[P](m,q),r)$ and
+                ($r=\ringZero[P]$ or $\PolynomialNatDegree{F}{r}\natLt d$) by
+                \auto{polynomial_monic_left_division_exists}.
+            $\apply{\Phi}{f}=\apply{\Phi}{r}$ by
+                \auto{ring_hom_add,ring_hom_mul,ring_mul_zero_left,
+                    ring_add_zero_left,ring_mul_type,ring_hom_apply_type}.
+            Show that $\supportOn{\naturals}{r}{\ringZero[F]}\subseteq d$.
+            \begin{subproof}
+                \begin{byCase}
+                    \caseOf{$r=\ringZero[P]$.}
+                        Show that for every
+                            $k\in\supportOn{\naturals}{r}{\ringZero[F]}$ we
+                            have $k\natLt d$.
+                        \begin{subproof}
+                            Fix $k\in\supportOn{\naturals}{r}{\ringZero[F]}$.
+                            $k\in\naturals$ and $\apply{r}{k}\neq\ringZero[F]$
+                                by \auto{support_on_iff}.
+                            $\apply{r}{k}=\ringZero[F]$ by
+                                \auto{polynomial_ring_zero_apply}.
+                            Contradiction.
+                        \end{subproof}
+                        Follows by \obv{subseteq}.
+                    \caseOf{$\PolynomialNatDegree{F}{r}\natLt d$.}
+                        Show that for every
+                            $k\in\supportOn{\naturals}{r}{\ringZero[F]}$ we
+                            have $k\natLt d$.
+                        \begin{subproof}
+                            Fix $k\in\supportOn{\naturals}{r}{\ringZero[F]}$.
+                            $k\in\naturals$ by \auto{support_on_iff}.
+                            $k\natLe
+                                \PolynomialNatDegree{F}{r}$ by
+                                \auto{polynomial_nat_degree,natural_finite_maximum_upper_bound,polynomial_ring_member_iff,
+                                    support_on_subseteq}.
+                            $k\natLe\PolynomialNatDegree{F}{r}$ by
+                                \auto{polynomial_ring_degree_type}.
+                            $k$ is an ordinal and
+                                $\PolynomialNatDegree{F}{r}$ is an ordinal and
+                                $d$ is an ordinal by
+                                \obv{natural_number_is_ordinal}.
+                            $k\natLt\PolynomialNatDegree{F}{r}$ or
+                                $k=\PolynomialNatDegree{F}{r}$ by
+                                \obv{ordinal_subseteq_implies_elem_or_eq}.
+                            Follows by \auto{ordinal,transitiveset}.
+                        \end{subproof}
+                        Follows by \obv{subseteq}.
+                \end{byCase}
+            \end{subproof}
+            Let $c=\restrl{r}{d}$.
+            $r\in\funs{\naturals}{\carrier[F]}$ by
+                \auto{polynomial_ring_member_iff}.
+            $c\in\funs{d}{\carrier[F]}$ by \auto{funs_restrl}.
+            Let $r'=\graphOnDomainOp{\naturals}{k}{\Apply{\logicalIfSetOp}{k\in d,c(k),\ringZero[F]}}$.
+            $r'\in\carrier[P]$ and
+                $\supportOn{\naturals}{r'}{\ringZero[F]}\subseteq d$ and
+                (for every $k\in\Fin{d}$ we have $\apply{r'}{k}=c(k)$) by
+                \obv{polynomial_truncated_from_coords}.
+            $r'\in\funs{\naturals}{\carrier[F]}$ by
+                \auto{polynomial_ring_member_iff}.
+            Show that for every $k\in\naturals$ we have
+                $\apply{r'}{k}=\apply{r}{k}$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                \begin{byCase}
+                    \caseOf{$k\natLt d$.}
+                        $c(k)=\apply{r}{k}$ by
+                            \auto{restrl_apply,funs_is_function,funs}.
+                        Follows by \auto.
+                    \caseOf{$k\notin d$.}
+                        $\apply{r}{k}=\ringZero[F]$ and
+                            $\apply{r'}{k}=\ringZero[F]$ by
+                            \auto{support_on_iff,subseteq}.
+                        Follows by \auto.
+                \end{byCase}
+            \end{subproof}
+            $r'=r$ by \auto{typed_functions_equal_from_agreement}.
+            $\apply{L_v}{c}=\apply{\Phi_L}{r'}$ by
+                \auto{extension_power_linear_combination_eq_eval}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{surj}.
+    \end{subproof}
+    $L_v\in\bijections{\carrier[\FreeModule{F}{d}]}{\carrier[V]}$ by
+        \obv{bijections}.
+    $L_v$ is a module isomorphism from $\FreeModule{F}{d}$ to $V$ over $F$ by
+        \obv{module_isomorphism}.
+    $v$ forms a basis of $V$ over $F$ indexed by $d$ by
+        \obv{indexed_module_basis}.
+    $V$ has dimension $\card{d}$ over $F$ by \obv{indexed_basis_dimension}.
+    Hence $L$ has degree $d$ over $F$ along $\iota$ by
+        \auto{field_extension_degree}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Finite extensions are algebraic and the subfield of algebraic elements}
+
+\begin{theorem}\label{finite_extension_element_algebraic}
+    Suppose $\iota$ is a finite-degree extension from $F$ to $E$ and
+        $\alpha\in\carrier[E]$.
+    Then $\alpha$ is algebraic over $F$ in $E$ along $\iota$.
+\end{theorem}
+\begin{proof}
+    $\iota$ is a field extension from $F$ to $E$ by \obv{finite_field_extension}.
+    $F$ is a field and $E$ is a field by \obv{field_extension_guards}.
+    $F$ is a division ring and $F$ is a ring and $E$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    Take a natural number $n$ such that $E$ has degree $n$ over $F$ along
+        $\iota$ by \obv{finite_field_extension_iff_degree}.
+    Let $V=\ExtensionVectorSpace{F}{E}{\iota}$.
+    $V$ is a left module over $F$ and $V$ has dimension $n$ over $F$ and
+        $\carrier[V]=\carrier[E]$ and $\vectorZero[V]=\ringZero[E]$ by
+        \obv{field_extension_degree,extension_vector_space_fields}.
+    Take $J,u$ such that $J$ is finite and
+        $u$ forms a basis of $V$ over $F$ indexed by $J$ and $\card{J}=n$ by
+        \auto{natural_dimension_iff_finite_basis}.
+    $u$ spans $V$ over $F$ indexed by $J$ by
+        \auto{indexed_module_basis_guards,indexed_module_basis_iff}.
+    Let $d=\suc{n}$.
+    $d$ is a natural number by \obv{omega_successor}.
+    $d\subseteq\naturals$ and $d$ is finite and $\card{d}=d$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,
+            natural_number_is_finite,card_of_natural_number}.
+    Let $v=\graphOnDomainOp{d}{k}{\ringPower{E}{\alpha}{k}}$.
+    For every $k\in\Fin{d}$ we have $k\in\naturals$ and
+        $\ringPower{E}{\alpha}{k}\in\carrier[E]$ by
+        \auto{subseteq,ring_power_type}.
+    $v\in\funs{d}{\carrier[E]}$ by \auto{logical_graph_on_domain_type}.
+    Show that it is not the case that
+        $v$ is linearly independent in $V$ over $F$ indexed by $d$.
+    \begin{subproof}
+        Assume $v$ is linearly independent in $V$ over $F$ indexed by $d$.
+        $\card{d}\natLe\card{J}$ by
+            \auto{finite_independent_family_cardinality_le_spanning_family}.
+        Hence $\suc{n}\natLe n$ by \auto.
+        $n\in\suc{n}$ by \obv{suc_intro_self}.
+        Hence $n\in n$ by \obv{subseteq}.
+        Contradiction by \obv{in_irrefl}.
+    \end{subproof}
+    Take $c\in\funs{d}{\carrier[F]}$ such that
+        $\apply{\linearCombinationMap{F}{d}{V}{v}}{c}=\vectorZero[V]$ and
+        it is not the case that (for every $k\in\Fin{d}$ we have $c(k)=\ringZero[F]$)
+        by \auto{finite_indexed_linear_independence_iff_zero_coefficients}.
+    Take $k_0\in\Fin{d}$ such that $c(k_0)\neq\ringZero[F]$ by \auto.
+    Let $f=\graphOnDomainOp{\naturals}{k}{\Apply{\logicalIfSetOp}{k\in d,c(k),\ringZero[F]}}$.
+    $f\in\carrier[\PolynomialRing{F}]$ and $\apply{f}{k_0}=c(k_0)$ by
+        \obv{polynomial_truncated_from_coords}.
+    $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{f}=\ringZero[E]$ by
+        \auto{extension_power_linear_combination_eq_eval}.
+    Show that $f\neq\ringZero[\PolynomialRing{F}]$.
+    \begin{subproof}
+        Assume $f=\ringZero[\PolynomialRing{F}]$.
+        $k_0\in\naturals$ by \obv{subseteq}.
+        $\apply{f}{k_0}=\ringZero[F]$ by
+            \auto{polynomial_ring_zero_apply}.
+        Contradiction.
+    \end{subproof}
+    Follows by \obv{is_algebraic_over}.
+\end{proof}
+
+\begin{definition}\label{algebraic_elements}
+    % @doc set of elements of `E` algebraic over `F` along `h: F -> E`
+    % @render \mathrm{Alg}(#1,#2,#3)
+    $\AlgebraicElements{F}{E}{h}=
+        \{x\in\carrier[E]\mid \text{$x$ is algebraic over $F$ in $E$
+            along $h$}\}$.
+\end{definition}
+
+\begin{proposition}\label{algebraic_elements_iff}
+    $x\in\AlgebraicElements{F}{E}{\iota}$ iff
+        $x\in\carrier[E]$ and $x$ is algebraic over $F$ in $E$ along $\iota$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{algebraic_elements,logical_separation_iff}.
+\end{proof}
+
+\begin{theorem}\label{algebraic_elements_is_subfield}
+    Suppose $\iota$ is a field extension from $F$ to $E$.
+    Then $\AlgebraicElements{F}{E}{\iota}$ is a subfield of $E$ and
+        $\img{\iota}{\carrier[F]}\subseteq\AlgebraicElements{F}{E}{\iota}$.
+\end{theorem}
+\begin{proof}
+    $F$ is a field and $E$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ by
+        \obv{field_extension_guards}.
+    $F$ is a division ring and $E$ is a division ring and
+        $F$ is a ring and $E$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    Let $A=\AlgebraicElements{F}{E}{\iota}$ and $P=\PolynomialRing{F}$.
+    $P$ is a ring by \auto{polynomial_ring_is_exact}.
+    $A\subseteq\carrier[E]$ by \auto{algebraic_elements_iff,subseteq}.
+    Show that for every $c\in\carrier[F]$ we have $\apply{\iota}{c}\in A$.
+    \begin{subproof}
+        Fix $c\in\carrier[F]$.
+        $\apply{\iota}{c}\in\carrier[E]$ by \obv{ring_hom_apply_type}.
+        Let $f=\PolynomialLinearFactor{F}{c}$.
+        $f\in\carrier[P]$ by
+            \auto{polynomial_linear_factor_finitely_supported,
+                polynomial_ring_fields}.
+        $\ringNeg[F](c)\in\carrier[F]$ by \obv{ring_neg_type}.
+        $\PolynomialVariable{F}\in\carrier[P]$ and
+            $\PolynomialConstant{F}{\ringNeg[F](c)}\in\carrier[P]$ by
+            \auto{polynomial_variable_in_ring,polynomial_constant_in_ring}.
+        $f=\ringAdd[P](\PolynomialVariable{F},
+            \PolynomialConstant{F}{\ringNeg[F](c)})$ by
+            \auto{polynomial_linear_factor,polynomial_ring_add_apply}.
+        $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\apply{\iota}{c}}}{f}
+            =\ringAdd[E](\apply{\ExtensionEvalGraph{F}{E}{\iota}{\apply{\iota}{c}}}{
+                \PolynomialVariable{F}},
+                \apply{\ExtensionEvalGraph{F}{E}{\iota}{\apply{\iota}{c}}}{
+                    \PolynomialConstant{F}{\ringNeg[F](c)}})$ by
+            \auto{extension_eval_graph_is_ring_hom,ring_hom_add}.
+        Hence $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\apply{\iota}{c}}}{f}
+            =\ringAdd[E](\apply{\iota}{c},\apply{\iota}{\ringNeg[F](c)})$ by
+            \auto{extension_eval_variable,extension_eval_constant}.
+        $\apply{\iota}{\ringNeg[F](c)}=\ringNeg[E](\apply{\iota}{c})$ by
+            \obv{ring_hom_neg}.
+        Hence $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\apply{\iota}{c}}}{f}
+            =\ringZero[E]$ by \auto{ring_add_inverse_right}.
+        Show that $f\neq\ringZero[P]$.
+        \begin{subproof}
+            Assume $f=\ringZero[P]$.
+            $0\in\naturals$ and $1\in\naturals$ and
+                $1\neq\emptyset$ by
+                \obv{omega_empty,omega_successor,suc_neq_emptyset}.
+            $\apply{f}{1}
+                =\ringAdd[F](\apply{\PolynomialVariable{F}}{1},
+                    \apply{\PolynomialConstant{F}{\ringNeg[F](c)}}{1})$
+                by \auto{polynomial_linear_factor,polynomial_add_apply,
+                    polynomial_variable_type,polynomial_constant_type}.
+            $\apply{\PolynomialVariable{F}}{1}=\ringOne[F]$ and
+                $\apply{\PolynomialConstant{F}{\ringNeg[F](c)}}{1}
+                    =\ringZero[F]$ by
+                \auto{polynomial_variable,polynomial_constant,
+                    point_mass_selected,point_mass_other,ring_one_type,
+                    ring_zero_type}.
+            $\apply{f}{1}=\ringOne[F]$ by
+                \auto{ring_add_zero_right,ring_one_type}.
+            $\apply{\ringZero[P]}{1}=\ringZero[F]$ by
+                \auto{polynomial_ring_zero_apply}.
+            Hence $\ringOne[F]=\ringZero[F]$ by \auto.
+            Contradiction by \obv{division_ring_nontrivial}.
+        \end{subproof}
+        Follows by \auto{is_algebraic_over,algebraic_elements_iff}.
+    \end{subproof}
+    $\img{\iota}{\carrier[F]}\subseteq A$ by
+        \auto{ring_hom_type,funs_is_function,funs,img_of_function_elim,
+            inter,subseteq}.
+    $\ringZero[E]\in A$ and $\ringOne[E]\in A$ by
+        \auto{ring_zero_type,ring_one_type,ring_hom_zero,ring_hom_one}.
+    Show that for all $\alpha,\beta\in A$ there exists a subfield $K_2$ of $E$
+        such that $\alpha\in K_2$ and $\beta\in K_2$ and $K_2\subseteq A$.
+    \begin{subproof}
+        Fix $\alpha,\beta\in A$.
+        $\alpha$ is algebraic over $F$ in $E$ along $\iota$ and
+            $\beta$ is algebraic over $F$ in $E$ along $\iota$ by
+            \obv{algebraic_elements_iff}.
+        Take $m_1$ such that $m_1$ is a minimal polynomial of $\alpha$ over $F$
+            in $E$ along $\iota$ by \obv{minimal_polynomial_exists}.
+        Let $K_1=\SimpleExtensionCarrier{F}{E}{\iota}{\alpha}$ and
+            $L_1=\SimpleExtension{F}{E}{\iota}{\alpha}$.
+        $K_1$ is a subfield of $E$ and $\img{\iota}{\carrier[F]}\subseteq K_1$
+            and $\alpha\in K_1$ and $\iota$ is a field extension from $F$ to
+            $L_1$ and $L_1$ has degree $\PolynomialNatDegree{F}{m_1}$ over $F$
+            along $\iota$ by \obv{simple_algebraic_extension_structure}.
+        $L_1$ is a field and $\carrier[L_1]=K_1$ by
+            \obv{simple_extension,induced_subfield_is_field}.
+        $L_1$ is a ring by \obv{field_is_division_ring,division_ring_is_ring}.
+        Let $\kappa_1=\identity{K_1}$.
+        $\kappa_1$ is a field extension from $L_1$ to $E$ by
+            \obv{subfield_inclusion_is_field_extension}.
+        $\kappa_1\circ\iota=\iota$ by
+            \auto{field_extension_guards,ring_hom_type,funs_identity_circ_left}.
+        Show that $\beta$ is algebraic over $L_1$ in $E$ along $\kappa_1$.
+        \begin{subproof}
+            $\beta\in\carrier[E]$ by \obv{algebraic_elements_iff}.
+            Take $f\in\carrier[P]$ such that $f\neq\ringZero[P]$ and
+                $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\beta}}{f}
+                    =\ringZero[E]$ by \obv{is_algebraic_over}.
+            Let $g=\polynomialChangeRing{F}{L_1}{\iota}{f}$.
+            $\iota$ is a ring homomorphism from $F$ to $L_1$ by
+                \obv{field_extension_guards}.
+            $g\in\carrier[\PolynomialRing{L_1}]$ by
+                \auto{polynomial_change_ring_member,ring_hom_type,ring_hom_zero}.
+            $\ExtensionEvalGraph{L_1}{E}{\kappa_1}{\beta}\circ
+                \PolynomialChangeRingGraph{F}{L_1}{\iota}
+                =\ExtensionEvalGraph{F}{E}{\kappa_1\circ\iota}{\beta}$ by
+                \auto{extension_eval_comp_change_ring}.
+            $\PolynomialChangeRingGraph{F}{L_1}{\iota}
+                \in\funs{\carrier[P]}{\carrier[\PolynomialRing{L_1}]}$ and
+                $\ExtensionEvalGraph{L_1}{E}{\kappa_1}{\beta}
+                \in\funs{\carrier[\PolynomialRing{L_1}]}{\carrier[E]}$ by
+                \auto{polynomial_change_ring_graph_is_ring_hom,
+                    extension_eval_graph_is_ring_hom,ring_hom_type}.
+            $\ran{\PolynomialChangeRingGraph{F}{L_1}{\iota}}
+                \subseteq\carrier[\PolynomialRing{L_1}]$ and
+                $\dom{\ExtensionEvalGraph{L_1}{E}{\kappa_1}{\beta}}
+                =\carrier[\PolynomialRing{L_1}]$ by \auto{funs_ran,funs}.
+            $\apply{\PolynomialChangeRingGraph{F}{L_1}{\iota}}{f}=g$ by
+                \auto{polynomial_change_ring_graph_apply}.
+            $\apply{\ExtensionEvalGraph{L_1}{E}{\kappa_1}{\beta}}{g}
+                =\apply{\ExtensionEvalGraph{F}{E}{\kappa_1\circ\iota}{\beta}}{f}$
+                by \auto{circ_apply,funs_is_function,funs}.
+            Hence $\apply{\ExtensionEvalGraph{L_1}{E}{\kappa_1}{\beta}}{g}
+                =\ringZero[E]$ by \auto.
+            Show that $g\neq\ringZero[\PolynomialRing{L_1}]$.
+            \begin{subproof}
+                Assume $g=\ringZero[\PolynomialRing{L_1}]$.
+                $\iota$ is injective by \obv{field_hom_injective}.
+                $\iota\in\funs{\carrier[F]}{\carrier[L_1]}$ and
+                    $\apply{\iota}{\ringZero[F]}=\ringZero[L_1]$ by
+                    \obv{ring_hom_type,ring_hom_zero}.
+                $f\in\funs{\naturals}{\carrier[F]}$ and
+                    $\ringZero[P]\in\funs{\naturals}{\carrier[F]}$ by
+                    \auto{polynomial_ring_member_iff,ring_zero_type}.
+                Show that for every $k\in\naturals$ we have
+                    $\apply{f}{k}=\apply{\ringZero[P]}{k}$.
+                \begin{subproof}
+                    Fix $k\in\naturals$.
+                    $\apply{f}{k}\in\carrier[F]$ and
+                        $\ringZero[F]\in\carrier[F]$ by
+                        \auto{funs_type_apply,ring_zero_type}.
+                    $\apply{g}{k}=\apply{\iota}{\apply{f}{k}}$ by
+                        \auto{polynomial_change_ring_apply}.
+                    $\apply{g}{k}=\ringZero[L_1]$ by
+                        \auto{polynomial_ring_zero_apply}.
+                    Hence $\apply{\iota}{\apply{f}{k}}=\apply{\iota}{\ringZero[F]}$
+                        by \auto.
+                    Hence $\apply{f}{k}=\ringZero[F]$ by
+                        \auto{injective_function,funs_is_function,funs}.
+                    $\apply{\ringZero[P]}{k}=\ringZero[F]$ by
+                        \auto{polynomial_ring_zero_apply}.
+                    Follows by \auto.
+                \end{subproof}
+                $f=\ringZero[P]$ by \auto{typed_functions_equal_from_agreement}.
+                Contradiction.
+            \end{subproof}
+            Follows by \obv{is_algebraic_over}.
+        \end{subproof}
+        Take $m_2$ such that $m_2$ is a minimal polynomial of $\beta$ over $L_1$
+            in $E$ along $\kappa_1$ by \obv{minimal_polynomial_exists}.
+        Let $K_2=\SimpleExtensionCarrier{L_1}{E}{\kappa_1}{\beta}$ and
+            $L_2=\SimpleExtension{L_1}{E}{\kappa_1}{\beta}$.
+        $K_2$ is a subfield of $E$ and $\img{\kappa_1}{\carrier[L_1]}\subseteq K_2$
+            and $\beta\in K_2$ and $\kappa_1$ is a field extension from $L_1$ to
+            $L_2$ and $L_2$ has degree $\PolynomialNatDegree{L_1}{m_2}$ over
+            $L_1$ along $\kappa_1$ by
+            \obv{simple_algebraic_extension_structure}.
+        $\img{\kappa_1}{K_1}=K_1$ by \auto{id_img,inter_self}.
+        Hence $\alpha\in K_2$ by \obv{subseteq}.
+        $L_2$ has degree
+            $\naturalMul{\PolynomialNatDegree{F}{m_1}}{
+                \PolynomialNatDegree{L_1}{m_2}}$ over $F$ along
+            $\kappa_1\circ\iota$ by \obv{field_extension_tower_law}.
+        Hence $L_2$ has degree
+            $\naturalMul{\PolynomialNatDegree{F}{m_1}}{
+                \PolynomialNatDegree{L_1}{m_2}}$ over $F$ along $\iota$ by
+            \auto.
+        $\iota$ is a finite-degree extension from $F$ to $L_2$ by
+            \auto{finite_field_extension_iff_degree,field_extension_degree}.
+        $\iota$ is a field extension from $F$ to $L_2$ by
+            \obv{finite_field_extension}.
+        $L_2$ is a field and $\carrier[L_2]=K_2$ by
+            \obv{simple_extension,induced_subfield_is_field}.
+        $L_2$ is a ring by \obv{field_is_division_ring,division_ring_is_ring}.
+        $\identity{K_2}$ is a field extension from $L_2$ to $E$ by
+            \obv{subfield_inclusion_is_field_extension}.
+        $\identity{K_2}\circ\iota=\iota$ by
+            \auto{field_extension_guards,ring_hom_type,funs_identity_circ_left}.
+        Show that $K_2\subseteq A$.
+        \begin{subproof}
+            Show that for every $x\in K_2$ we have $x\in A$.
+            \begin{subproof}
+                Fix $x\in K_2$.
+                $x$ is algebraic over $F$ in $L_2$ along $\iota$ by
+                    \obv{finite_extension_element_algebraic}.
+                Take $h\in\carrier[P]$ such that $h\neq\ringZero[P]$ and
+                    $\apply{\ExtensionEvalGraph{F}{L_2}{\iota}{x}}{h}
+                        =\ringZero[L_2]$ by \obv{is_algebraic_over}.
+                $\identity{K_2}\circ\ExtensionEvalGraph{F}{L_2}{\iota}{x}
+                    =\ExtensionEvalGraph{F}{E}{\iota}{x}$ by
+                    \auto{ring_hom_comp_extension_eval,id_apply}.
+                $\ExtensionEvalGraph{F}{L_2}{\iota}{x}
+                    \in\funs{\carrier[P]}{K_2}$ and
+                    $\identity{K_2}\in\funs{K_2}{\carrier[E]}$ by
+                    \auto{extension_eval_graph_is_ring_hom,
+                        field_extension_guards,ring_hom_type}.
+                $\ran{\ExtensionEvalGraph{F}{L_2}{\iota}{x}}\subseteq K_2$ and
+                    $\dom{\identity{K_2}}=K_2$ by \auto{funs_ran,funs}.
+                $\apply{\ExtensionEvalGraph{F}{E}{\iota}{x}}{h}
+                    =\apply{\identity{K_2}}{\ringZero[L_2]}$ by
+                    \auto{circ_apply,funs_is_function,funs}.
+                $\apply{\identity{K_2}}{\ringZero[L_2]}=\ringZero[E]$ by
+                    \auto{field_extension_guards,ring_hom_zero}.
+                $x\in\carrier[E]$ by
+                    \obv{subfield,subring_subseteq_carrier,subseteq}.
+                Follows by \auto{is_algebraic_over,algebraic_elements_iff}.
+            \end{subproof}
+            Follows by \obv{subseteq}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that $A$ is a subring of $E$.
+    \begin{subproof}
+        Show that $\subgroup{A}{\AdditiveGroup{E}}$.
+        \begin{subproof}
+            $\AdditiveGroup{E}$ is a group and
+                $\carrier[\AdditiveGroup{E}]=\carrier[E]$ and
+                $\mul[\AdditiveGroup{E}]=\ringAdd[E]$ and
+                $\neutral[\AdditiveGroup{E}]=\ringZero[E]$ and
+                $\groupInv[\AdditiveGroup{E}]=\ringNeg[E]$ by
+                \obv{additive_group_is_group,additive_group_fields}.
+            Show that for all $x,y\in A$ we have $\ringAdd[E](x,y)\in A$.
+            \begin{subproof}
+                Fix $x,y\in A$.
+                Take $K_2$ such that $K_2$ is a subfield of $E$ and
+                    $x\in K_2$ and $y\in K_2$ and $K_2\subseteq A$ by \auto.
+                $K_2$ is a subring of $E$ by \obv{subfield}.
+                $\subgroup{K_2}{\AdditiveGroup{E}}$ by \obv{subring}.
+                $\ringAdd[E](x,y)\in K_2$ by
+                    \auto{subgroup_mul,additive_group_fields}.
+                Follows by \obv{subseteq}.
+            \end{subproof}
+            Show that for every $x\in A$ we have $\ringNeg[E](x)\in A$.
+            \begin{subproof}
+                Fix $x\in A$.
+                Take $K_2$ such that $K_2$ is a subfield of $E$ and
+                    $x\in K_2$ and $K_2\subseteq A$ by \auto.
+                $K_2$ is a subring of $E$ by \obv{subfield}.
+                $\subgroup{K_2}{\AdditiveGroup{E}}$ by \obv{subring}.
+                $\ringNeg[E](x)\in K_2$ by
+                    \auto{subgroup_inv,additive_group_fields}.
+                Follows by \obv{subseteq}.
+            \end{subproof}
+            Follows by \auto{subgroup}.
+        \end{subproof}
+        Show that for all $x,y\in A$ we have $\ringMul[E](x,y)\in A$.
+        \begin{subproof}
+            Fix $x,y\in A$.
+            Take $K_2$ such that $K_2$ is a subfield of $E$ and
+                $x\in K_2$ and $y\in K_2$ and $K_2\subseteq A$ by \auto.
+            $K_2$ is a subring of $E$ by \obv{subfield}.
+            $\ringMul[E](x,y)\in K_2$ by \obv{subring_mul}.
+            Follows by \obv{subseteq}.
+        \end{subproof}
+        Follows by \obv{subring}.
+    \end{subproof}
+    Show that for every $x\in A$ such that $x\neq\ringZero[E]$ we have
+        $\ringInv[E](x)\in A$.
+    \begin{subproof}
+        Fix $x\in A$.
+        Assume $x\neq\ringZero[E]$.
+        Take $K_2$ such that $K_2$ is a subfield of $E$ and
+            $x\in K_2$ and $K_2\subseteq A$ by \auto.
+        $\ringInv[E](x)\in K_2$ by \obv{subfield}.
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    Follows by \obv{subfield}.
+\end{proof}

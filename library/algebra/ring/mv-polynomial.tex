@@ -1,0 +1,2358 @@
+\import{algebra/ring.tex}
+\import{algebra/ring/reducts.tex}
+\import{algebra/ring/homomorphism.tex}
+\import{algebra/ring/power.tex}
+\import{algebra/ring/r-algebra.tex}
+\import{algebra/ring/finite.tex}
+\import{algebra/ring/finite-add.tex}
+\import{algebra/ring/finite-congr.tex}
+\import{algebra/ring/finite-fubini.tex}
+\import{algebra/ring/finite-mul.tex}
+\import{algebra/ring/finite-reindex.tex}
+\import{algebra/ring/finite-union.tex}
+\import{algebra/ring/finite-zero-extension.tex}
+\import{set/finitely-supported-function.tex}
+\import{set/finite.tex}
+\import{set/logical-graph.tex}
+\import{set/product-map.tex}
+\import{set/support.tex}
+\import{nat.tex}
+\import{algebra/ring/multiplication-notation.tex}
+
+\section{Multivariate polynomials}
+
+For an arbitrary index set $I$ and a ring $R$, the multivariate polynomial ring
+$\MvPolyRing{R}{I}$ consists of finitely supported coefficient functions from
+the additive monoid $\MvMonomials{I}=\finitelySupportedFunctions{I}{\naturals}{\emptyset}$
+of multi-indices (monomial exponents) into $\carrier[R]$.  Addition is
+pointwise and multiplication is finite-support convolution.  This chapter
+develops the monomial monoid, the exact ring and $R$-algebra structures on
+$\MvPolyRing{R}{I}$, monomial arithmetic, and support induction.  Total degree,
+homogeneous components, the universal evaluation property, and the
+variable-adjoining isomorphism bridging to univariate polynomials are
+established in the companion module `mv-polynomial-universal.tex`.
+
+\subsection{Multi-indices}
+
+\begin{definition}\label{mv_monomials}
+    % @doc set of multi-indices on an index set `I` · finitely supported functions `I -> \naturals` with zero default `\emptyset`
+    % @render \mathbb{N}^{(#1)}
+    $\MvMonomials{I}=\finitelySupportedFunctions{I}{\naturals}{\emptyset}$.
+\end{definition}
+
+\begin{definition}\label{mv_mon_zero}
+    % @doc zero multi-index on `I` · constant zero function `I \times {\emptyset}`
+    % @render 0^{(#1)}
+    $\MvMonZero{I}=I\times\{\emptyset\}$.
+\end{definition}
+
+\begin{definition}\label{mv_mon_single}
+    % @doc standard unit multi-index at `i \in I` · exponent `1` at `i` and `0` elsewhere
+    % @render \mathrm{e}_{#2}
+    % @hide I
+    $\MvMonSingle{I}{i}=\pointMass{I}{\naturals}{\emptyset}{i}{1}$.
+\end{definition}
+
+\begin{definition}\label{mv_mon_add}
+    % @doc pointwise addition of two multi-indices on `I`
+    % @render (#2+_{\mathrm{mon}}#3)
+    % @hide I
+    $\MvMonAdd{I}{\alpha}{\beta}=
+        \graphOnDomainOp{I}{i}{\alpha(i)+\beta(i)}$.
+\end{definition}
+
+\begin{proposition}\label{mv_mon_zero_type}
+    $\MvMonZero{I}\in\MvMonomials{I}$.
+\end{proposition}
+\begin{proof}
+    $0\in\naturals$ by notion.
+    Follows by
+        \auto{mv_mon_zero,mv_monomials,
+            constant_zero_function_is_finitely_supported}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_zero_apply}
+    Let $i\in I$.
+    Then $\apply{\MvMonZero{I}}{i}=\emptyset$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{mv_mon_zero,constant_graph_application}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_single_type}
+    Let $i\in I$.
+    Then $\MvMonSingle{I}{i}\in\MvMonomials{I}$.
+\end{proposition}
+\begin{proof}
+    $0\in\naturals$ and $1\in\naturals$ by
+        \obv{omega_empty,omega_successor}.
+    Follows by \auto{mv_mon_single,mv_monomials,point_mass_finitely_supported}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_single_apply_same}
+    Let $i\in I$.
+    Then $\apply{\MvMonSingle{I}{i}}{i}=1$.
+\end{proposition}
+\begin{proof}
+    $0\in\naturals$ and $1\in\naturals$ by
+        \obv{omega_empty,omega_successor}.
+    Follows by \auto{mv_mon_single,point_mass_selected}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_single_apply_other}
+    Let $i,j\in I$.
+    Suppose $j\neq i$.
+    Then $\apply{\MvMonSingle{I}{i}}{j}=\emptyset$.
+\end{proposition}
+\begin{proof}
+    $0\in\naturals$ and $1\in\naturals$ by
+        \obv{omega_empty,omega_successor}.
+    Follows by \auto{mv_mon_single,point_mass_other}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_add_apply}
+    Let $i\in I$.
+    Then $\apply{\MvMonAdd{I}{\alpha}{\beta}}{i}=\alpha(i)+\beta(i)$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{mv_mon_add,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_add_type}
+    Let $\alpha,\beta\in\MvMonomials{I}$.
+    Then $\MvMonAdd{I}{\alpha}{\beta}\in\MvMonomials{I}$.
+\end{proposition}
+\begin{proof}
+    $\alpha,\beta\in\funs{I}{\naturals}$ and
+        $\supportOn{I}{\alpha}{\emptyset}$ is finite and
+        $\supportOn{I}{\beta}{\emptyset}$ is finite by
+        \obv{mv_monomials,finitely_supported_functions_iff}.
+    Let $\gamma=\MvMonAdd{I}{\alpha}{\beta}$.
+    Show that for every $i\in I$ we have $\alpha(i)+\beta(i)\in\naturals$.
+    \begin{subproof}
+        Fix $i\in I$.
+        $\alpha(i)\in\naturals$ and $\beta(i)\in\naturals$ by
+            \obv{funs_type_apply}.
+        Follows by \obv{num_addition_on_naturals}.
+    \end{subproof}
+    Hence $\gamma\in\funs{I}{\naturals}$ by
+        \auto{mv_mon_add,logical_graph_on_domain_type}.
+    Show that $\supportOn{I}{\gamma}{\emptyset}
+        \subseteq\supportOn{I}{\alpha}{\emptyset}
+            \union\supportOn{I}{\beta}{\emptyset}$.
+    \begin{subproof}
+        Show that every element of $\supportOn{I}{\gamma}{\emptyset}$ is an
+            element of $\supportOn{I}{\alpha}{\emptyset}
+                \union\supportOn{I}{\beta}{\emptyset}$.
+        \begin{subproof}
+            Fix $i\in\supportOn{I}{\gamma}{\emptyset}$.
+            $i\in I$ and $\gamma(i)\neq\emptyset$ by \obv{support_on_iff}.
+            $\gamma(i)=\alpha(i)+\beta(i)$ by \obv{mv_mon_add_apply}.
+            $0\in\naturals$ by notion.
+            \begin{byCase}
+                \caseOf{$\alpha(i)\neq\emptyset$.}
+                    $i\in\supportOn{I}{\alpha}{\emptyset}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+                \caseOf{$\alpha(i)=\emptyset$.}
+                    Show that $\beta(i)\neq\emptyset$.
+                    \begin{subproof}
+                        Assume $\beta(i)=\emptyset$.
+                        $\emptyset+\emptyset=\emptyset$ by
+                            \obv{num_addition_zero_left}.
+                        Contradiction.
+                    \end{subproof}
+                    $i\in\supportOn{I}{\beta}{\emptyset}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $\supportOn{I}{\alpha}{\emptyset}\union\supportOn{I}{\beta}{\emptyset}$ is
+        finite by \obv{union_of_finite_is_finite}.
+    Hence $\supportOn{I}{\gamma}{\emptyset}$ is finite by
+        \obv{subseteq_finite_is_finite}.
+    Follows by \obv{mv_monomials,finitely_supported_functions_iff}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_add_comm}
+    Let $\alpha,\beta\in\MvMonomials{I}$.
+    Then $\MvMonAdd{I}{\alpha}{\beta}=\MvMonAdd{I}{\beta}{\alpha}$.
+\end{proposition}
+\begin{proof}
+    $\alpha,\beta\in\funs{I}{\naturals}$ by
+        \obv{mv_monomials,finitely_supported_functions_iff}.
+    $\MvMonAdd{I}{\alpha}{\beta},\MvMonAdd{I}{\beta}{\alpha}\in\MvMonomials{I}$
+        by \obv{mv_mon_add_type}.
+    Show that for every $i\in I$ we have
+        $\apply{\MvMonAdd{I}{\alpha}{\beta}}{i}
+            =\apply{\MvMonAdd{I}{\beta}{\alpha}}{i}$.
+    \begin{subproof}
+        Fix $i\in I$.
+        $\alpha(i),\beta(i)\in\naturals$ by \obv{funs_type_apply}.
+        Follows by \auto{mv_mon_add_apply,natural_addition_commutative}.
+    \end{subproof}
+    Follows by \obv{mv_monomials,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_add_assoc}
+    Let $\alpha,\beta,\gamma\in\MvMonomials{I}$.
+    Then $\MvMonAdd{I}{\alpha}{\MvMonAdd{I}{\beta}{\gamma}}
+        =\MvMonAdd{I}{\MvMonAdd{I}{\alpha}{\beta}}{\gamma}$.
+\end{proposition}
+\begin{proof}
+    $\alpha,\beta,\gamma\in\funs{I}{\naturals}$ by
+        \obv{mv_monomials,finitely_supported_functions_iff}.
+    $\MvMonAdd{I}{\alpha}{\beta},\MvMonAdd{I}{\beta}{\gamma}\in\MvMonomials{I}$
+        by \obv{mv_mon_add_type}.
+    $\MvMonAdd{I}{\alpha}{\MvMonAdd{I}{\beta}{\gamma}},
+        \MvMonAdd{I}{\MvMonAdd{I}{\alpha}{\beta}}{\gamma}\in\MvMonomials{I}$ by
+        \obv{mv_mon_add_type}.
+    Show that for every $i\in I$ we have
+        $\apply{\MvMonAdd{I}{\alpha}{\MvMonAdd{I}{\beta}{\gamma}}}{i}
+            =\apply{\MvMonAdd{I}{\MvMonAdd{I}{\alpha}{\beta}}{\gamma}}{i}$.
+    \begin{subproof}
+        Fix $i\in I$.
+        $\alpha(i),\beta(i),\gamma(i)\in\naturals$ by \obv{funs_type_apply}.
+        Follows by \auto{mv_mon_add_apply,natural_addition_associative}.
+    \end{subproof}
+    Follows by \obv{mv_monomials,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_add_zero_left}
+    Let $\alpha\in\MvMonomials{I}$.
+    Then $\MvMonAdd{I}{\MvMonZero{I}}{\alpha}=\alpha$.
+\end{proposition}
+\begin{proof}
+    $\alpha\in\funs{I}{\naturals}$ by
+        \obv{mv_monomials,finitely_supported_functions_iff}.
+    $\MvMonZero{I}\in\MvMonomials{I}$ by \obv{mv_mon_zero_type}.
+    $\MvMonAdd{I}{\MvMonZero{I}}{\alpha}\in\MvMonomials{I}$ by
+        \obv{mv_mon_add_type}.
+    Show that for every $i\in I$ we have
+        $\apply{\MvMonAdd{I}{\MvMonZero{I}}{\alpha}}{i}=\alpha(i)$.
+    \begin{subproof}
+        Fix $i\in I$.
+        $\alpha(i)\in\naturals$ by \obv{funs_type_apply}.
+        Follows by
+            \auto{mv_mon_add_apply,mv_mon_zero_apply,
+                num_addition_zero_left}.
+    \end{subproof}
+    Follows by \obv{mv_monomials,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_add_zero_right}
+    Let $\alpha\in\MvMonomials{I}$.
+    Then $\MvMonAdd{I}{\alpha}{\MvMonZero{I}}=\alpha$.
+\end{proposition}
+\begin{proof}
+    $\MvMonZero{I}\in\MvMonomials{I}$ by \obv{mv_mon_zero_type}.
+    Follows by \obv{mv_mon_add_comm,mv_mon_add_zero_left}.
+\end{proof}
+
+\subsection{Polynomial carrier, addition, negation, and monomials}
+
+\begin{definition}\label{mv_poly_carrier}
+    % @doc underlying carrier set of the multivariate polynomial ring `R[X_I]` · finitely supported functions from `\MvMonomials{I}` to `carrier[R]`
+    % @render \mathrm{car}(#1\row{[X_{#2}]})
+    $\MvPolyCarrier{R}{I}=
+        \finitelySupportedFunctions{\MvMonomials{I}}{\carrier[R]}{\ringZero[R]}$.
+\end{definition}
+
+\begin{definition}\label{mv_poly_zero}
+    % @doc zero multivariate polynomial in `R[X_I]`
+    % @render 0_{#1\row{[X_{#2}]}}
+    $\MvPolyZero{R}{I}=\MvMonomials{I}\times\{\ringZero[R]\}$.
+\end{definition}
+
+\begin{definition}\label{mv_poly_monomial}
+    % @doc single-term multivariate polynomial `c X^{\alpha}` · point mass at multi-index `\alpha` with coefficient `c`
+    % @render (#4\,X^{#3})
+    % @hide R I
+    $\MvPolyMonomial{R}{I}{\alpha}{c}=
+        \pointMass{\MvMonomials{I}}{\carrier[R]}{\ringZero[R]}{\alpha}{c}$.
+\end{definition}
+
+\begin{definition}\label{mv_poly_C}
+    % @doc constant multivariate polynomial `c` in `R[X_I]` · monomial at the zero multi-index
+    % @render \mathrm{C}_{#1,#2}(#3)
+    $\MvPolyC{R}{I}{c}=\MvPolyMonomial{R}{I}{\MvMonZero{I}}{c}$.
+\end{definition}
+
+\begin{definition}\label{mv_poly_X}
+    % @doc indeterminate `X_i` in `R[X_I]` for `i \in I`
+    % @render X_{#3}
+    % @hide R I
+    $\MvPolyX{R}{I}{i}=
+        \MvPolyMonomial{R}{I}{\MvMonSingle{I}{i}}{\ringOne[R]}$.
+\end{definition}
+
+\begin{definition}\label{mv_poly_one}
+    % @doc multiplicative unit `1` of `R[X_I]`
+    % @render 1_{#1\row{[X_{#2}]}}
+    $\MvPolyOne{R}{I}=\MvPolyC{R}{I}{\ringOne[R]}$.
+\end{definition}
+
+\begin{definition}\label{mv_poly_add}
+    % @doc pointwise sum of two multivariate polynomials in `R[X_I]`
+    % @render (#3+_{#1\row{[X_{#2}]}}#4)
+    $\MvPolyAdd{R}{I}{f}{g}=
+        \graphOnDomainOp{\MvMonomials{I}}{\alpha}{f(\alpha)+_{R}g(\alpha)}$.
+\end{definition}
+
+\begin{definition}\label{mv_poly_neg}
+    % @doc pointwise additive inverse of a multivariate polynomial in `R[X_I]`
+    % @render (-_{#1\row{[X_{#2}]}}#3)
+    $\MvPolyNeg{R}{I}{f}=
+        \graphOnDomainOp{\MvMonomials{I}}{\alpha}{-_{R}f(\alpha)}$.
+\end{definition}
+
+\begin{proposition}\label{mv_poly_zero_type}
+    Let $R$ be a ring.
+    Then $\MvPolyZero{R}{I}\in\MvPolyCarrier{R}{I}$.
+\end{proposition}
+\begin{proof}
+    $\ringZero[R]\in\carrier[R]$ by \obv{ring_zero_type}.
+    Follows by
+        \auto{mv_poly_zero,mv_poly_carrier,
+            constant_zero_function_is_finitely_supported}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_zero_apply}
+    Let $\alpha\in\MvMonomials{I}$.
+    Then $\apply{\MvPolyZero{R}{I}}{\alpha}=\ringZero[R]$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{mv_poly_zero,constant_graph_application}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_monomial_type}
+    Let $R$ be a ring.
+    Let $\alpha\in\MvMonomials{I}$ and $c\in\carrier[R]$.
+    Then $\MvPolyMonomial{R}{I}{\alpha}{c}\in\MvPolyCarrier{R}{I}$.
+\end{proposition}
+\begin{proof}
+    $\ringZero[R]\in\carrier[R]$ by \obv{ring_zero_type}.
+    Follows by
+        \auto{mv_poly_monomial,mv_poly_carrier,point_mass_finitely_supported}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_monomial_apply_same}
+    Let $R$ be a ring.
+    Let $\alpha\in\MvMonomials{I}$ and $c\in\carrier[R]$.
+    Then $\apply{\MvPolyMonomial{R}{I}{\alpha}{c}}{\alpha}=c$.
+\end{proposition}
+\begin{proof}
+    $\ringZero[R]\in\carrier[R]$ by \obv{ring_zero_type}.
+    Follows by \auto{mv_poly_monomial,point_mass_selected}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_monomial_apply_other}
+    Let $R$ be a ring.
+    Let $\alpha,\beta\in\MvMonomials{I}$ and $c\in\carrier[R]$.
+    Suppose $\beta\neq\alpha$.
+    Then $\apply{\MvPolyMonomial{R}{I}{\alpha}{c}}{\beta}=\ringZero[R]$.
+\end{proposition}
+\begin{proof}
+    $\ringZero[R]\in\carrier[R]$ by \obv{ring_zero_type}.
+    Follows by \auto{mv_poly_monomial,point_mass_other}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_monomial_support_subseteq}
+    Let $R$ be a ring.
+    Let $\alpha\in\MvMonomials{I}$ and $c\in\carrier[R]$.
+    Then $\supportOn{\MvMonomials{I}}{\MvPolyMonomial{R}{I}{\alpha}{c}}
+        {\ringZero[R]}\subseteq\{\alpha\}$.
+\end{proposition}
+\begin{proof}
+    Show that every element of
+        $\supportOn{\MvMonomials{I}}{\MvPolyMonomial{R}{I}{\alpha}{c}}
+            {\ringZero[R]}$ is an element of $\{\alpha\}$.
+    \begin{subproof}
+        Fix $\beta\in\supportOn{\MvMonomials{I}}
+            {\MvPolyMonomial{R}{I}{\alpha}{c}}{\ringZero[R]}$.
+        $\beta\in\MvMonomials{I}$ and
+            $\apply{\MvPolyMonomial{R}{I}{\alpha}{c}}{\beta}\neq\ringZero[R]$
+            by \obv{support_on_iff}.
+        Show that $\beta=\alpha$.
+        \begin{subproof}
+            Suppose not.
+            $\apply{\MvPolyMonomial{R}{I}{\alpha}{c}}{\beta}=\ringZero[R]$ by
+                \obv{mv_poly_monomial_apply_other}.
+            Contradiction.
+        \end{subproof}
+        Follows by \auto{singleton_intro}.
+    \end{subproof}
+    Follows by \obv{subseteq}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_C_type}
+    Let $R$ be a ring and $c\in\carrier[R]$.
+    Then $\MvPolyC{R}{I}{c}\in\MvPolyCarrier{R}{I}$.
+\end{proposition}
+\begin{proof}
+    $\MvMonZero{I}\in\MvMonomials{I}$ by \obv{mv_mon_zero_type}.
+    Follows by \auto{mv_poly_C,mv_poly_monomial_type}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_X_type}
+    Let $R$ be a ring and $i\in I$.
+    Then $\MvPolyX{R}{I}{i}\in\MvPolyCarrier{R}{I}$.
+\end{proposition}
+\begin{proof}
+    $\MvMonSingle{I}{i}\in\MvMonomials{I}$ by \obv{mv_mon_single_type}.
+    $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+    Follows by \auto{mv_poly_X,mv_poly_monomial_type}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_one_type}
+    Let $R$ be a ring.
+    Then $\MvPolyOne{R}{I}\in\MvPolyCarrier{R}{I}$.
+\end{proposition}
+\begin{proof}
+    $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+    Follows by \auto{mv_poly_one,mv_poly_C_type}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_add_apply}
+    Let $\alpha\in\MvMonomials{I}$.
+    Then $\apply{\MvPolyAdd{R}{I}{f}{g}}{\alpha}
+        =f(\alpha)+_{R}g(\alpha)$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{mv_poly_add,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_neg_apply}
+    Let $\alpha\in\MvMonomials{I}$.
+    Then $\apply{\MvPolyNeg{R}{I}{f}}{\alpha}= -_{R}f(\alpha)$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{mv_poly_neg,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_add_type}
+    Let $R$ be a ring.
+    Let $f,g\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyAdd{R}{I}{f}{g}\in\MvPolyCarrier{R}{I}$.
+\end{proposition}
+\begin{proof}
+    $f,g\in\funs{\MvMonomials{I}}{\carrier[R]}$ and
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ is finite and
+        $\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    Let $h=\MvPolyAdd{R}{I}{f}{g}$.
+    Show that for every $\alpha\in\MvMonomials{I}$ we have
+        $f(\alpha)+_{R}g(\alpha)\in\carrier[R]$.
+    \begin{subproof}
+        Fix $\alpha\in\MvMonomials{I}$.
+        $f(\alpha),g(\alpha)\in\carrier[R]$ by \obv{funs_type_apply}.
+        Follows by \obv{ring_add_type}.
+    \end{subproof}
+    Hence $h\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+        \auto{mv_poly_add,logical_graph_on_domain_type}.
+    Show that $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}
+        \subseteq\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}
+            \union\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$.
+    \begin{subproof}
+        Show that every element of $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$
+            is an element of $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}
+                \union\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$.
+        \begin{subproof}
+            Fix $\alpha\in\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$.
+            $\alpha\in\MvMonomials{I}$ and $h(\alpha)\neq\ringZero[R]$ by
+                \obv{support_on_iff}.
+            $h(\alpha)=f(\alpha)+_{R}g(\alpha)$ by
+                \obv{mv_poly_add_apply}.
+            $\ringZero[R]\in\carrier[R]$ by \obv{ring_zero_type}.
+            \begin{byCase}
+                \caseOf{$f(\alpha)\neq\ringZero[R]$.}
+                    $\alpha\in\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+                \caseOf{$f(\alpha)=\ringZero[R]$.}
+                    Show that $g(\alpha)\neq\ringZero[R]$.
+                    \begin{subproof}
+                        Assume $g(\alpha)=\ringZero[R]$.
+                        $\ringZero[R]+_{R}\ringZero[R]=\ringZero[R]$ by
+                            \obv{ring_add_zero_left}.
+                        Contradiction.
+                    \end{subproof}
+                    $\alpha\in\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}
+        \union\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ is finite by
+        \obv{union_of_finite_is_finite}.
+    Hence $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$ is finite by
+        \obv{subseteq_finite_is_finite}.
+    Follows by \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_neg_type}
+    Let $R$ be a ring.
+    Let $f\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyNeg{R}{I}{f}\in\MvPolyCarrier{R}{I}$.
+\end{proposition}
+\begin{proof}
+    $f\in\funs{\MvMonomials{I}}{\carrier[R]}$ and
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    Let $h=\MvPolyNeg{R}{I}{f}$.
+    Show that for every $\alpha\in\MvMonomials{I}$ we have
+        $-_{R}f(\alpha)\in\carrier[R]$.
+    \begin{subproof}
+        Fix $\alpha\in\MvMonomials{I}$.
+        $f(\alpha)\in\carrier[R]$ by \obv{funs_type_apply}.
+        Follows by \obv{ring_neg_type}.
+    \end{subproof}
+    Hence $h\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+        \auto{mv_poly_neg,logical_graph_on_domain_type}.
+    Show that $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}
+        \subseteq\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$.
+    \begin{subproof}
+        Show that every element of $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$
+            is an element of $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$.
+        \begin{subproof}
+            Fix $\alpha\in\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$.
+            $\alpha\in\MvMonomials{I}$ and $h(\alpha)\neq\ringZero[R]$ by
+                \obv{support_on_iff}.
+            $h(\alpha)= -_{R}f(\alpha)$ by \obv{mv_poly_neg_apply}.
+            Show that $f(\alpha)\neq\ringZero[R]$.
+            \begin{subproof}
+                Assume $f(\alpha)=\ringZero[R]$.
+                $\ringZero[R]\in\carrier[R]$ and
+                    $-_{R}\ringZero[R]\in\carrier[R]$ by
+                    \obv{ring_zero_type,ring_neg_type}.
+                $(-_{R}\ringZero[R])+_{R}\ringZero[R]
+                    =\ringZero[R]$ by \obv{ring_add_inverse_left}.
+                $(-_{R}\ringZero[R])+_{R}\ringZero[R]
+                    = -_{R}\ringZero[R]$ by
+                    \auto{ring_add_commutative,ring_add_zero_left}.
+                Hence $-_{R}\ringZero[R]=\ringZero[R]$ by \auto.
+                Contradiction.
+            \end{subproof}
+            Follows by \obv{support_on_iff}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    Hence $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$ is finite by
+        \obv{subseteq_finite_is_finite}.
+    Follows by \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_add_assoc}
+    Let $R$ be a ring.
+    Let $f,g,h\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyAdd{R}{I}{f}{\MvPolyAdd{R}{I}{g}{h}}
+        =\MvPolyAdd{R}{I}{\MvPolyAdd{R}{I}{f}{g}}{h}$.
+\end{proposition}
+\begin{proof}
+    $f,g,h\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    $\MvPolyAdd{R}{I}{f}{g},\MvPolyAdd{R}{I}{g}{h}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_add_type}.
+    $\MvPolyAdd{R}{I}{f}{\MvPolyAdd{R}{I}{g}{h}},
+        \MvPolyAdd{R}{I}{\MvPolyAdd{R}{I}{f}{g}}{h}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_add_type}.
+    Show that for every $\alpha\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyAdd{R}{I}{f}{\MvPolyAdd{R}{I}{g}{h}}}{\alpha}
+            =\apply{\MvPolyAdd{R}{I}{\MvPolyAdd{R}{I}{f}{g}}{h}}{\alpha}$.
+    \begin{subproof}
+        Fix $\alpha\in\MvMonomials{I}$.
+        $f(\alpha),g(\alpha),h(\alpha)\in\carrier[R]$ by \obv{funs_type_apply}.
+        Follows by \auto{mv_poly_add_apply,ring_add_associative}.
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_add_comm}
+    Let $R$ be a ring.
+    Let $f,g\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyAdd{R}{I}{f}{g}=\MvPolyAdd{R}{I}{g}{f}$.
+\end{proposition}
+\begin{proof}
+    $f,g\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    $\MvPolyAdd{R}{I}{f}{g},\MvPolyAdd{R}{I}{g}{f}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_add_type}.
+    Show that for every $\alpha\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyAdd{R}{I}{f}{g}}{\alpha}
+            =\apply{\MvPolyAdd{R}{I}{g}{f}}{\alpha}$.
+    \begin{subproof}
+        Fix $\alpha\in\MvMonomials{I}$.
+        $f(\alpha),g(\alpha)\in\carrier[R]$ by \obv{funs_type_apply}.
+        Follows by \auto{mv_poly_add_apply,ring_add_commutative}.
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_add_zero_left}
+    Let $R$ be a ring.
+    Let $f\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyAdd{R}{I}{\MvPolyZero{R}{I}}{f}=f$.
+\end{proposition}
+\begin{proof}
+    $f\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    $\MvPolyZero{R}{I}\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_zero_type}.
+    $\MvPolyAdd{R}{I}{\MvPolyZero{R}{I}}{f}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_add_type}.
+    Show that for every $\alpha\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyAdd{R}{I}{\MvPolyZero{R}{I}}{f}}{\alpha}=f(\alpha)$.
+    \begin{subproof}
+        Fix $\alpha\in\MvMonomials{I}$.
+        $f(\alpha)\in\carrier[R]$ by \obv{funs_type_apply}.
+        Follows by
+            \auto{mv_poly_add_apply,mv_poly_zero_apply,ring_add_zero_left}.
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_add_inv_left}
+    Let $R$ be a ring.
+    Let $f\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyAdd{R}{I}{\MvPolyNeg{R}{I}{f}}{f}=\MvPolyZero{R}{I}$.
+\end{proposition}
+\begin{proof}
+    $f\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    $\MvPolyZero{R}{I}\in\MvPolyCarrier{R}{I}$ and
+        $\MvPolyNeg{R}{I}{f}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_zero_type,mv_poly_neg_type}.
+    $\MvPolyAdd{R}{I}{\MvPolyNeg{R}{I}{f}}{f}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_add_type}.
+    Show that for every $\alpha\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyAdd{R}{I}{\MvPolyNeg{R}{I}{f}}{f}}{\alpha}
+            =\apply{\MvPolyZero{R}{I}}{\alpha}$.
+    \begin{subproof}
+        Fix $\alpha\in\MvMonomials{I}$.
+        $f(\alpha)\in\carrier[R]$ by \obv{funs_type_apply}.
+        Follows by
+            \auto{mv_poly_add_apply,mv_poly_neg_apply,mv_poly_zero_apply,
+                ring_add_inverse_left}.
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_monomial_add}
+    Let $R$ be a ring.
+    Let $\alpha\in\MvMonomials{I}$ and $a,b\in\carrier[R]$.
+    Then $\MvPolyAdd{R}{I}{\MvPolyMonomial{R}{I}{\alpha}{a}}
+            {\MvPolyMonomial{R}{I}{\alpha}{b}}
+        =\MvPolyMonomial{R}{I}{\alpha}{a+_{R}b}$.
+\end{proposition}
+\begin{proof}
+    $a+_{R}b,\ringZero[R]\in\carrier[R]$ by
+        \obv{ring_add_type,ring_zero_type}.
+    $\MvPolyMonomial{R}{I}{\alpha}{a},\MvPolyMonomial{R}{I}{\alpha}{b},
+        \MvPolyMonomial{R}{I}{\alpha}{a+_{R}b}
+        \in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_monomial_type}.
+    $\MvPolyAdd{R}{I}{\MvPolyMonomial{R}{I}{\alpha}{a}}
+        {\MvPolyMonomial{R}{I}{\alpha}{b}}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_add_type}.
+    Show that for every $\beta\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyAdd{R}{I}{\MvPolyMonomial{R}{I}{\alpha}{a}}
+            {\MvPolyMonomial{R}{I}{\alpha}{b}}}{\beta}
+        =\apply{\MvPolyMonomial{R}{I}{\alpha}{a+_{R}b}}{\beta}$.
+    \begin{subproof}
+        Fix $\beta\in\MvMonomials{I}$.
+        \begin{byCase}
+            \caseOf{$\beta=\alpha$.}
+                Follows by \auto{mv_poly_add_apply,mv_poly_monomial_apply_same}.
+            \caseOf{$\beta\neq\alpha$.}
+                $\ringZero[R]+_{R}\ringZero[R]=\ringZero[R]$ by
+                    \obv{ring_add_zero_left}.
+                Follows by
+                    \auto{mv_poly_add_apply,mv_poly_monomial_apply_other}.
+        \end{byCase}
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+\subsection{Convolution multiplication}
+
+The product $\MvPolyMul{R}{I}{f}{g}$ of two multivariate polynomials is the
+finite-support convolution: its coefficient at a multi-index $\gamma$ sums
+$f(\alpha)g(\beta)$ over all pairs $(\alpha,\beta)$ in the product of their
+supports with $\MvMonAdd{I}{\alpha}{\beta}=\gamma$.  Expressing that
+coefficient over any finite rectangle $A\times B$ containing the supports makes
+distributivity, associativity, commutativity, and monomial multiplication
+uniform finite-sum calculations.
+
+\begin{definition}\label{mv_poly_mul_pair_set}
+    % @doc supported multi-index pairs summing to `\gamma` · finite index set of the convolution coefficient of `f * g` at `\gamma`
+    % @render P_{#1,#2}(#3,#4;#5)
+    $\mvPolyMulPairSet{R}{I}{f}{g}{\gamma}=
+        \{p\in\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}
+            \times\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}
+            \mid \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma\}$.
+\end{definition}
+
+\begin{definition}\label{mv_poly_mul}
+    % @doc convolution product of two multivariate polynomials in `R[X_I]`
+    % @render (#3\cdot_{#1\row{[X_{#2}]}}#4)
+    $\MvPolyMul{R}{I}{f}{g}=
+        \graphOnDomainOp{\MvMonomials{I}}{\gamma}{
+                \finiteSum{\AdditiveGroup{R}}
+                    {\mvPolyMulPairSet{R}{I}{f}{g}{\gamma}}
+                    {\graphOnDomainOp{\mvPolyMulPairSet{R}{I}{f}{g}{\gamma}}{p}{
+                        f(\fst{p})*_{R}g(\snd{p})}}}$.
+\end{definition}
+
+\begin{lemma}\label{mv_poly_mul_apply_on_box}
+    Let $A,B$ be sets.
+    Suppose $A$ is finite and $B$ is finite.
+    Let $R$ be a ring.
+    Let $f,g\in\MvPolyCarrier{R}{I}$.
+    Suppose $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}\subseteq A$ and
+        $A\subseteq\MvMonomials{I}$.
+    Suppose $\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}\subseteq B$ and
+        $B\subseteq\MvMonomials{I}$.
+    Let $\gamma\in\MvMonomials{I}$.
+    Then
+        $\apply{\MvPolyMul{R}{I}{f}{g}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{A\times B}
+                {\graphOnDomainOp{A\times B}{p}{\Apply{\logicalIfSetOp}{
+                        \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                        f(\fst{p})*_{R}g(\snd{p}),
+                        \ringZero[R]}}}$.
+\end{lemma}
+\begin{proof}
+    $f,g\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    Let $P=\mvPolyMulPairSet{R}{I}{f}{g}{\gamma}$.
+    Let $H=\graphOnDomainOp{A\times B}{p}{\Apply{\logicalIfSetOp}{
+            \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+            f(\fst{p})*_{R}g(\snd{p}),
+            \ringZero[R]}}$.
+    Let $K=\graphOnDomainOp{P}{p}{f(\fst{p})*_{R}g(\snd{p})}$.
+    $A\times B$ is finite by \obv{finite_times}.
+    Show that $P\subseteq A\times B$.
+    \begin{subproof}
+        Show that every element of $P$ is an element of $A\times B$.
+        \begin{subproof}
+            Fix $p\in P$.
+            $p\in\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}
+                \times\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ by
+                \obv{mv_poly_mul_pair_set}.
+            Follows by \auto{times_subseteq_left,times_subseteq_right,subseteq}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    Show that $H\in\funs{A\times B}{\carrier[R]}$.
+    \begin{subproof}
+        Show that for every $p\in A\times B$ we have
+            $\Apply{\logicalIfSetOp}{\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                f(\fst{p})*_{R}g(\snd{p}),\ringZero[R]}\in\carrier[R]$.
+        \begin{subproof}
+            Fix $p\in A\times B$.
+            $\fst{p}\in A$ and $\snd{p}\in B$ by \obv{fst_type,snd_type}.
+            $\fst{p},\snd{p}\in\MvMonomials{I}$ by \obv{subseteq}.
+            $f(\fst{p}),g(\snd{p})\in\carrier[R]$ by \obv{funs_type_apply}.
+            $f(\fst{p})*_{R}g(\snd{p})\in\carrier[R]$ and
+                $\ringZero[R]\in\carrier[R]$ by
+                \obv{ring_mul_type,ring_zero_type}.
+            \begin{byCase}
+                \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma$.}
+                    Follows by \auto{logical_if_set_true}.
+                \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}\neq\gamma$.}
+                    Follows by \auto{logical_if_set_false}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{logical_graph_on_domain_type}.
+    \end{subproof}
+    Show that for every $p\in(A\times B)\setminus P$ we have
+        $H(p)=\ringZero[R]$.
+    \begin{subproof}
+        Fix $p\in(A\times B)\setminus P$.
+        $p\in A\times B$ and $p\notin P$ by
+            \obv{setminus_elim_left,setminus_elim_right}.
+        $\fst{p}\in A$ and $\snd{p}\in B$ by \obv{fst_type,snd_type}.
+        $\fst{p},\snd{p}\in\MvMonomials{I}$ by \obv{subseteq}.
+        $f(\fst{p}),g(\snd{p})\in\carrier[R]$ by \obv{funs_type_apply}.
+        $H(p)=\Apply{\logicalIfSetOp}{\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+            f(\fst{p})*_{R}g(\snd{p}),\ringZero[R]}$ by
+            \auto{logical_graph_on_domain_apply}.
+        \begin{byCase}
+            \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}\neq\gamma$.}
+                Follows by \auto{logical_if_set_false}.
+            \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma$.}
+                $H(p)=f(\fst{p})*_{R}g(\snd{p})$ by
+                    \auto{logical_if_set_true}.
+                Show that $f(\fst{p})=\ringZero[R]$ or $g(\snd{p})=\ringZero[R]$.
+                \begin{subproof}
+                    Suppose not.
+                    $\fst{p}\in\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ and
+                        $\snd{p}\in\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$
+                        by \auto{support_on_iff}.
+                    Take $a,b$ such that $p=(a,b)$ by \obv{times_elem_is_tuple}.
+                    $a=\fst{p}$ and $b=\snd{p}$ by \obv{fst_eq,snd_eq}.
+                    $p\in\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}
+                        \times\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ by
+                        \auto{times_tuple_intro}.
+                    Hence $p\in P$ by \auto{mv_poly_mul_pair_set}.
+                    Contradiction.
+                \end{subproof}
+                Follows by \auto{ring_mul_zero_left,ring_mul_zero_right}.
+        \end{byCase}
+    \end{subproof}
+    $\finiteSum{\AdditiveGroup{R}}{A\times B}{H}
+        =\finiteSum{\AdditiveGroup{R}}{P}{\restrl{H}{P}}$ by
+        \obv{ring_finite_sum_zero_extension}.
+    $P$ is finite by \obv{subseteq_finite_is_finite}.
+    $\restrl{H}{P}\in\funs{P}{\carrier[R]}$ by \obv{funs_restrl}.
+    Show that $K\in\funs{P}{\carrier[R]}$.
+    \begin{subproof}
+        Show that for every $p\in P$ we have
+            $f(\fst{p})*_{R}g(\snd{p})\in\carrier[R]$.
+        \begin{subproof}
+            Fix $p\in P$.
+            $p\in A\times B$ by \obv{subseteq}.
+            $\fst{p}\in A$ and $\snd{p}\in B$ by \obv{fst_type,snd_type}.
+            $\fst{p},\snd{p}\in\MvMonomials{I}$ by \obv{subseteq}.
+            $f(\fst{p}),g(\snd{p})\in\carrier[R]$ by \obv{funs_type_apply}.
+            Follows by \obv{ring_mul_type}.
+        \end{subproof}
+        Follows by \auto{logical_graph_on_domain_type}.
+    \end{subproof}
+    $H$ is a function and $\dom{H}=A\times B$ by
+        \obv{funs_is_function,funs_elim}.
+    Show that for every $p\in P$ we have $\apply{\restrl{H}{P}}{p}=K(p)$.
+    \begin{subproof}
+        Fix $p\in P$.
+        $p\in A\times B$ by \obv{subseteq}.
+        $\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma$ by \obv{mv_poly_mul_pair_set}.
+        $\apply{\restrl{H}{P}}{p}=H(p)$ by \obv{restrl_of_function_apply}.
+        $H(p)=f(\fst{p})*_{R}g(\snd{p})$ by
+            \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+        $K(p)=f(\fst{p})*_{R}g(\snd{p})$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $\finiteSum{\AdditiveGroup{R}}{P}{\restrl{H}{P}}
+        =\finiteSum{\AdditiveGroup{R}}{P}{K}$ by \obv{ring_finite_sum_congr}.
+    $\apply{\MvPolyMul{R}{I}{f}{g}}{\gamma}
+        =\finiteSum{\AdditiveGroup{R}}{P}{K}$ by
+        \auto{mv_poly_mul,logical_graph_on_domain_apply}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_mul_type}
+    Let $R$ be a ring.
+    Let $f,g\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyMul{R}{I}{f}{g}\in\MvPolyCarrier{R}{I}$.
+\end{proposition}
+\begin{proof}
+    $f,g\in\funs{\MvMonomials{I}}{\carrier[R]}$ and
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ is finite and
+        $\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    Let $S=\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ and
+        $T=\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$.
+    $S\subseteq\MvMonomials{I}$ and $T\subseteq\MvMonomials{I}$ by
+        \obv{support_on_subseteq}.
+    $S\times T$ is finite by \obv{finite_times}.
+    Let $h=\MvPolyMul{R}{I}{f}{g}$.
+    Show that for every $\gamma\in\MvMonomials{I}$ we have
+        $\finiteSum{\AdditiveGroup{R}}{\mvPolyMulPairSet{R}{I}{f}{g}{\gamma}}
+            {\graphOnDomainOp{\mvPolyMulPairSet{R}{I}{f}{g}{\gamma}}{p}{f(\fst{p})*_{R}g(\snd{p})}}
+        \in\carrier[R]$.
+    \begin{subproof}
+        Fix $\gamma\in\MvMonomials{I}$.
+        Let $P=\mvPolyMulPairSet{R}{I}{f}{g}{\gamma}$.
+        $P\subseteq S\times T$ by \auto{mv_poly_mul_pair_set,subseteq}.
+        $P$ is finite by \obv{subseteq_finite_is_finite}.
+        Show that for every $p\in P$ we have
+            $f(\fst{p})*_{R}g(\snd{p})\in\carrier[R]$.
+        \begin{subproof}
+            Fix $p\in P$.
+            $p\in S\times T$ by \obv{subseteq}.
+            $\fst{p}\in S$ and $\snd{p}\in T$ by \obv{fst_type,snd_type}.
+            $\fst{p},\snd{p}\in\MvMonomials{I}$ by \obv{subseteq}.
+            $f(\fst{p}),g(\snd{p})\in\carrier[R]$ by \obv{funs_type_apply}.
+            Follows by \obv{ring_mul_type}.
+        \end{subproof}
+        $\graphOnDomainOp{P}{p}{f(\fst{p})*_{R}g(\snd{p})}
+            \in\funs{P}{\carrier[R]}$ by \auto{logical_graph_on_domain_type}.
+        Follows by \obv{ring_finite_sum_type}.
+    \end{subproof}
+    Hence $h\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+        \auto{mv_poly_mul,logical_graph_on_domain_type}.
+    Let $a=\graphOnDomainOp{S\times T}{p}{\MvMonAdd{I}{\fst{p}}{\snd{p}}}$.
+    $a$ is a function and $\dom{a}=S\times T$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs_elim}.
+    Let $U=\img{a}{S\times T}$.
+    $U$ is finite by \auto{finite_function_image,subseteq_refl}.
+    Show that $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}\subseteq U$.
+    \begin{subproof}
+        Show that every element of $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$
+            is an element of $U$.
+        \begin{subproof}
+            Fix $\gamma\in\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$.
+            $\gamma\in\MvMonomials{I}$ and $h(\gamma)\neq\ringZero[R]$ by
+                \obv{support_on_iff}.
+            Let $P=\mvPolyMulPairSet{R}{I}{f}{g}{\gamma}$.
+            Show that $P\neq\emptyset$.
+            \begin{subproof}
+                Assume $P=\emptyset$.
+                $P$ is finite by \auto{emptyset_is_finite}.
+                Let $K=\graphOnDomainOp{P}{p}{f(\fst{p})*_{R}g(\snd{p})}$.
+                $K\in\funs{P}{\carrier[R]}$ by
+                    \auto{logical_graph_on_domain_type,emptyset}.
+                For every $p\in P$ we have $K(p)=\ringZero[R]$ by
+                    \auto{emptyset}.
+                $h(\gamma)=\finiteSum{\AdditiveGroup{R}}{P}{K}$ by
+                    \auto{mv_poly_mul,logical_graph_on_domain_apply}.
+                Hence $h(\gamma)=\ringZero[R]$ by \obv{ring_finite_sum_zero}.
+                Contradiction.
+            \end{subproof}
+            Take $p$ such that $p\in P$ by \auto{setext,emptyset}.
+            $p\in S\times T$ and $\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma$ by
+                \obv{mv_poly_mul_pair_set}.
+            $(p,\gamma)\in a$ by \auto{logical_graph_on_domain_membership}.
+            Follows by \auto{img_iff}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    Hence $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$ is finite by
+        \obv{subseteq_finite_is_finite}.
+    Follows by \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_monomial_mul}
+    Let $R$ be a ring.
+    Let $\alpha,\beta\in\MvMonomials{I}$.
+    Then for all $a,b\in\carrier[R]$ we have
+        $\MvPolyMul{R}{I}{\MvPolyMonomial{R}{I}{\alpha}{a}}
+            {\MvPolyMonomial{R}{I}{\beta}{b}}
+        =\MvPolyMonomial{R}{I}{\MvMonAdd{I}{\alpha}{\beta}}{a*_{R}b}$.
+\end{theorem}
+\begin{proof}
+    Fix $a,b\in\carrier[R]$.
+    Let $f=\MvPolyMonomial{R}{I}{\alpha}{a}$ and
+        $g=\MvPolyMonomial{R}{I}{\beta}{b}$.
+    Let $\delta=\MvMonAdd{I}{\alpha}{\beta}$ and $c=a*_{R}b$.
+    $\delta\in\MvMonomials{I}$ and $c\in\carrier[R]$ by
+        \obv{mv_mon_add_type,ring_mul_type}.
+    $f,g,\MvPolyMonomial{R}{I}{\delta}{c}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_monomial_type}.
+    $\MvPolyMul{R}{I}{f}{g}\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_mul_type}.
+    $\{\alpha\}$ and $\{\beta\}$ are finite by \obv{singleton_is_finite}.
+    $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}\subseteq\{\alpha\}$ and
+        $\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}\subseteq\{\beta\}$ by
+        \obv{mv_poly_monomial_support_subseteq}.
+    $\{\alpha\}\subseteq\MvMonomials{I}$ and $\{\beta\}\subseteq\MvMonomials{I}$
+        by \obv{singleton_subset_intro}.
+    Show that for every $\gamma\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyMul{R}{I}{f}{g}}{\gamma}
+            =\apply{\MvPolyMonomial{R}{I}{\delta}{c}}{\gamma}$.
+    \begin{subproof}
+        Fix $\gamma\in\MvMonomials{I}$.
+        Let $H=\graphOnDomainOp{\{\alpha\}\times\{\beta\}}{p}{\Apply{\logicalIfSetOp}{
+                \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                f(\fst{p})*_{R}g(\snd{p}),
+                \ringZero[R]}}$.
+        $\apply{\MvPolyMul{R}{I}{f}{g}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{\{\alpha\}\times\{\beta\}}{H}$ by
+            \obv{mv_poly_mul_apply_on_box}.
+        $\{\alpha\}\times\{\beta\}$ is finite by \obv{finite_times}.
+        $(\alpha,\beta)\in\{\alpha\}\times\{\beta\}$ by
+            \auto{times_tuple_intro,singleton_intro}.
+        Show that $H\in\funs{\{\alpha\}\times\{\beta\}}{\carrier[R]}$.
+        \begin{subproof}
+            Show that for every $p\in\{\alpha\}\times\{\beta\}$ we have
+                $\Apply{\logicalIfSetOp}{\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                    f(\fst{p})*_{R}g(\snd{p}),\ringZero[R]}
+                \in\carrier[R]$.
+            \begin{subproof}
+                Fix $p\in\{\alpha\}\times\{\beta\}$.
+                $\fst{p}=\alpha$ and $\snd{p}=\beta$ by
+                    \auto{fst_type,snd_type,singleton_iff}.
+                $f(\alpha)=a$ and $g(\beta)=b$ by
+                    \obv{mv_poly_monomial_apply_same}.
+                $\ringZero[R]\in\carrier[R]$ by \obv{ring_zero_type}.
+                \begin{byCase}
+                    \caseOf{$\delta=\gamma$.}
+                        Follows by \auto{logical_if_set_true}.
+                    \caseOf{$\delta\neq\gamma$.}
+                        Follows by \auto{logical_if_set_false}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type}.
+        \end{subproof}
+        For every $p\in(\{\alpha\}\times\{\beta\})\setminus\{(\alpha,\beta)\}$
+            we have $H(p)=\ringZero[R]$ by
+            \auto{setminus_elim_left,setminus_elim_right,times_elem_is_tuple,
+                singleton_iff,pair_eq_iff}.
+        Hence $\finiteSum{\AdditiveGroup{R}}{\{\alpha\}\times\{\beta\}}{H}
+            =H((\alpha,\beta))$ by \obv{ring_finite_sum_single}.
+        $H((\alpha,\beta))=\Apply{\logicalIfSetOp}{\delta=\gamma,
+            f(\alpha)*_{R}g(\beta),\ringZero[R]}$ by
+            \auto{logical_graph_on_domain_apply,fst_eq,snd_eq}.
+        $f(\alpha)=a$ and $g(\beta)=b$ by \obv{mv_poly_monomial_apply_same}.
+        \begin{byCase}
+            \caseOf{$\gamma=\delta$.}
+                $H((\alpha,\beta))=c$ by \auto{logical_if_set_true}.
+                Follows by \auto{mv_poly_monomial_apply_same}.
+            \caseOf{$\gamma\neq\delta$.}
+                $H((\alpha,\beta))=\ringZero[R]$ by \auto{logical_if_set_false}.
+                Follows by \auto{mv_poly_monomial_apply_other}.
+        \end{byCase}
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_mul_one_left}
+    Let $R$ be a ring.
+    Let $f\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyMul{R}{I}{\MvPolyOne{R}{I}}{f}=f$.
+\end{theorem}
+\begin{proof}
+    Let $e=\MvPolyOne{R}{I}$.
+    $e\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_one_type}.
+    $\MvPolyMul{R}{I}{e}{f}\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_mul_type}.
+    $f\in\funs{\MvMonomials{I}}{\carrier[R]}$ and
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    $\MvMonZero{I}\in\MvMonomials{I}$ and $\ringOne[R]\in\carrier[R]$ by
+        \obv{mv_mon_zero_type,ring_one_type}.
+    $\supportOn{\MvMonomials{I}}{e}{\ringZero[R]}\subseteq\{\MvMonZero{I}\}$ by
+        \auto{mv_poly_one,mv_poly_C,mv_poly_monomial_support_subseteq}.
+    $\{\MvMonZero{I}\}$ is finite and $\{\MvMonZero{I}\}\subseteq\MvMonomials{I}$
+        by \obv{singleton_is_finite,singleton_subset_intro}.
+    Show that for every $\gamma\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyMul{R}{I}{e}{f}}{\gamma}=f(\gamma)$.
+    \begin{subproof}
+        Fix $\gamma\in\MvMonomials{I}$.
+        Let $B=\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}\union\{\gamma\}$.
+        $B$ is finite by \obv{singleton_is_finite,union_of_finite_is_finite}.
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}\subseteq B$ and
+            $B\subseteq\MvMonomials{I}$ by
+            \auto{support_on_subseteq,union_iff,singleton_iff,subseteq}.
+        Let $H=\graphOnDomainOp{\{\MvMonZero{I}\}\times B}{p}{\Apply{\logicalIfSetOp}{
+                \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                e(\fst{p})*_{R}f(\snd{p}),
+                \ringZero[R]}}$.
+        $\apply{\MvPolyMul{R}{I}{e}{f}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{\{\MvMonZero{I}\}\times B}{H}$ by
+            \obv{mv_poly_mul_apply_on_box}.
+        $\{\MvMonZero{I}\}\times B$ is finite by \obv{finite_times}.
+        $(\MvMonZero{I},\gamma)\in\{\MvMonZero{I}\}\times B$ by
+            \auto{times_tuple_intro,singleton_intro,union_iff}.
+        Show that $H\in\funs{\{\MvMonZero{I}\}\times B}{\carrier[R]}$.
+        \begin{subproof}
+            Show that for every $p\in\{\MvMonZero{I}\}\times B$ we have
+                $\Apply{\logicalIfSetOp}{\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                    e(\fst{p})*_{R}f(\snd{p}),\ringZero[R]}
+                \in\carrier[R]$.
+            \begin{subproof}
+                Fix $p\in\{\MvMonZero{I}\}\times B$.
+                $\fst{p}=\MvMonZero{I}$ and $\snd{p}\in B$ by
+                    \auto{fst_type,snd_type,singleton_iff}.
+                $\snd{p}\in\MvMonomials{I}$ by \obv{subseteq}.
+                $e(\MvMonZero{I})=\ringOne[R]$ by
+                    \auto{mv_poly_one,mv_poly_C,mv_poly_monomial_apply_same}.
+                $f(\snd{p})\in\carrier[R]$ by \obv{funs_type_apply}.
+                $\ringOne[R]*_{R}f(\snd{p})\in\carrier[R]$ and
+                    $\ringZero[R]\in\carrier[R]$ by
+                    \obv{ring_mul_type,ring_zero_type}.
+                \begin{byCase}
+                    \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma$.}
+                        Follows by \auto{logical_if_set_true}.
+                    \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}\neq\gamma$.}
+                        Follows by \auto{logical_if_set_false}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type}.
+        \end{subproof}
+        Show that for every
+            $p\in(\{\MvMonZero{I}\}\times B)\setminus\{(\MvMonZero{I},\gamma)\}$
+            we have $H(p)=\ringZero[R]$.
+        \begin{subproof}
+            Fix $p\in(\{\MvMonZero{I}\}\times B)\setminus
+                \{(\MvMonZero{I},\gamma)\}$.
+            $p\in\{\MvMonZero{I}\}\times B$ and $p\neq(\MvMonZero{I},\gamma)$ by
+                \auto{setminus_elim_left,setminus_elim_right,singleton_iff}.
+            Take $u,v$ such that $p=(u,v)$ by \obv{times_elem_is_tuple}.
+            $u\in\{\MvMonZero{I}\}$ and $v\in B$ by \auto{times_tuple_elim}.
+            $u=\MvMonZero{I}$ by \obv{singleton_iff}.
+            $v\in\MvMonomials{I}$ by \obv{subseteq}.
+            $v\neq\gamma$ by \auto{pair_eq_iff}.
+            $\MvMonAdd{I}{u}{v}=v$ by \auto{mv_mon_add_zero_left}.
+            $\fst{p}=u$ and $\snd{p}=v$ by \obv{fst_eq,snd_eq}.
+            Follows by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+        \end{subproof}
+        Hence $\finiteSum{\AdditiveGroup{R}}{\{\MvMonZero{I}\}\times B}{H}
+            =H((\MvMonZero{I},\gamma))$ by \obv{ring_finite_sum_single}.
+        $\MvMonAdd{I}{\MvMonZero{I}}{\gamma}=\gamma$ by
+            \obv{mv_mon_add_zero_left}.
+        $e(\MvMonZero{I})=\ringOne[R]$ by
+            \auto{mv_poly_one,mv_poly_C,mv_poly_monomial_apply_same}.
+        $f(\gamma)\in\carrier[R]$ by \obv{funs_type_apply}.
+        $H((\MvMonZero{I},\gamma))=\ringOne[R]*_{R}f(\gamma)$ by
+            \auto{logical_graph_on_domain_apply,fst_eq,snd_eq,
+                logical_if_set_true}.
+        Follows by \auto{ring_mul_one_left}.
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_mul_one_right}
+    Let $R$ be a ring.
+    Let $f\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyMul{R}{I}{f}{\MvPolyOne{R}{I}}=f$.
+\end{theorem}
+\begin{proof}
+    Let $e=\MvPolyOne{R}{I}$.
+    $e\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_one_type}.
+    $\MvPolyMul{R}{I}{f}{e}\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_mul_type}.
+    $f\in\funs{\MvMonomials{I}}{\carrier[R]}$ and
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    $\MvMonZero{I}\in\MvMonomials{I}$ and $\ringOne[R]\in\carrier[R]$ by
+        \obv{mv_mon_zero_type,ring_one_type}.
+    $\supportOn{\MvMonomials{I}}{e}{\ringZero[R]}\subseteq\{\MvMonZero{I}\}$ by
+        \auto{mv_poly_one,mv_poly_C,mv_poly_monomial_support_subseteq}.
+    $\{\MvMonZero{I}\}$ is finite and $\{\MvMonZero{I}\}\subseteq\MvMonomials{I}$
+        by \obv{singleton_is_finite,singleton_subset_intro}.
+    Show that for every $\gamma\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyMul{R}{I}{f}{e}}{\gamma}=f(\gamma)$.
+    \begin{subproof}
+        Fix $\gamma\in\MvMonomials{I}$.
+        Let $A=\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}\union\{\gamma\}$.
+        $A$ is finite by \obv{singleton_is_finite,union_of_finite_is_finite}.
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}\subseteq A$ and
+            $A\subseteq\MvMonomials{I}$ by
+            \auto{support_on_subseteq,union_iff,singleton_iff,subseteq}.
+        Let $H=\graphOnDomainOp{A\times\{\MvMonZero{I}\}}{p}{\Apply{\logicalIfSetOp}{
+                \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                f(\fst{p})*_{R}e(\snd{p}),
+                \ringZero[R]}}$.
+        $\apply{\MvPolyMul{R}{I}{f}{e}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{A\times\{\MvMonZero{I}\}}{H}$ by
+            \obv{mv_poly_mul_apply_on_box}.
+        $A\times\{\MvMonZero{I}\}$ is finite by \obv{finite_times}.
+        $(\gamma,\MvMonZero{I})\in A\times\{\MvMonZero{I}\}$ by
+            \auto{times_tuple_intro,singleton_intro,union_iff}.
+        Show that $H\in\funs{A\times\{\MvMonZero{I}\}}{\carrier[R]}$.
+        \begin{subproof}
+            Show that for every $p\in A\times\{\MvMonZero{I}\}$ we have
+                $\Apply{\logicalIfSetOp}{\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                    f(\fst{p})*_{R}e(\snd{p}),\ringZero[R]}
+                \in\carrier[R]$.
+            \begin{subproof}
+                Fix $p\in A\times\{\MvMonZero{I}\}$.
+                $\fst{p}\in A$ and $\snd{p}=\MvMonZero{I}$ by
+                    \auto{fst_type,snd_type,singleton_iff}.
+                $\fst{p}\in\MvMonomials{I}$ by \obv{subseteq}.
+                $e(\MvMonZero{I})=\ringOne[R]$ by
+                    \auto{mv_poly_one,mv_poly_C,mv_poly_monomial_apply_same}.
+                $f(\fst{p})\in\carrier[R]$ by \obv{funs_type_apply}.
+                $f(\fst{p})*_{R}\ringOne[R]\in\carrier[R]$ and
+                    $\ringZero[R]\in\carrier[R]$ by
+                    \obv{ring_mul_type,ring_zero_type}.
+                \begin{byCase}
+                    \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma$.}
+                        Follows by \auto{logical_if_set_true}.
+                    \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}\neq\gamma$.}
+                        Follows by \auto{logical_if_set_false}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type}.
+        \end{subproof}
+        Show that for every
+            $p\in(A\times\{\MvMonZero{I}\})\setminus\{(\gamma,\MvMonZero{I})\}$
+            we have $H(p)=\ringZero[R]$.
+        \begin{subproof}
+            Fix $p\in(A\times\{\MvMonZero{I}\})\setminus
+                \{(\gamma,\MvMonZero{I})\}$.
+            $p\in A\times\{\MvMonZero{I}\}$ and $p\neq(\gamma,\MvMonZero{I})$ by
+                \auto{setminus_elim_left,setminus_elim_right,singleton_iff}.
+            Take $u,v$ such that $p=(u,v)$ by \obv{times_elem_is_tuple}.
+            $u\in A$ and $v\in\{\MvMonZero{I}\}$ by \auto{times_tuple_elim}.
+            $v=\MvMonZero{I}$ by \obv{singleton_iff}.
+            $u\in\MvMonomials{I}$ by \obv{subseteq}.
+            $u\neq\gamma$ by \auto{pair_eq_iff}.
+            $\MvMonAdd{I}{u}{v}=u$ by \auto{mv_mon_add_zero_right}.
+            $\fst{p}=u$ and $\snd{p}=v$ by \obv{fst_eq,snd_eq}.
+            Follows by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+        \end{subproof}
+        Hence $\finiteSum{\AdditiveGroup{R}}{A\times\{\MvMonZero{I}\}}{H}
+            =H((\gamma,\MvMonZero{I}))$ by \obv{ring_finite_sum_single}.
+        $\MvMonAdd{I}{\gamma}{\MvMonZero{I}}=\gamma$ by
+            \obv{mv_mon_add_zero_right}.
+        $e(\MvMonZero{I})=\ringOne[R]$ by
+            \auto{mv_poly_one,mv_poly_C,mv_poly_monomial_apply_same}.
+        $f(\gamma)\in\carrier[R]$ by \obv{funs_type_apply}.
+        $H((\gamma,\MvMonZero{I}))=f(\gamma)*_{R}\ringOne[R]$ by
+            \auto{logical_graph_on_domain_apply,fst_eq,snd_eq,
+                logical_if_set_true}.
+        Follows by \auto{ring_mul_one_right}.
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_mul_distrib_left}
+    Let $R$ be a ring.
+    Let $f,g,h\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyMul{R}{I}{f}{\MvPolyAdd{R}{I}{g}{h}}
+        =\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{f}{g}}{\MvPolyMul{R}{I}{f}{h}}$.
+\end{theorem}
+\begin{proof}
+    $f,g,h\in\funs{\MvMonomials{I}}{\carrier[R]}$ and
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ is finite and
+        $\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ is finite and
+        $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    Let $s=\MvPolyAdd{R}{I}{g}{h}$.
+    $s\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_add_type}.
+    $s\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    $\MvPolyMul{R}{I}{f}{s},\MvPolyMul{R}{I}{f}{g},\MvPolyMul{R}{I}{f}{h}
+        \in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_mul_type}.
+    $\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{f}{g}}{\MvPolyMul{R}{I}{f}{h}}
+        \in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_add_type}.
+    Let $A=\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ and
+        $B=\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}
+            \union\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$.
+    $B$ is finite by \obv{union_of_finite_is_finite}.
+    $A\subseteq\MvMonomials{I}$ and $B\subseteq\MvMonomials{I}$ by
+        \auto{support_on_subseteq,union_iff,subseteq}.
+    $\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}\subseteq B$ and
+        $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}\subseteq B$ by
+        \auto{union_iff,subseteq}.
+    Show that $\supportOn{\MvMonomials{I}}{s}{\ringZero[R]}\subseteq B$.
+    \begin{subproof}
+        Show that every element of $\supportOn{\MvMonomials{I}}{s}{\ringZero[R]}$
+            is an element of $B$.
+        \begin{subproof}
+            Fix $\beta\in\supportOn{\MvMonomials{I}}{s}{\ringZero[R]}$.
+            $\beta\in\MvMonomials{I}$ and $s(\beta)\neq\ringZero[R]$ by
+                \obv{support_on_iff}.
+            $s(\beta)=g(\beta)+_{R}h(\beta)$ by \obv{mv_poly_add_apply}.
+            $\ringZero[R]\in\carrier[R]$ by \obv{ring_zero_type}.
+            \begin{byCase}
+                \caseOf{$g(\beta)\neq\ringZero[R]$.}
+                    $\beta\in\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+                \caseOf{$g(\beta)=\ringZero[R]$.}
+                    Show that $h(\beta)\neq\ringZero[R]$.
+                    \begin{subproof}
+                        Assume $h(\beta)=\ringZero[R]$.
+                        $\ringZero[R]+_{R}\ringZero[R]=\ringZero[R]$ by
+                            \obv{ring_add_zero_left}.
+                        Contradiction.
+                    \end{subproof}
+                    $\beta\in\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $A\times B$ is finite by \obv{finite_times}.
+    Show that for every $\gamma\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyMul{R}{I}{f}{s}}{\gamma}
+            =\apply{\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{f}{g}}
+                {\MvPolyMul{R}{I}{f}{h}}}{\gamma}$.
+    \begin{subproof}
+        Fix $\gamma\in\MvMonomials{I}$.
+        Let $H_s=\graphOnDomainOp{A\times B}{p}{\Apply{\logicalIfSetOp}{
+                \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                f(\fst{p})*_{R}s(\snd{p}),
+                \ringZero[R]}}$.
+        Let $H_g=\graphOnDomainOp{A\times B}{p}{\Apply{\logicalIfSetOp}{
+                \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                f(\fst{p})*_{R}g(\snd{p}),
+                \ringZero[R]}}$.
+        Let $H_h=\graphOnDomainOp{A\times B}{p}{\Apply{\logicalIfSetOp}{
+                \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                f(\fst{p})*_{R}h(\snd{p}),
+                \ringZero[R]}}$.
+        $\apply{\MvPolyMul{R}{I}{f}{s}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{A\times B}{H_s}$ and
+            $\apply{\MvPolyMul{R}{I}{f}{g}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{A\times B}{H_g}$ and
+            $\apply{\MvPolyMul{R}{I}{f}{h}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{A\times B}{H_h}$ by
+            \auto{mv_poly_mul_apply_on_box,subseteq_refl}.
+        Show that $H_s\in\funs{A\times B}{\carrier[R]}$ and
+            $H_g\in\funs{A\times B}{\carrier[R]}$ and
+            $H_h\in\funs{A\times B}{\carrier[R]}$.
+        \begin{subproof}
+            Show that for every $p\in A\times B$ we have
+                $\Apply{\logicalIfSetOp}{\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                    f(\fst{p})*_{R}s(\snd{p}),\ringZero[R]}\in\carrier[R]$
+                and $\Apply{\logicalIfSetOp}{\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                    f(\fst{p})*_{R}g(\snd{p}),\ringZero[R]}\in\carrier[R]$
+                and $\Apply{\logicalIfSetOp}{\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                    f(\fst{p})*_{R}h(\snd{p}),\ringZero[R]}\in\carrier[R]$.
+            \begin{subproof}
+                Fix $p\in A\times B$.
+                $\fst{p}\in A$ and $\snd{p}\in B$ by \obv{fst_type,snd_type}.
+                $\fst{p},\snd{p}\in\MvMonomials{I}$ by \obv{subseteq}.
+                $f(\fst{p}),s(\snd{p}),g(\snd{p}),h(\snd{p})\in\carrier[R]$ by
+                    \obv{funs_type_apply}.
+                $f(\fst{p})*_{R}s(\snd{p})\in\carrier[R]$ and
+                    $f(\fst{p})*_{R}g(\snd{p})\in\carrier[R]$ and
+                    $f(\fst{p})*_{R}h(\snd{p})\in\carrier[R]$ and
+                    $\ringZero[R]\in\carrier[R]$ by
+                    \obv{ring_mul_type,ring_zero_type}.
+                \begin{byCase}
+                    \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma$.}
+                        Follows by \auto{logical_if_set_true}.
+                    \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}\neq\gamma$.}
+                        Follows by \auto{logical_if_set_false}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type}.
+        \end{subproof}
+        Show that for every $p\in A\times B$ we have
+            $H_s(p)=H_g(p)+_{R}H_h(p)$.
+        \begin{subproof}
+            Fix $p\in A\times B$.
+            $\fst{p}\in A$ and $\snd{p}\in B$ by \obv{fst_type,snd_type}.
+            $\fst{p},\snd{p}\in\MvMonomials{I}$ by \obv{subseteq}.
+            $f(\fst{p}),g(\snd{p}),h(\snd{p})\in\carrier[R]$ by
+                \obv{funs_type_apply}.
+            $s(\snd{p})=g(\snd{p})+_{R}h(\snd{p})$ by
+                \obv{mv_poly_add_apply}.
+            $\ringZero[R]\in\carrier[R]$ by \obv{ring_zero_type}.
+            \begin{byCase}
+                \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma$.}
+                    $H_s(p)=f(\fst{p})*_{R}s(\snd{p})$ and
+                        $H_g(p)=f(\fst{p})*_{R}g(\snd{p})$ and
+                        $H_h(p)=f(\fst{p})*_{R}h(\snd{p})$ by
+                        \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                    Follows by \auto{ring_distributive_left}.
+                \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}\neq\gamma$.}
+                    $H_s(p)=\ringZero[R]$ and $H_g(p)=\ringZero[R]$ and
+                        $H_h(p)=\ringZero[R]$ by
+                        \auto{logical_graph_on_domain_apply,
+                            logical_if_set_false}.
+                    Follows by \auto{ring_add_zero_left}.
+            \end{byCase}
+        \end{subproof}
+        $\finiteSum{\AdditiveGroup{R}}{A\times B}{H_s}
+            =\finiteSum{\AdditiveGroup{R}}{A\times B}{H_g}+_{R}\finiteSum{\AdditiveGroup{R}}{A\times B}{H_h}$ by
+            \obv{ring_finite_sum_add_values}.
+        Follows by \auto{mv_poly_add_apply}.
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_mul_distrib_right}
+    Let $R$ be a ring.
+    Let $f,g,h\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyMul{R}{I}{\MvPolyAdd{R}{I}{f}{g}}{h}
+        =\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{f}{h}}{\MvPolyMul{R}{I}{g}{h}}$.
+\end{theorem}
+\begin{proof}
+    $f,g,h\in\funs{\MvMonomials{I}}{\carrier[R]}$ and
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ is finite and
+        $\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ is finite and
+        $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    Let $s=\MvPolyAdd{R}{I}{f}{g}$.
+    $s\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_add_type}.
+    $s\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    $\MvPolyMul{R}{I}{s}{h},\MvPolyMul{R}{I}{f}{h},\MvPolyMul{R}{I}{g}{h}
+        \in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_mul_type}.
+    $\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{f}{h}}{\MvPolyMul{R}{I}{g}{h}}
+        \in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_add_type}.
+    Let $A=\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}
+            \union\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ and
+        $B=\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$.
+    $A$ is finite by \obv{union_of_finite_is_finite}.
+    $A\subseteq\MvMonomials{I}$ and $B\subseteq\MvMonomials{I}$ by
+        \auto{support_on_subseteq,union_iff,subseteq}.
+    $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}\subseteq A$ and
+        $\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}\subseteq A$ by
+        \auto{union_iff,subseteq}.
+    Show that $\supportOn{\MvMonomials{I}}{s}{\ringZero[R]}\subseteq A$.
+    \begin{subproof}
+        Show that every element of $\supportOn{\MvMonomials{I}}{s}{\ringZero[R]}$
+            is an element of $A$.
+        \begin{subproof}
+            Fix $\alpha\in\supportOn{\MvMonomials{I}}{s}{\ringZero[R]}$.
+            $\alpha\in\MvMonomials{I}$ and $s(\alpha)\neq\ringZero[R]$ by
+                \obv{support_on_iff}.
+            $s(\alpha)=f(\alpha)+_{R}g(\alpha)$ by
+                \obv{mv_poly_add_apply}.
+            $\ringZero[R]\in\carrier[R]$ by \obv{ring_zero_type}.
+            \begin{byCase}
+                \caseOf{$f(\alpha)\neq\ringZero[R]$.}
+                    $\alpha\in\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+                \caseOf{$f(\alpha)=\ringZero[R]$.}
+                    Show that $g(\alpha)\neq\ringZero[R]$.
+                    \begin{subproof}
+                        Assume $g(\alpha)=\ringZero[R]$.
+                        $\ringZero[R]+_{R}\ringZero[R]=\ringZero[R]$ by
+                            \obv{ring_add_zero_left}.
+                        Contradiction.
+                    \end{subproof}
+                    $\alpha\in\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $A\times B$ is finite by \obv{finite_times}.
+    Show that for every $\gamma\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyMul{R}{I}{s}{h}}{\gamma}
+            =\apply{\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{f}{h}}
+                {\MvPolyMul{R}{I}{g}{h}}}{\gamma}$.
+    \begin{subproof}
+        Fix $\gamma\in\MvMonomials{I}$.
+        Let $H_s=\graphOnDomainOp{A\times B}{p}{\Apply{\logicalIfSetOp}{
+                \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                s(\fst{p})*_{R}h(\snd{p}),
+                \ringZero[R]}}$.
+        Let $H_f=\graphOnDomainOp{A\times B}{p}{\Apply{\logicalIfSetOp}{
+                \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                f(\fst{p})*_{R}h(\snd{p}),
+                \ringZero[R]}}$.
+        Let $H_g=\graphOnDomainOp{A\times B}{p}{\Apply{\logicalIfSetOp}{
+                \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                g(\fst{p})*_{R}h(\snd{p}),
+                \ringZero[R]}}$.
+        $\apply{\MvPolyMul{R}{I}{s}{h}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{A\times B}{H_s}$ and
+            $\apply{\MvPolyMul{R}{I}{f}{h}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{A\times B}{H_f}$ and
+            $\apply{\MvPolyMul{R}{I}{g}{h}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{A\times B}{H_g}$ by
+            \auto{mv_poly_mul_apply_on_box,subseteq_refl}.
+        Show that $H_s\in\funs{A\times B}{\carrier[R]}$ and
+            $H_f\in\funs{A\times B}{\carrier[R]}$ and
+            $H_g\in\funs{A\times B}{\carrier[R]}$.
+        \begin{subproof}
+            Show that for every $p\in A\times B$ we have
+                $\Apply{\logicalIfSetOp}{\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                    s(\fst{p})*_{R}h(\snd{p}),\ringZero[R]}\in\carrier[R]$
+                and $\Apply{\logicalIfSetOp}{\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                    f(\fst{p})*_{R}h(\snd{p}),\ringZero[R]}\in\carrier[R]$
+                and $\Apply{\logicalIfSetOp}{\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                    g(\fst{p})*_{R}h(\snd{p}),\ringZero[R]}\in\carrier[R]$.
+            \begin{subproof}
+                Fix $p\in A\times B$.
+                $\fst{p}\in A$ and $\snd{p}\in B$ by \obv{fst_type,snd_type}.
+                $\fst{p},\snd{p}\in\MvMonomials{I}$ by \obv{subseteq}.
+                $s(\fst{p}),f(\fst{p}),g(\fst{p}),h(\snd{p})\in\carrier[R]$ by
+                    \obv{funs_type_apply}.
+                $s(\fst{p})*_{R}h(\snd{p})\in\carrier[R]$ and
+                    $f(\fst{p})*_{R}h(\snd{p})\in\carrier[R]$ and
+                    $g(\fst{p})*_{R}h(\snd{p})\in\carrier[R]$ and
+                    $\ringZero[R]\in\carrier[R]$ by
+                    \obv{ring_mul_type,ring_zero_type}.
+                \begin{byCase}
+                    \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma$.}
+                        Follows by \auto{logical_if_set_true}.
+                    \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}\neq\gamma$.}
+                        Follows by \auto{logical_if_set_false}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type}.
+        \end{subproof}
+        Show that for every $p\in A\times B$ we have
+            $H_s(p)=H_f(p)+_{R}H_g(p)$.
+        \begin{subproof}
+            Fix $p\in A\times B$.
+            $\fst{p}\in A$ and $\snd{p}\in B$ by \obv{fst_type,snd_type}.
+            $\fst{p},\snd{p}\in\MvMonomials{I}$ by \obv{subseteq}.
+            $f(\fst{p}),g(\fst{p}),h(\snd{p})\in\carrier[R]$ by
+                \obv{funs_type_apply}.
+            $s(\fst{p})=f(\fst{p})+_{R}g(\fst{p})$ by
+                \obv{mv_poly_add_apply}.
+            $\ringZero[R]\in\carrier[R]$ by \obv{ring_zero_type}.
+            \begin{byCase}
+                \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma$.}
+                    $H_s(p)=s(\fst{p})*_{R}h(\snd{p})$ and
+                        $H_f(p)=f(\fst{p})*_{R}h(\snd{p})$ and
+                        $H_g(p)=g(\fst{p})*_{R}h(\snd{p})$ by
+                        \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                    Follows by \auto{ring_distributive_right}.
+                \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}\neq\gamma$.}
+                    $H_s(p)=\ringZero[R]$ and $H_f(p)=\ringZero[R]$ and
+                        $H_g(p)=\ringZero[R]$ by
+                        \auto{logical_graph_on_domain_apply,
+                            logical_if_set_false}.
+                    Follows by \auto{ring_add_zero_left}.
+            \end{byCase}
+        \end{subproof}
+        $\finiteSum{\AdditiveGroup{R}}{A\times B}{H_s}
+            =\finiteSum{\AdditiveGroup{R}}{A\times B}{H_f}+_{R}\finiteSum{\AdditiveGroup{R}}{A\times B}{H_g}$ by
+            \obv{ring_finite_sum_add_values}.
+        Follows by \auto{mv_poly_add_apply}.
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_mul_comm}
+    Let $R$ be a commutative ring.
+    Let $f,g\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyMul{R}{I}{f}{g}=\MvPolyMul{R}{I}{g}{f}$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $f,g\in\funs{\MvMonomials{I}}{\carrier[R]}$ and
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ is finite and
+        $\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    Let $A=\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ and
+        $B=\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$.
+    $A\subseteq\MvMonomials{I}$ and $B\subseteq\MvMonomials{I}$ by
+        \obv{support_on_subseteq}.
+    $\MvPolyMul{R}{I}{f}{g},\MvPolyMul{R}{I}{g}{f}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_mul_type}.
+    $A\times B$ is finite and $B\times A$ is finite by \obv{finite_times}.
+    Show that for every $\gamma\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyMul{R}{I}{f}{g}}{\gamma}
+            =\apply{\MvPolyMul{R}{I}{g}{f}}{\gamma}$.
+    \begin{subproof}
+        Fix $\gamma\in\MvMonomials{I}$.
+        Let $H=\graphOnDomainOp{A\times B}{p}{\Apply{\logicalIfSetOp}{
+                \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                f(\fst{p})*_{R}g(\snd{p}),
+                \ringZero[R]}}$.
+        Let $K=\graphOnDomainOp{B\times A}{q}{\Apply{\logicalIfSetOp}{
+                \MvMonAdd{I}{\fst{q}}{\snd{q}}=\gamma,
+                g(\fst{q})*_{R}f(\snd{q}),
+                \ringZero[R]}}$.
+        $\apply{\MvPolyMul{R}{I}{f}{g}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{A\times B}{H}$ and
+            $\apply{\MvPolyMul{R}{I}{g}{f}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{B\times A}{K}$ by
+            \auto{mv_poly_mul_apply_on_box,subseteq_refl}.
+        Show that $H\in\funs{A\times B}{\carrier[R]}$ and
+            $K\in\funs{B\times A}{\carrier[R]}$.
+        \begin{subproof}
+            Show that for every $p\in A\times B$ we have
+                $\Apply{\logicalIfSetOp}{\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                    f(\fst{p})*_{R}g(\snd{p}),\ringZero[R]}
+                \in\carrier[R]$.
+            \begin{subproof}
+                Fix $p\in A\times B$.
+                $\fst{p}\in A$ and $\snd{p}\in B$ by \obv{fst_type,snd_type}.
+                $\fst{p},\snd{p}\in\MvMonomials{I}$ by \obv{subseteq}.
+                $f(\fst{p}),g(\snd{p})\in\carrier[R]$ by \obv{funs_type_apply}.
+                $f(\fst{p})*_{R}g(\snd{p})\in\carrier[R]$ and
+                    $\ringZero[R]\in\carrier[R]$ by
+                    \obv{ring_mul_type,ring_zero_type}.
+                \begin{byCase}
+                    \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma$.}
+                        Follows by \auto{logical_if_set_true}.
+                    \caseOf{$\MvMonAdd{I}{\fst{p}}{\snd{p}}\neq\gamma$.}
+                        Follows by \auto{logical_if_set_false}.
+                \end{byCase}
+            \end{subproof}
+            Show that for every $q\in B\times A$ we have
+                $\Apply{\logicalIfSetOp}{\MvMonAdd{I}{\fst{q}}{\snd{q}}=\gamma,
+                    g(\fst{q})*_{R}f(\snd{q}),\ringZero[R]}
+                \in\carrier[R]$.
+            \begin{subproof}
+                Fix $q\in B\times A$.
+                $\fst{q}\in B$ and $\snd{q}\in A$ by \obv{fst_type,snd_type}.
+                $\fst{q},\snd{q}\in\MvMonomials{I}$ by \obv{subseteq}.
+                $g(\fst{q}),f(\snd{q})\in\carrier[R]$ by \obv{funs_type_apply}.
+                $g(\fst{q})*_{R}f(\snd{q})\in\carrier[R]$ and
+                    $\ringZero[R]\in\carrier[R]$ by
+                    \obv{ring_mul_type,ring_zero_type}.
+                \begin{byCase}
+                    \caseOf{$\MvMonAdd{I}{\fst{q}}{\snd{q}}=\gamma$.}
+                        Follows by \auto{logical_if_set_true}.
+                    \caseOf{$\MvMonAdd{I}{\fst{q}}{\snd{q}}\neq\gamma$.}
+                        Follows by \auto{logical_if_set_false}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type}.
+        \end{subproof}
+        Let $s=\productSwap{B}{A}$.
+        $s\in\bijections{B\times A}{A\times B}$ by \obv{product_swap_bijection}.
+        $s\in\funs{B\times A}{A\times B}$ by \obv{bijections_to_funs}.
+        $H\circ s\in\funs{B\times A}{\carrier[R]}$ by \obv{funs_circ}.
+        $\finiteSum{\AdditiveGroup{R}}{B\times A}{H\circ s}
+            =\finiteSum{\AdditiveGroup{R}}{A\times B}{H}$ by
+            \obv{ring_finite_sum_reindex}.
+        Show that for every $q\in B\times A$ we have $(H\circ s)(q)=K(q)$.
+        \begin{subproof}
+            Fix $q\in B\times A$.
+            Take $b,a$ such that $q=(b,a)$ by \obv{times_elem_is_tuple}.
+            $b\in B$ and $a\in A$ by \auto{times_tuple_elim}.
+            $a,b\in\MvMonomials{I}$ by \obv{subseteq}.
+            $f(a),g(b)\in\carrier[R]$ by \obv{funs_type_apply}.
+            $s(q)=(a,b)$ by \auto{product_swap_apply}.
+            $(H\circ s)(q)=H((a,b))$ by
+                \auto{circ_apply,funs_is_function,funs_elim,funs_ran}.
+            $(a,b)\in A\times B$ by \obv{times_tuple_intro}.
+            $\MvMonAdd{I}{a}{b}=\MvMonAdd{I}{b}{a}$ by \obv{mv_mon_add_comm}.
+            $f(a)*_{R}g(b)=g(b)*_{R}f(a)$ by
+                \obv{commutative_ring_mul_commutative}.
+            \begin{byCase}
+                \caseOf{$\MvMonAdd{I}{b}{a}=\gamma$.}
+                    $H((a,b))=f(a)*_{R}g(b)$ and
+                        $K(q)=g(b)*_{R}f(a)$ by
+                        \auto{logical_graph_on_domain_apply,fst_eq,snd_eq,
+                            logical_if_set_true}.
+                    Follows by \auto.
+                \caseOf{$\MvMonAdd{I}{b}{a}\neq\gamma$.}
+                    $H((a,b))=\ringZero[R]$ and $K(q)=\ringZero[R]$ by
+                        \auto{logical_graph_on_domain_apply,fst_eq,snd_eq,
+                            logical_if_set_false}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        $\finiteSum{\AdditiveGroup{R}}{B\times A}{H\circ s}
+            =\finiteSum{\AdditiveGroup{R}}{B\times A}{K}$ by
+            \obv{ring_finite_sum_congr}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+To establish associativity cleanly, we expand any multivariate polynomial as
+the finite sum of its nonzero monomial terms and appeal to distributivity and
+monomial multiplication.  This finite-support decomposition also powers the
+universal evaluation homomorphism in the companion module.
+
+\begin{lemma}\label{mv_poly_support_induction}
+    Let $R$ be a ring.
+    Let $P\subseteq\MvPolyCarrier{R}{I}$.
+    Suppose $\MvPolyZero{R}{I}\in P$.
+    Suppose for all $f,g\in P$ we have $\MvPolyAdd{R}{I}{f}{g}\in P$.
+    Suppose for all $\alpha,c$ such that $\alpha\in\MvMonomials{I}$ and
+        $c\in\carrier[R]$ we have $\MvPolyMonomial{R}{I}{\alpha}{c}\in P$.
+    Then $P=\MvPolyCarrier{R}{I}$.
+\end{lemma}
+\begin{proof}
+    Show that every element of $\MvPolyCarrier{R}{I}$ is an element of $P$.
+    \begin{subproof}
+        Fix $f\in\MvPolyCarrier{R}{I}$.
+        $f\in\funs{\MvMonomials{I}}{\carrier[R]}$ and
+            $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ is finite by
+            \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+        Let $S=\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$.
+        $S\subseteq\MvMonomials{I}$ by \obv{support_on_subseteq}.
+        Let $C=\{F\in\pow{S}\mid
+            \graphOnDomainOp{\MvMonomials{I}}{\alpha}{\Apply{\logicalIfSetOp}{
+                    \alpha\in F,f(\alpha),\ringZero[R]}}\in P\}$.
+        Show that $\emptyset\in C$.
+        \begin{subproof}
+            $\emptyset\in\pow{S}$ by \obv{powerset_bottom}.
+            Let $h=\graphOnDomainOp{\MvMonomials{I}}{\alpha}{\Apply{\logicalIfSetOp}{
+                    \alpha\in\emptyset,f(\alpha),\ringZero[R]}}$.
+            Show that for every $\alpha\in\MvMonomials{I}$ we have
+                $\Apply{\logicalIfSetOp}{\alpha\in\emptyset,f(\alpha),
+                    \ringZero[R]}=\ringZero[R]$.
+            \begin{subproof}
+                Fix $\alpha\in\MvMonomials{I}$.
+                $\alpha\notin\emptyset$ by \obv{emptyset}.
+                Follows by \auto{logical_if_set_false}.
+            \end{subproof}
+            $h\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+                \auto{logical_graph_on_domain_type,ring_zero_type}.
+            $\MvPolyZero{R}{I}\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+                \obv{mv_poly_zero_type,mv_poly_carrier,
+                    finitely_supported_functions_iff}.
+            For every $\alpha\in\MvMonomials{I}$ we have
+                $h(\alpha)=\apply{\MvPolyZero{R}{I}}{\alpha}$ by
+                \auto{logical_graph_on_domain_apply,mv_poly_zero_apply}.
+            $h$ is a function and $\MvPolyZero{R}{I}$ is a function and
+                $\dom{h}=\MvMonomials{I}$ and
+                $\dom{\MvPolyZero{R}{I}}=\MvMonomials{I}$ by
+                \obv{funs_is_function,funs_elim}.
+            Hence $h=\MvPolyZero{R}{I}$ by \auto{funext_on_domain}.
+            Follows by \auto.
+        \end{subproof}
+        Show that for all $F,\beta$ such that $F\in C$ and $\beta\in S$ we have
+            $\cons{\beta}{F}\in C$.
+        \begin{subproof}
+            Fix $F,\beta$.
+            Assume $F\in C$ and $\beta\in S$.
+            $F\subseteq S$ by \obv{powerset_elim}.
+            $\cons{\beta}{F}\in\pow{S}$ by
+                \obv{cons_subseteq_intro,powerset_intro}.
+            Let $h_F=\graphOnDomainOp{\MvMonomials{I}}{\alpha}{\Apply{\logicalIfSetOp}{
+                    \alpha\in F,f(\alpha),\ringZero[R]}}$.
+            Let $h_1=\graphOnDomainOp{\MvMonomials{I}}{\alpha}{\Apply{\logicalIfSetOp}{
+                    \alpha\in\cons{\beta}{F},f(\alpha),\ringZero[R]}}$.
+            $h_F\in P$ by \auto.
+            \begin{byCase}
+                \caseOf{$\beta\in F$.}
+                    $\cons{\beta}{F}=F$ by \auto{setext,cons_iff}.
+                    Follows by \auto.
+                \caseOf{$\beta\notin F$.}
+                    $\beta\in\MvMonomials{I}$ by \obv{subseteq}.
+                    $f(\beta)\in\carrier[R]$ by \obv{funs_type_apply}.
+                    Let $m=\MvPolyMonomial{R}{I}{\beta}{f(\beta)}$.
+                    $m\in P$ by \auto.
+                    $h_F\in\MvPolyCarrier{R}{I}$ and $m\in\MvPolyCarrier{R}{I}$
+                        by \obv{subseteq}.
+                    Let $u=\MvPolyAdd{R}{I}{h_F}{m}$.
+                    $u\in P$ by \auto.
+                    $u\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+                        \obv{mv_poly_add_type,mv_poly_carrier,
+                            finitely_supported_functions_iff}.
+                    Show that $h_1\in\funs{\MvMonomials{I}}{\carrier[R]}$.
+                    \begin{subproof}
+                        Show that for every $\alpha\in\MvMonomials{I}$ we have
+                            $\Apply{\logicalIfSetOp}{\alpha\in\cons{\beta}{F},
+                                f(\alpha),\ringZero[R]}\in\carrier[R]$.
+                        \begin{subproof}
+                            Fix $\alpha\in\MvMonomials{I}$.
+                            $f(\alpha),\ringZero[R]\in\carrier[R]$ by
+                                \obv{funs_type_apply,ring_zero_type}.
+                            \begin{byCase}
+                                \caseOf{$\alpha\in\cons{\beta}{F}$.}
+                                    Follows by \auto{logical_if_set_true}.
+                                \caseOf{$\alpha\notin\cons{\beta}{F}$.}
+                                    Follows by \auto{logical_if_set_false}.
+                            \end{byCase}
+                        \end{subproof}
+                        Follows by \auto{logical_graph_on_domain_type}.
+                    \end{subproof}
+                    Show that for every $\alpha\in\MvMonomials{I}$ we have
+                        $h_1(\alpha)=u(\alpha)$.
+                    \begin{subproof}
+                        Fix $\alpha\in\MvMonomials{I}$.
+                        $f(\alpha),\ringZero[R]\in\carrier[R]$ by
+                            \obv{funs_type_apply,ring_zero_type}.
+                        $u(\alpha)=h_F(\alpha)+_{R}m(\alpha)$ by
+                            \obv{mv_poly_add_apply}.
+                        \begin{byCase}
+                            \caseOf{$\alpha=\beta$.}
+                                $\alpha\in\cons{\beta}{F}$ by \obv{cons_iff}.
+                                $h_1(\alpha)=f(\beta)$ by
+                                    \auto{logical_graph_on_domain_apply,
+                                        logical_if_set_true}.
+                                $h_F(\alpha)=\ringZero[R]$ by
+                                    \auto{logical_graph_on_domain_apply,
+                                        logical_if_set_false}.
+                                $m(\alpha)=f(\beta)$ by
+                                    \auto{mv_poly_monomial_apply_same}.
+                                Follows by \auto{ring_add_zero_left}.
+                            \caseOf{$\alpha\neq\beta$.}
+                                $m(\alpha)=\ringZero[R]$ by
+                                    \obv{mv_poly_monomial_apply_other}.
+                                \begin{byCase}
+                                    \caseOf{$\alpha\in F$.}
+                                        $\alpha\in\cons{\beta}{F}$ by
+                                            \obv{cons_iff}.
+                                        $h_1(\alpha)=f(\alpha)$ and
+                                            $h_F(\alpha)=f(\alpha)$ by
+                                            \auto{logical_graph_on_domain_apply,
+                                                logical_if_set_true}.
+                                        Follows by
+                                            \auto{ring_add_commutative,
+                                                ring_add_zero_left}.
+                                    \caseOf{$\alpha\notin F$.}
+                                        $\alpha\notin\cons{\beta}{F}$ by
+                                            \auto{cons_iff}.
+                                        $h_1(\alpha)=\ringZero[R]$ and
+                                            $h_F(\alpha)=\ringZero[R]$ by
+                                            \auto{logical_graph_on_domain_apply,
+                                                logical_if_set_false}.
+                                        Follows by \auto{ring_add_zero_left}.
+                                \end{byCase}
+                        \end{byCase}
+                    \end{subproof}
+                    $h_1$ is a function and $u$ is a function and
+                        $\dom{h_1}=\MvMonomials{I}$ and
+                        $\dom{u}=\MvMonomials{I}$ by
+                        \obv{funs_is_function,funs_elim}.
+                    Hence $h_1=u$ by \auto{funext_on_domain}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Hence $S\in C$ by \obv{finite_induction}.
+        Let $h_S=\graphOnDomainOp{\MvMonomials{I}}{\alpha}{\Apply{\logicalIfSetOp}{
+                \alpha\in S,f(\alpha),\ringZero[R]}}$.
+        $h_S\in P$ by \auto.
+        $h_S\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+            \obv{subseteq,mv_poly_carrier,finitely_supported_functions_iff}.
+        Show that for every $\alpha\in\MvMonomials{I}$ we have
+            $h_S(\alpha)=f(\alpha)$.
+        \begin{subproof}
+            Fix $\alpha\in\MvMonomials{I}$.
+            \begin{byCase}
+                \caseOf{$\alpha\in S$.}
+                    Follows by
+                        \auto{logical_graph_on_domain_apply,
+                            logical_if_set_true}.
+                \caseOf{$\alpha\notin S$.}
+                    $f(\alpha)=\ringZero[R]$ by \auto{support_on_iff}.
+                    Follows by
+                        \auto{logical_graph_on_domain_apply,
+                            logical_if_set_false}.
+            \end{byCase}
+        \end{subproof}
+        $h_S$ is a function and $f$ is a function and
+            $\dom{h_S}=\MvMonomials{I}$ and $\dom{f}=\MvMonomials{I}$ by
+            \obv{funs_is_function,funs_elim}.
+        Hence $h_S=f$ by \auto{funext_on_domain}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{setext,subseteq}.
+\end{proof}
+
+\begin{lemma}\label{mv_poly_mul_zero_left}
+    Let $R$ be a ring.
+    Let $g\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyMul{R}{I}{\MvPolyZero{R}{I}}{g}=\MvPolyZero{R}{I}$.
+\end{lemma}
+\begin{proof}
+    $\MvPolyZero{R}{I}\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_zero_type}.
+    $\MvPolyMul{R}{I}{\MvPolyZero{R}{I}}{g}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_mul_type}.
+    $g\in\funs{\MvMonomials{I}}{\carrier[R]}$ and
+        $\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    $\supportOn{\MvMonomials{I}}{\MvPolyZero{R}{I}}{\ringZero[R]}=\emptyset$ by
+        \auto{setext,support_on_iff,mv_poly_zero_apply,emptyset}.
+    $\emptyset$ is finite and $\emptyset\subseteq\MvMonomials{I}$ by
+        \obv{emptyset_is_finite,emptyset_subseteq}.
+    $\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}\subseteq\MvMonomials{I}$ by
+        \obv{support_on_subseteq}.
+    Show that for every $\gamma\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyMul{R}{I}{\MvPolyZero{R}{I}}{g}}{\gamma}
+            =\apply{\MvPolyZero{R}{I}}{\gamma}$.
+    \begin{subproof}
+        Fix $\gamma\in\MvMonomials{I}$.
+        Let $B=\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$.
+        Let $H=\graphOnDomainOp{\emptyset\times B}{p}{\Apply{\logicalIfSetOp}{
+                \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                \apply{\MvPolyZero{R}{I}}{\fst{p}}*_{R}g(\snd{p}),
+                \ringZero[R]}}$.
+        $\apply{\MvPolyMul{R}{I}{\MvPolyZero{R}{I}}{g}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{\emptyset\times B}{H}$ by
+            \auto{mv_poly_mul_apply_on_box,subseteq_refl}.
+        $\emptyset\times B$ is finite by \obv{finite_times}.
+        $H\in\funs{\emptyset\times B}{\carrier[R]}$ by
+            \auto{logical_graph_on_domain_type,times_elem_is_tuple,emptyset}.
+        For every $p\in\emptyset\times B$ we have $H(p)=\ringZero[R]$ by
+            \auto{times_elem_is_tuple,emptyset}.
+        Follows by \auto{ring_finite_sum_zero,mv_poly_zero_apply}.
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{lemma}\label{mv_poly_mul_zero_right}
+    Let $R$ be a ring.
+    Let $f\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyMul{R}{I}{f}{\MvPolyZero{R}{I}}=\MvPolyZero{R}{I}$.
+\end{lemma}
+\begin{proof}
+    $\MvPolyZero{R}{I}\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_zero_type}.
+    $\MvPolyMul{R}{I}{f}{\MvPolyZero{R}{I}}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_mul_type}.
+    $f\in\funs{\MvMonomials{I}}{\carrier[R]}$ and
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    $\supportOn{\MvMonomials{I}}{\MvPolyZero{R}{I}}{\ringZero[R]}=\emptyset$ by
+        \auto{setext,support_on_iff,mv_poly_zero_apply,emptyset}.
+    $\emptyset$ is finite and $\emptyset\subseteq\MvMonomials{I}$ by
+        \obv{emptyset_is_finite,emptyset_subseteq}.
+    $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}\subseteq\MvMonomials{I}$ by
+        \obv{support_on_subseteq}.
+    Show that for every $\gamma\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyMul{R}{I}{f}{\MvPolyZero{R}{I}}}{\gamma}
+            =\apply{\MvPolyZero{R}{I}}{\gamma}$.
+    \begin{subproof}
+        Fix $\gamma\in\MvMonomials{I}$.
+        Let $A=\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$.
+        Let $H=\graphOnDomainOp{A\times\emptyset}{p}{\Apply{\logicalIfSetOp}{
+                \MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma,
+                f(\fst{p})*_{R}\apply{\MvPolyZero{R}{I}}{\snd{p}},
+                \ringZero[R]}}$.
+        $\apply{\MvPolyMul{R}{I}{f}{\MvPolyZero{R}{I}}}{\gamma}
+            =\finiteSum{\AdditiveGroup{R}}{A\times\emptyset}{H}$ by
+            \auto{mv_poly_mul_apply_on_box,subseteq_refl}.
+        $A\times\emptyset$ is finite by \obv{finite_times}.
+        $H\in\funs{A\times\emptyset}{\carrier[R]}$ by
+            \auto{logical_graph_on_domain_type,times_elem_is_tuple,emptyset}.
+        For every $p\in A\times\emptyset$ we have $H(p)=\ringZero[R]$ by
+            \auto{times_elem_is_tuple,emptyset}.
+        Follows by \auto{ring_finite_sum_zero,mv_poly_zero_apply}.
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_mul_assoc}
+    Let $R$ be a ring.
+    Let $f,g,h\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyMul{R}{I}{f}{\MvPolyMul{R}{I}{g}{h}}
+        =\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{f}{g}}{h}$.
+\end{theorem}
+\begin{proof}
+    Let $P_1=\{u\in\MvPolyCarrier{R}{I}\mid
+        \text{for all $v,w\in\MvPolyCarrier{R}{I}$ we have
+            $\MvPolyMul{R}{I}{u}{\MvPolyMul{R}{I}{v}{w}}
+                =\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{u}{v}}{w}$}\}$.
+    $P_1\subseteq\MvPolyCarrier{R}{I}$ by \auto{subseteq}.
+    Show that $\MvPolyZero{R}{I}\in P_1$.
+    \begin{subproof}
+        $\MvPolyZero{R}{I}\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_zero_type}.
+        Show that for all $v,w\in\MvPolyCarrier{R}{I}$ we have
+            $\MvPolyMul{R}{I}{\MvPolyZero{R}{I}}{\MvPolyMul{R}{I}{v}{w}}
+                =\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{\MvPolyZero{R}{I}}{v}}{w}$.
+        \begin{subproof}
+            Fix $v,w\in\MvPolyCarrier{R}{I}$.
+            $\MvPolyMul{R}{I}{v}{w}\in\MvPolyCarrier{R}{I}$ by
+                \obv{mv_poly_mul_type}.
+            Follows by \auto{mv_poly_mul_zero_left}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $u_1,u_2\in P_1$ we have
+        $\MvPolyAdd{R}{I}{u_1}{u_2}\in P_1$.
+    \begin{subproof}
+        Fix $u_1,u_2\in P_1$.
+        $u_1,u_2\in\MvPolyCarrier{R}{I}$ by \auto.
+        $\MvPolyAdd{R}{I}{u_1}{u_2}\in\MvPolyCarrier{R}{I}$ by
+            \obv{mv_poly_add_type}.
+        Show that for all $v,w\in\MvPolyCarrier{R}{I}$ we have
+            $\MvPolyMul{R}{I}{\MvPolyAdd{R}{I}{u_1}{u_2}}
+                {\MvPolyMul{R}{I}{v}{w}}
+            =\MvPolyMul{R}{I}{\MvPolyMul{R}{I}
+                {\MvPolyAdd{R}{I}{u_1}{u_2}}{v}}{w}$.
+        \begin{subproof}
+            Fix $v,w\in\MvPolyCarrier{R}{I}$.
+            $\MvPolyMul{R}{I}{v}{w},\MvPolyMul{R}{I}{u_1}{v},
+                \MvPolyMul{R}{I}{u_2}{v}\in\MvPolyCarrier{R}{I}$ by
+                \obv{mv_poly_mul_type}.
+            $\MvPolyMul{R}{I}{\MvPolyAdd{R}{I}{u_1}{u_2}}
+                {\MvPolyMul{R}{I}{v}{w}}
+                =\MvPolyAdd{R}{I}
+                    {\MvPolyMul{R}{I}{u_1}{\MvPolyMul{R}{I}{v}{w}}}
+                    {\MvPolyMul{R}{I}{u_2}{\MvPolyMul{R}{I}{v}{w}}}$ by
+                \obv{mv_poly_mul_distrib_right}.
+            $\MvPolyMul{R}{I}{\MvPolyAdd{R}{I}{u_1}{u_2}}{v}
+                =\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{u_1}{v}}
+                    {\MvPolyMul{R}{I}{u_2}{v}}$ by
+                \obv{mv_poly_mul_distrib_right}.
+            $\MvPolyMul{R}{I}{\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{u_1}{v}}
+                {\MvPolyMul{R}{I}{u_2}{v}}}{w}
+                =\MvPolyAdd{R}{I}
+                    {\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{u_1}{v}}{w}}
+                    {\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{u_2}{v}}{w}}$ by
+                \obv{mv_poly_mul_distrib_right}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $\alpha,a$ such that $\alpha\in\MvMonomials{I}$ and
+        $a\in\carrier[R]$ we have $\MvPolyMonomial{R}{I}{\alpha}{a}\in P_1$.
+    \begin{subproof}
+        Fix $\alpha,a$.
+        Assume $\alpha\in\MvMonomials{I}$ and $a\in\carrier[R]$.
+        Let $m_1=\MvPolyMonomial{R}{I}{\alpha}{a}$.
+        $m_1\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_monomial_type}.
+        Let $P_2=\{v\in\MvPolyCarrier{R}{I}\mid
+            \text{for every $w\in\MvPolyCarrier{R}{I}$ we have
+                $\MvPolyMul{R}{I}{m_1}{\MvPolyMul{R}{I}{v}{w}}
+                    =\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{m_1}{v}}{w}$}\}$.
+        $P_2\subseteq\MvPolyCarrier{R}{I}$ by \auto{subseteq}.
+        Show that $\MvPolyZero{R}{I}\in P_2$.
+        \begin{subproof}
+            $\MvPolyZero{R}{I}\in\MvPolyCarrier{R}{I}$ by
+                \obv{mv_poly_zero_type}.
+            Show that for every $w\in\MvPolyCarrier{R}{I}$ we have
+                $\MvPolyMul{R}{I}{m_1}{\MvPolyMul{R}{I}{\MvPolyZero{R}{I}}{w}}
+                    =\MvPolyMul{R}{I}
+                        {\MvPolyMul{R}{I}{m_1}{\MvPolyZero{R}{I}}}{w}$.
+            \begin{subproof}
+                Fix $w\in\MvPolyCarrier{R}{I}$.
+                Follows by \auto{mv_poly_mul_zero_left,mv_poly_mul_zero_right}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Show that for all $v_1,v_2\in P_2$ we have
+            $\MvPolyAdd{R}{I}{v_1}{v_2}\in P_2$.
+        \begin{subproof}
+            Fix $v_1,v_2\in P_2$.
+            $v_1,v_2\in\MvPolyCarrier{R}{I}$ by \auto.
+            $\MvPolyAdd{R}{I}{v_1}{v_2}\in\MvPolyCarrier{R}{I}$ by
+                \obv{mv_poly_add_type}.
+            Show that for every $w\in\MvPolyCarrier{R}{I}$ we have
+                $\MvPolyMul{R}{I}{m_1}{\MvPolyMul{R}{I}
+                    {\MvPolyAdd{R}{I}{v_1}{v_2}}{w}}
+                =\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{m_1}
+                    {\MvPolyAdd{R}{I}{v_1}{v_2}}}{w}$.
+            \begin{subproof}
+                Fix $w\in\MvPolyCarrier{R}{I}$.
+                $\MvPolyMul{R}{I}{v_1}{w},\MvPolyMul{R}{I}{v_2}{w},
+                    \MvPolyMul{R}{I}{m_1}{v_1},\MvPolyMul{R}{I}{m_1}{v_2}
+                    \in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_mul_type}.
+                $\MvPolyMul{R}{I}{\MvPolyAdd{R}{I}{v_1}{v_2}}{w}
+                    =\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{v_1}{w}}
+                        {\MvPolyMul{R}{I}{v_2}{w}}$ by
+                    \obv{mv_poly_mul_distrib_right}.
+                $\MvPolyMul{R}{I}{m_1}{\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{v_1}{w}}
+                    {\MvPolyMul{R}{I}{v_2}{w}}}
+                    =\MvPolyAdd{R}{I}
+                        {\MvPolyMul{R}{I}{m_1}{\MvPolyMul{R}{I}{v_1}{w}}}
+                        {\MvPolyMul{R}{I}{m_1}{\MvPolyMul{R}{I}{v_2}{w}}}$ by
+                    \obv{mv_poly_mul_distrib_left}.
+                $\MvPolyMul{R}{I}{m_1}{\MvPolyAdd{R}{I}{v_1}{v_2}}
+                    =\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{m_1}{v_1}}
+                        {\MvPolyMul{R}{I}{m_1}{v_2}}$ by
+                    \obv{mv_poly_mul_distrib_left}.
+                $\MvPolyMul{R}{I}{\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{m_1}{v_1}}
+                    {\MvPolyMul{R}{I}{m_1}{v_2}}}{w}
+                    =\MvPolyAdd{R}{I}
+                        {\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{m_1}{v_1}}{w}}
+                        {\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{m_1}{v_2}}{w}}$ by
+                    \obv{mv_poly_mul_distrib_right}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Show that for all $\beta,b$ such that $\beta\in\MvMonomials{I}$ and
+            $b\in\carrier[R]$ we have $\MvPolyMonomial{R}{I}{\beta}{b}\in P_2$.
+        \begin{subproof}
+            Fix $\beta,b$.
+            Assume $\beta\in\MvMonomials{I}$ and $b\in\carrier[R]$.
+            Let $m_2=\MvPolyMonomial{R}{I}{\beta}{b}$.
+            $m_2\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_monomial_type}.
+            Let $P_3=\{w\in\MvPolyCarrier{R}{I}\mid
+                \MvPolyMul{R}{I}{m_1}{\MvPolyMul{R}{I}{m_2}{w}}
+                    =\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{m_1}{m_2}}{w}\}$.
+            $P_3\subseteq\MvPolyCarrier{R}{I}$ by \auto{subseteq}.
+            $\MvPolyZero{R}{I}\in P_3$ by
+                \auto{mv_poly_zero_type,mv_poly_mul_type,
+                    mv_poly_mul_zero_right}.
+            Show that for all $w_1,w_2\in P_3$ we have
+                $\MvPolyAdd{R}{I}{w_1}{w_2}\in P_3$.
+            \begin{subproof}
+                Fix $w_1,w_2\in P_3$.
+                $w_1,w_2\in\MvPolyCarrier{R}{I}$ by \auto.
+                $\MvPolyAdd{R}{I}{w_1}{w_2}\in\MvPolyCarrier{R}{I}$ by
+                    \obv{mv_poly_add_type}.
+                $\MvPolyMul{R}{I}{m_2}{w_1},\MvPolyMul{R}{I}{m_2}{w_2},
+                    \MvPolyMul{R}{I}{m_1}{m_2}\in\MvPolyCarrier{R}{I}$ by
+                    \obv{mv_poly_mul_type}.
+                $\MvPolyMul{R}{I}{m_2}{\MvPolyAdd{R}{I}{w_1}{w_2}}
+                    =\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{m_2}{w_1}}
+                        {\MvPolyMul{R}{I}{m_2}{w_2}}$ by
+                    \obv{mv_poly_mul_distrib_left}.
+                $\MvPolyMul{R}{I}{m_1}{\MvPolyAdd{R}{I}
+                    {\MvPolyMul{R}{I}{m_2}{w_1}}{\MvPolyMul{R}{I}{m_2}{w_2}}}
+                    =\MvPolyAdd{R}{I}
+                        {\MvPolyMul{R}{I}{m_1}{\MvPolyMul{R}{I}{m_2}{w_1}}}
+                        {\MvPolyMul{R}{I}{m_1}{\MvPolyMul{R}{I}{m_2}{w_2}}}$ by
+                    \obv{mv_poly_mul_distrib_left}.
+                $\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{m_1}{m_2}}
+                    {\MvPolyAdd{R}{I}{w_1}{w_2}}
+                    =\MvPolyAdd{R}{I}
+                        {\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{m_1}{m_2}}{w_1}}
+                        {\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{m_1}{m_2}}{w_2}}$ by
+                    \obv{mv_poly_mul_distrib_left}.
+                Follows by \auto.
+            \end{subproof}
+            Show that for all $\gamma,c$ such that $\gamma\in\MvMonomials{I}$
+                and $c\in\carrier[R]$ we have
+                $\MvPolyMonomial{R}{I}{\gamma}{c}\in P_3$.
+            \begin{subproof}
+                Fix $\gamma,c$.
+                Assume $\gamma\in\MvMonomials{I}$ and $c\in\carrier[R]$.
+                Let $m_3=\MvPolyMonomial{R}{I}{\gamma}{c}$.
+                $m_3\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_monomial_type}.
+                $\MvMonAdd{I}{\alpha}{\beta},\MvMonAdd{I}{\beta}{\gamma}
+                    \in\MvMonomials{I}$ by \obv{mv_mon_add_type}.
+                $a*_{R}b,b*_{R}c\in\carrier[R]$ by
+                    \obv{ring_mul_type}.
+                $\MvPolyMul{R}{I}{m_1}{\MvPolyMul{R}{I}{m_2}{m_3}}
+                    =\MvPolyMonomial{R}{I}
+                        {\MvMonAdd{I}{\alpha}{\MvMonAdd{I}{\beta}{\gamma}}}
+                        {a*_{R}(b*_{R}c)}$ by
+                    \auto{mv_poly_monomial_mul}.
+                $\MvPolyMul{R}{I}{\MvPolyMul{R}{I}{m_1}{m_2}}{m_3}
+                    =\MvPolyMonomial{R}{I}
+                        {\MvMonAdd{I}{\MvMonAdd{I}{\alpha}{\beta}}{\gamma}}
+                        {(a*_{R}b)*_{R}c}$ by
+                    \auto{mv_poly_monomial_mul}.
+                $\MvMonAdd{I}{\alpha}{\MvMonAdd{I}{\beta}{\gamma}}
+                    =\MvMonAdd{I}{\MvMonAdd{I}{\alpha}{\beta}}{\gamma}$ by
+                    \obv{mv_mon_add_assoc}.
+                $a*_{R}(b*_{R}c)
+                    =(a*_{R}b)*_{R}c$ by
+                    \obv{ring_mul_associative}.
+                Follows by \auto.
+            \end{subproof}
+            Hence $P_3=\MvPolyCarrier{R}{I}$ by
+                \obv{mv_poly_support_induction}.
+            Follows by \auto.
+        \end{subproof}
+        Hence $P_2=\MvPolyCarrier{R}{I}$ by \obv{mv_poly_support_induction}.
+        Follows by \auto.
+    \end{subproof}
+    Hence $P_1=\MvPolyCarrier{R}{I}$ by \obv{mv_poly_support_induction}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{The multivariate polynomial ring and algebra}
+
+Packaging the operations on $\MvPolyCarrier{R}{I}$ gives the exact ring
+$\MvPolyRing{R}{I}$, commutative whenever $R$ is commutative, and an exact
+$R$-algebra via the constant-polynomial embedding $\MvPolyCMap{R}{I}$.
+
+\begin{definition}\label{mv_poly_add_graph}
+    % @doc addition graph on `\MvPolyCarrier{R}{I}`
+    % @render +^{\mathrm{mv}}_{#1,#2}
+    $\mvPolyAddGraph{R}{I}=
+        \Apply{\binaryGraphOnOp}{\MvPolyCarrier{R}{I},\MvPolyCarrier{R}{I},
+            \fun{f,g:\Set}{\MvPolyAdd{R}{I}{f}{g}}}$.
+\end{definition}
+
+\begin{definition}\label{mv_poly_neg_graph}
+    % @doc negation graph on `\MvPolyCarrier{R}{I}`
+    % @render -^{\mathrm{mv}}_{#1,#2}
+    $\mvPolyNegGraph{R}{I}=
+        \graphOnDomainOp{\MvPolyCarrier{R}{I}}{f}{\MvPolyNeg{R}{I}{f}}$.
+\end{definition}
+
+\begin{definition}\label{mv_poly_mul_graph}
+    % @doc multiplication graph on `\MvPolyCarrier{R}{I}`
+    % @render \cdot^{\mathrm{mv}}_{#1,#2}
+    $\mvPolyMulGraph{R}{I}=
+        \Apply{\binaryGraphOnOp}{\MvPolyCarrier{R}{I},\MvPolyCarrier{R}{I},
+            \fun{f,g:\Set}{\MvPolyMul{R}{I}{f}{g}}}$.
+\end{definition}
+
+\begin{definition}\label{mv_poly_ring}
+    % @doc multivariate polynomial ring `R[X_i]_{i\in I}` over a ring `R` on an arbitrary index set `I` · exact ring on finitely supported coefficient functions
+    % @render #1\row{[X_{#2}]}
+    $\MvPolyRing{R}{I}=
+        \structure[ring]{
+            \carrier=\MvPolyCarrier{R}{I},
+            \ringAdd=\mvPolyAddGraph{R}{I},
+            \ringZero=\MvPolyZero{R}{I},
+            \ringNeg=\mvPolyNegGraph{R}{I},
+            \ringMul=\mvPolyMulGraph{R}{I},
+            \ringOne=\MvPolyOne{R}{I}
+        }$.
+\end{definition}
+
+\begin{proposition}\label{mv_poly_ring_fields}
+    Let $P=\MvPolyRing{R}{I}$.
+    Then
+    \begin{enumerate}
+        \item $\carrier[P]=\MvPolyCarrier{R}{I}$
+        \item $\ringAdd[P]=\mvPolyAddGraph{R}{I}$
+        \item $\ringZero[P]=\MvPolyZero{R}{I}$
+        \item $\ringNeg[P]=\mvPolyNegGraph{R}{I}$
+        \item $\ringMul[P]=\mvPolyMulGraph{R}{I}$
+        \item $\ringOne[P]=\MvPolyOne{R}{I}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{mv_poly_ring,
+            ringaggregateprojection_carrier,
+            ringaggregateprojection_ringAdd,
+            ringaggregateprojection_ringZero,
+            ringaggregateprojection_ringNeg,
+            ringaggregateprojection_ringMul,
+            ringaggregateprojection_ringOne}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_ring_ops}
+    Let $f,g\in\MvPolyCarrier{R}{I}$.
+    Then $f+_{\MvPolyRing{R}{I}}g=\MvPolyAdd{R}{I}{f}{g}$ and
+        $-_{\MvPolyRing{R}{I}}f=\MvPolyNeg{R}{I}{f}$ and
+        $f*_{\MvPolyRing{R}{I}}g=\MvPolyMul{R}{I}{f}{g}$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{mv_poly_ring_fields,mv_poly_add_graph,mv_poly_neg_graph,
+            mv_poly_mul_graph,logical_binary_graph_on_apply,
+            logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_ring_is_exact}
+    Let $R$ be a ring.
+    Then $\MvPolyRing{R}{I}$ is an exact ring.
+\end{theorem}
+\begin{proof}
+    Let $P=\MvPolyRing{R}{I}$ and $C=\MvPolyCarrier{R}{I}$.
+    $\carrier[P]=C$ and $\ringAdd[P]=\mvPolyAddGraph{R}{I}$ and
+        $\ringZero[P]=\MvPolyZero{R}{I}$ and $\ringNeg[P]=\mvPolyNegGraph{R}{I}$
+        and $\ringMul[P]=\mvPolyMulGraph{R}{I}$ and
+        $\ringOne[P]=\MvPolyOne{R}{I}$ by \obv{mv_poly_ring_fields}.
+    $\ringAdd[P]\in\funs{C\times C}{C}$ by
+        \auto{mv_poly_add_graph,logical_binary_graph_on_function,
+            mv_poly_add_type}.
+    $\ringZero[P]\in C$ by \obv{mv_poly_zero_type}.
+    $\ringNeg[P]\in\funs{C}{C}$ by
+        \auto{mv_poly_neg_graph,logical_graph_on_domain_type,mv_poly_neg_type}.
+    $\ringMul[P]\in\funs{C\times C}{C}$ by
+        \auto{mv_poly_mul_graph,logical_binary_graph_on_function,
+            mv_poly_mul_type}.
+    $\ringOne[P]\in C$ by \obv{mv_poly_one_type}.
+    For all $f,g,h\in C$ we have
+        $f+_{P}(g+_{P}h)=(f+_{P}g)+_{P}h$ by
+        \auto{mv_poly_ring_ops,mv_poly_add_type,mv_poly_add_assoc}.
+    For all $f,g\in C$ we have $f+_{P}g=g+_{P}f$ by
+        \auto{mv_poly_ring_ops,mv_poly_add_comm}.
+    For every $f\in C$ we have $\ringZero[P]+_{P}f=f$ by
+        \auto{mv_poly_ring_ops,mv_poly_zero_type,mv_poly_add_zero_left}.
+    For every $f\in C$ we have
+        $(-_{P}f)+_{P}f=\ringZero[P]$ by
+        \auto{mv_poly_ring_ops,mv_poly_neg_type,mv_poly_add_inv_left}.
+    For all $f,g,h\in C$ we have
+        $f*_{P}(g*_{P}h)=(f*_{P}g)*_{P}h$ by
+        \auto{mv_poly_ring_ops,mv_poly_mul_type,mv_poly_mul_assoc}.
+    For every $f\in C$ we have $\ringOne[P]*_{P}f=f$ by
+        \auto{mv_poly_ring_ops,mv_poly_one_type,mv_poly_mul_one_left}.
+    For every $f\in C$ we have $f*_{P}\ringOne[P]=f$ by
+        \auto{mv_poly_ring_ops,mv_poly_one_type,mv_poly_mul_one_right}.
+    Show that for all $f,g,h\in C$ we have
+        $f*_{P}(g+_{P}h)
+            =(f*_{P}g)+_{P}(f*_{P}h)$.
+    \begin{subproof}
+        Fix $f,g,h\in C$.
+        $\MvPolyAdd{R}{I}{g}{h},\MvPolyMul{R}{I}{f}{g},\MvPolyMul{R}{I}{f}{h}
+            \in C$ by \obv{mv_poly_add_type,mv_poly_mul_type}.
+        $f*_{P}(g+_{P}h)
+            =\MvPolyMul{R}{I}{f}{\MvPolyAdd{R}{I}{g}{h}}$ by
+            \auto{mv_poly_ring_ops}.
+        $(f*_{P}g)+_{P}(f*_{P}h)
+            =\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{f}{g}}{\MvPolyMul{R}{I}{f}{h}}$
+            by \auto{mv_poly_ring_ops}.
+        Follows by \auto{mv_poly_mul_distrib_left}.
+    \end{subproof}
+    Show that for all $f,g,h\in C$ we have
+        $(f+_{P}g)*_{P}h
+            =(f*_{P}h)+_{P}(g*_{P}h)$.
+    \begin{subproof}
+        Fix $f,g,h\in C$.
+        $\MvPolyAdd{R}{I}{f}{g},\MvPolyMul{R}{I}{f}{h},\MvPolyMul{R}{I}{g}{h}
+            \in C$ by \obv{mv_poly_add_type,mv_poly_mul_type}.
+        $(f+_{P}g)*_{P}h
+            =\MvPolyMul{R}{I}{\MvPolyAdd{R}{I}{f}{g}}{h}$ by
+            \auto{mv_poly_ring_ops}.
+        $(f*_{P}h)+_{P}(g*_{P}h)
+            =\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{f}{h}}{\MvPolyMul{R}{I}{g}{h}}$
+            by \auto{mv_poly_ring_ops}.
+        Follows by \auto{mv_poly_mul_distrib_right}.
+    \end{subproof}
+    Follows by \auto{mv_poly_ring,ringaggregateexact,ring}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_ring_is_commutative_ring}
+    Let $R$ be a commutative ring.
+    Then $\MvPolyRing{R}{I}$ is a commutative ring.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\MvPolyRing{R}{I}$ is an exact ring by \obv{mv_poly_ring_is_exact}.
+    For all $f,g\in\carrier[\MvPolyRing{R}{I}]$ we have
+        $f*_{\MvPolyRing{R}{I}}g=g*_{\MvPolyRing{R}{I}}f$ by
+        \auto{mv_poly_ring_fields,mv_poly_ring_ops,mv_poly_mul_comm}.
+    Follows by \obv{commutative_ring_intro}.
+\end{proof}
+
+\begin{definition}\label{mv_poly_C_map}
+    % @doc constant-polynomial ring homomorphism `R -> R[X_I]`
+    % @render \mathrm{C}^{\mathrm{map}}_{#1,#2}
+    $\MvPolyCMap{R}{I}=
+        \graphOnDomainOp{\carrier[R]}{c}{\MvPolyC{R}{I}{c}}$.
+\end{definition}
+
+\begin{proposition}\label{mv_poly_C_map_apply}
+    Let $c\in\carrier[R]$.
+    Then $\apply{\MvPolyCMap{R}{I}}{c}=\MvPolyC{R}{I}{c}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{mv_poly_C_map,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_C_is_ring_hom}
+    Let $R$ be a ring.
+    Then $\MvPolyCMap{R}{I}$ is a ring homomorphism from $R$ to
+        $\MvPolyRing{R}{I}$.
+\end{theorem}
+\begin{proof}
+    Let $P=\MvPolyRing{R}{I}$ and $e=\MvPolyCMap{R}{I}$.
+    $P$ is an exact ring by \obv{mv_poly_ring_is_exact}.
+    $e\in\funs{\carrier[R]}{\carrier[P]}$ by
+        \auto{mv_poly_C_map,logical_graph_on_domain_type,mv_poly_C_type,
+            mv_poly_ring_fields}.
+    $\MvMonZero{I}\in\MvMonomials{I}$ by \obv{mv_mon_zero_type}.
+    $\MvMonAdd{I}{\MvMonZero{I}}{\MvMonZero{I}}=\MvMonZero{I}$ by
+        \obv{mv_mon_add_zero_left}.
+    $\AdditiveGroup{R}$ is a group and $\AdditiveGroup{P}$ is a group by
+        \obv{additive_group_is_exact_commutative_group,
+            commutative_group_is_group}.
+    Show that for all $a,b\in\carrier[R]$ we have
+        $e(a+_{R}b)=e(a)+_{P}e(b)$.
+    \begin{subproof}
+        Fix $a,b\in\carrier[R]$.
+        $a+_{R}b\in\carrier[R]$ by \obv{ring_add_type}.
+        $\MvPolyC{R}{I}{a},\MvPolyC{R}{I}{b}\in\MvPolyCarrier{R}{I}$ by
+            \obv{mv_poly_C_type}.
+        Follows by
+            \auto{mv_poly_C_map_apply,mv_poly_ring_ops,mv_poly_C,
+                mv_poly_monomial_add}.
+    \end{subproof}
+    Hence $\groupHom{e}{\AdditiveGroup{R}}{\AdditiveGroup{P}}$ by
+        \auto{group_hom,additive_group_fields}.
+    $\MultiplicativeMonoid{R}$ is a monoid and
+        $\MultiplicativeMonoid{P}$ is a monoid by
+        \obv{multiplicative_monoid_is_exact_monoid}.
+    $\MultiplicativeMonoid{R}$ is a magma and
+        $\MultiplicativeMonoid{P}$ is a magma by \obv{monoid_is_magma}.
+    Show that for all $a,b\in\carrier[R]$ we have
+        $e(a*_{R}b)=e(a)*_{P}e(b)$.
+    \begin{subproof}
+        Fix $a,b\in\carrier[R]$.
+        $a*_{R}b\in\carrier[R]$ by \obv{ring_mul_type}.
+        $\MvPolyC{R}{I}{a},\MvPolyC{R}{I}{b}\in\MvPolyCarrier{R}{I}$ by
+            \obv{mv_poly_C_type}.
+        Follows by
+            \auto{mv_poly_C_map_apply,mv_poly_ring_ops,mv_poly_C,
+                mv_poly_monomial_mul}.
+    \end{subproof}
+    $e$ is a magma homomorphism from $\MultiplicativeMonoid{R}$ to
+        $\MultiplicativeMonoid{P}$ by
+        \auto{magma_hom,multiplicative_monoid_fields}.
+    $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+    $e(\ringOne[R])=\ringOne[P]$ by
+        \auto{mv_poly_C_map_apply,mv_poly_one,mv_poly_ring_fields}.
+    Hence $e$ is a monoid homomorphism from $\MultiplicativeMonoid{R}$ to
+        $\MultiplicativeMonoid{P}$ by
+        \auto{monoid_hom,multiplicative_monoid_fields}.
+    Follows by \obv{ring_hom}.
+\end{proof}
+
+\begin{definition}\label{mv_poly_algebra}
+    % @doc multivariate polynomial ring `R[X_I]` viewed as an exact `R`-algebra via `\MvPolyCMap{R}{I}`
+    % @render \mathrm{Alg}_{#1}(#1\row{[X_{#2}]})
+    Let $R$ be a commutative ring.
+    $\MvPolyAlgebra{R}{I}=
+        \RAlgebraOfHom{R}{\MvPolyRing{R}{I}}{\MvPolyCMap{R}{I}}$.
+\end{definition}
+
+\begin{proposition}\label{mv_poly_algebra_is_exact}
+    Let $R$ be a commutative ring.
+    Then $\MvPolyAlgebra{R}{I}$ is an exact algebra over $R$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\MvPolyRing{R}{I}$ is a commutative ring by
+        \obv{mv_poly_ring_is_commutative_ring}.
+    $\MvPolyCMap{R}{I}$ is a ring homomorphism from $R$ to $\MvPolyRing{R}{I}$
+        by \obv{mv_poly_C_is_ring_hom}.
+    Follows by \auto{mv_poly_algebra,r_algebra_of_commutative_hom_is_exact}.
+\end{proof}

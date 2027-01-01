@@ -1,0 +1,1815 @@
+\import{topology/manifold/derham/lie-derivative-identities.tex}
+\import{algebra/homology/chain-complex-record.tex}
+\import{algebra/module/basic/hom.tex}
+\import{algebra/module/basic/linear-inverse.tex}
+\import{algebra/module/basic/scalar-cancellation.tex}
+\import{algebra/module/basic/module-quotient-descent.tex}
+\import{analysis/frechet/scalar-segment-error.tex}
+\import{topology/properties/connectedness.tex}
+
+\section{The de Rham cochain complex and cohomology algebra}
+
+Packaging the spaces $\Omega^k(M)$ of smooth differential $k$-forms and the
+exterior derivative $d^k : \Omega^k(M) \to \Omega^{k+1}(M)$ directly into the
+library's bundled chain complex record yields the de Rham cochain complex
+$\Omega^\bullet(M)$.  We equip its cohomology groups with their natural real
+vector space structure $H^k_{\mathrm{dR}}(M)$ whose additive group coincides
+identically with the cohomology groups of $\Omega^\bullet(M)$, construct the
+induced graded-commutative associative wedge product, establish contravariant
+functoriality $F^* : H^\bullet_{\mathrm{dR}}(N) \to H^\bullet_{\mathrm{dR}}(M)$
+as a graded algebra homomorphism, and prove the basic structural theorems:
+characterization of $H^0_{\mathrm{dR}}(M)$ via locally constant functions
+(giving $H^0_{\mathrm{dR}}(M) \cong \mathbb{R}$ when $M$ is connected and
+nonempty), vanishing $H^k_{\mathrm{dR}}(M) = 0$ for $k > \dim M$, and the
+empty and $0$-dimensional manifold cases.
+
+\subsection{The real vector space of smooth k-forms and the de Rham complex}
+
+\begin{definition}[Set of smooth differential k-forms]
+\label{smooth_forms_set}
+    % @doc set of all smooth differential `k`-forms on finite-dimensional smooth manifold `M`
+    % @render \mathrm{car}(Ω^{#2}(#1))
+    Let $M$ be a finite-dimensional smooth manifold.
+    $\SmoothFormsSet{M}{k}
+        =\{\omega\in\funs{\carrier[M]}{\unions{\repl{\carrier[M]}{
+            \fun{p:\Set}{\funs{\funs{k}{\ManifoldTangentFiber{M}{p}}}{\reals}}}}}\mid
+            \text{$\omega$ is a smooth $k$-form on $M$}\}$.
+\end{definition}
+
+\begin{proposition}[Membership in the set of smooth differential k-forms]
+\label{smooth_forms_set_iff}
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    For every $\omega$ we have $\omega\in\SmoothFormsSet{M}{k}$ iff
+        $\omega$ is a smooth $k$-form on $M$.
+\end{proposition}
+\begin{proof}
+    Fix $\omega$.
+    Let $U=\unions{\repl{\carrier[M]}{\fun{p:\Set}{\funs{\funs{k}{\ManifoldTangentFiber{M}{p}}}{\reals}}}}$.
+    Show that if $\omega$ is a smooth $k$-form on $M$, then $\omega\in\funs{\carrier[M]}{U}$.
+    \begin{subproof}
+        Assume $\omega$ is a smooth $k$-form on $M$.
+        $\omega$ is a function and $\dom{\omega}=\carrier[M]$ by \auto{smooth_k_form_data}.
+        Show that for every $p\in\carrier[M]$ we have $\omega(p)\in U$.
+        \begin{subproof}
+            Fix $p\in\carrier[M]$.
+            $\omega(p)\in\funs{\funs{k}{\ManifoldTangentFiber{M}{p}}}{\reals}$ by \auto{smooth_k_form_data}.
+            $\funs{\funs{k}{\ManifoldTangentFiber{M}{p}}}{\reals}\in
+                \repl{\carrier[M]}{\fun{x:\Set}{\funs{\funs{k}{\ManifoldTangentFiber{M}{x}}}{\reals}}}$ by
+                \auto{logical_replacement_iff}.
+            Follows by \auto{unions_iff}.
+        \end{subproof}
+        Follows by \auto{funs_intro}.
+    \end{subproof}
+    Follows by \auto{smooth_forms_set,logical_separation_iff}.
+\end{proof}
+
+\begin{definition}[Real vector space of smooth differential k-forms]
+\label{smooth_forms_module}
+    % @doc real vector space `Ω^k(M)` of smooth differential `k`-forms on finite-dimensional smooth manifold `M`
+    % @render Ω^{#2}(#1)
+    Let $M$ be a finite-dimensional smooth manifold.
+    $\SmoothFormsModule{M}{k}
+        =\structure[left module over \RealField]{
+            \carrier=\SmoothFormsSet{M}{k},
+            \mul=\graphOnDomainOp{\SmoothFormsSet{M}{k}\times\SmoothFormsSet{M}{k}}{z}{\FormAdd{M}{k}{\fst{z}}{\snd{z}}},
+            \neutral=\ZeroKForm{M}{k},
+            \groupInv=\graphOnDomainOp{\SmoothFormsSet{M}{k}}{\omega}{\FormScale{M}{k}{\realNeg{1}}{\omega}},
+            \scalarMul=\graphOnDomainOp{\reals\times\SmoothFormsSet{M}{k}}{z}{\FormScale{M}{k}{\fst{z}}{\snd{z}}}
+        }$.
+\end{definition}
+
+\begin{theorem}[Smooth differential k-forms form an exact real vector space]
+\label{smooth_forms_module_is_exact}
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    Let $V=\SmoothFormsModule{M}{k}$.
+    Then
+    \begin{enumerate}
+        \item $V$ is an exact left module over $\RealField$
+        \item $\carrier[V]=\SmoothFormsSet{M}{k}$
+        \item $\vectorZero[V]=\ZeroKForm{M}{k}$
+        \item for all $\alpha,\beta\in\carrier[V]$ we have
+            $\vectorAdd[V](\alpha,\beta)=\FormAdd{M}{k}{\alpha}{\beta}$ and
+            $\vectorNeg[V](\alpha)=\FormScale{M}{k}{\realNeg{1}}{\alpha}$
+        \item for all $a,\alpha$ such that $a\in\reals$ and $\alpha\in\carrier[V]$ we have
+            $a\bullet_{V}\alpha=\FormScale{M}{k}{a}{\alpha}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $R=\RealField$ and $S=\SmoothFormsSet{M}{k}$.
+    $R$ is a ring and $\carrier[R]=\reals$ and $\ringZero[R]=0$ and
+        $\ringOne[R]=1$ and $1\in\reals$ and $\realNeg{1}\in\reals$ by
+        \auto{real_field_is_ring,real_field_carrier,real_field_zero,real_field_one,
+            real_one_is_real,real_neg_closed}.
+    $\carrier[V]=S$ and
+        $\mul[V]=\graphOnDomainOp{S\times S}{z}{\FormAdd{M}{k}{\fst{z}}{\snd{z}}}$ and
+        $\neutral[V]=\ZeroKForm{M}{k}$ and
+        $\groupInv[V]=\graphOnDomainOp{S}{\omega}{\FormScale{M}{k}{\realNeg{1}}{\omega}}$ and
+        $\scalarMul[V]=\graphOnDomainOp{\reals\times S}{z}{\FormScale{M}{k}{\fst{z}}{\snd{z}}}$ by
+        \auto{smooth_forms_module,
+            left_moduleaggregateprojection_carrier,
+            left_moduleaggregateprojection_mul,
+            left_moduleaggregateprojection_neutral,
+            left_moduleaggregateprojection_groupInv,
+            left_moduleaggregateprojection_scalarMul}.
+    $\neutral[V]\in S$ and $\mul[V]\in\funs{S\times S}{S}$ and
+        $\groupInv[V]\in\funs{S}{S}$ and $\scalarMul[V]\in\funs{\carrier[R]\times S}{S}$ by
+        \auto{smooth_forms_set_iff,smooth_k_form_algebra,logical_graph_on_domain_type,
+            times_elem_is_tuple,fst_eq,snd_eq}.
+    For all $\alpha,\beta\in S$ we have
+        $\mul[V](\alpha,\beta)=\FormAdd{M}{k}{\alpha}{\beta}$ and
+        $\groupInv[V](\alpha)=\FormScale{M}{k}{\realNeg{1}}{\alpha}$ by
+        \auto{logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq}.
+    For all $a,\alpha$ such that $a\in\reals$ and $\alpha\in S$ we have
+        $a\bullet_{V}\alpha=\FormScale{M}{k}{a}{\alpha}$ by
+        \auto{logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq}.
+    Show that for all $\alpha,\beta,\gamma\in S$ we have
+        $\mul[V](\mul[V](\alpha,\beta),\gamma)=\mul[V](\alpha,\mul[V](\beta,\gamma))$ and
+        $\mul[V](\alpha,\beta)=\mul[V](\beta,\alpha)$ and
+        $\mul[V](\neutral[V],\alpha)=\alpha$ and
+        $\mul[V](\alpha,\neutral[V])=\alpha$ and
+        $\mul[V](\groupInv[V](\alpha),\alpha)=\neutral[V]$ and
+        $\mul[V](\alpha,\groupInv[V](\alpha))=\neutral[V]$.
+    \begin{subproof}
+        Fix $\alpha,\beta,\gamma\in S$.
+        $\alpha$ is a smooth $k$-form on $M$ and $\beta$ is a smooth $k$-form on $M$ and
+            $\gamma$ is a smooth $k$-form on $M$ and
+            $\ZeroKForm{M}{k}$ is a smooth $k$-form on $M$ and
+            $\FormAdd{M}{k}{\alpha}{\beta}$ is a smooth $k$-form on $M$ and
+            $\FormAdd{M}{k}{\beta}{\gamma}$ is a smooth $k$-form on $M$ and
+            $\FormScale{M}{k}{\realNeg{1}}{\alpha}$ is a smooth $k$-form on $M$ by
+            \auto{smooth_forms_set_iff,smooth_k_form_algebra}.
+        Show that for every $x\in\carrier[M]$ we have for every $v\in\funs{k}{\ManifoldTangentFiber{M}{x}}$ we have
+            $\apply{\apply{\FormAdd{M}{k}{\FormAdd{M}{k}{\alpha}{\beta}}{\gamma}}{x}}{v}
+                =\apply{\apply{\FormAdd{M}{k}{\alpha}{\FormAdd{M}{k}{\beta}{\gamma}}}{x}}{v}$ and
+            $\apply{\apply{\FormAdd{M}{k}{\alpha}{\beta}}{x}}{v}
+                =\apply{\apply{\FormAdd{M}{k}{\beta}{\alpha}}{x}}{v}$ and
+            $\apply{\apply{\FormAdd{M}{k}{\ZeroKForm{M}{k}}{\alpha}}{x}}{v}=\apply{\alpha(x)}{v}$ and
+            $\apply{\apply{\FormAdd{M}{k}{\alpha}{\ZeroKForm{M}{k}}}{x}}{v}=\apply{\alpha(x)}{v}$ and
+            $\apply{\apply{\FormAdd{M}{k}{\FormScale{M}{k}{\realNeg{1}}{\alpha}}{\alpha}}{x}}{v}
+                =\apply{\apply{\ZeroKForm{M}{k}}{x}}{v}$ and
+            $\apply{\apply{\FormAdd{M}{k}{\alpha}{\FormScale{M}{k}{\realNeg{1}}{\alpha}}}{x}}{v}
+                =\apply{\apply{\ZeroKForm{M}{k}}{x}}{v}$.
+        \begin{subproof}
+            Fix $x\in\carrier[M]$.
+            Fix $v\in\funs{k}{\ManifoldTangentFiber{M}{x}}$.
+            Let $u_1=\apply{\alpha(x)}{v}$, $u_2=\apply{\beta(x)}{v}$, and $u_3=\apply{\gamma(x)}{v}$.
+            $u_1,u_2,u_3\in\reals$ by \auto{smooth_k_form_data,funs_type_apply}.
+            $\apply{\apply{\ZeroKForm{M}{k}}{x}}{v}=0$ and
+                $\apply{\apply{\FormAdd{M}{k}{\alpha}{\beta}}{x}}{v}=\realAdd{u_1}{u_2}$ and
+                $\apply{\apply{\FormAdd{M}{k}{\beta}{\alpha}}{x}}{v}=\realAdd{u_2}{u_1}$ and
+                $\apply{\apply{\FormAdd{M}{k}{\beta}{\gamma}}{x}}{v}=\realAdd{u_2}{u_3}$ and
+                $\apply{\apply{\FormScale{M}{k}{\realNeg{1}}{\alpha}}{x}}{v}=\realMul{\realNeg{1}}{u_1}$ by
+                \auto{derham_form_algebra_apply}.
+            Follows by \auto{derham_form_algebra_apply,real_add_associative,real_add_commutative,
+                real_add_zero_left,real_add_zero_right,real_neg_one_mul,real_add_inverse_left,
+                real_add_inverse_right}.
+        \end{subproof}
+        $\FormAdd{M}{k}{\FormAdd{M}{k}{\alpha}{\beta}}{\gamma}
+                =\FormAdd{M}{k}{\alpha}{\FormAdd{M}{k}{\beta}{\gamma}}$ and
+            $\FormAdd{M}{k}{\alpha}{\beta}=\FormAdd{M}{k}{\beta}{\alpha}$ and
+            $\FormAdd{M}{k}{\ZeroKForm{M}{k}}{\alpha}=\alpha$ and
+            $\FormAdd{M}{k}{\alpha}{\ZeroKForm{M}{k}}=\alpha$ and
+            $\FormAdd{M}{k}{\FormScale{M}{k}{\realNeg{1}}{\alpha}}{\alpha}=\ZeroKForm{M}{k}$ and
+            $\FormAdd{M}{k}{\alpha}{\FormScale{M}{k}{\realNeg{1}}{\alpha}}=\ZeroKForm{M}{k}$ by
+            \auto{derham_smooth_form_pointwise_ext,smooth_k_form_algebra}.
+        Follows by \auto{smooth_forms_set_iff}.
+    \end{subproof}
+    Show that for all $a,b\in\carrier[R]$ we have for all $\alpha,\beta\in S$ we have
+        $a\bullet_{V}\vectorAdd[V](\alpha,\beta)=\vectorAdd[V](a\bullet_{V}\alpha,a\bullet_{V}\beta)$ and
+        $(a+_{R}b)\bullet_{V}\alpha=\vectorAdd[V](a\bullet_{V}\alpha,b\bullet_{V}\alpha)$ and
+        $(a*_{R}b)\bullet_{V}\alpha=a\bullet_{V}(b\bullet_{V}\alpha)$ and
+        $\ringOne[R]\bullet_{V}\alpha=\alpha$.
+    \begin{subproof}
+        Fix $a,b\in\carrier[R]$.
+        Fix $\alpha,\beta\in S$.
+        $\alpha$ is a smooth $k$-form on $M$ and $\beta$ is a smooth $k$-form on $M$ and
+            $\FormAdd{M}{k}{\alpha}{\beta}$ is a smooth $k$-form on $M$ and
+            $\FormScale{M}{k}{a}{\alpha}$ is a smooth $k$-form on $M$ and
+            $\FormScale{M}{k}{a}{\beta}$ is a smooth $k$-form on $M$ and
+            $\FormScale{M}{k}{b}{\alpha}$ is a smooth $k$-form on $M$ and
+            $\ringAdd[R](a,b)=\realAdd{a}{b}$ and $\ringMul[R](a,b)=\realMul{a}{b}$ and
+            $\realAdd{a}{b}\in\reals$ and $\realMul{a}{b}\in\reals$ by
+            \auto{smooth_forms_set_iff,smooth_k_form_algebra,real_field_addition,
+                real_field_multiplication,real_add_closed,real_mul_closed}.
+        Show that for every $x\in\carrier[M]$ we have for every $v\in\funs{k}{\ManifoldTangentFiber{M}{x}}$ we have
+            $\apply{\apply{\FormScale{M}{k}{a}{\FormAdd{M}{k}{\alpha}{\beta}}}{x}}{v}
+                =\apply{\apply{\FormAdd{M}{k}{\FormScale{M}{k}{a}{\alpha}}{\FormScale{M}{k}{a}{\beta}}}{x}}{v}$ and
+            $\apply{\apply{\FormScale{M}{k}{\realAdd{a}{b}}{\alpha}}{x}}{v}
+                =\apply{\apply{\FormAdd{M}{k}{\FormScale{M}{k}{a}{\alpha}}{\FormScale{M}{k}{b}{\alpha}}}{x}}{v}$ and
+            $\apply{\apply{\FormScale{M}{k}{\realMul{a}{b}}{\alpha}}{x}}{v}
+                =\apply{\apply{\FormScale{M}{k}{a}{\FormScale{M}{k}{b}{\alpha}}}{x}}{v}$ and
+            $\apply{\apply{\FormScale{M}{k}{1}{\alpha}}{x}}{v}=\apply{\alpha(x)}{v}$.
+        \begin{subproof}
+            Fix $x\in\carrier[M]$.
+            Fix $v\in\funs{k}{\ManifoldTangentFiber{M}{x}}$.
+            Let $u_1=\apply{\alpha(x)}{v}$ and $u_2=\apply{\beta(x)}{v}$.
+            $u_1,u_2\in\reals$ by \auto{smooth_k_form_data,funs_type_apply}.
+            Follows by \auto{derham_form_algebra_apply,real_mul_distributive_left,
+                real_mul_distributive_right,real_mul_associative,real_mul_one_left}.
+        \end{subproof}
+        $\FormScale{M}{k}{a}{\FormAdd{M}{k}{\alpha}{\beta}}
+                =\FormAdd{M}{k}{\FormScale{M}{k}{a}{\alpha}}{\FormScale{M}{k}{a}{\beta}}$ and
+            $\FormScale{M}{k}{\realAdd{a}{b}}{\alpha}
+                =\FormAdd{M}{k}{\FormScale{M}{k}{a}{\alpha}}{\FormScale{M}{k}{b}{\alpha}}$ and
+            $\FormScale{M}{k}{\realMul{a}{b}}{\alpha}
+                =\FormScale{M}{k}{a}{\FormScale{M}{k}{b}{\alpha}}$ and
+            $\FormScale{M}{k}{1}{\alpha}=\alpha$ by
+            \auto{derham_smooth_form_pointwise_ext,smooth_k_form_algebra}.
+        Follows by \auto{smooth_forms_set_iff}.
+    \end{subproof}
+    $V$ is a magma by \auto{smooth_forms_module,left_moduleaggregateexact,magma}.
+    $V$ is a semigroup by \auto{smooth_forms_module,left_moduleaggregateexact,semigroup}.
+    $V$ is a unital magma by \auto{smooth_forms_module,left_moduleaggregateexact,unitalmagma}.
+    $V$ is a monoid by \auto{smooth_forms_module,left_moduleaggregateexact,monoid}.
+    $V$ is a group by \auto{smooth_forms_module,left_moduleaggregateexact,group}.
+    $V$ is a commutative group by \auto{smooth_forms_module,left_moduleaggregateexact,commutative_group}.
+    $V$ is a left module over $R$ by
+        \auto{smooth_forms_module,left_moduleaggregateexact,left_module}.
+    Follows by \auto{smooth_forms_module,left_moduleaggregateexact}.
+\end{proof}
+
+\begin{classification}\label{smooth_forms_module_is_module}
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    Then $\SmoothFormsModule{M}{k}$ is a left module over $\RealField$.
+\end{classification}
+\begin{proof}
+    Follows by \obv{smooth_forms_module_is_exact}.
+\end{proof}
+
+\begin{definition}[Exterior derivative linear map on smooth k-forms]
+\label{derham_differential}
+    % @doc exterior derivative linear map `d^k : Ω^k(M) \to Ω^{k+1}(M)` on finite-dimensional smooth manifold `M`
+    % @render \mathrm{d}_{#1}^{#2}
+    Let $M$ be a finite-dimensional smooth manifold.
+    $\DeRhamDifferential{M}{k}
+        =\graphOnDomainOp{\SmoothFormsSet{M}{k}}{\omega}{\choice{\{y\in\SmoothFormsSet{M}{\suc{k}}\mid
+                \text{if $k\in\naturals$, then $y=\ExteriorDerivative{M}{k}{\omega}$}\}}}$.
+\end{definition}
+
+\begin{theorem}[Linearity and square-zero law of the de Rham differential]
+\label{derham_differential_linear}
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    Then
+    \begin{enumerate}
+        \item $\DeRhamDifferential{M}{k}$ is a linear map from $\SmoothFormsModule{M}{k}$
+            to $\SmoothFormsModule{M}{\suc{k}}$ over $\RealField$
+        \item for every $\omega\in\SmoothFormsSet{M}{k}$ we have
+            $\apply{\DeRhamDifferential{M}{k}}{\omega}=\ExteriorDerivative{M}{k}{\omega}$ and
+            $\apply{\DeRhamDifferential{M}{\suc{k}}}{\apply{\DeRhamDifferential{M}{k}}{\omega}}
+                =\ZeroKForm{M}{\natPlusTwo{k}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\suc{k}\in\naturals$ and $\natPlusTwo{k}\in\naturals$ by \auto{omega_successor}.
+    Let $V=\SmoothFormsModule{M}{k}$, $W=\SmoothFormsModule{M}{\suc{k}}$, and
+        $d=\DeRhamDifferential{M}{k}$.
+    $V$ is a left module over $\RealField$ and $W$ is a left module over $\RealField$ and
+        $\carrier[V]=\SmoothFormsSet{M}{k}$ and $\carrier[W]=\SmoothFormsSet{M}{\suc{k}}$ by
+        \auto{smooth_forms_module_is_exact}.
+    Show that for every natural number $j$ we have for every $\omega\in\SmoothFormsSet{M}{j}$ we have
+        $\ExteriorDerivative{M}{j}{\omega}\in\SmoothFormsSet{M}{\suc{j}}$ and
+        $\choice{\{y\in\SmoothFormsSet{M}{\suc{j}}\mid
+            \text{if $j\in\naturals$, then $y=\ExteriorDerivative{M}{j}{\omega}$}\}}
+            =\ExteriorDerivative{M}{j}{\omega}$ and
+        $\apply{\DeRhamDifferential{M}{j}}{\omega}=\ExteriorDerivative{M}{j}{\omega}$.
+    \begin{subproof}
+        Fix $j\in\naturals$.
+        Fix $\omega\in\SmoothFormsSet{M}{j}$.
+        $\suc{j}\in\naturals$ and $\ExteriorDerivative{M}{j}{\omega}\in\SmoothFormsSet{M}{\suc{j}}$ by
+            \auto{omega_successor,smooth_forms_set_iff,exterior_derivative_is_smooth_k_form}.
+        Let $T=\{y\in\SmoothFormsSet{M}{\suc{j}}\mid
+            \text{if $j\in\naturals$, then $y=\ExteriorDerivative{M}{j}{\omega}$}\}$.
+        $\ExteriorDerivative{M}{j}{\omega}\in T$ by \auto{logical_separation_iff}.
+        $\choice{T}\in T$ by \auto{choice_in}.
+        $\choice{T}=\ExteriorDerivative{M}{j}{\omega}$ by \auto{logical_separation_iff}.
+        Follows by \auto{derham_differential,logical_graph_on_domain_apply}.
+    \end{subproof}
+    $d\in\funs{\carrier[V]}{\carrier[W]}$ by
+        \auto{derham_differential,logical_graph_on_domain_type}.
+    Show that for all $\alpha,\beta\in\carrier[V]$ we have
+        $d(\vectorAdd[V](\alpha,\beta))=\vectorAdd[W](d(\alpha),d(\beta))$.
+    \begin{subproof}
+        Fix $\alpha,\beta\in\carrier[V]$.
+        $\vectorAdd[V](\alpha,\beta)=\FormAdd{M}{k}{\alpha}{\beta}$ and
+            $\FormAdd{M}{k}{\alpha}{\beta}\in\SmoothFormsSet{M}{k}$ and
+            $d(\alpha)=\ExteriorDerivative{M}{k}{\alpha}$ and
+            $d(\beta)=\ExteriorDerivative{M}{k}{\beta}$ and
+            $d(\alpha),d(\beta)\in\carrier[W]$ by
+            \auto{smooth_forms_module_is_exact,smooth_forms_set_iff,smooth_k_form_algebra}.
+        Follows by \auto{smooth_forms_module_is_exact,smooth_forms_set_iff,
+            exterior_derivative_linearity,real_zero_is_real}.
+    \end{subproof}
+    Show that for all $a,\alpha$ such that $a\in\carrier[\RealField]$ and $\alpha\in\carrier[V]$ we have
+        $d(a\bullet_{V}\alpha)=a\bullet_{W}d(\alpha)$.
+    \begin{subproof}
+        Fix $a,\alpha$.
+        Assume $a\in\carrier[\RealField]$ and $\alpha\in\carrier[V]$.
+        $a\in\reals$ and $a\bullet_{V}\alpha=\FormScale{M}{k}{a}{\alpha}$ and
+            $\FormScale{M}{k}{a}{\alpha}\in\SmoothFormsSet{M}{k}$ and
+            $d(\alpha)=\ExteriorDerivative{M}{k}{\alpha}$ and
+            $d(\alpha)\in\carrier[W]$ by
+            \auto{real_field_carrier,smooth_forms_module_is_exact,smooth_forms_set_iff,
+                smooth_k_form_algebra}.
+        Follows by \auto{smooth_forms_module_is_exact,smooth_forms_set_iff,
+            exterior_derivative_linearity,real_zero_is_real}.
+    \end{subproof}
+    $d$ is a linear map from $V$ to $W$ over $\RealField$ by
+        \auto{linear_map_expanded_intro}.
+    For every $\omega\in\SmoothFormsSet{M}{k}$ we have
+        $\apply{\DeRhamDifferential{M}{\suc{k}}}{\apply{d}{\omega}}
+            =\ExteriorDerivative{M}{\suc{k}}{\ExteriorDerivative{M}{k}{\omega}}
+            =\ZeroKForm{M}{\natPlusTwo{k}}$ by
+        \auto{smooth_forms_set_iff,exterior_derivative_squared_zero}.
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[The de Rham cochain complex]
+\label{derham_complex}
+    % @doc de Rham cochain complex `(Ω^•(M), d)` packaged as an exact chain complex record
+    % @render Ω^{•}(#1)
+    Let $M$ be a finite-dimensional smooth manifold.
+    $\DeRhamComplex{M}
+        =\ChainComplexOn
+            {\graphOnDomainOp{\naturals}{k}{\ModuleAdditiveGroup{\SmoothFormsModule{M}{k}}}}
+            {\graphOnDomainOp{\naturals}{k}{\DeRhamDifferential{M}{k}}}$.
+\end{definition}
+
+\begin{theorem}[The de Rham complex is an exact chain complex record]
+\label{derham_complex_is_exact}
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $K=\DeRhamComplex{M}$.
+    Then $K$ is an exact chain complex record and
+        for every $k\in\naturals$ we have
+            $\apply{\chainGroups[K]}{k}=\ModuleAdditiveGroup{\SmoothFormsModule{M}{k}}$ and
+            $\apply{\chainDifferentials[K]}{k}=\DeRhamDifferential{M}{k}$.
+\end{theorem}
+\begin{proof}
+    Let $C=\graphOnDomainOp{\naturals}{k}{\ModuleAdditiveGroup{\SmoothFormsModule{M}{k}}}$ and
+        $d=\graphOnDomainOp{\naturals}{k}{\DeRhamDifferential{M}{k}}$.
+    $C$ is a function on $\naturals$ and $d$ is a function on $\naturals$ by
+        \auto{logical_graph_on_domain_function,logical_graph_on_domain_dom,funs_is_function}.
+    For every $k\in\naturals$ we have
+        $C(k)=\ModuleAdditiveGroup{\SmoothFormsModule{M}{k}}$ and
+        $d(k)=\DeRhamDifferential{M}{k}$ by \auto{logical_graph_on_domain_apply}.
+    Show that $\chainComplex{C}{d}$.
+    \begin{subproof}
+        Show that for every $k\in\naturals$ we have
+            $C(k)$ is a commutative group and
+            $\groupHom{d(k)}{C(k)}{C(\suc{k})}$ and
+            for every $\omega\in\carrier[C(k)]$ we have
+                $\apply{d(\suc{k})}{\apply{d(k)}{\omega}}=\neutral[C(\natPlusTwo{k})]$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            $\suc{k}\in\naturals$ and $\natPlusTwo{k}\in\naturals$ by \auto{omega_successor}.
+            $C(k)$ is a commutative group by
+                \auto{smooth_forms_module_is_module,module_additive_group_is_exact_commutative_group}.
+            $\groupHom{d(k)}{C(k)}{C(\suc{k})}$ by
+                \auto{derham_differential_linear,linear_map_is_additive_group_hom}.
+            Show that for every $\omega\in\carrier[C(k)]$ we have
+                $\apply{d(\suc{k})}{\apply{d(k)}{\omega}}=\neutral[C(\natPlusTwo{k})]$.
+            \begin{subproof}
+                Fix $\omega\in\carrier[C(k)]$.
+                $\omega\in\SmoothFormsSet{M}{k}$ by
+                    \auto{module_additive_group_fields,smooth_forms_module_is_exact}.
+                $\neutral[C(\natPlusTwo{k})]=\ZeroKForm{M}{\natPlusTwo{k}}$ by
+                    \auto{module_additive_group_fields,smooth_forms_module_is_exact}.
+                Follows by \auto{derham_differential_linear}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{chain_complex}.
+    \end{subproof}
+    Follows by \auto{derham_complex,chain_complex_on_is_exact,chain_complex_on_fields}.
+\end{proof}
+
+\begin{classification}\label{derham_complex_is_chain_complex_record}
+    Let $M$ be a finite-dimensional smooth manifold.
+    Then $\DeRhamComplex{M}$ is a chain complex record.
+\end{classification}
+\begin{proof}
+    Follows by \obv{derham_complex_is_exact}.
+\end{proof}
+
+\subsection{Closed forms, exact forms, and de Rham cohomology spaces}
+
+\begin{definition}[Set of closed smooth differential k-forms]
+\label{closed_forms_set}
+    % @doc set `Z^k_{\mathrm{dR}}(M)` of closed smooth `k`-forms on finite-dimensional smooth manifold `M`
+    % @render \mathrm{car}(Z_{\mathrm{dR}}^{#2}(#1))
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    $\ClosedFormsSet{M}{k}=\ComplexCycles{\DeRhamComplex{M}}{k}$.
+\end{definition}
+
+\begin{definition}[Real vector space of closed smooth k-forms]
+\label{closed_forms_module}
+    % @doc real vector space `Z^k_{\mathrm{dR}}(M)` of closed smooth `k`-forms on `M`
+    % @render Z_{\mathrm{dR}}^{#2}(#1)
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    $\ClosedFormsModule{M}{k}
+        =\InducedSubmodule{\RealField}{\SmoothFormsModule{M}{k}}{\ClosedFormsSet{M}{k}}$.
+\end{definition}
+
+\begin{definition}[Set of exact smooth differential k-forms]
+\label{exact_forms_set}
+    % @doc set `B^k_{\mathrm{dR}}(M)` of exact smooth `k`-forms on `M` (trivial in degree `0`)
+    % @render B_{\mathrm{dR}}^{#2}(#1)
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    $\ExactFormsSet{M}{k}
+        =\Apply{\logicalIfSetOp}{(k=0),\{\ZeroKForm{M}{0}\},
+            \ComplexBoundaries{\DeRhamComplex{M}}{\natPred{k}}}$.
+\end{definition}
+
+\begin{proposition}[Characterization of closed and exact smooth k-forms]
+\label{closed_form_iff_d_zero}
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    Then
+    \begin{enumerate}
+        \item for every $\omega$ we have $\omega\in\ClosedFormsSet{M}{k}$ iff
+            ($\omega$ is a smooth $k$-form on $M$ and
+                $\ExteriorDerivative{M}{k}{\omega}=\ZeroKForm{M}{\suc{k}}$)
+        \item $\ClosedFormsSet{M}{k}$ is a submodule of $\SmoothFormsModule{M}{k}$ over $\RealField$
+        \item $\ClosedFormsModule{M}{k}$ is an exact left module over $\RealField$
+        \item $\ModuleAdditiveGroup{\ClosedFormsModule{M}{k}}=\ComplexCycleGroup{\DeRhamComplex{M}}{k}$
+        \item $\ExactFormsSet{M}{k}$ is a submodule of $\ClosedFormsModule{M}{k}$ over $\RealField$
+        \item for every $\omega$ we have $\omega\in\ExactFormsSet{M}{0}$ iff $\omega=\ZeroKForm{M}{0}$
+        \item for every natural number $m$ we have for every $\omega$ we have
+            $\omega\in\ExactFormsSet{M}{\suc{m}}$ iff
+                there exists $\eta$ such that $\eta$ is a smooth $m$-form on $M$ and
+                    $\ExteriorDerivative{M}{m}{\eta}=\omega$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Let $K=\DeRhamComplex{M}$, $V=\SmoothFormsModule{M}{k}$, and $Z=\ClosedFormsModule{M}{k}$.
+    $\suc{k}\in\naturals$ and $0\in\naturals$ and $\RealField$ is a ring and
+        $V$ is a left module over $\RealField$ and $\ModuleAdditiveGroup{V}=\apply{\chainGroups[K]}{k}$ by
+        \auto{omega_empty,omega_successor,real_field_is_ring,smooth_forms_module_is_exact,
+            derham_complex_is_exact}.
+    $\ClosedFormsSet{M}{k}=\moduleKernel{\DeRhamDifferential{M}{k}}{V}$ by
+        \auto{closed_forms_set,complex_cycles,chain_cycles,derham_complex_is_exact,module_kernel}.
+    Show that for every $\omega$ we have $\omega\in\ClosedFormsSet{M}{k}$ iff
+        ($\omega$ is a smooth $k$-form on $M$ and $\ExteriorDerivative{M}{k}{\omega}=\ZeroKForm{M}{\suc{k}}$).
+    \begin{subproof}
+        Fix $\omega$.
+        $\omega\in\ClosedFormsSet{M}{k}$ iff
+            ($\omega\in\carrier[V]$ and $\apply{\DeRhamDifferential{M}{k}}{\omega}=\vectorZero[\SmoothFormsModule{M}{\suc{k}}]$) by
+            \auto{group_kernel_iff,module_kernel,module_additive_group_fields,
+                derham_differential_linear,linear_map_is_additive_group_hom}.
+        Follows by \auto{smooth_forms_module_is_exact,smooth_forms_set_iff,
+            derham_differential_linear}.
+    \end{subproof}
+    $\ClosedFormsSet{M}{k}$ is a submodule of $V$ over $\RealField$ by
+        \auto{derham_differential_linear,module_kernel_is_submodule_of_source}.
+    $Z$ is an exact left module over $\RealField$ and $Z$ is a left module over $\RealField$ by
+        \auto{closed_forms_module,induced_submodule_is_exact}.
+    $\ModuleAdditiveGroup{Z}=\ComplexCycleGroup{K}{k}$ by
+        \auto{closed_forms_module,induced_submodule_additive_group,
+            complex_cycle_group,chain_cycle_group,complex_cycles,
+            derham_complex_is_exact,closed_forms_set}.
+    Show that for every $\omega$ we have $\omega\in\ExactFormsSet{M}{0}$ iff $\omega=\ZeroKForm{M}{0}$.
+    \begin{subproof}
+        Follows by \auto{exact_forms_set,logical_if_set_true,singleton_iff}.
+    \end{subproof}
+    Show that for every natural number $m$ we have for every $\omega$ we have
+        $\omega\in\ExactFormsSet{M}{\suc{m}}$ iff
+            there exists $\eta$ such that $\eta$ is a smooth $m$-form on $M$ and
+                $\ExteriorDerivative{M}{m}{\eta}=\omega$.
+    \begin{subproof}
+        Fix $m\in\naturals$.
+        Fix $\omega$.
+        $\suc{m}\in\naturals$ and $\suc{m}\neq 0$ and $\natPred{\suc{m}}=m$ by
+            \auto{omega_successor,suc_neq_emptyset,natural_predecessor_successor}.
+        Let $d_m=\DeRhamDifferential{M}{m}$.
+        $d_m\in\funs{\SmoothFormsSet{M}{m}}{\SmoothFormsSet{M}{\suc{m}}}$ by
+            \auto{derham_differential_linear,linear_map_type,smooth_forms_module_is_exact}.
+        $\ExactFormsSet{M}{\suc{m}}=\img{d_m}{\SmoothFormsSet{M}{m}}$ by
+            \auto{exact_forms_set,logical_if_set_false,complex_boundaries,chain_boundaries,
+                derham_complex_is_exact,module_additive_group_fields,smooth_forms_module_is_exact}.
+        Show that if $\omega\in\ExactFormsSet{M}{\suc{m}}$, then
+            there exists $\eta$ such that $\eta$ is a smooth $m$-form on $M$ and
+                $\ExteriorDerivative{M}{m}{\eta}=\omega$.
+        \begin{subproof}
+            Assume $\omega\in\ExactFormsSet{M}{\suc{m}}$.
+            Take $\eta\in\SmoothFormsSet{M}{m}$ such that $(\eta,\omega)\in d_m$ by \auto{img_iff}.
+            $d_m(\eta)=\omega$ by \auto{funs_is_function,function_apply_intro}.
+            Follows with witness $\eta$ by \auto{derham_differential_linear,smooth_forms_set_iff}.
+        \end{subproof}
+        Show that if there exists $\eta$ such that $\eta$ is a smooth $m$-form on $M$ and
+                $\ExteriorDerivative{M}{m}{\eta}=\omega$, then $\omega\in\ExactFormsSet{M}{\suc{m}}$.
+        \begin{subproof}
+            Assume there exists $\eta$ such that $\eta$ is a smooth $m$-form on $M$ and
+                $\ExteriorDerivative{M}{m}{\eta}=\omega$.
+            Take $\eta$ such that $\eta$ is a smooth $m$-form on $M$ and
+                $\ExteriorDerivative{M}{m}{\eta}=\omega$.
+            $\eta\in\SmoothFormsSet{M}{m}$ and $d_m(\eta)=\omega$ and $(\eta,\omega)\in d_m$ by
+                \auto{smooth_forms_set_iff,derham_differential_linear,funs_is_function,funs,
+                    function_apply_elim}.
+            Follows by \auto{img_iff}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that $\ExactFormsSet{M}{k}$ is a submodule of $Z$ over $\RealField$.
+    \begin{subproof}
+        \begin{byCase}
+        \caseOf{$k=0$.}
+            $\ExactFormsSet{M}{0}=\trivialSubgroupCarrier{\ModuleAdditiveGroup{Z}}$ by
+                \auto{exact_forms_set,logical_if_set_true,closed_forms_module,
+                    induced_submodule_fields,subgroup_structure_neutral,
+                    module_additive_group_fields,smooth_forms_module_is_exact,
+                    trivial_subgroup_carrier}.
+            Follows by \auto{zero_submodule}.
+        \caseOf{$k\neq 0$.}
+            Let $m=\natPred{k}$.
+            $m\in\naturals$ and $k=\suc{m}$ by \auto{natural_successor_of_predecessor}.
+            $\ExactFormsSet{M}{k}=\moduleImage{\DeRhamDifferential{M}{m}}{\SmoothFormsModule{M}{m}}$ by
+                \auto{exact_forms_set,logical_if_set_false,complex_boundaries,chain_boundaries,
+                    derham_complex_is_exact,module_additive_group_fields,module_image}.
+            $\ExactFormsSet{M}{k}$ is a submodule of $V$ over $\RealField$ by
+                \auto{derham_differential_linear,module_image_is_submodule_of_target}.
+            $\ExactFormsSet{M}{k}\subseteq\ClosedFormsSet{M}{k}$ by
+                \auto{derham_complex_is_exact,chain_complex_record_law,
+                    chain_boundaries_subset_cycles,complex_boundaries,complex_cycles,
+                    closed_forms_set,exact_forms_set,logical_if_set_false}.
+            Follows by \auto{closed_forms_module,submodule_of_induced_submodule}.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[k-th de Rham cohomology space]
+\label{derham_cohomology}
+    % @doc `k`-th de Rham cohomology real vector space `H^k_{\mathrm{dR}}(M)` of finite-dimensional smooth manifold `M`
+    % @render H_{\mathrm{dR}}^{#2}(#1)
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    $\DeRhamCohomology{M}{k}
+        =\QuotientModule{\RealField}{\ClosedFormsModule{M}{k}}{\ExactFormsSet{M}{k}}$.
+\end{definition}
+
+\begin{definition}[Canonical de Rham quotient projection]
+\label{derham_projection}
+    % @doc quotient projection `q^k_{\mathrm{dR}} : Z^k_{\mathrm{dR}}(M) \to H^k_{\mathrm{dR}}(M)`
+    % @render q_{\mathrm{dR},#1}^{#2}
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    $\DeRhamProjection{M}{k}
+        =\groupQuotientProjection{\ModuleAdditiveGroup{\ClosedFormsModule{M}{k}}}{\ExactFormsSet{M}{k}}$.
+\end{definition}
+
+\begin{definition}[de Rham cohomology class]
+\label{derham_class}
+    % @doc de Rham cohomology class `[\omega]_{\mathrm{dR}} \in H^k_{\mathrm{dR}}(M)` of closed smooth `k`-form `\omega`
+    % @render [#3]_{\mathrm{dR}}
+    % @hide M k
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    $\DeRhamClass{M}{k}{\omega}=\apply{\DeRhamProjection{M}{k}}{\omega}$.
+\end{definition}
+
+\begin{theorem}[Vector space structure, chain-complex bridge, and class equality]
+\label{derham_class_eq_iff_exact_diff}
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    Let $H=\DeRhamCohomology{M}{k}$ and $K=\DeRhamComplex{M}$.
+    Then
+    \begin{enumerate}
+        \item $H$ is an exact left module over $\RealField$
+        \item $\DeRhamProjection{M}{k}$ is a module surjection from $\ClosedFormsModule{M}{k}$
+            to $H$ over $\RealField$
+        \item $\ModuleAdditiveGroup{\DeRhamCohomology{M}{0}}=\ComplexHomologyGroupZero{K}$
+        \item $\DeRhamProjection{M}{0}=\ComplexHomologyProjectionZero{K}$
+        \item for every natural number $m$ we have
+            $\ModuleAdditiveGroup{\DeRhamCohomology{M}{\suc{m}}}=\ComplexHomologyGroup{K}{m}$ and
+            $\DeRhamProjection{M}{\suc{m}}=\ComplexHomologyProjection{K}{m}$
+        \item for every $u\in\carrier[H]$ there exists $\alpha\in\ClosedFormsSet{M}{k}$ such that
+            $\DeRhamClass{M}{k}{\alpha}=u$
+        \item (for all $\alpha,\beta\in\ClosedFormsSet{M}{k}$ we have for every $a\in\reals$ we have
+            \begin{itemize}
+                \item $\DeRhamClass{M}{k}{\alpha}\in\carrier[H]$
+                \item $\vectorAdd[H](\DeRhamClass{M}{k}{\alpha},\DeRhamClass{M}{k}{\beta})
+                    =\DeRhamClass{M}{k}{\FormAdd{M}{k}{\alpha}{\beta}}$
+                \item $a\bullet_{H}\DeRhamClass{M}{k}{\alpha}
+                    =\DeRhamClass{M}{k}{\FormScale{M}{k}{a}{\alpha}}$
+                \item $\DeRhamClass{M}{k}{\ZeroKForm{M}{k}}=\vectorZero[H]$
+                \item $\DeRhamClass{M}{k}{\alpha}=\vectorZero[H]$ iff $\alpha\in\ExactFormsSet{M}{k}$
+                \item $\DeRhamClass{M}{k}{\alpha}=\DeRhamClass{M}{k}{\beta}$ iff
+                    $\FormAdd{M}{k}{\alpha}{\FormScale{M}{k}{\realNeg{1}}{\beta}}
+                        \in\ExactFormsSet{M}{k}$
+            \end{itemize})
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $0\in\naturals$ and $\RealField$ is a ring and $\carrier[\RealField]=\reals$ by
+        \auto{omega_empty,real_field_is_ring,real_field_carrier}.
+    $H$ is an exact left module over $\RealField$ and
+        $\DeRhamProjection{M}{k}$ is a module surjection from $\ClosedFormsModule{M}{k}$
+            to $H$ over $\RealField$ and
+        $\moduleKernel{\DeRhamProjection{M}{k}}{\ClosedFormsModule{M}{k}}=\ExactFormsSet{M}{k}$ by
+        \auto{derham_cohomology,derham_projection,closed_form_iff_d_zero,
+            quotient_module_is_exact,quotient_module_projection_module_surjection,
+            quotient_module_projection_kernel}.
+    $\ClosedFormsModule{M}{0}$ is a left module over $\RealField$ and
+        $\ExactFormsSet{M}{0}$ is a submodule of $\ClosedFormsModule{M}{0}$ over $\RealField$ and
+        $\ModuleAdditiveGroup{\ClosedFormsModule{M}{0}}=\ComplexCycleGroup{K}{0}$ and
+        $\ExactFormsSet{M}{0}=\trivialSubgroupCarrier{\ComplexCycleGroup{K}{0}}$ by
+        \auto{closed_form_iff_d_zero,exact_forms_set,logical_if_set_true,
+            closed_forms_module,induced_submodule_fields,subgroup_structure_neutral,
+            module_additive_group_fields,smooth_forms_module_is_exact,
+            trivial_subgroup_carrier}.
+    $\ModuleAdditiveGroup{\DeRhamCohomology{M}{0}}=\ComplexHomologyGroupZero{K}$ and
+        $\DeRhamProjection{M}{0}=\ComplexHomologyProjectionZero{K}$ by
+        \auto{derham_cohomology,derham_projection,
+            quotient_module_additive_group_exact,complex_homology_group_zero,
+            complex_homology_projection_zero,chain_homology_group_zero,
+            chain_homology_degree_projection_zero,complex_cycle_group}.
+    Show that for every natural number $m$ we have
+        $\ModuleAdditiveGroup{\DeRhamCohomology{M}{\suc{m}}}=\ComplexHomologyGroup{K}{m}$ and
+        $\DeRhamProjection{M}{\suc{m}}=\ComplexHomologyProjection{K}{m}$.
+    \begin{subproof}
+        Fix $m\in\naturals$.
+        $\suc{m}\in\naturals$ and $\suc{m}\neq 0$ and $\natPred{\suc{m}}=m$ by
+            \auto{omega_successor,suc_neq_emptyset,natural_predecessor_successor}.
+        $\ClosedFormsModule{M}{\suc{m}}$ is a left module over $\RealField$ and
+            $\ExactFormsSet{M}{\suc{m}}$ is a submodule of $\ClosedFormsModule{M}{\suc{m}}$ over $\RealField$ and
+            $\ModuleAdditiveGroup{\ClosedFormsModule{M}{\suc{m}}}=\ComplexCycleGroup{K}{\suc{m}}$ and
+            $\ExactFormsSet{M}{\suc{m}}=\ComplexBoundaries{K}{m}$ by
+            \auto{closed_form_iff_d_zero,exact_forms_set,logical_if_set_false}.
+        Follows by \auto{derham_cohomology,derham_projection,
+            quotient_module_additive_group_exact,complex_homology_group,
+            complex_homology_projection,chain_homology_group,
+            chain_homology_degree_projection,complex_cycle_group,complex_boundaries}.
+    \end{subproof}
+    Let $Z=\ClosedFormsModule{M}{k}$ and $q=\DeRhamProjection{M}{k}$.
+    $Z$ is a left module over $\RealField$ and $H$ is a left module over $\RealField$ and
+        $q$ is a linear map from $Z$ to $H$ over $\RealField$ and
+        $\carrier[Z]=\ClosedFormsSet{M}{k}$ and $\vectorZero[Z]=\ZeroKForm{M}{k}$ by
+        \auto{closed_forms_module,closed_form_iff_d_zero,module_surjection,
+            induced_submodule_carrier,induced_submodule_fields,subgroup_structure_neutral,
+            module_additive_group_fields,smooth_forms_module_is_exact}.
+    For every $u\in\carrier[H]$ there exists $\alpha\in\ClosedFormsSet{M}{k}$ such that
+        $\DeRhamClass{M}{k}{\alpha}=u$ by
+        \auto{derham_class,module_surjection,surj}.
+    Show that for all $\alpha,\beta\in\ClosedFormsSet{M}{k}$ we have for every $a\in\reals$ we have
+        $\DeRhamClass{M}{k}{\alpha}\in\carrier[H]$ and
+        $\vectorAdd[H](\DeRhamClass{M}{k}{\alpha},\DeRhamClass{M}{k}{\beta})
+            =\DeRhamClass{M}{k}{\FormAdd{M}{k}{\alpha}{\beta}}$ and
+        $a\bullet_{H}\DeRhamClass{M}{k}{\alpha}
+            =\DeRhamClass{M}{k}{\FormScale{M}{k}{a}{\alpha}}$ and
+        $\DeRhamClass{M}{k}{\ZeroKForm{M}{k}}=\vectorZero[H]$ and
+        ($\DeRhamClass{M}{k}{\alpha}=\vectorZero[H]$ iff $\alpha\in\ExactFormsSet{M}{k}$) and
+        ($\DeRhamClass{M}{k}{\alpha}=\DeRhamClass{M}{k}{\beta}$ iff
+            $\FormAdd{M}{k}{\alpha}{\FormScale{M}{k}{\realNeg{1}}{\beta}}
+                \in\ExactFormsSet{M}{k}$).
+    \begin{subproof}
+        Fix $\alpha,\beta\in\ClosedFormsSet{M}{k}$.
+        Fix $a\in\reals$.
+        $\alpha,\beta\in\carrier[Z]$ and $\alpha,\beta\in\SmoothFormsSet{M}{k}$ by
+            \auto{closed_form_iff_d_zero,smooth_forms_set_iff}.
+        $\subgroup{\ClosedFormsSet{M}{k}}{\ModuleAdditiveGroup{\SmoothFormsModule{M}{k}}}$ by
+            \auto{closed_form_iff_d_zero,smooth_forms_module_is_exact,submodule_additive_subgroup}.
+        $\vectorAdd[Z](\alpha,\beta)=\FormAdd{M}{k}{\alpha}{\beta}$ and
+            $a\bullet_{Z}\alpha=\FormScale{M}{k}{a}{\alpha}$ and
+            $\vectorNeg[Z](\beta)=\FormScale{M}{k}{\realNeg{1}}{\beta}$ by
+            \auto{closed_forms_module,closed_form_iff_d_zero,induced_submodule_fields,
+                induced_submodule_scalar_apply,subgroup_structure_mul_apply,
+                subgroup_structure_inv_apply,module_additive_group_fields,
+                smooth_forms_module_is_exact}.
+        $q(\alpha)\in\carrier[H]$ and $q(\beta)\in\carrier[H]$ and
+            $\DeRhamClass{M}{k}{\alpha}\in\carrier[H]$ and
+            $\vectorAdd[H](\DeRhamClass{M}{k}{\alpha},\DeRhamClass{M}{k}{\beta})
+                =\DeRhamClass{M}{k}{\FormAdd{M}{k}{\alpha}{\beta}}$ and
+            $a\bullet_{H}\DeRhamClass{M}{k}{\alpha}
+                =\DeRhamClass{M}{k}{\FormScale{M}{k}{a}{\alpha}}$ and
+            $\DeRhamClass{M}{k}{\ZeroKForm{M}{k}}=\vectorZero[H]$ by
+            \auto{derham_class,linear_map_apply_type,
+                linear_map_addition,linear_map_scalar,linear_map_zero}.
+        $\DeRhamClass{M}{k}{\alpha}=\vectorZero[H]$ iff $\alpha\in\ExactFormsSet{M}{k}$ by
+            \auto{derham_class,module_kernel_iff}.
+        $\vectorNeg[Z](\beta)\in\carrier[Z]$ and
+            $\alpha-_{Z}\beta=\FormAdd{M}{k}{\alpha}{\FormScale{M}{k}{\realNeg{1}}{\beta}}$ and
+            $\alpha-_{Z}\beta\in\carrier[Z]$ by
+            \auto{module_is_group,group_inverse_type,group_is_monoid,monoid_is_magma,magma_welldef,
+                closed_forms_module,induced_submodule_fields,subgroup_structure_mul_apply,
+                module_additive_group_fields,smooth_forms_module_is_exact}.
+        $q(\alpha-_{Z}\beta)=q(\alpha)-_{H}q(\beta)$ by
+            \auto{linear_map_subtraction}.
+        Show that $\DeRhamClass{M}{k}{\alpha}=\DeRhamClass{M}{k}{\beta}$ iff
+            $q(\alpha-_{Z}\beta)=\vectorZero[H]$.
+        \begin{subproof}
+            Show that if $\DeRhamClass{M}{k}{\alpha}=\DeRhamClass{M}{k}{\beta}$, then
+                $q(\alpha-_{Z}\beta)=\vectorZero[H]$.
+            \begin{subproof}
+                Assume $\DeRhamClass{M}{k}{\alpha}=\DeRhamClass{M}{k}{\beta}$.
+                $q(\alpha)=q(\beta)$ by \auto{derham_class}.
+                Follows by \auto{module_is_group,group_inverse_right}.
+            \end{subproof}
+            Show that if $q(\alpha-_{Z}\beta)=\vectorZero[H]$, then
+                $\DeRhamClass{M}{k}{\alpha}=\DeRhamClass{M}{k}{\beta}$.
+            \begin{subproof}
+                Assume $q(\alpha-_{Z}\beta)=\vectorZero[H]$.
+                $\vectorAdd[H](q(\alpha),\vectorNeg[H](q(\beta)))=\vectorZero[H]$ by \auto.
+                $\vectorAdd[H](\vectorAdd[H](q(\alpha),\vectorNeg[H](q(\beta))),q(\beta))
+                    =\vectorAdd[H](\vectorZero[H],q(\beta))$ by \auto.
+                $\vectorNeg[H](q(\beta))\in\carrier[H]$ by \auto{module_is_group,group_inverse_type}.
+                $\vectorAdd[H](q(\alpha),\vectorAdd[H](\vectorNeg[H](q(\beta)),q(\beta)))=q(\beta)$ by
+                    \auto{module_is_group,group_is_monoid,monoid_is_unital_magma,monoid_assoc,unitalmagma_left}.
+                $q(\alpha)=q(\beta)$ by
+                    \auto{module_is_group,group_is_monoid,monoid_is_unital_magma,group_inverse_left,unitalmagma_right}.
+                Follows by \auto{derham_class}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{module_kernel_iff}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{classification}\label{derham_cohomology_is_module}
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    Then $\DeRhamCohomology{M}{k}$ is a left module over $\RealField$.
+\end{classification}
+\begin{proof}
+    Follows by \obv{derham_class_eq_iff_exact_diff}.
+\end{proof}
+
+\subsection{Graded-commutative real algebra structure on de Rham cohomology}
+
+\begin{definition}[Left wedge multiplication on de Rham cohomology]
+\label{derham_wedge_left_map}
+    % @doc linear map `H^q_{\mathrm{dR}}(M) \to H^{p+q}_{\mathrm{dR}}(M)` induced by wedging on the left with closed `p`-form `\alpha`
+    % @render L_{\mathrm{dR},\row{#1,#2,#3}}(#4)
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $p,q$ be natural numbers.
+    $\DeRhamWedgeLeftMap{M}{p}{q}{\alpha}
+        =\groupQuotientLift
+            {\graphOnDomainOp{\ClosedFormsSet{M}{q}}{\beta}{\DeRhamClass{M}{p+q}{\FormWedge{M}{p}{q}{\alpha}{\beta}}}}
+            {\ModuleAdditiveGroup{\ClosedFormsModule{M}{q}}}
+            {\ExactFormsSet{M}{q}}$.
+\end{definition}
+
+\begin{definition}[Cup/wedge product operator on de Rham cohomology]
+\label{derham_wedge_map}
+    % @doc curried bilinear wedge product `H^p_{\mathrm{dR}}(M) \to \mathrm{Hom}_{ℝ}(H^q_{\mathrm{dR}}(M), H^{p+q}_{\mathrm{dR}}(M))`
+    % @render \wedge_{\mathrm{dR},\row{#1,#2,#3}}
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $p,q$ be natural numbers.
+    $\DeRhamWedgeMap{M}{p}{q}
+        =\groupQuotientLift
+            {\graphOnDomainOp{\ClosedFormsSet{M}{p}}{\alpha}{\DeRhamWedgeLeftMap{M}{p}{q}{\alpha}}}
+            {\ModuleAdditiveGroup{\ClosedFormsModule{M}{p}}}
+            {\ExactFormsSet{M}{p}}$.
+\end{definition}
+
+\begin{definition}[Wedge product of de Rham cohomology classes]
+\label{derham_wedge}
+    % @doc wedge product `u \wedge_{\mathrm{dR}} v \in H^{p+q}_{\mathrm{dR}}(M)` of cohomology classes `u \in H^p_{\mathrm{dR}}(M)` and `v \in H^q_{\mathrm{dR}}(M)`
+    % @render (#4\wedge_{\mathrm{dR}}#5)
+    % @hide M p q
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $p,q$ be natural numbers.
+    $\DeRhamWedge{M}{p}{q}{u}{v}
+        =\apply{\apply{\DeRhamWedgeMap{M}{p}{q}}{u}}{v}$.
+\end{definition}
+
+\begin{definition}[Unit de Rham cohomology class]
+\label{derham_unit_class}
+    % @doc unit element `1_{\mathrm{dR}} = [1_M]_{\mathrm{dR}} \in H^0_{\mathrm{dR}}(M)` of the de Rham cohomology algebra
+    % @render 1_{\mathrm{dR},#1}
+    Let $M$ be a finite-dimensional smooth manifold.
+    $\DeRhamUnitClass{M}
+        =\DeRhamClass{M}{0}{\ZeroFormOfFunction{M}{\carrier[M]\times\{1\}}}$.
+\end{definition}
+
+\begin{lemma}[Zero and addition on smooth forms]
+\label{derham_form_zero_rules}
+    Let $M$ be a finite-dimensional smooth manifold.
+    Then for every natural number $e$ we have for every $\theta$ such that
+        $\theta$ is a smooth $e$-form on $M$ we have for every $s\in\reals$ we have
+        \begin{enumerate}
+            \item $\FormScale{M}{e}{0}{\theta}=\ZeroKForm{M}{e}$
+            \item $\FormScale{M}{e}{s}{\ZeroKForm{M}{e}}=\ZeroKForm{M}{e}$
+            \item $\FormAdd{M}{e}{\theta}{\ZeroKForm{M}{e}}=\theta$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Fix $e\in\naturals$.
+    Fix $\theta$.
+    Assume $\theta$ is a smooth $e$-form on $M$.
+    Fix $s\in\reals$.
+    $\ZeroKForm{M}{e}$ is a smooth $e$-form on $M$ and
+        $\FormScale{M}{e}{0}{\theta}$ is a smooth $e$-form on $M$ and
+        $\FormScale{M}{e}{s}{\ZeroKForm{M}{e}}$ is a smooth $e$-form on $M$ and
+        $\FormAdd{M}{e}{\theta}{\ZeroKForm{M}{e}}$ is a smooth $e$-form on $M$ by
+        \auto{smooth_k_form_algebra,real_zero_is_real}.
+    Show that for every $x\in\carrier[M]$ we have for every $v\in\funs{e}{\ManifoldTangentFiber{M}{x}}$ we have
+        $\apply{\apply{\FormScale{M}{e}{0}{\theta}}{x}}{v}=\apply{\apply{\ZeroKForm{M}{e}}{x}}{v}$ and
+        $\apply{\apply{\FormScale{M}{e}{s}{\ZeroKForm{M}{e}}}{x}}{v}=\apply{\apply{\ZeroKForm{M}{e}}{x}}{v}$ and
+        $\apply{\apply{\FormAdd{M}{e}{\theta}{\ZeroKForm{M}{e}}}{x}}{v}=\apply{\apply{\theta}{x}}{v}$.
+    \begin{subproof}
+        Fix $x\in\carrier[M]$.
+        Fix $v\in\funs{e}{\ManifoldTangentFiber{M}{x}}$.
+        $\apply{\apply{\theta}{x}}{v}\in\reals$ by \auto{smooth_k_form_data,funs_type_apply}.
+        Follows by \auto{derham_form_algebra_apply,real_mul_zero_left,real_mul_zero_right,
+            real_add_zero_right,real_zero_is_real}.
+    \end{subproof}
+    Follows by \auto{derham_smooth_form_pointwise_ext}.
+\end{proof}
+
+\begin{theorem}[Graded-commutative real algebra laws for the de Rham wedge product]
+\label{derham_wedge_well_defined_graded_comm}
+    Suppose $M$ is a finite-dimensional smooth manifold and $p,q,r\in\naturals$.
+    Let $H_p=\DeRhamCohomology{M}{p}$ and $H_{pq}=\DeRhamCohomology{M}{p+q}$.
+    Then
+    \begin{enumerate}
+        \item for all $\alpha,\beta$ such that $\alpha\in\ClosedFormsSet{M}{p}$ and
+            $\beta\in\ClosedFormsSet{M}{q}$ we have
+            $\FormWedge{M}{p}{q}{\alpha}{\beta}\in\ClosedFormsSet{M}{p+q}$ and
+            $\DeRhamWedge{M}{p}{q}{\DeRhamClass{M}{p}{\alpha}}{\DeRhamClass{M}{q}{\beta}}
+                =\DeRhamClass{M}{p+q}{\FormWedge{M}{p}{q}{\alpha}{\beta}}$
+        \item for all $u,u_1,u_2\in\carrier[H_p]$ we have for all $v,v_1,v_2\in\carrier[\DeRhamCohomology{M}{q}]$ we have for every $a\in\reals$ we have
+            $\DeRhamWedge{M}{p}{q}{u}{v}\in\carrier[H_{pq}]$ and
+            $\DeRhamWedge{M}{p}{q}{\vectorAdd[H_p](u_1,u_2)}{v}
+                =\vectorAdd[H_{pq}](\DeRhamWedge{M}{p}{q}{u_1}{v},\DeRhamWedge{M}{p}{q}{u_2}{v})$ and
+            $\DeRhamWedge{M}{p}{q}{u}{\vectorAdd[\DeRhamCohomology{M}{q}](v_1,v_2)}
+                =\vectorAdd[H_{pq}](\DeRhamWedge{M}{p}{q}{u}{v_1},\DeRhamWedge{M}{p}{q}{u}{v_2})$ and
+            $\DeRhamWedge{M}{p}{q}{a\bullet_{H_p}u}{v}
+                =a\bullet_{H_{pq}}\DeRhamWedge{M}{p}{q}{u}{v}$ and
+            $\DeRhamWedge{M}{p}{q}{u}{a\bullet_{\DeRhamCohomology{M}{q}}v}
+                =a\bullet_{H_{pq}}\DeRhamWedge{M}{p}{q}{u}{v}$ and
+            $\DeRhamWedge{M}{p}{q}{u}{v}
+                =\ringPower{\RealField}{\realNeg{1}}{\naturalMul{p}{q}}\bullet_{H_{pq}}
+                    \DeRhamWedge{M}{q}{p}{v}{u}$
+        \item for every $u\in\carrier[H_p]$ we have for every $v\in\carrier[\DeRhamCohomology{M}{q}]$ we have for every $w\in\carrier[\DeRhamCohomology{M}{r}]$ we have
+            $\DeRhamWedge{M}{p+q}{r}{\DeRhamWedge{M}{p}{q}{u}{v}}{w}
+                =\DeRhamWedge{M}{p}{q+r}{u}{\DeRhamWedge{M}{q}{r}{v}{w}}$
+        \item $\DeRhamUnitClass{M}\in\carrier[\DeRhamCohomology{M}{0}]$
+        \item for every $u\in\carrier[H_p]$ we have
+            $\DeRhamWedge{M}{0}{p}{\DeRhamUnitClass{M}}{u}=u$ and
+            $\DeRhamWedge{M}{p}{0}{u}{\DeRhamUnitClass{M}}=u$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $H_q=\DeRhamCohomology{M}{q}$.
+    Let $H_r=\DeRhamCohomology{M}{r}$.
+    Let $R=\RealField$.
+    $M$ is a smooth manifold and $R$ is a commutative ring and $R$ is a ring and
+        $\carrier[R]=\reals$ and $1\in\reals$ and $\realNeg{1}\in\reals$ and
+        $0\in\naturals$ and $p+q\in\naturals$ and $q+r\in\naturals$ and
+        $(p+q)+r=p+(q+r)$ and $p+q=q+p$ and $0+p=p$ and $p+0=p$ and
+        $\naturalMul{p}{q}\in\naturals$ and $\naturalMul{p}{0}=0$ and
+        $\ringPower{R}{\realNeg{1}}{\naturalMul{p}{q}}\in\reals$ and
+        $\ringPower{R}{\realNeg{1}}{0}=1$ by
+        \auto{finite_dimensional_smooth_manifold_is_smooth_manifold,
+            real_field_commutative_ring,commutative_ring_is_ring,real_field_carrier,
+            real_one_is_real,real_neg_closed,omega_empty,num_addition_on_naturals,
+            natural_addition_associative,natural_addition_commutative,
+            num_addition_zero_left,num_addition_zero_right,natural_multiplication_closed,
+            natural_multiplication_zero_right,ring_power_type,ring_power_zero,real_field_one}.
+    For every natural number $e$ we have for every $\theta$ such that
+        $\theta$ is a smooth $e$-form on $M$ we have for every $s\in\reals$ we have
+        $\FormScale{M}{e}{0}{\theta}=\ZeroKForm{M}{e}$ and
+        $\FormScale{M}{e}{s}{\ZeroKForm{M}{e}}=\ZeroKForm{M}{e}$ and
+        $\FormAdd{M}{e}{\theta}{\ZeroKForm{M}{e}}=\theta$ by
+        \auto{derham_form_zero_rules}.
+
+    Show that for all natural numbers $c,d$ we have for all $\gamma,\delta$ such that
+        $\gamma$ is a smooth $c$-form on $M$ and $\delta$ is a smooth $d$-form on $M$ we have
+        $\FormWedge{M}{c}{d}{\ZeroKForm{M}{c}}{\delta}=\ZeroKForm{M}{c+d}$ and
+        $\FormWedge{M}{c}{d}{\gamma}{\ZeroKForm{M}{d}}=\ZeroKForm{M}{c+d}$.
+    \begin{subproof}
+        Fix $c,d$.
+        Assume $c\in\naturals$ and $d\in\naturals$.
+        Fix $\gamma,\delta$.
+        Assume $\gamma$ is a smooth $c$-form on $M$ and $\delta$ is a smooth $d$-form on $M$.
+        $c+d\in\naturals$ and $\ZeroKForm{M}{c}$ is a smooth $c$-form on $M$ and
+            $\ZeroKForm{M}{d}$ is a smooth $d$-form on $M$ and
+            $\FormWedge{M}{c}{d}{\ZeroKForm{M}{c}}{\delta}$ is a smooth $(c+d)$-form on $M$ and
+            $\FormWedge{M}{c}{d}{\gamma}{\ZeroKForm{M}{d}}$ is a smooth $(c+d)$-form on $M$ by
+            \auto{num_addition_on_naturals,smooth_k_form_algebra,form_wedge_laws}.
+        $\ZeroKForm{M}{c}=\FormScale{M}{c}{0}{\ZeroKForm{M}{c}}$ and
+            $\ZeroKForm{M}{d}=\FormScale{M}{d}{0}{\ZeroKForm{M}{d}}$ by
+            \auto{real_zero_is_real}.
+        $\FormWedge{M}{c}{d}{\ZeroKForm{M}{c}}{\delta}
+            =\FormScale{M}{c+d}{0}{\FormWedge{M}{c}{d}{\ZeroKForm{M}{c}}{\delta}}$ and
+            $\FormWedge{M}{c}{d}{\gamma}{\ZeroKForm{M}{d}}
+            =\FormScale{M}{c+d}{0}{\FormWedge{M}{c}{d}{\gamma}{\ZeroKForm{M}{d}}}$ by
+            \auto{form_wedge_laws,real_zero_is_real}.
+        Follows by \auto{real_zero_is_real}.
+    \end{subproof}
+
+    Show that for all natural numbers $a,b$ we have for all $\alpha,\beta$ such that
+        $\alpha\in\ClosedFormsSet{M}{a}$ and $\beta\in\ClosedFormsSet{M}{b}$ we have
+        $\FormWedge{M}{a}{b}{\alpha}{\beta}\in\ClosedFormsSet{M}{a+b}$ and
+        (if $\alpha\in\ExactFormsSet{M}{a}$, then $\FormWedge{M}{a}{b}{\alpha}{\beta}\in\ExactFormsSet{M}{a+b}$).
+    \begin{subproof}
+        Fix $a,b$.
+        Assume $a\in\naturals$ and $b\in\naturals$.
+        Fix $\alpha,\beta$.
+        Assume $\alpha\in\ClosedFormsSet{M}{a}$ and $\beta\in\ClosedFormsSet{M}{b}$.
+        $a+b\in\naturals$ and $\suc{a}\in\naturals$ and $\suc{b}\in\naturals$ and
+            $\suc{a+b}\in\naturals$ and
+            $\alpha$ is a smooth $a$-form on $M$ and $\beta$ is a smooth $b$-form on $M$ and
+            $\ExteriorDerivative{M}{a}{\alpha}=\ZeroKForm{M}{\suc{a}}$ and
+            $\ExteriorDerivative{M}{b}{\beta}=\ZeroKForm{M}{\suc{b}}$ by
+            \auto{num_addition_on_naturals,omega_successor,closed_form_iff_d_zero}.
+        $\FormWedge{M}{a}{b}{\alpha}{\beta}$ is a smooth $(a+b)$-form on $M$ by
+            \auto{form_wedge_laws}.
+        $\FormWedge{M}{\suc{a}}{b}{\ZeroKForm{M}{\suc{a}}}{\beta}=\ZeroKForm{M}{\suc{a+b}}$ and
+            $\FormWedge{M}{a}{\suc{b}}{\alpha}{\ZeroKForm{M}{\suc{b}}}=\ZeroKForm{M}{\suc{a+b}}$ by
+            \auto{num_addition_successor_left,num_addition_successor_right,smooth_k_form_algebra}.
+        $\ExteriorDerivative{M}{a+b}{\FormWedge{M}{a}{b}{\alpha}{\beta}}
+            =\FormAdd{M}{\suc{a+b}}{\ZeroKForm{M}{\suc{a+b}}}
+                {\FormScale{M}{\suc{a+b}}{\Apply{\determinantSignOp}{\RealField,a}}{\ZeroKForm{M}{\suc{a+b}}}}
+            =\ZeroKForm{M}{\suc{a+b}}$ by
+            \auto{exterior_derivative_wedge_leibniz,determinant_sign_type,smooth_k_form_algebra,
+                real_zero_is_real}.
+        $\FormWedge{M}{a}{b}{\alpha}{\beta}\in\ClosedFormsSet{M}{a+b}$ by
+            \auto{closed_form_iff_d_zero}.
+        Show that if $\alpha\in\ExactFormsSet{M}{a}$, then
+            $\FormWedge{M}{a}{b}{\alpha}{\beta}\in\ExactFormsSet{M}{a+b}$.
+        \begin{subproof}
+            Assume $\alpha\in\ExactFormsSet{M}{a}$.
+            \begin{byCase}
+            \caseOf{$a=0$.}
+                $\alpha=\ZeroKForm{M}{0}$ by \auto{closed_form_iff_d_zero}.
+                $\FormWedge{M}{0}{b}{\ZeroKForm{M}{0}}{\beta}=\ZeroKForm{M}{b}$ by
+                    \auto{num_addition_zero_left,smooth_k_form_algebra}.
+                $\ClosedFormsModule{M}{b}$ is a left module over $R$ and
+                    $\ExactFormsSet{M}{b}$ is a submodule of $\ClosedFormsModule{M}{b}$ over $R$ and
+                    $\vectorZero[\ClosedFormsModule{M}{b}]=\ZeroKForm{M}{b}$ by
+                    \auto{closed_form_iff_d_zero,closed_forms_module,induced_submodule_fields,
+                        subgroup_structure_neutral,module_additive_group_fields,
+                        smooth_forms_module_is_exact}.
+                Follows by \auto{num_addition_zero_left,submodule_zero}.
+            \caseOf{$a\neq 0$.}
+                Let $m=\natPred{a}$.
+                $m\in\naturals$ and $a=\suc{m}$ and $m+b\in\naturals$ and $a+b=\suc{m+b}$ by
+                    \auto{natural_successor_of_predecessor,num_addition_on_naturals,
+                        num_addition_successor_left}.
+                Take $\eta$ such that $\eta$ is a smooth $m$-form on $M$ and
+                    $\ExteriorDerivative{M}{m}{\eta}=\alpha$ by \auto{closed_form_iff_d_zero}.
+                $\FormWedge{M}{m}{\suc{b}}{\eta}{\ZeroKForm{M}{\suc{b}}}=\ZeroKForm{M}{a+b}$ by
+                    \auto{num_addition_successor_right,smooth_k_form_algebra}.
+                $\FormWedge{M}{m}{b}{\eta}{\beta}$ is a smooth $(m+b)$-form on $M$ and
+                    $\FormWedge{M}{a}{b}{\alpha}{\beta}$ is a smooth $(a+b)$-form on $M$ by
+                    \auto{form_wedge_laws}.
+                $\ExteriorDerivative{M}{m+b}{\FormWedge{M}{m}{b}{\eta}{\beta}}
+                    =\FormAdd{M}{a+b}{\FormWedge{M}{a}{b}{\alpha}{\beta}}
+                        {\FormScale{M}{a+b}{\Apply{\determinantSignOp}{\RealField,m}}{\ZeroKForm{M}{a+b}}}
+                    =\FormWedge{M}{a}{b}{\alpha}{\beta}$ by
+                    \auto{exterior_derivative_wedge_leibniz,determinant_sign_type,real_zero_is_real}.
+                Follows by \auto{closed_form_iff_d_zero}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for all natural numbers $a,b$ we have for all $\alpha,\beta$ such that
+        $\alpha\in\ClosedFormsSet{M}{a}$ and $\beta\in\ClosedFormsSet{M}{b}$ we have
+        if $\beta\in\ExactFormsSet{M}{b}$, then $\FormWedge{M}{a}{b}{\alpha}{\beta}\in\ExactFormsSet{M}{a+b}$.
+    \begin{subproof}
+        Fix $a,b$.
+        Assume $a\in\naturals$ and $b\in\naturals$.
+        Fix $\alpha,\beta$.
+        Assume $\alpha\in\ClosedFormsSet{M}{a}$ and $\beta\in\ClosedFormsSet{M}{b}$.
+        Assume $\beta\in\ExactFormsSet{M}{b}$.
+        $a+b\in\naturals$ and $b+a=a+b$ and $\naturalMul{a}{b}\in\naturals$ and
+            $\ringPower{R}{\realNeg{1}}{\naturalMul{a}{b}}\in\reals$ by
+            \auto{num_addition_on_naturals,natural_addition_commutative,
+                natural_multiplication_closed,ring_power_type}.
+        $\FormWedge{M}{a}{b}{\alpha}{\beta}
+            =\FormScale{M}{a+b}{\ringPower{R}{\realNeg{1}}{\naturalMul{a}{b}}}
+                {\FormWedge{M}{b}{a}{\beta}{\alpha}}$ by
+            \auto{form_wedge_laws,closed_form_iff_d_zero}.
+        $\FormWedge{M}{b}{a}{\beta}{\alpha}\in\ExactFormsSet{M}{a+b}$ and
+            $\FormWedge{M}{b}{a}{\beta}{\alpha}\in\ClosedFormsSet{M}{a+b}$ by \auto.
+        Let $Z_{ab}=\ClosedFormsModule{M}{a+b}$.
+        $Z_{ab}$ is a left module over $R$ and $\ExactFormsSet{M}{a+b}$ is a submodule of $Z_{ab}$ over $R$ and
+            $\ringPower{R}{\realNeg{1}}{\naturalMul{a}{b}}\bullet_{Z_{ab}}\FormWedge{M}{b}{a}{\beta}{\alpha}
+                =\FormScale{M}{a+b}{\ringPower{R}{\realNeg{1}}{\naturalMul{a}{b}}}
+                    {\FormWedge{M}{b}{a}{\beta}{\alpha}}$ by
+            \auto{closed_form_iff_d_zero,closed_forms_module,induced_submodule_scalar_apply,
+                smooth_forms_module_is_exact,smooth_forms_set_iff}.
+        Follows by \auto{submodule_scalar}.
+    \end{subproof}
+
+    Show that for all natural numbers $a,b$ we have for every $\alpha\in\ClosedFormsSet{M}{a}$ we have
+        $\DeRhamWedgeLeftMap{M}{a}{b}{\alpha}$ is a linear map from $\DeRhamCohomology{M}{b}$
+            to $\DeRhamCohomology{M}{a+b}$ over $R$ and
+        for every $\beta\in\ClosedFormsSet{M}{b}$ we have
+            $\apply{\DeRhamWedgeLeftMap{M}{a}{b}{\alpha}}{\DeRhamClass{M}{b}{\beta}}
+                =\DeRhamClass{M}{a+b}{\FormWedge{M}{a}{b}{\alpha}{\beta}}$.
+    \begin{subproof}
+        Fix $a,b$.
+        Assume $a\in\naturals$ and $b\in\naturals$.
+        Fix $\alpha\in\ClosedFormsSet{M}{a}$.
+        $a+b\in\naturals$ and $\alpha$ is a smooth $a$-form on $M$ by
+            \auto{num_addition_on_naturals,closed_form_iff_d_zero}.
+        Let $Z_b=\ClosedFormsModule{M}{b}$, $H_b=\DeRhamCohomology{M}{b}$, $H_{ab}=\DeRhamCohomology{M}{a+b}$,
+            and $f=\graphOnDomainOp{\ClosedFormsSet{M}{b}}{\beta}{\DeRhamClass{M}{a+b}{\FormWedge{M}{a}{b}{\alpha}{\beta}}}$.
+        $Z_b$ is a left module over $R$ and $\carrier[Z_b]=\ClosedFormsSet{M}{b}$ and
+            $H_{ab}$ is a left module over $R$ and
+            $\ExactFormsSet{M}{b}$ is a submodule of $Z_b$ over $R$ by
+            \auto{closed_form_iff_d_zero,closed_forms_module,induced_submodule_carrier,
+                derham_class_eq_iff_exact_diff}.
+        For every $\beta\in\carrier[Z_b]$ we have
+            $\FormWedge{M}{a}{b}{\alpha}{\beta}\in\ClosedFormsSet{M}{a+b}$ and
+            $\DeRhamClass{M}{a+b}{\FormWedge{M}{a}{b}{\alpha}{\beta}}\in\carrier[H_{ab}]$ by
+            \auto{derham_class_eq_iff_exact_diff,real_zero_is_real}.
+        $f\in\funs{\carrier[Z_b]}{\carrier[H_{ab}]}$ and
+            (for every $\beta\in\ClosedFormsSet{M}{b}$ we have
+                $f(\beta)=\DeRhamClass{M}{a+b}{\FormWedge{M}{a}{b}{\alpha}{\beta}}$) by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        Show that for all $\beta_1,\beta_2\in\carrier[Z_b]$ we have
+            $f(\vectorAdd[Z_b](\beta_1,\beta_2))=\vectorAdd[H_{ab}](f(\beta_1),f(\beta_2))$.
+        \begin{subproof}
+            Fix $\beta_1,\beta_2\in\carrier[Z_b]$.
+            $\subgroup{\ClosedFormsSet{M}{b}}{\ModuleAdditiveGroup{\SmoothFormsModule{M}{b}}}$ by
+                \auto{closed_form_iff_d_zero,smooth_forms_module_is_exact,submodule_additive_subgroup}.
+            $\vectorAdd[Z_b](\beta_1,\beta_2)\in\carrier[Z_b]$ and
+                $\vectorAdd[Z_b](\beta_1,\beta_2)=\FormAdd{M}{b}{\beta_1}{\beta_2}$ and
+                $\FormAdd{M}{b}{\beta_1}{\beta_2}\in\ClosedFormsSet{M}{b}$ by
+                \auto{closed_forms_module,closed_form_iff_d_zero,induced_submodule_fields,
+                    subgroup_structure_mul_apply,module_additive_group_is_group,
+                    module_additive_group_fields,smooth_forms_module_is_exact,smooth_forms_set_iff,
+                    module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+            $\FormWedge{M}{a}{b}{\alpha}{\FormAdd{M}{b}{\beta_1}{\beta_2}}
+                =\FormAdd{M}{a+b}{\FormWedge{M}{a}{b}{\alpha}{\beta_1}}{\FormWedge{M}{a}{b}{\alpha}{\beta_2}}$ by
+                \auto{form_wedge_laws,closed_form_iff_d_zero,real_zero_is_real}.
+            Follows by \auto{derham_class_eq_iff_exact_diff,real_zero_is_real}.
+        \end{subproof}
+        Show that for all $s,\beta$ such that $s\in\carrier[R]$ and $\beta\in\carrier[Z_b]$ we have
+            $f(s\bullet_{Z_b}\beta)=s\bullet_{H_{ab}}f(\beta)$.
+        \begin{subproof}
+            Fix $s,\beta$.
+            Assume $s\in\carrier[R]$ and $\beta\in\carrier[Z_b]$.
+            $s\bullet_{Z_b}\beta=\FormScale{M}{b}{s}{\beta}\in\ClosedFormsSet{M}{b}$ by
+                \auto{closed_forms_module,closed_form_iff_d_zero,induced_submodule_scalar_apply,
+                    smooth_forms_module_is_exact,smooth_forms_set_iff,module_scalar_type}.
+            $\FormWedge{M}{a}{b}{\alpha}{\FormScale{M}{b}{s}{\beta}}
+                =\FormScale{M}{a+b}{s}{\FormWedge{M}{a}{b}{\alpha}{\beta}}$ by
+                \auto{form_wedge_laws,closed_form_iff_d_zero}.
+            Follows by \auto{derham_class_eq_iff_exact_diff}.
+        \end{subproof}
+        $f$ is a linear map from $Z_b$ to $H_{ab}$ over $R$ by \auto{linear_map_expanded_intro}.
+        Show that for every $\beta\in\ExactFormsSet{M}{b}$ we have $\beta\in\moduleKernel{f}{Z_b}$.
+        \begin{subproof}
+            Fix $\beta\in\ExactFormsSet{M}{b}$.
+            $\beta\in\carrier[Z_b]$ by \auto{submodule_subseteq,subseteq}.
+            $\FormWedge{M}{a}{b}{\alpha}{\beta}\in\ExactFormsSet{M}{a+b}$ by \auto.
+            $f(\beta)=\vectorZero[H_{ab}]$ by \auto{derham_class_eq_iff_exact_diff,real_zero_is_real}.
+            Follows by \auto{module_kernel_iff}.
+        \end{subproof}
+        $\ExactFormsSet{M}{b}\subseteq\moduleKernel{f}{Z_b}$ by \auto{subseteq}.
+        Let $d=\DeRhamWedgeLeftMap{M}{a}{b}{\alpha}$.
+        $d$ is a linear map from $H_b$ to $H_{ab}$ over $R$ and
+            $d\circ\DeRhamProjection{M}{b}=f$ by
+            \auto{derham_wedge_left_map,derham_cohomology,derham_projection,module_quotient_lift}.
+        For every $\beta\in\ClosedFormsSet{M}{b}$ we have
+            $d(\DeRhamClass{M}{b}{\beta})=f(\beta)=\DeRhamClass{M}{a+b}{\FormWedge{M}{a}{b}{\alpha}{\beta}}$ by
+            \auto{derham_class,derham_class_eq_iff_exact_diff,module_surjection,linear_map_type,
+                funs_is_function,funs,funs_ran,circ_apply}.
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for all natural numbers $a,b$ we have
+        $\DeRhamWedgeMap{M}{a}{b}$ is a linear map from $\DeRhamCohomology{M}{a}$
+            to $\HomModule{R}{\DeRhamCohomology{M}{b}}{\DeRhamCohomology{M}{a+b}}$ over $R$ and
+        for every $\alpha\in\ClosedFormsSet{M}{a}$ we have
+            $\apply{\DeRhamWedgeMap{M}{a}{b}}{\DeRhamClass{M}{a}{\alpha}}
+                =\DeRhamWedgeLeftMap{M}{a}{b}{\alpha}$.
+    \begin{subproof}
+        Fix $a,b$.
+        Assume $a\in\naturals$ and $b\in\naturals$.
+        $a+b\in\naturals$ by \auto{num_addition_on_naturals}.
+        Let $Z_a=\ClosedFormsModule{M}{a}$, $H_a=\DeRhamCohomology{M}{a}$, $H_b=\DeRhamCohomology{M}{b}$,
+            $H_{ab}=\DeRhamCohomology{M}{a+b}$, $E=\HomModule{R}{H_b}{H_{ab}}$, and
+            $F=\graphOnDomainOp{\ClosedFormsSet{M}{a}}{\alpha}{\DeRhamWedgeLeftMap{M}{a}{b}{\alpha}}$.
+        $Z_a$ is a left module over $R$ and $\carrier[Z_a]=\ClosedFormsSet{M}{a}$ and
+            $\ExactFormsSet{M}{a}$ is a submodule of $Z_a$ over $R$ and
+            $H_b$ is a left module over $R$ and $H_{ab}$ is a left module over $R$ and
+            $E$ is a left module over $R$ by
+            \auto{closed_form_iff_d_zero,closed_forms_module,induced_submodule_carrier,
+                derham_class_eq_iff_exact_diff,hom_module_is_module}.
+        For every $\alpha\in\carrier[Z_a]$ we have $\DeRhamWedgeLeftMap{M}{a}{b}{\alpha}\in\carrier[E]$ by
+            \auto{hom_module_carrier_iff}.
+        $F\in\funs{\carrier[Z_a]}{\carrier[E]}$ and
+            (for every $\alpha\in\ClosedFormsSet{M}{a}$ we have $F(\alpha)=\DeRhamWedgeLeftMap{M}{a}{b}{\alpha}$) by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        Show that for all $\alpha_1,\alpha_2\in\carrier[Z_a]$ we have
+            $F(\vectorAdd[Z_a](\alpha_1,\alpha_2))=\vectorAdd[E](F(\alpha_1),F(\alpha_2))$.
+        \begin{subproof}
+            Fix $\alpha_1,\alpha_2\in\carrier[Z_a]$.
+            $\subgroup{\ClosedFormsSet{M}{a}}{\ModuleAdditiveGroup{\SmoothFormsModule{M}{a}}}$ by
+                \auto{closed_form_iff_d_zero,smooth_forms_module_is_exact,submodule_additive_subgroup}.
+            $\vectorAdd[Z_a](\alpha_1,\alpha_2)\in\carrier[Z_a]$ and
+                $\vectorAdd[Z_a](\alpha_1,\alpha_2)=\FormAdd{M}{a}{\alpha_1}{\alpha_2}$ and
+                $\FormAdd{M}{a}{\alpha_1}{\alpha_2}\in\ClosedFormsSet{M}{a}$ by
+                \auto{closed_forms_module,closed_form_iff_d_zero,induced_submodule_fields,
+                    subgroup_structure_mul_apply,module_additive_group_is_group,
+                    module_additive_group_fields,smooth_forms_module_is_exact,smooth_forms_set_iff,
+                    module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+            Let $L_1=F(\vectorAdd[Z_a](\alpha_1,\alpha_2))$ and $L_2=\vectorAdd[E](F(\alpha_1),F(\alpha_2))$.
+            $L_1\in\funs{\carrier[H_b]}{\carrier[H_{ab}]}$ and $L_2\in\funs{\carrier[H_b]}{\carrier[H_{ab}]}$ by
+                \auto{hom_module_carrier_iff,linear_map_type,module_is_group,group_is_monoid,
+                    monoid_is_magma,magma_welldef}.
+            Show that for every $v\in\carrier[H_b]$ we have $L_1(v)=L_2(v)$.
+            \begin{subproof}
+                Fix $v\in\carrier[H_b]$.
+                Take $\beta\in\ClosedFormsSet{M}{b}$ such that $\DeRhamClass{M}{b}{\beta}=v$ by
+                    \auto{derham_class_eq_iff_exact_diff}.
+                $\FormWedge{M}{a}{b}{\FormAdd{M}{a}{\alpha_1}{\alpha_2}}{\beta}
+                    =\FormAdd{M}{a+b}{\FormWedge{M}{a}{b}{\alpha_1}{\beta}}{\FormWedge{M}{a}{b}{\alpha_2}{\beta}}$ by
+                    \auto{form_wedge_laws,closed_form_iff_d_zero,real_zero_is_real}.
+                $L_1(v)=\DeRhamClass{M}{a+b}{\FormWedge{M}{a}{b}{\FormAdd{M}{a}{\alpha_1}{\alpha_2}}{\beta}}
+                    =\vectorAdd[H_{ab}](\apply{F(\alpha_1)}{v},\apply{F(\alpha_2)}{v})=L_2(v)$ by
+                    \auto{derham_class_eq_iff_exact_diff,hom_module_add_apply,real_zero_is_real}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Show that for all $s,\alpha$ such that $s\in\carrier[R]$ and $\alpha\in\carrier[Z_a]$ we have
+            $F(s\bullet_{Z_a}\alpha)=s\bullet_{E}F(\alpha)$.
+        \begin{subproof}
+            Fix $s,\alpha$.
+            Assume $s\in\carrier[R]$ and $\alpha\in\carrier[Z_a]$.
+            $s\bullet_{Z_a}\alpha=\FormScale{M}{a}{s}{\alpha}\in\ClosedFormsSet{M}{a}$ by
+                \auto{closed_forms_module,closed_form_iff_d_zero,induced_submodule_scalar_apply,
+                    smooth_forms_module_is_exact,smooth_forms_set_iff,module_scalar_type}.
+            Let $L_1=F(s\bullet_{Z_a}\alpha)$ and $L_2=s\bullet_{E}F(\alpha)$.
+            $L_1\in\funs{\carrier[H_b]}{\carrier[H_{ab}]}$ and $L_2\in\funs{\carrier[H_b]}{\carrier[H_{ab}]}$ by
+                \auto{hom_module_carrier_iff,linear_map_type,module_scalar_type}.
+            Show that for every $v\in\carrier[H_b]$ we have $L_1(v)=L_2(v)$.
+            \begin{subproof}
+                Fix $v\in\carrier[H_b]$.
+                Take $\beta\in\ClosedFormsSet{M}{b}$ such that $\DeRhamClass{M}{b}{\beta}=v$ by
+                    \auto{derham_class_eq_iff_exact_diff}.
+                $\FormWedge{M}{a}{b}{\FormScale{M}{a}{s}{\alpha}}{\beta}
+                    =\FormScale{M}{a+b}{s}{\FormWedge{M}{a}{b}{\alpha}{\beta}}$ by
+                    \auto{form_wedge_laws,closed_form_iff_d_zero}.
+                $L_1(v)=\DeRhamClass{M}{a+b}{\FormWedge{M}{a}{b}{\FormScale{M}{a}{s}{\alpha}}{\beta}}
+                    =s\bullet_{H_{ab}}\apply{F(\alpha)}{v}=L_2(v)$ by
+                    \auto{derham_class_eq_iff_exact_diff,hom_module_scale_apply}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        $F$ is a linear map from $Z_a$ to $E$ over $R$ by \auto{linear_map_expanded_intro}.
+        Show that for every $\alpha\in\ExactFormsSet{M}{a}$ we have $\alpha\in\moduleKernel{F}{Z_a}$.
+        \begin{subproof}
+            Fix $\alpha\in\ExactFormsSet{M}{a}$.
+            $\alpha\in\carrier[Z_a]$ by \auto{submodule_subseteq,subseteq}.
+            $F(\alpha)\in\funs{\carrier[H_b]}{\carrier[H_{ab}]}$ and
+                $\vectorZero[E]\in\funs{\carrier[H_b]}{\carrier[H_{ab}]}$ by
+                \auto{hom_module_carrier_iff,linear_map_type,module_is_group,group_is_monoid,
+                    monoid_is_unital_magma,unitalmagma_type}.
+            Show that for every $v\in\carrier[H_b]$ we have $\apply{F(\alpha)}{v}=\apply{\vectorZero[E]}{v}$.
+            \begin{subproof}
+                Fix $v\in\carrier[H_b]$.
+                Take $\beta\in\ClosedFormsSet{M}{b}$ such that $\DeRhamClass{M}{b}{\beta}=v$ by
+                    \auto{derham_class_eq_iff_exact_diff}.
+                $\FormWedge{M}{a}{b}{\alpha}{\beta}\in\ExactFormsSet{M}{a+b}$ by \auto.
+                $\apply{F(\alpha)}{v}=\vectorZero[H_{ab}]=\apply{\vectorZero[E]}{v}$ by
+                    \auto{derham_class_eq_iff_exact_diff,hom_module_zero_apply,real_zero_is_real}.
+                Follows by \auto.
+            \end{subproof}
+            $F(\alpha)=\vectorZero[E]$ by \obv{typed_functions_equal_from_agreement}.
+            Follows by \auto{module_kernel_iff}.
+        \end{subproof}
+        $\ExactFormsSet{M}{a}\subseteq\moduleKernel{F}{Z_a}$ by \auto{subseteq}.
+        Let $W=\DeRhamWedgeMap{M}{a}{b}$.
+        $W$ is a linear map from $H_a$ to $E$ over $R$ and
+            $W\circ\DeRhamProjection{M}{a}=F$ by
+            \auto{derham_wedge_map,derham_cohomology,derham_projection,module_quotient_lift}.
+        For every $\alpha\in\ClosedFormsSet{M}{a}$ we have
+            $W(\DeRhamClass{M}{a}{\alpha})=F(\alpha)=\DeRhamWedgeLeftMap{M}{a}{b}{\alpha}$ by
+            \auto{derham_class,derham_class_eq_iff_exact_diff,module_surjection,linear_map_type,
+                funs_is_function,funs,funs_ran,circ_apply}.
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for all natural numbers $a,b$ we have for all $\alpha,\beta$ such that
+        $\alpha\in\ClosedFormsSet{M}{a}$ and $\beta\in\ClosedFormsSet{M}{b}$ we have
+        $\DeRhamWedge{M}{a}{b}{\DeRhamClass{M}{a}{\alpha}}{\DeRhamClass{M}{b}{\beta}}
+            =\DeRhamClass{M}{a+b}{\FormWedge{M}{a}{b}{\alpha}{\beta}}$.
+    \begin{subproof}
+        Follows by \auto{derham_wedge}.
+    \end{subproof}
+
+    Show that for all $u,u_1,u_2\in\carrier[H_p]$ we have for all $v,v_1,v_2\in\carrier[H_q]$ we have for every $a\in\reals$ we have
+        $\DeRhamWedge{M}{p}{q}{u}{v}\in\carrier[H_{pq}]$ and
+        $\DeRhamWedge{M}{p}{q}{\vectorAdd[H_p](u_1,u_2)}{v}
+            =\vectorAdd[H_{pq}](\DeRhamWedge{M}{p}{q}{u_1}{v},\DeRhamWedge{M}{p}{q}{u_2}{v})$ and
+        $\DeRhamWedge{M}{p}{q}{u}{\vectorAdd[H_q](v_1,v_2)}
+            =\vectorAdd[H_{pq}](\DeRhamWedge{M}{p}{q}{u}{v_1},\DeRhamWedge{M}{p}{q}{u}{v_2})$ and
+        $\DeRhamWedge{M}{p}{q}{a\bullet_{H_p}u}{v}
+            =a\bullet_{H_{pq}}\DeRhamWedge{M}{p}{q}{u}{v}$ and
+        $\DeRhamWedge{M}{p}{q}{u}{a\bullet_{H_q}v}
+            =a\bullet_{H_{pq}}\DeRhamWedge{M}{p}{q}{u}{v}$ and
+        $\DeRhamWedge{M}{p}{q}{u}{v}
+            =\ringPower{R}{\realNeg{1}}{\naturalMul{p}{q}}\bullet_{H_{pq}}
+                \DeRhamWedge{M}{q}{p}{v}{u}$.
+    \begin{subproof}
+        Fix $u,u_1,u_2\in\carrier[H_p]$.
+        Fix $v,v_1,v_2\in\carrier[H_q]$.
+        Fix $a\in\reals$.
+        Let $T=\DeRhamWedgeMap{M}{p}{q}$ and $E=\HomModule{R}{H_q}{H_{pq}}$.
+        $H_q$ is a left module over $R$ and $H_{pq}$ is a left module over $R$ by
+            \auto{derham_class_eq_iff_exact_diff}.
+        $T(u),T(u_1),T(u_2)\in\carrier[E]$ and
+            $T(u)$ is a linear map from $H_q$ to $H_{pq}$ over $R$ by
+            \auto{linear_map_apply_type,hom_module_carrier_iff}.
+        $\DeRhamWedge{M}{p}{q}{u}{v}\in\carrier[H_{pq}]$ and
+            $\DeRhamWedge{M}{p}{q}{u}{\vectorAdd[H_q](v_1,v_2)}
+                =\vectorAdd[H_{pq}](\DeRhamWedge{M}{p}{q}{u}{v_1},\DeRhamWedge{M}{p}{q}{u}{v_2})$ and
+            $\DeRhamWedge{M}{p}{q}{u}{a\bullet_{H_q}v}
+                =a\bullet_{H_{pq}}\DeRhamWedge{M}{p}{q}{u}{v}$ by
+            \auto{derham_wedge,linear_map_apply_type,linear_map_addition,linear_map_scalar}.
+        $T(\vectorAdd[H_p](u_1,u_2))=\vectorAdd[E](T(u_1),T(u_2))$ and
+            $T(a\bullet_{H_p}u)=a\bullet_{E}T(u)$ by
+            \auto{linear_map_addition,linear_map_scalar}.
+        $\DeRhamWedge{M}{p}{q}{\vectorAdd[H_p](u_1,u_2)}{v}
+                =\vectorAdd[H_{pq}](\DeRhamWedge{M}{p}{q}{u_1}{v},\DeRhamWedge{M}{p}{q}{u_2}{v})$ and
+            $\DeRhamWedge{M}{p}{q}{a\bullet_{H_p}u}{v}
+                =a\bullet_{H_{pq}}\DeRhamWedge{M}{p}{q}{u}{v}$ by
+            \auto{derham_wedge,hom_module_add_apply,hom_module_scale_apply}.
+        Take $\alpha\in\ClosedFormsSet{M}{p}$ such that $\DeRhamClass{M}{p}{\alpha}=u$ by
+            \auto{derham_class_eq_iff_exact_diff}.
+        Take $\beta\in\ClosedFormsSet{M}{q}$ such that $\DeRhamClass{M}{q}{\beta}=v$ by
+            \auto{derham_class_eq_iff_exact_diff}.
+        $\FormWedge{M}{q}{p}{\beta}{\alpha}\in\ClosedFormsSet{M}{p+q}$ and
+            $\FormWedge{M}{p}{q}{\alpha}{\beta}
+                =\FormScale{M}{p+q}{\ringPower{R}{\realNeg{1}}{\naturalMul{p}{q}}}
+                    {\FormWedge{M}{q}{p}{\beta}{\alpha}}$ by
+            \auto{form_wedge_laws,closed_form_iff_d_zero}.
+        $\DeRhamWedge{M}{p}{q}{u}{v}
+            =\DeRhamClass{M}{p+q}{\FormWedge{M}{p}{q}{\alpha}{\beta}}
+            =\ringPower{R}{\realNeg{1}}{\naturalMul{p}{q}}\bullet_{H_{pq}}
+                \DeRhamClass{M}{p+q}{\FormWedge{M}{q}{p}{\beta}{\alpha}}
+            =\ringPower{R}{\realNeg{1}}{\naturalMul{p}{q}}\bullet_{H_{pq}}
+                \DeRhamWedge{M}{q}{p}{v}{u}$ by
+            \auto{derham_class_eq_iff_exact_diff}.
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $u\in\carrier[H_p]$ we have for every $v\in\carrier[H_q]$ we have for every $w\in\carrier[H_r]$ we have
+        $\DeRhamWedge{M}{p+q}{r}{\DeRhamWedge{M}{p}{q}{u}{v}}{w}
+            =\DeRhamWedge{M}{p}{q+r}{u}{\DeRhamWedge{M}{q}{r}{v}{w}}$.
+    \begin{subproof}
+        Fix $u\in\carrier[H_p]$.
+        Fix $v\in\carrier[H_q]$.
+        Fix $w\in\carrier[H_r]$.
+        Take $\alpha\in\ClosedFormsSet{M}{p}$ such that $\DeRhamClass{M}{p}{\alpha}=u$ by
+            \auto{derham_class_eq_iff_exact_diff}.
+        Take $\beta\in\ClosedFormsSet{M}{q}$ such that $\DeRhamClass{M}{q}{\beta}=v$ by
+            \auto{derham_class_eq_iff_exact_diff}.
+        Take $\gamma\in\ClosedFormsSet{M}{r}$ such that $\DeRhamClass{M}{r}{\gamma}=w$ by
+            \auto{derham_class_eq_iff_exact_diff}.
+        Follows by \auto{form_wedge_laws,closed_form_iff_d_zero}.
+    \end{subproof}
+
+    Let $f_1=\carrier[M]\times\{1\}$ and $\omega_1=\ZeroFormOfFunction{M}{f_1}$.
+    $f_1$ is a smooth real function on $M$ and $\omega_1$ is a smooth $0$-form on $M$ by
+        \auto{manifold_smooth_functions_algebra,manifold_smooth_functions,logical_separation_iff,
+            smooth_real_function_on_manifold,zero_form_function_correspondence}.
+    Show that $\omega_1\in\ClosedFormsSet{M}{0}$.
+    \begin{subproof}
+        $1\in\naturals$ and $\ExteriorDerivative{M}{0}{\omega_1}$ is a smooth $1$-form on $M$ and
+            $\ZeroKForm{M}{1}$ is a smooth $1$-form on $M$ by
+            \auto{exterior_derivative_is_smooth_k_form,smooth_k_form_algebra,omega_successor}.
+        Show that for every $x\in\carrier[M]$ we have for every $v\in\tuples{\ManifoldTangentFiber{M}{x}}{1}$ we have
+            $\apply{\apply{\ExteriorDerivative{M}{0}{\omega_1}}{x}}{v}
+                =\apply{\apply{\ZeroKForm{M}{1}}{x}}{v}$.
+        \begin{subproof}
+            Fix $x\in\carrier[M]$.
+            Fix $v\in\tuples{\ManifoldTangentFiber{M}{x}}{1}$.
+            $v(0)\in\ManifoldTangentFiber{M}{x}$ by \auto{funs_type_apply,suc_intro_self}.
+            $\ManifoldTangentDerivation{M}{x}{v(0)}$ is a point derivation of $M$ at $x$ by
+                \auto{manifold_tangent_derivation_is_point_derivation,
+                    manifold_point_derivation_set,logical_separation_iff}.
+            $\apply{\apply{\ExteriorDerivative{M}{0}{\omega_1}}{x}}{v}
+                =\apply{\ManifoldTangentDerivation{M}{x}{v(0)}}{f_1}=0$ by
+                \auto{exterior_derivative_zero_form,point_derivation_vanishes_on_constants}.
+            Follows by \auto{derham_form_algebra_apply}.
+        \end{subproof}
+        $\ExteriorDerivative{M}{0}{\omega_1}=\ZeroKForm{M}{1}$ by
+            \auto{derham_smooth_form_pointwise_ext}.
+        Follows by \auto{closed_form_iff_d_zero}.
+    \end{subproof}
+    $\DeRhamUnitClass{M}\in\carrier[\DeRhamCohomology{M}{0}]$ by
+        \auto{derham_unit_class,derham_class_eq_iff_exact_diff,real_zero_is_real}.
+    Show that for every $u\in\carrier[H_p]$ we have
+        $\DeRhamWedge{M}{0}{p}{\DeRhamUnitClass{M}}{u}=u$ and
+        $\DeRhamWedge{M}{p}{0}{u}{\DeRhamUnitClass{M}}=u$.
+    \begin{subproof}
+        Fix $u\in\carrier[H_p]$.
+        Take $\alpha\in\ClosedFormsSet{M}{p}$ such that $\DeRhamClass{M}{p}{\alpha}=u$ by
+            \auto{derham_class_eq_iff_exact_diff}.
+        $\alpha$ is a smooth $p$-form on $M$ and
+            $\FormWedge{M}{0}{p}{\omega_1}{\alpha}=\FormFunctionMul{M}{p}{f_1}{\alpha}$ and
+            $\FormFunctionMul{M}{p}{f_1}{\alpha}$ is a smooth $p$-form on $M$ by
+            \auto{closed_form_iff_d_zero,form_wedge_laws,smooth_k_form_algebra}.
+        Show that for every $x\in\carrier[M]$ we have for every $v\in\funs{p}{\ManifoldTangentFiber{M}{x}}$ we have
+            $\apply{\apply{\FormFunctionMul{M}{p}{f_1}{\alpha}}{x}}{v}=\apply{\apply{\alpha}{x}}{v}$.
+        \begin{subproof}
+            Fix $x\in\carrier[M]$.
+            Fix $v\in\funs{p}{\ManifoldTangentFiber{M}{x}}$.
+            $\apply{\apply{\alpha}{x}}{v}\in\reals$ by \auto{smooth_k_form_data,funs_type_apply}.
+            Follows by \auto{derham_form_algebra_apply,constant_graph_application,real_mul_one_left}.
+        \end{subproof}
+        $\FormWedge{M}{0}{p}{\omega_1}{\alpha}=\alpha$ by \auto{derham_smooth_form_pointwise_ext}.
+        $\DeRhamWedge{M}{0}{p}{\DeRhamUnitClass{M}}{u}=u$ by \auto{derham_unit_class}.
+        $\FormWedge{M}{p}{0}{\alpha}{\omega_1}
+            =\FormScale{M}{p}{1}{\alpha}$ by
+            \auto{form_wedge_laws}.
+        Show that for every $x\in\carrier[M]$ we have for every $v\in\funs{p}{\ManifoldTangentFiber{M}{x}}$ we have
+            $\apply{\apply{\FormScale{M}{p}{1}{\alpha}}{x}}{v}=\apply{\apply{\alpha}{x}}{v}$.
+        \begin{subproof}
+            Fix $x\in\carrier[M]$.
+            Fix $v\in\funs{p}{\ManifoldTangentFiber{M}{x}}$.
+            $\apply{\apply{\alpha}{x}}{v}\in\reals$ by \auto{smooth_k_form_data,funs_type_apply}.
+            Follows by \auto{derham_form_algebra_apply,real_mul_one_left}.
+        \end{subproof}
+        $\FormWedge{M}{p}{0}{\alpha}{\omega_1}=\alpha$ by
+            \auto{derham_smooth_form_pointwise_ext,smooth_k_form_algebra}.
+        $\DeRhamWedge{M}{p}{0}{u}{\DeRhamUnitClass{M}}=u$ by \auto{derham_unit_class}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Contravariant functoriality on de Rham cohomology}
+
+\begin{definition}[Pullback chain map on de Rham complexes]
+\label{derham_pullback_chain_map}
+    % @doc cochain map `F^* : Ω^•(N) \to Ω^•(M)` induced by smooth map `F : M \to N`
+    % @render #3^{*}_{\mathrm{ch}}
+    % @hide M N
+    Let $M,N$ be finite-dimensional smooth manifolds.
+    $\DeRhamPullbackChainMap{M}{N}{F}
+        =\graphOnDomainOp{\naturals}{k}{
+            \graphOnDomainOp{\SmoothFormsSet{N}{k}}{\omega}{\FormPullback{M}{N}{k}{F}{\omega}}}$.
+\end{definition}
+
+\begin{definition}[Induced pullback map on de Rham cohomology]
+\label{derham_pullback}
+    % @doc induced linear map `F^* : H^k_{\mathrm{dR}}(N) \to H^k_{\mathrm{dR}}(M)` in degree `k`
+    % @render #4^{*}_{\mathrm{dR}}
+    % @hide M N k
+    Let $M,N$ be finite-dimensional smooth manifolds.
+    Let $k$ be a natural number.
+    $\DeRhamPullback{M}{N}{k}{F}
+        =\Apply{\logicalIfSetOp}{(k=0),
+            \InducedHomologyMapZero{\DeRhamComplex{N}}{\DeRhamComplex{M}}{\DeRhamPullbackChainMap{M}{N}{F}},
+            \InducedHomologyMap{\DeRhamComplex{N}}{\DeRhamComplex{M}}{\DeRhamPullbackChainMap{M}{N}{F}}{\natPred{k}}}$.
+\end{definition}
+
+\begin{theorem}[Smooth maps induce graded algebra homomorphisms on de Rham cohomology]
+\label{derham_pullback_ring_hom}
+    Let $M,N$ be finite-dimensional smooth manifolds.
+    Suppose $F$ is smooth from $M$ to $N$ and $\dom{F}=\carrier[M]$.
+    Then
+    \begin{enumerate}
+        \item $\DeRhamPullbackChainMap{M}{N}{F}$ is a chain map from $\DeRhamComplex{N}$ to $\DeRhamComplex{M}$
+        \item for all natural numbers $k,p,q$ we have
+            \begin{itemize}
+                \item $\DeRhamPullback{M}{N}{k}{F}$ is a linear map from $\DeRhamCohomology{N}{k}$
+                    to $\DeRhamCohomology{M}{k}$ over $\RealField$
+                \item for every $\omega\in\ClosedFormsSet{N}{k}$ we have
+                    $\FormPullback{M}{N}{k}{F}{\omega}\in\ClosedFormsSet{M}{k}$ and
+                    $\apply{\DeRhamPullback{M}{N}{k}{F}}{\DeRhamClass{N}{k}{\omega}}
+                        =\DeRhamClass{M}{k}{\FormPullback{M}{N}{k}{F}{\omega}}$
+                \item for every $u\in\carrier[\DeRhamCohomology{N}{p}]$ we have for every $v\in\carrier[\DeRhamCohomology{N}{q}]$ we have
+                    $\apply{\DeRhamPullback{M}{N}{p+q}{F}}{\DeRhamWedge{N}{p}{q}{u}{v}}
+                        =\DeRhamWedge{M}{p}{q}{\apply{\DeRhamPullback{M}{N}{p}{F}}{u}}
+                            {\apply{\DeRhamPullback{M}{N}{q}{F}}{v}}$
+                \item $\apply{\DeRhamPullback{M}{N}{0}{F}}{\DeRhamUnitClass{N}}=\DeRhamUnitClass{M}$
+            \end{itemize}
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $f=\DeRhamPullbackChainMap{M}{N}{F}$, $K_N=\DeRhamComplex{N}$, $K_M=\DeRhamComplex{M}$,
+        and $f_{N0}=\carrier[N]\times\{0\}$.
+    $f_{N0}$ is a smooth real function on $N$ by
+        \auto{finite_dimensional_smooth_manifold_is_smooth_manifold,
+            manifold_smooth_functions_algebra,manifold_smooth_functions,
+            logical_separation_iff,smooth_real_function_on_manifold,real_zero_is_real}.
+    Show that $f$ is a chain map from $K_N$ to $K_M$.
+    \begin{subproof}
+        $f$ is a function on $\naturals$ by
+            \auto{derham_pullback_chain_map,logical_graph_on_domain_function,
+                logical_graph_on_domain_dom,funs_is_function}.
+        Show that for every $k\in\naturals$ we have
+            $\groupHom{f(k)}{\apply{\chainGroups[K_N]}{k}}{\apply{\chainGroups[K_M]}{k}}$ and
+            for every $\omega\in\carrier[\apply{\chainGroups[K_N]}{k}]$ we have
+                $\apply{\apply{\chainDifferentials[K_M]}{k}}{\apply{f(k)}{\omega}}
+                    =\apply{f(\suc{k})}{\apply{\apply{\chainDifferentials[K_N]}{k}}{\omega}}$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            $\suc{k}\in\naturals$ by \obv{omega_successor}.
+            $f(k)=\graphOnDomainOp{\SmoothFormsSet{N}{k}}{\omega}{\FormPullback{M}{N}{k}{F}{\omega}}$ by
+                \auto{derham_pullback_chain_map,logical_graph_on_domain_apply}.
+            For every $\omega\in\SmoothFormsSet{N}{k}$ we have
+                $\FormPullback{M}{N}{k}{F}{\omega}\in\SmoothFormsSet{M}{k}$ by
+                \auto{smooth_forms_set_iff,form_pullback_is_smooth_k_form}.
+            Let $V_N=\SmoothFormsModule{N}{k}$ and $V_M=\SmoothFormsModule{M}{k}$.
+            $V_N$ is a left module over $\RealField$ and $V_M$ is a left module over $\RealField$ and
+                $\carrier[V_N]=\SmoothFormsSet{N}{k}$ and $\carrier[V_M]=\SmoothFormsSet{M}{k}$ and
+                $f(k)\in\funs{\carrier[V_N]}{\carrier[V_M]}$ by
+                \auto{smooth_forms_module_is_exact,logical_graph_on_domain_type}.
+            Show that for all $\alpha,\beta\in\carrier[V_N]$ we have
+                $\apply{f(k)}{\vectorAdd[V_N](\alpha,\beta)}
+                    =\vectorAdd[V_M](\apply{f(k)}{\alpha},\apply{f(k)}{\beta})$.
+            \begin{subproof}
+                Fix $\alpha,\beta\in\carrier[V_N]$.
+                $\vectorAdd[V_N](\alpha,\beta)=\FormAdd{N}{k}{\alpha}{\beta}\in\SmoothFormsSet{N}{k}$ by
+                    \auto{smooth_forms_module_is_exact,smooth_forms_set_iff,smooth_k_form_algebra}.
+                Follows by \auto{logical_graph_on_domain_apply,smooth_forms_module_is_exact,
+                    smooth_forms_set_iff,form_pullback_laws,real_zero_is_real}.
+            \end{subproof}
+            Show that for all $c,\alpha$ such that $c\in\carrier[\RealField]$ and $\alpha\in\carrier[V_N]$ we have
+                $\apply{f(k)}{c\bullet_{V_N}\alpha}=c\bullet_{V_M}\apply{f(k)}{\alpha}$.
+            \begin{subproof}
+                Fix $c,\alpha$.
+                Assume $c\in\carrier[\RealField]$ and $\alpha\in\carrier[V_N]$.
+                $c\in\reals$ and $c\bullet_{V_N}\alpha=\FormScale{N}{k}{c}{\alpha}\in\SmoothFormsSet{N}{k}$ by
+                    \auto{real_field_carrier,smooth_forms_module_is_exact,smooth_forms_set_iff,
+                        smooth_k_form_algebra}.
+                Follows by \auto{logical_graph_on_domain_apply,smooth_forms_module_is_exact,
+                    smooth_forms_set_iff,form_pullback_laws}.
+            \end{subproof}
+            $f(k)$ is a linear map from $V_N$ to $V_M$ over $\RealField$ by
+                \auto{linear_map_expanded_intro,real_field_is_ring}.
+            $\groupHom{f(k)}{\apply{\chainGroups[K_N]}{k}}{\apply{\chainGroups[K_M]}{k}}$ by
+                \auto{derham_complex_is_exact,linear_map_is_additive_group_hom}.
+            Show that for every $\omega\in\carrier[\apply{\chainGroups[K_N]}{k}]$ we have
+                $\apply{\apply{\chainDifferentials[K_M]}{k}}{\apply{f(k)}{\omega}}
+                    =\apply{f(\suc{k})}{\apply{\apply{\chainDifferentials[K_N]}{k}}{\omega}}$.
+            \begin{subproof}
+                Fix $\omega\in\carrier[\apply{\chainGroups[K_N]}{k}]$.
+                $\omega\in\SmoothFormsSet{N}{k}$ by
+                    \auto{derham_complex_is_exact,module_additive_group_fields,smooth_forms_module_is_exact}.
+                $\apply{\apply{\chainDifferentials[K_M]}{k}}{\apply{f(k)}{\omega}}
+                    =\ExteriorDerivative{M}{k}{\FormPullback{M}{N}{k}{F}{\omega}}
+                    =\FormPullback{M}{N}{\suc{k}}{F}{\ExteriorDerivative{N}{k}{\omega}}
+                    =\apply{f(\suc{k})}{\apply{\apply{\chainDifferentials[K_N]}{k}}{\omega}}$ by
+                    \auto{derham_complex_is_exact,derham_differential_linear,
+                        derham_pullback_chain_map,logical_graph_on_domain_apply,
+                        smooth_forms_set_iff,exterior_derivative_pullback_natural,
+                        exterior_derivative_is_smooth_k_form}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{complex_chain_map,derham_complex_is_chain_complex_record,
+            derham_complex_is_exact,chain_complex_record_law,chain_map}.
+    \end{subproof}
+
+    Show that for every natural number $k$ we have
+        $\DeRhamPullback{M}{N}{k}{F}$ is a linear map from $\DeRhamCohomology{N}{k}$
+            to $\DeRhamCohomology{M}{k}$ over $\RealField$ and
+        for every $\omega\in\ClosedFormsSet{N}{k}$ we have
+            $\FormPullback{M}{N}{k}{F}{\omega}\in\ClosedFormsSet{M}{k}$ and
+            $\apply{\DeRhamPullback{M}{N}{k}{F}}{\DeRhamClass{N}{k}{\omega}}
+                =\DeRhamClass{M}{k}{\FormPullback{M}{N}{k}{F}{\omega}}$.
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        Let $P=\DeRhamPullback{M}{N}{k}{F}$, $H_N=\DeRhamCohomology{N}{k}$, and $H_M=\DeRhamCohomology{M}{k}$.
+        Show that $\groupHom{P}{\ModuleAdditiveGroup{H_N}}{\ModuleAdditiveGroup{H_M}}$ and
+            for every $\omega\in\ClosedFormsSet{N}{k}$ we have
+                $\FormPullback{M}{N}{k}{F}{\omega}\in\ClosedFormsSet{M}{k}$ and
+                $P(\DeRhamClass{N}{k}{\omega})=\DeRhamClass{M}{k}{\FormPullback{M}{N}{k}{F}{\omega}}$.
+        \begin{subproof}
+            Show that for every $\omega\in\ClosedFormsSet{N}{k}$ we have
+                $\FormPullback{M}{N}{k}{F}{\omega}\in\ClosedFormsSet{M}{k}$.
+            \begin{subproof}
+                Fix $\omega\in\ClosedFormsSet{N}{k}$.
+                $\suc{k}\in\naturals$ and $\ZeroKForm{N}{\suc{k}}$ is a smooth $\suc{k}$-form on $N$ by
+                    \auto{omega_successor,smooth_k_form_algebra}.
+                $\ExteriorDerivative{M}{k}{\FormPullback{M}{N}{k}{F}{\omega}}
+                    =\FormPullback{M}{N}{\suc{k}}{F}{\ExteriorDerivative{N}{k}{\omega}}
+                    =\FormPullback{M}{N}{\suc{k}}{F}{\ZeroKForm{N}{\suc{k}}}
+                    =\ZeroKForm{M}{\suc{k}}$ by
+                    \auto{closed_form_iff_d_zero,exterior_derivative_pullback_natural,
+                        form_pullback_laws,real_zero_is_real}.
+                Follows by \auto{closed_form_iff_d_zero,form_pullback_is_smooth_k_form}.
+            \end{subproof}
+            \begin{byCase}
+            \caseOf{$k=0$.}
+                $P=\InducedHomologyMapZero{K_N}{K_M}{f}$ by \auto{derham_pullback,logical_if_set_true}.
+                $\groupHom{P}{\ModuleAdditiveGroup{H_N}}{\ModuleAdditiveGroup{H_M}}$ by
+                    \auto{induced_homology_map_hom,derham_class_eq_iff_exact_diff}.
+                For every $\omega\in\ClosedFormsSet{N}{0}$ we have
+                    $P(\DeRhamClass{N}{0}{\omega})=\DeRhamClass{M}{0}{\FormPullback{M}{N}{0}{F}{\omega}}$ by
+                    \auto{derham_class,derham_class_eq_iff_exact_diff,closed_forms_set,
+                        induced_homology_map_zero_representative,derham_pullback_chain_map,
+                        logical_graph_on_domain_apply,closed_form_iff_d_zero,smooth_forms_set_iff,
+                        omega_empty}.
+                Follows by \auto.
+            \caseOf{$k\neq 0$.}
+                Let $m=\natPred{k}$.
+                $m\in\naturals$ and $k=\suc{m}$ by \auto{natural_successor_of_predecessor}.
+                $P=\InducedHomologyMap{K_N}{K_M}{f}{m}$ by \auto{derham_pullback,logical_if_set_false}.
+                $\groupHom{P}{\ModuleAdditiveGroup{H_N}}{\ModuleAdditiveGroup{H_M}}$ by
+                    \auto{induced_homology_map_hom,derham_class_eq_iff_exact_diff}.
+                For every $\omega\in\ClosedFormsSet{N}{k}$ we have
+                    $P(\DeRhamClass{N}{k}{\omega})=\DeRhamClass{M}{k}{\FormPullback{M}{N}{k}{F}{\omega}}$ by
+                    \auto{derham_class,derham_class_eq_iff_exact_diff,closed_forms_set,
+                        induced_homology_map_representative,derham_pullback_chain_map,
+                        logical_graph_on_domain_apply,closed_form_iff_d_zero,smooth_forms_set_iff}.
+                Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Show that for all $a,u$ such that $a\in\carrier[\RealField]$ and $u\in\carrier[H_N]$ we have
+            $P(a\bullet_{H_N}u)=a\bullet_{H_M}P(u)$.
+        \begin{subproof}
+            Fix $a,u$.
+            Assume $a\in\carrier[\RealField]$ and $u\in\carrier[H_N]$.
+            Take $\omega\in\ClosedFormsSet{N}{k}$ such that $\DeRhamClass{N}{k}{\omega}=u$ by
+                \auto{derham_class_eq_iff_exact_diff}.
+            $\RealField$ is a ring and $a\in\reals$ and
+                $\SmoothFormsModule{N}{k}$ is a left module over $\RealField$ and
+                $\FormScale{N}{k}{a}{\omega}\in\ClosedFormsSet{N}{k}$ by
+                \auto{real_field_is_ring,real_field_carrier,closed_form_iff_d_zero,
+                    submodule_scalar,smooth_forms_module_is_exact,smooth_forms_set_iff}.
+            $P(a\bullet_{H_N}u)
+                =P(\DeRhamClass{N}{k}{\FormScale{N}{k}{a}{\omega}})
+                =\DeRhamClass{M}{k}{\FormPullback{M}{N}{k}{F}{\FormScale{N}{k}{a}{\omega}}}
+                =\DeRhamClass{M}{k}{\FormScale{M}{k}{a}{\FormPullback{M}{N}{k}{F}{\omega}}}
+                =a\bullet_{H_M}P(u)$ by
+                \auto{derham_class_eq_iff_exact_diff,form_pullback_laws,
+                    closed_form_iff_d_zero}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{linear_map,real_field_is_ring,derham_class_eq_iff_exact_diff}.
+    \end{subproof}
+
+    Show that for all natural numbers $p,q$ we have
+        for every $u\in\carrier[\DeRhamCohomology{N}{p}]$ we have
+        for every $v\in\carrier[\DeRhamCohomology{N}{q}]$ we have
+        $\apply{\DeRhamPullback{M}{N}{p+q}{F}}{\DeRhamWedge{N}{p}{q}{u}{v}}
+            =\DeRhamWedge{M}{p}{q}{\apply{\DeRhamPullback{M}{N}{p}{F}}{u}}
+                {\apply{\DeRhamPullback{M}{N}{q}{F}}{v}}$.
+    \begin{subproof}
+        Fix $p,q$.
+        Assume $p\in\naturals$ and $q\in\naturals$.
+        Fix $u\in\carrier[\DeRhamCohomology{N}{p}]$.
+        Fix $v\in\carrier[\DeRhamCohomology{N}{q}]$.
+        Take $\alpha\in\ClosedFormsSet{N}{p}$ such that $\DeRhamClass{N}{p}{\alpha}=u$ by
+            \auto{derham_class_eq_iff_exact_diff}.
+        Take $\beta\in\ClosedFormsSet{N}{q}$ such that $\DeRhamClass{N}{q}{\beta}=v$ by
+            \auto{derham_class_eq_iff_exact_diff}.
+        $p+q\in\naturals$ and $\alpha$ is a smooth $p$-form on $N$ and $\beta$ is a smooth $q$-form on $N$ and
+            $\FormWedge{N}{p}{q}{\alpha}{\beta}\in\ClosedFormsSet{N}{p+q}$ and
+            $\FormPullback{M}{N}{p+q}{F}{\FormWedge{N}{p}{q}{\alpha}{\beta}}
+                =\FormWedge{M}{p}{q}{\FormPullback{M}{N}{p}{F}{\alpha}}{\FormPullback{M}{N}{q}{F}{\beta}}$ by
+            \auto{num_addition_on_naturals,closed_form_iff_d_zero,
+                derham_wedge_well_defined_graded_comm,form_wedge_laws}.
+        Follows by \auto{derham_wedge_well_defined_graded_comm}.
+    \end{subproof}
+
+    Show that $\apply{\DeRhamPullback{M}{N}{0}{F}}{\DeRhamUnitClass{N}}=\DeRhamUnitClass{M}$.
+    \begin{subproof}
+        Let $f_N=\carrier[N]\times\{1\}$ and $f_M=\carrier[M]\times\{1\}$.
+        $0\in\naturals$ and $1\in\naturals$ and $M$ is a smooth manifold and $N$ is a smooth manifold and
+            $f_N$ is a smooth real function on $N$ and $f_M$ is a smooth real function on $M$ and
+            $\ZeroFormOfFunction{N}{f_N}$ is a smooth $0$-form on $N$ and
+            $\ZeroFormOfFunction{M}{f_M}$ is a smooth $0$-form on $M$ by
+            \auto{omega_empty,omega_successor,finite_dimensional_smooth_manifold_is_smooth_manifold,
+                manifold_smooth_functions_algebra,manifold_smooth_functions,logical_separation_iff,
+                smooth_real_function_on_manifold,zero_form_function_correspondence,real_one_is_real}.
+        Show that $\ZeroFormOfFunction{N}{f_N}\in\ClosedFormsSet{N}{0}$.
+        \begin{subproof}
+            Show that for every $y\in\carrier[N]$ we have for every $w\in\tuples{\ManifoldTangentFiber{N}{y}}{1}$ we have
+                $\apply{\apply{\ExteriorDerivative{N}{0}{\ZeroFormOfFunction{N}{f_N}}}{y}}{w}
+                    =\apply{\apply{\ZeroKForm{N}{1}}{y}}{w}$.
+            \begin{subproof}
+                Fix $y\in\carrier[N]$.
+                Fix $w\in\tuples{\ManifoldTangentFiber{N}{y}}{1}$.
+                $w(0)\in\ManifoldTangentFiber{N}{y}$ and
+                    $\ManifoldTangentDerivation{N}{y}{w(0)}$ is a point derivation of $N$ at $y$ by
+                    \auto{funs_type_apply,suc_intro_self,
+                        manifold_tangent_derivation_is_point_derivation,
+                        manifold_point_derivation_set,logical_separation_iff}.
+                $\apply{\apply{\ExteriorDerivative{N}{0}{\ZeroFormOfFunction{N}{f_N}}}{y}}{w}
+                    =\apply{\ManifoldTangentDerivation{N}{y}{w(0)}}{f_N}=0$ by
+                    \auto{exterior_derivative_zero_form,point_derivation_vanishes_on_constants,
+                        real_one_is_real}.
+                $\ZeroKForm{N}{1}$ is a smooth $1$-form on $N$ by \auto{smooth_k_form_algebra}.
+                Follows by \auto{derham_form_algebra_apply,real_one_is_real}.
+            \end{subproof}
+            Follows by \auto{derham_smooth_form_pointwise_ext,exterior_derivative_is_smooth_k_form,
+                smooth_k_form_algebra,closed_form_iff_d_zero}.
+        \end{subproof}
+        Show that $\FormPullback{M}{N}{0}{F}{\ZeroFormOfFunction{N}{f_N}}
+            =\ZeroFormOfFunction{M}{f_M}$.
+        \begin{subproof}
+            Show that for every $x\in\carrier[M]$ we have for every $v\in\funs{0}{\ManifoldTangentFiber{M}{x}}$ we have
+                $\apply{\apply{\FormPullback{M}{N}{0}{F}{\ZeroFormOfFunction{N}{f_N}}}{x}}{v}
+                    =\apply{\apply{\ZeroFormOfFunction{M}{f_M}}{x}}{v}$.
+            \begin{subproof}
+                Fix $x\in\carrier[M]$.
+                Fix $v\in\funs{0}{\ManifoldTangentFiber{M}{x}}$.
+                $F(x)\in\carrier[N]$ by
+                    \auto{smooth_manifold_map_continuous,continuous_partial_map_type,
+                        topological_reduct_carrier,funs_type_apply}.
+                $\ManifoldTangentDifferential{M}{N}{F}{x}\circ v\in\funs{0}{\ManifoldTangentFiber{N}{F(x)}}$ by
+                    \auto{manifold_tangent_differential_basic,linear_map_type,funs_circ}.
+                $\apply{\apply{\FormPullback{M}{N}{0}{F}{\ZeroFormOfFunction{N}{f_N}}}{x}}{v}
+                    =\apply{\apply{\ZeroFormOfFunction{N}{f_N}}{F(x)}}{\ManifoldTangentDifferential{M}{N}{F}{x}\circ v}$ by
+                    \auto{form_pullback_is_smooth_k_form}.
+                $f_N(F(x))=1$ and $f_M(x)=1$ by \auto{constant_graph_application}.
+                $v\in\{0\}$ and $\ManifoldTangentDifferential{M}{N}{F}{x}\circ v\in\{0\}$ by
+                    \auto{empty_domain_function_space}.
+                $\apply{\apply{\ZeroFormOfFunction{N}{f_N}}{F(x)}}{\ManifoldTangentDifferential{M}{N}{F}{x}\circ v}
+                    =1=\apply{\apply{\ZeroFormOfFunction{M}{f_M}}{x}}{v}$ by
+                    \auto{zero_form_of_function,logical_graph_on_domain_apply,constant_graph_application}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{derham_smooth_form_pointwise_ext,form_pullback_is_smooth_k_form}.
+        \end{subproof}
+        Follows by \auto{derham_unit_class}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Contravariant functoriality and diffeomorphism invariance of de Rham cohomology]
+\label{derham_pullback_comp}
+    Let $M,N,P$ be finite-dimensional smooth manifolds.
+    Let $k$ be a natural number.
+    Then
+    \begin{enumerate}
+        \item $\DeRhamPullback{M}{M}{k}{\identity{\carrier[M]}}
+            =\identity{\carrier[\DeRhamCohomology{M}{k}]}$
+        \item for all $F,G$ such that
+            $F$ is smooth from $M$ to $N$ and $\dom{F}=\carrier[M]$ and
+            $G$ is smooth from $N$ to $P$ and $\dom{G}=\carrier[N]$ we have
+            $\DeRhamPullback{M}{P}{k}{G\circ F}
+                =\DeRhamPullback{M}{N}{k}{F}\circ\DeRhamPullback{N}{P}{k}{G}$
+        \item for every $F$ such that $F$ is a diffeomorphism from $M$ to $N$ we have
+            $\DeRhamPullback{M}{N}{k}{F}$ is a module isomorphism from $\DeRhamCohomology{N}{k}$
+                to $\DeRhamCohomology{M}{k}$ over $\RealField$ and
+            $\converse{\DeRhamPullback{M}{N}{k}{F}}=\DeRhamPullback{N}{M}{k}{\converse{F}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $M$ is a smooth manifold and $N$ is a smooth manifold and $P$ is a smooth manifold and
+        $M$ is a topological space by
+        \auto{finite_dimensional_smooth_manifold_is_smooth_manifold,
+            smooth_manifold_space_is_topological_space}.
+    $\identity{\carrier[M]}$ is smooth from $M$ to $M$ and $\dom{\identity{\carrier[M]}}=\carrier[M]$ by
+        \auto{carrier_open,smooth_manifold_map_identity,id_dom}.
+    Show that for every $M_1$ such that $M_1$ is a finite-dimensional smooth manifold we have
+        $\DeRhamPullback{M_1}{M_1}{k}{\identity{\carrier[M_1]}}
+            =\identity{\carrier[\DeRhamCohomology{M_1}{k}]}$.
+    \begin{subproof}
+        Fix $M_1$.
+        Assume $M_1$ is a finite-dimensional smooth manifold.
+        $M_1$ is a smooth manifold and $M_1$ is a topological space and
+            $\identity{\carrier[M_1]}$ is smooth from $M_1$ to $M_1$ and
+            $\dom{\identity{\carrier[M_1]}}=\carrier[M_1]$ by
+            \auto{finite_dimensional_smooth_manifold_is_smooth_manifold,
+                smooth_manifold_space_is_topological_space,carrier_open,
+                smooth_manifold_map_identity,id_dom}.
+        Let $H=\DeRhamCohomology{M_1}{k}$.
+        $\DeRhamPullback{M_1}{M_1}{k}{\identity{\carrier[M_1]}}\in\funs{\carrier[H]}{\carrier[H]}$ and
+            $\identity{\carrier[H]}\in\funs{\carrier[H]}{\carrier[H]}$ by
+            \auto{derham_pullback_ring_hom,linear_map_type,id_elem_funs}.
+        Show that for every $u\in\carrier[H]$ we have
+            $\apply{\DeRhamPullback{M_1}{M_1}{k}{\identity{\carrier[M_1]}}}{u}=\apply{\identity{\carrier[H]}}{u}$.
+        \begin{subproof}
+            Fix $u\in\carrier[H]$.
+            Take $\omega\in\ClosedFormsSet{M_1}{k}$ such that $\DeRhamClass{M_1}{k}{\omega}=u$ by
+                \auto{derham_class_eq_iff_exact_diff}.
+            $\apply{\DeRhamPullback{M_1}{M_1}{k}{\identity{\carrier[M_1]}}}{u}
+                =\DeRhamClass{M_1}{k}{\FormPullback{M_1}{M_1}{k}{\identity{\carrier[M_1]}}{\omega}}
+                =\DeRhamClass{M_1}{k}{\omega}=u=\apply{\identity{\carrier[H]}}{u}$ by
+                \auto{derham_pullback_ring_hom,form_pullback_laws,closed_form_iff_d_zero,id_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+
+    Show that for all $M_1,M_2,M_3$ such that
+        $M_1$ is a finite-dimensional smooth manifold and
+        $M_2$ is a finite-dimensional smooth manifold and
+        $M_3$ is a finite-dimensional smooth manifold we have for all $F,G$ such that
+        $F$ is smooth from $M_1$ to $M_2$ and $\dom{F}=\carrier[M_1]$ and
+        $G$ is smooth from $M_2$ to $M_3$ and $\dom{G}=\carrier[M_2]$ we have
+        $\DeRhamPullback{M_1}{M_3}{k}{G\circ F}
+            =\DeRhamPullback{M_1}{M_2}{k}{F}\circ\DeRhamPullback{M_2}{M_3}{k}{G}$.
+    \begin{subproof}
+        Fix $M_1,M_2,M_3$.
+        Assume $M_1$ is a finite-dimensional smooth manifold and
+            $M_2$ is a finite-dimensional smooth manifold and
+            $M_3$ is a finite-dimensional smooth manifold.
+        Fix $F,G$.
+        Assume $F$ is smooth from $M_1$ to $M_2$ and $\dom{F}=\carrier[M_1]$ and
+            $G$ is smooth from $M_2$ to $M_3$ and $\dom{G}=\carrier[M_2]$.
+        $M_1$ is a smooth manifold and $M_2$ is a smooth manifold and $M_3$ is a smooth manifold by
+            \auto{finite_dimensional_smooth_manifold_is_smooth_manifold}.
+        $G\circ F$ is smooth from $M_1$ to $M_3$ and $\dom{G\circ F}=\carrier[M_1]$ by
+            \auto{smooth_manifold_map_comp,smooth_manifold_map_continuous,
+                continuous_partial_map_type,topological_reduct_carrier,
+                funs_circ,funs_elim}.
+        $\DeRhamPullback{M_1}{M_3}{k}{G\circ F}\in\funs{\carrier[\DeRhamCohomology{M_3}{k}]}{\carrier[\DeRhamCohomology{M_1}{k}]}$ and
+            $\DeRhamPullback{M_1}{M_2}{k}{F}\circ\DeRhamPullback{M_2}{M_3}{k}{G}
+                \in\funs{\carrier[\DeRhamCohomology{M_3}{k}]}{\carrier[\DeRhamCohomology{M_1}{k}]}$ by
+            \auto{derham_pullback_ring_hom,linear_map_type,funs_circ}.
+        Show that for every $u\in\carrier[\DeRhamCohomology{M_3}{k}]$ we have
+            $\apply{\DeRhamPullback{M_1}{M_3}{k}{G\circ F}}{u}
+                =\apply{(\DeRhamPullback{M_1}{M_2}{k}{F}\circ\DeRhamPullback{M_2}{M_3}{k}{G})}{u}$.
+        \begin{subproof}
+            Fix $u\in\carrier[\DeRhamCohomology{M_3}{k}]$.
+            Take $\omega\in\ClosedFormsSet{M_3}{k}$ such that $\DeRhamClass{M_3}{k}{\omega}=u$ by
+                \auto{derham_class_eq_iff_exact_diff}.
+            $\apply{\DeRhamPullback{M_1}{M_3}{k}{G\circ F}}{u}
+                =\DeRhamClass{M_1}{k}{\FormPullback{M_1}{M_3}{k}{G\circ F}{\omega}}
+                =\DeRhamClass{M_1}{k}{\FormPullback{M_1}{M_2}{k}{F}{\FormPullback{M_2}{M_3}{k}{G}{\omega}}}
+                =\apply{\DeRhamPullback{M_1}{M_2}{k}{F}}{\apply{\DeRhamPullback{M_2}{M_3}{k}{G}}{u}}
+                =\apply{(\DeRhamPullback{M_1}{M_2}{k}{F}\circ\DeRhamPullback{M_2}{M_3}{k}{G})}{u}$ by
+                \auto{derham_pullback_ring_hom,form_pullback_laws,closed_form_iff_d_zero,
+                    circ_apply,linear_map_type,funs_is_function,funs,funs_ran}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+
+    Show that for every $F$ such that $F$ is a diffeomorphism from $M$ to $N$ we have
+        $\DeRhamPullback{M}{N}{k}{F}$ is a module isomorphism from $\DeRhamCohomology{N}{k}$
+            to $\DeRhamCohomology{M}{k}$ over $\RealField$ and
+        $\converse{\DeRhamPullback{M}{N}{k}{F}}=\DeRhamPullback{N}{M}{k}{\converse{F}}$.
+    \begin{subproof}
+        Fix $F$.
+        Assume $F$ is a diffeomorphism from $M$ to $N$.
+        $F$ is smooth from $M$ to $N$ and $\dom{F}=\carrier[M]$ and
+            $\converse{F}$ is smooth from $N$ to $M$ and $\dom{\converse{F}}=\carrier[N]$ and
+            $\converse{F}\circ F=\identity{\carrier[M]}$ and
+            $F\circ\converse{F}=\identity{\carrier[N]}$ by
+            \auto{smooth_manifold_diffeomorphism,smooth_manifold_diffeomorphism_bijection,
+                smooth_manifold_diffeomorphism_inverse,
+                diffeomorphism_between_manifolds_infinity,
+                open_partial_diffeomorphism_between_manifolds_infinity,
+                smooth_manifold_map,bijections_dom,bijection_converse_circ,
+                bijection_circ_converse}.
+        Let $H_N=\DeRhamCohomology{N}{k}$, $H_M=\DeRhamCohomology{M}{k}$,
+            $\Phi=\DeRhamPullback{M}{N}{k}{F}$, and $\Psi=\DeRhamPullback{N}{M}{k}{\converse{F}}$.
+        $\Phi$ is a linear map from $H_N$ to $H_M$ over $\RealField$ and
+            $\Psi$ is a linear map from $H_M$ to $H_N$ over $\RealField$
+            by \auto{derham_pullback_ring_hom}.
+        $\Phi\circ\Psi=\identity{\carrier[H_M]}$ and $\Psi\circ\Phi=\identity{\carrier[H_N]}$ by \auto.
+        Follows by \obv{module_isomorphism_from_inverse_composites}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+A chart and its inverse often come with their domains already
+specified. In this form the pullback argument only needs the two
+composition identities.
+
+\begin{corollary}[Pullbacks of mutually inverse smooth maps]\label{derham_pullback_smooth_inverse}
+    Let $M,N$ be finite-dimensional smooth manifolds.
+    Suppose $F$ is smooth from $M$ to $N$ and $\dom{F}=\carrier[M]$.
+    Suppose $G$ is smooth from $N$ to $M$ and $\dom{G}=\carrier[N]$.
+    Suppose $G\circ F=\identity{\carrier[M]}$ and $F\circ G=\identity{\carrier[N]}$.
+    Let $k$ be a natural number.
+    Then $\DeRhamPullback{M}{N}{k}{F}$ is a module isomorphism from $\DeRhamCohomology{N}{k}$
+        to $\DeRhamCohomology{M}{k}$ over $\RealField$.
+\end{corollary}
+\begin{proof}
+    Let $\Phi=\DeRhamPullback{M}{N}{k}{F}$ and $\Psi=\DeRhamPullback{N}{M}{k}{G}$.
+    Let $H_M=\DeRhamCohomology{M}{k}$ and $H_N=\DeRhamCohomology{N}{k}$.
+    $\Phi$ is a linear map from $H_N$ to $H_M$ over $\RealField$ and
+        $\Psi$ is a linear map from $H_M$ to $H_N$ over $\RealField$
+        by \auto{derham_pullback_ring_hom}.
+    $\Phi\circ\Psi=\identity{\carrier[H_M]}$ and $\Psi\circ\Phi=\identity{\carrier[H_N]}$
+        by \auto{derham_pullback_comp}.
+    Follows by \obv{module_isomorphism_from_inverse_composites}.
+\end{proof}
+
+\subsection{Vanishing of de Rham cohomology above the manifold dimension}
+
+\begin{theorem}[Vanishing of de Rham cohomology above the manifold dimension]
+\label{derham_vanishes_above_dim}
+    Let $M$ be a finite-dimensional smooth manifold.
+    Let $k$ be a natural number.
+    Suppose $\ManifoldDimension{M}\natLt k$.
+    Then for every $u\in\carrier[\DeRhamCohomology{M}{k}]$ we have
+        $u=\vectorZero[\DeRhamCohomology{M}{k}]$.
+\end{theorem}
+\begin{proof}
+    Fix $u\in\carrier[\DeRhamCohomology{M}{k}]$.
+    Take $\omega\in\ClosedFormsSet{M}{k}$ such that $\DeRhamClass{M}{k}{\omega}=u$ by
+        \auto{derham_class_eq_iff_exact_diff}.
+    $\omega=\ZeroKForm{M}{k}$ by
+        \auto{closed_form_iff_d_zero,smooth_k_form_vanishes_above_dim}.
+    Follows by \auto{derham_class_eq_iff_exact_diff,real_zero_is_real}.
+\end{proof}

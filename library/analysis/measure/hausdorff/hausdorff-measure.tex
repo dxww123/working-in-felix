@@ -1,0 +1,1312 @@
+\import{analysis/measure/hausdorff/metric-diameter.tex}
+\import{analysis/measure/construction/covering-outer-measure.tex}
+\import{analysis/measure/construction/outer-measure-scaled-image.tex}
+\import{analysis/measure/lebesgue/real-coordinate-open-positive.tex}
+\import{analysis/elementary/real-powers-nonnegative.tex}
+\import{analysis/extended-nonnegative-real/finite-part.tex}
+\import{analysis/extended-nonnegative-real/sum-multiply.tex}
+\import{analysis/extended-nonnegative-real/sum-add-bound.tex}
+\import{logic/conditional.tex}
+
+\section{Hausdorff outer measure and Borel measure}
+
+Following Evans and Gariepy (Chapter 2.1), we construct the
+$\delta$-approximating $s$-dimensional Hausdorff outer measures, the
+$s$-dimensional Hausdorff outer measure and its Borel measure restriction
+on an arbitrary metric space for every real $s\ge 0$, together with the
+Evans--Gariepy ball-volume normalized Hausdorff measures in integer
+dimensions, and prove Borel regularity for all of them.
+
+\subsection{Covering families, set costs, and delta-approximations}
+
+\begin{definition}[Delta-admissible covering family]\label{hausdorff_covering_family}
+    % @doc family of subsets of metric space M having diameter at most delta
+    % @render \mathrm{Cov}_{#1,#2}
+    $\hausdorffCoveringFamily{M}{\delta}=\{U\in\pow{\carrier[M]}\mid
+        \metricDiameter{M}{U}\ennrealLe\withTopFinite{\delta}\}$.
+\end{definition}
+
+\begin{definition}[Hausdorff covering cost of a subset]\label{hausdorff_set_cost}
+    % @doc s-dimensional Hausdorff cost of subset U in metric space M, assigning 0 to the empty set, 1 to nonempty sets when s=0, and diam(U)^s when s>0
+    % @render \mathrm{cost}_{#1}^{#2}(#3)
+    $\hausdorffSetCost{M}{s}{U}=\Apply{\logicalIfSetOp}{
+        (U=\emptyset),
+        \ennrealZero,
+        \Apply{\logicalIfSetOp}{
+            (s=0),
+            \ennrealOne,
+            \Apply{\logicalIfSetOp}{
+                (\metricDiameter{M}{U}=\withTopInfinity),
+                \withTopInfinity,
+                \withTopFinite{\realNonnegativePower{\apply{\ennrealFinitePartGraph}{\metricDiameter{M}{U}}}{s}}}}}$.
+\end{definition}
+
+\begin{definition}[Hausdorff covering cost graph]\label{hausdorff_covering_cost}
+    % @doc graph of s-dimensional Hausdorff covering cost restricted to subsets of metric space M of diameter at most delta
+    % @render (\mathrm{cost}^{#2}_{#1,#3})
+    $\hausdorffCoveringCost{M}{s}{\delta}=\graphOnDomainOp{
+        \hausdorffCoveringFamily{M}{\delta}}{U}{\hausdorffSetCost{M}{s}{U}}$.
+\end{definition}
+
+\begin{proposition}[Empty-set Hausdorff cost]\label{hausdorff_set_cost_empty}
+    $\hausdorffSetCost{M}{s}{\emptyset}=\ennrealZero$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{hausdorff_set_cost,logical_if_set_true}.
+\end{proof}
+
+\begin{proposition}[Zero-dimensional Hausdorff cost]\label{hausdorff_set_cost_zero_dim}
+    Suppose $U\neq\emptyset$.
+    Then $\hausdorffSetCost{M}{0}{U}=\ennrealOne$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{hausdorff_set_cost,logical_if_set_false,logical_if_set_true}.
+\end{proof}
+
+\begin{proposition}[Positive-dimensional Hausdorff cost of a bounded nonempty set]\label{hausdorff_set_cost_pos_finite}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$ and $r\in\nonnegativeReals$.
+    Suppose $s\realGt 0$.
+    Let $U\in\pow{\carrier[M]}$.
+    Suppose $U\neq\emptyset$ and $\metricDiameter{M}{U}=\withTopFinite{r}$.
+    Then $\hausdorffSetCost{M}{s}{U}=\withTopFinite{\realNonnegativePower{r}{s}}$.
+\end{proposition}
+\begin{proof}
+    $s\neq 0$ by \auto{real_lt_irreflexive,real_zero_is_real}.
+    $\metricDiameter{M}{U}\neq\withTopInfinity$ by \auto{with_top_finite_ne_infinity}.
+    $\apply{\ennrealFinitePartGraph}{\metricDiameter{M}{U}}=r$ by
+        \auto{ennreal_finite_part_graph_apply_finite}.
+    Follows by \auto{hausdorff_set_cost,logical_if_set_false}.
+\end{proof}
+
+\begin{proposition}[Type of Hausdorff set cost]\label{hausdorff_set_cost_type}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$ and $U\in\pow{\carrier[M]}$.
+    Then $\hausdorffSetCost{M}{s}{U}\in\extendedNonnegativeReals$.
+\end{proposition}
+\begin{proof}
+    $s\in\reals$ and $s\realGe 0$ by \obv{nonnegative_reals_member_iff}.
+    \begin{byCase}
+    \caseOf{$U=\emptyset$.}
+        Follows by \auto{hausdorff_set_cost_empty,nonnegative_reals_zero,extended_nonnegative_reals_finite_member_iff}.
+    \caseOf{$U\neq\emptyset$ and $s=0$.}
+        Follows by \auto{hausdorff_set_cost_zero_dim,nonnegative_reals_one,extended_nonnegative_reals_finite_member_iff}.
+    \caseOf{$U\neq\emptyset$ and $s\neq 0$.}
+        $s\realGt 0$ by \auto{real_le_iff}.
+        \begin{byCase}
+        \caseOf{$\metricDiameter{M}{U}=\withTopInfinity$.}
+            $\hausdorffSetCost{M}{s}{U}=\withTopInfinity$ by
+                \auto{hausdorff_set_cost,logical_if_set_false,logical_if_set_true}.
+            Follows by \obv{extended_nonnegative_reals_infinity_member}.
+        \caseOf{$\metricDiameter{M}{U}\neq\withTopInfinity$.}
+            Take $r\in\nonnegativeReals$ such that $\metricDiameter{M}{U}=\withTopFinite{r}$ by
+                \auto{metric_diameter_type,extended_nonnegative_reals_carrier_iff}.
+            $\hausdorffSetCost{M}{s}{U}=\withTopFinite{\realNonnegativePower{r}{s}}$ by
+                \obv{hausdorff_set_cost_pos_finite}.
+            $\realNonnegativePower{r}{s}\in\nonnegativeReals$ by \obv{real_nonnegative_power_type}.
+            Follows by \obv{extended_nonnegative_reals_finite_member_iff}.
+        \end{byCase}
+    \end{byCase}
+\end{proof}
+
+\begin{proposition}[Monotonicity of Hausdorff set cost]\label{hausdorff_set_cost_monotone}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$ and $U,V\in\pow{\carrier[M]}$.
+    Suppose $U\subseteq V$.
+    Then $\hausdorffSetCost{M}{s}{U}\ennrealLe
+        \hausdorffSetCost{M}{s}{V}$.
+\end{proposition}
+\begin{proof}
+    Let $O=\ExtendedNonnegativeRealOrder$.
+    $O$ is an ordered set by notion.
+    $s\in\reals$ and $s\realGe 0$ by \obv{nonnegative_reals_member_iff}.
+    \begin{byCase}
+    \caseOf{$U=\emptyset$.}
+        $\hausdorffSetCost{M}{s}{U}=\ennrealZero$ by \obv{hausdorff_set_cost_empty}.
+        Follows by \auto{hausdorff_set_cost_type,extended_nonnegative_reals_zero_le}.
+    \caseOf{$U\neq\emptyset$.}
+        $V\neq\emptyset$ by \auto{nonempty_inhabited,subseteq,emptyset}.
+        \begin{byCase}
+        \caseOf{$s=0$.}
+            $\hausdorffSetCost{M}{s}{U}=\ennrealOne$ and $\hausdorffSetCost{M}{s}{V}=\ennrealOne$ by
+                \auto{hausdorff_set_cost_zero_dim}.
+            Follows by \auto{nonnegative_reals_one,extended_nonnegative_reals_finite_member_iff,
+                ordered_set_order_reflexive,reflexive_on}.
+        \caseOf{$s\neq 0$.}
+            $s\realGt 0$ by \auto{real_le_iff}.
+            $\metricDiameter{M}{U}\orderLe{O}\metricDiameter{M}{V}$ by \obv{metric_diameter_monotone}.
+            \begin{byCase}
+            \caseOf{$\metricDiameter{M}{V}=\withTopInfinity$.}
+                $\hausdorffSetCost{M}{s}{V}=\withTopInfinity$ by
+                    \auto{hausdorff_set_cost,logical_if_set_false,logical_if_set_true}.
+                Follows by \auto{hausdorff_set_cost_type,extended_nonnegative_reals_le_infinity}.
+            \caseOf{$\metricDiameter{M}{V}\neq\withTopInfinity$.}
+                $\metricDiameter{M}{U}\neq\withTopInfinity$ by
+                    \auto{extended_nonnegative_reals_infinity_le_iff}.
+                Take $r_1\in\nonnegativeReals$ such that $\metricDiameter{M}{U}=\withTopFinite{r_1}$ by
+                    \auto{metric_diameter_type,extended_nonnegative_reals_carrier_iff}.
+                Take $r_2\in\nonnegativeReals$ such that $\metricDiameter{M}{V}=\withTopFinite{r_2}$ by
+                    \auto{metric_diameter_type,extended_nonnegative_reals_carrier_iff}.
+                $r_1\realLe r_2$ by \auto{extended_nonnegative_reals_finite_order_iff}.
+                $\realNonnegativePower{r_1}{s}\realLe\realNonnegativePower{r_2}{s}$ by
+                    \obv{real_nonnegative_power_order}.
+                $\realNonnegativePower{r_1}{s},\realNonnegativePower{r_2}{s}\in\nonnegativeReals$ by
+                    \obv{real_nonnegative_power_type}.
+                $\hausdorffSetCost{M}{s}{U}=\withTopFinite{\realNonnegativePower{r_1}{s}}$ and
+                    $\hausdorffSetCost{M}{s}{V}=\withTopFinite{\realNonnegativePower{r_2}{s}}$ by
+                    \obv{hausdorff_set_cost_pos_finite}.
+                Follows by \obv{extended_nonnegative_reals_finite_order_iff}.
+            \end{byCase}
+        \end{byCase}
+    \end{byCase}
+\end{proof}
+
+\begin{proposition}[Closure preserves Hausdorff set cost]\label{hausdorff_set_cost_closure_eq}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$ and $U\in\pow{\carrier[M]}$.
+    Then $\hausdorffSetCost{M}{s}{\closure{U}{\metricTopology{M}}}=\hausdorffSetCost{M}{s}{U}$.
+\end{proposition}
+\begin{proof}
+    $M$ is a pseudometric space by \obv{metric_is_pseudometric_space}.
+    $\metricTopology{M}$ is a topological space and $\carrier[\metricTopology{M}]=\carrier[M]$ by
+        \obv{metric_topology_is_topological_space,metric_topology_carrier}.
+    $U\subseteq\carrier[M]$ by \obv{powerset_elim}.
+    $\metricDiameter{M}{\closure{U}{\metricTopology{M}}}=\metricDiameter{M}{U}$ by
+        \obv{metric_diameter_closure_eq}.
+    \begin{byCase}
+    \caseOf{$U=\emptyset$.}
+        $\closure{\emptyset}{\metricTopology{M}}=\emptyset$ by \obv{closure_emptyset}.
+        Follows by \auto.
+    \caseOf{$U\neq\emptyset$.}
+        $U\subseteq\closure{U}{\metricTopology{M}}$ by \auto{closure_subseteq}.
+        $\closure{U}{\metricTopology{M}}\neq\emptyset$ by \auto{nonempty_inhabited,subseteq,emptyset}.
+        Follows by \auto{hausdorff_set_cost,logical_if_set_false}.
+    \end{byCase}
+\end{proof}
+
+\begin{classification}[Type of Hausdorff covering cost graph]\label{hausdorff_covering_cost_type}
+    Let $M$ be a metric space and $s\in\nonnegativeReals$.
+    Then $\hausdorffCoveringCost{M}{s}{\delta}\in\funs{\hausdorffCoveringFamily{M}{\delta}}{\extendedNonnegativeReals}$.
+\end{classification}
+\begin{proof}
+    For every $U\in\hausdorffCoveringFamily{M}{\delta}$ we have $U\in\pow{\carrier[M]}$ and
+        $\hausdorffSetCost{M}{s}{U}\in\extendedNonnegativeReals$ by
+        \auto{hausdorff_covering_family,hausdorff_set_cost_type}.
+    Follows by \auto{hausdorff_covering_cost,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{definition}[Delta-approximating Hausdorff outer measure]\label{hausdorff_approx}
+    % @doc delta-approximating s-dimensional Hausdorff outer measure on metric space M via countable covers of diameter at most delta
+    % @render ℋ^{#2}_{#1,#3}
+    Let $M$ be a metric space and $s\in\nonnegativeReals$.
+    $\HausdorffApprox{M}{s}{\delta}=
+        \CoveringOuterMeasure{\carrier[M]}{\hausdorffCoveringFamily{M}{\delta}}
+            {\hausdorffCoveringCost{M}{s}{\delta}}$.
+\end{definition}
+
+\begin{lemma}[Covering family and cost data]\label{hausdorff_covering_cost_data}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$.
+    Let $\delta\in\nonnegativeReals$.
+    Let $B=\hausdorffCoveringFamily{M}{\delta}$.
+    Then
+    \begin{enumerate}
+        \item $B\subseteq\pow{\carrier[M]}$
+        \item $\emptyset\in B$
+        \item $\hausdorffCoveringCost{M}{s}{\delta}\in\funs{B}{\extendedNonnegativeReals}$
+        \item $\apply{\hausdorffCoveringCost{M}{s}{\delta}}{\emptyset}=\ennrealZero$
+        \item for every $U\in B$ we have $\apply{\hausdorffCoveringCost{M}{s}{\delta}}{U}=\hausdorffSetCost{M}{s}{U}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $c=\hausdorffCoveringCost{M}{s}{\delta}$.
+    $B\subseteq\pow{\carrier[M]}$ by \auto{hausdorff_covering_family,subseteq}.
+    $\emptyset\in\pow{\carrier[M]}$ and $\metricDiameter{M}{\emptyset}=\ennrealZero$ by
+        \obv{powerset_bottom,metric_diameter_empty}.
+    $\withTopFinite{\delta}\in\extendedNonnegativeReals$ by
+        \obv{extended_nonnegative_reals_finite_member_iff}.
+    $\withTopFinite{\delta}\ennrealGe\ennrealZero$ by
+        \obv{extended_nonnegative_reals_zero_le}.
+    $\emptyset\in B$ by \auto{hausdorff_covering_family}.
+    For every $U\in B$ we have $U\in\pow{\carrier[M]}$ and
+        $\hausdorffSetCost{M}{s}{U}\in\extendedNonnegativeReals$ by
+        \auto{subseteq,hausdorff_set_cost_type}.
+    $c\in\funs{B}{\extendedNonnegativeReals}$ by \auto{hausdorff_covering_cost,logical_graph_on_domain_type}.
+    For every $U\in B$ we have $c(U)=\hausdorffSetCost{M}{s}{U}$ by
+        \auto{hausdorff_covering_cost,logical_graph_on_domain_apply}.
+    $c(\emptyset)=\ennrealZero$ by \auto{hausdorff_set_cost_empty}.
+    Follows by \auto.
+\end{proof}
+
+\begin{classification}[Delta-approximating Hausdorff outer measure]\label{hausdorff_approx_is_outer_measure}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$ and $\delta\in\nonnegativeReals$.
+    Then $\HausdorffApprox{M}{s}{\delta}$ is an outer measure on $\carrier[M]$.
+\end{classification}
+\begin{proof}
+    Follows by \auto{hausdorff_approx,hausdorff_covering_cost_data,covering_outer_measure_is_outer_measure}.
+\end{proof}
+
+\begin{proposition}[Antitonicity in the mesh parameter]\label{hausdorff_approx_antitone_delta}
+    Let $M$ be a metric space.
+    Let $s,\delta_1,\delta_2\in\nonnegativeReals$.
+    Suppose $\delta_1\realLe\delta_2$.
+    Let $E\in\pow{\carrier[M]}$.
+    Then $\apply{\HausdorffApprox{M}{s}{\delta_2}}{E}
+        \ennrealLe
+        \apply{\HausdorffApprox{M}{s}{\delta_1}}{E}$.
+\end{proposition}
+\begin{proof}
+    Let $O=\ExtendedNonnegativeRealOrder$.
+    $O$ is an ordered set by notion.
+    Let $B_1=\hausdorffCoveringFamily{M}{\delta_1}$ and $B_2=\hausdorffCoveringFamily{M}{\delta_2}$.
+    Let $c_1=\hausdorffCoveringCost{M}{s}{\delta_1}$ and $c_2=\hausdorffCoveringCost{M}{s}{\delta_2}$.
+    $B_1\subseteq\pow{\carrier[M]}$ and $B_2\subseteq\pow{\carrier[M]}$ and
+        $c_1\in\funs{B_1}{\extendedNonnegativeReals}$ and $c_2\in\funs{B_2}{\extendedNonnegativeReals}$ by
+        \obv{hausdorff_covering_cost_data}.
+    $\withTopFinite{\delta_1}\orderLe{O}\withTopFinite{\delta_2}$ by
+        \obv{extended_nonnegative_reals_finite_order_iff}.
+    $\leq[O]$ is transitive by \obv{ordered_set_order_transitive}.
+    $B_1\subseteq B_2$ by \auto{subseteq,hausdorff_covering_family,transitive}.
+    $\HausdorffApprox{M}{s}{\delta_2}$ is an outer measure on $\carrier[M]$ by
+        \obv{hausdorff_approx_is_outer_measure}.
+    Show that for every $U\in B_1$ we have
+        $\apply{\HausdorffApprox{M}{s}{\delta_2}}{U}\orderLe{O}c_1(U)$.
+    \begin{subproof}
+        Fix $U\in B_1$.
+        $U\in B_2$ and $U\subseteq\carrier[M]$ by \auto{subseteq,powerset_elim}.
+        $c_1(U)=\hausdorffSetCost{M}{s}{U}$ and $c_2(U)=\hausdorffSetCost{M}{s}{U}$ by
+            \obv{hausdorff_covering_cost_data}.
+        $\emptyset\in B_2$ and $c_2(\emptyset)=\ennrealZero$ by \obv{hausdorff_covering_cost_data}.
+        $\apply{\HausdorffApprox{M}{s}{\delta_2}}{U}\orderLe{O}c_2(U)$ by
+            \auto{hausdorff_approx,covering_outer_measure_le_original}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{hausdorff_approx,covering_outer_measure_greatest}.
+\end{proof}
+
+\begin{lemma}[Additivity of delta-approximation on separated sets]\label{hausdorff_approx_separated_union}
+    Let $M$ be a metric space.
+    Let $\delta\in\nonnegativeReals$.
+    Let $A,B\in\pow{\carrier[M]}$.
+    Suppose $\withTopFinite{\delta}\ennrealLt
+        \metricSetDistance{M}{A}{B}$.
+    Let $s\in\nonnegativeReals$.
+    Then $\apply{\HausdorffApprox{M}{s}{\delta}}{A\union B}
+        =\ennrealAdd{\apply{\HausdorffApprox{M}{s}{\delta}}{A}}
+            {\apply{\HausdorffApprox{M}{s}{\delta}}{B}}$.
+\end{lemma}
+\begin{proof}
+    Let $O=\ExtendedNonnegativeRealOrder$ and $H=\HausdorffApprox{M}{s}{\delta}$.
+    Let $C=\hausdorffCoveringFamily{M}{\delta}$ and $c=\hausdorffCoveringCost{M}{s}{\delta}$.
+    $O$ is an ordered set by notion.
+    $H$ is an outer measure on $\carrier[M]$ by \obv{hausdorff_approx_is_outer_measure}.
+    $H\in\funs{\pow{\carrier[M]}}{\extendedNonnegativeReals}$ by \obv{outer_measure_type}.
+    $A\union B\in\pow{\carrier[M]}$ by \auto{powerset_elim,subseteq,union_iff,powerset_intro}.
+    $H(A\union B)\orderLe{O}\ennrealAdd{H(A)}{H(B)}$ by \obv{outer_measure_binary_subadditivity}.
+    $C\subseteq\pow{\carrier[M]}$ and $\emptyset\in C$ and
+        $c\in\funs{C}{\extendedNonnegativeReals}$ and $c(\emptyset)=\ennrealZero$ by
+        \obv{hausdorff_covering_cost_data}.
+    $H(A),H(B),\ennrealAdd{H(A)}{H(B)}\in\extendedNonnegativeReals$ by
+        \auto{funs_type_apply,extended_nonnegative_real_add_closed}.
+
+    Show that $\ennrealAdd{H(A)}{H(B)}\orderLe{O}H(A\union B)$.
+    \begin{subproof}
+        Show that for every $F\in\funs{\naturals}{C}$ such that $A\union B\subseteq\unions{\ran{F}}$ we have
+            $\ennrealAdd{H(A)}{H(B)}\orderLe{O}\ennrealSum{\naturals}{c\circ F}$.
+        \begin{subproof}
+            Fix $F\in\funs{\naturals}{C}$. Assume $A\union B\subseteq\unions{\ran{F}}$.
+            Let $P=\graphOnDomainOp{\naturals}{n}{
+                \Apply{\logicalIfSetOp}{(F(n)\inter A\neq\emptyset),F(n),\emptyset}}$ and
+                $Q=\graphOnDomainOp{\naturals}{n}{
+                \Apply{\logicalIfSetOp}{(F(n)\inter B\neq\emptyset),F(n),\emptyset}}$.
+            For every $n\in\naturals$ we have $F(n)\in C$ by \obv{funs_type_apply}.
+            For every $n\in\naturals$ we have $P(n)\in C$ and $Q(n)\in C$ by
+                \auto{logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false}.
+            $P\in\funs{\naturals}{\ran{P}}$ and $\dom{P}=\naturals$ and
+                $Q\in\funs{\naturals}{\ran{Q}}$ and $\dom{Q}=\naturals$ by
+                \auto{logical_graph_on_domain_function,logical_graph_on_domain_dom}.
+            $P$ is a function and $P$ is a function to $C$ and
+                $Q$ is a function and $Q$ is a function to $C$ by \auto{funs_is_function}.
+            $P\in\funs{\naturals}{C}$ and $Q\in\funs{\naturals}{C}$ by \obv{funs_intro}.
+            $F$ is a function and $\dom{F}=\naturals$ by \obv{funs_is_function,funs}.
+            Show that $A\subseteq\unions{\ran{P}}$ and $B\subseteq\unions{\ran{Q}}$.
+            \begin{subproof}
+                Show that for every $x\in A$ we have $x\in\unions{\ran{P}}$.
+                \begin{subproof}
+                    Fix $x\in A$.
+                    $x\in\unions{\ran{F}}$ by \auto{union_intro_left,subseteq}.
+                    Take $U\in\ran{F}$ such that $x\in U$ by \obv{unions_iff}.
+                    Take $n\in\naturals$ such that $F(n)=U$ by \auto{fun_ran_iff}.
+                    $x\in F(n)\inter A$ by \auto{inter_intro}.
+                    $F(n)\inter A\neq\emptyset$ by \auto{emptyset}.
+                    $P(n)=F(n)$ by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                    $P(n)\in\ran{P}$ by \auto{fun_ran_iff}.
+                    Follows by \auto{unions_iff}.
+                \end{subproof}
+                Show that for every $y\in B$ we have $y\in\unions{\ran{Q}}$.
+                \begin{subproof}
+                    Fix $y\in B$.
+                    $y\in\unions{\ran{F}}$ by \auto{union_intro_right,subseteq}.
+                    Take $U\in\ran{F}$ such that $y\in U$ by \obv{unions_iff}.
+                    Take $n\in\naturals$ such that $F(n)=U$ by \auto{fun_ran_iff}.
+                    $y\in F(n)\inter B$ by \auto{inter_intro}.
+                    $F(n)\inter B\neq\emptyset$ by \auto{emptyset}.
+                    $Q(n)=F(n)$ by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                    $Q(n)\in\ran{Q}$ by \auto{fun_ran_iff}.
+                    Follows by \auto{unions_iff}.
+                \end{subproof}
+                Follows by \obv{subseteq}.
+            \end{subproof}
+            $H(A)\orderLe{O}\ennrealSum{\naturals}{c\circ P}$ and
+                $H(B)\orderLe{O}\ennrealSum{\naturals}{c\circ Q}$ by
+                \auto{hausdorff_approx,covering_outer_measure_le_cover}.
+            $c\circ P,c\circ Q,c\circ F\in\funs{\naturals}{\extendedNonnegativeReals}$ by \obv{funs_circ}.
+            $c$ is a function and $\dom{c}=C$ and $\ran{P},\ran{Q},\ran{F}\subseteq C$ by
+                \auto{funs_is_function,funs,funs_ran}.
+            Show that for every $n\in\naturals$ we have
+                $\ennrealAdd{(c\circ P)(n)}{(c\circ Q)(n)}\orderLe{O}(c\circ F)(n)$.
+            \begin{subproof}
+                Fix $n\in\naturals$.
+                $(c\circ P)(n)=c(P(n))$ and $(c\circ Q)(n)=c(Q(n))$ and $(c\circ F)(n)=c(F(n))$ by
+                    \obv{circ_apply}.
+                $F(n)\in\pow{\carrier[M]}$ and $\metricDiameter{M}{F(n)}\orderLe{O}\withTopFinite{\delta}$ by
+                    \auto{hausdorff_covering_family}.
+                $F(n)\inter A=\emptyset$ or $F(n)\inter B=\emptyset$ by
+                    \obv{metric_diameter_separated_disjoint}.
+                $c(F(n))\in\extendedNonnegativeReals$ by \obv{funs_type_apply}.
+                \begin{byCase}
+                \caseOf{$F(n)\inter A=\emptyset$.}
+                    $P(n)=\emptyset$ by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+                    $c(P(n))=\ennrealZero$ by \auto.
+                    $Q(n)=F(n)$ or $Q(n)=\emptyset$ by
+                        \auto{logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false}.
+                    $c(Q(n))\orderLe{O}c(F(n))$ by
+                        \auto{extended_nonnegative_reals_zero_le,ordered_set_order_reflexive,reflexive_on}.
+                    Follows by \auto{extended_nonnegative_real_add_zero_left,funs_type_apply}.
+                \caseOf{$F(n)\inter B=\emptyset$.}
+                    $Q(n)=\emptyset$ by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+                    $c(Q(n))=\ennrealZero$ by \auto.
+                    $P(n)=F(n)$ or $P(n)=\emptyset$ by
+                        \auto{logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false}.
+                    $c(P(n))\orderLe{O}c(F(n))$ by
+                        \auto{extended_nonnegative_reals_zero_le,ordered_set_order_reflexive,reflexive_on}.
+                    Follows by \auto{extended_nonnegative_real_add_zero_right,funs_type_apply}.
+                \end{byCase}
+            \end{subproof}
+            $\ennrealAdd{\ennrealSum{\naturals}{c\circ P}}{\ennrealSum{\naturals}{c\circ Q}}
+                \orderLe{O}\ennrealSum{\naturals}{c\circ F}$ by
+                \obv{extended_nonnegative_real_add_sums_le}.
+            $\ennrealSum{\naturals}{c\circ P},\ennrealSum{\naturals}{c\circ Q}\in\extendedNonnegativeReals$ by
+                \obv{extended_nonnegative_real_sum_type}.
+            $\ennrealAdd{H(A)}{H(B)}\orderLe{O}\ennrealAdd{\ennrealSum{\naturals}{c\circ P}}{H(B)}$ and
+                $\ennrealAdd{\ennrealSum{\naturals}{c\circ P}}{H(B)}
+                    \orderLe{O}\ennrealAdd{\ennrealSum{\naturals}{c\circ P}}{\ennrealSum{\naturals}{c\circ Q}}$ by
+                \obv{extended_nonnegative_real_add_le_add_right,extended_nonnegative_real_add_le_add_left}.
+            $\leq[O]$ is transitive by \obv{ordered_set_order_transitive}.
+            Follows by \auto{transitive}.
+        \end{subproof}
+        Follows by \auto{hausdorff_approx,covering_outer_measure_lower_bound}.
+    \end{subproof}
+    $\leq[O]$ is antisymmetric by \obv{ordered_set_order_antisymmetric}.
+    Follows by \auto{antisymmetric}.
+\end{proof}
+
+\subsection{The Hausdorff outer measure and Borel measure}
+
+\begin{definition}[Hausdorff outer measure]\label{hausdorff_outer_measure}
+    % @doc s-dimensional Hausdorff outer measure on metric space M, the supremum of delta-approximating Hausdorff outer measures over all delta > 0
+    % @render ℋ^{#2,*}_{#1}
+    Let $M$ be a metric space and $s\in\nonnegativeReals$.
+    $\HausdorffOuterMeasure{M}{s}=\graphOnDomainOp{
+        \pow{\carrier[M]}}{E}{\supremum{\ExtendedNonnegativeRealOrder}{
+            \{\apply{\HausdorffApprox{M}{s}{\delta}}{E}\mid\delta\in\realOpenUpperRay{0}\}}}$.
+\end{definition}
+
+\begin{definition}[Hausdorff Borel measure]\label{hausdorff_measure}
+    % @doc s-dimensional Hausdorff Borel measure on metric space M, obtained by restricting the Hausdorff outer measure to the Borel sigma-algebra
+    % @render ℋ^{#2}_{#1}
+    Let $M$ be a metric space and $s\in\nonnegativeReals$.
+    $\HausdorffMeasure{M}{s}=\restrl{\HausdorffOuterMeasure{M}{s}}{\BorelSigmaAlgebra{\metricTopology{M}}}$.
+\end{definition}
+
+\begin{classification}[Type of Hausdorff outer measure]\label{hausdorff_outer_measure_type}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$.
+    Then $\HausdorffOuterMeasure{M}{s}\in\funs{\pow{\carrier[M]}}{\extendedNonnegativeReals}$.
+\end{classification}
+\begin{proof}
+    $\ExtendedNonnegativeRealOrder$ is an ordered set by notion.
+    Show that for every $E\in\pow{\carrier[M]}$ we have
+        $\supremum{\ExtendedNonnegativeRealOrder}{
+            \{\apply{\HausdorffApprox{M}{s}{\delta}}{E}\mid\delta\in\realOpenUpperRay{0}\}}
+            \in\extendedNonnegativeReals$.
+    \begin{subproof}
+        Fix $E\in\pow{\carrier[M]}$.
+        Let $S=\{\apply{\HausdorffApprox{M}{s}{\delta}}{E}\mid\delta\in\realOpenUpperRay{0}\}$.
+        Show that $S\subseteq\extendedNonnegativeReals$.
+        \begin{subproof}
+            Show that for every $u\in S$ we have $u\in\extendedNonnegativeReals$.
+            \begin{subproof}
+                Fix $u\in S$.
+                Take $\delta\in\realOpenUpperRay{0}$ such that
+                    $u=\apply{\HausdorffApprox{M}{s}{\delta}}{E}$ by \auto.
+                $\delta\in\nonnegativeReals$ by
+                    \auto{real_open_upper_ray_member_iff,real_lt_implies_le,nonnegative_reals_member_iff}.
+                $\HausdorffApprox{M}{s}{\delta}\in\funs{\pow{\carrier[M]}}{\extendedNonnegativeReals}$ by
+                    \auto{hausdorff_approx_is_outer_measure,outer_measure_type}.
+                Follows by \auto{funs_type_apply}.
+            \end{subproof}
+            Follows by \obv{subseteq}.
+        \end{subproof}
+        $\hasSupremum{\ExtendedNonnegativeRealOrder}{S}$ by \obv{extended_nonnegative_real_has_supremum}.
+        Follows by \obv{supremum_type}.
+    \end{subproof}
+    Follows by \auto{hausdorff_outer_measure,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{proposition}[Evaluation of Hausdorff outer measure]\label{hausdorff_outer_measure_value}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$ and $E\in\pow{\carrier[M]}$.
+    Then $\apply{\HausdorffOuterMeasure{M}{s}}{E}=
+        \supremum{\ExtendedNonnegativeRealOrder}{
+            \{\apply{\HausdorffApprox{M}{s}{\delta}}{E}\mid\delta\in\realOpenUpperRay{0}\}}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{hausdorff_outer_measure,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}[Approximation bound for Hausdorff outer measure]\label{hausdorff_approx_le_outer}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$ and $\delta\in\realOpenUpperRay{0}$.
+    Let $E\in\pow{\carrier[M]}$.
+    Then $\apply{\HausdorffApprox{M}{s}{\delta}}{E}
+        \ennrealLe
+        \apply{\HausdorffOuterMeasure{M}{s}}{E}$.
+\end{proposition}
+\begin{proof}
+    Let $S=\{\apply{\HausdorffApprox{M}{s}{d}}{E}\mid d\in\realOpenUpperRay{0}\}$.
+    Show that $S\subseteq\extendedNonnegativeReals$.
+    \begin{subproof}
+        Show that for every $u\in S$ we have $u\in\extendedNonnegativeReals$.
+        \begin{subproof}
+            Fix $u\in S$.
+            Take $d\in\realOpenUpperRay{0}$ such that $u=\apply{\HausdorffApprox{M}{s}{d}}{E}$ by \auto.
+            $d\in\nonnegativeReals$ by
+                \auto{real_open_upper_ray_member_iff,real_lt_implies_le,nonnegative_reals_member_iff}.
+            $\HausdorffApprox{M}{s}{d}\in\funs{\pow{\carrier[M]}}{\extendedNonnegativeReals}$ by
+                \auto{hausdorff_approx_is_outer_measure,outer_measure_type}.
+            Follows by \auto{funs_type_apply}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $\apply{\HausdorffApprox{M}{s}{\delta}}{E}\in S$ by \auto.
+    $\ExtendedNonnegativeRealOrder$ is an ordered set by notion.
+    $\hasSupremum{\ExtendedNonnegativeRealOrder}{S}$ by \obv{extended_nonnegative_real_has_supremum}.
+    Follows by \auto{hausdorff_outer_measure_value,supremum_upper}.
+\end{proof}
+
+\begin{proposition}[Upper bound criterion for Hausdorff outer measure]\label{hausdorff_outer_measure_le_of_approx_le}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$, $E\in\pow{\carrier[M]}$, and $u\in\extendedNonnegativeReals$.
+    Suppose for every $\delta\in\realOpenUpperRay{0}$ we have
+        $\apply{\HausdorffApprox{M}{s}{\delta}}{E}
+            \ennrealLe u$.
+    Then $\apply{\HausdorffOuterMeasure{M}{s}}{E}
+        \ennrealLe u$.
+\end{proposition}
+\begin{proof}
+    Let $S=\{\apply{\HausdorffApprox{M}{s}{\delta}}{E}\mid\delta\in\realOpenUpperRay{0}\}$.
+    Show that $S\subseteq\extendedNonnegativeReals$.
+    \begin{subproof}
+        Show that for every $v\in S$ we have $v\in\extendedNonnegativeReals$.
+        \begin{subproof}
+            Fix $v\in S$.
+            Take $\delta\in\realOpenUpperRay{0}$ such that
+                $v=\apply{\HausdorffApprox{M}{s}{\delta}}{E}$ by \auto.
+            $\delta\in\nonnegativeReals$ by
+                \auto{real_open_upper_ray_member_iff,real_lt_implies_le,nonnegative_reals_member_iff}.
+            $\HausdorffApprox{M}{s}{\delta}\in\funs{\pow{\carrier[M]}}{\extendedNonnegativeReals}$ by
+                \auto{hausdorff_approx_is_outer_measure,outer_measure_type}.
+            Follows by \auto{funs_type_apply}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    For every $v\in S$ we have $v\ennrealLe u$ by \auto.
+    $\ExtendedNonnegativeRealOrder$ is an ordered set by notion.
+    $\hasSupremum{\ExtendedNonnegativeRealOrder}{S}$ by \obv{extended_nonnegative_real_has_supremum}.
+    Follows by \auto{hausdorff_outer_measure_value,supremum_least}.
+\end{proof}
+
+\begin{proposition}[Dyadic mesh supremum for Hausdorff outer measure]\label{hausdorff_outer_measure_dyadic_sup}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$ and $E\in\pow{\carrier[M]}$.
+    Then $\apply{\HausdorffOuterMeasure{M}{s}}{E}=
+        \supremum{\ExtendedNonnegativeRealOrder}{
+            \{\apply{\HausdorffApprox{M}{s}{\realEpsilon{n}}}{E}\mid n\in\naturals\}}$.
+\end{proposition}
+\begin{proof}
+    Let $O=\ExtendedNonnegativeRealOrder$.
+    $O$ is an ordered set by notion.
+    Let $D=\{\apply{\HausdorffApprox{M}{s}{\realEpsilon{n}}}{E}\mid n\in\naturals\}$.
+    Show that $D\subseteq\extendedNonnegativeReals$ and for every $u\in D$ we have
+        $u\orderLe{O}\apply{\HausdorffOuterMeasure{M}{s}}{E}$.
+    \begin{subproof}
+        Show that for every $u\in D$ we have $u\in\extendedNonnegativeReals$ and
+            $u\orderLe{O}\apply{\HausdorffOuterMeasure{M}{s}}{E}$.
+        \begin{subproof}
+            Fix $u\in D$.
+            Take $n\in\naturals$ such that $u=\apply{\HausdorffApprox{M}{s}{\realEpsilon{n}}}{E}$ by \auto.
+            $\realEpsilon{n}\in\realOpenUpperRay{0}$ and $\realEpsilon{n}\in\nonnegativeReals$ by
+                \auto{real_epsilon_is_real,real_epsilon_positive,real_open_upper_ray_member_iff,
+                    real_lt_implies_le,nonnegative_reals_member_iff}.
+            $u\in\extendedNonnegativeReals$ by
+                \auto{hausdorff_approx_is_outer_measure,outer_measure_type,funs_type_apply}.
+            $u\orderLe{O}\apply{\HausdorffOuterMeasure{M}{s}}{E}$ by \obv{hausdorff_approx_le_outer}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{subseteq}.
+    \end{subproof}
+    $\hasSupremum{O}{D}$ by \obv{extended_nonnegative_real_has_supremum}.
+    Let $v=\supremum{O}{D}$.
+    $v\in\extendedNonnegativeReals$ by \obv{supremum_type}.
+    $\apply{\HausdorffOuterMeasure{M}{s}}{E}\in\extendedNonnegativeReals$ by
+        \auto{hausdorff_outer_measure_type,funs_type_apply}.
+    $v\orderLe{O}\apply{\HausdorffOuterMeasure{M}{s}}{E}$ by \obv{supremum_least}.
+    Show that for every $\delta\in\realOpenUpperRay{0}$ we have
+        $\apply{\HausdorffApprox{M}{s}{\delta}}{E}\orderLe{O}v$.
+    \begin{subproof}
+        Fix $\delta\in\realOpenUpperRay{0}$.
+        $\delta\in\reals$ and $\delta\realGt 0$ by \obv{real_open_upper_ray_member_iff}.
+        $\delta\in\nonnegativeReals$ by \auto{real_lt_implies_le,nonnegative_reals_member_iff}.
+        Take $n\in\naturals$ such that $\realEpsilon{n}\realLt\delta$ by \obv{real_archimedean_epsilon}.
+        $\realEpsilon{n}\in\nonnegativeReals$ and $\realEpsilon{n}\realLe\delta$ by
+            \auto{real_epsilon_is_real,real_epsilon_positive,real_lt_implies_le,nonnegative_reals_member_iff}.
+        $\apply{\HausdorffApprox{M}{s}{\delta}}{E}\orderLe{O}
+            \apply{\HausdorffApprox{M}{s}{\realEpsilon{n}}}{E}$ by \obv{hausdorff_approx_antitone_delta}.
+        $\apply{\HausdorffApprox{M}{s}{\realEpsilon{n}}}{E}\in D$ by \auto.
+        $\apply{\HausdorffApprox{M}{s}{\realEpsilon{n}}}{E}\orderLe{O}v$ by \obv{supremum_upper}.
+        $\leq[O]$ is transitive by \obv{ordered_set_order_transitive}.
+        Follows by \auto{transitive}.
+    \end{subproof}
+    $\apply{\HausdorffOuterMeasure{M}{s}}{E}\orderLe{O}v$ by
+        \obv{hausdorff_outer_measure_le_of_approx_le}.
+    $\leq[O]$ is antisymmetric by \obv{ordered_set_order_antisymmetric}.
+    Follows by \auto{antisymmetric}.
+\end{proof}
+
+\begin{classification}[Hausdorff outer measure is an outer measure]\label{hausdorff_outer_measure_is_outer_measure}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$.
+    Then $\HausdorffOuterMeasure{M}{s}$ is an outer measure on $\carrier[M]$.
+\end{classification}
+\begin{proof}
+    Let $O=\ExtendedNonnegativeRealOrder$ and $H=\HausdorffOuterMeasure{M}{s}$.
+    $O$ is an ordered set by notion.
+    $\leq[O]$ is transitive by \obv{ordered_set_order_transitive}.
+    $H\in\funs{\pow{\carrier[M]}}{\extendedNonnegativeReals}$ by \obv{hausdorff_outer_measure_type}.
+    Show that $H(\emptyset)=\ennrealZero$.
+    \begin{subproof}
+        $\emptyset\in\pow{\carrier[M]}$ by \obv{powerset_bottom}.
+        $\ennrealZero\in\extendedNonnegativeReals$ by
+            \obv{nonnegative_reals_zero,extended_nonnegative_reals_finite_member_iff}.
+        Show that for every $\delta\in\realOpenUpperRay{0}$ we have
+            $\apply{\HausdorffApprox{M}{s}{\delta}}{\emptyset}\orderLe{O}\ennrealZero$.
+        \begin{subproof}
+            Fix $\delta\in\realOpenUpperRay{0}$.
+            $\delta\in\nonnegativeReals$ by
+                \auto{real_open_upper_ray_member_iff,real_lt_implies_le,nonnegative_reals_member_iff}.
+            $\apply{\HausdorffApprox{M}{s}{\delta}}{\emptyset}=\ennrealZero$ by
+                \auto{hausdorff_approx_is_outer_measure,outer_measure_empty}.
+            Follows by \auto{ordered_set_order_reflexive,reflexive_on}.
+        \end{subproof}
+        $H(\emptyset)\orderLe{O}\ennrealZero$ by \obv{hausdorff_outer_measure_le_of_approx_le}.
+        Follows by \auto{funs_type_apply,extended_nonnegative_reals_le_zero_iff}.
+    \end{subproof}
+
+    Show that for all $E,F\in\pow{\carrier[M]}$ such that $E\subseteq F$ we have
+        $H(E)\orderLe{O}H(F)$.
+    \begin{subproof}
+        Fix $E,F\in\pow{\carrier[M]}$. Assume $E\subseteq F$.
+        $H(F)\in\extendedNonnegativeReals$ by \obv{funs_type_apply}.
+        Show that for every $\delta\in\realOpenUpperRay{0}$ we have
+            $\apply{\HausdorffApprox{M}{s}{\delta}}{E}\orderLe{O}H(F)$.
+        \begin{subproof}
+            Fix $\delta\in\realOpenUpperRay{0}$.
+            $\delta\in\nonnegativeReals$ by
+                \auto{real_open_upper_ray_member_iff,real_lt_implies_le,nonnegative_reals_member_iff}.
+            $\apply{\HausdorffApprox{M}{s}{\delta}}{E}\orderLe{O}
+                \apply{\HausdorffApprox{M}{s}{\delta}}{F}$ by
+                \auto{hausdorff_approx_is_outer_measure,outer_measure_monotone}.
+            $\apply{\HausdorffApprox{M}{s}{\delta}}{F}\orderLe{O}H(F)$ by
+                \obv{hausdorff_approx_le_outer}.
+            Follows by \auto{transitive}.
+        \end{subproof}
+        Follows by \obv{hausdorff_outer_measure_le_of_approx_le}.
+    \end{subproof}
+
+    Show that for every $A\in\funs{\naturals}{\pow{\carrier[M]}}$ we have
+        $H(\unions{\ran{A}})\orderLe{O}\ennrealSum{\naturals}{H\circ A}$.
+    \begin{subproof}
+        Fix $A\in\funs{\naturals}{\pow{\carrier[M]}}$.
+        $H\circ A\in\funs{\naturals}{\extendedNonnegativeReals}$ by \obv{funs_circ}.
+        $\ennrealSum{\naturals}{H\circ A}\in\extendedNonnegativeReals$ by
+            \obv{extended_nonnegative_real_sum_type}.
+        $\ran{A}\subseteq\pow{\carrier[M]}$ and $\unions{\ran{A}}\in\pow{\carrier[M]}$ by
+            \auto{funs_ran,unions_subseteq_of_powerset_is_subseteq,powerset_intro}.
+        Show that for every $\delta\in\realOpenUpperRay{0}$ we have
+            $\apply{\HausdorffApprox{M}{s}{\delta}}{\unions{\ran{A}}}
+                \orderLe{O}\ennrealSum{\naturals}{H\circ A}$.
+        \begin{subproof}
+            Fix $\delta\in\realOpenUpperRay{0}$.
+            $\delta\in\nonnegativeReals$ by
+                \auto{real_open_upper_ray_member_iff,real_lt_implies_le,nonnegative_reals_member_iff}.
+            Let $K=\HausdorffApprox{M}{s}{\delta}$.
+            $K$ is an outer measure on $\carrier[M]$ and
+                $K\in\funs{\pow{\carrier[M]}}{\extendedNonnegativeReals}$ by
+                \obv{hausdorff_approx_is_outer_measure,outer_measure_type}.
+            $K(\unions{\ran{A}})\orderLe{O}\ennrealSum{\naturals}{K\circ A}$ by
+                \obv{outer_measure_countable_subadditivity}.
+            $K\circ A\in\funs{\naturals}{\extendedNonnegativeReals}$ by \obv{funs_circ}.
+            $A$ is a function and $\dom{A}=\naturals$ and $K$ is a function and $\dom{K}=\pow{\carrier[M]}$ and
+                $H$ is a function and $\dom{H}=\pow{\carrier[M]}$ by \obv{funs_is_function,funs}.
+            For every $n\in\naturals$ we have $A(n)\in\pow{\carrier[M]}$ and
+                $(K\circ A)(n)=K(A(n))$ and $(H\circ A)(n)=H(A(n))$ by \auto{funs_type_apply,circ_apply}.
+            For every $n\in\naturals$ we have $(K\circ A)(n)\orderLe{O}(H\circ A)(n)$ by
+                \auto{hausdorff_approx_le_outer}.
+            $\ennrealSum{\naturals}{K\circ A}\orderLe{O}\ennrealSum{\naturals}{H\circ A}$ by
+                \obv{extended_nonnegative_real_sum_pointwise_le}.
+            Follows by \auto{transitive}.
+        \end{subproof}
+        Follows by \obv{hausdorff_outer_measure_le_of_approx_le}.
+    \end{subproof}
+    Follows by \obv{outer_measure_on}.
+\end{proof}
+
+\begin{theorem}[Hausdorff outer measure is a metric outer measure]\label{hausdorff_outer_measure_is_metric_outer_measure}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$.
+    Then $\HausdorffOuterMeasure{M}{s}$ is a metric outer measure on $M$.
+\end{theorem}
+\begin{proof}
+    Let $O=\ExtendedNonnegativeRealOrder$ and $H=\HausdorffOuterMeasure{M}{s}$.
+    $O$ is an ordered set by notion.
+    $\leq[O]$ is transitive and $\leq[O]$ is antisymmetric by
+        \obv{ordered_set_order_transitive,ordered_set_order_antisymmetric}.
+    $H$ is an outer measure on $\carrier[M]$ by \obv{hausdorff_outer_measure_is_outer_measure}.
+    $H\in\funs{\pow{\carrier[M]}}{\extendedNonnegativeReals}$ by \obv{outer_measure_type}.
+    Show that for all $A,B\in\pow{\carrier[M]}$ such that $\metricSetDistance{M}{A}{B}\neq\ennrealZero$
+        we have $H(A\union B)=\ennrealAdd{H(A)}{H(B)}$.
+    \begin{subproof}
+        Fix $A,B\in\pow{\carrier[M]}$. Assume $\metricSetDistance{M}{A}{B}\neq\ennrealZero$.
+        $A\union B\in\pow{\carrier[M]}$ by \auto{powerset_elim,subseteq,union_iff,powerset_intro}.
+        $H(A\union B)\orderLe{O}\ennrealAdd{H(A)}{H(B)}$ by \obv{outer_measure_binary_subadditivity}.
+        Take $r\in\reals$ such that $r\realGt 0$ and
+            for every $x\in A$ we have for every $y\in B$ we have $r\realLe\metricDistance[M](x,y)$ by
+            \auto{metric_set_distance_positive_iff}.
+        Let $\delta_0=\realMul{\realHalf}{r}$.
+        $\realHalf\in\reals$ and $\realHalf\realGt 0$ and $\realHalf\realLt 1$ by
+            \obv{real_half_is_real,real_half_positive,real_half_lt_one}.
+        $\delta_0\in\reals$ and $\delta_0\realGt 0$ and $\delta_0\realLt r$ by
+            \auto{real_mul_closed,real_mul_pos_pos,real_pos_mul_lt_right,real_mul_one_left,real_one_is_real}.
+        $\delta_0\in\nonnegativeReals$ and $r\in\nonnegativeReals$ by
+            \auto{real_lt_implies_le,nonnegative_reals_member_iff}.
+        $\withTopFinite{\delta_0}\orderLt{O}\withTopFinite{r}$ by
+            \auto{ordered_set_strict_relation_iff,extended_nonnegative_reals_finite_order_iff,
+                with_top_finite_injective,real_lt_implies_le,real_lt_irreflexive}.
+        $\withTopFinite{r}\orderLe{O}\metricSetDistance{M}{A}{B}$ by
+            \obv{metric_set_distance_lower_bound}.
+        $\withTopFinite{\delta_0}\orderLt{O}\metricSetDistance{M}{A}{B}$ by
+            \auto{ordered_set_strict_relation_iff,transitive,antisymmetric}.
+
+        Let $S_A=\{\apply{\HausdorffApprox{M}{s}{\delta}}{A}\mid\delta\in\realOpenUpperRay{0}\}$ and
+            $S_B=\{\apply{\HausdorffApprox{M}{s}{\delta}}{B}\mid\delta\in\realOpenUpperRay{0}\}$.
+        $H(A)=\supremum{O}{S_A}$ and $H(B)=\supremum{O}{S_B}$ by \obv{hausdorff_outer_measure_value}.
+        Show that $S_A\subseteq\extendedNonnegativeReals$ and $S_B\subseteq\extendedNonnegativeReals$ and
+            $S_A$ is inhabited and $S_B$ is inhabited.
+        \begin{subproof}
+            Show that for every $u\in S_A$ we have $u\in\extendedNonnegativeReals$.
+            \begin{subproof}
+                Fix $u\in S_A$.
+                Take $\delta\in\realOpenUpperRay{0}$ such that
+                    $u=\apply{\HausdorffApprox{M}{s}{\delta}}{A}$ by \auto.
+                $\delta\in\nonnegativeReals$ by
+                    \auto{real_open_upper_ray_member_iff,real_lt_implies_le,nonnegative_reals_member_iff}.
+                Follows by \auto{hausdorff_approx_is_outer_measure,outer_measure_type,funs_type_apply}.
+            \end{subproof}
+            Show that for every $u\in S_B$ we have $u\in\extendedNonnegativeReals$.
+            \begin{subproof}
+                Fix $u\in S_B$.
+                Take $\delta\in\realOpenUpperRay{0}$ such that
+                    $u=\apply{\HausdorffApprox{M}{s}{\delta}}{B}$ by \auto.
+                $\delta\in\nonnegativeReals$ by
+                    \auto{real_open_upper_ray_member_iff,real_lt_implies_le,nonnegative_reals_member_iff}.
+                Follows by \auto{hausdorff_approx_is_outer_measure,outer_measure_type,funs_type_apply}.
+            \end{subproof}
+            $\delta_0\in\realOpenUpperRay{0}$ by \obv{real_open_upper_ray_member_iff}.
+            $\apply{\HausdorffApprox{M}{s}{\delta_0}}{A}\in S_A$ and
+                $\apply{\HausdorffApprox{M}{s}{\delta_0}}{B}\in S_B$ by \auto.
+            Follows by \auto{subseteq}.
+        \end{subproof}
+
+        Show that for all $\delta_1,\delta_2\in\realOpenUpperRay{0}$ we have
+            $\ennrealAdd{\apply{\HausdorffApprox{M}{s}{\delta_1}}{A}}
+                {\apply{\HausdorffApprox{M}{s}{\delta_2}}{B}}
+                \orderLe{O}H(A\union B)$.
+        \begin{subproof}
+            Fix $\delta_1,\delta_2\in\realOpenUpperRay{0}$.
+            $\delta_1,\delta_2\in\reals$ and $\delta_1\realGt 0$ and $\delta_2\realGt 0$ by
+                \obv{real_open_upper_ray_member_iff}.
+            Take $\delta\in\reals$ such that $\delta\realGt 0$ and
+                $\delta\realLe\delta_0$ and $\delta\realLe\delta_1$ and $\delta\realLe\delta_2$ by
+                \auto{real_le_total,real_le_transitive,real_le_reflexive}.
+            $\delta\in\realOpenUpperRay{0}$ and $\delta,\delta_1,\delta_2\in\nonnegativeReals$ by
+                \auto{real_open_upper_ray_member_iff,real_lt_implies_le,nonnegative_reals_member_iff}.
+            $\withTopFinite{\delta}\orderLe{O}\withTopFinite{\delta_0}$ by
+                \obv{extended_nonnegative_reals_finite_order_iff}.
+            $\withTopFinite{\delta}\orderLt{O}\metricSetDistance{M}{A}{B}$ by
+                \auto{ordered_set_strict_relation_iff,transitive,antisymmetric}.
+            $\apply{\HausdorffApprox{M}{s}{\delta_1}}{A}\orderLe{O}
+                \apply{\HausdorffApprox{M}{s}{\delta}}{A}$ and
+                $\apply{\HausdorffApprox{M}{s}{\delta_2}}{B}\orderLe{O}
+                \apply{\HausdorffApprox{M}{s}{\delta}}{B}$ by \obv{hausdorff_approx_antitone_delta}.
+            $\apply{\HausdorffApprox{M}{s}{\delta}}{A},\apply{\HausdorffApprox{M}{s}{\delta}}{B},
+                \apply{\HausdorffApprox{M}{s}{\delta_1}}{A},\apply{\HausdorffApprox{M}{s}{\delta_2}}{B}
+                \in\extendedNonnegativeReals$ by
+                \auto{hausdorff_approx_is_outer_measure,outer_measure_type,funs_type_apply}.
+            $\ennrealAdd{\apply{\HausdorffApprox{M}{s}{\delta_1}}{A}}
+                {\apply{\HausdorffApprox{M}{s}{\delta_2}}{B}}
+                \orderLe{O}
+                \ennrealAdd{\apply{\HausdorffApprox{M}{s}{\delta}}{A}}
+                {\apply{\HausdorffApprox{M}{s}{\delta_2}}{B}}$ and
+                $\ennrealAdd{\apply{\HausdorffApprox{M}{s}{\delta}}{A}}
+                {\apply{\HausdorffApprox{M}{s}{\delta_2}}{B}}
+                \orderLe{O}
+                \ennrealAdd{\apply{\HausdorffApprox{M}{s}{\delta}}{A}}
+                {\apply{\HausdorffApprox{M}{s}{\delta}}{B}}$ by
+                \obv{extended_nonnegative_real_add_le_add_right,extended_nonnegative_real_add_le_add_left}.
+            $\ennrealAdd{\apply{\HausdorffApprox{M}{s}{\delta}}{A}}
+                {\apply{\HausdorffApprox{M}{s}{\delta}}{B}}
+                =\apply{\HausdorffApprox{M}{s}{\delta}}{A\union B}$ by
+                \auto{hausdorff_approx_separated_union}.
+            $\apply{\HausdorffApprox{M}{s}{\delta}}{A\union B}\orderLe{O}H(A\union B)$ by
+                \obv{hausdorff_approx_le_outer}.
+            Follows by \auto{transitive}.
+        \end{subproof}
+
+        Show that for every $v\in S_B$ we have $\ennrealAdd{H(A)}{v}\orderLe{O}H(A\union B)$.
+        \begin{subproof}
+            Fix $v\in S_B$.
+            Take $\delta_2\in\realOpenUpperRay{0}$ such that
+                $v=\apply{\HausdorffApprox{M}{s}{\delta_2}}{B}$ by \auto.
+            $v\in\extendedNonnegativeReals$ by \obv{subseteq}.
+            Let $g=\graphOnDomainOp{S_A}{u}{\ennrealAdd{v}{u}}$.
+            $g\in\funs{S_A}{\extendedNonnegativeReals}$ by
+                \auto{logical_graph_on_domain_type,subseteq,extended_nonnegative_real_add_closed}.
+            For every $u\in S_A$ we have $g(u)=\ennrealAdd{v}{u}$ by \auto{logical_graph_on_domain_apply}.
+            $\supremum{O}{\ran{g}}=\ennrealAdd{v}{H(A)}$ by
+                \auto{extended_nonnegative_real_supremum_translate}.
+            $g$ is a function and $\dom{g}=S_A$ and $\ran{g}\subseteq\extendedNonnegativeReals$ by
+                \obv{funs_is_function,funs,funs_ran}.
+            Show that for every $y\in\ran{g}$ we have $y\orderLe{O}H(A\union B)$.
+            \begin{subproof}
+                Fix $y\in\ran{g}$.
+                Take $u\in S_A$ such that $g(u)=y$ by \auto{fun_ran_iff}.
+                Take $\delta_1\in\realOpenUpperRay{0}$ such that
+                    $u=\apply{\HausdorffApprox{M}{s}{\delta_1}}{A}$ by \auto.
+                $u\in\extendedNonnegativeReals$ by \obv{subseteq}.
+                $y=\ennrealAdd{u}{v}$ by \auto{extended_nonnegative_real_add_commutative}.
+                Follows by \auto.
+            \end{subproof}
+            $\ennrealAdd{v}{H(A)}\orderLe{O}H(A\union B)$ by
+                \auto{supremum_least,extended_nonnegative_real_has_supremum,funs_type_apply}.
+            $H(A)\in\extendedNonnegativeReals$ by \obv{funs_type_apply}.
+            Follows by \auto{extended_nonnegative_real_add_commutative}.
+        \end{subproof}
+
+        $H(A)\in\extendedNonnegativeReals$ by \obv{funs_type_apply}.
+        Let $h=\graphOnDomainOp{S_B}{v}{\ennrealAdd{H(A)}{v}}$.
+        $h\in\funs{S_B}{\extendedNonnegativeReals}$ by
+            \auto{logical_graph_on_domain_type,subseteq,extended_nonnegative_real_add_closed}.
+        For every $v\in S_B$ we have $h(v)=\ennrealAdd{H(A)}{v}$ by \auto{logical_graph_on_domain_apply}.
+        $\supremum{O}{\ran{h}}=\ennrealAdd{H(A)}{H(B)}$ by
+            \auto{extended_nonnegative_real_supremum_translate}.
+        $h$ is a function and $\dom{h}=S_B$ and $\ran{h}\subseteq\extendedNonnegativeReals$ by
+            \obv{funs_is_function,funs,funs_ran}.
+        For every $y\in\ran{h}$ we have $y\orderLe{O}H(A\union B)$ by \auto{fun_ran_iff}.
+        $\ennrealAdd{H(A)}{H(B)}\orderLe{O}H(A\union B)$ by
+            \auto{supremum_least,extended_nonnegative_real_has_supremum,funs_type_apply}.
+        Follows by \auto{antisymmetric}.
+    \end{subproof}
+    Follows by \obv{metric_outer_measure}.
+\end{proof}
+
+\begin{theorem}[Borel measurability and regularity of Hausdorff outer measure]\label{hausdorff_outer_measure_borel_regular}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$.
+    Then $\HausdorffOuterMeasure{M}{s}$ is a Borel regular outer measure on $\metricTopology{M}$.
+\end{theorem}
+\begin{proof}
+    Let $O=\ExtendedNonnegativeRealOrder$, $T=\metricTopology{M}$, and $H=\HausdorffOuterMeasure{M}{s}$.
+    $O$ is an ordered set by notion.
+    $\leq[O]$ is transitive and $\leq[O]$ is antisymmetric by
+        \obv{ordered_set_order_transitive,ordered_set_order_antisymmetric}.
+    $M$ is a pseudometric space by \obv{metric_is_pseudometric_space}.
+    $T$ is a topological space and $\carrier[T]=\carrier[M]$ by
+        \obv{metric_topology_is_topological_space,metric_topology_carrier}.
+    $H$ is a metric outer measure on $M$ by \obv{hausdorff_outer_measure_is_metric_outer_measure}.
+    $H$ is a Borel outer measure on $T$ by \obv{metric_outer_measure_borel_measurable}.
+    $H$ is an outer measure on $\carrier[M]$ and $H\in\funs{\pow{\carrier[M]}}{\extendedNonnegativeReals}$ by
+        \obv{hausdorff_outer_measure_is_outer_measure,outer_measure_type}.
+    Let $B=\BorelSigmaAlgebra{T}$.
+    $B$ is a sigma-algebra on $\carrier[M]$ by \auto{borel_sigma_algebra_is_sigma_algebra}.
+
+    Show that for every $E\in\pow{\carrier[M]}$ there exists $D\in B$ such that
+        $E\subseteq D$ and $H(E)=H(D)$.
+    \begin{subproof}
+        Fix $E\in\pow{\carrier[M]}$.
+        $E\subseteq\carrier[M]$ by \obv{powerset_elim}.
+        \begin{byCase}
+        \caseOf{$H(E)=\withTopInfinity$.}
+            $\carrier[M]\in B$ and $\carrier[M]\in\pow{\carrier[M]}$ by
+                \auto{carrier_is_borel,borel_set,powerset_intro,subseteq_refl}.
+            $H(E)\orderLe{O}H(\carrier[M])$ by \obv{outer_measure_monotone}.
+            $H(\carrier[M])=\withTopInfinity$ by
+                \auto{extended_nonnegative_reals_infinity_le_iff}.
+            Follows by \auto.
+        \caseOf{$H(E)\neq\withTopInfinity$.}
+            Show that for every $m\in\naturals$ there exists $G\in B$ such that
+                $E\subseteq G$ and $\apply{\HausdorffApprox{M}{s}{\realEpsilon{m}}}{G}\orderLe{O}H(E)$.
+            \begin{subproof}
+                Fix $m\in\naturals$.
+                Let $\delta=\realEpsilon{m}$.
+                $\delta\in\reals$ and $\delta\realGt 0$ and
+                    $\delta\in\realOpenUpperRay{0}$ and $\delta\in\nonnegativeReals$ by
+                    \auto{real_epsilon_is_real,real_epsilon_positive,real_open_upper_ray_member_iff,
+                        real_lt_implies_le,nonnegative_reals_member_iff}.
+                Let $K=\HausdorffApprox{M}{s}{\delta}$, $C=\hausdorffCoveringFamily{M}{\delta}$, and
+                    $c=\hausdorffCoveringCost{M}{s}{\delta}$.
+                $K$ is an outer measure on $\carrier[M]$ and
+                    $K\in\funs{\pow{\carrier[M]}}{\extendedNonnegativeReals}$ by
+                    \obv{hausdorff_approx_is_outer_measure,outer_measure_type}.
+                $K(E)\orderLe{O}H(E)$ by \obv{hausdorff_approx_le_outer}.
+                $K(E)\neq\withTopInfinity$ by \auto{extended_nonnegative_reals_infinity_le_iff}.
+                $C\subseteq\pow{\carrier[M]}$ and $c\in\funs{C}{\extendedNonnegativeReals}$ by
+                    \obv{hausdorff_covering_cost_data}.
+                Let $W=\graphOnDomainOp{\naturals}{k}{
+                    \choice{\{U\in B\mid\text{$E\subseteq U$ and
+                        $K(U)\orderLe{O}\ennrealAdd{K(E)}{\withTopFinite{\realEpsilon{k}}}$}\}}}$.
+                Show that for every $k\in\naturals$ we have $W(k)\in B$ and $E\subseteq W(k)$ and
+                    $K(W(k))\orderLe{O}\ennrealAdd{K(E)}{\withTopFinite{\realEpsilon{k}}}$.
+                \begin{subproof}
+                    Fix $k\in\naturals$.
+                    $\realEpsilon{k}\in\nonnegativeReals$ and $\realEpsilon{k}\neq 0$ by
+                        \auto{real_epsilon_is_real,real_epsilon_positive,real_lt_implies_le,
+                            nonnegative_reals_member_iff,real_lt_irreflexive,real_zero_is_real}.
+                    Let $e=\withTopFinite{\realEpsilon{k}}$.
+                    $e\in\extendedNonnegativeReals$ and $e\neq\ennrealZero$ by
+                        \auto{extended_nonnegative_reals_finite_member_iff,with_top_finite_injective}.
+                    Take $A\in\funs{\naturals}{C}$ such that $E\subseteq\unions{\ran{A}}$ and
+                        $\ennrealSum{\naturals}{c\circ A}\orderLt{O}\ennrealAdd{K(E)}{e}$ by
+                        \auto{hausdorff_approx,covering_outer_measure_approximation}.
+                    Let $F=\graphOnDomainOp{\naturals}{j}{\closure{A(j)}{T}}$.
+                    Show that for every $j\in\naturals$ we have $F(j)\in C$ and $F(j)\in B$ and
+                        $A(j)\subseteq F(j)$ and $c(F(j))=c(A(j))$.
+                    \begin{subproof}
+                        Fix $j\in\naturals$.
+                        $A(j)\in C$ and $A(j)\in\pow{\carrier[M]}$ and $A(j)\subseteq\carrier[M]$ by
+                            \auto{funs_type_apply,subseteq,powerset_elim}.
+                        $F(j)=\closure{A(j)}{T}$ by \auto{logical_graph_on_domain_apply}.
+                        $F(j)$ is closed in $T$ and $F(j)\in B$ and $F(j)\in\pow{\carrier[M]}$ by
+                            \auto{closure_is_closed,closed_is_borel,borel_set,closed_in_subseteq_carrier,powerset_intro}.
+                        $A(j)\subseteq F(j)$ by \auto{closure_subseteq}.
+                        $\metricDiameter{M}{F(j)}=\metricDiameter{M}{A(j)}$ by \obv{metric_diameter_closure_eq}.
+                        $F(j)\in C$ by \auto{hausdorff_covering_family}.
+                        $c(F(j))=\hausdorffSetCost{M}{s}{F(j)}$ and $c(A(j))=\hausdorffSetCost{M}{s}{A(j)}$ by
+                            \obv{hausdorff_covering_cost_data}.
+                        $c(F(j))=c(A(j))$ by \auto{hausdorff_set_cost_closure_eq}.
+                        Follows by \auto.
+                    \end{subproof}
+                    $F\in\funs{\naturals}{\ran{F}}$ and $\dom{F}=\naturals$ by
+                        \auto{logical_graph_on_domain_function,logical_graph_on_domain_dom}.
+                    $F$ is a function and $F$ is a function to $C$ and $F$ is a function to $B$ by
+                        \auto{funs_is_function}.
+                    $F\in\funs{\naturals}{C}$ and $F\in\funs{\naturals}{B}$ by \obv{funs_intro}.
+                    Let $U_0=\unions{\ran{F}}$.
+                    $U_0\in B$ and $U_0\in\pow{\carrier[M]}$ by
+                        \auto{sigma_algebra_countable_union,sigma_algebra_bounded,subseteq}.
+                    $A$ is a function and $\dom{A}=\naturals$ by \obv{funs_is_function,funs}.
+                    Show that $E\subseteq U_0$.
+                    \begin{subproof}
+                        Show that for every $x\in E$ we have $x\in U_0$.
+                        \begin{subproof}
+                            Fix $x\in E$.
+                            Take $V\in\ran{A}$ such that $x\in V$ by \auto{subseteq,unions_iff}.
+                            Take $j\in\naturals$ such that $A(j)=V$ by \auto{fun_ran_iff}.
+                            $x\in F(j)$ and $F(j)\in\ran{F}$ by \auto{subseteq,fun_ran_iff}.
+                            Follows by \obv{unions_iff}.
+                        \end{subproof}
+                        Follows by \obv{subseteq}.
+                    \end{subproof}
+                    $c\circ F,c\circ A\in\funs{\naturals}{\extendedNonnegativeReals}$ by \obv{funs_circ}.
+                    $c$ is a function and $\dom{c}=C$ and $\ran{F},\ran{A}\subseteq C$ by
+                        \auto{funs_is_function,funs,funs_ran}.
+                    For every $j\in\naturals$ we have $(c\circ F)(j)=(c\circ A)(j)$ by \auto{circ_apply}.
+                    $c\circ F=c\circ A$ by \obv{typed_functions_equal_from_agreement}.
+                    $K(U_0)\orderLe{O}\ennrealSum{\naturals}{c\circ F}$ by
+                        \auto{hausdorff_approx,covering_outer_measure_le_cover,subseteq_refl}.
+                    $K(U_0)\orderLe{O}\ennrealAdd{K(E)}{e}$ by
+                        \auto{ordered_set_strict_relation_iff,transitive}.
+                    Let $Q=\{U\in B\mid\text{$E\subseteq U$ and $K(U)\orderLe{O}\ennrealAdd{K(E)}{e}$}\}$.
+                    $U_0\in Q$ by \auto.
+                    $Q$ is inhabited by \auto.
+                    $\choice{Q}\in Q$ by \obv{choice_in}.
+                    $W(k)=\choice{Q}$ by \auto{logical_graph_on_domain_apply}.
+                    Follows by \auto.
+                \end{subproof}
+                $W\in\funs{\naturals}{\ran{W}}$ and $\dom{W}=\naturals$ by
+                    \auto{logical_graph_on_domain_function,logical_graph_on_domain_dom}.
+                $W$ is a function and $W$ is a function to $B$ by \auto{funs_is_function}.
+                $W\in\funs{\naturals}{B}$ by \obv{funs_intro}.
+                Let $G=\inters{\ran{W}}$.
+                $\ran{W}$ is inhabited and $\ran{W}$ is countable and $\ran{W}\subseteq B$ by
+                    \auto{natural_sequence_range_inhabited,naturals_is_countable,countable_function_range,funs_ran}.
+                $G\in B$ and $G\in\pow{\carrier[M]}$ by
+                    \auto{sigma_algebra_countable_family_intersection,sigma_algebra_bounded,subseteq}.
+                $E\subseteq G$ by \auto{subseteq,inters_iff_forall,fun_ran_iff}.
+                Show that $K(G)\orderLe{O}K(E)$.
+                \begin{subproof}
+                    It suffices to show that for every $e\in\extendedNonnegativeReals$ such that
+                        $e\neq\ennrealZero$ and $e\neq\withTopInfinity$ we have
+                        $K(G)\orderLe{O}\ennrealAdd{K(E)}{e}$ by
+                        \auto{funs_type_apply,extended_nonnegative_real_le_of_forall_positive_add}.
+                    Fix $e\in\extendedNonnegativeReals$. Assume $e\neq\ennrealZero$ and $e\neq\withTopInfinity$.
+                    Take $r\in\nonnegativeReals$ such that $e=\withTopFinite{r}$ by
+                        \auto{extended_nonnegative_reals_carrier_iff}.
+                    $r\in\reals$ and $r\realGt 0$ by
+                        \auto{nonnegative_reals_member_iff,real_le_iff}.
+                    Take $k\in\naturals$ such that $\realEpsilon{k}\realLt r$ by \obv{real_archimedean_epsilon}.
+                    $\realEpsilon{k}\in\nonnegativeReals$ by
+                        \auto{real_epsilon_is_real,real_epsilon_positive,real_lt_implies_le,nonnegative_reals_member_iff}.
+                    $\withTopFinite{\realEpsilon{k}}\orderLe{O}e$ by
+                        \auto{real_lt_implies_le,extended_nonnegative_reals_finite_order_iff}.
+                    $W(k)\in\ran{W}$ and $G\subseteq W(k)$ and $W(k)\in\pow{\carrier[M]}$ by
+                        \auto{fun_ran_iff,inters_subseteq_elem,sigma_algebra_bounded,subseteq}.
+                    $K(G)\orderLe{O}K(W(k))$ by \obv{outer_measure_monotone}.
+                    $\ennrealAdd{K(E)}{\withTopFinite{\realEpsilon{k}}}\orderLe{O}\ennrealAdd{K(E)}{e}$ by
+                        \auto{funs_type_apply,extended_nonnegative_reals_finite_member_iff,
+                            extended_nonnegative_real_add_le_add_left}.
+                    Follows by \auto{transitive}.
+                \end{subproof}
+                $K(G)\orderLe{O}H(E)$ by \auto{transitive}.
+                Follows by \auto.
+            \end{subproof}
+
+            Let $J=\graphOnDomainOp{\naturals}{m}{
+                \choice{\{G\in B\mid\text{$E\subseteq G$ and
+                    $\apply{\HausdorffApprox{M}{s}{\realEpsilon{m}}}{G}\orderLe{O}H(E)$}\}}}$.
+            Show that for every $m\in\naturals$ we have $J(m)\in B$ and $E\subseteq J(m)$ and
+                $\apply{\HausdorffApprox{M}{s}{\realEpsilon{m}}}{J(m)}\orderLe{O}H(E)$.
+            \begin{subproof}
+                Fix $m\in\naturals$.
+                Take $G\in B$ such that $E\subseteq G$ and
+                    $\apply{\HausdorffApprox{M}{s}{\realEpsilon{m}}}{G}\orderLe{O}H(E)$ by \auto.
+                Let $Q=\{G'\in B\mid\text{$E\subseteq G'$ and
+                    $\apply{\HausdorffApprox{M}{s}{\realEpsilon{m}}}{G'}\orderLe{O}H(E)$}\}$.
+                $G\in Q$ by \auto.
+                $Q$ is inhabited by \auto.
+                $\choice{Q}\in Q$ by \obv{choice_in}.
+                $J(m)=\choice{Q}$ by \auto{logical_graph_on_domain_apply}.
+                Follows by \auto.
+            \end{subproof}
+            $J\in\funs{\naturals}{\ran{J}}$ and $\dom{J}=\naturals$ by
+                \auto{logical_graph_on_domain_function,logical_graph_on_domain_dom}.
+            $J$ is a function and $J$ is a function to $B$ by \auto{funs_is_function}.
+            $J\in\funs{\naturals}{B}$ by \obv{funs_intro}.
+            Let $D=\inters{\ran{J}}$.
+            $\ran{J}$ is inhabited and $\ran{J}$ is countable and $\ran{J}\subseteq B$ by
+                \auto{natural_sequence_range_inhabited,naturals_is_countable,countable_function_range,funs_ran}.
+            $D\in B$ and $D\in\pow{\carrier[M]}$ by
+                \auto{sigma_algebra_countable_family_intersection,sigma_algebra_bounded,subseteq}.
+            $E\subseteq D$ by \auto{subseteq,inters_iff_forall,fun_ran_iff}.
+            $H(E)\orderLe{O}H(D)$ by \obv{outer_measure_monotone}.
+            Let $R=\{\apply{\HausdorffApprox{M}{s}{\realEpsilon{m}}}{D}\mid m\in\naturals\}$.
+            Show that $R\subseteq\extendedNonnegativeReals$ and for every $u\in R$ we have
+                $u\orderLe{O}H(E)$.
+            \begin{subproof}
+                Show that for every $u\in R$ we have $u\in\extendedNonnegativeReals$ and
+                    $u\orderLe{O}H(E)$.
+                \begin{subproof}
+                    Fix $u\in R$.
+                    Take $m\in\naturals$ such that
+                        $u=\apply{\HausdorffApprox{M}{s}{\realEpsilon{m}}}{D}$ by \auto.
+                    $\realEpsilon{m}\in\nonnegativeReals$ by
+                        \auto{real_epsilon_is_real,real_epsilon_positive,real_lt_implies_le,nonnegative_reals_member_iff}.
+                    $J(m)\in\ran{J}$ and $D\subseteq J(m)$ and $J(m)\in\pow{\carrier[M]}$ by
+                        \auto{fun_ran_iff,inters_subseteq_elem,sigma_algebra_bounded,subseteq}.
+                    $\HausdorffApprox{M}{s}{\realEpsilon{m}}$ is an outer measure on $\carrier[M]$ by
+                        \obv{hausdorff_approx_is_outer_measure}.
+                    $u\in\extendedNonnegativeReals$ by \auto{outer_measure_type,funs_type_apply}.
+                    $u\orderLe{O}\apply{\HausdorffApprox{M}{s}{\realEpsilon{m}}}{J(m)}$ by
+                        \obv{outer_measure_monotone}.
+                    $u\orderLe{O}H(E)$ by \auto{transitive}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{subseteq}.
+            \end{subproof}
+            $H(D)=\supremum{O}{R}$ by \obv{hausdorff_outer_measure_dyadic_sup}.
+            $H(D)\orderLe{O}H(E)$ by
+                \auto{supremum_least,extended_nonnegative_real_has_supremum,funs_type_apply}.
+            $H(E)=H(D)$ by \auto{antisymmetric}.
+            Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{borel_regular_outer_measure}.
+\end{proof}
+
+\begin{theorem}[Hausdorff Borel measure]\label{hausdorff_measure_is_borel_measure}
+    Let $M$ be a metric space.
+    Let $s\in\nonnegativeReals$.
+    Then $\HausdorffMeasure{M}{s}$ is a measure on $\BorelSpace{\metricTopology{M}}$ and
+        for every $E\in\BorelSigmaAlgebra{\metricTopology{M}}$ we have
+        $\apply{\HausdorffMeasure{M}{s}}{E}=\apply{\HausdorffOuterMeasure{M}{s}}{E}$.
+\end{theorem}
+\begin{proof}
+    $M$ is a pseudometric space by \obv{metric_is_pseudometric_space}.
+    $\metricTopology{M}$ is a topological space by \obv{metric_topology_is_topological_space}.
+    $\HausdorffOuterMeasure{M}{s}$ is a Borel outer measure on $\metricTopology{M}$ by
+        \auto{hausdorff_outer_measure_borel_regular,borel_regular_outer_measure_is_borel}.
+    Follows by \auto{hausdorff_measure,borel_outer_measure_borel_measure}.
+\end{proof}
+
+\subsection{Evans--Gariepy ball-volume normalization in integer dimensions}
+
+In integer dimension $n$, Evans and Gariepy normalize $n$-dimensional
+Hausdorff measure by $\alpha(n)2^{-n}$, where $\alpha(n)$ is the Lebesgue
+measure of the Euclidean unit ball in $ℝ^n$. This normalization
+retains $ℋ^0_{\mathrm{EG}}=ℋ^0$ and
+$ℋ^1_{\mathrm{EG}}=ℋ^1$ while aligning the Area and
+Coarea formulas with unit constant.
+
+\begin{definition}[Volume of the Euclidean unit ball]\label{euclidean_unit_ball_volume}
+    % @doc Lebesgue measure of the open Euclidean unit ball in R^I for a finite index set I
+    % @render α(#1)
+    Let $I$ be a finite set.
+    $\euclideanUnitBallVolume{I}=\apply{\realCoordinateLebesgueMeasure{I}}{
+        \metricBall{\RealCoordinateEuclideanMetric{I}}{I\times\{0\}}{1}}$.
+\end{definition}
+
+\begin{definition}[Evans-Gariepy Hausdorff normalization factor]\label{hausdorff_normalization_factor}
+    % @doc Evans-Gariepy normalization factor alpha(n) / 2^n for n-dimensional Hausdorff measure
+    % @render ω_{\mathrm{H}}(#1)
+    Let $n\in\naturals$.
+    $\hausdorffNormalizationFactor{n}=
+        \ennrealDiv{\euclideanUnitBallVolume{n}}{\withTopFinite{\realNaturalPower{2}{n}}}$.
+\end{definition}
+
+\begin{definition}[Evans-Gariepy normalized Hausdorff outer measure]\label{hausdorff_normalized_outer_measure}
+    % @doc Evans-Gariepy ball-volume normalized n-dimensional Hausdorff outer measure on metric space M
+    % @render ℋ^{#2,*}_{\mathrm{EG},#1}
+    Let $M$ be a metric space and $n\in\naturals$.
+    $\HausdorffNormalizedOuterMeasure{M}{n}=\graphOnDomainOp{
+        \pow{\carrier[M]}}{E}{\ennrealMul{\hausdorffNormalizationFactor{n}}
+            {\apply{\HausdorffOuterMeasure{M}{n}}{E}}}$.
+\end{definition}
+
+\begin{definition}[Evans-Gariepy normalized Hausdorff Borel measure]\label{hausdorff_normalized_measure}
+    % @doc Evans-Gariepy ball-volume normalized n-dimensional Hausdorff Borel measure on metric space M
+    % @render ℋ^{#2}_{\mathrm{EG},#1}
+    Let $M$ be a metric space and $n\in\naturals$.
+    $\HausdorffNormalizedMeasure{M}{n}=
+        \restrl{\HausdorffNormalizedOuterMeasure{M}{n}}{\BorelSigmaAlgebra{\metricTopology{M}}}$.
+\end{definition}
+
+\begin{theorem}[Positivity and finiteness of Euclidean unit ball volume]\label{euclidean_unit_ball_volume_pos_finite}
+    Suppose $I$ is finite.
+    Then
+    \begin{enumerate}
+        \item $\euclideanUnitBallVolume{I}\in\extendedNonnegativeReals$
+        \item $\euclideanUnitBallVolume{I}\neq\ennrealZero$
+        \item $\euclideanUnitBallVolume{I}\ennrealLe
+            \withTopFinite{\realNaturalPower{2}{\card{I}}}$
+        \item $\euclideanUnitBallVolume{I}\neq\withTopInfinity$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $O=\ExtendedNonnegativeRealOrder$ and $z=I\times\{0\}$.
+    Let $B=\metricBall{\RealCoordinateEuclideanMetric{I}}{z}{1}$.
+    $2=\realAdd{1}{1}$ by \obv{real_nat_two}.
+    $0\in\reals$ and $1\in\reals$ and $0\realLt 1$ by
+        \obv{real_zero_is_real,real_one_is_real,real_zero_lt_one}.
+    $z\in\funs{I}{\reals}$ by \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom}.
+    $\RealCoordinateEuclideanMetric{I}$ is a metric space and
+        $\carrier[\RealCoordinateEuclideanMetric{I}]=\funs{I}{\reals}$ by
+        \obv{real_coordinate_euclidean_metric_is_metric,real_coordinate_euclidean_metric_fields}.
+    $B\in\opens[\RealCoordinateSpace{I}]$ by \auto{real_coordinate_euclidean_metric_ball_open}.
+    $z\in B$ by \auto{metric_is_pseudometric_space,metric_ball_contains_centre}.
+    $B$ is inhabited by \auto.
+    $B\in\measurables[\realCoordinateLebesgueSpace{I}]$ and
+        $\apply{\realCoordinateLebesgueMeasure{I}}{B}\neq\ennrealZero$ by
+        \obv{real_coordinate_nonempty_open_has_positive_measure}.
+    $\realCoordinateLebesgueSpace{I}$ is a measurable space and
+        $\realCoordinateLebesgueMeasure{I}$ is a measure on $\realCoordinateLebesgueSpace{I}$ by
+        \obv{real_coordinate_lebesgue_space_is_measurable,real_coordinate_lebesgue_measure_is_measure}.
+    $\euclideanUnitBallVolume{I}\in\extendedNonnegativeReals$ by
+        \auto{euclidean_unit_ball_volume,measure_value_type}.
+
+    Let $a=I\times\{\realNeg{1}\}$ and $Q=\realHalfOpenCube{I}{a}{2}$.
+    $\realNeg{1}\in\reals$ and $2\in\reals$ and $2\in\nonnegativeReals$ by
+        \auto{real_neg_closed,real_add_closed,real_zero_lt_one,real_add_lt_both,
+            real_add_zero_left,real_lt_implies_le,nonnegative_reals_member_iff}.
+    $a\in\funs{I}{\reals}$ by \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom}.
+    Show that $B\subseteq Q$.
+    \begin{subproof}
+        Show that for every $x\in B$ we have $x\in Q$.
+        \begin{subproof}
+            Fix $x\in B$.
+            $x\in\funs{I}{\reals}$ and $\metricDistance[\RealCoordinateEuclideanMetric{I}](z,x)\realLt 1$ by
+                \auto{metric_ball_iff}.
+            $\metricDistance[\RealCoordinateMaxMetric{I}](z,x)
+                \realLe\metricDistance[\RealCoordinateEuclideanMetric{I}](z,x)$ by
+                \obv{real_coordinate_max_metric_euclidean_bound}.
+            $\RealCoordinateMaxMetric{I}$ is a metric space and
+                $\carrier[\RealCoordinateMaxMetric{I}]=\funs{I}{\reals}$ by
+                \obv{real_coordinate_max_metric_is_metric,real_coordinate_max_metric_fields}.
+            $\metricDistance[\RealCoordinateMaxMetric{I}](z,x)\realLt 1$ by
+                \auto{metric_distance_type,real_le_lt_transitive}.
+            Show that for every $i\in I$ we have $a(i)\realLe x(i)$ and $x(i)\realLt\realAdd{a(i)}{2}$.
+            \begin{subproof}
+                Fix $i\in I$.
+                $a(i)=\realNeg{1}$ and $z(i)=0$ by \obv{constant_graph_application}.
+                $x(i)\in\reals$ by \obv{funs_type_apply}.
+                $\metricDistance[\RealMetric](z(i),x(i))
+                    \realLe\metricDistance[\RealCoordinateMaxMetric{I}](z,x)$ by
+                    \obv{real_coordinate_max_metric_coordinate_bound}.
+                $\metricDistance[\RealMetric](z(i),x(i))=\abs{\realSub{0}{x(i)}}$ by
+                    \auto{real_metric_distance}.
+                $\abs{\realSub{0}{x(i)}}=\abs{x(i)}$ by
+                    \auto{real_sub_zero_left,real_abs_neg}.
+                $\abs{x(i)}\realLt 1$ by
+                    \auto{real_abs_closed,metric_distance_type,real_le_lt_transitive}.
+                $\realNeg{1}\realLt x(i)$ and $x(i)\realLt 1$ by
+                    \auto{real_abs_lt_iff,real_neg_lt_iff,real_neg_involutive,real_neg_closed}.
+                $\realAdd{\realNeg{1}}{2}=1$ by
+                    \auto{real_add_associative,real_add_inverse_left,real_add_zero_left}.
+                Follows by \auto{real_lt_implies_le}.
+            \end{subproof}
+            Follows by \obv{real_half_open_cube_member_iff}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $Q\in\measurables[\realCoordinateLebesgueSpace{I}]$ by \obv{real_half_open_cube_volume}.
+    $\apply{\realCoordinateLebesgueMeasure{I}}{B}\orderLe{O}
+        \apply{\realCoordinateLebesgueMeasure{I}}{Q}$ by \obv{measure_monotone}.
+    $\apply{\realCoordinateLebesgueMeasure{I}}{Q}=\apply{\realCoordinateLebesgueOuterMeasure{I}}{Q}$ by
+        \obv{real_coordinate_lebesgue_measure_value}.
+    $\apply{\realCoordinateLebesgueOuterMeasure{I}}{Q}=\withTopFinite{\realNaturalPower{2}{\card{I}}}$ by
+        \obv{real_half_open_cube_outer_volume_power}.
+    $O$ is an ordered set by notion.
+    $\euclideanUnitBallVolume{I}\orderLe{O}\withTopFinite{\realNaturalPower{2}{\card{I}}}$ by
+        \auto{euclidean_unit_ball_volume}.
+    $\euclideanUnitBallVolume{I}\neq\withTopInfinity$ by
+        \auto{extended_nonnegative_reals_infinity_le_iff,with_top_finite_ne_infinity}.
+    Follows by \auto{euclidean_unit_ball_volume}.
+\end{proof}
+
+\begin{proposition}[Properties of the Evans-Gariepy normalization factor]\label{hausdorff_normalization_factor_pos_finite}
+    Let $n\in\naturals$.
+    Then
+    \begin{enumerate}
+        \item $\hausdorffNormalizationFactor{n}\in\extendedNonnegativeReals$
+        \item $\hausdorffNormalizationFactor{n}\neq\ennrealZero$
+        \item $\hausdorffNormalizationFactor{n}\neq\withTopInfinity$
+        \item $\hausdorffNormalizationFactor{n}\ennrealLe\ennrealOne$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $n$ is finite and $\card{n}=n$ by \obv{natural_number_is_finite,card_of_natural_number}.
+    $2\in\reals$ and $0\realLt 2$ by
+        \auto{real_one_is_real,real_zero_is_real,real_zero_lt_one,real_add_closed,real_add_lt_both,real_add_zero_left,real_nat_two}.
+    $\realNaturalPower{2}{n}\in\reals$ and $\realNaturalPower{2}{n}\realGt 0$ by
+        \obv{real_power_type,real_power_positive}.
+    $\realNaturalPower{2}{n}\in\nonnegativeReals$ and $\realNaturalPower{2}{n}\neq 0$ by
+        \auto{real_lt_implies_le,nonnegative_reals_member_iff,real_lt_irreflexive,real_zero_is_real}.
+    Let $d=\withTopFinite{\realNaturalPower{2}{n}}$.
+    $d\in\extendedNonnegativeReals$ and $d\neq\ennrealZero$ and $d\neq\withTopInfinity$ by
+        \auto{extended_nonnegative_reals_finite_member_iff,with_top_finite_injective,with_top_finite_ne_infinity}.
+    $\euclideanUnitBallVolume{n}\in\extendedNonnegativeReals$ and
+        $\euclideanUnitBallVolume{n}\neq\ennrealZero$ and
+        $\euclideanUnitBallVolume{n}\neq\withTopInfinity$ and
+        $\euclideanUnitBallVolume{n}\ennrealLe d$ by
+        \auto{euclidean_unit_ball_volume_pos_finite}.
+    $\hausdorffNormalizationFactor{n}\in\extendedNonnegativeReals$ by
+        \auto{hausdorff_normalization_factor,extended_nonnegative_real_div_closed}.
+    $\hausdorffNormalizationFactor{n}\neq\ennrealZero$ and
+        $\hausdorffNormalizationFactor{n}\neq\withTopInfinity$ by
+        \auto{hausdorff_normalization_factor,extended_nonnegative_real_div,
+            extended_nonnegative_real_inv_closed,extended_nonnegative_real_inv_eq_zero_iff,
+            extended_nonnegative_real_inv_eq_infinity_iff,extended_nonnegative_real_mul_zero_iff,
+            extended_nonnegative_real_mul_finite_iff}.
+    $\ennrealDiv{\euclideanUnitBallVolume{n}}{d}\ennrealLe\ennrealDiv{d}{d}$ by
+        \obv{extended_nonnegative_real_div_le_div_right}.
+    $\ennrealDiv{d}{d}=\ennrealOne$ by
+        \auto{extended_nonnegative_real_div_self}.
+    Follows by \auto{hausdorff_normalization_factor}.
+\end{proof}
+
+\begin{theorem}[Evans-Gariepy normalized Hausdorff measure is a Borel regular metric outer measure]\label{hausdorff_normalized_borel_regular}
+    Let $M$ be a metric space.
+    Let $n\in\naturals$.
+    Then
+    \begin{enumerate}
+        \item $\HausdorffNormalizedOuterMeasure{M}{n}$ is a metric outer measure on $M$
+        \item $\HausdorffNormalizedOuterMeasure{M}{n}$ is a Borel regular outer measure on $\metricTopology{M}$
+        \item $\HausdorffNormalizedMeasure{M}{n}$ is a measure on $\BorelSpace{\metricTopology{M}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $k=\hausdorffNormalizationFactor{n}$.
+    Let $H=\HausdorffOuterMeasure{M}{n}$ and $N=\HausdorffNormalizedOuterMeasure{M}{n}$.
+    $n\in\nonnegativeReals$ by \auto{natural_is_real,real_nat_nonneg,nonnegative_reals_member_iff}.
+    $k\in\extendedNonnegativeReals$ and $k\neq\ennrealZero$ and $k\neq\withTopInfinity$ by
+        \obv{hausdorff_normalization_factor_pos_finite}.
+    $H$ is a metric outer measure on $M$ and $H$ is a Borel regular outer measure on $\metricTopology{M}$ by
+        \obv{hausdorff_outer_measure_is_metric_outer_measure,hausdorff_outer_measure_borel_regular}.
+    $H$ is an outer measure on $\carrier[M]$ and $H\in\funs{\pow{\carrier[M]}}{\extendedNonnegativeReals}$ by
+        \obv{hausdorff_outer_measure_is_outer_measure,outer_measure_type}.
+    $N\in\funs{\pow{\carrier[M]}}{\extendedNonnegativeReals}$ and for every $E\in\pow{\carrier[M]}$ we have
+        $N(E)=\ennrealMul{k}{H(E)}$ by
+        \auto{hausdorff_normalized_outer_measure,logical_graph_on_domain_type,logical_graph_on_domain_apply,
+            funs_type_apply,extended_nonnegative_real_mul_closed}.
+    $N$ is an outer measure on $\carrier[M]$ by \obv{outer_measure_scalar_multiple}.
+    Show that for all $A,B\in\pow{\carrier[M]}$ such that $\metricSetDistance{M}{A}{B}\neq\ennrealZero$
+        we have $N(A\union B)=\ennrealAdd{N(A)}{N(B)}$.
+    \begin{subproof}
+        Fix $A,B\in\pow{\carrier[M]}$. Assume $\metricSetDistance{M}{A}{B}\neq\ennrealZero$.
+        $A\union B\in\pow{\carrier[M]}$ by \auto{powerset_elim,subseteq,union_iff,powerset_intro}.
+        $H(A\union B)=\ennrealAdd{H(A)}{H(B)}$ by \obv{metric_outer_measure_separated_union}.
+        $H(A),H(B)\in\extendedNonnegativeReals$ by \obv{funs_type_apply}.
+        $N(A\union B)=\ennrealMul{k}{\ennrealAdd{H(A)}{H(B)}}$ by \auto.
+        Follows by \auto{extended_nonnegative_real_mul_distributive_left}.
+    \end{subproof}
+    $N$ is a metric outer measure on $M$ by \obv{metric_outer_measure}.
+    $M$ is a pseudometric space and $\metricTopology{M}$ is a topological space and
+        $\carrier[\metricTopology{M}]=\carrier[M]$ by
+        \obv{metric_is_pseudometric_space,metric_topology_is_topological_space,metric_topology_carrier}.
+    $N$ is a Borel outer measure on $\metricTopology{M}$ by \obv{metric_outer_measure_borel_measurable}.
+    Show that for every $E\in\pow{\carrier[M]}$ there exists $D\in\BorelSigmaAlgebra{\metricTopology{M}}$
+        such that $E\subseteq D$ and $N(E)=N(D)$.
+    \begin{subproof}
+        Fix $E\in\pow{\carrier[M]}$.
+        Take $D\in\BorelSigmaAlgebra{\metricTopology{M}}$ such that $E\subseteq D$ and $H(E)=H(D)$ by
+            \auto{borel_regular_outer_measure_hull}.
+        $D\in\pow{\carrier[M]}$ by
+            \auto{borel_sigma_algebra_is_sigma_algebra,sigma_algebra_bounded,subseteq}.
+        $N(E)=N(D)$ by \auto.
+        Follows by \auto.
+    \end{subproof}
+    $N$ is a Borel regular outer measure on $\metricTopology{M}$ by \auto{borel_regular_outer_measure}.
+    $\HausdorffNormalizedMeasure{M}{n}$ is a measure on $\BorelSpace{\metricTopology{M}}$ by
+        \auto{hausdorff_normalized_measure,borel_outer_measure_borel_measure}.
+    Follows by \auto.
+\end{proof}

@@ -1,0 +1,979 @@
+\import{category/abelian/diagram-chasing.tex}
+\import{number-theory/residue/integer-residue-representative.tex}
+\import{algebra/group/quotient-map.tex}
+
+\section{A nontrivial Snake Lemma connecting homomorphism in $\AbCat{U}$}
+
+We exercise the abelian-category Snake Lemma machinery
+(\texttt{snake\_connecting\_exists}, \texttt{snake\_lemma}, and the concrete
+element formula \texttt{ab\_cat\_snake\_connecting\_apply}) on the classical
+multiplication-by-$2$ morphism of short exact sequences of abelian groups:
+both rows are the canonical nonsplit extension
+$0 \to \SnakeModTwo \to \SnakeModFour \to \SnakeModTwo \to 0$
+(with maps $\SnakeModTwoInj : \SnakeModTwo \to \SnakeModFour$ and
+$\SnakeModFourProj : \SnakeModFour \to \SnakeModTwo$),
+and the vertical endomorphisms are $a = 0$,
+$b = \SnakeModTwoInj \circ \SnakeModFourProj$ (doubling on $\SnakeModFour$),
+and $c = 0$.
+Working inside the explicit abelian-group universe
+$U = \AbUniverse{\upair{\SnakeModTwo}{\SnakeModFour}}$, we prove that the
+unique Snake connecting homomorphism $\delta : K_c \to C_a$ sends $[1]_2$ to
+the nonzero coset $q_a([1]_2) \neq 0$, is therefore strictly nonzero, and is in
+fact both a categorical isomorphism in $\AbCat{U}$ and a group isomorphism.
+
+\subsection{The doubling endomorphism and cyclic residue groups}
+
+\begin{definition}[Doubling map on a group]\label{group_double_map}
+    % @doc set-coded doubling endomorphism `x \mapsto x \cdot x` on a group `G`
+    % @render [2]_{#1}
+    $\GroupDoubleMap{G}=
+        \graphOnDomainOp{\carrier[G]}{x}{\mul[G](x,x)}$.
+\end{definition}
+
+\begin{proposition}[Doubling is a group endomorphism of every commutative group]\label{group_double_map_hom}
+    Let $G$ be a commutative group.
+    Then $\groupHom{\GroupDoubleMap{G}}{G}{G}$ and
+        for every $x\in\carrier[G]$ we have
+        $\apply{\GroupDoubleMap{G}}{x}=\mul[G](x,x)$.
+\end{proposition}
+\begin{proof}
+    Let $D=\GroupDoubleMap{G}$.
+    $G$ is a group by \obv{commutative_group_is_group}.
+    For every $x\in\carrier[G]$ we have $\mul[G](x,x)\in\carrier[G]$ by
+        \obv{group_is_monoid,monoid_is_magma,magma_welldef}.
+    $D\in\funs{\carrier[G]}{\carrier[G]}$ by
+        \auto{group_double_map,logical_graph_on_domain_type}.
+    Show that for every $x\in\carrier[G]$ we have
+        $D(x)=\mul[G](x,x)$.
+    \begin{subproof}
+        Fix $x\in\carrier[G]$.
+        Follows by \auto{group_double_map,logical_graph_on_domain_apply}.
+    \end{subproof}
+    Show that for all $x,y\in\carrier[G]$ we have
+        $D(\mul[G](x,y))=\mul[G](D(x),D(y))$.
+    \begin{subproof}
+        Fix $x,y\in\carrier[G]$.
+        $\mul[G](x,y)\in\carrier[G]$ by
+            \obv{group_is_monoid,monoid_is_magma,magma_welldef}.
+        $\mul[G](x,x)\in\carrier[G]$ and $\mul[G](y,y)\in\carrier[G]$ by
+            \obv{group_is_monoid,monoid_is_magma,magma_welldef}.
+        $\mul[G](y,x)=\mul[G](x,y)$ by \obv{commutative_group_commutative}.
+        \begin{align*}
+            D(\mul[G](x,y))
+                &= \mul[G](\mul[G](x,y),\mul[G](x,y)) \explanation{by \auto}
+                \\
+                &= \mul[G](x,\mul[G](y,\mul[G](x,y)))
+                    \explanation{by \auto{group_is_monoid,monoid_assoc,
+                        monoid_is_magma,magma_welldef}}
+                \\
+                &= \mul[G](x,\mul[G](\mul[G](y,x),y))
+                    \explanation{by \auto{group_is_monoid,monoid_assoc,
+                        monoid_is_magma,magma_welldef}}
+                \\
+                &= \mul[G](x,\mul[G](\mul[G](x,y),y))
+                \\
+                &= \mul[G](x,\mul[G](x,\mul[G](y,y)))
+                    \explanation{by \auto{group_is_monoid,monoid_assoc,
+                        monoid_is_magma,magma_welldef}}
+                \\
+                &= \mul[G](\mul[G](x,x),\mul[G](y,y))
+                    \explanation{by \auto{group_is_monoid,monoid_assoc,
+                        monoid_is_magma,magma_welldef}}
+                \\
+                &= \mul[G](D(x),D(y)) \explanation{by \auto}
+        \end{align*}
+    \end{subproof}
+    $\groupHom{D}{G}{G}$ by \auto{group_hom}.
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Cyclic residue group of order two]\label{snake_mod_two}
+    % @doc additive residue group `\mathbb{Z}/2\mathbb{Z}` presented as the quotient of `\AdditiveGroup{\IntegerRing}` by `(2)`
+    % @render \mathbb{Z}/2\mathbb{Z}
+    $\SnakeModTwo=
+        \quotientGroup{\AdditiveGroup{\IntegerRing}}{
+            \principalIdeal{\IntegerRing}{2}}$.
+\end{definition}
+
+\begin{definition}[Cyclic residue group of order four]\label{snake_mod_four}
+    % @doc additive residue group `\mathbb{Z}/4\mathbb{Z}` presented as the quotient of `\AdditiveGroup{\IntegerRing}` by `(4)`
+    % @render \mathbb{Z}/4\mathbb{Z}
+    $\SnakeModFour=
+        \quotientGroup{\AdditiveGroup{\IntegerRing}}{
+            \principalIdeal{\IntegerRing}{
+                4}}$.
+\end{definition}
+
+\begin{definition}[Canonical inclusion of Z/2Z into Z/4Z]\label{snake_mod_two_inj}
+    % @doc group homomorphism `\mathbb{Z}/2\mathbb{Z} \to \mathbb{Z}/4\mathbb{Z}` induced by doubling on `\mathbb{Z}`
+    % @render \iota_{2,4}
+    $\SnakeModTwoInj=
+        \groupQuotientLift{
+            \groupQuotientProjection{\AdditiveGroup{\IntegerRing}}{
+                \principalIdeal{\IntegerRing}{
+                    4}}
+            \circ\GroupDoubleMap{\AdditiveGroup{\IntegerRing}}}{
+            \AdditiveGroup{\IntegerRing}}{
+            \principalIdeal{\IntegerRing}{2}}$.
+\end{definition}
+
+\begin{definition}[Canonical projection of Z/4Z onto Z/2Z]\label{snake_mod_four_proj}
+    % @doc group homomorphism `\mathbb{Z}/4\mathbb{Z} \to \mathbb{Z}/2\mathbb{Z}` induced by reduction modulo `2`
+    % @render \pi_{4,2}
+    $\SnakeModFourProj=
+        \groupQuotientLift{
+            \groupQuotientProjection{\AdditiveGroup{\IntegerRing}}{
+                \principalIdeal{\IntegerRing}{2}}}{
+            \AdditiveGroup{\IntegerRing}}{
+            \principalIdeal{\IntegerRing}{
+                4}}$.
+\end{definition}
+
+\subsection{Short exactness of $0 \to \SnakeModTwo \to \SnakeModFour \to \SnakeModTwo \to 0$}
+
+\begin{lemma}[Principal ideal data for moduli 2 and 4]\label{snake_mod_ideals_data}
+    Let $G=\AdditiveGroup{\IntegerRing}$.
+    Let $n_4=4$.
+    Let $I_2=\principalIdeal{\IntegerRing}{2}$ and $I_4=\principalIdeal{\IntegerRing}{n_4}$.
+    Then
+    \begin{enumerate}
+        \item $G$ is a commutative group
+        \item $\normalSubgroup{I_2}{G}$
+        \item $\normalSubgroup{I_4}{G}$
+        \item $\img{\GroupDoubleMap{G}}{I_2}\subseteq I_4$
+        \item $I_4\subseteq I_2$
+        \item $\SnakeModTwo$ is a commutative group
+        \item $\SnakeModFour$ is a commutative group
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $n_2=2$.
+    Let $Z=\IntegerRing$.
+    $Z$ is a commutative ring and $Z$ is a ring by
+        \obv{integer_ring_is_commutative_ring,integer_ring_is_ring}.
+    $G$ is a commutative group by
+        \auto{additive_group_is_exact_commutative_group}.
+    $n_2\in\naturals$ and $n_4\in\naturals$ by
+        \obv{omega_empty,omega_successor}.
+    $n_2\in\Integers$ and $n_4\in\Integers$ by
+        \obv{natural_is_integer}.
+    $n_2\in\carrier[Z]$ and $n_4\in\carrier[Z]$ by
+        \obv{integer_ring_carrier}.
+    $I_2$ is a two-sided ideal of $Z$ and $n_2\in I_2$ and
+        $I_4$ is a two-sided ideal of $Z$ and $n_4\in I_4$ by
+        \obv{integer_principal_ideal_data}.
+    $\subgroup{I_2}{G}$ and $\subgroup{I_4}{G}$ by
+        \auto{two_sided_ideal,left_ideal_additive_subgroup}.
+    $\normalSubgroup{I_2}{G}$ and $\normalSubgroup{I_4}{G}$ by
+        \obv{commutative_group_subgroup_is_normal}.
+    $\SnakeModTwo$ is a commutative group and
+        $\SnakeModFour$ is a commutative group by
+        \auto{snake_mod_two,snake_mod_four,comm_group_sub_quot_comm}.
+    $n_2+n_2=n_4$ by
+        \auto{omega_empty,omega_successor,num_addition_zero_right,
+            num_addition_successor_right}.
+    $\ringAdd[Z](n_2,n_2)=n_4$ by
+        \auto{integer_ring_addition,real_nat_add}.
+    Show that $\img{\GroupDoubleMap{G}}{I_2}\subseteq I_4$.
+    \begin{subproof}
+        $\groupHom{\GroupDoubleMap{G}}{G}{G}$ by \obv{group_double_map_hom}.
+        $I_2\subseteq\carrier[G]$ by \obv{subgroup_subseteq}.
+        Show that for every $y\in\img{\GroupDoubleMap{G}}{I_2}$ we have
+            $y\in I_4$.
+        \begin{subproof}
+            Fix $y\in\img{\GroupDoubleMap{G}}{I_2}$.
+            Take $x\in I_2$ such that $y=\apply{\GroupDoubleMap{G}}{x}$ by
+                \auto{group_hom_image_iff}.
+            $x\in\carrier[G]$ by \obv{subseteq}.
+            $y=\mul[G](x,x)=\ringAdd[Z](x,x)$ by
+                \auto{group_double_map_hom,additive_group_fields}.
+            $I_2=\{\ringMul[Z](n_2,z)\mid z\in\carrier[Z]\}$ and
+                $I_4=\{\ringMul[Z](n_4,z)\mid z\in\carrier[Z]\}$ by
+                \obv{principal_ideal_eq_multiple_carrier}.
+            Take $z\in\carrier[Z]$ such that
+                $x=\ringMul[Z](n_2,z)$ by \auto.
+            \begin{align*}
+                y
+                    &= \ringAdd[Z](\ringMul[Z](n_2,z),
+                        \ringMul[Z](n_2,z))
+                    \\
+                    &= \ringMul[Z](\ringAdd[Z](n_2,n_2),z)
+                        \explanation{by \obv{ring_distributive_right}}
+                    \\
+                    &= \ringMul[Z](n_4,z)
+            \end{align*}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    Show that $I_4\subseteq I_2$.
+    \begin{subproof}
+        $n_4=\mul[G](n_2,n_2)$ by
+            \auto{additive_group_fields}.
+        $n_4\in I_2$ by \obv{subgroup}.
+        Show that for every $x\in I_4$ we have $x\in I_2$.
+        \begin{subproof}
+            Fix $x\in I_4$.
+            $I_2=\{\ringMul[Z](n_2,z)\mid z\in\carrier[Z]\}$ and
+                $I_4=\{\ringMul[Z](n_4,z)\mid z\in\carrier[Z]\}$ by
+                \obv{principal_ideal_eq_multiple_carrier}.
+            Take $z\in\carrier[Z]$ such that
+                $x=\ringMul[Z](n_4,z)$ by \auto.
+            Let $w=\ringMul[Z](n_2,z)$.
+            $w\in I_2$ by \auto.
+            \begin{align*}
+                x
+                    &= \ringMul[Z](\ringAdd[Z](n_2,n_2),z)
+                    \\
+                    &= \ringAdd[Z](w,w) \explanation{by \obv{ring_distributive_right}}
+                    \\
+                    &= \mul[G](w,w) \explanation{by \auto{additive_group_fields}}
+            \end{align*}
+            Follows by \obv{subgroup}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Evaluation formulas for mod 2 and mod 4 maps]\label{snake_mod_maps_eval}
+    Let $G=\AdditiveGroup{\IntegerRing}$.
+    Let $I_4=\principalIdeal{\IntegerRing}{4}$.
+    Let $q_2=\groupQuotientProjection{G}{\principalIdeal{\IntegerRing}{2}}$ and $q_4=\groupQuotientProjection{G}{I_4}$.
+    Then
+    \begin{enumerate}
+        \item $\groupHom{\SnakeModTwoInj}{\SnakeModTwo}{\SnakeModFour}$
+        \item $\groupHom{\SnakeModFourProj}{\SnakeModFour}{\SnakeModTwo}$
+        \item for every $z\in\carrier[G]$ we have
+            (
+            \begin{itemize}
+                \item $\apply{\SnakeModTwoInj}{q_2(z)}=q_4(\mul[G](z,z))$
+                \item $\apply{\SnakeModFourProj}{q_4(z)}=q_2(z)$
+                \item $\apply{\GroupDoubleMap{\SnakeModFour}}{q_4(z)}=
+                    \apply{\SnakeModTwoInj}{\apply{\SnakeModFourProj}{q_4(z)}}$
+            \end{itemize})
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Let $n_2=2$.
+    Let $I_2=\principalIdeal{\IntegerRing}{n_2}$.
+    $G$ is a commutative group and
+        $\normalSubgroup{I_2}{G}$ and
+        $\normalSubgroup{I_4}{G}$ and
+        $\img{\GroupDoubleMap{G}}{I_2}\subseteq I_4$ and
+        $I_4\subseteq I_2$ and
+        $\SnakeModTwo$ is a commutative group and
+        $\SnakeModFour$ is a commutative group by
+        \obv{snake_mod_ideals_data}.
+    $\groupHom{\GroupDoubleMap{G}}{G}{G}$ by \obv{group_double_map_hom}.
+    $\groupHom{q_2}{G}{\SnakeModTwo}$ and
+        $\groupHom{q_4}{G}{\SnakeModFour}$ by
+        \auto{snake_mod_two,snake_mod_four,group_quotient_projection_hom}.
+    $\groupKernel{q_2}{G}=I_2$ and $\groupKernel{q_4}{G}=I_4$ by
+        \obv{group_quotient_projection_kernel}.
+    Let $f_1=\SnakeModTwoInj$.
+    $\groupHom{f_1}{\SnakeModTwo}{\SnakeModFour}$ and
+        $f_1\circ q_2=q_4\circ\GroupDoubleMap{G}$ by
+        \auto{snake_mod_two,snake_mod_four,snake_mod_two_inj,
+            group_quotient_induced_hom}.
+    Let $f_2=\SnakeModFourProj$.
+    $\groupHom{f_2}{\SnakeModFour}{\SnakeModTwo}$ and
+        $f_2\circ q_4=q_2$ by
+        \auto{snake_mod_two,snake_mod_four,snake_mod_four_proj,
+            group_quotient_lift_hom,group_quotient_lift_factorization}.
+    Let $b=\GroupDoubleMap{\SnakeModFour}$.
+    $\groupHom{b}{\SnakeModFour}{\SnakeModFour}$ by
+        \obv{group_double_map_hom}.
+    $f_1\in\funs{\carrier[\SnakeModTwo]}{\carrier[\SnakeModFour]}$ and
+        $f_2\in\funs{\carrier[\SnakeModFour]}{\carrier[\SnakeModTwo]}$ and
+        $b\in\funs{\carrier[\SnakeModFour]}{\carrier[\SnakeModFour]}$ and
+        $q_2\in\funs{\carrier[G]}{\carrier[\SnakeModTwo]}$ and
+        $q_4\in\funs{\carrier[G]}{\carrier[\SnakeModFour]}$ and
+        $\GroupDoubleMap{G}\in\funs{\carrier[G]}{\carrier[G]}$ by
+        \obv{group_hom_type}.
+    Show that for every $z\in\carrier[G]$ we have
+        $f_1(q_2(z))=q_4(\mul[G](z,z))$ and
+        $f_2(q_4(z))=q_2(z)$ and
+        $b(q_4(z))=f_1(f_2(q_4(z)))$.
+    \begin{subproof}
+        Fix $z\in\carrier[G]$.
+        $f_1(q_2(z))=\apply{f_1\circ q_2}{z}=
+            \apply{q_4\circ\GroupDoubleMap{G}}{z}=
+            q_4(\apply{\GroupDoubleMap{G}}{z})=q_4(\mul[G](z,z))$ by
+            \auto{circ_apply,funs_elim,funs_ran,group_double_map_hom}.
+        $f_2(q_4(z))=\apply{f_2\circ q_4}{z}=q_2(z)$ by
+            \auto{circ_apply,funs_elim,funs_ran}.
+        $q_4(z)\in\carrier[\SnakeModFour]$ by \obv{group_hom_apply_type}.
+        \begin{align*}
+            b(q_4(z))
+                &= \mul[\SnakeModFour](q_4(z),q_4(z))
+                    \explanation{by \obv{group_double_map_hom}}
+                \\
+                &= q_4(\mul[G](z,z)) \explanation{by \obv{group_hom_mul}}
+                \\
+                &= f_1(q_2(z))
+                \\
+                &= f_1(f_2(q_4(z)))
+        \end{align*}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[Homomorphism and factorization laws for mod 2 and mod 4 maps]\label{snake_mod_maps_hom}
+    \begin{enumerate}
+        \item $\groupHom{\SnakeModTwoInj}{\SnakeModTwo}{\SnakeModFour}$
+        \item $\groupHom{\SnakeModFourProj}{\SnakeModFour}{\SnakeModTwo}$
+        \item $\GroupDoubleMap{\SnakeModFour}=\SnakeModTwoInj\circ\SnakeModFourProj$
+    \end{enumerate}.
+\end{corollary}
+\begin{proof}
+    Let $G=\AdditiveGroup{\IntegerRing}$.
+    Let $n_2=2$.
+    Let $I_2=\principalIdeal{\IntegerRing}{n_2}$.
+    $G$ is a commutative group and $\normalSubgroup{I_2}{G}$ by \obv{snake_mod_ideals_data}.
+    Let $n_4=4$.
+    Let $I_4=\principalIdeal{\IntegerRing}{n_4}$.
+    $\normalSubgroup{I_4}{G}$ and $\img{\GroupDoubleMap{G}}{I_2}\subseteq I_4$ and $I_4\subseteq I_2$ and
+        $\SnakeModTwo$ is a commutative group and $\SnakeModFour$ is a commutative group by \obv{snake_mod_ideals_data}.
+    $\groupHom{\GroupDoubleMap{G}}{G}{G}$ by \obv{group_double_map_hom}.
+    Let $q_2=\groupQuotientProjection{G}{I_2}$ and $q_4=\groupQuotientProjection{G}{I_4}$.
+    $\groupHom{q_2}{G}{\SnakeModTwo}$ and
+        $\groupHom{q_4}{G}{\SnakeModFour}$ by
+        \auto{snake_mod_two,snake_mod_four,group_quotient_projection_hom}.
+    $\groupKernel{q_2}{G}=I_2$ and $\groupKernel{q_4}{G}=I_4$ by
+        \obv{group_quotient_projection_kernel}.
+    Let $f_1=\SnakeModTwoInj$.
+    $\groupHom{f_1}{\SnakeModTwo}{\SnakeModFour}$ by
+        \auto{snake_mod_two,snake_mod_four,snake_mod_two_inj,
+            group_quotient_induced_hom}.
+    Let $f_2=\SnakeModFourProj$.
+    $\groupHom{f_2}{\SnakeModFour}{\SnakeModTwo}$ by
+        \auto{snake_mod_two,snake_mod_four,snake_mod_four_proj,
+            group_quotient_lift_hom}.
+    Let $b=\GroupDoubleMap{\SnakeModFour}$.
+    $\groupHom{b}{\SnakeModFour}{\SnakeModFour}$ by
+        \obv{group_double_map_hom}.
+    $f_1\in\funs{\carrier[\SnakeModTwo]}{\carrier[\SnakeModFour]}$ and
+        $f_2\in\funs{\carrier[\SnakeModFour]}{\carrier[\SnakeModTwo]}$ and
+        $b\in\funs{\carrier[\SnakeModFour]}{\carrier[\SnakeModFour]}$ by
+        \obv{group_hom_type}.
+    $f_1\circ f_2\in\funs{\carrier[\SnakeModFour]}{\carrier[\SnakeModFour]}$ by
+        \obv{funs_circ}.
+    $q_4\in\surj{\carrier[G]}{\carrier[\SnakeModFour]}$ by
+        \auto{snake_mod_four,group_quotient_projection_surjective,
+            quotient_group_carrier}.
+    Show that for every $y\in\carrier[\SnakeModFour]$ we have
+        $b(y)=\apply{f_1\circ f_2}{y}$.
+    \begin{subproof}
+        Fix $y\in\carrier[\SnakeModFour]$.
+        Take $z\in\carrier[G]$ such that $q_4(z)=y$ by \obv{surj}.
+        $b(q_4(z))=f_1(f_2(q_4(z)))$ by \auto{snake_mod_maps_eval}.
+        $b(y)=f_1(f_2(y))=\apply{f_1\circ f_2}{y}$ by
+            \auto{circ_apply,funs_elim,funs_ran}.
+    \end{subproof}
+    $b=f_1\circ f_2$ by \obv{typed_functions_equal_from_agreement}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Exactness of the Z/2Z to Z/4Z to Z/2Z sequence]\label{snake_mod_row_exact}
+    \begin{enumerate}
+        \item $\SnakeModTwoInj$ is injective
+        \item $\SnakeModFourProj\in\surj{\carrier[\SnakeModFour]}{\carrier[\SnakeModTwo]}$
+        \item $\img{\SnakeModTwoInj}{\carrier[\SnakeModTwo]}=
+            \groupKernel{\SnakeModFourProj}{\SnakeModFour}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $n_0=\emptyset$ and $n_1=1$.
+    $n_0,n_1\in\naturals$ by \obv{omega_empty,omega_successor}.
+    Let $n_2=\suc{n_1}$ and $n_3=\suc{n_2}$.
+    Let $n_4=\suc{n_3}$.
+    $n_2,n_3,n_4\in\naturals$ by \obv{omega_empty,omega_successor}.
+    $n_2\neq\emptyset$ and $n_4\neq\emptyset$ and
+        $n_1\neq n_0$ and $n_2\neq n_0$ by \auto{suc,emptyset}.
+    $n_0\in n_2$ and $n_1\in n_2$ and $n_0\in n_4$ and $n_2\in n_4$ by
+        \auto{suc}.
+    Let $G=\AdditiveGroup{\IntegerRing}$ and $Z=\IntegerRing$.
+    Let $I_2=\principalIdeal{Z}{n_2}$ and $I_4=\principalIdeal{Z}{n_4}$.
+    $G$ is a commutative group and
+        $\normalSubgroup{I_2}{G}$ and
+        $\normalSubgroup{I_4}{G}$ and
+        $\SnakeModTwo$ is a commutative group and
+        $\SnakeModFour$ is a commutative group by
+        \obv{snake_mod_ideals_data}.
+    Let $q_2=\groupQuotientProjection{G}{I_2}$ and $q_4=\groupQuotientProjection{G}{I_4}$.
+    $\groupHom{q_2}{G}{\SnakeModTwo}$ and
+        $\groupHom{q_4}{G}{\SnakeModFour}$ by
+        \auto{snake_mod_two,snake_mod_four,group_quotient_projection_hom}.
+    Let $f_1=\SnakeModTwoInj$ and $f_2=\SnakeModFourProj$.
+    $\groupHom{f_1}{\SnakeModTwo}{\SnakeModFour}$ and
+        $\groupHom{f_2}{\SnakeModFour}{\SnakeModTwo}$ by
+        \obv{snake_mod_maps_eval}.
+    $Z$ is a commutative ring and $Z$ is a ring by
+        \obv{integer_ring_is_commutative_ring,integer_ring_is_ring}.
+    $\carrier[G]=\carrier[Z]=\Integers$ by
+        \obv{additive_group_fields,integer_ring_carrier}.
+    $\neutral[G]=\ringZero[Z]=n_0$ by
+        \auto{additive_group_fields,integer_ring_zero}.
+    $q_2(n_0)=\neutral[\SnakeModTwo]$ and
+        $q_4(n_0)=\neutral[\SnakeModFour]$ by
+        \obv{group_hom_neutral}.
+    $q_2(n_1)\neq\neutral[\SnakeModTwo]$ and
+        $q_4(n_2)\neq\neutral[\SnakeModFour]$ by
+        \auto{integer_natural_quotient_bounded_injective}.
+    $n_1+n_1=n_2$ and $n_2+n_1=n_3$ by
+        \auto{num_addition_zero_right,num_addition_successor_right}.
+    $n_0,n_1,n_2,n_3,n_4\in\carrier[G]$
+        by \obv{natural_is_integer}.
+    $\mul[G](n_1,n_1)=n_2$ and
+        $\mul[G](n_2,n_1)=n_3$ by
+        \auto{additive_group_fields,integer_ring_addition,real_nat_add}.
+    Show that $\groupKernel{f_1}{\SnakeModTwo}=\{\neutral[\SnakeModTwo]\}$.
+    \begin{subproof}
+        Show that for every $u\in\groupKernel{f_1}{\SnakeModTwo}$ we have
+            $u\in\{\neutral[\SnakeModTwo]\}$.
+        \begin{subproof}
+            Fix $u\in\groupKernel{f_1}{\SnakeModTwo}$.
+            $u\in\carrier[\SnakeModTwo]$ and $f_1(u)=\neutral[\SnakeModFour]$
+                by \obv{group_kernel_iff}.
+            $u\in\carrier[\QuotientRing{Z}{I_2}]$ by
+                \auto{snake_mod_two,integer_principal_ideal_data,
+                    quotient_ring_additive_group,additive_group_fields}.
+            Take $r\in n_2$ such that $u=q_2(r)$ by
+                \auto{integer_quotient_class_representative}.
+            $r=n_0$ or $r=n_1$ by \auto{suc}.
+            \begin{byCase}
+                \caseOf{$r=n_0$.}
+                    $u=q_2(n_0)=\neutral[\SnakeModTwo]$.
+                    Follows by \obv{singleton_intro}.
+                \caseOf{$r=n_1$.}
+                    $f_1(u)=f_1(q_2(n_1))=
+                        q_4(\mul[G](n_1,n_1))=
+                        q_4(n_2)\neq\neutral[\SnakeModFour]$ by
+                        \auto{snake_mod_maps_eval}.
+                    Contradiction.
+            \end{byCase}
+        \end{subproof}
+        Show that for every $u\in\{\neutral[\SnakeModTwo]\}$ we have
+            $u\in\groupKernel{f_1}{\SnakeModTwo}$.
+        \begin{subproof}
+            Fix $u\in\{\neutral[\SnakeModTwo]\}$.
+            $u=\neutral[\SnakeModTwo]$ by \obv{singleton_elim}.
+            Follows by
+                \auto{group_kernel_iff,group_hom_neutral,
+                    commutative_group_is_group,group_is_monoid,
+                    monoid_is_unital_magma,unitalmagma_type}.
+        \end{subproof}
+        Follows by set extensionality.
+    \end{subproof}
+    $f_1$ is injective by
+        \auto{group_hom_injective_iff_kernel_trivial,trivial_subgroup_carrier}.
+    Show that $f_2\in\surj{\carrier[\SnakeModFour]}{\carrier[\SnakeModTwo]}$.
+    \begin{subproof}
+        $f_2\in\funs{\carrier[\SnakeModFour]}{\carrier[\SnakeModTwo]}$ by
+            \obv{group_hom_type}.
+        $q_2\in\surj{\carrier[G]}{\carrier[\SnakeModTwo]}$ by
+            \auto{snake_mod_two,group_quotient_projection_surjective,
+                quotient_group_carrier}.
+        Show that for every $y\in\carrier[\SnakeModTwo]$ there exists
+            $x\in\carrier[\SnakeModFour]$ such that $f_2(x)=y$.
+        \begin{subproof}
+            Fix $y\in\carrier[\SnakeModTwo]$.
+            Take $z\in\carrier[G]$ such that $q_2(z)=y$ by \obv{surj}.
+            $q_4(z)\in\carrier[\SnakeModFour]$ by \obv{group_hom_apply_type}.
+            $f_2(q_4(z))=q_2(z)=y$ by \auto{snake_mod_maps_eval}.
+            Follows.
+        \end{subproof}
+        Follows by \obv{surj}.
+    \end{subproof}
+    Show that $\img{f_1}{\carrier[\SnakeModTwo]}=
+        \groupKernel{f_2}{\SnakeModFour}$.
+    \begin{subproof}
+        Show that for every $y\in\img{f_1}{\carrier[\SnakeModTwo]}$ we have
+            $y\in\groupKernel{f_2}{\SnakeModFour}$.
+        \begin{subproof}
+            Fix $y\in\img{f_1}{\carrier[\SnakeModTwo]}$.
+            Take $u\in\carrier[\SnakeModTwo]$ such that $f_1(u)=y$ by
+                \auto{group_hom_image_iff,subseteq_refl}.
+            $y\in\carrier[\SnakeModFour]$ by \obv{group_hom_apply_type}.
+            $q_2\in\surj{\carrier[G]}{\carrier[\SnakeModTwo]}$ by
+                \auto{snake_mod_two,group_quotient_projection_surjective,
+                    quotient_group_carrier}.
+            Take $z\in\carrier[G]$ such that $q_2(z)=u$ by \obv{surj}.
+            $\mul[G](z,z)\in\carrier[G]$ by
+                \obv{commutative_group_is_group,group_is_monoid,
+                    monoid_is_magma,magma_welldef}.
+            $y=f_1(q_2(z))=q_4(\mul[G](z,z))$ by \auto{snake_mod_maps_eval}.
+            $f_2(y)=q_2(\mul[G](z,z))$ by \auto{snake_mod_maps_eval}.
+            $I_2=\groupKernel{q_2}{G}$ by \obv{group_quotient_projection_kernel}.
+            $\mul[G](z,z)=\ringAdd[Z](z,z)=
+                \ringAdd[Z](\ringMul[Z](\ringOne[Z],z),\ringMul[Z](\ringOne[Z],z))=
+                \ringMul[Z](\ringAdd[Z](\ringOne[Z],\ringOne[Z]),z)=
+                \ringMul[Z](n_2,z)$ by
+                \auto{additive_group_fields,ring_mul_one_left,
+                    ring_distributive_right,integer_ring_one,
+                    integer_ring_addition,real_nat_add}.
+            $\mul[G](z,z)\in I_2$ by
+                \auto{principal_ideal_eq_multiple_carrier}.
+            $f_2(y)=\neutral[\SnakeModTwo]$ by \obv{group_kernel_iff}.
+            Follows by \obv{group_kernel_iff}.
+        \end{subproof}
+        Show that for every $y\in\groupKernel{f_2}{\SnakeModFour}$ we have
+            $y\in\img{f_1}{\carrier[\SnakeModTwo]}$.
+        \begin{subproof}
+            Fix $y\in\groupKernel{f_2}{\SnakeModFour}$.
+            $y\in\carrier[\SnakeModFour]$ and $f_2(y)=\neutral[\SnakeModTwo]$
+                by \obv{group_kernel_iff}.
+            $y\in\carrier[\QuotientRing{Z}{I_4}]$ by
+                \auto{snake_mod_four,integer_principal_ideal_data,
+                    quotient_ring_additive_group,additive_group_fields}.
+            Take $r\in n_4$ such that $y=q_4(r)$ by
+                \auto{integer_quotient_class_representative}.
+            $r=n_0$ or $r=n_1$ or $r=n_2$ or $r=n_3$ by \auto{suc}.
+            \begin{byCase}
+                \caseOf{$r=n_0$.}
+                    $q_2(n_0)\in\carrier[\SnakeModTwo]$ by
+                        \obv{group_hom_apply_type}.
+                    $y=\neutral[\SnakeModFour]=f_1(\neutral[\SnakeModTwo])=
+                        f_1(q_2(n_0))$ by \obv{group_hom_neutral}.
+                    Follows by \auto{group_hom_image_iff,subseteq_refl}.
+                \caseOf{$r=n_1$.}
+                    $q_2(n_1)=f_2(q_4(n_1))=f_2(y)=
+                        \neutral[\SnakeModTwo]$ by \auto{snake_mod_maps_eval}.
+                    Contradiction.
+                \caseOf{$r=n_2$.}
+                    $q_2(n_1)\in\carrier[\SnakeModTwo]$ by
+                        \obv{group_hom_apply_type}.
+                    $y=q_4(n_2)=
+                        q_4(\mul[G](n_1,n_1))=
+                        f_1(q_2(n_1))$ by
+                        \auto{snake_mod_maps_eval}.
+                    Follows by \auto{group_hom_image_iff,subseteq_refl}.
+                \caseOf{$r=n_3$.}
+                    $I_2=\groupKernel{q_2}{G}$ and $n_2\in I_2$ by
+                        \obv{group_quotient_projection_kernel,
+                            integer_principal_ideal_data}.
+                    $q_2(n_2)=\neutral[\SnakeModTwo]$ by
+                        \obv{group_kernel_iff}.
+                    $q_2(n_1)\in\carrier[\SnakeModTwo]$ by
+                        \obv{group_hom_apply_type}.
+                    \begin{align*}
+                        \neutral[\SnakeModTwo]
+                            &= f_2(y)
+                            \\
+                            &= f_2(q_4(n_3))
+                            \\
+                            &= q_2(n_3)
+                                \explanation{by \auto{snake_mod_maps_eval}}
+                            \\
+                            &= q_2(\mul[G](n_2,n_1))
+                            \\
+                            &= \mul[\SnakeModTwo](q_2(n_2),
+                                q_2(n_1))
+                                \explanation{by \obv{group_hom_mul}}
+                            \\
+                            &= \mul[\SnakeModTwo](\neutral[\SnakeModTwo],
+                                q_2(n_1))
+                            \\
+                            &= q_2(n_1)
+                                \explanation{by \obv{commutative_group_is_group,
+                                    group_is_monoid,monoid_is_unital_magma,
+                                    unitalmagma_left}}
+                    \end{align*}
+                    Contradiction.
+            \end{byCase}
+        \end{subproof}
+        Follows by set extensionality.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{The Snake connecting homomorphism is a nonzero isomorphism}
+
+\begin{theorem}[Nontrivial Snake Lemma connecting isomorphism on Z/2Z, Z/4Z, Z/2Z]\label{snake_lemma_mod_two_four_example}
+    Let $A=\AbCat{\AbUniverse{\upair{\SnakeModTwo}{\SnakeModFour}}}$.
+    Let $K_c=\subgroupStructure{\SnakeModTwo}{\groupKernel{\MorZero{A}{\SnakeModTwo}{\SnakeModTwo}}{\SnakeModTwo}}$.
+    Let $C_a=\quotientGroup{\SnakeModTwo}{\img{\MorZero{A}{\SnakeModTwo}{\SnakeModTwo}}{\carrier[\SnakeModTwo]}}$.
+    Let $q_a=\groupQuotientProjection{\SnakeModTwo}{\img{\MorZero{A}{\SnakeModTwo}{\SnakeModTwo}}{\carrier[\SnakeModTwo]}}$.
+    Then
+    \begin{enumerate}
+        \item $\AbUniverse{\upair{\SnakeModTwo}{\SnakeModFour}}$ is an abelian-group universe
+        \item $\SnakeModTwo,\SnakeModFour,K_c,C_a\in\catObj[A]$
+        \item there exists $\delta\in\CatHom{A}{K_c}{C_a}$ such that
+            \begin{itemize}
+                \item $\{d\in\CatHom{A}{K_c}{C_a}\mid\text{for every $W\in\catObj[A]$ we have
+                    for every $u\in\CatHom{A}{W}{K_c}$ we have
+                    for every $v\in\CatHom{A}{W}{\SnakeModFour}$ we have
+                    for every $w\in\CatHom{A}{W}{\SnakeModTwo}$ such that
+                        $\CatComp{A}{\SnakeModFourProj}{v}=\CatComp{A}{\subgroupInclusion{\SnakeModTwo}{\groupKernel{\MorZero{A}{\SnakeModTwo}{\SnakeModTwo}}{\SnakeModTwo}}}{u}$ and
+                        $\CatComp{A}{\SnakeModTwoInj}{w}=\CatComp{A}{\GroupDoubleMap{\SnakeModFour}}{v}$
+                    we have $\CatComp{A}{d}{u}=\CatComp{A}{q_a}{w}$}\}=\{\delta\}$
+                \item $\delta(\apply{\groupQuotientProjection{\AdditiveGroup{\IntegerRing}}{\principalIdeal{\IntegerRing}{2}}}{1})=
+                    q_a(\apply{\groupQuotientProjection{\AdditiveGroup{\IntegerRing}}{\principalIdeal{\IntegerRing}{2}}}{1})$
+                \item $q_a(\apply{\groupQuotientProjection{\AdditiveGroup{\IntegerRing}}{\principalIdeal{\IntegerRing}{2}}}{1})\neq\neutral[C_a]$
+                \item $\delta\neq\MorZero{A}{K_c}{C_a}$
+                \item $\delta$ is an isomorphism from $K_c$ to $C_a$ in $A$
+                \item $\groupIsomorphism{\delta}{K_c}{C_a}$
+            \end{itemize}
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $U=\AbUniverse{\upair{\SnakeModTwo}{\SnakeModFour}}$.
+    Let $n_1=1$.
+    Let $n_2=\suc{n_1}$.
+    $U$ is an abelian-group universe and
+        $\upair{\SnakeModTwo}{\SnakeModFour}\in U$ by
+        \obv{every_set_in_ab_universe}.
+    $U$ is a cartesian universe by \obv{ab_universe}.
+    $U$ is \in-transitive by \obv{cartesian_universe}.
+    $\SnakeModTwo\in\upair{\SnakeModTwo}{\SnakeModFour}$ and
+        $\SnakeModFour\in\upair{\SnakeModTwo}{\SnakeModFour}$ by
+        \obv{pairset_iff}.
+    $\SnakeModTwo\in U$ and $\SnakeModFour\in U$ by \obv{transitiveset}.
+    $A$ is an abelian category by \obv{ab_cat_abelian_class}.
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $\SnakeModTwo$ is a commutative group and
+        $\SnakeModFour$ is a commutative group by
+        \obv{snake_mod_ideals_data}.
+    $\SnakeModTwo,\SnakeModFour\in\catObj[A]$ by
+        \auto{ab_cat_fields,ab_cat_obj}.
+    Let $f_1=\SnakeModTwoInj$.
+    Let $f_2=\SnakeModFourProj$.
+    Let $b=\GroupDoubleMap{\SnakeModFour}$.
+    $\groupHom{f_1}{\SnakeModTwo}{\SnakeModFour}$ and
+        $\groupHom{f_2}{\SnakeModFour}{\SnakeModTwo}$ and
+        $b=f_1\circ f_2$ by \obv{snake_mod_maps_hom}.
+    $\groupHom{b}{\SnakeModFour}{\SnakeModFour}$ by
+        \obv{group_double_map_hom}.
+    $f_1\in\CatHom{A}{\SnakeModTwo}{\SnakeModFour}$ and
+        $f_2\in\CatHom{A}{\SnakeModFour}{\SnakeModTwo}$ and
+        $b\in\CatHom{A}{\SnakeModFour}{\SnakeModFour}$ by
+        \auto{ab_cat_ops,ab_cat_fields}.
+    Let $a=\MorZero{A}{\SnakeModTwo}{\SnakeModTwo}$.
+    Let $c=\MorZero{A}{\SnakeModTwo}{\SnakeModTwo}$.
+    $a\in\CatHom{A}{\SnakeModTwo}{\SnakeModTwo}$ and
+        $c\in\CatHom{A}{\SnakeModTwo}{\SnakeModTwo}$ by
+        \auto{hom_group_is_comm_group,commutative_group_is_group,
+            group_is_monoid,monoid_is_unital_magma,unitalmagma_type,
+            mor_zero}.
+    $f_1$ is injective and
+        $f_2\in\surj{\carrier[\SnakeModFour]}{\carrier[\SnakeModTwo]}$ and
+        $\img{f_1}{\carrier[\SnakeModTwo]}=\groupKernel{f_2}{\SnakeModFour}$ by
+        \obv{snake_mod_row_exact}.
+    $f_1$ is a monomorphism from $\SnakeModTwo$ to $\SnakeModFour$ in $A$ and
+        $f_2$ is an epimorphism from $\SnakeModFour$ to $\SnakeModTwo$ in $A$ by
+        \obv{ab_cat_mono_epi_iso}.
+    $f_1$ is sequentially exact with $f_2$ from $\SnakeModTwo$ at
+        $\SnakeModFour$ to $\SnakeModTwo$ in $A$ by \obv{ab_cat_exact_at_iff}.
+    $\CatComp{A}{f_2}{f_1}=\MorZero{A}{\SnakeModTwo}{\SnakeModTwo}$ by
+        \obv{is_exact_at}.
+    $b=\CatComp{A}{f_1}{f_2}$ by \auto{ab_cat_ops,ab_cat_fields}.
+    Let $k_c=\subgroupInclusion{\SnakeModTwo}{\groupKernel{c}{\SnakeModTwo}}$.
+    Let $q_2=\groupQuotientProjection{\AdditiveGroup{\IntegerRing}}{
+        \principalIdeal{\IntegerRing}{2}}$.
+    Let $G=\AdditiveGroup{\IntegerRing}$.
+    Let $n_4=\natPlusTwo{n_2}$.
+    Let $I_4=\principalIdeal{\IntegerRing}{n_4}$.
+    Let $q_4=\groupQuotientProjection{G}{I_4}$.
+    \begin{align*}
+        \CatComp{A}{b}{f_1}
+            &= \CatComp{A}{\CatComp{A}{f_1}{f_2}}{f_1}
+            \\
+            &= \CatComp{A}{f_1}{\CatComp{A}{f_2}{f_1}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \MorZero{A}{\SnakeModTwo}{\SnakeModFour}
+                \explanation{by \obv{cat_comp_zero_right}}
+            \\
+            &= \CatComp{A}{f_1}{a} \explanation{by \obv{cat_comp_zero_right}}
+    \end{align*}
+    \begin{align*}
+        \CatComp{A}{c}{f_2}
+            &= \MorZero{A}{\SnakeModFour}{\SnakeModTwo}
+                \explanation{by \obv{cat_comp_zero_left}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{f_2}{f_1}}{f_2}
+                \explanation{by \obv{cat_comp_zero_left}}
+            \\
+            &= \CatComp{A}{f_2}{\CatComp{A}{f_1}{f_2}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{f_2}{b}
+    \end{align*}
+    Let $K_a=\subgroupStructure{\SnakeModTwo}{\groupKernel{a}{\SnakeModTwo}}$
+        and $k_a=\subgroupInclusion{\SnakeModTwo}{\groupKernel{a}{\SnakeModTwo}}$.
+    Let $K_b=\subgroupStructure{\SnakeModFour}{\groupKernel{b}{\SnakeModFour}}$
+        and $k_b=\subgroupInclusion{\SnakeModFour}{\groupKernel{b}{\SnakeModFour}}$.
+    Let $C_b=\quotientGroup{\SnakeModFour}{\img{b}{\carrier[\SnakeModFour]}}$
+        and $q_b=\groupQuotientProjection{\SnakeModFour}{\img{b}{\carrier[\SnakeModFour]}}$.
+    Let $C_c=\quotientGroup{\SnakeModTwo}{\img{c}{\carrier[\SnakeModTwo]}}$
+        and $q_c=\groupQuotientProjection{\SnakeModTwo}{\img{c}{\carrier[\SnakeModTwo]}}$.
+    $k_a$ is a kernel from $K_a$ of $a$ between $\SnakeModTwo$ and
+        $\SnakeModTwo$ in $A$ and
+        $k_b$ is a kernel from $K_b$ of $b$ between $\SnakeModFour$ and
+        $\SnakeModFour$ in $A$ and
+        $k_c$ is a kernel from $K_c$ of $c$ between $\SnakeModTwo$ and
+        $\SnakeModTwo$ in $A$ by \obv{ab_cat_kernel}.
+    $q_a$ is a cokernel to $C_a$ of $a$ between $\SnakeModTwo$ and
+        $\SnakeModTwo$ in $A$ and
+        $q_b$ is a cokernel to $C_b$ of $b$ between $\SnakeModFour$ and
+        $\SnakeModFour$ in $A$ and
+        $q_c$ is a cokernel to $C_c$ of $c$ between $\SnakeModTwo$ and
+        $\SnakeModTwo$ in $A$ by \obv{ab_cat_cokernel}.
+    $K_a,K_b,K_c,C_a,C_b,C_c\in\catObj[A]$ and
+        $k_a\in\CatHom{A}{K_a}{\SnakeModTwo}$ and
+        $k_b\in\CatHom{A}{K_b}{\SnakeModFour}$ and
+        $k_c\in\CatHom{A}{K_c}{\SnakeModTwo}$ and
+        $q_a\in\CatHom{A}{\SnakeModTwo}{C_a}$ and
+        $q_b\in\CatHom{A}{\SnakeModFour}{C_b}$ and
+        $q_c\in\CatHom{A}{\SnakeModTwo}{C_c}$ and
+        $\CatComp{A}{a}{k_a}=\MorZero{A}{K_a}{\SnakeModTwo}$ and
+        $\CatComp{A}{b}{k_b}=\MorZero{A}{K_b}{\SnakeModFour}$ and
+        $\CatComp{A}{c}{k_c}=\MorZero{A}{K_c}{\SnakeModTwo}$ and
+        $\CatComp{A}{q_a}{a}=\MorZero{A}{\SnakeModTwo}{C_a}$ and
+        $\CatComp{A}{q_b}{b}=\MorZero{A}{\SnakeModFour}{C_b}$ and
+        $\CatComp{A}{q_c}{c}=\MorZero{A}{\SnakeModTwo}{C_c}$ by
+        \obv{is_kernel,is_cokernel}.
+    Take $\delta\in\CatHom{A}{K_c}{C_a}$ such that
+        for every $W\in\catObj[A]$ we have
+        for every $u\in\CatHom{A}{W}{K_c}$ we have
+        for every $v\in\CatHom{A}{W}{\SnakeModFour}$ we have
+        for every $w\in\CatHom{A}{W}{\SnakeModTwo}$ such that
+            $\CatComp{A}{f_2}{v}=\CatComp{A}{k_c}{u}$ and
+            $\CatComp{A}{f_1}{w}=\CatComp{A}{b}{v}$
+        we have $\CatComp{A}{\delta}{u}=\CatComp{A}{q_a}{w}$ by
+        \auto{snake_connecting_exists}.
+    For all $d_1,d_2\in\CatHom{A}{K_c}{C_a}$ such that
+        (for every $W\in\catObj[A]$ we have
+         for every $u\in\CatHom{A}{W}{K_c}$ we have
+         for every $v\in\CatHom{A}{W}{\SnakeModFour}$ we have
+         for every $w\in\CatHom{A}{W}{\SnakeModTwo}$ such that
+             $\CatComp{A}{f_2}{v}=\CatComp{A}{k_c}{u}$ and
+             $\CatComp{A}{f_1}{w}=\CatComp{A}{b}{v}$
+         we have $\CatComp{A}{d_1}{u}=\CatComp{A}{q_a}{w}$) and
+        (for every $W\in\catObj[A]$ we have
+         for every $u\in\CatHom{A}{W}{K_c}$ we have
+         for every $v\in\CatHom{A}{W}{\SnakeModFour}$ we have
+         for every $w\in\CatHom{A}{W}{\SnakeModTwo}$ such that
+             $\CatComp{A}{f_2}{v}=\CatComp{A}{k_c}{u}$ and
+             $\CatComp{A}{f_1}{w}=\CatComp{A}{b}{v}$
+         we have $\CatComp{A}{d_2}{u}=\CatComp{A}{q_a}{w}$)
+        we have $d_1=d_2$ by \auto{snake_connecting_exists}.
+    Let $D=\{d\in\CatHom{A}{K_c}{C_a}\mid\text{for every $W\in\catObj[A]$ we have
+            for every $u\in\CatHom{A}{W}{K_c}$ we have
+            for every $v\in\CatHom{A}{W}{\SnakeModFour}$ we have
+            for every $w\in\CatHom{A}{W}{\SnakeModTwo}$ such that
+                $\CatComp{A}{f_2}{v}=\CatComp{A}{k_c}{u}$ and
+                $\CatComp{A}{f_1}{w}=\CatComp{A}{b}{v}$
+            we have $\CatComp{A}{d}{u}=\CatComp{A}{q_a}{w}$}\}$.
+    $\delta\in D$ by \auto{logical_separation_iff}.
+    Show that for every $d\in D$ we have $d=\delta$.
+    \begin{subproof}
+        Fix $d\in D$.
+        $d\in\CatHom{A}{K_c}{C_a}$ and for every $W\in\catObj[A]$ we have
+            for every $u\in\CatHom{A}{W}{K_c}$ we have
+            for every $v\in\CatHom{A}{W}{\SnakeModFour}$ we have
+            for every $w\in\CatHom{A}{W}{\SnakeModTwo}$ such that
+                $\CatComp{A}{f_2}{v}=\CatComp{A}{k_c}{u}$ and
+                $\CatComp{A}{f_1}{w}=\CatComp{A}{b}{v}$
+            we have $\CatComp{A}{d}{u}=\CatComp{A}{q_a}{w}$ by \auto{logical_separation_iff}.
+        Follows by \auto.
+    \end{subproof}
+    $D=\{\delta\}$ by \auto{singleton_iff,setext}.
+    Show that $\delta(q_2(n_1))=q_a(q_2(n_1))$ and
+        $q_a(q_2(n_1))\neq\neutral[C_a]$ and
+        $\delta\neq\MorZero{A}{K_c}{C_a}$.
+    \begin{subproof}
+        $n_1\in\naturals$ and $n_2\in\naturals$ and $0\in\naturals$ and
+            $\emptyset\in n_2$ and $n_1\in n_2$ and $n_1\neq\emptyset$ by
+            \auto{omega_empty,omega_successor,suc,emptyset}.
+        $n_1\in\Integers$ and $0\in\Integers$ by
+            \obv{natural_is_integer}.
+        $\carrier[G]=\Integers$ by
+            \obv{additive_group_fields,integer_ring_carrier}.
+        $\groupHom{q_2}{G}{\SnakeModTwo}$ and
+            $\groupHom{q_4}{G}{\SnakeModFour}$ by
+            \auto{snake_mod_ideals_data,snake_mod_two,snake_mod_four,
+                group_quotient_projection_hom}.
+        Let $z=q_2(n_1)$ and $x=q_4(n_1)$.
+        $z\in\carrier[\SnakeModTwo]$ and $x\in\carrier[\SnakeModFour]$ by
+            \obv{group_hom_apply_type}.
+        $\groupHom{c}{\SnakeModTwo}{\SnakeModTwo}$ and
+            $\groupHom{a}{\SnakeModTwo}{\SnakeModTwo}$ and
+            $\groupHom{\delta}{K_c}{C_a}$ and
+            $\groupHom{q_a}{\SnakeModTwo}{C_a}$ by
+            \auto{ab_cat_ops,ab_cat_fields}.
+        $c=\carrier[\SnakeModTwo]\times\{\neutral[\SnakeModTwo]\}$ and
+            $a=\carrier[\SnakeModTwo]\times\{\neutral[\SnakeModTwo]\}$ by
+            \auto{ab_cat_ops,ab_cat_fields}.
+        $c(z)=\neutral[\SnakeModTwo]$ by \auto{constant_graph_application}.
+        $z\in\groupKernel{c}{\SnakeModTwo}$ by \obv{group_kernel_iff}.
+        $z\in\carrier[K_c]$ by
+            \auto{subgroup_structure_carrier,group_kernel_subgroup}.
+        $f_2(x)=z$ by \auto{snake_mod_maps_eval}.
+        $b(x)=f_1(f_2(x))=f_1(z)$ by \auto{snake_mod_maps_eval}.
+        $\delta(z)=q_a(z)$ by \auto{ab_cat_snake_connecting_apply}.
+        $\neutral[G]=0$ by
+            \auto{additive_group_fields,integer_ring_zero}.
+        $q_2(0)=\neutral[\SnakeModTwo]$ by
+            \obv{group_hom_neutral}.
+        $z\neq\neutral[\SnakeModTwo]$ by
+            \auto{integer_natural_quotient_bounded_injective}.
+        Show that $q_a(z)\neq\neutral[C_a]$.
+        \begin{subproof}
+            Assume $q_a(z)=\neutral[C_a]$.
+            $\subgroup{\img{a}{\carrier[\SnakeModTwo]}}{\SnakeModTwo}$ and
+                $\normalSubgroup{\img{a}{\carrier[\SnakeModTwo]}}{\SnakeModTwo}$
+                by \obv{group_hom_image_subgroup,
+                    commutative_group_subgroup_is_normal}.
+            $\groupKernel{q_a}{\SnakeModTwo}=\img{a}{\carrier[\SnakeModTwo]}$
+                by \obv{group_quotient_projection_kernel}.
+            $z\in\img{a}{\carrier[\SnakeModTwo]}$ by \obv{group_kernel_iff}.
+            Take $t\in\carrier[\SnakeModTwo]$ such that $a(t)=z$ by
+                \auto{group_hom_image_iff,subseteq_refl}.
+            $a(t)=\neutral[\SnakeModTwo]$ by \auto{constant_graph_application}.
+            Contradiction.
+        \end{subproof}
+        Show that $\delta\neq\MorZero{A}{K_c}{C_a}$.
+        \begin{subproof}
+            Assume $\delta=\MorZero{A}{K_c}{C_a}$.
+            $\delta=\carrier[K_c]\times\{\neutral[C_a]\}$ by
+                \auto{ab_cat_ops,ab_cat_fields}.
+            $\delta(z)=\neutral[C_a]$ by \auto{constant_graph_application}.
+            Contradiction.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that $\delta$ is an isomorphism from $K_c$ to $C_a$ in $A$ and
+        $\groupIsomorphism{\delta}{K_c}{C_a}$.
+    \begin{subproof}
+        $\CatComp{A}{f_1}{k_a}\in\CatHom{A}{K_a}{\SnakeModFour}$ and
+            $\CatComp{A}{f_2}{k_b}\in\CatHom{A}{K_b}{\SnakeModTwo}$ and
+            $\CatComp{A}{q_b}{f_1}\in\CatHom{A}{\SnakeModTwo}{C_b}$ and
+            $\CatComp{A}{q_c}{f_2}\in\CatHom{A}{\SnakeModFour}{C_c}$ by
+            \obv{cat_comp_mem}.
+        $\CatComp{A}{b}{\CatComp{A}{f_1}{k_a}}=
+            \CatComp{A}{\CatComp{A}{b}{f_1}}{k_a}=
+            \CatComp{A}{\CatComp{A}{f_1}{a}}{k_a}=
+            \CatComp{A}{f_1}{\CatComp{A}{a}{k_a}}$ by \auto{cat_comp_assoc}.
+        $\CatComp{A}{f_1}{\CatComp{A}{a}{k_a}}=
+            \MorZero{A}{K_a}{\SnakeModFour}$ by \obv{cat_comp_zero_right}.
+        Take $\phi_1\in\CatHom{A}{K_a}{K_b}$ such that
+            $\CatComp{A}{k_b}{\phi_1}=\CatComp{A}{f_1}{k_a}$ by
+            \auto{is_kernel}.
+        $\CatComp{A}{c}{\CatComp{A}{f_2}{k_b}}=
+            \CatComp{A}{\CatComp{A}{c}{f_2}}{k_b}=
+            \CatComp{A}{\CatComp{A}{f_2}{b}}{k_b}=
+            \CatComp{A}{f_2}{\CatComp{A}{b}{k_b}}$ by \auto{cat_comp_assoc}.
+        $\CatComp{A}{f_2}{\CatComp{A}{b}{k_b}}=
+            \MorZero{A}{K_b}{\SnakeModTwo}$ by \obv{cat_comp_zero_right}.
+        Take $\phi_2\in\CatHom{A}{K_b}{K_c}$ such that
+            $\CatComp{A}{k_c}{\phi_2}=\CatComp{A}{f_2}{k_b}$ by
+            \auto{is_kernel}.
+        $\CatComp{A}{\CatComp{A}{q_b}{f_1}}{a}=
+            \CatComp{A}{q_b}{\CatComp{A}{f_1}{a}}=
+            \CatComp{A}{q_b}{\CatComp{A}{b}{f_1}}=
+            \CatComp{A}{\CatComp{A}{q_b}{b}}{f_1}$ by \auto{cat_comp_assoc}.
+        $\CatComp{A}{\CatComp{A}{q_b}{b}}{f_1}=
+            \MorZero{A}{\SnakeModTwo}{C_b}$ by \obv{cat_comp_zero_left}.
+        Take $\psi_1\in\CatHom{A}{C_a}{C_b}$ such that
+            $\CatComp{A}{\psi_1}{q_a}=\CatComp{A}{q_b}{f_1}$ by
+            \auto{is_cokernel}.
+        $\CatComp{A}{\CatComp{A}{q_c}{f_2}}{b}=
+            \CatComp{A}{q_c}{\CatComp{A}{f_2}{b}}=
+            \CatComp{A}{q_c}{\CatComp{A}{c}{f_2}}=
+            \CatComp{A}{\CatComp{A}{q_c}{c}}{f_2}$ by \auto{cat_comp_assoc}.
+        $\CatComp{A}{\CatComp{A}{q_c}{c}}{f_2}=
+            \MorZero{A}{\SnakeModFour}{C_c}$ by \obv{cat_comp_zero_left}.
+        Take $\psi_2\in\CatHom{A}{C_b}{C_c}$ such that
+            $\CatComp{A}{\psi_2}{q_b}=\CatComp{A}{q_c}{f_2}$ by
+            \auto{is_cokernel}.
+        $\phi_2$ is sequentially exact with $\delta$ from $K_b$ at $K_c$ to
+            $C_a$ in $A$ and
+            $\delta$ is sequentially exact with $\psi_1$ from $K_c$ at $C_a$ to
+            $C_b$ in $A$ by \auto{snake_lemma}.
+        $\CatComp{A}{f_1}{\CatComp{A}{f_2}{k_b}}=
+            \CatComp{A}{\CatComp{A}{f_1}{f_2}}{k_b}=
+            \CatComp{A}{b}{k_b}=\MorZero{A}{K_b}{\SnakeModFour}$ by
+            \auto{cat_comp_assoc}.
+        $\CatComp{A}{f_2}{k_b}=\MorZero{A}{K_b}{\SnakeModTwo}$ by
+            \obv{mono_iff_cancel_zero}.
+        $\CatComp{A}{k_c}{\phi_2}=\MorZero{A}{K_b}{\SnakeModTwo}$.
+        $k_c$ is a monomorphism from $K_c$ to $\SnakeModTwo$ in $A$ by
+            \obv{kernel_is_mono}.
+        $\phi_2=\MorZero{A}{K_b}{K_c}$ by \obv{mono_iff_cancel_zero}.
+        $\CatComp{A}{\CatComp{A}{q_b}{f_1}}{f_2}=
+            \CatComp{A}{q_b}{\CatComp{A}{f_1}{f_2}}=
+            \CatComp{A}{q_b}{b}=\MorZero{A}{\SnakeModFour}{C_b}$ by
+            \auto{cat_comp_assoc}.
+        $\CatComp{A}{q_b}{f_1}=\MorZero{A}{\SnakeModTwo}{C_b}$ by
+            \obv{epi_iff_cancel_zero}.
+        $\CatComp{A}{\psi_1}{q_a}=\MorZero{A}{\SnakeModTwo}{C_b}$.
+        $q_a$ is an epimorphism from $\SnakeModTwo$ to $C_a$ in $A$ by
+            \obv{cokernel_is_epi}.
+        $\psi_1=\MorZero{A}{C_a}{C_b}$ by \obv{epi_iff_cancel_zero}.
+        Show that $\delta$ is a monomorphism from $K_c$ to $C_a$ in $A$.
+        \begin{subproof}
+            Show that for every $W\in\catObj[A]$ we have
+                for every $h\in\CatHom{A}{W}{K_c}$ such that
+                    $\CatComp{A}{\delta}{h}=\MorZero{A}{W}{C_a}$
+                we have $h=\MorZero{A}{W}{K_c}$.
+            \begin{subproof}
+                Fix $W\in\catObj[A]$ and $h\in\CatHom{A}{W}{K_c}$.
+                Assume $\CatComp{A}{\delta}{h}=\MorZero{A}{W}{C_a}$.
+                Take $P,p,s$ such that
+                    $P\in\catObj[A]$ and
+                    $p$ is an epimorphism from $P$ to $W$ in $A$ and
+                    $s\in\CatHom{A}{P}{K_b}$ and
+                    $\CatComp{A}{\phi_2}{s}=\CatComp{A}{h}{p}$ by
+                    \obv{abelian_exact_pullback_lift}.
+                $\CatComp{A}{h}{p}=\CatComp{A}{\phi_2}{s}=
+                    \MorZero{A}{P}{K_c}$ by \obv{cat_comp_zero_left}.
+                Follows by \obv{epi_iff_cancel_zero}.
+            \end{subproof}
+            Follows by \obv{mono_iff_cancel_zero}.
+        \end{subproof}
+        Show that $\delta$ is an epimorphism from $K_c$ to $C_a$ in $A$.
+        \begin{subproof}
+            Show that $\CatId{A}{C_a}$ is a kernel from $C_a$ of $\psi_1$
+                between $C_a$ and $C_b$ in $A$.
+            \begin{subproof}
+                $\CatId{A}{C_a}\in\CatHom{A}{C_a}{C_a}$ by \obv{cat_id_mem}.
+                $\CatComp{A}{\psi_1}{\CatId{A}{C_a}}=\MorZero{A}{C_a}{C_b}$ by
+                    \obv{cat_comp_id}.
+                Show that for every $W\in\catObj[A]$ we have
+                    for every $h\in\CatHom{A}{W}{C_a}$ such that
+                        $\CatComp{A}{\psi_1}{h}=\MorZero{A}{W}{C_b}$
+                    we have
+                        (there exists $u\in\CatHom{A}{W}{C_a}$ such that
+                            $\CatComp{A}{\CatId{A}{C_a}}{u}=h$) and
+                        (for all $u_1,u_2\in\CatHom{A}{W}{C_a}$ such that
+                            $\CatComp{A}{\CatId{A}{C_a}}{u_1}=h$ and
+                            $\CatComp{A}{\CatId{A}{C_a}}{u_2}=h$
+                            we have $u_1=u_2$).
+                \begin{subproof}
+                    Fix $W\in\catObj[A]$ and $h\in\CatHom{A}{W}{C_a}$.
+                    Assume $\CatComp{A}{\psi_1}{h}=\MorZero{A}{W}{C_b}$.
+                    $\CatComp{A}{\CatId{A}{C_a}}{h}=h$ by \obv{cat_id_comp}.
+                    Follows by \auto{cat_id_comp}.
+                \end{subproof}
+                Follows by \auto{is_kernel}.
+            \end{subproof}
+            Take $e$ such that
+                $e$ is an epimorphism from $K_c$ to $C_a$ in $A$ and
+                $\CatComp{A}{\CatId{A}{C_a}}{e}=\delta$ by
+                \auto{exact_at_iff_epi_ker}.
+            $e\in\CatHom{A}{K_c}{C_a}$ by \obv{cat_is_epi}.
+            $e=\delta$ by \obv{cat_id_comp}.
+            Follows.
+        \end{subproof}
+        $\delta$ is an isomorphism from $K_c$ to $C_a$ in $A$ by
+            \obv{iso_iff_mono_epi}.
+        $\groupIsomorphism{\delta}{K_c}{C_a}$ by \obv{ab_cat_mono_epi_iso}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

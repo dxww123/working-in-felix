@@ -1,0 +1,188 @@
+\import{algebra/module/matrix/matrix-invertibility.tex}
+\import{algebra/module/matrix/matrix-scalar.tex}
+\import{algebra/module/matrix/matrix-product-properties.tex}
+\import{algebra/monoid/unit.tex}
+\import{algebra/ring/reducts.tex}
+
+\section{Scaling the rows of a matrix}
+
+The factor assigned to a row multiplies each of its entries on
+the left. The factors may be zero. If every factor is a unit,
+scaling by their inverses recovers the original matrix.
+
+\begin{abbreviation}[Scaling rows]\label{matrix_scale_rows}
+    % @doc Left multiplication of each row of A by its factor in the family b.
+    % @render \mathrm{diag}(#5)#4
+    % @hide R m n
+    $\scaleRows{R}{m}{n}{A}{b}=\graphOnDomainOp{n\times m}{p}{
+        \ringMul[R](\apply{b}{\fst{p}},\apply{A}{(\fst{p},\snd{p})})}$.
+\end{abbreviation}
+
+\begin{lemma}[Entry after row scaling]\label{matrix_row_scale_value}
+    Let $j\in n$ and $i\in m$.
+    Then $\apply{\scaleRows{R}{m}{n}{A}{b}}{(j,i)}=\ringMul[R](b(j),A((j,i)))$.
+\end{lemma}
+\begin{proof}
+    $(j,i)\in n\times m$ by \obv{times_tuple_intro}.
+    Follows by \auto{logical_graph_on_domain_apply,fst_eq,snd_eq}.
+\end{proof}
+
+Closure of ring multiplication gives a matrix with the same exact row and
+column index sets, including when either index set is empty.
+
+\begin{proposition}\label{matrix_row_scale_type}
+    Let $R$ be a ring.
+    Let $A\in\funs{n\times m}{\carrier[R]}$.
+    Let $\lambda\in\funs{n}{\carrier[R]}$.
+    Let $A'=\scaleRows{R}{m}{n}{A}{\lambda}$.
+    Then $A'\in\funs{n\times m}{\carrier[R]}$.
+\end{proposition}
+\begin{proof}
+    Show that for every $p\in n\times m$ we have
+        $\ringMul[R](\apply{\lambda}{\fst{p}},
+            \apply{A}{(\fst{p},\snd{p})})\in\carrier[R]$.
+    \begin{subproof}
+        Fix $p\in n\times m$.
+        $\fst{p}\in n$ and $\snd{p}\in m$ by \obv{fst_type,snd_type}.
+        $(\fst{p},\snd{p})\in n\times m$ by \obv{times_tuple_intro}.
+        $\apply{\lambda}{\fst{p}},\apply{A}{(\fst{p},\snd{p})}
+            \in\carrier[R]$ by \obv{funs_type_apply}.
+        Follows by \obv{ring_mul_type}.
+    \end{subproof}
+    Follows by \auto{logical_graph_on_domain_type}.
+\end{proof}
+
+\subsection{Row scaling as a left matrix product}
+
+Scaling the identity by the same row factors gives the left multiplier.
+The original scaling graph is used on both matrices; no factor is assumed
+to be a unit.
+
+\begin{theorem}[Left multiplication by a diagonal matrix]\label{matrix_row_scale_eq_left_product}
+    Let $R$ be a ring.
+    Suppose $m,n\in\naturals$ and $A\in\funs{n\times m}{\carrier[R]}$.
+    Let $\lambda\in\funs{n}{\carrier[R]}$.
+    Let $I=\identityMatrix{R}{n}$.
+    Let $A'=\scaleRows{R}{m}{n}{A}{\lambda}$.
+    Let $E=\scaleRows{R}{n}{n}{I}{\lambda}$.
+    Then $A'=\matrixProduct{R}{m}{n}{n}{E}{A}$.
+\end{theorem}
+\begin{proof}
+    Let $C=\carrier[R]$ and $T=\matrixProduct{R}{m}{n}{n}{E}{A}$.
+    $n$ is finite by \auto{natural_number_is_finite}.
+    $I\in\funs{n\times n}{C}$ by \auto{determinant_identity_type}.
+    $A'\in\funs{n\times m}{C}$ and $E\in\funs{n\times n}{C}$ by
+        \auto{matrix_row_scale_type}.
+    $T\in\funs{n\times m}{C}$ by \auto{matrix_product_type}.
+    Show that for every $p\in n\times m$ we have $A'(p)=T(p)$.
+    \begin{subproof}
+        Fix $p\in n\times m$.
+        Take $r,c$ such that $r\in n$ and $c\in m$ and $p=(r,c)$ by
+            \auto{times_elem_is_tuple}.
+        $\lambda(r)\in C$ by \auto{funs_type_apply}.
+        Show that for every $j\in n\setminus\{r\}$ we have $E((r,j))=\ringZero[R]$.
+        \begin{subproof}
+            Fix $j\in n\setminus\{r\}$.
+            $j\in n$ and $r\neq j$ by \auto{setminus,singleton_iff}.
+            $I((r,j))=\ringZero[R]$ by \auto{determinant_identity_off_diagonal}.
+            $E((r,j))=\ringMul[R](\lambda(r),I((r,j)))$ by \auto{matrix_row_scale_value}.
+            Follows by \auto{ring_mul_zero_right}.
+        \end{subproof}
+        $I((r,r))=\ringOne[R]$ by \auto{determinant_identity_diagonal}.
+        $E((r,r))=\ringMul[R](\lambda(r),I((r,r)))$ by \auto{matrix_row_scale_value}.
+        Hence $E((r,r))=\lambda(r)$ by \auto{ring_mul_one_right}.
+        $T((r,c))=\ringMul[R](E((r,r)),A((r,c)))$ by
+            \auto{matrix_product_apply_of_row_supported_at}.
+        $A'((r,c))=\ringMul[R](\lambda(r),A((r,c)))$ by \auto{matrix_row_scale_value}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\subsection{Invertible row scaling}
+
+A pointwise one-sided identity cancels the corresponding matrix product.
+Unit factors give both orders of cancellation, without commutativity.
+
+\begin{lemma}\label{matrix_row_scale_identity_product_eq_identity}
+    Let $R$ be a ring and $n$ be a natural number.
+    Let $\alpha,\beta\in\funs{n}{\carrier[R]}$.
+    Suppose for every $r\in n$ we have
+        $\ringMul[R](\alpha(r),\beta(r))=\ringOne[R]$.
+    Let $I=\identityMatrix{R}{n}$.
+    Let $E=\scaleRows{R}{n}{n}{I}{\alpha}$.
+    Let $F=\scaleRows{R}{n}{n}{I}{\beta}$.
+    Then $\matrixProduct{R}{n}{n}{n}{E}{F}=I$.
+\end{lemma}
+\begin{proof}
+    Let $C=\carrier[R]$.
+    $I\in\funs{n\times n}{C}$ by \auto{determinant_identity_type}.
+    $F\in\funs{n\times n}{C}$ by \auto{matrix_row_scale_type}.
+    Let $G=\scaleRows{R}{n}{n}{F}{\alpha}$.
+    $G\in\funs{n\times n}{C}$ by \auto{matrix_row_scale_type}.
+    $G=\matrixProduct{R}{n}{n}{n}{E}{F}$ by
+        \auto{matrix_row_scale_eq_left_product}.
+    Show that for every $p\in n\times n$ we have $G(p)=I(p)$.
+    \begin{subproof}
+        Fix $p\in n\times n$.
+        Take $r,c$ such that $r\in n$ and $c\in n$ and $p=(r,c)$ by
+            \auto{times_elem_is_tuple}.
+        $\alpha(r),\beta(r),I((r,c))\in C$ by \auto{funs_type_apply}.
+        $G((r,c))=\ringMul[R](\alpha(r),F((r,c)))$ by
+            \auto{matrix_row_scale_value}.
+        $F((r,c))=\ringMul[R](\beta(r),I((r,c)))$ by
+            \auto{matrix_row_scale_value}.
+        $\ringMul[R](\alpha(r),\ringMul[R](\beta(r),I((r,c))))
+            =\ringMul[R](\ringMul[R](\alpha(r),\beta(r)),I((r,c)))$ by
+            \auto{ring_mul_associative}.
+        $\ringMul[R](\alpha(r),\beta(r))=\ringOne[R]$.
+        $\ringMul[R](\ringOne[R],I((r,c)))=I((r,c))$ by
+            \auto{ring_mul_one_left}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{theorem}[The diagonal matrix of units is invertible]\label{matrix_row_scale_identity_is_invertible_of_units}
+    Let $R$ be a ring and $n$ be a natural number.
+    Let $M=\MultiplicativeMonoid{R}$.
+    Let $\lambda\in\funs{n}{\carrier[R]}$.
+    Suppose for every $r\in n$ we have that $\lambda(r)$ is a unit of $M$.
+    Let $I=\identityMatrix{R}{n}$.
+    Let $E=\scaleRows{R}{n}{n}{I}{\lambda}$.
+    Then $E$ is an invertible matrix over $R$ of size $n$.
+\end{theorem}
+\begin{proof}
+    Let $C=\carrier[R]$.
+    Let $J=\monoidUnitInverseGraph{M}$.
+    $\carrier[M]=C$ and $\mul[M]=\ringMul[R]$ and
+        $\neutral[M]=\ringOne[R]$ by \auto{multiplicative_monoid_fields}.
+    Let $\mu=\graphOnDomainOp{n}{r}{\apply{J}{\apply{\lambda}{r}}}$.
+    Show that for every $r\in n$ we have $\apply{J}{\apply{\lambda}{r}}\in C$.
+    \begin{subproof}
+        Fix $r\in n$.
+        $\lambda(r)$ is a unit of $M$.
+        Follows by \auto{monoid_unit_inverse_graph_apply}.
+    \end{subproof}
+    $\mu\in\funs{n}{C}$ by \auto{logical_graph_on_domain_type}.
+    Show that for every $r\in n$ we have
+        $\ringMul[R](\lambda(r),\mu(r))=\ringOne[R]$ and
+        $\ringMul[R](\mu(r),\lambda(r))=\ringOne[R]$.
+    \begin{subproof}
+        Fix $r\in n$.
+        $\lambda(r)$ is a unit of $M$.
+        $\mu(r)=\apply{J}{\apply{\lambda}{r}}$ by \auto{logical_graph_on_domain_apply}.
+        $\mul[M](\lambda(r),\apply{J}{\lambda(r)})=\neutral[M]$ and
+            $\mul[M](\apply{J}{\lambda(r)},\lambda(r))=\neutral[M]$ by
+            \auto{monoid_unit_inverse_graph_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Let $F=\scaleRows{R}{n}{n}{I}{\mu}$.
+    $I\in\funs{n\times n}{C}$ by \auto{determinant_identity_type}.
+    $E,F\in\funs{n\times n}{C}$ by \auto{matrix_row_scale_type}.
+    $\matrixProduct{R}{n}{n}{n}{E}{F}=I$ by
+        \auto{matrix_row_scale_identity_product_eq_identity}.
+    $\matrixProduct{R}{n}{n}{n}{F}{E}=I$ by
+        \auto{matrix_row_scale_identity_product_eq_identity}.
+    Follows by \auto{matrix_invertible}.
+\end{proof}

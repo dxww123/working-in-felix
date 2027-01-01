@@ -1,0 +1,1407 @@
+\import{algebraic-geometry/sheaf/presheaf-sheaf.tex}
+\import{relation/quotient-lift.tex}
+\import{algebra/ring/add-propositions.tex}
+\import{algebra/ring/mul-propositions.tex}
+
+\section{Stalks of ring presheaves and universal properties}
+
+The stalk $\SheafStalk{X}{F}{x}$ of a ring presheaf $F$ on a topological space
+$X$ at a point $x\in\carrier[X]$ is the directed colimit of the rings of
+sections $\SheafSec{F}{U}$ over all open neighbourhoods $U$ of $x$.  We
+construct $\SheafStalk{X}{F}{x}$ explicitly as the quotient of germ pairs
+$(U,s)$ by eventual equality on smaller open neighbourhoods of $x$, verify
+that it is an exact commutative ring, establish its universal property,
+construct induced stalk homomorphisms along morphisms $F\to\PushforwardRingSheaf{X}{Y}{f}{G}$
+together with their functoriality and open-restriction invariance, and prove
+the local-unit and stalk-unit criteria.
+
+\subsection{Germ pairs and the germ equivalence relation}
+
+\begin{definition}[Germ pairs at a point]\label{sheaf_germ_pairs}
+    % @doc set of pairs `(U,s)` with `U` open in `X`, `x \in U`, and `s \in carrier[F(U)]`
+    % @render \mathrm{Germs}_{#2}(#3)
+    % @hide X
+    $\SheafGermPairs{X}{F}{x}=
+        \{p\in\opens[X]\times\unions{\{\carrier[\SheafSec{F}{U}]\mid U\in\opens[X]\}}\mid
+            \text{$x\in\fst{p}$ and $\snd{p}\in\carrier[\SheafSec{F}{\fst{p}}]$}\}$.
+\end{definition}
+
+\begin{proposition}[Membership in germ pairs]\label{sheaf_germ_pairs_iff}
+    $p\in\SheafGermPairs{X}{F}{x}$ iff
+        there exists $U\in\opens[X]$ such that
+        there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+            $x\in U$ and $p=(U,s)$.
+\end{proposition}
+\begin{proof}
+    Let $E=\{\carrier[\SheafSec{F}{U}]\mid U\in\opens[X]\}$.
+    Show that if $p\in\SheafGermPairs{X}{F}{x}$ then
+        there exists $U\in\opens[X]$ such that
+        there exists $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $p=(U,s)$.
+    \begin{subproof}
+        Assume $p\in\SheafGermPairs{X}{F}{x}$.
+        $p\in\opens[X]\times\unions{E}$ and $x\in\fst{p}$ and
+            $\snd{p}\in\carrier[\SheafSec{F}{\fst{p}}]$ by \obv{sheaf_germ_pairs}.
+        Take $U,s$ such that $p=(U,s)$ by \auto{times_elem_is_tuple}.
+        $U\in\opens[X]$ by \auto{times_tuple_elim}.
+        $x\in U$ and $s\in\carrier[\SheafSec{F}{U}]$ by \auto{fst_eq,snd_eq}.
+        Follows by \auto.
+    \end{subproof}
+    Show that if there exists $U\in\opens[X]$ such that
+        there exists $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $p=(U,s)$
+        then $p\in\SheafGermPairs{X}{F}{x}$.
+    \begin{subproof}
+        Assume there exists $U\in\opens[X]$ such that
+            there exists $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $p=(U,s)$.
+        Take $U\in\opens[X]$ such that
+            there exists $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $p=(U,s)$.
+        Take $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $p=(U,s)$.
+        $\carrier[\SheafSec{F}{U}]\in E$ by \auto.
+        $s\in\unions{E}$ by \auto{unions_iff}.
+        $p\in\opens[X]\times\unions{E}$ by \auto{times_tuple_intro}.
+        Follows by \auto{sheaf_germ_pairs,fst_eq,snd_eq}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Germ pair introduction]\label{sheaf_germ_pair_intro}
+    Suppose $U\in\opens[X]$ and $x\in U$ and $s\in\carrier[\SheafSec{F}{U}]$.
+    Then $(U,s)\in\SheafGermPairs{X}{F}{x}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{sheaf_germ_pairs_iff}.
+\end{proof}
+
+\begin{definition}[Germ equivalence relation at a point]\label{sheaf_germ_rel}
+    % @doc equivalence relation on germ pairs at `x` identifying `(U,s)` and `(V,t)` when they agree on some open `W` with `x \in W \subseteq U \cap V`
+    % @render \sim_{#2,#3}
+    % @hide X
+    $\SheafGermRel{X}{F}{x}=
+        \{w\in\SheafGermPairs{X}{F}{x}\times\SheafGermPairs{X}{F}{x}\mid
+            \text{there exists $W\in\opens[X]$ such that
+                $x\in W$ and $W\subseteq\fst{\fst{w}}$ and $W\subseteq\fst{\snd{w}}$ and
+                $\SheafResApply{F}{\fst{\fst{w}}}{W}{\snd{\fst{w}}}=
+                    \SheafResApply{F}{\fst{\snd{w}}}{W}{\snd{\snd{w}}}$}\}$.
+\end{definition}
+
+\begin{proposition}[Characterization of the germ equivalence relation]\label{sheaf_germ_rel_iff}
+    Suppose $U,V\in\opens[X]$ and $x\in U$ and $x\in V$.
+    Suppose $s\in\carrier[\SheafSec{F}{U}]$ and $t\in\carrier[\SheafSec{F}{V}]$.
+    Then $(U,s)\mathrel{\SheafGermRel{X}{F}{x}}(V,t)$ iff
+        there exists $W\in\opens[X]$ such that
+            $x\in W$ and $W\subseteq U$ and $W\subseteq V$ and
+            $\SheafResApply{F}{U}{W}{s}=\SheafResApply{F}{V}{W}{t}$.
+\end{proposition}
+\begin{proof}
+    $(U,s)\in\SheafGermPairs{X}{F}{x}$ and $(V,t)\in\SheafGermPairs{X}{F}{x}$ by
+        \obv{sheaf_germ_pair_intro}.
+    $((U,s),(V,t))\in\SheafGermPairs{X}{F}{x}\times\SheafGermPairs{X}{F}{x}$ by
+        \obv{times_tuple_intro}.
+    Follows by \auto{sheaf_germ_rel,fst_eq,snd_eq}.
+\end{proof}
+
+\begin{theorem}[The germ relation is an equivalence]\label{sheaf_germ_rel_is_equivalence}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $x\in\carrier[X]$.
+    Then $\SheafGermRel{X}{F}{x}$ is an equivalence on $\SheafGermPairs{X}{F}{x}$.
+\end{theorem}
+\begin{proof}
+    Let $P=\SheafGermPairs{X}{F}{x}$ and $E=\SheafGermRel{X}{F}{x}$.
+    $E\subseteq P\times P$ by \auto{sheaf_germ_rel,subseteq}.
+    Show that for every $p\in P$ we have $p\mathrel{E}p$.
+    \begin{subproof}
+        Fix $p\in P$.
+        Take $U\in\opens[X]$ such that there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+            $x\in U$ and $p=(U,s)$ by \obv{sheaf_germ_pairs_iff}.
+        Take $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $p=(U,s)$.
+        $U\subseteq U$ by \obv{subseteq_refl}.
+        Follows by \auto{sheaf_germ_rel_iff}.
+    \end{subproof}
+    Show that for all $p,q\in P$ such that $p\mathrel{E}q$ we have $q\mathrel{E}p$.
+    \begin{subproof}
+        Fix $p,q\in P$.
+        Assume $p\mathrel{E}q$.
+        Take $U\in\opens[X]$ such that there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+            $x\in U$ and $p=(U,s)$ by \obv{sheaf_germ_pairs_iff}.
+        Take $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $p=(U,s)$.
+        Take $V\in\opens[X]$ such that there exists $t\in\carrier[\SheafSec{F}{V}]$ such that
+            $x\in V$ and $q=(V,t)$ by \obv{sheaf_germ_pairs_iff}.
+        Take $t\in\carrier[\SheafSec{F}{V}]$ such that $x\in V$ and $q=(V,t)$.
+        Take $W\in\opens[X]$ such that $x\in W$ and $W\subseteq U$ and $W\subseteq V$ and
+            $\SheafResApply{F}{U}{W}{s}=\SheafResApply{F}{V}{W}{t}$ by
+            \auto{sheaf_germ_rel_iff}.
+        Follows by \auto{sheaf_germ_rel_iff}.
+    \end{subproof}
+    Show that for all $p,q,r\in P$ such that $p\mathrel{E}q$ and $q\mathrel{E}r$ we have
+        $p\mathrel{E}r$.
+    \begin{subproof}
+        Fix $p,q,r\in P$.
+        Assume $p\mathrel{E}q$ and $q\mathrel{E}r$.
+        Take $U_1\in\opens[X]$ such that there exists $s_1\in\carrier[\SheafSec{F}{U_1}]$ such that
+            $x\in U_1$ and $p=(U_1,s_1)$ by \obv{sheaf_germ_pairs_iff}.
+        Take $s_1\in\carrier[\SheafSec{F}{U_1}]$ such that $x\in U_1$ and $p=(U_1,s_1)$.
+        Take $U_2\in\opens[X]$ such that there exists $s_2\in\carrier[\SheafSec{F}{U_2}]$ such that
+            $x\in U_2$ and $q=(U_2,s_2)$ by \obv{sheaf_germ_pairs_iff}.
+        Take $s_2\in\carrier[\SheafSec{F}{U_2}]$ such that $x\in U_2$ and $q=(U_2,s_2)$.
+        Take $U_3\in\opens[X]$ such that there exists $s_3\in\carrier[\SheafSec{F}{U_3}]$ such that
+            $x\in U_3$ and $r=(U_3,s_3)$ by \obv{sheaf_germ_pairs_iff}.
+        Take $s_3\in\carrier[\SheafSec{F}{U_3}]$ such that $x\in U_3$ and $r=(U_3,s_3)$.
+        Take $W_1\in\opens[X]$ such that $x\in W_1$ and $W_1\subseteq U_1$ and $W_1\subseteq U_2$ and
+            $\SheafResApply{F}{U_1}{W_1}{s_1}=\SheafResApply{F}{U_2}{W_1}{s_2}$ by
+            \auto{sheaf_germ_rel_iff}.
+        Take $W_2\in\opens[X]$ such that $x\in W_2$ and $W_2\subseteq U_2$ and $W_2\subseteq U_3$ and
+            $\SheafResApply{F}{U_2}{W_2}{s_2}=\SheafResApply{F}{U_3}{W_2}{s_3}$ by
+            \auto{sheaf_germ_rel_iff}.
+        Let $W=W_1\inter W_2$.
+        $W\in\opens[X]$ and $x\in W$ and $W\subseteq W_1$ and $W\subseteq W_2$ by
+            \obv{opens_inter,inter_intro,inter_lower_left,inter_lower_right}.
+        $W\subseteq U_1$ and $W\subseteq U_2$ and $W\subseteq U_3$ by \obv{subseteq_transitive}.
+        $\SheafResApply{F}{U_1}{W}{s_1}=\SheafResApply{F}{W_1}{W}{\SheafResApply{F}{U_1}{W_1}{s_1}}$ and
+            $\SheafResApply{F}{U_2}{W}{s_2}=\SheafResApply{F}{W_1}{W}{\SheafResApply{F}{U_2}{W_1}{s_2}}$ and
+            $\SheafResApply{F}{U_2}{W}{s_2}=\SheafResApply{F}{W_2}{W}{\SheafResApply{F}{U_2}{W_2}{s_2}}$ and
+            $\SheafResApply{F}{U_3}{W}{s_3}=\SheafResApply{F}{W_2}{W}{\SheafResApply{F}{U_3}{W_2}{s_3}}$ by
+            \auto{ring_presheaf_res_eval}.
+        Follows by \auto{sheaf_germ_rel_iff}.
+    \end{subproof}
+    Follows by \auto{reflexive_on,symmetric,transitive,relation,times_elem_is_tuple,times_tuple_elim,subseteq}.
+\end{proof}
+
+\subsection{Stalk carrier, ring operations, and the stalk ring}
+
+\begin{definition}[Stalk carrier]\label{sheaf_stalk_carrier}
+    % @doc underlying set of the stalk `F_x`, quotient of germ pairs by germ equivalence
+    % @render \mathrm{stalk}_{#2}(#3)
+    % @hide X
+    $\SheafStalkCarrier{X}{F}{x}=
+        \quotient{\SheafGermPairs{X}{F}{x}}{\SheafGermRel{X}{F}{x}}$.
+\end{definition}
+
+\begin{definition}[Germ of a section at a point]\label{sheaf_germ_mk}
+    % @doc germ `[s]_x` in the stalk `F_x` represented by a section `s` over an open neighbourhood `U` of `x`
+    % @render [#5]_{#3}
+    % @hide X F U
+    $\SheafGermMk{X}{F}{x}{U}{s}=\equivalenceClass{\SheafGermRel{X}{F}{x}}{(U,s)}$.
+\end{definition}
+
+\begin{proposition}[Germ carrier and equality laws]\label{sheaf_germ_mk_laws}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $x\in\carrier[X]$.
+    Let $U,V\in\opens[X]$.
+    Suppose $x\in U$ and $x\in V$.
+    Let $s\in\carrier[\SheafSec{F}{U}]$ and $t\in\carrier[\SheafSec{F}{V}]$.
+    Then
+        $\SheafGermMk{X}{F}{x}{U}{s}\in\SheafStalkCarrier{X}{F}{x}$ and
+        ($\SheafGermMk{X}{F}{x}{U}{s}=\SheafGermMk{X}{F}{x}{V}{t}$ iff
+            there exists $W\in\opens[X]$ such that
+                $x\in W$ and $W\subseteq U$ and $W\subseteq V$ and
+                $\SheafResApply{F}{U}{W}{s}=\SheafResApply{F}{V}{W}{t}$).
+\end{proposition}
+\begin{proof}
+    $\SheafGermRel{X}{F}{x}$ is an equivalence on $\SheafGermPairs{X}{F}{x}$ by
+        \obv{sheaf_germ_rel_is_equivalence}.
+    $(U,s)\in\SheafGermPairs{X}{F}{x}$ and $(V,t)\in\SheafGermPairs{X}{F}{x}$ by
+        \obv{sheaf_germ_pair_intro}.
+    $\SheafGermMk{X}{F}{x}{U}{s}\in\SheafStalkCarrier{X}{F}{x}$ by
+        \auto{sheaf_germ_mk,sheaf_stalk_carrier,quotient}.
+    $\SheafGermMk{X}{F}{x}{U}{s}=\SheafGermMk{X}{F}{x}{V}{t}$ iff
+        $(U,s)\mathrel{\SheafGermRel{X}{F}{x}}(V,t)$ by
+        \auto{sheaf_germ_mk,equiv_iff_equivclasses_eq}.
+    Follows by \auto{sheaf_germ_rel_iff}.
+\end{proof}
+
+\begin{proposition}[Every element of the stalk carrier is a germ]\label{sheaf_stalk_carrier_iff}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $x\in\carrier[X]$.
+    Then $g\in\SheafStalkCarrier{X}{F}{x}$ iff
+        there exists $U\in\opens[X]$ such that
+        there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+            $x\in U$ and $g=\SheafGermMk{X}{F}{x}{U}{s}$.
+\end{proposition}
+\begin{proof}
+    Show that if $g\in\SheafStalkCarrier{X}{F}{x}$ then
+        there exists $U\in\opens[X]$ such that
+        there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+            $x\in U$ and $g=\SheafGermMk{X}{F}{x}{U}{s}$.
+    \begin{subproof}
+        Assume $g\in\SheafStalkCarrier{X}{F}{x}$.
+        Take $p\in\SheafGermPairs{X}{F}{x}$ such that $g=\equivalenceClass{\SheafGermRel{X}{F}{x}}{p}$ by
+            \auto{sheaf_stalk_carrier,quotient}.
+        Take $U\in\opens[X]$ such that there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+            $x\in U$ and $p=(U,s)$ by \obv{sheaf_germ_pairs_iff}.
+        Take $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $p=(U,s)$.
+        Follows by \auto{sheaf_germ_mk}.
+    \end{subproof}
+    Follows by \auto{sheaf_germ_mk_laws}.
+\end{proof}
+
+\begin{proposition}[Restriction invariance of germs]\label{sheaf_germ_mk_res_eq}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $x\in\carrier[X]$.
+    Let $U,V\in\opens[X]$.
+    Suppose $x\in V$ and $V\subseteq U$.
+    Let $s\in\carrier[\SheafSec{F}{U}]$.
+    Then $\SheafGermMk{X}{F}{x}{V}{\SheafResApply{F}{U}{V}{s}}=\SheafGermMk{X}{F}{x}{U}{s}$.
+\end{proposition}
+\begin{proof}
+    $x\in U$ by \obv{subseteq}.
+    $\SheafResApply{F}{U}{V}{s}\in\carrier[\SheafSec{F}{V}]$ and
+        $\SheafResApply{F}{V}{V}{\SheafResApply{F}{U}{V}{s}}=\SheafResApply{F}{U}{V}{s}$ by
+        \auto{ring_presheaf_res_eval,subseteq_refl}.
+    Follows by \auto{sheaf_germ_mk_laws,subseteq_refl}.
+\end{proof}
+
+\begin{definition}[Raw germ addition]\label{sheaf_germ_add_raw}
+    % @doc representative-level addition on germ pairs at `x`
+    % @render +^{\mathrm{raw}}_{#2,#3}
+    % @hide X
+    $\sheafGermAddRaw{X}{F}{x}=
+        \graphOnDomainOp{\SheafGermPairs{X}{F}{x}\times\SheafGermPairs{X}{F}{x}}{w}{\SheafGermMk{X}{F}{x}{\fst{\fst{w}}\inter\fst{\snd{w}}}{
+                \SheafResApply{F}{\fst{\fst{w}}}{\fst{\fst{w}}\inter\fst{\snd{w}}}{\snd{\fst{w}}}
+                +_{\SheafSec{F}{\fst{\fst{w}}\inter\fst{\snd{w}}}}
+                \SheafResApply{F}{\fst{\snd{w}}}{\fst{\fst{w}}\inter\fst{\snd{w}}}{\snd{\snd{w}}}}}$.
+\end{definition}
+
+\begin{definition}[Raw germ multiplication]\label{sheaf_germ_mul_raw}
+    % @doc representative-level multiplication on germ pairs at `x`
+    % @render \cdot^{\mathrm{raw}}_{#2,#3}
+    % @hide X
+    $\sheafGermMulRaw{X}{F}{x}=
+        \graphOnDomainOp{\SheafGermPairs{X}{F}{x}\times\SheafGermPairs{X}{F}{x}}{w}{\SheafGermMk{X}{F}{x}{\fst{\fst{w}}\inter\fst{\snd{w}}}{
+                \SheafResApply{F}{\fst{\fst{w}}}{\fst{\fst{w}}\inter\fst{\snd{w}}}{\snd{\fst{w}}}
+                *_{\SheafSec{F}{\fst{\fst{w}}\inter\fst{\snd{w}}}}
+                \SheafResApply{F}{\fst{\snd{w}}}{\fst{\fst{w}}\inter\fst{\snd{w}}}{\snd{\snd{w}}}}}$.
+\end{definition}
+
+\begin{definition}[Raw germ negation]\label{sheaf_germ_neg_raw}
+    % @doc representative-level negation on germ pairs at `x`
+    % @render -^{\mathrm{raw}}_{#2,#3}
+    % @hide X
+    $\sheafGermNegRaw{X}{F}{x}=
+        \graphOnDomainOp{\SheafGermPairs{X}{F}{x}}{p}{\SheafGermMk{X}{F}{x}{\fst{p}}{-_{\SheafSec{F}{\fst{p}}}\snd{p}}}$.
+\end{definition}
+
+\begin{definition}[Stalk addition]\label{sheaf_stalk_add}
+    % @doc descended addition operation on the stalk carrier `F_x`
+    % @render +^{\mathrm{st}}_{#2,#3}
+    % @hide X
+    $\sheafStalkAdd{X}{F}{x}=
+        \quotientBinaryDescent{\sheafGermAddRaw{X}{F}{x}}{\SheafGermPairs{X}{F}{x}}{\SheafGermRel{X}{F}{x}}{\SheafGermPairs{X}{F}{x}}{\SheafGermRel{X}{F}{x}}$.
+\end{definition}
+
+\begin{definition}[Stalk multiplication]\label{sheaf_stalk_mul}
+    % @doc descended multiplication operation on the stalk carrier `F_x`
+    % @render \cdot^{\mathrm{st}}_{#2,#3}
+    % @hide X
+    $\sheafStalkMul{X}{F}{x}=
+        \quotientBinaryDescent{\sheafGermMulRaw{X}{F}{x}}{\SheafGermPairs{X}{F}{x}}{\SheafGermRel{X}{F}{x}}{\SheafGermPairs{X}{F}{x}}{\SheafGermRel{X}{F}{x}}$.
+\end{definition}
+
+\begin{definition}[Stalk negation]\label{sheaf_stalk_neg}
+    % @doc descended negation operation on the stalk carrier `F_x`
+    % @render -^{\mathrm{st}}_{#2,#3}
+    % @hide X
+    $\sheafStalkNeg{X}{F}{x}=
+        \quotientDescent{\sheafGermNegRaw{X}{F}{x}}{\SheafGermPairs{X}{F}{x}}{\SheafGermRel{X}{F}{x}}$.
+\end{definition}
+
+\begin{definition}[Stalk ring of a ring presheaf]\label{sheaf_stalk}
+    % @doc stalk commutative ring `F_x` of a ring presheaf `F` on `X` at a point `x`
+    % @render #2_{#3}
+    % @hide X
+    $\SheafStalk{X}{F}{x}=
+        \structure[commutative ring]{
+            \carrier=\SheafStalkCarrier{X}{F}{x},
+            \ringAdd=\sheafStalkAdd{X}{F}{x},
+            \ringMul=\sheafStalkMul{X}{F}{x},
+            \ringZero=\SheafGermMk{X}{F}{x}{\carrier[X]}{\ringZero[\SheafSec{F}{\carrier[X]}]},
+            \ringOne=\SheafGermMk{X}{F}{x}{\carrier[X]}{\ringOne[\SheafSec{F}{\carrier[X]}]},
+            \ringNeg=\sheafStalkNeg{X}{F}{x}
+        }$.
+\end{definition}
+
+\begin{proposition}[Projections of the stalk ring]\label{sheaf_stalk_fields}
+    \begin{enumerate}
+        \item $\carrier[\SheafStalk{X}{F}{x}]=\SheafStalkCarrier{X}{F}{x}$
+        \item $\ringAdd[\SheafStalk{X}{F}{x}]=\sheafStalkAdd{X}{F}{x}$
+        \item $\ringMul[\SheafStalk{X}{F}{x}]=\sheafStalkMul{X}{F}{x}$
+        \item $\ringZero[\SheafStalk{X}{F}{x}]=\SheafGermMk{X}{F}{x}{\carrier[X]}{\ringZero[\SheafSec{F}{\carrier[X]}]}$
+        \item $\ringOne[\SheafStalk{X}{F}{x}]=\SheafGermMk{X}{F}{x}{\carrier[X]}{\ringOne[\SheafSec{F}{\carrier[X]}]}$
+        \item $\ringNeg[\SheafStalk{X}{F}{x}]=\sheafStalkNeg{X}{F}{x}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{sheaf_stalk,
+            commutative_ringaggregateprojection_carrier,
+            commutative_ringaggregateprojection_ringAdd,
+            commutative_ringaggregateprojection_ringMul,
+            commutative_ringaggregateprojection_ringZero,
+            commutative_ringaggregateprojection_ringOne,
+            commutative_ringaggregateprojection_ringNeg}.
+\end{proof}
+
+\begin{lemma}[Compatibility of raw germ operations]\label{sheaf_germ_raw_compatible}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $x\in\carrier[X]$.
+    Let $P=\SheafGermPairs{X}{F}{x}$, $E=\SheafGermRel{X}{F}{x}$, and $Q=\SheafStalkCarrier{X}{F}{x}$.
+    Then
+    \begin{enumerate}
+        \item $\sheafGermAddRaw{X}{F}{x}\in\funs{P\times P}{Q}$
+        \item $\sheafGermMulRaw{X}{F}{x}\in\funs{P\times P}{Q}$
+        \item $\sheafGermNegRaw{X}{F}{x}\in\funs{P}{Q}$
+        \item $\quotientBinaryCompatible{\sheafGermAddRaw{X}{F}{x}}{P}{E}{P}{E}$
+        \item $\quotientBinaryCompatible{\sheafGermMulRaw{X}{F}{x}}{P}{E}{P}{E}$
+        \item $\quotientCompatible{\sheafGermNegRaw{X}{F}{x}}{P}{E}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $E$ is an equivalence on $P$ by \obv{sheaf_germ_rel_is_equivalence}.
+    Show that for all $p,q\in P$ we have
+        $\apply{\sheafGermAddRaw{X}{F}{x}}{(p,q)}\in Q$ and
+        $\apply{\sheafGermMulRaw{X}{F}{x}}{(p,q)}\in Q$ and
+        $\apply{\sheafGermNegRaw{X}{F}{x}}{p}\in Q$.
+    \begin{subproof}
+        Fix $p,q\in P$.
+        Take $U\in\opens[X]$ such that there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+            $x\in U$ and $p=(U,s)$ by \obv{sheaf_germ_pairs_iff}.
+        Take $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $p=(U,s)$.
+        Take $V\in\opens[X]$ such that there exists $t\in\carrier[\SheafSec{F}{V}]$ such that
+            $x\in V$ and $q=(V,t)$ by \obv{sheaf_germ_pairs_iff}.
+        Take $t\in\carrier[\SheafSec{F}{V}]$ such that $x\in V$ and $q=(V,t)$.
+        Let $O=U\inter V$.
+        $O\in\opens[X]$ and $x\in O$ and $O\subseteq U$ and $O\subseteq V$ by
+            \obv{opens_inter,inter_intro,inter_lower_left,inter_lower_right}.
+        $\SheafSec{F}{O}$ is a ring and $\SheafSec{F}{U}$ is a ring by
+            \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+        $\SheafResApply{F}{U}{O}{s}\in\carrier[\SheafSec{F}{O}]$ and
+            $\SheafResApply{F}{V}{O}{t}\in\carrier[\SheafSec{F}{O}]$ by
+            \auto{ring_presheaf_res_eval,subseteq_refl}.
+        $\SheafResApply{F}{U}{O}{s}+_{\SheafSec{F}{O}}\SheafResApply{F}{V}{O}{t}\in\carrier[\SheafSec{F}{O}]$ and
+            $\SheafResApply{F}{U}{O}{s}*_{\SheafSec{F}{O}}\SheafResApply{F}{V}{O}{t}\in\carrier[\SheafSec{F}{O}]$ and
+            $-_{\SheafSec{F}{U}}s\in\carrier[\SheafSec{F}{U}]$ by
+            \obv{ring_add_type,ring_mul_type,ring_neg_type}.
+        $\apply{\sheafGermAddRaw{X}{F}{x}}{(p,q)}=
+            \SheafGermMk{X}{F}{x}{O}{\SheafResApply{F}{U}{O}{s}+_{\SheafSec{F}{O}}\SheafResApply{F}{V}{O}{t}}$ and
+            $\apply{\sheafGermMulRaw{X}{F}{x}}{(p,q)}=
+            \SheafGermMk{X}{F}{x}{O}{\SheafResApply{F}{U}{O}{s}*_{\SheafSec{F}{O}}\SheafResApply{F}{V}{O}{t}}$ and
+            $\apply{\sheafGermNegRaw{X}{F}{x}}{p}=\SheafGermMk{X}{F}{x}{U}{-_{\SheafSec{F}{U}}s}$ by
+            \auto{sheaf_germ_add_raw,sheaf_germ_mul_raw,sheaf_germ_neg_raw,
+                logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq}.
+        Follows by \auto{sheaf_germ_mk_laws}.
+    \end{subproof}
+    $\sheafGermAddRaw{X}{F}{x}\in\funs{P\times P}{Q}$ by
+        \auto{sheaf_germ_add_raw,logical_graph_on_domain_function,funs_is_function,funs,
+            times_elem_is_tuple,times_tuple_elim,funs_intro}.
+    $\sheafGermMulRaw{X}{F}{x}\in\funs{P\times P}{Q}$ by
+        \auto{sheaf_germ_mul_raw,logical_graph_on_domain_function,funs_is_function,funs,
+            times_elem_is_tuple,times_tuple_elim,funs_intro}.
+    $\sheafGermNegRaw{X}{F}{x}\in\funs{P}{Q}$ by
+        \auto{sheaf_germ_neg_raw,logical_graph_on_domain_function,funs_is_function,funs,
+            funs_intro}.
+    Show that for all $p_1,p_2,q_1,q_2\in P$ such that $p_1\mathrel{E}p_2$ and $q_1\mathrel{E}q_2$
+        we have
+            $\apply{\sheafGermAddRaw{X}{F}{x}}{(p_1,q_1)}=\apply{\sheafGermAddRaw{X}{F}{x}}{(p_2,q_2)}$ and
+            $\apply{\sheafGermMulRaw{X}{F}{x}}{(p_1,q_1)}=\apply{\sheafGermMulRaw{X}{F}{x}}{(p_2,q_2)}$ and
+            $\apply{\sheafGermNegRaw{X}{F}{x}}{p_1}=\apply{\sheafGermNegRaw{X}{F}{x}}{p_2}$.
+    \begin{subproof}
+        Fix $p_1,p_2,q_1,q_2\in P$.
+        Assume $p_1\mathrel{E}p_2$ and $q_1\mathrel{E}q_2$.
+        Take $U_1\in\opens[X]$ such that there exists $s_1\in\carrier[\SheafSec{F}{U_1}]$ such that
+            $x\in U_1$ and $p_1=(U_1,s_1)$ by \obv{sheaf_germ_pairs_iff}.
+        Take $s_1\in\carrier[\SheafSec{F}{U_1}]$ such that $x\in U_1$ and $p_1=(U_1,s_1)$.
+        Take $U_2\in\opens[X]$ such that there exists $s_2\in\carrier[\SheafSec{F}{U_2}]$ such that
+            $x\in U_2$ and $p_2=(U_2,s_2)$ by \obv{sheaf_germ_pairs_iff}.
+        Take $s_2\in\carrier[\SheafSec{F}{U_2}]$ such that $x\in U_2$ and $p_2=(U_2,s_2)$.
+        Take $V_1\in\opens[X]$ such that there exists $t_1\in\carrier[\SheafSec{F}{V_1}]$ such that
+            $x\in V_1$ and $q_1=(V_1,t_1)$ by \obv{sheaf_germ_pairs_iff}.
+        Take $t_1\in\carrier[\SheafSec{F}{V_1}]$ such that $x\in V_1$ and $q_1=(V_1,t_1)$.
+        Take $V_2\in\opens[X]$ such that there exists $t_2\in\carrier[\SheafSec{F}{V_2}]$ such that
+            $x\in V_2$ and $q_2=(V_2,t_2)$ by \obv{sheaf_germ_pairs_iff}.
+        Take $t_2\in\carrier[\SheafSec{F}{V_2}]$ such that $x\in V_2$ and $q_2=(V_2,t_2)$.
+        Take $W_1\in\opens[X]$ such that $x\in W_1$ and $W_1\subseteq U_1$ and $W_1\subseteq U_2$ and
+            $\SheafResApply{F}{U_1}{W_1}{s_1}=\SheafResApply{F}{U_2}{W_1}{s_2}$ by
+            \auto{sheaf_germ_rel_iff}.
+        Take $W_2\in\opens[X]$ such that $x\in W_2$ and $W_2\subseteq V_1$ and $W_2\subseteq V_2$ and
+            $\SheafResApply{F}{V_1}{W_2}{t_1}=\SheafResApply{F}{V_2}{W_2}{t_2}$ by
+            \auto{sheaf_germ_rel_iff}.
+        Let $O_1=U_1\inter V_1$ and $O_2=U_2\inter V_2$.
+        Let $W=W_1\inter W_2$.
+        $O_1,O_2,W\in\opens[X]$ and $x\in O_1$ and $x\in O_2$ and $x\in W$ by
+            \obv{opens_inter,inter_intro}.
+        $O_1\subseteq U_1$ and $O_1\subseteq V_1$ and $O_2\subseteq U_2$ and $O_2\subseteq V_2$ and
+            $W\subseteq W_1$ and $W\subseteq W_2$ by \obv{inter_lower_left,inter_lower_right}.
+        $W\subseteq O_1$ and $W\subseteq O_2$ by \auto{inter_intro,subseteq,subseteq_transitive}.
+        $W\subseteq U_1$ and $W\subseteq U_2$ and $W\subseteq V_1$ and $W\subseteq V_2$ by
+            \obv{subseteq_transitive}.
+        $\SheafResApply{F}{U_1}{W}{s_1}=\SheafResApply{F}{U_2}{W}{s_2}$ and
+            $\SheafResApply{F}{V_1}{W}{t_1}=\SheafResApply{F}{V_2}{W}{t_2}$ by
+            \auto{ring_presheaf_res_eval}.
+        $\SheafResApply{F}{O_1}{W}{\SheafResApply{F}{U_1}{O_1}{s_1}}=\SheafResApply{F}{U_1}{W}{s_1}$ and
+            $\SheafResApply{F}{O_1}{W}{\SheafResApply{F}{V_1}{O_1}{t_1}}=\SheafResApply{F}{V_1}{W}{t_1}$ and
+            $\SheafResApply{F}{O_2}{W}{\SheafResApply{F}{U_2}{O_2}{s_2}}=\SheafResApply{F}{U_2}{W}{s_2}$ and
+            $\SheafResApply{F}{O_2}{W}{\SheafResApply{F}{V_2}{O_2}{t_2}}=\SheafResApply{F}{V_2}{W}{t_2}$ by
+            \auto{ring_presheaf_res_eval}.
+        $\SheafResApply{F}{U_1}{O_1}{s_1}\in\carrier[\SheafSec{F}{O_1}]$ and
+            $\SheafResApply{F}{V_1}{O_1}{t_1}\in\carrier[\SheafSec{F}{O_1}]$ and
+            $\SheafResApply{F}{U_2}{O_2}{s_2}\in\carrier[\SheafSec{F}{O_2}]$ and
+            $\SheafResApply{F}{V_2}{O_2}{t_2}\in\carrier[\SheafSec{F}{O_2}]$ by
+            \auto{ring_presheaf_res_eval,subseteq_refl}.
+        Let $a_1=\SheafResApply{F}{U_1}{O_1}{s_1}+_{\SheafSec{F}{O_1}}\SheafResApply{F}{V_1}{O_1}{t_1}$ and
+            $a_2=\SheafResApply{F}{U_2}{O_2}{s_2}+_{\SheafSec{F}{O_2}}\SheafResApply{F}{V_2}{O_2}{t_2}$.
+        Let $m_1=\SheafResApply{F}{U_1}{O_1}{s_1}*_{\SheafSec{F}{O_1}}\SheafResApply{F}{V_1}{O_1}{t_1}$ and
+            $m_2=\SheafResApply{F}{U_2}{O_2}{s_2}*_{\SheafSec{F}{O_2}}\SheafResApply{F}{V_2}{O_2}{t_2}$.
+        $a_1,m_1\in\carrier[\SheafSec{F}{O_1}]$ and $a_2,m_2\in\carrier[\SheafSec{F}{O_2}]$ by
+            \auto{ring_presheaf_sec_ring,commutative_ring_is_ring,ring_add_type,ring_mul_type}.
+        $\SheafResApply{F}{O_1}{W}{a_1}=\SheafResApply{F}{O_2}{W}{a_2}$ and
+            $\SheafResApply{F}{O_1}{W}{m_1}=\SheafResApply{F}{O_2}{W}{m_2}$ by
+            \auto{ring_presheaf_res_ops}.
+        $-_{\SheafSec{F}{U_1}}s_1\in\carrier[\SheafSec{F}{U_1}]$ and
+            $-_{\SheafSec{F}{U_2}}s_2\in\carrier[\SheafSec{F}{U_2}]$ by
+            \auto{ring_presheaf_sec_ring,commutative_ring_is_ring,ring_neg_type}.
+        $\SheafResApply{F}{U_1}{W_1}{-_{\SheafSec{F}{U_1}}s_1}=
+            \SheafResApply{F}{U_2}{W_1}{-_{\SheafSec{F}{U_2}}s_2}$ by
+            \auto{ring_presheaf_res_ops}.
+        $\apply{\sheafGermAddRaw{X}{F}{x}}{(p_1,q_1)}=\SheafGermMk{X}{F}{x}{O_1}{a_1}$ and
+            $\apply{\sheafGermAddRaw{X}{F}{x}}{(p_2,q_2)}=\SheafGermMk{X}{F}{x}{O_2}{a_2}$ and
+            $\apply{\sheafGermMulRaw{X}{F}{x}}{(p_1,q_1)}=\SheafGermMk{X}{F}{x}{O_1}{m_1}$ and
+            $\apply{\sheafGermMulRaw{X}{F}{x}}{(p_2,q_2)}=\SheafGermMk{X}{F}{x}{O_2}{m_2}$ and
+            $\apply{\sheafGermNegRaw{X}{F}{x}}{p_1}=\SheafGermMk{X}{F}{x}{U_1}{-_{\SheafSec{F}{U_1}}s_1}$ and
+            $\apply{\sheafGermNegRaw{X}{F}{x}}{p_2}=\SheafGermMk{X}{F}{x}{U_2}{-_{\SheafSec{F}{U_2}}s_2}$ by
+            \auto{sheaf_germ_add_raw,sheaf_germ_mul_raw,sheaf_germ_neg_raw,
+                logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq}.
+        Follows by \auto{sheaf_germ_mk_laws}.
+    \end{subproof}
+    Follows by \auto{quotient_binary_compatible,quotient_compatible,sheaf_germ_rel_is_equivalence,
+        reflexive_on}.
+\end{proof}
+
+\begin{proposition}[Arithmetic on germs in a stalk]\label{sheaf_germ_mk_ops}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $x\in\carrier[X]$ and $K=\SheafStalk{X}{F}{x}$.
+    Let $U,V\in\opens[X]$.
+    Suppose $x\in U$ and $x\in V$.
+    Let $s\in\carrier[\SheafSec{F}{U}]$ and $t\in\carrier[\SheafSec{F}{V}]$.
+    Then
+    \begin{enumerate}
+        \item $\SheafGermMk{X}{F}{x}{U}{s}+_{K}\SheafGermMk{X}{F}{x}{V}{t}=
+            \SheafGermMk{X}{F}{x}{U\inter V}{
+                \SheafResApply{F}{U}{U\inter V}{s}+_{\SheafSec{F}{U\inter V}}\SheafResApply{F}{V}{U\inter V}{t}}$
+        \item $\SheafGermMk{X}{F}{x}{U}{s}*_{K}\SheafGermMk{X}{F}{x}{V}{t}=
+            \SheafGermMk{X}{F}{x}{U\inter V}{
+                \SheafResApply{F}{U}{U\inter V}{s}*_{\SheafSec{F}{U\inter V}}\SheafResApply{F}{V}{U\inter V}{t}}$
+        \item $-_{K}\SheafGermMk{X}{F}{x}{U}{s}=\SheafGermMk{X}{F}{x}{U}{-_{\SheafSec{F}{U}}s}$
+        \item $\SheafGermMk{X}{F}{x}{U}{\ringZero[\SheafSec{F}{U}]}=\ringZero[K]$
+        \item $\SheafGermMk{X}{F}{x}{U}{\ringOne[\SheafSec{F}{U}]}=\ringOne[K]$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Let $P=\SheafGermPairs{X}{F}{x}$, $E=\SheafGermRel{X}{F}{x}$, and $Q=\SheafStalkCarrier{X}{F}{x}$.
+    $E$ is an equivalence on $P$ by \obv{sheaf_germ_rel_is_equivalence}.
+    $\sheafGermAddRaw{X}{F}{x}\in\funs{P\times P}{Q}$ and
+        $\sheafGermMulRaw{X}{F}{x}\in\funs{P\times P}{Q}$ and
+        $\sheafGermNegRaw{X}{F}{x}\in\funs{P}{Q}$ and
+        $\quotientBinaryCompatible{\sheafGermAddRaw{X}{F}{x}}{P}{E}{P}{E}$ and
+        $\quotientBinaryCompatible{\sheafGermMulRaw{X}{F}{x}}{P}{E}{P}{E}$ and
+        $\quotientCompatible{\sheafGermNegRaw{X}{F}{x}}{P}{E}$ by
+        \obv{sheaf_germ_raw_compatible}.
+    $(U,s)\in P$ and $(V,t)\in P$ by \obv{sheaf_germ_pair_intro}.
+    $\SheafGermMk{X}{F}{x}{U}{s}+_{K}\SheafGermMk{X}{F}{x}{V}{t}=
+        \apply{\sheafGermAddRaw{X}{F}{x}}{((U,s),(V,t))}$ and
+        $\SheafGermMk{X}{F}{x}{U}{s}*_{K}\SheafGermMk{X}{F}{x}{V}{t}=
+        \apply{\sheafGermMulRaw{X}{F}{x}}{((U,s),(V,t))}$ and
+        $-_{K}\SheafGermMk{X}{F}{x}{U}{s}=\apply{\sheafGermNegRaw{X}{F}{x}}{(U,s)}$ by
+        \auto{sheaf_stalk_fields,sheaf_stalk_add,sheaf_stalk_mul,sheaf_stalk_neg,
+            sheaf_germ_mk,quotient_binary_descent_apply,quotient_descent_apply}.
+    $\apply{\sheafGermAddRaw{X}{F}{x}}{((U,s),(V,t))}=
+        \SheafGermMk{X}{F}{x}{U\inter V}{
+            \SheafResApply{F}{U}{U\inter V}{s}+_{\SheafSec{F}{U\inter V}}\SheafResApply{F}{V}{U\inter V}{t}}$ and
+        $\apply{\sheafGermMulRaw{X}{F}{x}}{((U,s),(V,t))}=
+        \SheafGermMk{X}{F}{x}{U\inter V}{
+            \SheafResApply{F}{U}{U\inter V}{s}*_{\SheafSec{F}{U\inter V}}\SheafResApply{F}{V}{U\inter V}{t}}$ and
+        $\apply{\sheafGermNegRaw{X}{F}{x}}{(U,s)}=\SheafGermMk{X}{F}{x}{U}{-_{\SheafSec{F}{U}}s}$ by
+        \auto{sheaf_germ_add_raw,sheaf_germ_mul_raw,sheaf_germ_neg_raw,
+            logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq}.
+    $\carrier[X]\in\opens[X]$ and $U\subseteq\carrier[X]$ by \obv{carrier_open,opens_type}.
+    $\SheafSec{F}{\carrier[X]}$ is a ring and $\SheafSec{F}{U}$ is a ring by
+        \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+    $\SheafResApply{F}{\carrier[X]}{U}{\ringZero[\SheafSec{F}{\carrier[X]}]}=\ringZero[\SheafSec{F}{U}]$ and
+        $\SheafResApply{F}{\carrier[X]}{U}{\ringOne[\SheafSec{F}{\carrier[X]}]}=\ringOne[\SheafSec{F}{U}]$ by
+        \auto{ring_presheaf_res_ops,ring_zero_type,ring_one_type}.
+    $\SheafGermMk{X}{F}{x}{U}{\ringZero[\SheafSec{F}{U}]}=\ringZero[K]$ and
+        $\SheafGermMk{X}{F}{x}{U}{\ringOne[\SheafSec{F}{U}]}=\ringOne[K]$ by
+        \auto{sheaf_stalk_fields,sheaf_germ_mk_res_eq,ring_zero_type,ring_one_type}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Same-open arithmetic on germs in a stalk]\label{sheaf_germ_mk_same_open_ops}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $x\in\carrier[X]$ and $K=\SheafStalk{X}{F}{x}$.
+    Let $U\in\opens[X]$.
+    Suppose $x\in U$.
+    Let $s,t\in\carrier[\SheafSec{F}{U}]$.
+    Then
+        $\SheafGermMk{X}{F}{x}{U}{s}+_{K}\SheafGermMk{X}{F}{x}{U}{t}=
+            \SheafGermMk{X}{F}{x}{U}{s+_{\SheafSec{F}{U}}t}$ and
+        $\SheafGermMk{X}{F}{x}{U}{s}*_{K}\SheafGermMk{X}{F}{x}{U}{t}=
+            \SheafGermMk{X}{F}{x}{U}{s*_{\SheafSec{F}{U}}t}$.
+\end{proposition}
+\begin{proof}
+    $U\inter U=U$ by \obv{inter_idempotent}.
+    $\SheafResApply{F}{U}{U}{s}=s$ and $\SheafResApply{F}{U}{U}{t}=t$ by
+        \auto{ring_presheaf_res_eval,subseteq_refl}.
+    Follows by \auto{sheaf_germ_mk_ops}.
+\end{proof}
+
+\begin{theorem}[The stalk of a ring presheaf is an exact commutative ring]\label{sheaf_stalk_is_commutative_ring}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $x\in\carrier[X]$.
+    Then $\SheafStalk{X}{F}{x}$ is an exact commutative ring.
+\end{theorem}
+\begin{proof}
+    Let $K=\SheafStalk{X}{F}{x}$, $P=\SheafGermPairs{X}{F}{x}$, $E=\SheafGermRel{X}{F}{x}$,
+        and $Q=\SheafStalkCarrier{X}{F}{x}$.
+    $E$ is an equivalence on $P$ by \obv{sheaf_germ_rel_is_equivalence}.
+    $\sheafGermAddRaw{X}{F}{x}\in\funs{P\times P}{Q}$ and
+        $\sheafGermMulRaw{X}{F}{x}\in\funs{P\times P}{Q}$ and
+        $\sheafGermNegRaw{X}{F}{x}\in\funs{P}{Q}$ and
+        $\quotientBinaryCompatible{\sheafGermAddRaw{X}{F}{x}}{P}{E}{P}{E}$ and
+        $\quotientBinaryCompatible{\sheafGermMulRaw{X}{F}{x}}{P}{E}{P}{E}$ and
+        $\quotientCompatible{\sheafGermNegRaw{X}{F}{x}}{P}{E}$ by
+        \obv{sheaf_germ_raw_compatible}.
+    $\ringAdd[K]\in\funs{\carrier[K]\times\carrier[K]}{\carrier[K]}$ and
+        $\ringMul[K]\in\funs{\carrier[K]\times\carrier[K]}{\carrier[K]}$ and
+        $\ringNeg[K]\in\funs{\carrier[K]}{\carrier[K]}$ by
+        \auto{sheaf_stalk_fields,sheaf_stalk_add,sheaf_stalk_mul,sheaf_stalk_neg,
+            sheaf_stalk_carrier,quotient_binary_descent_type,quotient_descent_type}.
+    $\carrier[X]\in\opens[X]$ and $\SheafSec{F}{\carrier[X]}$ is a ring by
+        \obv{carrier_open,ring_presheaf_sec_ring,commutative_ring_is_ring}.
+    $\ringZero[K]\in\carrier[K]$ and $\ringOne[K]\in\carrier[K]$ by
+        \auto{sheaf_stalk_fields,sheaf_germ_mk_laws,ring_zero_type,ring_one_type}.
+    Show that for all $g_1,g_2,g_3\in\carrier[K]$ there exists $W\in\opens[X]$ such that
+        there exist $s_1,s_2,s_3\in\carrier[\SheafSec{F}{W}]$ such that
+            $x\in W$ and
+            $g_1=\SheafGermMk{X}{F}{x}{W}{s_1}$ and
+            $g_2=\SheafGermMk{X}{F}{x}{W}{s_2}$ and
+            $g_3=\SheafGermMk{X}{F}{x}{W}{s_3}$.
+    \begin{subproof}
+        Fix $g_1,g_2,g_3\in\carrier[K]$.
+        Take $U_1\in\opens[X]$ such that there exists $a_1\in\carrier[\SheafSec{F}{U_1}]$ such that
+            $x\in U_1$ and $g_1=\SheafGermMk{X}{F}{x}{U_1}{a_1}$ by
+            \auto{sheaf_stalk_fields,sheaf_stalk_carrier_iff}.
+        Take $a_1\in\carrier[\SheafSec{F}{U_1}]$ such that $x\in U_1$ and $g_1=\SheafGermMk{X}{F}{x}{U_1}{a_1}$.
+        Take $U_2\in\opens[X]$ such that there exists $a_2\in\carrier[\SheafSec{F}{U_2}]$ such that
+            $x\in U_2$ and $g_2=\SheafGermMk{X}{F}{x}{U_2}{a_2}$ by
+            \auto{sheaf_stalk_fields,sheaf_stalk_carrier_iff}.
+        Take $a_2\in\carrier[\SheafSec{F}{U_2}]$ such that $x\in U_2$ and $g_2=\SheafGermMk{X}{F}{x}{U_2}{a_2}$.
+        Take $U_3\in\opens[X]$ such that there exists $a_3\in\carrier[\SheafSec{F}{U_3}]$ such that
+            $x\in U_3$ and $g_3=\SheafGermMk{X}{F}{x}{U_3}{a_3}$ by
+            \auto{sheaf_stalk_fields,sheaf_stalk_carrier_iff}.
+        Take $a_3\in\carrier[\SheafSec{F}{U_3}]$ such that $x\in U_3$ and $g_3=\SheafGermMk{X}{F}{x}{U_3}{a_3}$.
+        Let $W=(U_1\inter U_2)\inter U_3$.
+        $W\in\opens[X]$ and $x\in W$ by \obv{opens_inter,inter_intro}.
+        $W\subseteq U_1$ and $W\subseteq U_2$ and $W\subseteq U_3$ by
+            \auto{inter_lower_left,inter_lower_right,subseteq_transitive}.
+        Let $s_1=\SheafResApply{F}{U_1}{W}{a_1}$ and $s_2=\SheafResApply{F}{U_2}{W}{a_2}$.
+        Let $s_3=\SheafResApply{F}{U_3}{W}{a_3}$.
+        $s_1,s_2,s_3\in\carrier[\SheafSec{F}{W}]$ by \auto{ring_presheaf_res_eval,subseteq_refl}.
+        $g_1=\SheafGermMk{X}{F}{x}{W}{s_1}$ and $g_2=\SheafGermMk{X}{F}{x}{W}{s_2}$ and
+            $g_3=\SheafGermMk{X}{F}{x}{W}{s_3}$ by \obv{sheaf_germ_mk_res_eq}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $g_1,g_2,g_3\in\carrier[K]$ we have
+        $((g_1+_{K}g_2)+_{K}g_3)=(g_1+_{K}(g_2+_{K}g_3))$ and
+        $(g_1+_{K}g_2)=(g_2+_{K}g_1)$ and
+        $(g_1+_{K}\ringZero[K])=g_1$ and $(\ringZero[K]+_{K}g_1)=g_1$ and
+        $(g_1+_{K}(-_{K}g_1))=\ringZero[K]$ and $((-_{K}g_1)+_{K}g_1)=\ringZero[K]$ and
+        $((g_1*_{K}g_2)*_{K}g_3)=(g_1*_{K}(g_2*_{K}g_3))$ and
+        $(g_1*_{K}g_2)=(g_2*_{K}g_1)$ and
+        $(\ringOne[K]*_{K}g_1)=g_1$ and
+        $(g_1*_{K}\ringOne[K])=g_1$ and
+        $(g_1*_{K}(g_2+_{K}g_3))=((g_1*_{K}g_2)+_{K}(g_1*_{K}g_3))$ and
+        $((g_1+_{K}g_2)*_{K}g_3)=((g_1*_{K}g_3)+_{K}(g_2*_{K}g_3))$.
+    \begin{subproof}
+        Fix $g_1,g_2,g_3\in\carrier[K]$.
+        Take $W\in\opens[X]$ such that there exist $s_1,s_2,s_3\in\carrier[\SheafSec{F}{W}]$ such that
+            $x\in W$ and
+            $g_1=\SheafGermMk{X}{F}{x}{W}{s_1}$ and
+            $g_2=\SheafGermMk{X}{F}{x}{W}{s_2}$ and
+            $g_3=\SheafGermMk{X}{F}{x}{W}{s_3}$ by \auto.
+        Take $s_1,s_2,s_3\in\carrier[\SheafSec{F}{W}]$ such that
+            $x\in W$ and
+            $g_1=\SheafGermMk{X}{F}{x}{W}{s_1}$ and
+            $g_2=\SheafGermMk{X}{F}{x}{W}{s_2}$ and
+            $g_3=\SheafGermMk{X}{F}{x}{W}{s_3}$.
+        Let $R=\SheafSec{F}{W}$.
+        $R$ is a commutative ring and $R$ is a ring by
+            \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+        $\ringZero[K]=\SheafGermMk{X}{F}{x}{W}{\ringZero[R]}$ and
+            $\ringOne[K]=\SheafGermMk{X}{F}{x}{W}{\ringOne[R]}$ and
+            $-_{K}g_1=\SheafGermMk{X}{F}{x}{W}{-_{R}s_1}$ by \obv{sheaf_germ_mk_ops}.
+        $((g_1+_{K}g_2)+_{K}g_3)=(g_1+_{K}(g_2+_{K}g_3))$ and
+            $(g_1+_{K}g_2)=(g_2+_{K}g_1)$ and
+            $(g_1+_{K}\ringZero[K])=g_1$ and $(\ringZero[K]+_{K}g_1)=g_1$ and
+            $(g_1+_{K}(-_{K}g_1))=\ringZero[K]$ and $((-_{K}g_1)+_{K}g_1)=\ringZero[K]$ by
+            \auto{sheaf_germ_mk_same_open_ops,ring_add_type,ring_zero_type,ring_neg_type,
+                ring_add_associative,ring_add_commutative,ring_add_zero_left,ring_add_zero_right,
+                ring_add_inverse_left,ring_add_inverse_right}.
+        $((g_1*_{K}g_2)*_{K}g_3)=(g_1*_{K}(g_2*_{K}g_3))$ and
+            $(g_1*_{K}g_2)=(g_2*_{K}g_1)$ and
+            $(\ringOne[K]*_{K}g_1)=g_1$ and
+            $(g_1*_{K}\ringOne[K])=g_1$ by
+            \auto{sheaf_germ_mk_same_open_ops,ring_mul_type,ring_one_type,
+                ring_mul_associative,commutative_ring_mul_commutative,ring_mul_one_left,ring_mul_one_right}.
+        $s_1*_{R}(s_2+_{R}s_3)=(s_1*_{R}s_2)+_{R}(s_1*_{R}s_3)$ and
+            $(s_1+_{R}s_2)*_{R}s_3=(s_1*_{R}s_3)+_{R}(s_2*_{R}s_3)$ by
+            \obv{ring_distributive_left,ring_distributive_right}.
+        $g_2+_{K}g_3=\SheafGermMk{X}{F}{x}{W}{s_2+_{R}s_3}$ and
+            $g_1*_{K}g_2=\SheafGermMk{X}{F}{x}{W}{s_1*_{R}s_2}$ and
+            $g_1*_{K}g_3=\SheafGermMk{X}{F}{x}{W}{s_1*_{R}s_3}$ and
+            $g_1+_{K}g_2=\SheafGermMk{X}{F}{x}{W}{s_1+_{R}s_2}$ and
+            $g_2*_{K}g_3=\SheafGermMk{X}{F}{x}{W}{s_2*_{R}s_3}$ by
+            \obv{sheaf_germ_mk_same_open_ops}.
+        $(g_1*_{K}(g_2+_{K}g_3))=((g_1*_{K}g_2)+_{K}(g_1*_{K}g_3))$ by
+            \auto{sheaf_germ_mk_same_open_ops,ring_add_type,ring_mul_type}.
+        $((g_1+_{K}g_2)*_{K}g_3)=((g_1*_{K}g_3)+_{K}(g_2*_{K}g_3))$ by
+            \auto{sheaf_germ_mk_same_open_ops,ring_add_type,ring_mul_type}.
+        Follows by \auto.
+    \end{subproof}
+    $K$ is a ring by \auto{sheaf_stalk,sheaf_stalk_fields,ring,commutative_ringaggregateexact}.
+    Follows by \auto{sheaf_stalk,sheaf_stalk_fields,commutative_ring,commutative_ringaggregateexact}.
+\end{proof}
+
+\subsection{Germ homomorphisms and universal property of stalks}
+
+\begin{definition}[Germ homomorphism from sections to the stalk]\label{sheaf_germ_map}
+    % @doc canonical ring homomorphism `\gamma_{U,x} : F(U) -> F_x` sending a section `s` to its germ `[s]_x`
+    % @render \gamma^{#2}_{#4,#3}
+    % @hide X
+    $\SheafGermMap{X}{F}{x}{U}=
+        \graphOnDomainOp{\carrier[\SheafSec{F}{U}]}{s}{\SheafGermMk{X}{F}{x}{U}{s}}$.
+\end{definition}
+
+\begin{theorem}[Germ maps are compatible ring homomorphisms]\label{sheaf_germ_map_is_ring_hom}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $x\in\carrier[X]$.
+    Let $U,V\in\opens[X]$.
+    Suppose $x\in V$ and $V\subseteq U$.
+    Then
+    \begin{enumerate}
+        \item $\SheafGermMap{X}{F}{x}{U}$ is a ring homomorphism from $\SheafSec{F}{U}$ to $\SheafStalk{X}{F}{x}$
+        \item for every $s\in\carrier[\SheafSec{F}{U}]$ we have
+            $\apply{\SheafGermMap{X}{F}{x}{U}}{s}=\SheafGermMk{X}{F}{x}{U}{s}$
+        \item $\SheafGermMap{X}{F}{x}{V}\circ\SheafRes{F}{U}{V}=\SheafGermMap{X}{F}{x}{U}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $x\in U$ by \obv{subseteq}.
+    Let $R=\SheafSec{F}{U}$ and $K=\SheafStalk{X}{F}{x}$.
+    Let $g=\SheafGermMap{X}{F}{x}{U}$.
+    $R$ is a ring and $K$ is a ring by
+        \obv{ring_presheaf_sec_ring,sheaf_stalk_is_commutative_ring,commutative_ring_is_ring}.
+    For every $s\in\carrier[R]$ we have $\apply{g}{s}=\SheafGermMk{X}{F}{x}{U}{s}$ by
+        \auto{sheaf_germ_map,logical_graph_on_domain_apply}.
+    For every $s\in\carrier[R]$ we have $\apply{g}{s}\in\carrier[K]$ by
+        \auto{sheaf_stalk_fields,sheaf_germ_mk_laws}.
+    $g\in\funs{\carrier[R]}{\carrier[K]}$ by
+        \auto{sheaf_germ_map,logical_graph_on_domain_function,funs_is_function,funs,funs_intro}.
+    $\groupHom{g}{\AdditiveGroup{R}}{\AdditiveGroup{K}}$ by
+        \auto{group_hom,additive_group_is_exact_commutative_group,commutative_group_is_group,
+            additive_group_fields,sheaf_germ_mk_same_open_ops,ring_add_type}.
+    $g$ is a monoid homomorphism from $\MultiplicativeMonoid{R}$ to $\MultiplicativeMonoid{K}$ by
+        \auto{monoid_hom,magma_hom,multiplicative_monoid_is_exact_monoid,monoid_is_magma,
+            multiplicative_monoid_fields,sheaf_germ_mk_same_open_ops,sheaf_germ_mk_ops,ring_mul_type,ring_one_type}.
+    $g$ is a ring homomorphism from $R$ to $K$ by \obv{ring_hom}.
+    Let $h=\SheafGermMap{X}{F}{x}{V}$.
+    For every $s\in\carrier[\SheafSec{F}{V}]$ we have $\apply{h}{s}\in\carrier[K]$ by
+        \auto{sheaf_germ_map,logical_graph_on_domain_apply,sheaf_stalk_fields,sheaf_germ_mk_laws}.
+    $h\in\funs{\carrier[\SheafSec{F}{V}]}{\carrier[K]}$ by
+        \auto{sheaf_germ_map,logical_graph_on_domain_function,funs_is_function,funs,funs_intro}.
+    $\SheafRes{F}{U}{V}\in\funs{\carrier[R]}{\carrier[\SheafSec{F}{V}]}$ by
+        \obv{ring_presheaf_res_hom,ring_hom_type}.
+    $h\circ\SheafRes{F}{U}{V}\in\funs{\carrier[R]}{\carrier[K]}$ by \obv{funs_circ}.
+    Show that for every $s\in\carrier[R]$ we have
+        $\apply{h\circ\SheafRes{F}{U}{V}}{s}=\apply{g}{s}$.
+    \begin{subproof}
+        Fix $s\in\carrier[R]$.
+        $\apply{h\circ\SheafRes{F}{U}{V}}{s}=\apply{h}{\SheafResApply{F}{U}{V}{s}}$ by
+            \auto{sheaf_res_apply,circ_apply,funs_elim,funs_ran}.
+        $\SheafResApply{F}{U}{V}{s}\in\carrier[\SheafSec{F}{V}]$ by
+            \auto{ring_presheaf_res_eval,subseteq_refl}.
+        $\apply{h}{\SheafResApply{F}{U}{V}{s}}=\SheafGermMk{X}{F}{x}{V}{\SheafResApply{F}{U}{V}{s}}$ by
+            \auto{sheaf_germ_map,logical_graph_on_domain_apply}.
+        Follows by \auto{sheaf_germ_mk_res_eq}.
+    \end{subproof}
+    $h\circ\SheafRes{F}{U}{V}=g$ by \obv{typed_functions_equal_from_agreement}.
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Raw stalk lift map]\label{sheaf_stalk_lift_raw}
+    % @doc representative-level descent map `(U,s) |-> h(U)(s)` from germ pairs at `x` to a target ring
+    % @render \mathrm{lift}^{\mathrm{raw}}_{#4}
+    % @hide X F x
+    $\sheafStalkLiftRaw{X}{F}{x}{h}=
+        \graphOnDomainOp{\SheafGermPairs{X}{F}{x}}{p}{\apply{\apply{h}{\fst{p}}}{\snd{p}}}$.
+\end{definition}
+
+\begin{definition}[Universal stalk homomorphism]\label{sheaf_stalk_lift}
+    % @doc unique ring homomorphism `F_x -> T` induced by a compatible family `h` of ring homomorphisms `h(U) : F(U) -> T` on open neighbourhoods of `x`
+    % @render \mathrm{lim}_{#2,#3}(#4)
+    % @hide X
+    $\SheafStalkLift{X}{F}{x}{h}=
+        \quotientDescent{\sheafStalkLiftRaw{X}{F}{x}{h}}{\SheafGermPairs{X}{F}{x}}{\SheafGermRel{X}{F}{x}}$.
+\end{definition}
+
+\begin{theorem}[Universal property of the stalk ring]\label{sheaf_stalk_universal}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $x\in\carrier[X]$ and $T$ be a ring.
+    Suppose for every $U\in\opens[X]$ such that $x\in U$ we have
+        $\apply{h}{U}$ is a ring homomorphism from $\SheafSec{F}{U}$ to $T$.
+    Suppose for all $U,V\in\opens[X]$ such that $x\in V$ and $V\subseteq U$ we have
+        $\apply{h}{V}\circ\SheafRes{F}{U}{V}=\apply{h}{U}$.
+    Let $u=\SheafStalkLift{X}{F}{x}{h}$.
+    Then
+    \begin{enumerate}
+        \item $u$ is a ring homomorphism from $\SheafStalk{X}{F}{x}$ to $T$
+        \item for every $U\in\opens[X]$ such that $x\in U$ we have
+            $u\circ\SheafGermMap{X}{F}{x}{U}=\apply{h}{U}$ and
+            for every $s\in\carrier[\SheafSec{F}{U}]$ we have
+                $\apply{u}{\SheafGermMk{X}{F}{x}{U}{s}}=\apply{\apply{h}{U}}{s}$
+        \item for every $v$ such that
+            $v$ is a ring homomorphism from $\SheafStalk{X}{F}{x}$ to $T$ and
+            (for every $U\in\opens[X]$ such that $x\in U$ we have
+                $v\circ\SheafGermMap{X}{F}{x}{U}=\apply{h}{U}$)
+            we have $v=u$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $P=\SheafGermPairs{X}{F}{x}$, $E=\SheafGermRel{X}{F}{x}$, $K=\SheafStalk{X}{F}{x}$,
+        and $r=\sheafStalkLiftRaw{X}{F}{x}{h}$.
+    $E$ is an equivalence on $P$ by \obv{sheaf_germ_rel_is_equivalence}.
+    $K$ is a ring by \obv{sheaf_stalk_is_commutative_ring,commutative_ring_is_ring}.
+    Show that $r\in\funs{P}{\carrier[T]}$ and $\quotientCompatible{r}{P}{E}$.
+    \begin{subproof}
+        Show that for every $p\in P$ we have $\apply{r}{p}\in\carrier[T]$.
+        \begin{subproof}
+            Fix $p\in P$.
+            Take $U\in\opens[X]$ such that there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+                $x\in U$ and $p=(U,s)$ by \obv{sheaf_germ_pairs_iff}.
+            Take $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $p=(U,s)$.
+            $\apply{r}{p}=\apply{\apply{h}{U}}{s}$ by
+                \auto{sheaf_stalk_lift_raw,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+            Follows by \auto{ring_hom_apply_type}.
+        \end{subproof}
+        $r\in\funs{P}{\carrier[T]}$ by
+            \auto{sheaf_stalk_lift_raw,logical_graph_on_domain_function,funs_is_function,funs,
+                funs_intro}.
+        Show that for all $p,q\in P$ such that $p\mathrel{E}q$ we have $\apply{r}{p}=\apply{r}{q}$.
+        \begin{subproof}
+            Fix $p,q\in P$.
+            Assume $p\mathrel{E}q$.
+            Take $U\in\opens[X]$ such that there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+                $x\in U$ and $p=(U,s)$ by \obv{sheaf_germ_pairs_iff}.
+            Take $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $p=(U,s)$.
+            Take $V\in\opens[X]$ such that there exists $t\in\carrier[\SheafSec{F}{V}]$ such that
+                $x\in V$ and $q=(V,t)$ by \obv{sheaf_germ_pairs_iff}.
+            Take $t\in\carrier[\SheafSec{F}{V}]$ such that $x\in V$ and $q=(V,t)$.
+            Take $W\in\opens[X]$ such that $x\in W$ and $W\subseteq U$ and $W\subseteq V$ and
+                $\SheafResApply{F}{U}{W}{s}=\SheafResApply{F}{V}{W}{t}$ by
+                \auto{sheaf_germ_rel_iff}.
+            $\apply{h}{W}\in\funs{\carrier[\SheafSec{F}{W}]}{\carrier[T]}$ and
+                $\SheafRes{F}{U}{W}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{F}{W}]}$ and
+                $\SheafRes{F}{V}{W}\in\funs{\carrier[\SheafSec{F}{V}]}{\carrier[\SheafSec{F}{W}]}$ by
+                \auto{ring_presheaf_res_hom,ring_hom_type}.
+            $\apply{\apply{h}{U}}{s}=\apply{\apply{h}{W}\circ\SheafRes{F}{U}{W}}{s}=
+                \apply{\apply{h}{W}}{\SheafResApply{F}{U}{W}{s}}$ and
+                $\apply{\apply{h}{V}}{t}=\apply{\apply{h}{W}\circ\SheafRes{F}{V}{W}}{t}=
+                \apply{\apply{h}{W}}{\SheafResApply{F}{V}{W}{t}}$ by
+                \auto{sheaf_res_apply,circ_apply,funs_elim,funs_ran}.
+            $\apply{r}{p}=\apply{\apply{h}{U}}{s}$ and $\apply{r}{q}=\apply{\apply{h}{V}}{t}$ by
+                \auto{sheaf_stalk_lift_raw,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{quotient_compatible}.
+    \end{subproof}
+    $u\in\funs{\carrier[K]}{\carrier[T]}$ by
+        \auto{sheaf_stalk_lift,sheaf_stalk_fields,sheaf_stalk_carrier,quotient_descent_type}.
+    Show that for every $U\in\opens[X]$ such that $x\in U$ we have
+        for every $s\in\carrier[\SheafSec{F}{U}]$ we have
+            $\apply{u}{\SheafGermMk{X}{F}{x}{U}{s}}=\apply{\apply{h}{U}}{s}$.
+    \begin{subproof}
+        Fix $U\in\opens[X]$.
+        Assume $x\in U$.
+        Fix $s\in\carrier[\SheafSec{F}{U}]$.
+        $(U,s)\in P$ by \obv{sheaf_germ_pair_intro}.
+        $\apply{u}{\SheafGermMk{X}{F}{x}{U}{s}}=\apply{r}{(U,s)}$ by
+            \auto{sheaf_stalk_lift,sheaf_germ_mk,quotient_descent_apply}.
+        Follows by \auto{sheaf_stalk_lift_raw,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+    \end{subproof}
+    Show that for all $g_1,g_2\in\carrier[K]$ we have
+        $\apply{u}{g_1+_{K}g_2}=\apply{u}{g_1}+_{T}\apply{u}{g_2}$ and
+        $\apply{u}{g_1*_{K}g_2}=\apply{u}{g_1}*_{T}\apply{u}{g_2}$.
+    \begin{subproof}
+        Fix $g_1,g_2\in\carrier[K]$.
+        Take $U_1\in\opens[X]$ such that there exists $a_1\in\carrier[\SheafSec{F}{U_1}]$ such that
+            $x\in U_1$ and $g_1=\SheafGermMk{X}{F}{x}{U_1}{a_1}$ by
+            \auto{sheaf_stalk_fields,sheaf_stalk_carrier_iff}.
+        Take $a_1\in\carrier[\SheafSec{F}{U_1}]$ such that $x\in U_1$ and $g_1=\SheafGermMk{X}{F}{x}{U_1}{a_1}$.
+        Take $U_2\in\opens[X]$ such that there exists $a_2\in\carrier[\SheafSec{F}{U_2}]$ such that
+            $x\in U_2$ and $g_2=\SheafGermMk{X}{F}{x}{U_2}{a_2}$ by
+            \auto{sheaf_stalk_fields,sheaf_stalk_carrier_iff}.
+        Take $a_2\in\carrier[\SheafSec{F}{U_2}]$ such that $x\in U_2$ and $g_2=\SheafGermMk{X}{F}{x}{U_2}{a_2}$.
+        Let $W=U_1\inter U_2$.
+        $W\in\opens[X]$ and $x\in W$ and $W\subseteq U_1$ and $W\subseteq U_2$ by
+            \obv{opens_inter,inter_intro,inter_lower_left,inter_lower_right}.
+        Let $s_1=\SheafResApply{F}{U_1}{W}{a_1}$ and $s_2=\SheafResApply{F}{U_2}{W}{a_2}$.
+        $s_1,s_2\in\carrier[\SheafSec{F}{W}]$ by \auto{ring_presheaf_res_eval,subseteq_refl}.
+        $g_1=\SheafGermMk{X}{F}{x}{W}{s_1}$ and $g_2=\SheafGermMk{X}{F}{x}{W}{s_2}$ by
+            \obv{sheaf_germ_mk_res_eq}.
+        $\SheafSec{F}{W}$ is a ring by \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+        $g_1+_{K}g_2=\SheafGermMk{X}{F}{x}{W}{s_1+_{\SheafSec{F}{W}}s_2}$ and
+            $g_1*_{K}g_2=\SheafGermMk{X}{F}{x}{W}{s_1*_{\SheafSec{F}{W}}s_2}$ by
+            \obv{sheaf_germ_mk_same_open_ops}.
+        Follows by \auto{ring_add_type,ring_mul_type,ring_hom_add,ring_hom_mul}.
+    \end{subproof}
+    $\carrier[X]\in\opens[X]$ and $\SheafSec{F}{\carrier[X]}$ is a ring by
+        \obv{carrier_open,ring_presheaf_sec_ring,commutative_ring_is_ring}.
+    $\apply{u}{\ringOne[K]}=\ringOne[T]$ by
+        \auto{sheaf_stalk_fields,ring_one_type,ring_hom_one}.
+    $\groupHom{u}{\AdditiveGroup{K}}{\AdditiveGroup{T}}$ by
+        \auto{group_hom,additive_group_is_exact_commutative_group,commutative_group_is_group,
+            additive_group_fields}.
+    $u$ is a monoid homomorphism from $\MultiplicativeMonoid{K}$ to $\MultiplicativeMonoid{T}$ by
+        \auto{monoid_hom,magma_hom,multiplicative_monoid_is_exact_monoid,monoid_is_magma,
+            multiplicative_monoid_fields}.
+    $u$ is a ring homomorphism from $K$ to $T$ by \obv{ring_hom}.
+    Show that for every $U\in\opens[X]$ such that $x\in U$ we have
+        $u\circ\SheafGermMap{X}{F}{x}{U}=\apply{h}{U}$.
+    \begin{subproof}
+        Fix $U\in\opens[X]$.
+        Assume $x\in U$.
+        $\SheafGermMap{X}{F}{x}{U}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[K]}$ and
+            $\apply{h}{U}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[T]}$ by
+            \auto{sheaf_germ_map_is_ring_hom,ring_hom_type,subseteq_refl}.
+        $u\circ\SheafGermMap{X}{F}{x}{U}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[T]}$ by
+            \obv{funs_circ}.
+        For every $s\in\carrier[\SheafSec{F}{U}]$ we have
+            $\apply{u\circ\SheafGermMap{X}{F}{x}{U}}{s}=\apply{\apply{h}{U}}{s}$ by
+            \auto{circ_apply,funs_elim,funs_ran,sheaf_germ_map_is_ring_hom,subseteq_refl}.
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that for every $v$ such that
+        $v$ is a ring homomorphism from $K$ to $T$ and
+        (for every $U\in\opens[X]$ such that $x\in U$ we have
+            $v\circ\SheafGermMap{X}{F}{x}{U}=\apply{h}{U}$)
+        we have $v=u$.
+    \begin{subproof}
+        Fix $v$.
+        Assume $v$ is a ring homomorphism from $K$ to $T$.
+        Assume for every $U\in\opens[X]$ such that $x\in U$ we have
+            $v\circ\SheafGermMap{X}{F}{x}{U}=\apply{h}{U}$.
+        $v\in\funs{\carrier[K]}{\carrier[T]}$ by \obv{ring_hom_type}.
+        Show that for every $g\in\carrier[K]$ we have $\apply{v}{g}=\apply{u}{g}$.
+        \begin{subproof}
+            Fix $g\in\carrier[K]$.
+            Take $U\in\opens[X]$ such that there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+                $x\in U$ and $g=\SheafGermMk{X}{F}{x}{U}{s}$ by
+                \auto{sheaf_stalk_fields,sheaf_stalk_carrier_iff}.
+            Take $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $g=\SheafGermMk{X}{F}{x}{U}{s}$.
+            $\SheafGermMap{X}{F}{x}{U}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[K]}$ by
+                \auto{sheaf_germ_map_is_ring_hom,ring_hom_type,subseteq_refl}.
+            $\apply{v}{g}=\apply{v\circ\SheafGermMap{X}{F}{x}{U}}{s}$ by
+                \auto{circ_apply,funs_elim,funs_ran,sheaf_germ_map_is_ring_hom,subseteq_refl}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Induced stalk homomorphisms and open-restriction stalks}
+
+\begin{definition}[Family of maps inducing a stalk homomorphism]\label{sheaf_stalk_map_family}
+    % @doc compatible family `V |-> gamma_{f^{-1}(V),x} \circ m(V)` for constructing the induced stalk homomorphism
+    % @render \mathrm{fam}_{#3,#6,#7}
+    % @hide X Y F G
+    $\sheafStalkMapFamily{X}{Y}{f}{F}{G}{m}{x}=
+        \graphOnDomainOp{\opens[Y]}{V}{\SheafGermMap{X}{G}{x}{\preimg{f}{V}}\circ\apply{m}{V}}$.
+\end{definition}
+
+\begin{definition}[Induced stalk homomorphism]\label{sheaf_stalk_map}
+    % @doc induced stalk ring homomorphism `m_x : F_{f(x)} -> G_x` associated with `f : X -> Y` and `m : F -> f_* G`
+    % @render {#6}_{#7}
+    % @hide X Y f F G
+    $\SheafStalkMap{X}{Y}{f}{F}{G}{m}{x}=
+        \SheafStalkLift{Y}{F}{\apply{f}{x}}{\sheafStalkMapFamily{X}{Y}{f}{F}{G}{m}{x}}$.
+\end{definition}
+
+\begin{theorem}[Properties of induced stalk homomorphisms]\label{sheaf_stalk_map_spec}
+    Suppose $f$ is continuous from $X$ to $Y$.
+    Suppose $F$ is a ring presheaf on $Y$ and $G$ is a ring presheaf on $X$.
+    Suppose $m$ is a ring presheaf morphism from $F$ to $\PushforwardRingSheaf{X}{Y}{f}{G}$ on $Y$.
+    Let $x\in\carrier[X]$ and $y=\apply{f}{x}$.
+    Let $u=\SheafStalkMap{X}{Y}{f}{F}{G}{m}{x}$.
+    Then
+        $u$ is a ring homomorphism from $\SheafStalk{Y}{F}{y}$ to $\SheafStalk{X}{G}{x}$ and
+        for every $V\in\opens[Y]$ such that $y\in V$ we have
+        for every $s\in\carrier[\SheafSec{F}{V}]$ we have
+            $\apply{u}{\SheafGermMk{Y}{F}{y}{V}{s}}=
+                \SheafGermMk{X}{G}{x}{\preimg{f}{V}}{\apply{\apply{m}{V}}{s}}$.
+\end{theorem}
+\begin{proof}
+    $X$ is a topological space and $Y$ is a topological space and
+        $f\in\funs{\carrier[X]}{\carrier[Y]}$ by \obv{continuous_map}.
+    $y\in\carrier[Y]$ by \obv{funs_type_apply}.
+    Let $h=\sheafStalkMapFamily{X}{Y}{f}{F}{G}{m}{x}$ and $G'=\PushforwardRingSheaf{X}{Y}{f}{G}$.
+    $\SheafStalk{X}{G}{x}$ is a ring by \obv{sheaf_stalk_is_commutative_ring,commutative_ring_is_ring}.
+    Show that for every $V\in\opens[Y]$ such that $y\in V$ we have
+        $\preimg{f}{V}\in\opens[X]$ and $x\in\preimg{f}{V}$ and
+        $\apply{h}{V}=\SheafGermMap{X}{G}{x}{\preimg{f}{V}}\circ\apply{m}{V}$ and
+        $\apply{h}{V}$ is a ring homomorphism from $\SheafSec{F}{V}$ to $\SheafStalk{X}{G}{x}$.
+    \begin{subproof}
+        Fix $V\in\opens[Y]$.
+        Assume $y\in V$.
+        $\preimg{f}{V}\in\opens[X]$ by \obv{continuous_map}.
+        $x\in\preimg{f}{V}$ by \auto{preimg_iff,funs_elim,function_apply_elim}.
+        $\apply{h}{V}=\SheafGermMap{X}{G}{x}{\preimg{f}{V}}\circ\apply{m}{V}$ by
+            \auto{sheaf_stalk_map_family,logical_graph_on_domain_apply}.
+        $\SheafSec{G'}{V}=\SheafSec{G}{\preimg{f}{V}}$ by \obv{pushforward_ring_sheaf_is_exact}.
+        $\apply{m}{V}$ is a ring homomorphism from $\SheafSec{F}{V}$ to $\SheafSec{G}{\preimg{f}{V}}$ by
+            \auto{ring_presheaf_hom}.
+        $\SheafGermMap{X}{G}{x}{\preimg{f}{V}}$ is a ring homomorphism from
+            $\SheafSec{G}{\preimg{f}{V}}$ to $\SheafStalk{X}{G}{x}$ by
+            \auto{sheaf_germ_map_is_ring_hom,subseteq_refl}.
+        Follows by \obv{ring_hom_composition}.
+    \end{subproof}
+    Show that for all $V,W\in\opens[Y]$ such that $y\in W$ and $W\subseteq V$ we have
+        $\apply{h}{W}\circ\SheafRes{F}{V}{W}=\apply{h}{V}$.
+    \begin{subproof}
+        Fix $V,W\in\opens[Y]$.
+        Assume $y\in W$ and $W\subseteq V$.
+        $y\in V$ by \obv{subseteq}.
+        $\preimg{f}{W}\subseteq\preimg{f}{V}$ by \auto{preimg_iff,subseteq}.
+        $\SheafRes{G'}{V}{W}=\SheafRes{G}{\preimg{f}{V}}{\preimg{f}{W}}$ by
+            \obv{pushforward_ring_sheaf_is_exact}.
+        $\SheafRes{G'}{V}{W}\circ\apply{m}{V}=\apply{m}{W}\circ\SheafRes{F}{V}{W}$ by
+            \obv{ring_presheaf_hom}.
+        $\SheafGermMap{X}{G}{x}{\preimg{f}{W}}\circ\SheafRes{G}{\preimg{f}{V}}{\preimg{f}{W}}=
+            \SheafGermMap{X}{G}{x}{\preimg{f}{V}}$ by \auto{sheaf_germ_map_is_ring_hom}.
+        $(\SheafGermMap{X}{G}{x}{\preimg{f}{W}}\circ\apply{m}{W})\circ\SheafRes{F}{V}{W}=
+            \SheafGermMap{X}{G}{x}{\preimg{f}{W}}\circ(\apply{m}{W}\circ\SheafRes{F}{V}{W})$ and
+            $\SheafGermMap{X}{G}{x}{\preimg{f}{W}}\circ(\SheafRes{G}{\preimg{f}{V}}{\preimg{f}{W}}\circ\apply{m}{V})=
+            (\SheafGermMap{X}{G}{x}{\preimg{f}{W}}\circ\SheafRes{G}{\preimg{f}{V}}{\preimg{f}{W}})\circ\apply{m}{V}$ by
+            \obv{circ_assoc}.
+        Follows by \auto.
+    \end{subproof}
+    $u$ is a ring homomorphism from $\SheafStalk{Y}{F}{y}$ to $\SheafStalk{X}{G}{x}$ and
+        for every $V\in\opens[Y]$ such that $y\in V$ we have
+        for every $s\in\carrier[\SheafSec{F}{V}]$ we have
+            $\apply{u}{\SheafGermMk{Y}{F}{y}{V}{s}}=\apply{\apply{h}{V}}{s}$ by
+        \auto{sheaf_stalk_map,sheaf_stalk_universal}.
+    Show that for every $V\in\opens[Y]$ such that $y\in V$ we have
+        for every $s\in\carrier[\SheafSec{F}{V}]$ we have
+            $\apply{\apply{h}{V}}{s}=\SheafGermMk{X}{G}{x}{\preimg{f}{V}}{\apply{\apply{m}{V}}{s}}$.
+    \begin{subproof}
+        Fix $V\in\opens[Y]$.
+        Assume $y\in V$.
+        Fix $s\in\carrier[\SheafSec{F}{V}]$.
+        $\SheafSec{G'}{V}=\SheafSec{G}{\preimg{f}{V}}$ by \obv{pushforward_ring_sheaf_is_exact}.
+        $\apply{m}{V}\in\funs{\carrier[\SheafSec{F}{V}]}{\carrier[\SheafSec{G}{\preimg{f}{V}}]}$ and
+            $\SheafGermMap{X}{G}{x}{\preimg{f}{V}}\in\funs{\carrier[\SheafSec{G}{\preimg{f}{V}}]}{\carrier[\SheafStalk{X}{G}{x}]}$ by
+            \auto{ring_presheaf_hom,sheaf_germ_map_is_ring_hom,ring_hom_type,subseteq_refl}.
+        $\apply{\apply{m}{V}}{s}\in\carrier[\SheafSec{G}{\preimg{f}{V}}]$ by \obv{funs_type_apply}.
+        $\apply{\apply{h}{V}}{s}=\apply{\SheafGermMap{X}{G}{x}{\preimg{f}{V}}}{\apply{\apply{m}{V}}{s}}$ by
+            \auto{circ_apply,funs_elim,funs_ran}.
+        Follows by \auto{sheaf_germ_map_is_ring_hom,subseteq_refl}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Functoriality of induced stalk homomorphisms]\label{sheaf_stalk_map_functorial}
+    Suppose $f$ is continuous from $X$ to $Y$ and $g$ is continuous from $Y$ to $Z$.
+    Suppose $H$ is a ring presheaf on $Z$ and $F$ is a ring presheaf on $Y$ and $G$ is a ring presheaf on $X$.
+    Suppose $n$ is a ring presheaf morphism from $H$ to $\PushforwardRingSheaf{Y}{Z}{g}{F}$ on $Z$ and
+        $m$ is a ring presheaf morphism from $F$ to $\PushforwardRingSheaf{X}{Y}{f}{G}$ on $Y$.
+    Let $p=\RingPresheafComp{Z}{\PushforwardRingHom{Y}{Z}{g}{m}}{n}$.
+    Let $x\in\carrier[X]$ and $y=\apply{f}{x}$.
+    Then
+    \begin{enumerate}
+        \item $g\circ f$ is continuous from $X$ to $Z$
+        \item $p$ is a ring presheaf morphism from $H$ to $\PushforwardRingSheaf{X}{Z}{g\circ f}{G}$ on $Z$
+        \item $\SheafStalkMap{X}{Z}{g\circ f}{H}{G}{p}{x}=
+            \SheafStalkMap{X}{Y}{f}{F}{G}{m}{x}\circ\SheafStalkMap{Y}{Z}{g}{H}{F}{n}{y}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $X$ is a topological space and $Y$ is a topological space and $Z$ is a topological space and
+        $f\in\funs{\carrier[X]}{\carrier[Y]}$ and $g\in\funs{\carrier[Y]}{\carrier[Z]}$ by
+        \obv{continuous_map}.
+    $g\circ f\in\funs{\carrier[X]}{\carrier[Z]}$ by \obv{funs_circ}.
+    Show that for every $W\in\opens[Z]$ we have $\preimg{g\circ f}{W}=\preimg{f}{\preimg{g}{W}}$.
+    \begin{subproof}
+        Fix $W\in\opens[Z]$.
+        Follows by \auto{setext,preimg_iff,circ_apply,funs_elim,funs_ran,funs_type_apply,function_apply_iff}.
+    \end{subproof}
+    For every $W\in\opens[Z]$ we have $\preimg{g\circ f}{W}\in\opens[X]$ by \auto{continuous_map}.
+    $g\circ f$ is continuous from $X$ to $Z$ by \obv{continuous_map}.
+    Let $A=\PushforwardRingSheaf{Y}{Z}{g}{\PushforwardRingSheaf{X}{Y}{f}{G}}$ and
+        $B=\PushforwardRingSheaf{X}{Z}{g\circ f}{G}$.
+    Show that $A=B$.
+    \begin{subproof}
+        $\PushforwardRingSheaf{X}{Y}{f}{G}$ is a ring presheaf on $Y$ by
+            \obv{pushforward_ring_sheaf_is_exact}.
+        $A$ is an exact ring presheaf on $Z$ and $B$ is an exact ring presheaf on $Z$ by
+            \auto{pushforward_ring_sheaf_is_exact}.
+        $\presheafSections[A]$ is a function on $\opens[Z]$ and
+            $\presheafSections[B]$ is a function on $\opens[Z]$ and
+            $\presheafRes[A]$ is a function on $\OpenInclusions{Z}$ and
+            $\presheafRes[B]$ is a function on $\OpenInclusions{Z}$ by
+            \obv{ring_presheaf_sec_dom,ring_presheaf_res_dom}.
+        For every $W\in\opens[Z]$ we have
+            $\apply{\presheafSections[A]}{W}=\apply{\presheafSections[B]}{W}$ by
+            \auto{sheaf_sec,pushforward_ring_sheaf_is_exact,continuous_map}.
+        $\presheafSections[A]=\presheafSections[B]$ by \obv{funext_on_domain}.
+        Show that for every $q\in\OpenInclusions{Z}$ we have
+            $\apply{\presheafRes[A]}{q}=\apply{\presheafRes[B]}{q}$.
+        \begin{subproof}
+            Fix $q\in\OpenInclusions{Z}$.
+            Take $W_1,W_2$ such that $q=(W_1,W_2)$ by \auto{open_inclusions,times_elem_is_tuple}.
+            $W_1\in\opens[Z]$ and $W_2\in\opens[Z]$ and $W_2\subseteq W_1$ by \obv{open_inclusions_iff}.
+            $\preimg{g}{W_1}\in\opens[Y]$ and $\preimg{g}{W_2}\in\opens[Y]$ and
+                $\preimg{g}{W_2}\subseteq\preimg{g}{W_1}$ by \auto{continuous_map,preimg_iff,subseteq}.
+            $\apply{\presheafRes[A]}{q}=\SheafRes{A}{W_1}{W_2}$ and
+                $\apply{\presheafRes[B]}{q}=\SheafRes{B}{W_1}{W_2}$ by \obv{sheaf_res}.
+            $\SheafRes{A}{W_1}{W_2}=\SheafRes{\PushforwardRingSheaf{X}{Y}{f}{G}}{\preimg{g}{W_1}}{\preimg{g}{W_2}}$ and
+                $\SheafRes{\PushforwardRingSheaf{X}{Y}{f}{G}}{\preimg{g}{W_1}}{\preimg{g}{W_2}}=
+                    \SheafRes{G}{\preimg{f}{\preimg{g}{W_1}}}{\preimg{f}{\preimg{g}{W_2}}}$ and
+                $\SheafRes{B}{W_1}{W_2}=\SheafRes{G}{\preimg{g\circ f}{W_1}}{\preimg{g\circ f}{W_2}}$ by
+                \auto{pushforward_ring_sheaf_is_exact}.
+            Follows by \auto.
+        \end{subproof}
+        $\presheafRes[A]=\presheafRes[B]$ by \obv{funext_on_domain}.
+        Follows by structure extensionality.
+    \end{subproof}
+    $\PushforwardRingHom{Y}{Z}{g}{m}$ is a ring presheaf morphism from
+        $\PushforwardRingSheaf{Y}{Z}{g}{F}$ to $B$ on $Z$ by
+        \auto{pushforward_ring_hom_is_hom}.
+    $p$ is a ring presheaf morphism from $H$ to $B$ on $Z$ by
+        \auto{ring_presheaf_hom_id_comp,pushforward_ring_sheaf_is_exact}.
+    Let $z=\apply{g\circ f}{x}$.
+    $y\in\carrier[Y]$ and $z=\apply{g}{y}$ and $z\in\carrier[Z]$ by
+        \auto{funs_type_apply,circ_apply,funs_elim,funs_ran}.
+    Let $u=\SheafStalkMap{X}{Z}{g\circ f}{H}{G}{p}{x}$ and
+        $v=\SheafStalkMap{X}{Y}{f}{F}{G}{m}{x}\circ\SheafStalkMap{Y}{Z}{g}{H}{F}{n}{y}$.
+    $u$ is a ring homomorphism from $\SheafStalk{Z}{H}{z}$ to $\SheafStalk{X}{G}{x}$ and
+        $v$ is a ring homomorphism from $\SheafStalk{Z}{H}{z}$ to $\SheafStalk{X}{G}{x}$ by
+        \auto{sheaf_stalk_map_spec,ring_hom_composition}.
+    $u\in\funs{\carrier[\SheafStalk{Z}{H}{z}]}{\carrier[\SheafStalk{X}{G}{x}]}$ and
+        $v\in\funs{\carrier[\SheafStalk{Z}{H}{z}]}{\carrier[\SheafStalk{X}{G}{x}]}$ by
+        \obv{ring_hom_type}.
+    Show that for every $e\in\carrier[\SheafStalk{Z}{H}{z}]$ we have $\apply{u}{e}=\apply{v}{e}$.
+    \begin{subproof}
+        Fix $e\in\carrier[\SheafStalk{Z}{H}{z}]$.
+        Take $W\in\opens[Z]$ such that there exists $s\in\carrier[\SheafSec{H}{W}]$ such that
+            $z\in W$ and $e=\SheafGermMk{Z}{H}{z}{W}{s}$ by
+            \auto{sheaf_stalk_fields,sheaf_stalk_carrier_iff}.
+        Take $s\in\carrier[\SheafSec{H}{W}]$ such that $z\in W$ and $e=\SheafGermMk{Z}{H}{z}{W}{s}$.
+        $\preimg{g}{W}\in\opens[Y]$ and $y\in\preimg{g}{W}$ by
+            \auto{continuous_map,preimg_iff,funs_elim,function_apply_elim}.
+        $\apply{p}{W}=\apply{m}{\preimg{g}{W}}\circ\apply{n}{W}$ by
+            \auto{ring_presheaf_comp,pushforward_ring_hom,logical_graph_on_domain_apply}.
+        $\apply{n}{W}\in\funs{\carrier[\SheafSec{H}{W}]}{\carrier[\SheafSec{F}{\preimg{g}{W}}]}$ and
+            $\apply{m}{\preimg{g}{W}}\in\funs{\carrier[\SheafSec{F}{\preimg{g}{W}}]}{\carrier[\SheafSec{G}{\preimg{f}{\preimg{g}{W}}}]}$ by
+            \auto{ring_presheaf_hom,pushforward_ring_sheaf_is_exact,ring_hom_type}.
+        $\apply{\apply{n}{W}}{s}\in\carrier[\SheafSec{F}{\preimg{g}{W}}]$ by \obv{funs_type_apply}.
+        $\apply{\apply{p}{W}}{s}=\apply{\apply{m}{\preimg{g}{W}}}{\apply{\apply{n}{W}}{s}}$ by
+            \auto{circ_apply,funs_elim,funs_ran}.
+        $\apply{u}{e}=\SheafGermMk{X}{G}{x}{\preimg{g\circ f}{W}}{\apply{\apply{p}{W}}{s}}$ by
+            \auto{sheaf_stalk_map_spec}.
+        $\SheafStalkMap{Y}{Z}{g}{H}{F}{n}{y}\in\funs{\carrier[\SheafStalk{Z}{H}{z}]}{\carrier[\SheafStalk{Y}{F}{y}]}$ and
+            $\SheafStalkMap{X}{Y}{f}{F}{G}{m}{x}\in\funs{\carrier[\SheafStalk{Y}{F}{y}]}{\carrier[\SheafStalk{X}{G}{x}]}$ by
+            \auto{sheaf_stalk_map_spec,ring_hom_type}.
+        $\apply{v}{e}=\apply{\SheafStalkMap{X}{Y}{f}{F}{G}{m}{x}}{\apply{\SheafStalkMap{Y}{Z}{g}{H}{F}{n}{y}}{e}}$ by
+            \auto{circ_apply,funs_elim,funs_ran}.
+        Follows by \auto{sheaf_stalk_map_spec}.
+    \end{subproof}
+    $u=v$ by \obv{typed_functions_equal_from_agreement}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Stalk isomorphism for open restrictions]\label{open_restrict_stalk_iso}
+    Let $X$ be a topological space and $U\in\opens[X]$.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $Y=\subspaceTopology{X}{U}$ and $i=\subspaceInclusion{X}{U}$.
+    Let $G=\RestrictRingSheaf{X}{U}{F}$.
+    Let $m=\graphOnDomainOp{\opens[X]}{V}{\SheafRes{F}{V}{V\inter U}}$.
+    Then
+    \begin{enumerate}
+        \item $i$ is continuous from $Y$ to $X$
+        \item $m$ is a ring presheaf morphism from $F$ to $\PushforwardRingSheaf{Y}{X}{i}{G}$ on $X$
+        \item for every $x\in U$ we have
+            $\SheafStalkMap{Y}{X}{i}{F}{G}{m}{x}$ is a ring isomorphism from
+            $\SheafStalk{X}{F}{x}$ to $\SheafStalk{Y}{G}{x}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $Y$ is a topological space and $U\subseteq\carrier[X]$ and $\carrier[Y]=U$ by
+        \obv{subspace_topology_is_topological_space,opens_type,subspace_topology_carrier_of_subset}.
+    $i=\identity{U}$ by \auto{subspace_inclusion,subspace_topology_carrier,subspace_topology_carrier_of_subset}.
+    $i\in\funs{U}{\carrier[X]}$ by \auto{id_elem_funs,funs_is_function,funs,funs_intro,id_apply,subseteq}.
+    For every $V\in\opens[X]$ we have $\preimg{i}{V}=V\inter U$ by
+        \auto{setext,preimg_iff,id_iff,inter}.
+    For every $V\in\opens[X]$ we have $V\inter U\in\opens[Y]$ by
+        \auto{opens_inter,inter_lower_right,open_subspace_open_iff}.
+    $i$ is continuous from $Y$ to $X$ by \obv{continuous_map}.
+    $G$ is a ring presheaf on $Y$ and
+        (for every $W\in\opens[Y]$ we have $\SheafSec{G}{W}=\SheafSec{F}{W}$) and
+        (for all $W_1,W_2\in\opens[Y]$ such that $W_2\subseteq W_1$ we have
+            $\SheafRes{G}{W_1}{W_2}=\SheafRes{F}{W_1}{W_2}$) by
+        \obv{restrict_ring_sheaf_is_exact}.
+    Let $H=\PushforwardRingSheaf{Y}{X}{i}{G}$.
+    $H$ is a ring presheaf on $X$ by \obv{pushforward_ring_sheaf_is_exact}.
+    $m$ is a function on $\opens[X]$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $V\in\opens[X]$ we have
+        $\apply{m}{V}=\SheafRes{F}{V}{V\inter U}$ and
+        $\SheafSec{H}{V}=\SheafSec{F}{V\inter U}$ by
+        \auto{logical_graph_on_domain_apply,pushforward_ring_sheaf_is_exact}.
+    For every $V\in\opens[X]$ we have $\apply{m}{V}$ is a ring homomorphism from
+        $\SheafSec{F}{V}$ to $\SheafSec{H}{V}$ by
+        \auto{opens_inter,inter_lower_left,ring_presheaf_res_hom}.
+    Show that for all $V_1,V_2\in\opens[X]$ such that $V_2\subseteq V_1$ we have
+        $\SheafRes{H}{V_1}{V_2}\circ\apply{m}{V_1}=\apply{m}{V_2}\circ\SheafRes{F}{V_1}{V_2}$.
+    \begin{subproof}
+        Fix $V_1,V_2\in\opens[X]$.
+        Assume $V_2\subseteq V_1$.
+        $V_2\inter U\subseteq V_1\inter U$ and $V_1\inter U\subseteq V_1$ and
+            $V_2\inter U\subseteq V_2$ by
+            \auto{inter_lower_left,inter_lower_right,inter_intro,subseteq}.
+        $\SheafRes{H}{V_1}{V_2}=\SheafRes{F}{V_1\inter U}{V_2\inter U}$ by
+            \auto{pushforward_ring_sheaf_is_exact}.
+        Follows by \auto{opens_inter,ring_presheaf_res_comp}.
+    \end{subproof}
+    $m$ is a ring presheaf morphism from $F$ to $H$ on $X$ by \obv{ring_presheaf_hom}.
+    Show that for every $x\in U$ we have
+        $\SheafStalkMap{Y}{X}{i}{F}{G}{m}{x}$ is a ring isomorphism from
+        $\SheafStalk{X}{F}{x}$ to $\SheafStalk{Y}{G}{x}$.
+    \begin{subproof}
+        Fix $x\in U$.
+        $x\in\carrier[X]$ by \obv{subseteq}.
+        $\apply{i}{x}=x$ by \auto{id_apply}.
+        Let $\phi=\SheafStalkMap{Y}{X}{i}{F}{G}{m}{x}$.
+        $\phi$ is a ring homomorphism from $\SheafStalk{X}{F}{x}$ to $\SheafStalk{Y}{G}{x}$ by
+            \auto{sheaf_stalk_map_spec}.
+        Let $h_0=\graphOnDomainOp{\opens[Y]}{W}{\SheafGermMap{X}{F}{x}{W}}$.
+        Let $\psi=\SheafStalkLift{Y}{G}{x}{h_0}$.
+        For every $W\in\opens[Y]$ such that $x\in W$ we have
+            $W\in\opens[X]$ and $\apply{h_0}{W}=\SheafGermMap{X}{F}{x}{W}$ and
+            $\apply{h_0}{W}$ is a ring homomorphism from $\SheafSec{G}{W}$ to $\SheafStalk{X}{F}{x}$ by
+            \auto{open_subspace_open_iff,logical_graph_on_domain_apply,sheaf_germ_map_is_ring_hom,subseteq_refl}.
+        For all $W_1,W_2\in\opens[Y]$ such that $x\in W_2$ and $W_2\subseteq W_1$ we have
+            $\apply{h_0}{W_2}\circ\SheafRes{G}{W_1}{W_2}=\apply{h_0}{W_1}$ by
+            \auto{open_subspace_open_iff,logical_graph_on_domain_apply,sheaf_germ_map_is_ring_hom}.
+        $\psi$ is a ring homomorphism from $\SheafStalk{Y}{G}{x}$ to $\SheafStalk{X}{F}{x}$ and
+            for every $W\in\opens[Y]$ such that $x\in W$ we have
+            for every $s\in\carrier[\SheafSec{G}{W}]$ we have
+                $\apply{\psi}{\SheafGermMk{Y}{G}{x}{W}{s}}=\SheafGermMk{X}{F}{x}{W}{s}$ by
+            \auto{sheaf_stalk_universal,sheaf_stalk_is_commutative_ring,commutative_ring_is_ring,
+                sheaf_germ_map_is_ring_hom,subseteq_refl}.
+        $\phi\in\funs{\carrier[\SheafStalk{X}{F}{x}]}{\carrier[\SheafStalk{Y}{G}{x}]}$ and
+            $\psi\in\funs{\carrier[\SheafStalk{Y}{G}{x}]}{\carrier[\SheafStalk{X}{F}{x}]}$ by
+            \obv{ring_hom_type}.
+        Show that $\psi\circ\phi=\identity{\carrier[\SheafStalk{X}{F}{x}]}$.
+        \begin{subproof}
+            $\psi\circ\phi\in\funs{\carrier[\SheafStalk{X}{F}{x}]}{\carrier[\SheafStalk{X}{F}{x}]}$ and
+                $\identity{\carrier[\SheafStalk{X}{F}{x}]}\in
+                    \funs{\carrier[\SheafStalk{X}{F}{x}]}{\carrier[\SheafStalk{X}{F}{x}]}$ by
+                \obv{funs_circ,id_elem_funs}.
+            Show that for every $e\in\carrier[\SheafStalk{X}{F}{x}]$ we have
+                $\apply{\psi\circ\phi}{e}=\apply{\identity{\carrier[\SheafStalk{X}{F}{x}]}}{e}$.
+            \begin{subproof}
+                Fix $e\in\carrier[\SheafStalk{X}{F}{x}]$.
+                Take $V\in\opens[X]$ such that there exists $s\in\carrier[\SheafSec{F}{V}]$ such that
+                    $x\in V$ and $e=\SheafGermMk{X}{F}{x}{V}{s}$ by
+                    \auto{sheaf_stalk_fields,sheaf_stalk_carrier_iff}.
+                Take $s\in\carrier[\SheafSec{F}{V}]$ such that $x\in V$ and $e=\SheafGermMk{X}{F}{x}{V}{s}$.
+                $V\inter U\in\opens[Y]$ and $x\in V\inter U$ and $V\inter U\subseteq V$ by
+                    \auto{inter_intro,inter_lower_left}.
+                $\apply{\phi}{e}=\SheafGermMk{Y}{G}{x}{V\inter U}{\SheafResApply{F}{V}{V\inter U}{s}}$ by
+                    \auto{sheaf_stalk_map_spec,sheaf_res_apply}.
+                $\SheafResApply{F}{V}{V\inter U}{s}\in\carrier[\SheafSec{G}{V\inter U}]$ by
+                    \auto{opens_inter,ring_presheaf_res_eval,subseteq_refl}.
+                $\apply{\psi\circ\phi}{e}=\SheafGermMk{X}{F}{x}{V\inter U}{\SheafResApply{F}{V}{V\inter U}{s}}$ by
+                    \auto{circ_apply,funs_elim,funs_ran}.
+                Follows by \auto{opens_inter,sheaf_germ_mk_res_eq,id_apply}.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Show that $\phi\circ\psi=\identity{\carrier[\SheafStalk{Y}{G}{x}]}$.
+        \begin{subproof}
+            $\phi\circ\psi\in\funs{\carrier[\SheafStalk{Y}{G}{x}]}{\carrier[\SheafStalk{Y}{G}{x}]}$ and
+                $\identity{\carrier[\SheafStalk{Y}{G}{x}]}\in
+                    \funs{\carrier[\SheafStalk{Y}{G}{x}]}{\carrier[\SheafStalk{Y}{G}{x}]}$ by
+                \obv{funs_circ,id_elem_funs}.
+            Show that for every $e\in\carrier[\SheafStalk{Y}{G}{x}]$ we have
+                $\apply{\phi\circ\psi}{e}=\apply{\identity{\carrier[\SheafStalk{Y}{G}{x}]}}{e}$.
+            \begin{subproof}
+                Fix $e\in\carrier[\SheafStalk{Y}{G}{x}]$.
+                Take $W\in\opens[Y]$ such that there exists $s\in\carrier[\SheafSec{G}{W}]$ such that
+                    $x\in W$ and $e=\SheafGermMk{Y}{G}{x}{W}{s}$ by
+                    \auto{sheaf_stalk_fields,sheaf_stalk_carrier_iff}.
+                Take $s\in\carrier[\SheafSec{G}{W}]$ such that $x\in W$ and $e=\SheafGermMk{Y}{G}{x}{W}{s}$.
+                $W\in\opens[X]$ and $W\subseteq U$ by \obv{open_subspace_open_iff}.
+                $W\inter U=W$ by \obv{inter_absorb_supseteq_right}.
+                $\apply{\psi}{e}=\SheafGermMk{X}{F}{x}{W}{s}$ by \auto.
+                $\apply{\phi}{\apply{\psi}{e}}=\SheafGermMk{Y}{G}{x}{W}{\SheafResApply{F}{W}{W}{s}}$ by
+                    \auto{sheaf_stalk_map_spec,sheaf_res_apply}.
+                $\SheafResApply{F}{W}{W}{s}=s$ by \auto{ring_presheaf_res_eval,subseteq_refl}.
+                Follows by \auto{circ_apply,funs_elim,funs_ran,id_apply}.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \obv{ring_hom_two_sided_inverse_isomorphism}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Units in stalks and local-to-global invertibility}
+
+\begin{theorem}[A germ is a unit iff the section is a unit on a neighbourhood]\label{sheaf_germ_unit_iff_local_unit}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring presheaf on $X$.
+    Let $U\in\opens[X]$ and $x\in U$.
+    Let $s\in\carrier[\SheafSec{F}{U}]$.
+    Then $\SheafGermMk{X}{F}{x}{U}{s}$ is a unit of $\MultiplicativeMonoid{\SheafStalk{X}{F}{x}}$ iff
+        there exists $W\in\opens[X]$ such that
+            $x\in W$ and $W\subseteq U$ and
+            $\SheafResApply{F}{U}{W}{s}$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{W}}$.
+\end{theorem}
+\begin{proof}
+    $x\in\carrier[X]$ by \obv{opens_type,subseteq}.
+    Let $K=\SheafStalk{X}{F}{x}$.
+    $K$ is a commutative ring and $K$ is a ring by
+        \obv{sheaf_stalk_is_commutative_ring,commutative_ring_is_ring}.
+    Show that if $\SheafGermMk{X}{F}{x}{U}{s}$ is a unit of $\MultiplicativeMonoid{K}$ then
+        there exists $W\in\opens[X]$ such that
+            $x\in W$ and $W\subseteq U$ and
+            $\SheafResApply{F}{U}{W}{s}$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{W}}$.
+    \begin{subproof}
+        Assume $\SheafGermMk{X}{F}{x}{U}{s}$ is a unit of $\MultiplicativeMonoid{K}$.
+        Take $g\in\carrier[K]$ such that
+            $\SheafGermMk{X}{F}{x}{U}{s}*_{K}g=\ringOne[K]$ and
+            $g*_{K}\SheafGermMk{X}{F}{x}{U}{s}=\ringOne[K]$ by \obv{ring_unit_iff}.
+        Take $V\in\opens[X]$ such that there exists $t\in\carrier[\SheafSec{F}{V}]$ such that
+            $x\in V$ and $g=\SheafGermMk{X}{F}{x}{V}{t}$ by
+            \auto{sheaf_stalk_fields,sheaf_stalk_carrier_iff}.
+        Take $t\in\carrier[\SheafSec{F}{V}]$ such that $x\in V$ and $g=\SheafGermMk{X}{F}{x}{V}{t}$.
+        Let $O=U\inter V$.
+        $O\in\opens[X]$ and $x\in O$ and $O\subseteq U$ and $O\subseteq V$ by
+            \obv{opens_inter,inter_intro,inter_lower_left,inter_lower_right}.
+        Let $s_O=\SheafResApply{F}{U}{O}{s}$ and $t_O=\SheafResApply{F}{V}{O}{t}$.
+        $\SheafSec{F}{O}$ is a ring by \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+        $s_O,t_O\in\carrier[\SheafSec{F}{O}]$ by \auto{ring_presheaf_res_eval,subseteq_refl}.
+        $\SheafGermMk{X}{F}{x}{O}{s_O*_{\SheafSec{F}{O}}t_O}=\SheafGermMk{X}{F}{x}{O}{\ringOne[\SheafSec{F}{O}]}$ by
+            \auto{sheaf_germ_mk_ops}.
+        Take $W\in\opens[X]$ such that $x\in W$ and $W\subseteq O$ and
+            $\SheafResApply{F}{O}{W}{s_O*_{\SheafSec{F}{O}}t_O}=
+                \SheafResApply{F}{O}{W}{\ringOne[\SheafSec{F}{O}]}$ by
+            \auto{sheaf_germ_mk_laws,ring_mul_type,ring_one_type}.
+        $W\subseteq U$ and $W\subseteq V$ by \obv{subseteq_transitive}.
+        Let $R_W=\SheafSec{F}{W}$.
+        $R_W$ is a commutative ring and $R_W$ is a ring by
+            \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+        Let $s_W=\SheafResApply{F}{U}{W}{s}$ and $t_W=\SheafResApply{F}{V}{W}{t}$.
+        $s_W,t_W\in\carrier[R_W]$ by \auto{ring_presheaf_res_eval,subseteq_refl}.
+        $\SheafResApply{F}{O}{W}{s_O}=s_W$ and $\SheafResApply{F}{O}{W}{t_O}=t_W$ by
+            \obv{ring_presheaf_res_eval}.
+        $s_W*_{R_W}t_W=\ringOne[R_W]$ by \auto{ring_presheaf_res_ops}.
+        $t_W*_{R_W}s_W=\ringOne[R_W]$ by \obv{commutative_ring_mul_commutative}.
+        $s_W$ is a unit of $\MultiplicativeMonoid{R_W}$ by \auto{ring_unit_iff}.
+        Follows by \auto.
+    \end{subproof}
+    Show that if there exists $W\in\opens[X]$ such that
+        $x\in W$ and $W\subseteq U$ and
+        $\SheafResApply{F}{U}{W}{s}$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{W}}$
+        then $\SheafGermMk{X}{F}{x}{U}{s}$ is a unit of $\MultiplicativeMonoid{K}$.
+    \begin{subproof}
+        Assume there exists $W\in\opens[X]$ such that
+            $x\in W$ and $W\subseteq U$ and
+            $\SheafResApply{F}{U}{W}{s}$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{W}}$.
+        Take $W\in\opens[X]$ such that
+            $x\in W$ and $W\subseteq U$ and
+            $\SheafResApply{F}{U}{W}{s}$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{W}}$.
+        Let $R_W=\SheafSec{F}{W}$.
+        $R_W$ is a ring by \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+        Take $t\in\carrier[R_W]$ such that
+            $\SheafResApply{F}{U}{W}{s}*_{R_W}t=\ringOne[R_W]$ and
+            $t*_{R_W}\SheafResApply{F}{U}{W}{s}=\ringOne[R_W]$ by \obv{ring_unit_iff}.
+        $\SheafResApply{F}{U}{W}{s}\in\carrier[R_W]$ by \auto{ring_presheaf_res_eval,subseteq_refl}.
+        $\SheafGermMk{X}{F}{x}{U}{s}=\SheafGermMk{X}{F}{x}{W}{\SheafResApply{F}{U}{W}{s}}$ by
+            \obv{sheaf_germ_mk_res_eq}.
+        $\SheafGermMk{X}{F}{x}{U}{s}\in\carrier[K]$ and $\SheafGermMk{X}{F}{x}{W}{t}\in\carrier[K]$ by
+            \auto{sheaf_stalk_fields,sheaf_germ_mk_laws}.
+        $\SheafGermMk{X}{F}{x}{U}{s}*_{K}\SheafGermMk{X}{F}{x}{W}{t}=\ringOne[K]$ and
+            $\SheafGermMk{X}{F}{x}{W}{t}*_{K}\SheafGermMk{X}{F}{x}{U}{s}=\ringOne[K]$ by
+            \auto{sheaf_germ_mk_same_open_ops,sheaf_germ_mk_ops}.
+        Follows by \auto{ring_unit_iff}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Stalk-wise unit criterion for ring sheaves]\label{ring_sheaf_unit_iff_stalk_units}
+    Let $X$ be a topological space.
+    Suppose $F$ is a ring sheaf on $X$.
+    Let $U\in\opens[X]$ and $s\in\carrier[\SheafSec{F}{U}]$.
+    Then $s$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{U}}$ iff
+        for every $x\in U$ we have
+            $\SheafGermMk{X}{F}{x}{U}{s}$ is a unit of $\MultiplicativeMonoid{\SheafStalk{X}{F}{x}}$.
+\end{theorem}
+\begin{proof}
+    $F$ is a ring presheaf on $X$ by \obv{ring_sheaf_is_ring_presheaf}.
+    Show that if $s$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{U}}$ then
+        for every $x\in U$ we have
+            $\SheafGermMk{X}{F}{x}{U}{s}$ is a unit of $\MultiplicativeMonoid{\SheafStalk{X}{F}{x}}$.
+    \begin{subproof}
+        Assume $s$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{U}}$.
+        Fix $x\in U$.
+        $U\subseteq U$ and $\SheafResApply{F}{U}{U}{s}=s$ by
+            \auto{subseteq_refl,ring_presheaf_res_eval}.
+        Follows by \auto{sheaf_germ_unit_iff_local_unit}.
+    \end{subproof}
+    Show that if for every $x\in U$ we have
+        $\SheafGermMk{X}{F}{x}{U}{s}$ is a unit of $\MultiplicativeMonoid{\SheafStalk{X}{F}{x}}$
+        then $s$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{U}}$.
+    \begin{subproof}
+        Assume for every $x\in U$ we have
+            $\SheafGermMk{X}{F}{x}{U}{s}$ is a unit of $\MultiplicativeMonoid{\SheafStalk{X}{F}{x}}$.
+        Let $C=\{W\in\opens[X]\mid
+            \text{$W\subseteq U$ and $\SheafResApply{F}{U}{W}{s}$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{W}}$}\}$.
+        $C\subseteq\opens[X]$ by \auto{subseteq}.
+        Show that $\unions{C}=U$.
+        \begin{subproof}
+            For every $x\in\unions{C}$ we have $x\in U$ by \auto{unions_iff,subseteq}.
+            Show that for every $x\in U$ we have $x\in\unions{C}$.
+            \begin{subproof}
+                Fix $x\in U$.
+                Take $W\in\opens[X]$ such that $x\in W$ and $W\subseteq U$ and
+                    $\SheafResApply{F}{U}{W}{s}$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{W}}$ by
+                    \auto{sheaf_germ_unit_iff_local_unit}.
+                $W\in C$ by \auto.
+                Follows by \auto{unions_iff}.
+            \end{subproof}
+            Follows by \obv{setext}.
+        \end{subproof}
+        For every $W\in C$ we have
+            $\SheafResApply{F}{U}{W}{s}$ is a unit of $\MultiplicativeMonoid{\SheafSec{F}{W}}$ by \auto.
+        Follows by \obv{ring_sheaf_unit_of_local_units}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

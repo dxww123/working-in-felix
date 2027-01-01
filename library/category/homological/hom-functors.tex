@@ -1,0 +1,1924 @@
+\import{category/homological/enough-injectives.tex}
+\import{category/abelian/diagram-chasing.tex}
+\import{algebra/module/basic/hom-composition.tex}
+\import{algebra/module/multilinear/tensor-product.tex}
+
+\section{Hom and tensor functors on module categories and flat modules}
+
+Over a commutative ring $R$, we define module universes closed under both
+$\HomModule{R}{M}{N}$ and $\TensorProduct{R}{M}{N}$ alongside free modules and
+coinduced injective hulls, and show that every set lies in such a universe.
+In $\ModCat{U}{R}$ both Hom functors are additive and left exact.
+The covariant functor $\HomCovFunctor{U}{R}{M}$ is exact when $M$ is
+projective. The contravariant functor $\HomContraFunctor{U}{R}{N}$ is
+exact when $N$ is injective.
+
+We then construct the functors that tensor on the right by $N$ and
+on the left by $M$, together with the symmetry and unit isomorphisms.
+Tensoring is right exact. For a free or projective module it is exact,
+so every such module is flat.
+
+\subsection{Module universes closed under Hom and tensor products}
+
+\begin{definition}[Ext-Tor module universe over a commutative ring]\label{ext_tor_module_universe}
+    % @doc homological module universe over `R` closed under `Hom_R(M, N)` and `M \otimes_R N`
+    Let $R$ be a commutative ring.
+    $U$ is an ext-tor module universe over $R$ iff
+        $U$ is a homological module universe over $R$ and
+        (for all $M,N\in\ModCatObj{U}{R}$ such that
+            $M$ is a left module over $R$ and $N$ is a left module over $R$
+         we have
+            $\HomModule{R}{M}{N}\in U$ and
+            $\TensorProduct{R}{M}{N}\in U$).
+\end{definition}
+
+\begin{definition}[Ext-Tor module universe step operator]\label{ext_tor_universe_step_op}
+    % @doc stage step adjoining homological module constructions, Hom modules, and tensor products over `R`
+    % @render \mathrm{step}^{\mathrm{ET}}_{\mathrm{Mod}}
+    $\extTorUniverseStepOp:\Set\to\Set\to\Set\to\Set
+        =\fun{R,k,V:\Set}{\cumul{
+            \Apply{\homModUniverseStepOp}{R,k,V}
+            \union\repl{V\times V}{\fun{p:\Set}{
+                \InducedSubmodule{R}{
+                    \ProductModule{R}{\carrier[\fst{p}]}{
+                        \carrier[\fst{p}]\times\{\snd{p}\}}}{
+                    \{f\in\funs{\carrier[\fst{p}]}{\carrier[\snd{p}]}\mid
+                        \text{$f$ is a linear map from $\fst{p}$ to $\snd{p}$
+                            over $R$}\}}}}
+            \union\repl{V\times V}{\fun{p:\Set}{
+                \TensorProduct{R}{\fst{p}}{\snd{p}}}}
+        }}$.
+\end{definition}
+
+\begin{definition}[Generated Ext-Tor module universe]\label{generated_ext_tor_universe}
+    % @doc explicit ext-tor module universe over `R` containing every element of `S`
+    % @render \mathrm{U}^{\mathrm{ET}}_{#1,#2}
+    Let $R$ be a commutative ring.
+    $\ExtTorModUniverse{R}{S}=
+        \unions{\repl{\naturals}{\fun{k:\Set}{
+            \Apply{\naturalRecOp}{
+                \cumul{S\union\{\ZeroModule{R},\LeftRegularModule{R}\}},
+                \Apply{\extTorUniverseStepOp}{R},k}}}}$.
+\end{definition}
+
+\begin{theorem}[Every set lies in an Ext-Tor module universe]\label{every_set_in_ext_tor_universe}
+    Let $R$ be a commutative ring.
+    Let $U=\ExtTorModUniverse{R}{S}$.
+    Then
+    \begin{enumerate}
+        \item $S\subseteq U$
+        \item $U$ is an ext-tor module universe over $R$
+        \item $\ModCat{U}{R}$ is an abelian category
+        \item $\ModCat{U}{R}$ has enough projectives
+        \item $\ModCat{U}{R}$ has enough injectives
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $T_0=S\union\{\ZeroModule{R},\LeftRegularModule{R}\}$.
+    Let $F=\graphOnDomainOp{\naturals}{k}{
+        \Apply{\naturalRecOp}{\cumul{T_0},
+            \Apply{\extTorUniverseStepOp}{R},k}}$.
+    For every $k\in\naturals$ we have
+        $F(k)=\Apply{\naturalRecOp}{\cumul{T_0},
+            \Apply{\extTorUniverseStepOp}{R},k}$ by
+        \auto{logical_graph_on_domain_apply}.
+    $F(\emptyset)=\cumul{T_0}$ and
+        for every $k\in\naturals$ we have
+            $F(\suc{k})=\Apply{\extTorUniverseStepOp}{R,k,F(k)}$ by
+        \auto{omega_empty,omega_successor,natural_recursion_zero,
+            natural_recursion_successor}.
+    Show that for every $k\in\naturals$ we have
+        (there exists $M$ such that $F(k)=\cumul{M}$) and
+        $F(k)\subseteq F(\suc{k})$ and
+        $F(k)\subseteq U$.
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        Show that there exists $M$ such that $F(k)=\cumul{M}$.
+        \begin{subproof}
+            \begin{byCase}
+                \caseOf{$k=\emptyset$.}
+                    Follows by \auto.
+                \caseOf{$k\neq\emptyset$.}
+                    Take $r\in\naturals$ such that $k=\suc{r}$ by
+                        \obv{natural_zero_or_successor}.
+                    Follows by \auto{ext_tor_universe_step_op}.
+            \end{byCase}
+        \end{subproof}
+        $\suc{k}\in\naturals$ by \obv{omega_successor}.
+        Take $T$ such that $F(\suc{k})=\cumul{T}$ and
+            $\Apply{\homModUniverseStepOp}{R,k,F(k)}\subseteq T$ by
+            \auto{ext_tor_universe_step_op,subseteq,union_iff}.
+        Take $T_1$ such that
+            $\Apply{\homModUniverseStepOp}{R,k,F(k)}=\cumul{T_1}$ and
+            $\Apply{\modUniverseStepOp}{R,k,F(k)}\subseteq T_1$ by
+            \auto{hom_mod_universe_step_op,subseteq,union_iff}.
+        Take $T_2$ such that
+            $\Apply{\modUniverseStepOp}{R,k,F(k)}=\cumul{T_2}$ and
+            $F(k)\subseteq T_2$ by
+            \auto{mod_universe_step_op,subseteq,union_iff}.
+        $T_2\in\cumul{T_2}$ and $F(k)\in\cumul{T_2}$ by
+            \obv{universe_contains,universe_contains_subset_of_member}.
+        $F(k)\in T_1$ by \obv{subseteq}.
+        $T_1\in\cumul{T_1}$ and $F(k)\in\cumul{T_1}$ by
+            \obv{universe_contains,universe_transitive}.
+        $F(k)\in T$ by \obv{subseteq}.
+        $T\in\cumul{T}$ and $F(k)\in F(\suc{k})$ by
+            \obv{universe_contains,universe_transitive}.
+        $F(k)\subseteq F(\suc{k})$ by \auto{subseteq,universe_transitive}.
+        $F(k)\subseteq U$ by
+            \auto{generated_ext_tor_universe,subseteq,unions_iff,
+                logical_replacement_iff}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $k,d\in\naturals$ we have $F(k)\subseteq F(k+d)$.
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        Let $K=\{m\in\naturals\mid F(k)\subseteq F(k+m)\}$.
+        $\emptyset\in K$ by
+            \auto{omega_empty,num_addition_zero_right,subseteq_refl}.
+        Show that for every $m\in K$ we have $\suc{m}\in K$.
+        \begin{subproof}
+            Fix $m\in K$.
+            $m\in\naturals$ and $k+m\in\naturals$ and $\suc{m}\in\naturals$ by
+                \auto{num_addition_on_naturals,omega_successor}.
+            $k+\suc{m}=\suc{k+m}$ by \obv{num_addition_successor_right}.
+            $F(k+m)\subseteq F(\suc{k+m})$ by \auto.
+            Follows by \auto{subseteq_transitive}.
+        \end{subproof}
+        $K$ is an inductive set by \auto{inductive_set}.
+        Follows by \auto{omega_minimal}.
+    \end{subproof}
+    Show that for every $a\in U$ there exists $k\in\naturals$ such that
+        $a\in F(k)$.
+    \begin{subproof}
+        Fix $a\in U$.
+        Follows by \auto{generated_ext_tor_universe,unions_iff,
+            logical_replacement_iff}.
+    \end{subproof}
+    Show that for all $a,b\in U$ there exists $k\in\naturals$ such that
+        $a\in F(k)$ and $b\in F(k)$.
+    \begin{subproof}
+        Fix $a,b\in U$.
+        Take $k_1\in\naturals$ such that $a\in F(k_1)$.
+        Take $k_2\in\naturals$ such that $b\in F(k_2)$.
+        Let $r=k_1+k_2$.
+        $r\in\naturals$ and $k_1+k_2=k_2+k_1$ by
+            \obv{num_addition_on_naturals,natural_addition_commutative}.
+        $F(k_1)\subseteq F(r)$ and $F(k_2)\subseteq F(r)$ by \auto.
+        Follows by \auto{subseteq}.
+    \end{subproof}
+    $0\in\naturals$ by notion.
+    $T_0\in F(\emptyset)$ and $\emptyset\in F(\emptyset)$ by
+        \obv{universe_contains,universe_contains_emptyset}.
+    $S\subseteq F(\emptyset)$ by
+        \auto{subseteq,union_iff,universe_transitive}.
+    $\ZeroModule{R}\in F(\emptyset)$ and
+        $\LeftRegularModule{R}\in F(\emptyset)$ by
+        \auto{union_iff,pairset_iff,singleton_iff,universe_transitive}.
+    $S\subseteq U$ and $\ZeroModule{R}\in U$ and
+        $\LeftRegularModule{R}\in U$ and $\emptyset\in U$ by
+        \auto{omega_empty,subseteq_transitive,subseteq}.
+    $U$ is \in-transitive by
+        \auto{transitiveset,universe_transitive,subseteq}.
+    For every $A\in U$ we have $\pow{A}\in U$ and $\unions{A}\in U$ by
+        \auto{universe_power_closed,universe_union_closed,subseteq}.
+    Show that for every $k\in\naturals$ we have
+        $\Apply{\homModUniverseStepOp}{R,k,F(k)}\subseteq F(\suc{k})$ and
+        $\Apply{\modUniverseStepOp}{R,k,F(k)}\subseteq F(\suc{k})$.
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        $\suc{k}\in\naturals$ by \obv{omega_successor}.
+        Take $T$ such that $F(\suc{k})=\cumul{T}$ and
+            $\Apply{\homModUniverseStepOp}{R,k,F(k)}\subseteq T$ by
+            \auto{ext_tor_universe_step_op,subseteq,union_iff}.
+        $T\in\cumul{T}$ by \obv{universe_contains}.
+        $\Apply{\homModUniverseStepOp}{R,k,F(k)}\subseteq F(\suc{k})$ by
+            \auto{subseteq,universe_transitive}.
+        Take $T_1$ such that
+            $\Apply{\homModUniverseStepOp}{R,k,F(k)}=\cumul{T_1}$ and
+            $\Apply{\modUniverseStepOp}{R,k,F(k)}\subseteq T_1$ by
+            \auto{hom_mod_universe_step_op,subseteq,union_iff}.
+        $T_1\in\cumul{T_1}$ by \obv{universe_contains}.
+        $\Apply{\modUniverseStepOp}{R,k,F(k)}\subseteq
+            \Apply{\homModUniverseStepOp}{R,k,F(k)}$ by
+            \auto{subseteq,universe_transitive}.
+        Follows by \obv{subseteq_transitive}.
+    \end{subproof}
+    Show that for all $A,B\in U$ we have
+        $\upair{A}{B}\in U$ and $(A,B)\in U$ and $A\times B\in U$.
+    \begin{subproof}
+        Fix $A,B\in U$.
+        Take $k\in\naturals$ such that $A,B\in F(k)$.
+        Let $V=F(k)$ and $W=\Apply{\modUniverseStepOp}{R,k,V}$.
+        Take $T_2$ such that $W=\cumul{T_2}$ and $V\subseteq T_2$ and
+            $V\times V\subseteq T_2$ by
+            \auto{mod_universe_step_op,subseteq,union_iff}.
+        $T_2\in W$ by \obv{universe_contains}.
+        $V\in W$ and $V\times V\in W$ by
+            \obv{universe_contains_subset_of_member}.
+        $(A,B)\in V\times V$ by \obv{times_tuple_intro}.
+        $(A,B)\in W$ by \obv{universe_transitive}.
+        Take $M_0$ such that $V=\cumul{M_0}$ by \auto.
+        $A\subseteq V$ and $B\subseteq V$ by
+            \auto{subseteq,universe_transitive}.
+        $A\times B\subseteq V\times V$ and $\upair{A}{B}\subseteq V$ by
+            \auto{subseteq,times_elem_is_tuple,times_tuple_intro,pairset_iff}.
+        $A\times B\in W$ and $\upair{A}{B}\in W$ by
+            \obv{universe_contains_subset_of_member}.
+        Follows by \auto{omega_successor,subseteq}.
+    \end{subproof}
+    $U$ is a cartesian universe by \auto{cartesian_universe}.
+    Show that $U$ is a module universe over $R$.
+    \begin{subproof}
+        Show that for all $M,N\in U$ such that
+            $M$ is a left module over $R$ and $N$ is a left module over $R$
+            we have $\BinaryProductModule{R}{M}{N}\in U$.
+        \begin{subproof}
+            Fix $M,N\in U$.
+            Assume $M$ is a left module over $R$ and
+                $N$ is a left module over $R$.
+            Take $k\in\naturals$ such that $M\in F(k)$ and $N\in F(k)$.
+            Let $V=F(k)$ and $W=\Apply{\modUniverseStepOp}{R,k,V}$.
+            $(M,N)\in V\times V$ by \obv{times_tuple_intro}.
+            $\BinaryProductModule{R}{M}{N}\in
+                \repl{V\times V}{\fun{p:\Set}{
+                    \BinaryProductModule{R}{\fst{p}}{\snd{p}}}}$
+                by \auto{logical_replacement_iff,fst_eq,snd_eq}.
+            Take $T_2$ such that $W=\cumul{T_2}$ and
+                $\BinaryProductModule{R}{M}{N}\in T_2$ by
+                \auto{mod_universe_step_op,union_iff}.
+            $\BinaryProductModule{R}{M}{N}\in W$ by
+                \obv{universe_contains,universe_transitive}.
+            Follows by \auto{omega_successor,subseteq}.
+        \end{subproof}
+        Show that for every $M\in U$ such that $M$ is a left module over $R$ we
+            have for every $K$ such that $K$ is a submodule of $M$ over $R$ we
+            have $\InducedSubmodule{R}{M}{K}\in U$ and
+            $\QuotientModule{R}{M}{K}\in U$.
+        \begin{subproof}
+            Fix $M\in U$.
+            Assume $M$ is a left module over $R$.
+            Fix $K$.
+            Assume $K$ is a submodule of $M$ over $R$.
+            $K\in\pow{\carrier[M]}$ by \obv{submodule_subseteq,powerset_intro}.
+            Take $k\in\naturals$ such that $M\in F(k)$.
+            Let $V=F(k)$ and $W=\Apply{\modUniverseStepOp}{R,k,V}$.
+            $\InducedSubmodule{R}{M}{K}\in
+                \unions{\repl{V}{\fun{X:\Set}{
+                    \repl{\pow{\carrier[X]}}{\fun{Y:\Set}{
+                        \InducedSubmodule{R}{X}{Y}}}}}}$ and
+                $\QuotientModule{R}{M}{K}\in
+                \unions{\repl{V}{\fun{X:\Set}{
+                    \repl{\pow{\carrier[X]}}{\fun{Y:\Set}{
+                        \QuotientModule{R}{X}{Y}}}}}}$
+                by \auto{unions_iff,logical_replacement_iff}.
+            Take $T_2$ such that $W=\cumul{T_2}$ and
+                $\InducedSubmodule{R}{M}{K}\in T_2$ and
+                $\QuotientModule{R}{M}{K}\in T_2$ by
+                \auto{mod_universe_step_op,union_iff}.
+            $\InducedSubmodule{R}{M}{K}\in W$ and
+                $\QuotientModule{R}{M}{K}\in W$ by
+                \obv{universe_contains,universe_transitive}.
+            Follows by \auto{omega_successor,subseteq}.
+        \end{subproof}
+        Follows by \auto{module_universe}.
+    \end{subproof}
+    Show that $U$ is a homological module universe over $R$.
+    \begin{subproof}
+        Show that for every $M\in\ModCatObj{U}{R}$ we have
+            $\FreeModule{R}{\carrier[M]}\in U$ and
+            $\ModInjectiveHull{R}{M}\in U$.
+        \begin{subproof}
+            Fix $M\in\ModCatObj{U}{R}$.
+            $M\in U$ by \obv{mod_cat_obj}.
+            Take $k\in\naturals$ such that $M\in F(k)$.
+            Let $W_1=\Apply{\homModUniverseStepOp}{R,k,F(k)}$.
+            Take $T_1$ such that $W_1=\cumul{T_1}$ and
+                $\FreeModule{R}{\carrier[M]}\in T_1$ and
+                $\ModInjectiveHull{R}{M}\in T_1$ by
+                \auto{hom_mod_universe_step_op,union_iff,
+                    logical_replacement_iff}.
+            $\FreeModule{R}{\carrier[M]}\in W_1$ and
+                $\ModInjectiveHull{R}{M}\in W_1$ by
+                \obv{universe_contains,universe_transitive}.
+            Follows by \auto{omega_successor,subseteq}.
+        \end{subproof}
+        Follows by \auto{homological_module_universe}.
+    \end{subproof}
+    Show that for all $M,N\in\ModCatObj{U}{R}$ such that
+        $M$ is a left module over $R$ and $N$ is a left module over $R$ we have
+        $\HomModule{R}{M}{N}\in U$ and $\TensorProduct{R}{M}{N}\in U$.
+    \begin{subproof}
+        Fix $M,N\in\ModCatObj{U}{R}$.
+        Assume $M$ is a left module over $R$ and $N$ is a left module over $R$.
+        $M\in U$ and $N\in U$ by \obv{mod_cat_obj}.
+        Take $k\in\naturals$ such that $M\in F(k)$ and $N\in F(k)$.
+        Let $V=F(k)$.
+        $(M,N)\in V\times V$ by \obv{times_tuple_intro}.
+        $\HomModule{R}{M}{N}=\InducedSubmodule{R}{
+            \ProductModule{R}{\carrier[M]}{\carrier[M]\times\{N\}}}{
+            \{f\in\funs{\carrier[M]}{\carrier[N]}\mid
+                \text{$f$ is a linear map from $M$ to $N$ over $R$}\}}$ by
+            \obv{hom_module,linear_map_set}.
+        $\HomModule{R}{M}{N}\in\repl{V\times V}{\fun{p:\Set}{
+            \InducedSubmodule{R}{
+                \ProductModule{R}{\carrier[\fst{p}]}{
+                    \carrier[\fst{p}]\times\{\snd{p}\}}}{
+                \{f\in\funs{\carrier[\fst{p}]}{\carrier[\snd{p}]}\mid
+                    \text{$f$ is a linear map from $\fst{p}$ to $\snd{p}$
+                        over $R$}\}}}}$ by
+            \auto{logical_replacement_iff,fst_eq,snd_eq}.
+        $\TensorProduct{R}{M}{N}\in\repl{V\times V}{\fun{p:\Set}{
+            \TensorProduct{R}{\fst{p}}{\snd{p}}}}$ by
+            \auto{logical_replacement_iff,fst_eq,snd_eq}.
+        Take $T$ such that $F(\suc{k})=\cumul{T}$ and
+            $\HomModule{R}{M}{N}\in T$ and
+            $\TensorProduct{R}{M}{N}\in T$ by
+            \auto{ext_tor_universe_step_op,union_iff}.
+        $\HomModule{R}{M}{N}\in F(\suc{k})$ and
+            $\TensorProduct{R}{M}{N}\in F(\suc{k})$ by
+            \obv{universe_contains,universe_transitive}.
+        Follows by \auto{omega_successor,subseteq}.
+    \end{subproof}
+    $U$ is an ext-tor module universe over $R$ by
+        \obv{ext_tor_module_universe}.
+    $\ModCat{U}{R}$ is an abelian category by \obv{mod_cat_abelian_class}.
+    $\ModCat{U}{R}$ has enough projectives by
+        \auto{homological_module_universe,mod_cat_enough_projectives}.
+    $\ModCat{U}{R}$ has enough injectives by
+        \auto{homological_module_universe,mod_cat_enough_injectives}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Dual exact-pair cokernel and kernel lemmas]\label{exact_at_epi_is_cokernel}
+    Let $A$ be an abelian category.
+    Then
+    \begin{enumerate}
+        \item for all $X,Y,Q,f,q$ such that
+               $f$ is sequentially exact with $q$ from $X$ at $Y$ to $Q$ in $A$
+               and $q$ is an epimorphism from $Y$ to $Q$ in $A$
+            we have $q$ is a cokernel to $Q$ of $f$ between $X$ and $Y$ in $A$
+        \item for all $K,X,Y,f,k$ such that
+               $k$ is a kernel from $K$ of $f$ between $X$ and $Y$ in $A$
+            we have
+               $k$ is sequentially exact with $f$ from $K$ at $X$ to $Y$ in $A$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    Let $B=\PreaddCatOp{A}$.
+    $B$ is an abelian category by \obv{preadd_cat_op_abelian_class}.
+    Show that for all $X,Y,Q,f,q$ such that
+        $f$ is sequentially exact with $q$ from $X$ at $Y$ to $Q$ in $A$ and
+        $q$ is an epimorphism from $Y$ to $Q$ in $A$
+        we have $q$ is a cokernel to $Q$ of $f$ between $X$ and $Y$ in $A$.
+    \begin{subproof}
+        Fix $X,Y,Q,f,q$.
+        Assume $f$ is sequentially exact with $q$ from $X$ at $Y$ to $Q$ in $A$
+            and $q$ is an epimorphism from $Y$ to $Q$ in $A$.
+        $q$ is a monomorphism from $Q$ to $Y$ in $B$ by
+            \obv{preadd_cat_op_mono_epi_iso}.
+        $q$ is sequentially exact with $f$ from $Q$ at $Y$ to $X$ in $B$ by
+            \auto{exact_at_op_iff,is_exact_at,is_kernel,cat_is_epi,
+                cat_comp_mem}.
+        $q$ is a kernel from $Q$ of $f$ between $Y$ and $X$ in $B$ by
+            \obv{exact_at_mono_is_kernel}.
+        Follows by \obv{cokernel_iff_kernel_in_op}.
+    \end{subproof}
+    Show that for all $K,X,Y,f,k$ such that
+        $k$ is a kernel from $K$ of $f$ between $X$ and $Y$ in $A$
+        we have $k$ is sequentially exact with $f$ from $K$ at $X$ to $Y$ in $A$.
+    \begin{subproof}
+        Fix $K,X,Y,f,k$.
+        Assume $k$ is a kernel from $K$ of $f$ between $X$ and $Y$ in $A$.
+        $k$ is a cokernel to $K$ of $f$ between $Y$ and $X$ in $B$ by
+            \obv{kernel_iff_cokernel_in_op}.
+        $f$ is sequentially exact with $k$ from $Y$ at $X$ to $K$ in $B$ by
+            \obv{cokernel_exact_at}.
+        Follows by \auto{exact_at_op_iff,is_kernel,preadd_cat_op_ops}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Covariant and contravariant Hom functors on Mod(U, R)}
+
+\begin{definition}[Covariant Hom functor on Mod(U, R)]\label{hom_cov_functor}
+    % @doc covariant Hom functor `Hom_R(M, -) : Mod(U, R) -> Mod(U, R)`
+    % @render \mathrm{Hom}_{#2}(#3,-)
+    % @hide U
+    $\HomCovFunctor{U}{R}{M}=
+        \structure[functor datum]{
+            \funObj=\graphOnDomainOp{\ModCatObj{U}{R}}{N}{\InducedSubmodule{R}{
+                    \ProductModule{R}{\carrier[M]}{\carrier[M]\times\{N\}}}{
+                    \{g\in\funs{\carrier[M]}{\carrier[N]}\mid
+                        \text{$g$ is a linear map from $M$ to $N$ over $R$}\}}},
+            \funMor=\Apply{\heteroBinaryGraphOnOp}{\ModCatObj{U}{R},
+                \ModCatObj{U}{R},
+                \fun{N_1,N_2:\Set}{\graphOnDomainOp{
+                    \CatHom{\ModCat{U}{R}}{N_1}{N_2}}{f}{\HomPostcomp{R}{M}{N_1}{N_2}{f}}}}
+        }$.
+\end{definition}
+
+\begin{definition}[Contravariant Hom functor on Mod(U, R)]\label{hom_contra_functor}
+    % @doc contravariant Hom functor `Hom_R(-, N) : Mod(U, R)^{op} -> Mod(U, R)`
+    % @render \mathrm{Hom}_{#2}(-,#3)
+    % @hide U
+    $\HomContraFunctor{U}{R}{N}=
+        \structure[functor datum]{
+            \funObj=\graphOnDomainOp{\ModCatObj{U}{R}}{M}{\InducedSubmodule{R}{
+                    \ProductModule{R}{\carrier[M]}{\carrier[M]\times\{N\}}}{
+                    \{g\in\funs{\carrier[M]}{\carrier[N]}\mid
+                        \text{$g$ is a linear map from $M$ to $N$ over $R$}\}}},
+            \funMor=\Apply{\heteroBinaryGraphOnOp}{\ModCatObj{U}{R},
+                \ModCatObj{U}{R},
+                \fun{M_2,M_1:\Set}{\graphOnDomainOp{
+                    \CatHom{\ModCat{U}{R}}{M_1}{M_2}}{f}{\HomPrecomp{R}{M_1}{M_2}{N}{f}}}}
+        }$.
+\end{definition}
+
+\begin{lemma}[Postcomposition defines an additive Hom functor]\label{hom_covariant_functor_additive}
+    Let $R$ be a commutative ring.
+    Suppose $U$ is an ext-tor module universe over $R$.
+    Let $A=\ModCat{U}{R}$.
+    Let $M$ be a left module over $R$.
+    Suppose $M\in\ModCatObj{U}{R}$.
+    Then $\HomCovFunctor{U}{R}{M}$ is an additive functor from $A$ to $A$ and
+        for every $Y\in\ModCatObj{U}{R}$ such that
+            $Y$ is a left module over $R$ we have
+            $\FunObj{\HomCovFunctor{U}{R}{M}}{Y}=\HomModule{R}{M}{Y}$ and
+        for all $Y_1,Y_2\in\ModCatObj{U}{R}$ we have
+            for every $f\in\CatHom{A}{Y_1}{Y_2}$ we have
+                $\FunMor{\HomCovFunctor{U}{R}{M}}{Y_1}{Y_2}{f}=\HomPostcomp{R}{M}{Y_1}{Y_2}{f}$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $U$ is a module universe over $R$ by
+        \obv{ext_tor_module_universe,homological_module_universe}.
+    $A$ is an abelian category by \obv{mod_cat_abelian_class}.
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $\catObj[A]=\ModCatObj{U}{R}$ by \obv{mod_cat_fields}.
+    Let $F=\HomCovFunctor{U}{R}{M}$.
+    $F$ is a functor datum and
+        $\funObj[F]=\graphOnDomainOp{\ModCatObj{U}{R}}{Y}{\InducedSubmodule{R}{
+                \ProductModule{R}{\carrier[M]}{\carrier[M]\times\{Y\}}}{
+                \{g\in\funs{\carrier[M]}{\carrier[Y]}\mid
+                    \text{$g$ is a linear map from $M$ to $Y$ over $R$}\}}}$ and
+        $\funMor[F]=\Apply{\heteroBinaryGraphOnOp}{\ModCatObj{U}{R},
+            \ModCatObj{U}{R},\fun{Y_1,Y_2:\Set}{\graphOnDomainOp{
+                \CatHom{A}{Y_1}{Y_2}}{f}{\HomPostcomp{R}{M}{Y_1}{Y_2}{f}}}}$ by
+        \auto{hom_cov_functor,functor_datumaggregateexact,functor_datum,
+            functor_datumaggregateprojection_funObj,
+            functor_datumaggregateprojection_funMor}.
+    Show that for every $Y\in\ModCatObj{U}{R}$ such that
+        $Y$ is a left module over $R$ we have
+        $\FunObj{F}{Y}=\HomModule{R}{M}{Y}$ and
+        $\HomModule{R}{M}{Y}\in\ModCatObj{U}{R}$.
+    \begin{subproof}
+        Fix $Y\in\ModCatObj{U}{R}$.
+        Assume $Y$ is a left module over $R$.
+        $\linearMapSet{R}{M}{Y}=\{g\in\funs{\carrier[M]}{\carrier[Y]}\mid
+            \text{$g$ is a linear map from $M$ to $Y$ over $R$}\}$ by
+            \obv{linear_map_set}.
+        $\HomModule{R}{M}{Y}=\InducedSubmodule{R}{
+            \ProductModule{R}{\carrier[M]}{\carrier[M]\times\{Y\}}}{
+            \linearMapSet{R}{M}{Y}}$ by \obv{hom_module}.
+        $\FunObj{F}{Y}=\InducedSubmodule{R}{
+            \ProductModule{R}{\carrier[M]}{\carrier[M]\times\{Y\}}}{
+            \{g\in\funs{\carrier[M]}{\carrier[Y]}\mid
+                \text{$g$ is a linear map from $M$ to $Y$ over $R$}\}}$ by
+            \auto{fun_obj,logical_graph_on_domain_apply}.
+        $\FunObj{F}{Y}=\HomModule{R}{M}{Y}$ by \auto.
+        $\HomModule{R}{M}{Y}\in U$ by \obv{ext_tor_module_universe}.
+        $\HomModule{R}{M}{Y}$ is a left module over $R$ by
+            \obv{hom_module_is_exact}.
+        Follows by \auto{mod_cat_obj}.
+    \end{subproof}
+    Show that for all $Y_1,Y_2\in\ModCatObj{U}{R}$ we have
+        for every $f\in\CatHom{A}{Y_1}{Y_2}$ we have
+            $\FunMor{F}{Y_1}{Y_2}{f}=\HomPostcomp{R}{M}{Y_1}{Y_2}{f}$ and
+            $\HomPostcomp{R}{M}{Y_1}{Y_2}{f}\in
+                \CatHom{A}{\FunObj{F}{Y_1}}{\FunObj{F}{Y_2}}$.
+    \begin{subproof}
+        Fix $Y_1,Y_2\in\ModCatObj{U}{R}$ and $f\in\CatHom{A}{Y_1}{Y_2}$.
+        $Y_1$ is a left module over $R$ and $Y_2$ is a left module over $R$
+            by \obv{mod_cat_obj}.
+        $f$ is a linear map from $Y_1$ to $Y_2$ over $R$ by
+            \obv{mod_cat_ops}.
+        $\apply{\funMor[F]}{(Y_1,Y_2)}=\graphOnDomainOp{
+            \CatHom{A}{Y_1}{Y_2}}{h}{\HomPostcomp{R}{M}{Y_1}{Y_2}{h}}$ by
+            \auto{logical_heterogeneous_binary_graph_on_apply}.
+        $\FunMor{F}{Y_1}{Y_2}{f}=\HomPostcomp{R}{M}{Y_1}{Y_2}{f}$ by
+            \auto{fun_mor,fun_hom,logical_graph_on_domain_apply}.
+        $\HomPostcomp{R}{M}{Y_1}{Y_2}{f}$ is a linear map from
+            $\HomModule{R}{M}{Y_1}$ to $\HomModule{R}{M}{Y_2}$ over $R$ by
+            \obv{hom_postcomp_linear}.
+        $\FunObj{F}{Y_1}=\HomModule{R}{M}{Y_1}$ and
+            $\FunObj{F}{Y_2}=\HomModule{R}{M}{Y_2}$ and
+            $\HomModule{R}{M}{Y_1}\in\ModCatObj{U}{R}$ and
+            $\HomModule{R}{M}{Y_2}\in\ModCatObj{U}{R}$ by \auto.
+        Follows by \auto{mod_cat_ops}.
+    \end{subproof}
+    Show that for every $Y\in\catObj[A]$ we have
+        $\InducedSubmodule{R}{
+            \ProductModule{R}{\carrier[M]}{\carrier[M]\times\{Y\}}}{
+            \{g\in\funs{\carrier[M]}{\carrier[Y]}\mid
+                \text{$g$ is a linear map from $M$ to $Y$ over $R$}\}}\in
+            \catObj[A]$.
+    \begin{subproof}
+        Fix $Y\in\catObj[A]$.
+        $Y$ is a left module over $R$ by \obv{mod_cat_obj}.
+        $\FunObj{F}{Y}=\InducedSubmodule{R}{
+            \ProductModule{R}{\carrier[M]}{\carrier[M]\times\{Y\}}}{
+            \{g\in\funs{\carrier[M]}{\carrier[Y]}\mid
+                \text{$g$ is a linear map from $M$ to $Y$ over $R$}\}}$ by
+            \auto{fun_obj,logical_graph_on_domain_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $\funObj[F]\in\funs{\catObj[A]}{\catObj[A]}$ by
+        \auto{logical_graph_on_domain_type}.
+    $\funMor[F]$ is a function on $\catObj[A]\times\catObj[A]$ by
+        \auto{logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    For all $Y_1,Y_2\in\catObj[A]$ we have
+        $\apply{\funMor[F]}{(Y_1,Y_2)}\in
+            \funs{\CatHom{A}{Y_1}{Y_2}}{
+                \CatHom{A}{\apply{\funObj[F]}{Y_1}}{
+                    \apply{\funObj[F]}{Y_2}}}$ by
+        \auto{logical_graph_on_domain_type,
+            logical_heterogeneous_binary_graph_on_apply,
+            fun_obj,fun_mor}.
+    Show that for every $Y\in\catObj[A]$ we have
+        $\FunMor{F}{Y}{Y}{\CatId{A}{Y}}=\CatId{A}{\FunObj{F}{Y}}$.
+    \begin{subproof}
+        Fix $Y\in\catObj[A]$.
+        $Y$ is a left module over $R$ by \obv{mod_cat_obj}.
+        Let $u=\FunMor{F}{Y}{Y}{\CatId{A}{Y}}$ and
+            $v=\CatId{A}{\FunObj{F}{Y}}$.
+        $\CatId{A}{Y}\in\CatHom{A}{Y}{Y}$ by \obv{cat_id_mem}.
+        $\FunObj{F}{Y}=\HomModule{R}{M}{Y}$ and
+            $\HomModule{R}{M}{Y}\in\ModCatObj{U}{R}$ by \auto.
+        $u\in\CatHom{A}{\HomModule{R}{M}{Y}}{\HomModule{R}{M}{Y}}$ and
+            $v\in\CatHom{A}{\HomModule{R}{M}{Y}}{\HomModule{R}{M}{Y}}$ by
+            \auto{cat_id_mem}.
+        $u\in\funs{\carrier[\HomModule{R}{M}{Y}]}{
+                \carrier[\HomModule{R}{M}{Y}]}$ and
+            $v\in\funs{\carrier[\HomModule{R}{M}{Y}]}{
+                \carrier[\HomModule{R}{M}{Y}]}$ by
+            \auto{mod_cat_ops,linear_map_type}.
+        Show that for every $g\in\carrier[\HomModule{R}{M}{Y}]$ we have
+            $u(g)=v(g)$.
+        \begin{subproof}
+            Fix $g\in\carrier[\HomModule{R}{M}{Y}]$.
+            $g$ is a linear map from $M$ to $Y$ over $R$ by
+                \obv{hom_module_carrier_iff}.
+            $g\in\funs{\carrier[M]}{\carrier[Y]}$ by \obv{linear_map_type}.
+            $\CatId{A}{Y}=\identity{\carrier[Y]}$ and
+                $v=\identity{\carrier[\HomModule{R}{M}{Y}]}$ by
+                \auto{mod_cat_ops}.
+            $u(g)=\identity{\carrier[Y]}\circ g$ by
+                \auto{mod_cat_ops,hom_postcomp_linear}.
+            $\identity{\carrier[Y]}$ is a linear map from $Y$ to $Y$ over
+                $R$ by \obv{identity_linear_map}.
+            $\identity{\carrier[Y]}\circ g\in\funs{\carrier[M]}{\carrier[Y]}$
+                by \auto{linear_map_composition,linear_map_type}.
+            For every $x\in\carrier[M]$ we have
+                $\apply{\identity{\carrier[Y]}\circ g}{x}=g(x)$ by
+                \auto{linear_map_composition_apply,linear_map_apply_type,
+                    id_apply}.
+            $\identity{\carrier[Y]}\circ g=g$ by
+                \obv{typed_functions_equal_from_agreement}.
+            $v(g)=g$ by \obv{id_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that for all $Y_1,Y_2,Y_3\in\catObj[A]$ we have
+        for every $f\in\CatHom{A}{Y_1}{Y_2}$ we have
+        for every $h\in\CatHom{A}{Y_2}{Y_3}$ we have
+            $\FunMor{F}{Y_1}{Y_3}{\CatComp{A}{h}{f}}=
+                \CatComp{A}{\FunMor{F}{Y_2}{Y_3}{h}}{
+                    \FunMor{F}{Y_1}{Y_2}{f}}$.
+    \begin{subproof}
+        Fix $Y_1,Y_2,Y_3\in\catObj[A]$.
+        $Y_1$ is a left module over $R$ and $Y_2$ is a left module over $R$
+            and $Y_3$ is a left module over $R$ by \obv{mod_cat_obj}.
+        Fix $f\in\CatHom{A}{Y_1}{Y_2}$ and $h\in\CatHom{A}{Y_2}{Y_3}$.
+        Let $u=\FunMor{F}{Y_1}{Y_3}{\CatComp{A}{h}{f}}$ and
+            $v=\CatComp{A}{\FunMor{F}{Y_2}{Y_3}{h}}{
+                \FunMor{F}{Y_1}{Y_2}{f}}$.
+        $\FunObj{F}{Y_1}=\HomModule{R}{M}{Y_1}$ and
+            $\FunObj{F}{Y_2}=\HomModule{R}{M}{Y_2}$ and
+            $\FunObj{F}{Y_3}=\HomModule{R}{M}{Y_3}$ and
+            $\HomModule{R}{M}{Y_1},\HomModule{R}{M}{Y_2},
+                \HomModule{R}{M}{Y_3}\in\ModCatObj{U}{R}$ by \auto.
+        $\CatComp{A}{h}{f}\in\CatHom{A}{Y_1}{Y_3}$ and
+            $\FunMor{F}{Y_1}{Y_2}{f}\in
+                \CatHom{A}{\HomModule{R}{M}{Y_1}}{\HomModule{R}{M}{Y_2}}$
+            and
+            $\FunMor{F}{Y_2}{Y_3}{h}\in
+                \CatHom{A}{\HomModule{R}{M}{Y_2}}{\HomModule{R}{M}{Y_3}}$
+            by \auto{cat_comp_mem}.
+        $u\in\CatHom{A}{\HomModule{R}{M}{Y_1}}{\HomModule{R}{M}{Y_3}}$ and
+            $v\in\CatHom{A}{\HomModule{R}{M}{Y_1}}{\HomModule{R}{M}{Y_3}}$
+            by \auto{cat_comp_mem}.
+        $u\in\funs{\carrier[\HomModule{R}{M}{Y_1}]}{
+                \carrier[\HomModule{R}{M}{Y_3}]}$ and
+            $v\in\funs{\carrier[\HomModule{R}{M}{Y_1}]}{
+                \carrier[\HomModule{R}{M}{Y_3}]}$ by
+            \auto{mod_cat_ops,linear_map_type}.
+        Show that for every $g\in\carrier[\HomModule{R}{M}{Y_1}]$ we have
+            $u(g)=v(g)$.
+        \begin{subproof}
+            Fix $g\in\carrier[\HomModule{R}{M}{Y_1}]$.
+            $u(g)=(h\circ f)\circ g$ by
+                \auto{mod_cat_ops,hom_postcomp_linear}.
+            $(h\circ f)\circ g=h\circ(f\circ g)$ by \obv{circ_assoc}.
+            $\apply{\FunMor{F}{Y_1}{Y_2}{f}}{g}=f\circ g$ and
+                $f\circ g\in\carrier[\HomModule{R}{M}{Y_2}]$ by
+                \auto{mod_cat_ops,hom_postcomp_linear,
+                    hom_module_carrier_iff,linear_map_composition}.
+            $v=\FunMor{F}{Y_2}{Y_3}{h}\circ\FunMor{F}{Y_1}{Y_2}{f}$ by
+                \auto{mod_cat_ops}.
+            $v(g)=\apply{\FunMor{F}{Y_2}{Y_3}{h}}{
+                \apply{\FunMor{F}{Y_1}{Y_2}{f}}{g}}$ by
+                \auto{mod_cat_ops,linear_map_composition_apply}.
+            $\apply{\FunMor{F}{Y_2}{Y_3}{h}}{f\circ g}=h\circ(f\circ g)$ by
+                \auto{mod_cat_ops,hom_postcomp_linear}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $F$ is a functor from $A$ to $A$ by \auto{functor,fun_obj,fun_mor}.
+    Show that for all $Y_1,Y_2\in\catObj[A]$ we have
+        for all $f_1,f_2\in\CatHom{A}{Y_1}{Y_2}$ we have
+            $\FunMor{F}{Y_1}{Y_2}{\MorAdd{A}{Y_1}{Y_2}{f_1}{f_2}}=
+                \MorAdd{A}{\FunObj{F}{Y_1}}{\FunObj{F}{Y_2}}{
+                    \FunMor{F}{Y_1}{Y_2}{f_1}}{\FunMor{F}{Y_1}{Y_2}{f_2}}$.
+    \begin{subproof}
+        Fix $Y_1,Y_2\in\catObj[A]$ and $f_1,f_2\in\CatHom{A}{Y_1}{Y_2}$.
+        $Y_1$ is a left module over $R$ and $Y_2$ is a left module over $R$
+            by \obv{mod_cat_obj}.
+        Let $u=\FunMor{F}{Y_1}{Y_2}{\MorAdd{A}{Y_1}{Y_2}{f_1}{f_2}}$ and
+            $v=\MorAdd{A}{\FunObj{F}{Y_1}}{\FunObj{F}{Y_2}}{
+                \FunMor{F}{Y_1}{Y_2}{f_1}}{\FunMor{F}{Y_1}{Y_2}{f_2}}$.
+        $\FunObj{F}{Y_1}=\HomModule{R}{M}{Y_1}$ and
+            $\FunObj{F}{Y_2}=\HomModule{R}{M}{Y_2}$ and
+            $\HomModule{R}{M}{Y_1},\HomModule{R}{M}{Y_2}\in\ModCatObj{U}{R}$
+            by \auto.
+        $\MorAdd{A}{Y_1}{Y_2}{f_1}{f_2}\in\CatHom{A}{Y_1}{Y_2}$ and
+            $\FunMor{F}{Y_1}{Y_2}{f_1}\in
+                \CatHom{A}{\HomModule{R}{M}{Y_1}}{\HomModule{R}{M}{Y_2}}$
+            and
+            $\FunMor{F}{Y_1}{Y_2}{f_2}\in
+                \CatHom{A}{\HomModule{R}{M}{Y_1}}{\HomModule{R}{M}{Y_2}}$
+            by \auto{mor_group_mem}.
+        $u\in\CatHom{A}{\HomModule{R}{M}{Y_1}}{\HomModule{R}{M}{Y_2}}$ and
+            $v\in\CatHom{A}{\HomModule{R}{M}{Y_1}}{\HomModule{R}{M}{Y_2}}$
+            by \auto{mor_group_mem}.
+        $u\in\funs{\carrier[\HomModule{R}{M}{Y_1}]}{
+                \carrier[\HomModule{R}{M}{Y_2}]}$ and
+            $v\in\funs{\carrier[\HomModule{R}{M}{Y_1}]}{
+                \carrier[\HomModule{R}{M}{Y_2}]}$ by
+            \auto{mod_cat_ops,linear_map_type}.
+        Show that for every $g\in\carrier[\HomModule{R}{M}{Y_1}]$ we have
+            $u(g)=v(g)$.
+        \begin{subproof}
+            Fix $g\in\carrier[\HomModule{R}{M}{Y_1}]$.
+            $u(g)=\MorAdd{A}{Y_1}{Y_2}{f_1}{f_2}\circ g$ by
+                \auto{mod_cat_ops,hom_postcomp_linear}.
+            $\apply{\FunMor{F}{Y_1}{Y_2}{f_1}}{g}=f_1\circ g$ and
+                $\apply{\FunMor{F}{Y_1}{Y_2}{f_2}}{g}=f_2\circ g$ by
+                \auto{mod_cat_ops,hom_postcomp_linear}.
+            $v(g)=\vectorAdd[\HomModule{R}{M}{Y_2}](
+                \apply{\FunMor{F}{Y_1}{Y_2}{f_1}}{g},
+                \apply{\FunMor{F}{Y_1}{Y_2}{f_2}}{g})$ by
+                \auto{mod_cat_ops}.
+            $v(g)=\vectorAdd[\HomModule{R}{M}{Y_2}](f_1\circ g,f_2\circ g)$
+                by \auto.
+            $u(g)\in\funs{\carrier[M]}{\carrier[Y_2]}$ and
+                $v(g)\in\funs{\carrier[M]}{\carrier[Y_2]}$ by
+                \auto{funs_type_apply,hom_module_carrier_iff,
+                    linear_map_type}.
+            Show that for every $x\in\carrier[M]$ we have
+                $\apply{u(g)}{x}=\apply{v(g)}{x}$.
+            \begin{subproof}
+                Fix $x\in\carrier[M]$.
+                $g(x)\in\carrier[Y_1]$ by
+                    \auto{hom_module_carrier_iff,linear_map_apply_type}.
+                $\apply{u(g)}{x}=
+                    \apply{\MorAdd{A}{Y_1}{Y_2}{f_1}{f_2}}{g(x)}$ by
+                    \auto{mod_cat_ops,linear_map_composition_apply,
+                        hom_module_carrier_iff}.
+                $\apply{\MorAdd{A}{Y_1}{Y_2}{f_1}{f_2}}{g(x)}=
+                    \vectorAdd[Y_2](f_1(g(x)),f_2(g(x)))$ by
+                    \auto{mod_cat_ops}.
+                $\apply{f_1\circ g}{x}=f_1(g(x))$ and
+                    $\apply{f_2\circ g}{x}=f_2(g(x))$ by
+                    \auto{mod_cat_ops,linear_map_composition_apply,
+                        hom_module_carrier_iff}.
+                $\apply{v(g)}{x}=
+                    \vectorAdd[Y_2](\apply{f_1\circ g}{x},
+                        \apply{f_2\circ g}{x})$ by
+                    \auto{hom_module_add_apply,hom_module_carrier_iff,
+                        linear_map_composition,mod_cat_ops}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $F$ is an additive functor from $A$ to $A$ by
+        \auto{is_additive_functor}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[The covariant Hom functor preserves kernels]\label{hom_covariant_functor_left_exact}
+    Let $R$ be a commutative ring.
+    Suppose $U$ is an ext-tor module universe over $R$.
+    Let $A=\ModCat{U}{R}$.
+    Let $M$ be a left module over $R$.
+    Suppose $M\in\ModCatObj{U}{R}$.
+    Then $\HomCovFunctor{U}{R}{M}$ is a left exact functor from $A$ to $A$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $U$ is a module universe over $R$ by
+        \obv{ext_tor_module_universe,homological_module_universe}.
+    $A$ is an abelian category by \obv{mod_cat_abelian_class}.
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $\catObj[A]=\ModCatObj{U}{R}$ by \obv{mod_cat_fields}.
+    Let $F=\HomCovFunctor{U}{R}{M}$.
+    $F$ is an additive functor from $A$ to $A$ and
+        for every $Y\in\ModCatObj{U}{R}$ such that
+            $Y$ is a left module over $R$ we have
+            $\FunObj{F}{Y}=\HomModule{R}{M}{Y}$ and
+        for all $Y_1,Y_2\in\ModCatObj{U}{R}$ we have
+            for every $f\in\CatHom{A}{Y_1}{Y_2}$ we have
+                $\FunMor{F}{Y_1}{Y_2}{f}=\HomPostcomp{R}{M}{Y_1}{Y_2}{f}$ by \obv{hom_covariant_functor_additive}.
+    Show that for all $K,X,Y,f,k$ such that
+        $k$ is a kernel from $K$ of $f$ between $X$ and $Y$ in $A$
+        we have
+        $\FunMor{F}{K}{X}{k}$ is a kernel from $\FunObj{F}{K}$ of
+        $\FunMor{F}{X}{Y}{f}$ between $\FunObj{F}{X}$ and $\FunObj{F}{Y}$
+        in $A$.
+    \begin{subproof}
+        Fix $K,X,Y,f,k$.
+        Assume $k$ is a kernel from $K$ of $f$ between $X$ and $Y$ in $A$.
+        $K,X,Y\in\ModCatObj{U}{R}$ and $k\in\CatHom{A}{K}{X}$ and
+            $f\in\CatHom{A}{X}{Y}$ and $\CatComp{A}{f}{k}=\MorZero{A}{K}{Y}$
+            by \obv{is_kernel}.
+        $K$ is a left module over $R$ and $X$ is a left module over $R$ and
+            $Y$ is a left module over $R$ by \obv{mod_cat_obj}.
+        $K,X,Y\in\catObj[A]$ by \auto.
+        $\FunObj{F}{K}\in\catObj[A]$ and
+            $\FunObj{F}{X}\in\catObj[A]$ and
+            $\FunObj{F}{Y}\in\catObj[A]$ and
+            $\FunMor{F}{K}{X}{k}\in\CatHom{A}{\FunObj{F}{K}}{
+                \FunObj{F}{X}}$ and
+            $\FunMor{F}{X}{Y}{f}\in\CatHom{A}{\FunObj{F}{X}}{
+                \FunObj{F}{Y}}$ by
+            \auto{functor_obj_mem,functor_mor_mem,is_additive_functor}.
+        $\CatComp{A}{\FunMor{F}{X}{Y}{f}}{\FunMor{F}{K}{X}{k}}=
+            \FunMor{F}{K}{Y}{\CatComp{A}{f}{k}}$ by
+            \auto{functor_map_comp,is_additive_functor}.
+        $\FunMor{F}{K}{Y}{\MorZero{A}{K}{Y}}=
+            \MorZero{A}{\FunObj{F}{K}}{\FunObj{F}{Y}}$ by
+            \auto{additive_functor_preserves_zero}.
+        $\CatComp{A}{\FunMor{F}{X}{Y}{f}}{\FunMor{F}{K}{X}{k}}=
+            \MorZero{A}{\FunObj{F}{K}}{\FunObj{F}{Y}}$ by \auto.
+        Show that for every $W\in\catObj[A]$ we have
+            for every $h\in\CatHom{A}{W}{\FunObj{F}{X}}$ such that
+                $\CatComp{A}{\FunMor{F}{X}{Y}{f}}{h}=
+                    \MorZero{A}{W}{\FunObj{F}{Y}}$
+            we have
+                (there exists $u\in\CatHom{A}{W}{\FunObj{F}{K}}$ such that
+                    $\CatComp{A}{\FunMor{F}{K}{X}{k}}{u}=h$) and
+                (for all $u_1,u_2\in\CatHom{A}{W}{\FunObj{F}{K}}$ such that
+                    $\CatComp{A}{\FunMor{F}{K}{X}{k}}{u_1}=h$ and
+                    $\CatComp{A}{\FunMor{F}{K}{X}{k}}{u_2}=h$
+                    we have $u_1=u_2$).
+        \begin{subproof}
+            Fix $W\in\catObj[A]$ and $h\in\CatHom{A}{W}{\FunObj{F}{X}}$.
+            Assume $\CatComp{A}{\FunMor{F}{X}{Y}{f}}{h}=
+                \MorZero{A}{W}{\FunObj{F}{Y}}$.
+            $W\in\ModCatObj{U}{R}$ by \auto.
+            $k$ is a monomorphism from $K$ to $X$ in $A$ by
+                \obv{kernel_is_mono}.
+            Show that $\FunMor{F}{K}{X}{k}$ is injective.
+            \begin{subproof}
+                Let $\alpha=\FunMor{F}{K}{X}{k}$.
+                $\alpha\in\funs{\carrier[\HomModule{R}{M}{K}]}{
+                    \carrier[\HomModule{R}{M}{X}]}$ by
+                    \auto{mod_cat_ops,linear_map_type}.
+                $\alpha$ is a function and
+                    $\dom{\alpha}=\carrier[\HomModule{R}{M}{K}]$ by
+                    \obv{funs_elim}.
+                Show that for all $g_1,g_2,z$ such that
+                    $(g_1,z)\in\alpha$ and $(g_2,z)\in\alpha$
+                    we have $g_1=g_2$.
+                \begin{subproof}
+                    Fix $g_1,g_2,z$.
+                    Assume $(g_1,z)\in\alpha$ and $(g_2,z)\in\alpha$.
+                    $g_1\in\carrier[\HomModule{R}{M}{K}]$ and
+                        $g_2\in\carrier[\HomModule{R}{M}{K}]$ by
+                        \obv{dom_iff}.
+                    $\alpha(g_1)=z$ and $\alpha(g_2)=z$ by
+                        \obv{function_apply_intro}.
+                    $g_1,g_2\in\CatHom{A}{M}{K}$ by
+                        \auto{mod_cat_ops,hom_module_carrier_iff,
+                            mod_cat_obj}.
+                    $\CatComp{A}{k}{g_1}=\alpha(g_1)$ and
+                        $\CatComp{A}{k}{g_2}=\alpha(g_2)$ by
+                        \auto{mod_cat_ops,hom_postcomp_linear,mod_cat_obj}.
+                    Follows by \obv{cat_is_mono}.
+                \end{subproof}
+                Follows by \obv{injective}.
+            \end{subproof}
+            $\FunMor{F}{K}{X}{k}$ is a monomorphism from $\FunObj{F}{K}$ to
+                $\FunObj{F}{X}$ in $A$ by \obv{mod_cat_mono_epi_iso}.
+            Show that for every $w\in\carrier[W]$ there exists
+                $t\in\CatHom{A}{M}{K}$ such that
+                $\CatComp{A}{k}{t}=h(w)$.
+            \begin{subproof}
+                Fix $w\in\carrier[W]$.
+                $h(w)\in\carrier[\HomModule{R}{M}{X}]$ by
+                    \auto{mod_cat_ops,linear_map_apply_type}.
+                $h(w)\in\CatHom{A}{M}{X}$ by
+                    \auto{mod_cat_ops,hom_module_carrier_iff,mod_cat_obj}.
+                $\CatComp{A}{f}{h(w)}=\apply{\FunMor{F}{X}{Y}{f}}{h(w)}$ by
+                    \auto{mod_cat_ops,hom_postcomp_linear,mod_cat_obj}.
+                $\apply{\FunMor{F}{X}{Y}{f}}{h(w)}=
+                    \apply{\CatComp{A}{\FunMor{F}{X}{Y}{f}}{h}}{w}$ by
+                    \auto{mod_cat_ops,linear_map_composition_apply}.
+                $\MorZero{A}{W}{\FunObj{F}{Y}}=
+                    \carrier[W]\times\{\vectorZero[\FunObj{F}{Y}]\}$ by
+                    \auto{mod_cat_ops}.
+                $\apply{\MorZero{A}{W}{\FunObj{F}{Y}}}{w}=
+                    \vectorZero[\HomModule{R}{M}{Y}]$ by
+                    \auto{constant_graph_application}.
+                $\vectorZero[\HomModule{R}{M}{Y}]=\MorZero{A}{M}{Y}$ by
+                    \auto{mod_cat_ops,hom_module_zero,mod_cat_obj}.
+                $\CatComp{A}{f}{h(w)}=\MorZero{A}{M}{Y}$ by \auto.
+                Follows by \auto{is_kernel}.
+            \end{subproof}
+            Let $u=\graphOnDomainOp{\carrier[W]}{w}{
+                \choice{\{t\in\CatHom{A}{M}{K}\mid
+                    \CatComp{A}{k}{t}=h(w)\}}}$.
+            Show that for every $w\in\carrier[W]$ we have
+                $\choice{\{t\in\CatHom{A}{M}{K}\mid
+                    \CatComp{A}{k}{t}=h(w)\}}\in
+                    \carrier[\HomModule{R}{M}{K}]$ and
+                $u(w)\in\carrier[\HomModule{R}{M}{K}]$ and
+                $\apply{\FunMor{F}{K}{X}{k}}{u(w)}=h(w)$.
+            \begin{subproof}
+                Fix $w\in\carrier[W]$.
+                Take $t_0\in\CatHom{A}{M}{K}$ such that
+                    $\CatComp{A}{k}{t_0}=h(w)$.
+                Let $S=\{t\in\CatHom{A}{M}{K}\mid \CatComp{A}{k}{t}=h(w)\}$.
+                $t_0\in S$ by \auto{logical_separation_iff}.
+                $\choice{S}\in S$ by \obv{choice_member}.
+                $u(w)=\choice{S}$ by \auto{logical_graph_on_domain_apply}.
+                $u(w)\in\CatHom{A}{M}{K}$ and
+                    $\CatComp{A}{k}{u(w)}=h(w)$ by
+                    \auto{logical_separation_iff}.
+                Follows by \auto{mod_cat_ops,hom_module_carrier_iff,
+                    hom_postcomp_linear,mod_cat_obj}.
+            \end{subproof}
+            $u\in\funs{\carrier[W]}{\carrier[\HomModule{R}{M}{K}]}$ by
+                \auto{logical_graph_on_domain_type}.
+            Show that $u$ is a linear map from $W$ to $\FunObj{F}{K}$ over
+                $R$.
+            \begin{subproof}
+                Let $\alpha=\FunMor{F}{K}{X}{k}$.
+                $\alpha\in\funs{\carrier[\FunObj{F}{K}]}{
+                    \carrier[\FunObj{F}{X}]}$ by
+                    \auto{mod_cat_ops,linear_map_type}.
+                $\alpha$ is a function and
+                    $\dom{\alpha}=\carrier[\FunObj{F}{K}]$ by
+                    \obv{funs_elim}.
+                Show that for all $w_1,w_2\in\carrier[W]$ we have
+                    $u(\vectorAdd[W](w_1,w_2))=
+                        \vectorAdd[\FunObj{F}{K}](u(w_1),u(w_2))$.
+                \begin{subproof}
+                    Fix $w_1,w_2\in\carrier[W]$.
+                    Let $a_1=u(\vectorAdd[W](w_1,w_2))$ and
+                        $a_2=\vectorAdd[\FunObj{F}{K}](u(w_1),u(w_2))$.
+                    $\vectorAdd[W](w_1,w_2)\in\carrier[W]$ and
+                        $a_1\in\carrier[\FunObj{F}{K}]$ and
+                        $a_2\in\carrier[\FunObj{F}{K}]$ by
+                        \auto{mod_cat_obj,module_is_group,group_is_monoid,
+                            monoid_is_magma,magma_welldef,
+                            hom_module_is_exact,ext_tor_module_universe}.
+                    $\alpha(a_1)=h(\vectorAdd[W](w_1,w_2))$ by \auto.
+                    $h(\vectorAdd[W](w_1,w_2))=
+                        \vectorAdd[\FunObj{F}{X}](h(w_1),h(w_2))$ by
+                        \auto{mod_cat_ops,linear_map_addition}.
+                    $\alpha(a_2)=
+                        \vectorAdd[\FunObj{F}{X}](\alpha(u(w_1)),
+                            \alpha(u(w_2)))$ by
+                        \auto{mod_cat_ops,linear_map_addition}.
+                    $\alpha(a_1)=\alpha(a_2)$ by \auto.
+                    $(a_1,\alpha(a_1))\in\alpha$ and
+                        $(a_2,\alpha(a_1))\in\alpha$ by
+                        \auto{function_apply_elim}.
+                    Follows by \obv{injective}.
+                \end{subproof}
+                Show that for all $a,w$ such that $a\in\carrier[R]$ and
+                    $w\in\carrier[W]$ we have
+                    $u(a\bullet_{W}w)=a\bullet_{\FunObj{F}{K}}u(w)$.
+                \begin{subproof}
+                    Fix $a,w$.
+                    Assume $a\in\carrier[R]$ and $w\in\carrier[W]$.
+                    Let $a_1=u(a\bullet_{W}w)$ and
+                        $a_2=a\bullet_{\FunObj{F}{K}}u(w)$.
+                    $a\bullet_{W}w\in\carrier[W]$ and
+                        $a_1\in\carrier[\FunObj{F}{K}]$ and
+                        $a_2\in\carrier[\FunObj{F}{K}]$ by
+                        \auto{mod_cat_obj,module_scalar_type,
+                            hom_module_is_exact,ext_tor_module_universe}.
+                    $\alpha(a_1)=h(a\bullet_{W}w)$ by \auto.
+                    $h(a\bullet_{W}w)=a\bullet_{\FunObj{F}{X}}h(w)$ by
+                        \auto{mod_cat_ops,linear_map_scalar}.
+                    $\alpha(a_2)=a\bullet_{\FunObj{F}{X}}\alpha(u(w))$ by
+                        \auto{mod_cat_ops,linear_map_scalar}.
+                    $\alpha(a_1)=\alpha(a_2)$ by \auto.
+                    $(a_1,\alpha(a_1))\in\alpha$ and
+                        $(a_2,\alpha(a_1))\in\alpha$ by
+                        \auto{function_apply_elim}.
+                    Follows by \obv{injective}.
+                \end{subproof}
+                Follows by \auto{linear_map_expanded_iff,mod_cat_obj}.
+            \end{subproof}
+            $u\in\CatHom{A}{W}{\FunObj{F}{K}}$ by \auto{mod_cat_ops}.
+            For every $w\in\carrier[W]$ we have
+                $\apply{\CatComp{A}{\FunMor{F}{K}{X}{k}}{u}}{w}=h(w)$ by
+                \auto{mod_cat_ops,linear_map_composition_apply}.
+            $\CatComp{A}{\FunMor{F}{K}{X}{k}}{u}=h$ by
+                \auto{mod_cat_ops,typed_functions_equal_from_agreement,
+                    linear_map_type,cat_comp_mem}.
+            Follows by \auto{cat_is_mono}.
+        \end{subproof}
+        Follows by \auto{is_kernel}.
+    \end{subproof}
+    Follows by \auto{is_left_exact_functor}.
+\end{proof}
+
+\begin{lemma}[Precomposition defines an additive Hom functor]\label{hom_contravariant_functor_additive}
+    Let $R$ be a commutative ring.
+    Suppose $U$ is an ext-tor module universe over $R$.
+    Let $A=\ModCat{U}{R}$.
+    Let $N$ be a left module over $R$.
+    Suppose $N\in\ModCatObj{U}{R}$.
+    Then
+    \begin{enumerate}
+        \item $\HomContraFunctor{U}{R}{N}$ is an additive functor from $\PreaddCatOp{A}$ to $A$
+        \item for every $X\in\ModCatObj{U}{R}$ such that
+                $X$ is a left module over $R$ we have
+                $\FunObj{\HomContraFunctor{U}{R}{N}}{X}=\HomModule{R}{X}{N}$ and
+            for all $X_2,X_1\in\ModCatObj{U}{R}$ we have
+                for every $f\in\CatHom{\PreaddCatOp{A}}{X_2}{X_1}$ we have
+                    $\FunMor{\HomContraFunctor{U}{R}{N}}{X_2}{X_1}{f}=\HomPrecomp{R}{X_1}{X_2}{N}{f}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $U$ is a module universe over $R$ by
+        \obv{ext_tor_module_universe,homological_module_universe}.
+    $A$ is an abelian category by \obv{mod_cat_abelian_class}.
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    Let $B=\PreaddCatOp{A}$.
+    $B$ is an abelian category by \obv{preadd_cat_op_abelian_class}.
+    $B$ is an additive category by \obv{abelian_is_additive}.
+    $B$ is a preadditive category by \obv{additive_is_preadditive}.
+    $B$ is a category by \obv{preadditive_is_category}.
+    $\catObj[A]=\ModCatObj{U}{R}$ and $\catObj[B]=\ModCatObj{U}{R}$ by
+        \obv{mod_cat_fields,preadd_cat_op_fields}.
+    Let $G=\HomContraFunctor{U}{R}{N}$.
+    $G$ is a functor datum and
+        $\funObj[G]=\graphOnDomainOp{\ModCatObj{U}{R}}{X}{\InducedSubmodule{R}{
+                \ProductModule{R}{\carrier[X]}{\carrier[X]\times\{N\}}}{
+                \{g\in\funs{\carrier[X]}{\carrier[N]}\mid
+                    \text{$g$ is a linear map from $X$ to $N$ over $R$}\}}}$ and
+        $\funMor[G]=\Apply{\heteroBinaryGraphOnOp}{\ModCatObj{U}{R},
+            \ModCatObj{U}{R},\fun{X_2,X_1:\Set}{\graphOnDomainOp{
+                \CatHom{A}{X_1}{X_2}}{f}{\HomPrecomp{R}{X_1}{X_2}{N}{f}}}}$ by
+        \auto{hom_contra_functor,functor_datumaggregateexact,functor_datum,
+            functor_datumaggregateprojection_funObj,
+            functor_datumaggregateprojection_funMor}.
+    Show that for every $X\in\ModCatObj{U}{R}$ such that
+        $X$ is a left module over $R$ we have
+        $\FunObj{G}{X}=\HomModule{R}{X}{N}$ and
+        $\HomModule{R}{X}{N}\in\ModCatObj{U}{R}$.
+    \begin{subproof}
+        Fix $X\in\ModCatObj{U}{R}$.
+        Assume $X$ is a left module over $R$.
+        $\linearMapSet{R}{X}{N}=\{g\in\funs{\carrier[X]}{\carrier[N]}\mid
+            \text{$g$ is a linear map from $X$ to $N$ over $R$}\}$ by
+            \obv{linear_map_set}.
+        $\HomModule{R}{X}{N}=\InducedSubmodule{R}{
+            \ProductModule{R}{\carrier[X]}{\carrier[X]\times\{N\}}}{
+            \linearMapSet{R}{X}{N}}$ by \obv{hom_module}.
+        $\FunObj{G}{X}=\InducedSubmodule{R}{
+            \ProductModule{R}{\carrier[X]}{\carrier[X]\times\{N\}}}{
+            \{g\in\funs{\carrier[X]}{\carrier[N]}\mid
+                \text{$g$ is a linear map from $X$ to $N$ over $R$}\}}$ by
+            \auto{fun_obj,logical_graph_on_domain_apply}.
+        $\FunObj{G}{X}=\HomModule{R}{X}{N}$ by \auto.
+        $\HomModule{R}{X}{N}\in U$ by \obv{ext_tor_module_universe}.
+        $\HomModule{R}{X}{N}$ is a left module over $R$ by
+            \obv{hom_module_is_exact}.
+        Follows by \auto{mod_cat_obj}.
+    \end{subproof}
+    For all $X_2,X_1\in\ModCatObj{U}{R}$ we have
+        $\CatHom{B}{X_2}{X_1}=\CatHom{A}{X_1}{X_2}$ by
+        \obv{preadd_cat_op_ops}.
+    Show that for all $X_2,X_1\in\ModCatObj{U}{R}$ we have
+        for every $f\in\CatHom{B}{X_2}{X_1}$ we have
+            $\FunMor{G}{X_2}{X_1}{f}=\HomPrecomp{R}{X_1}{X_2}{N}{f}$ and
+            $\HomPrecomp{R}{X_1}{X_2}{N}{f}\in
+                \CatHom{A}{\FunObj{G}{X_2}}{\FunObj{G}{X_1}}$.
+    \begin{subproof}
+        Fix $X_2,X_1\in\ModCatObj{U}{R}$ and $f\in\CatHom{B}{X_2}{X_1}$.
+        $X_1$ is a left module over $R$ and $X_2$ is a left module over $R$
+            by \obv{mod_cat_obj}.
+        $f\in\CatHom{A}{X_1}{X_2}$ by \auto.
+        $f$ is a linear map from $X_1$ to $X_2$ over $R$ by
+            \obv{mod_cat_ops}.
+        $\apply{\funMor[G]}{(X_2,X_1)}=\graphOnDomainOp{
+            \CatHom{A}{X_1}{X_2}}{h}{\HomPrecomp{R}{X_1}{X_2}{N}{h}}$ by
+            \auto{logical_heterogeneous_binary_graph_on_apply}.
+        $\FunMor{G}{X_2}{X_1}{f}=\HomPrecomp{R}{X_1}{X_2}{N}{f}$ by
+            \auto{fun_mor,fun_hom,logical_graph_on_domain_apply}.
+        $\HomPrecomp{R}{X_1}{X_2}{N}{f}$ is a linear map from
+            $\HomModule{R}{X_2}{N}$ to $\HomModule{R}{X_1}{N}$ over $R$ by
+            \obv{hom_precomp_linear}.
+        $\FunObj{G}{X_2}=\HomModule{R}{X_2}{N}$ and
+            $\FunObj{G}{X_1}=\HomModule{R}{X_1}{N}$ and
+            $\HomModule{R}{X_2}{N}\in\ModCatObj{U}{R}$ and
+            $\HomModule{R}{X_1}{N}\in\ModCatObj{U}{R}$ by \auto.
+        Follows by \auto{mod_cat_ops}.
+    \end{subproof}
+    Show that for every $X\in\catObj[B]$ we have
+        $\InducedSubmodule{R}{
+            \ProductModule{R}{\carrier[X]}{\carrier[X]\times\{N\}}}{
+            \{g\in\funs{\carrier[X]}{\carrier[N]}\mid
+                \text{$g$ is a linear map from $X$ to $N$ over $R$}\}}\in
+            \catObj[A]$.
+    \begin{subproof}
+        Fix $X\in\catObj[B]$.
+        $X$ is a left module over $R$ by \obv{mod_cat_obj}.
+        $\FunObj{G}{X}=\InducedSubmodule{R}{
+            \ProductModule{R}{\carrier[X]}{\carrier[X]\times\{N\}}}{
+            \{g\in\funs{\carrier[X]}{\carrier[N]}\mid
+                \text{$g$ is a linear map from $X$ to $N$ over $R$}\}}$ by
+            \auto{fun_obj,logical_graph_on_domain_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $\funObj[G]\in\funs{\catObj[B]}{\catObj[A]}$ by
+        \auto{logical_graph_on_domain_type}.
+    $\funMor[G]$ is a function on $\catObj[B]\times\catObj[B]$ by
+        \auto{logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    For all $X_2,X_1\in\catObj[B]$ we have
+        $\apply{\funMor[G]}{(X_2,X_1)}\in
+            \funs{\CatHom{B}{X_2}{X_1}}{
+                \CatHom{A}{\apply{\funObj[G]}{X_2}}{
+                    \apply{\funObj[G]}{X_1}}}$ by
+        \auto{logical_graph_on_domain_type,
+            logical_heterogeneous_binary_graph_on_apply,
+            fun_obj,fun_mor}.
+    Show that for every $X\in\catObj[B]$ we have
+        $\FunMor{G}{X}{X}{\CatId{B}{X}}=\CatId{A}{\FunObj{G}{X}}$.
+    \begin{subproof}
+        Fix $X\in\catObj[B]$.
+        $X$ is a left module over $R$ by \obv{mod_cat_obj}.
+        Let $u=\FunMor{G}{X}{X}{\CatId{B}{X}}$ and
+            $v=\CatId{A}{\FunObj{G}{X}}$.
+        $\CatId{B}{X}\in\CatHom{B}{X}{X}$ by \obv{cat_id_mem}.
+        $\FunObj{G}{X}=\HomModule{R}{X}{N}$ and
+            $\HomModule{R}{X}{N}\in\ModCatObj{U}{R}$ by \auto.
+        $u\in\CatHom{A}{\HomModule{R}{X}{N}}{\HomModule{R}{X}{N}}$ and
+            $v\in\CatHom{A}{\HomModule{R}{X}{N}}{\HomModule{R}{X}{N}}$ by
+            \auto{cat_id_mem}.
+        $u\in\funs{\carrier[\HomModule{R}{X}{N}]}{
+                \carrier[\HomModule{R}{X}{N}]}$ and
+            $v\in\funs{\carrier[\HomModule{R}{X}{N}]}{
+                \carrier[\HomModule{R}{X}{N}]}$ by
+            \auto{mod_cat_ops,linear_map_type}.
+        Show that for every $g\in\carrier[\HomModule{R}{X}{N}]$ we have
+            $u(g)=v(g)$.
+        \begin{subproof}
+            Fix $g\in\carrier[\HomModule{R}{X}{N}]$.
+            $g\in\funs{\carrier[X]}{\carrier[N]}$ by
+                \auto{hom_module_carrier_iff,linear_map_type}.
+            $\CatId{B}{X}=\identity{\carrier[X]}$ and
+                $v=\identity{\carrier[\HomModule{R}{X}{N}]}$ by
+                \auto{preadd_cat_op_ops,mod_cat_ops}.
+            $u(g)=g\circ\identity{\carrier[X]}$ by
+                \auto{preadd_cat_op_ops,mod_cat_ops,hom_precomp_linear}.
+            $g\circ\identity{\carrier[X]}=g$ by
+                \auto{funs_circ_identity_right,funs_is_function,funs}.
+            $v(g)=g$ by \obv{id_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that for all $X_3,X_2,X_1\in\catObj[B]$ we have
+        for every $h\in\CatHom{B}{X_3}{X_2}$ we have
+        for every $f\in\CatHom{B}{X_2}{X_1}$ we have
+            $\FunMor{G}{X_3}{X_1}{\CatComp{B}{f}{h}}=
+                \CatComp{A}{\FunMor{G}{X_2}{X_1}{f}}{
+                    \FunMor{G}{X_3}{X_2}{h}}$.
+    \begin{subproof}
+        Fix $X_3,X_2,X_1\in\catObj[B]$.
+        $X_1$ is a left module over $R$ and $X_2$ is a left module over $R$
+            and $X_3$ is a left module over $R$ by \obv{mod_cat_obj}.
+        Fix $h\in\CatHom{B}{X_3}{X_2}$ and $f\in\CatHom{B}{X_2}{X_1}$.
+        $h\in\CatHom{A}{X_2}{X_3}$ and $f\in\CatHom{A}{X_1}{X_2}$ by \auto.
+        $\CatComp{B}{f}{h}=\CatComp{A}{h}{f}$ by \auto{preadd_cat_op_ops}.
+        $\CatComp{A}{h}{f}=h\circ f$ by \auto{mod_cat_ops}.
+        Let $u=\FunMor{G}{X_3}{X_1}{\CatComp{B}{f}{h}}$ and
+            $v=\CatComp{A}{\FunMor{G}{X_2}{X_1}{f}}{
+                \FunMor{G}{X_3}{X_2}{h}}$.
+        $\FunObj{G}{X_1}=\HomModule{R}{X_1}{N}$ and
+            $\FunObj{G}{X_2}=\HomModule{R}{X_2}{N}$ and
+            $\FunObj{G}{X_3}=\HomModule{R}{X_3}{N}$ and
+            $\HomModule{R}{X_1}{N},\HomModule{R}{X_2}{N},
+                \HomModule{R}{X_3}{N}\in\ModCatObj{U}{R}$ by \auto.
+        $\CatComp{B}{f}{h}\in\CatHom{B}{X_3}{X_1}$ and
+            $\FunMor{G}{X_3}{X_2}{h}\in
+                \CatHom{A}{\HomModule{R}{X_3}{N}}{\HomModule{R}{X_2}{N}}$
+            and
+            $\FunMor{G}{X_2}{X_1}{f}\in
+                \CatHom{A}{\HomModule{R}{X_2}{N}}{\HomModule{R}{X_1}{N}}$
+            by \auto{cat_comp_mem}.
+        $u\in\CatHom{A}{\HomModule{R}{X_3}{N}}{\HomModule{R}{X_1}{N}}$ and
+            $v\in\CatHom{A}{\HomModule{R}{X_3}{N}}{\HomModule{R}{X_1}{N}}$
+            by \auto{cat_comp_mem}.
+        $u\in\funs{\carrier[\HomModule{R}{X_3}{N}]}{
+                \carrier[\HomModule{R}{X_1}{N}]}$ and
+            $v\in\funs{\carrier[\HomModule{R}{X_3}{N}]}{
+                \carrier[\HomModule{R}{X_1}{N}]}$ by
+            \auto{mod_cat_ops,linear_map_type}.
+        Show that for every $g\in\carrier[\HomModule{R}{X_3}{N}]$ we have
+            $u(g)=v(g)$.
+        \begin{subproof}
+            Fix $g\in\carrier[\HomModule{R}{X_3}{N}]$.
+            $u=\HomPrecomp{R}{X_1}{X_3}{N}{h\circ f}$ by \auto.
+            $u(g)=g\circ(h\circ f)$ by
+                \auto{mod_cat_ops,linear_map_composition,
+                    hom_precomp_linear}.
+            $g\circ(h\circ f)=(g\circ h)\circ f$ by \obv{circ_assoc}.
+            $\apply{\FunMor{G}{X_3}{X_2}{h}}{g}=g\circ h$ and
+                $g\circ h\in\carrier[\HomModule{R}{X_2}{N}]$ by
+                \auto{mod_cat_ops,hom_precomp_linear,
+                    hom_module_carrier_iff,linear_map_composition}.
+            $v=\FunMor{G}{X_2}{X_1}{f}\circ\FunMor{G}{X_3}{X_2}{h}$ by
+                \auto{mod_cat_ops}.
+            $v(g)=\apply{\FunMor{G}{X_2}{X_1}{f}}{
+                \apply{\FunMor{G}{X_3}{X_2}{h}}{g}}$ by
+                \auto{mod_cat_ops,linear_map_composition_apply}.
+            $\apply{\FunMor{G}{X_2}{X_1}{f}}{g\circ h}=(g\circ h)\circ f$
+                by \auto{mod_cat_ops,hom_precomp_linear}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $G$ is a functor from $B$ to $A$ by \auto{functor,fun_obj,fun_mor}.
+    Show that for all $X_2,X_1\in\catObj[B]$ we have
+        for all $f_1,f_2\in\CatHom{B}{X_2}{X_1}$ we have
+            $\FunMor{G}{X_2}{X_1}{\MorAdd{B}{X_2}{X_1}{f_1}{f_2}}=
+                \MorAdd{A}{\FunObj{G}{X_2}}{\FunObj{G}{X_1}}{
+                    \FunMor{G}{X_2}{X_1}{f_1}}{\FunMor{G}{X_2}{X_1}{f_2}}$.
+    \begin{subproof}
+        Fix $X_2,X_1\in\catObj[B]$ and $f_1,f_2\in\CatHom{B}{X_2}{X_1}$.
+        $X_1$ is a left module over $R$ and $X_2$ is a left module over $R$
+            by \obv{mod_cat_obj}.
+        $f_1\in\CatHom{A}{X_1}{X_2}$ and $f_2\in\CatHom{A}{X_1}{X_2}$ by
+            \auto.
+        Let $u=\FunMor{G}{X_2}{X_1}{\MorAdd{B}{X_2}{X_1}{f_1}{f_2}}$ and
+            $v=\MorAdd{A}{\FunObj{G}{X_2}}{\FunObj{G}{X_1}}{
+                \FunMor{G}{X_2}{X_1}{f_1}}{\FunMor{G}{X_2}{X_1}{f_2}}$.
+        $\FunObj{G}{X_2}=\HomModule{R}{X_2}{N}$ and
+            $\FunObj{G}{X_1}=\HomModule{R}{X_1}{N}$ and
+            $\HomModule{R}{X_2}{N},\HomModule{R}{X_1}{N}\in\ModCatObj{U}{R}$
+            by \auto.
+        $\MorAdd{B}{X_2}{X_1}{f_1}{f_2}\in\CatHom{B}{X_2}{X_1}$ and
+            $\FunMor{G}{X_2}{X_1}{f_1}\in
+                \CatHom{A}{\HomModule{R}{X_2}{N}}{\HomModule{R}{X_1}{N}}$
+            and
+            $\FunMor{G}{X_2}{X_1}{f_2}\in
+                \CatHom{A}{\HomModule{R}{X_2}{N}}{\HomModule{R}{X_1}{N}}$
+            by \auto{mor_group_mem}.
+        $u\in\CatHom{A}{\HomModule{R}{X_2}{N}}{\HomModule{R}{X_1}{N}}$ and
+            $v\in\CatHom{A}{\HomModule{R}{X_2}{N}}{\HomModule{R}{X_1}{N}}$
+            by \auto{mor_group_mem}.
+        $u\in\funs{\carrier[\HomModule{R}{X_2}{N}]}{
+                \carrier[\HomModule{R}{X_1}{N}]}$ and
+            $v\in\funs{\carrier[\HomModule{R}{X_2}{N}]}{
+                \carrier[\HomModule{R}{X_1}{N}]}$ by
+            \auto{mod_cat_ops,linear_map_type}.
+        Show that for every $g\in\carrier[\HomModule{R}{X_2}{N}]$ we have
+            $u(g)=v(g)$.
+        \begin{subproof}
+            Fix $g\in\carrier[\HomModule{R}{X_2}{N}]$.
+            $u(g)=g\circ\MorAdd{B}{X_2}{X_1}{f_1}{f_2}$ by
+                \auto{mod_cat_ops,hom_precomp_linear}.
+            $\apply{\FunMor{G}{X_2}{X_1}{f_1}}{g}=g\circ f_1$ and
+                $\apply{\FunMor{G}{X_2}{X_1}{f_2}}{g}=g\circ f_2$ by
+                \auto{mod_cat_ops,hom_precomp_linear}.
+            $v(g)=\vectorAdd[\HomModule{R}{X_1}{N}](
+                \apply{\FunMor{G}{X_2}{X_1}{f_1}}{g},
+                \apply{\FunMor{G}{X_2}{X_1}{f_2}}{g})$ by
+                \auto{mod_cat_ops}.
+            $v(g)=\vectorAdd[\HomModule{R}{X_1}{N}](g\circ f_1,g\circ f_2)$
+                by \auto.
+            $u(g)\in\funs{\carrier[X_1]}{\carrier[N]}$ and
+                $v(g)\in\funs{\carrier[X_1]}{\carrier[N]}$ by
+                \auto{funs_type_apply,hom_module_carrier_iff,
+                    linear_map_type}.
+            Show that for every $x\in\carrier[X_1]$ we have
+                $\apply{u(g)}{x}=\apply{v(g)}{x}$.
+            \begin{subproof}
+                Fix $x\in\carrier[X_1]$.
+                $f_1(x),f_2(x)\in\carrier[X_2]$ by
+                    \auto{mod_cat_ops,linear_map_apply_type}.
+                $\apply{u(g)}{x}=
+                    g(\apply{\MorAdd{B}{X_2}{X_1}{f_1}{f_2}}{x})$ by
+                    \auto{mod_cat_ops,linear_map_composition_apply,
+                        hom_module_carrier_iff}.
+                $\apply{\MorAdd{B}{X_2}{X_1}{f_1}{f_2}}{x}=
+                    \vectorAdd[X_2](f_1(x),f_2(x))$ by
+                    \auto{preadd_cat_op_ops,mod_cat_ops}.
+                $g(\vectorAdd[X_2](f_1(x),f_2(x)))=
+                    \vectorAdd[N](g(f_1(x)),g(f_2(x)))$ by
+                    \auto{hom_module_carrier_iff,linear_map_addition}.
+                $\apply{g\circ f_1}{x}=g(f_1(x))$ and
+                    $\apply{g\circ f_2}{x}=g(f_2(x))$ by
+                    \auto{mod_cat_ops,linear_map_composition_apply,
+                        hom_module_carrier_iff}.
+                $\apply{v(g)}{x}=
+                    \vectorAdd[N](\apply{g\circ f_1}{x},
+                        \apply{g\circ f_2}{x})$ by
+                    \auto{hom_module_add_apply,hom_module_carrier_iff,
+                        linear_map_composition,mod_cat_ops}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $G$ is an additive functor from $B$ to $A$ by
+        \auto{is_additive_functor}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[The contravariant Hom functor takes cokernels to kernels]\label{hom_contravariant_functor_left_exact}
+    Let $R$ be a commutative ring.
+    Suppose $U$ is an ext-tor module universe over $R$.
+    Let $A=\ModCat{U}{R}$.
+    Let $N$ be a left module over $R$.
+    Suppose $N\in\ModCatObj{U}{R}$.
+    Then $\HomContraFunctor{U}{R}{N}$ is a left exact functor from $\PreaddCatOp{A}$ to $A$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $U$ is a module universe over $R$ by
+        \obv{ext_tor_module_universe,homological_module_universe}.
+    $A$ is an abelian category by \obv{mod_cat_abelian_class}.
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    Let $B=\PreaddCatOp{A}$.
+    $B$ is an abelian category by \obv{preadd_cat_op_abelian_class}.
+    $B$ is an additive category by \obv{abelian_is_additive}.
+    $B$ is a preadditive category by \obv{additive_is_preadditive}.
+    $B$ is a category by \obv{preadditive_is_category}.
+    $\catObj[A]=\ModCatObj{U}{R}$ and $\catObj[B]=\ModCatObj{U}{R}$ by
+        \obv{mod_cat_fields,preadd_cat_op_fields}.
+    Let $G=\HomContraFunctor{U}{R}{N}$.
+    $G$ is an additive functor from $B$ to $A$ and
+        for every $X\in\ModCatObj{U}{R}$ such that
+            $X$ is a left module over $R$ we have
+            $\FunObj{G}{X}=\HomModule{R}{X}{N}$ and
+        for all $X_2,X_1\in\ModCatObj{U}{R}$ we have
+            for every $f\in\CatHom{B}{X_2}{X_1}$ we have
+                $\FunMor{G}{X_2}{X_1}{f}=\HomPrecomp{R}{X_1}{X_2}{N}{f}$ by \obv{hom_contravariant_functor_additive}.
+    Show that for all $Q,Y,X,f,q$ such that
+        $q$ is a kernel from $Q$ of $f$ between $Y$ and $X$ in $B$
+        we have
+        $\FunMor{G}{Q}{Y}{q}$ is a kernel from $\FunObj{G}{Q}$ of
+        $\FunMor{G}{Y}{X}{f}$ between $\FunObj{G}{Y}$ and $\FunObj{G}{X}$
+        in $A$.
+    \begin{subproof}
+        Fix $Q,Y,X,f,q$.
+        Assume $q$ is a kernel from $Q$ of $f$ between $Y$ and $X$ in $B$.
+        $q$ is a cokernel to $Q$ of $f$ between $X$ and $Y$ in $A$ by
+            \obv{cokernel_iff_kernel_in_op}.
+        $Q,Y,X\in\ModCatObj{U}{R}$ and $f\in\CatHom{A}{X}{Y}$ and
+            $q\in\CatHom{A}{Y}{Q}$ and $\CatComp{A}{q}{f}=\MorZero{A}{X}{Q}$
+            by \obv{is_cokernel}.
+        $Q$ is a left module over $R$ and $Y$ is a left module over $R$ and
+            $X$ is a left module over $R$ by \obv{mod_cat_obj}.
+        $Q,Y,X\in\catObj[B]$ and $f\in\CatHom{B}{Y}{X}$ and
+            $q\in\CatHom{B}{Q}{Y}$ and $\CatComp{B}{f}{q}=\MorZero{B}{Q}{X}$
+            by \obv{is_kernel}.
+        $\FunObj{G}{Q}\in\catObj[A]$ and
+            $\FunObj{G}{Y}\in\catObj[A]$ and
+            $\FunObj{G}{X}\in\catObj[A]$ and
+            $\FunMor{G}{Q}{Y}{q}\in\CatHom{A}{\FunObj{G}{Q}}{
+                \FunObj{G}{Y}}$ and
+            $\FunMor{G}{Y}{X}{f}\in\CatHom{A}{\FunObj{G}{Y}}{
+                \FunObj{G}{X}}$ by
+            \auto{functor_obj_mem,functor_mor_mem,is_additive_functor}.
+        $\FunObj{G}{Q}=\HomModule{R}{Q}{N}$ and
+            $\FunObj{G}{Y}=\HomModule{R}{Y}{N}$ and
+            $\FunObj{G}{X}=\HomModule{R}{X}{N}$ and
+            $\FunMor{G}{Q}{Y}{q}=\HomPrecomp{R}{Y}{Q}{N}{q}$ and
+            $\FunMor{G}{Y}{X}{f}=\HomPrecomp{R}{X}{Y}{N}{f}$ by \auto.
+        $\CatComp{A}{\FunMor{G}{Y}{X}{f}}{\FunMor{G}{Q}{Y}{q}}=
+            \FunMor{G}{Q}{X}{\CatComp{B}{f}{q}}$ by
+            \auto{functor_map_comp,is_additive_functor}.
+        $\FunMor{G}{Q}{X}{\MorZero{B}{Q}{X}}=
+            \MorZero{A}{\FunObj{G}{Q}}{\FunObj{G}{X}}$ by
+            \auto{additive_functor_preserves_zero}.
+        $\CatComp{A}{\FunMor{G}{Y}{X}{f}}{\FunMor{G}{Q}{Y}{q}}=
+            \MorZero{A}{\FunObj{G}{Q}}{\FunObj{G}{X}}$ by \auto.
+        $q$ is an epimorphism from $Y$ to $Q$ in $A$ by
+            \obv{cokernel_is_epi}.
+        Show that $\FunMor{G}{Q}{Y}{q}$ is injective.
+        \begin{subproof}
+            Let $\beta=\FunMor{G}{Q}{Y}{q}$.
+            $\beta\in\funs{\carrier[\HomModule{R}{Q}{N}]}{
+                \carrier[\HomModule{R}{Y}{N}]}$ by
+                \auto{mod_cat_ops,linear_map_type}.
+            $\beta$ is a function and
+                $\dom{\beta}=\carrier[\HomModule{R}{Q}{N}]$ by
+                \obv{funs_elim}.
+            Show that for all $g_1,g_2,z$ such that
+                $(g_1,z)\in\beta$ and $(g_2,z)\in\beta$
+                we have $g_1=g_2$.
+            \begin{subproof}
+                Fix $g_1,g_2,z$.
+                Assume $(g_1,z)\in\beta$ and $(g_2,z)\in\beta$.
+                $g_1\in\carrier[\HomModule{R}{Q}{N}]$ and
+                    $g_2\in\carrier[\HomModule{R}{Q}{N}]$ by \obv{dom_iff}.
+                $\beta(g_1)=z$ and $\beta(g_2)=z$ by
+                    \obv{function_apply_intro}.
+                $g_1,g_2\in\CatHom{A}{Q}{N}$ by
+                    \auto{mod_cat_ops,hom_module_carrier_iff}.
+                $\CatComp{A}{g_1}{q}=\beta(g_1)$ and
+                    $\CatComp{A}{g_2}{q}=\beta(g_2)$ by
+                    \auto{mod_cat_ops,hom_precomp_linear}.
+                Follows by \obv{cat_is_epi}.
+            \end{subproof}
+            Follows by \obv{injective}.
+        \end{subproof}
+        $\FunMor{G}{Q}{Y}{q}$ is a monomorphism from $\FunObj{G}{Q}$ to
+            $\FunObj{G}{Y}$ in $A$ by \obv{mod_cat_mono_epi_iso}.
+        Show that for every $W\in\catObj[A]$ we have
+            for every $h\in\CatHom{A}{W}{\FunObj{G}{Y}}$ such that
+                $\CatComp{A}{\FunMor{G}{Y}{X}{f}}{h}=
+                    \MorZero{A}{W}{\FunObj{G}{X}}$
+            we have
+                (there exists $u\in\CatHom{A}{W}{\FunObj{G}{Q}}$ such that
+                    $\CatComp{A}{\FunMor{G}{Q}{Y}{q}}{u}=h$) and
+                (for all $u_1,u_2\in\CatHom{A}{W}{\FunObj{G}{Q}}$ such that
+                    $\CatComp{A}{\FunMor{G}{Q}{Y}{q}}{u_1}=h$ and
+                    $\CatComp{A}{\FunMor{G}{Q}{Y}{q}}{u_2}=h$
+                    we have $u_1=u_2$).
+        \begin{subproof}
+            Fix $W\in\catObj[A]$ and $h\in\CatHom{A}{W}{\FunObj{G}{Y}}$.
+            Assume $\CatComp{A}{\FunMor{G}{Y}{X}{f}}{h}=
+                \MorZero{A}{W}{\FunObj{G}{X}}$.
+            $W\in\ModCatObj{U}{R}$ by \auto.
+            Show that for every $w\in\carrier[W]$ there exists
+                $t\in\CatHom{A}{Q}{N}$ such that $\CatComp{A}{t}{q}=h(w)$.
+            \begin{subproof}
+                Fix $w\in\carrier[W]$.
+                $h(w)\in\carrier[\HomModule{R}{Y}{N}]$ by
+                    \auto{mod_cat_ops,linear_map_apply_type}.
+                $h(w)\in\CatHom{A}{Y}{N}$ by
+                    \auto{mod_cat_ops,hom_module_carrier_iff}.
+                $\CatComp{A}{h(w)}{f}=\apply{\FunMor{G}{Y}{X}{f}}{h(w)}$ by
+                    \auto{mod_cat_ops,hom_precomp_linear}.
+                $\apply{\FunMor{G}{Y}{X}{f}}{h(w)}=
+                    \apply{\CatComp{A}{\FunMor{G}{Y}{X}{f}}{h}}{w}$ by
+                    \auto{mod_cat_ops,linear_map_composition_apply}.
+                $\MorZero{A}{W}{\FunObj{G}{X}}=
+                    \carrier[W]\times\{\vectorZero[\FunObj{G}{X}]\}$ by
+                    \auto{mod_cat_ops}.
+                $\apply{\MorZero{A}{W}{\FunObj{G}{X}}}{w}=
+                    \vectorZero[\HomModule{R}{X}{N}]$ by
+                    \auto{constant_graph_application}.
+                $\vectorZero[\HomModule{R}{X}{N}]=\MorZero{A}{X}{N}$ by
+                    \auto{mod_cat_ops,hom_module_zero}.
+                $\CatComp{A}{h(w)}{f}=\MorZero{A}{X}{N}$ by \auto.
+                Follows by \auto{is_cokernel}.
+            \end{subproof}
+            Let $u=\graphOnDomainOp{\carrier[W]}{w}{
+                \choice{\{t\in\CatHom{A}{Q}{N}\mid
+                    \CatComp{A}{t}{q}=h(w)\}}}$.
+            Show that for every $w\in\carrier[W]$ we have
+                $\choice{\{t\in\CatHom{A}{Q}{N}\mid
+                    \CatComp{A}{t}{q}=h(w)\}}\in
+                    \carrier[\HomModule{R}{Q}{N}]$ and
+                $u(w)\in\carrier[\HomModule{R}{Q}{N}]$ and
+                $\apply{\FunMor{G}{Q}{Y}{q}}{u(w)}=h(w)$.
+            \begin{subproof}
+                Fix $w\in\carrier[W]$.
+                Take $t_0\in\CatHom{A}{Q}{N}$ such that
+                    $\CatComp{A}{t_0}{q}=h(w)$.
+                Let $S=\{t\in\CatHom{A}{Q}{N}\mid \CatComp{A}{t}{q}=h(w)\}$.
+                $t_0\in S$ by \auto{logical_separation_iff}.
+                $\choice{S}\in S$ by \obv{choice_member}.
+                $u(w)=\choice{S}$ by \auto{logical_graph_on_domain_apply}.
+                $u(w)\in\CatHom{A}{Q}{N}$ and
+                    $\CatComp{A}{u(w)}{q}=h(w)$ by
+                    \auto{logical_separation_iff}.
+                $u(w)\in\carrier[\HomModule{R}{Q}{N}]$ by
+                    \auto{mod_cat_ops,hom_module_carrier_iff}.
+                $\apply{\FunMor{G}{Q}{Y}{q}}{u(w)}=u(w)\circ q=
+                    \CatComp{A}{u(w)}{q}$ by
+                    \auto{mod_cat_ops,hom_precomp_linear}.
+                Follows by \auto.
+            \end{subproof}
+            $u\in\funs{\carrier[W]}{\carrier[\HomModule{R}{Q}{N}]}$ by
+                \auto{logical_graph_on_domain_type}.
+            Show that $u$ is a linear map from $W$ to $\FunObj{G}{Q}$ over
+                $R$.
+            \begin{subproof}
+                Let $\beta=\FunMor{G}{Q}{Y}{q}$.
+                $\beta\in\funs{\carrier[\FunObj{G}{Q}]}{
+                    \carrier[\FunObj{G}{Y}]}$ by
+                    \auto{mod_cat_ops,linear_map_type}.
+                $\beta$ is a function and
+                    $\dom{\beta}=\carrier[\FunObj{G}{Q}]$ by
+                    \obv{funs_elim}.
+                Show that for all $w_1,w_2\in\carrier[W]$ we have
+                    $u(\vectorAdd[W](w_1,w_2))=
+                        \vectorAdd[\FunObj{G}{Q}](u(w_1),u(w_2))$.
+                \begin{subproof}
+                    Fix $w_1,w_2\in\carrier[W]$.
+                    Let $a_1=u(\vectorAdd[W](w_1,w_2))$ and
+                        $a_2=\vectorAdd[\FunObj{G}{Q}](u(w_1),u(w_2))$.
+                    $\vectorAdd[W](w_1,w_2)\in\carrier[W]$ and
+                        $a_1\in\carrier[\FunObj{G}{Q}]$ and
+                        $a_2\in\carrier[\FunObj{G}{Q}]$ by
+                        \auto{mod_cat_obj,module_is_group,group_is_monoid,
+                            monoid_is_magma,magma_welldef,
+                            hom_module_is_exact,ext_tor_module_universe}.
+                    $\beta(a_1)=h(\vectorAdd[W](w_1,w_2))$ by \auto.
+                    $h(\vectorAdd[W](w_1,w_2))=
+                        \vectorAdd[\FunObj{G}{Y}](h(w_1),h(w_2))$ by
+                        \auto{mod_cat_ops,linear_map_addition}.
+                    $\beta(a_2)=
+                        \vectorAdd[\FunObj{G}{Y}](\beta(u(w_1)),
+                            \beta(u(w_2)))$ by
+                        \auto{mod_cat_ops,linear_map_addition}.
+                    $\beta(a_1)=\beta(a_2)$ by \auto.
+                    $(a_1,\beta(a_1))\in\beta$ and
+                        $(a_2,\beta(a_1))\in\beta$ by
+                        \auto{function_apply_elim}.
+                    Follows by \obv{injective}.
+                \end{subproof}
+                Show that for all $a,w$ such that $a\in\carrier[R]$ and
+                    $w\in\carrier[W]$ we have
+                    $u(a\bullet_{W}w)=a\bullet_{\FunObj{G}{Q}}u(w)$.
+                \begin{subproof}
+                    Fix $a,w$.
+                    Assume $a\in\carrier[R]$ and $w\in\carrier[W]$.
+                    Let $a_1=u(a\bullet_{W}w)$ and
+                        $a_2=a\bullet_{\FunObj{G}{Q}}u(w)$.
+                    $a\bullet_{W}w\in\carrier[W]$ and
+                        $a_1\in\carrier[\FunObj{G}{Q}]$ and
+                        $a_2\in\carrier[\FunObj{G}{Q}]$ by
+                        \auto{mod_cat_obj,module_scalar_type,
+                            hom_module_is_exact,ext_tor_module_universe}.
+                    $\beta(a_1)=h(a\bullet_{W}w)$ by \auto.
+                    $h(a\bullet_{W}w)=a\bullet_{\FunObj{G}{Y}}h(w)$ by
+                        \auto{mod_cat_ops,linear_map_scalar}.
+                    $\beta(a_2)=a\bullet_{\FunObj{G}{Y}}\beta(u(w))$ by
+                        \auto{mod_cat_ops,linear_map_scalar}.
+                    $\beta(a_1)=\beta(a_2)$ by \auto.
+                    $(a_1,\beta(a_1))\in\beta$ and
+                        $(a_2,\beta(a_1))\in\beta$ by
+                        \auto{function_apply_elim}.
+                    Follows by \obv{injective}.
+                \end{subproof}
+                Follows by \auto{linear_map_expanded_iff,mod_cat_obj}.
+            \end{subproof}
+            $u\in\CatHom{A}{W}{\FunObj{G}{Q}}$ by \auto{mod_cat_ops}.
+            For every $w\in\carrier[W]$ we have
+                $\apply{\CatComp{A}{\FunMor{G}{Q}{Y}{q}}{u}}{w}=h(w)$ by
+                \auto{mod_cat_ops,linear_map_composition_apply}.
+            $\CatComp{A}{\FunMor{G}{Q}{Y}{q}}{u}=h$ by
+                \auto{mod_cat_ops,typed_functions_equal_from_agreement,
+                    linear_map_type,cat_comp_mem}.
+            Follows by \auto{cat_is_mono}.
+        \end{subproof}
+        Follows by \auto{is_kernel}.
+    \end{subproof}
+    Follows by \auto{is_left_exact_functor}.
+\end{proof}
+
+\begin{theorem}[Left exactness and exactness of covariant and contravariant Hom functors]\label{hom_functors_left_exact}
+    Let $R$ be a commutative ring.
+    Suppose $U$ is an ext-tor module universe over $R$.
+    Let $A=\ModCat{U}{R}$.
+    Let $M,N$ be left modules over $R$.
+    Suppose $M,N\in\ModCatObj{U}{R}$.
+    Then
+    \begin{enumerate}
+        \item $\HomCovFunctor{U}{R}{M}$ is a left exact functor from $A$ to $A$
+        \item for every $Y\in\ModCatObj{U}{R}$ such that
+                    $Y$ is a left module over $R$ we have
+                    $\FunObj{\HomCovFunctor{U}{R}{M}}{Y}=\HomModule{R}{M}{Y}$ and
+                for all $Y_1,Y_2\in\ModCatObj{U}{R}$ we have
+                    for every $f\in\CatHom{A}{Y_1}{Y_2}$ we have
+                        $\FunMor{\HomCovFunctor{U}{R}{M}}{Y_1}{Y_2}{f}=
+                            \HomPostcomp{R}{M}{Y_1}{Y_2}{f}$
+        \item if $M$ is a projective object in $A$, then
+            $\HomCovFunctor{U}{R}{M}$ is an additive exact functor from $A$ to
+            $A$
+        \item $\HomContraFunctor{U}{R}{N}$ is a left exact functor from
+                $\PreaddCatOp{A}$ to $A$ and
+                for every $X\in\ModCatObj{U}{R}$ such that
+                    $X$ is a left module over $R$ we have
+                    $\FunObj{\HomContraFunctor{U}{R}{N}}{X}=\HomModule{R}{X}{N}$ and
+                for all $X_2,X_1\in\ModCatObj{U}{R}$ we have
+                    for every $f\in\CatHom{\PreaddCatOp{A}}{X_2}{X_1}$ we have
+                        $\FunMor{\HomContraFunctor{U}{R}{N}}{X_2}{X_1}{f}=
+                            \HomPrecomp{R}{X_1}{X_2}{N}{f}$
+        \item if $N$ is an injective object in $A$, then
+            $\HomContraFunctor{U}{R}{N}$ is an additive exact functor from
+            $\PreaddCatOp{A}$ to $A$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $U$ is a module universe over $R$ by
+        \obv{ext_tor_module_universe,homological_module_universe}.
+    $A$ is an abelian category by \obv{mod_cat_abelian_class}.
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    Let $B=\PreaddCatOp{A}$.
+    $B$ is an abelian category by \obv{preadd_cat_op_abelian_class}.
+    $B$ is an additive category by \obv{abelian_is_additive}.
+    $B$ is a preadditive category by \obv{additive_is_preadditive}.
+    $B$ is a category by \obv{preadditive_is_category}.
+    $\catObj[A]=\ModCatObj{U}{R}$ and $\catObj[B]=\ModCatObj{U}{R}$ by
+        \obv{mod_cat_fields,preadd_cat_op_fields}.
+    Let $F=\HomCovFunctor{U}{R}{M}$ and $G=\HomContraFunctor{U}{R}{N}$.
+    $F$ is an additive functor from $A$ to $A$ and
+        for every $Y\in\ModCatObj{U}{R}$ such that
+            $Y$ is a left module over $R$ we have
+            $\FunObj{F}{Y}=\HomModule{R}{M}{Y}$ and
+        for all $Y_1,Y_2\in\ModCatObj{U}{R}$ we have
+            for every $f\in\CatHom{A}{Y_1}{Y_2}$ we have
+                $\FunMor{F}{Y_1}{Y_2}{f}=\HomPostcomp{R}{M}{Y_1}{Y_2}{f}$ by \obv{hom_covariant_functor_additive}.
+    $F$ is a left exact functor from $A$ to $A$ by \obv{hom_covariant_functor_left_exact}.
+    Show that if $M$ is a projective object in $A$, then
+        $F$ is an additive exact functor from $A$ to $A$.
+    \begin{subproof}
+        Assume $M$ is a projective object in $A$.
+        Show that for all $X,Y,Q,f,q$ such that
+            $q$ is a cokernel to $Q$ of $f$ between $X$ and $Y$ in $A$
+            we have
+            $\FunMor{F}{Y}{Q}{q}$ is a cokernel to $\FunObj{F}{Q}$ of
+            $\FunMor{F}{X}{Y}{f}$ between $\FunObj{F}{X}$ and $\FunObj{F}{Y}$
+            in $A$.
+        \begin{subproof}
+            Fix $X,Y,Q,f,q$.
+            Assume $q$ is a cokernel to $Q$ of $f$ between $X$ and $Y$ in $A$.
+            $X,Y,Q\in\ModCatObj{U}{R}$ and $f\in\CatHom{A}{X}{Y}$ and
+                $q\in\CatHom{A}{Y}{Q}$ and $\CatComp{A}{q}{f}=\MorZero{A}{X}{Q}$
+                by \obv{is_cokernel}.
+            $q$ is an epimorphism from $Y$ to $Q$ in $A$ by
+                \obv{cokernel_is_epi}.
+            Take $K,k$ such that
+                $k$ is a kernel from $K$ of $q$ between $Y$ and $Q$ in $A$ by
+                \obv{abelian_has_kernels}.
+            $f$ is sequentially exact with $q$ from $X$ at $Y$ to $Q$ in $A$ by
+                \obv{cokernel_exact_at}.
+            Take $e$ such that
+                $e$ is an epimorphism from $X$ to $K$ in $A$ and
+                $\CatComp{A}{k}{e}=f$ by \obv{exact_at_iff_epi_ker}.
+            $K\in\catObj[A]$ and $k\in\CatHom{A}{K}{Y}$ and
+                $e\in\CatHom{A}{X}{K}$ by \obv{is_kernel,cat_is_epi}.
+            $X,Y,Q,K\in\catObj[A]$ and $K\in\ModCatObj{U}{R}$ by \auto.
+            $X$ is a left module over $R$ and $Y$ is a left module over $R$ and
+                $Q$ is a left module over $R$ and $K$ is a left module over $R$
+                by \obv{mod_cat_obj}.
+            $\FunObj{F}{X}=\HomModule{R}{M}{X}$ and
+                $\FunObj{F}{Y}=\HomModule{R}{M}{Y}$ and
+                $\FunObj{F}{Q}=\HomModule{R}{M}{Q}$ and
+                $\FunObj{F}{K}=\HomModule{R}{M}{K}$ by \auto.
+            $\FunObj{F}{X}\in\catObj[A]$ and $\FunObj{F}{Y}\in\catObj[A]$ and
+                $\FunObj{F}{Q}\in\catObj[A]$ and $\FunObj{F}{K}\in\catObj[A]$
+                by \auto{functor_obj_mem,is_additive_functor}.
+            $\FunMor{F}{Y}{Q}{q}\in\CatHom{A}{\FunObj{F}{Y}}{\FunObj{F}{Q}}$
+                and
+                $\FunMor{F}{X}{K}{e}\in\CatHom{A}{\FunObj{F}{X}}{\FunObj{F}{K}}$
+                and
+                $\FunMor{F}{X}{Y}{f}\in\CatHom{A}{\FunObj{F}{X}}{\FunObj{F}{Y}}$
+                by \auto{functor_mor_mem,is_additive_functor}.
+            Show that $\FunMor{F}{Y}{Q}{q}\in
+                    \surj{\carrier[\FunObj{F}{Y}]}{\carrier[\FunObj{F}{Q}]}$ and
+                $\FunMor{F}{X}{K}{e}\in
+                    \surj{\carrier[\FunObj{F}{X}]}{\carrier[\FunObj{F}{K}]}$.
+            \begin{subproof}
+                Show that for every $g\in\carrier[\FunObj{F}{Q}]$ there exists
+                    $t\in\carrier[\FunObj{F}{Y}]$ such that
+                    $\apply{\FunMor{F}{Y}{Q}{q}}{t}=g$.
+                \begin{subproof}
+                    Fix $g\in\carrier[\FunObj{F}{Q}]$.
+                    $g\in\CatHom{A}{M}{Q}$ by
+                        \auto{mod_cat_ops,hom_module_carrier_iff}.
+                    Take $t\in\CatHom{A}{M}{Y}$ such that $\CatComp{A}{q}{t}=g$
+                        by \auto{is_projective_object}.
+                    $t\in\carrier[\FunObj{F}{Y}]$ by
+                        \auto{mod_cat_ops,hom_module_carrier_iff}.
+                    $\apply{\FunMor{F}{Y}{Q}{q}}{t}=q\circ t=\CatComp{A}{q}{t}$
+                        by \auto{mod_cat_ops,hom_postcomp_linear}.
+                    Follows by \auto.
+                \end{subproof}
+                Show that for every $g\in\carrier[\FunObj{F}{K}]$ there exists
+                    $t\in\carrier[\FunObj{F}{X}]$ such that
+                    $\apply{\FunMor{F}{X}{K}{e}}{t}=g$.
+                \begin{subproof}
+                    Fix $g\in\carrier[\FunObj{F}{K}]$.
+                    $g\in\CatHom{A}{M}{K}$ by
+                        \auto{mod_cat_ops,hom_module_carrier_iff}.
+                    Take $t\in\CatHom{A}{M}{X}$ such that $\CatComp{A}{e}{t}=g$
+                        by \auto{is_projective_object}.
+                    $t\in\carrier[\FunObj{F}{X}]$ by
+                        \auto{mod_cat_ops,hom_module_carrier_iff}.
+                    $\apply{\FunMor{F}{X}{K}{e}}{t}=e\circ t=\CatComp{A}{e}{t}$
+                        by \auto{mod_cat_ops,hom_postcomp_linear}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{surj_intro,linear_map_type,mod_cat_ops}.
+            \end{subproof}
+            $\FunMor{F}{Y}{Q}{q}$ is an epimorphism from $\FunObj{F}{Y}$ to
+                $\FunObj{F}{Q}$ in $A$ and
+                $\FunMor{F}{X}{K}{e}$ is an epimorphism from $\FunObj{F}{X}$ to
+                $\FunObj{F}{K}$ in $A$ by \obv{mod_cat_mono_epi_iso}.
+            $\FunMor{F}{K}{Y}{k}$ is a kernel from $\FunObj{F}{K}$ of
+                $\FunMor{F}{Y}{Q}{q}$ between $\FunObj{F}{Y}$ and
+                $\FunObj{F}{Q}$ in $A$ by \obv{is_left_exact_functor}.
+            $\CatComp{A}{\FunMor{F}{K}{Y}{k}}{\FunMor{F}{X}{K}{e}}=
+                \FunMor{F}{X}{Y}{f}$ by
+                \auto{functor_map_comp,is_additive_functor}.
+            $\FunMor{F}{X}{Y}{f}$ is sequentially exact with
+                $\FunMor{F}{Y}{Q}{q}$ from $\FunObj{F}{X}$ at $\FunObj{F}{Y}$
+                to $\FunObj{F}{Q}$ in $A$ by \auto{exact_at_iff_epi_ker}.
+            Follows by \auto{exact_at_epi_is_cokernel}.
+        \end{subproof}
+        $F$ is a right exact functor from $A$ to $A$ by
+            \auto{is_right_exact_functor}.
+        Follows by \obv{is_exact_functor}.
+    \end{subproof}
+    $G$ is an additive functor from $B$ to $A$ and
+        for every $X\in\ModCatObj{U}{R}$ such that
+            $X$ is a left module over $R$ we have
+            $\FunObj{G}{X}=\HomModule{R}{X}{N}$ and
+        for all $X_2,X_1\in\ModCatObj{U}{R}$ we have
+            for every $f\in\CatHom{B}{X_2}{X_1}$ we have
+                $\FunMor{G}{X_2}{X_1}{f}=\HomPrecomp{R}{X_1}{X_2}{N}{f}$ by \obv{hom_contravariant_functor_additive}.
+    $G$ is a left exact functor from $B$ to $A$ by \obv{hom_contravariant_functor_left_exact}.
+    Show that if $N$ is an injective object in $A$, then
+        $G$ is an additive exact functor from $B$ to $A$.
+    \begin{subproof}
+        Assume $N$ is an injective object in $A$.
+        Show that for all $Y,X,K,f,k$ such that
+            $k$ is a cokernel to $K$ of $f$ between $Y$ and $X$ in $B$
+            we have
+            $\FunMor{G}{X}{K}{k}$ is a cokernel to $\FunObj{G}{K}$ of
+            $\FunMor{G}{Y}{X}{f}$ between $\FunObj{G}{Y}$ and $\FunObj{G}{X}$
+            in $A$.
+        \begin{subproof}
+            Fix $Y,X,K,f,k$.
+            Assume $k$ is a cokernel to $K$ of $f$ between $Y$ and $X$ in $B$.
+            $k$ is a kernel from $K$ of $f$ between $X$ and $Y$ in $A$ by
+                \obv{kernel_iff_cokernel_in_op}.
+            $K,X,Y\in\ModCatObj{U}{R}$ and $k\in\CatHom{A}{K}{X}$ and
+                $f\in\CatHom{A}{X}{Y}$ by \obv{is_kernel}.
+            $k$ is a monomorphism from $K$ to $X$ in $A$ by
+                \obv{kernel_is_mono}.
+            Take $Q,q$ such that
+                $q$ is a cokernel to $Q$ of $k$ between $K$ and $X$ in $A$ by
+                \obv{abelian_has_cokernels}.
+            $q$ is a kernel from $Q$ of $k$ between $X$ and $K$ in $B$ by
+                \obv{cokernel_iff_kernel_in_op}.
+            $k$ is sequentially exact with $f$ from $K$ at $X$ to $Y$ in $A$ by
+                \obv{exact_at_epi_is_cokernel}.
+            $K,X,Y\in\catObj[A]$ by \auto.
+            $f$ is sequentially exact with $k$ from $Y$ at $X$ to $K$ in $B$ by
+                \obv{exact_at_op_iff}.
+            $Q\in\catObj[A]$ and $q\in\CatHom{A}{X}{Q}$ by \obv{is_cokernel}.
+            $Y,X,K,Q\in\catObj[B]$ and $f\in\CatHom{B}{Y}{X}$ and
+                $k\in\CatHom{B}{X}{K}$ and $q\in\CatHom{B}{Q}{X}$ by
+                \auto{preadd_cat_op_ops}.
+            Take $m$ such that
+                $m$ is an epimorphism from $Y$ to $Q$ in $B$ and
+                $\CatComp{B}{q}{m}=f$ by \obv{exact_at_iff_epi_ker}.
+            $m$ is a monomorphism from $Q$ to $Y$ in $A$ by
+                \obv{preadd_cat_op_mono_epi_iso}.
+            $m\in\CatHom{A}{Q}{Y}$ and $m\in\CatHom{B}{Y}{Q}$ by
+                \obv{cat_is_mono,cat_is_epi}.
+            $K,X,Y,Q\in\ModCatObj{U}{R}$ by \auto.
+            $K$ is a left module over $R$ and $X$ is a left module over $R$ and
+                $Y$ is a left module over $R$ and $Q$ is a left module over $R$
+                by \obv{mod_cat_obj}.
+            $\FunObj{G}{Y}=\HomModule{R}{Y}{N}$ and
+                $\FunObj{G}{X}=\HomModule{R}{X}{N}$ and
+                $\FunObj{G}{K}=\HomModule{R}{K}{N}$ and
+                $\FunObj{G}{Q}=\HomModule{R}{Q}{N}$ by \auto.
+            $\FunObj{G}{Y}\in\catObj[A]$ and $\FunObj{G}{X}\in\catObj[A]$ and
+                $\FunObj{G}{K}\in\catObj[A]$ and $\FunObj{G}{Q}\in\catObj[A]$
+                by \auto{functor_obj_mem,is_additive_functor}.
+            $\FunMor{G}{X}{K}{k}\in\CatHom{A}{\FunObj{G}{X}}{\FunObj{G}{K}}$
+                and
+                $\FunMor{G}{Y}{Q}{m}\in\CatHom{A}{\FunObj{G}{Y}}{\FunObj{G}{Q}}$
+                and
+                $\FunMor{G}{Y}{X}{f}\in\CatHom{A}{\FunObj{G}{Y}}{\FunObj{G}{X}}$
+                by \auto{functor_mor_mem,is_additive_functor}.
+            Show that $\FunMor{G}{X}{K}{k}\in
+                    \surj{\carrier[\FunObj{G}{X}]}{\carrier[\FunObj{G}{K}]}$ and
+                $\FunMor{G}{Y}{Q}{m}\in
+                    \surj{\carrier[\FunObj{G}{Y}]}{\carrier[\FunObj{G}{Q}]}$.
+            \begin{subproof}
+                Show that for every $g\in\carrier[\FunObj{G}{K}]$ there exists
+                    $t\in\carrier[\FunObj{G}{X}]$ such that
+                    $\apply{\FunMor{G}{X}{K}{k}}{t}=g$.
+                \begin{subproof}
+                    Fix $g\in\carrier[\FunObj{G}{K}]$.
+                    $g\in\CatHom{A}{K}{N}$ by
+                        \auto{mod_cat_ops,hom_module_carrier_iff}.
+                    Take $t\in\CatHom{A}{X}{N}$ such that $\CatComp{A}{t}{k}=g$
+                        by \auto{is_injective_object}.
+                    $t\in\carrier[\FunObj{G}{X}]$ by
+                        \auto{mod_cat_ops,hom_module_carrier_iff}.
+                    $\apply{\FunMor{G}{X}{K}{k}}{t}=t\circ k=\CatComp{A}{t}{k}$
+                        by \auto{mod_cat_ops,hom_precomp_linear}.
+                    Follows by \auto.
+                \end{subproof}
+                Show that for every $g\in\carrier[\FunObj{G}{Q}]$ there exists
+                    $t\in\carrier[\FunObj{G}{Y}]$ such that
+                    $\apply{\FunMor{G}{Y}{Q}{m}}{t}=g$.
+                \begin{subproof}
+                    Fix $g\in\carrier[\FunObj{G}{Q}]$.
+                    $g\in\CatHom{A}{Q}{N}$ by
+                        \auto{mod_cat_ops,hom_module_carrier_iff}.
+                    Take $t\in\CatHom{A}{Y}{N}$ such that $\CatComp{A}{t}{m}=g$
+                        by \auto{is_injective_object}.
+                    $t\in\carrier[\FunObj{G}{Y}]$ by
+                        \auto{mod_cat_ops,hom_module_carrier_iff}.
+                    $\apply{\FunMor{G}{Y}{Q}{m}}{t}=t\circ m=\CatComp{A}{t}{m}$
+                        by \auto{mod_cat_ops,hom_precomp_linear}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{surj_intro,linear_map_type,mod_cat_ops}.
+            \end{subproof}
+            $\FunMor{G}{X}{K}{k}$ is an epimorphism from $\FunObj{G}{X}$ to
+                $\FunObj{G}{K}$ in $A$ and
+                $\FunMor{G}{Y}{Q}{m}$ is an epimorphism from $\FunObj{G}{Y}$ to
+                $\FunObj{G}{Q}$ in $A$ by \obv{mod_cat_mono_epi_iso}.
+            $\FunMor{G}{Q}{X}{q}$ is a kernel from $\FunObj{G}{Q}$ of
+                $\FunMor{G}{X}{K}{k}$ between $\FunObj{G}{X}$ and
+                $\FunObj{G}{K}$ in $A$ by \obv{is_left_exact_functor}.
+            $\CatComp{A}{\FunMor{G}{Q}{X}{q}}{\FunMor{G}{Y}{Q}{m}}=
+                \FunMor{G}{Y}{X}{f}$ by
+                \auto{functor_map_comp,is_additive_functor}.
+            $\FunMor{G}{Y}{X}{f}$ is sequentially exact with
+                $\FunMor{G}{X}{K}{k}$ from $\FunObj{G}{Y}$ at $\FunObj{G}{X}$
+                to $\FunObj{G}{K}$ in $A$ by \auto{exact_at_iff_epi_ker}.
+            Follows by \auto{exact_at_epi_is_cokernel}.
+        \end{subproof}
+        $G$ is a right exact functor from $B$ to $A$ by
+            \auto{is_right_exact_functor}.
+        Follows by \obv{is_exact_functor}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Canonical isomorphism Hom_R(R, N) = N]\label{hom_from_ring_iso}
+    Let $R$ be a commutative ring.
+    Let $N$ be a left module over $R$.
+    Let $\Phi=\graphOnDomainOp{
+        \carrier[\HomModule{R}{\LeftRegularModule{R}}{N}]}{g}{g(\ringOne[R])}$.
+    Then $\Phi$ is a module isomorphism from
+        $\HomModule{R}{\LeftRegularModule{R}}{N}$ to $N$ over $R$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $L=\LeftRegularModule{R}$.
+    $L$ is an exact left module over $R$ by \obv{left_regular_module_is_exact}.
+    Let $H=\HomModule{R}{L}{N}$.
+    $H$ is an exact left module over $R$ and
+        $\carrier[L]=\carrier[R]$ and $\ringOne[R]\in\carrier[R]$ by
+        \obv{hom_module_is_exact,left_regular_module_carrier,ring_one_type}.
+    Show that for every $g\in\carrier[H]$ we have $g(\ringOne[R])\in\carrier[N]$.
+    \begin{subproof}
+        Fix $g\in\carrier[H]$.
+        $g$ is a linear map from $L$ to $N$ over $R$ by
+            \obv{hom_module_carrier_iff}.
+        Follows by \auto{linear_map_apply_type}.
+    \end{subproof}
+    $\Phi\in\funs{\carrier[H]}{\carrier[N]}$ by
+        \auto{logical_graph_on_domain_type}.
+    For every $g\in\carrier[H]$ we have $\Phi(g)=g(\ringOne[R])$ by
+        \auto{logical_graph_on_domain_apply}.
+    Show that $\Phi$ is a linear map from $H$ to $N$ over $R$.
+    \begin{subproof}
+        For all $g_1,g_2\in\carrier[H]$ we have
+            $\Phi(\vectorAdd[H](g_1,g_2))=\vectorAdd[N](\Phi(g_1),\Phi(g_2))$
+            by \auto{hom_module_add_apply,module_is_group,group_is_monoid,
+                monoid_is_magma,magma_welldef}.
+        For all $a,g$ such that $a\in\carrier[R]$ and $g\in\carrier[H]$ we have
+            $\Phi(a\bullet_{H}g)=a\bullet_{N}\Phi(g)$ by
+            \auto{hom_module_scale_apply,module_scalar_type}.
+        Follows by \auto{linear_map_expanded_iff}.
+    \end{subproof}
+    Show that $\Phi$ is injective.
+    \begin{subproof}
+        $\Phi$ is a function and $\dom{\Phi}=\carrier[H]$ by \obv{funs_elim}.
+        Show that for all $g_1,g_2,z$ such that
+            $(g_1,z)\in\Phi$ and $(g_2,z)\in\Phi$ we have $g_1=g_2$.
+        \begin{subproof}
+            Fix $g_1,g_2,z$.
+            Assume $(g_1,z)\in\Phi$ and $(g_2,z)\in\Phi$.
+            $g_1\in\carrier[H]$ and $g_2\in\carrier[H]$ by \obv{dom_iff}.
+            $\Phi(g_1)=z$ and $\Phi(g_2)=z$ by \obv{function_apply_intro}.
+            $g_1(\ringOne[R])=g_2(\ringOne[R])$ by \auto.
+            $g_1$ is a linear map from $L$ to $N$ over $R$ and
+                $g_2$ is a linear map from $L$ to $N$ over $R$ by
+                \obv{hom_module_carrier_iff}.
+            $g_1\in\funs{\carrier[R]}{\carrier[N]}$ and
+                $g_2\in\funs{\carrier[R]}{\carrier[N]}$ by
+                \auto{linear_map_type}.
+            Show that for every $r\in\carrier[R]$ we have $g_1(r)=g_2(r)$.
+            \begin{subproof}
+                Fix $r\in\carrier[R]$.
+                $r=r*_{R}\ringOne[R]$ by \obv{ring_mul_one_right}.
+                $r\bullet_{L}\ringOne[R]=r*_{R}\ringOne[R]$ by
+                    \obv{left_regular_scalar_apply}.
+                $g_1(r\bullet_{L}\ringOne[R])=r\bullet_{N}g_1(\ringOne[R])$ and
+                    $g_2(r\bullet_{L}\ringOne[R])=r\bullet_{N}g_2(\ringOne[R])$
+                    by \obv{linear_map_scalar}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \obv{injective}.
+    \end{subproof}
+    Show that $\Phi\in\surj{\carrier[H]}{\carrier[N]}$.
+    \begin{subproof}
+        Show that for every $y\in\carrier[N]$ there exists $g\in\carrier[H]$
+            such that $\Phi(g)=y$.
+        \begin{subproof}
+            Fix $y\in\carrier[N]$.
+            Let $g=\graphOnDomainOp{\carrier[R]}{r}{r\bullet_{N}y}$.
+            Show that $g$ is a linear map from $L$ to $N$ over $R$.
+            \begin{subproof}
+                $g\in\funs{\carrier[L]}{\carrier[N]}$ by
+                    \auto{logical_graph_on_domain_type,module_scalar_type}.
+                For every $r\in\carrier[R]$ we have $g(r)=r\bullet_{N}y$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $\mul[L]=\ringAdd[R]$ by
+                    \auto{left_regular_module_additive_group,
+                        module_additive_group_fields,additive_group_fields}.
+                For all $r_1,r_2\in\carrier[R]$ we have
+                    $\vectorAdd[L](r_1,r_2)=r_1+_{R}r_2$ and
+                    $r_1+_{R}r_2\in\carrier[R]$ and
+                    $g(\vectorAdd[L](r_1,r_2))=\vectorAdd[N](g(r_1),g(r_2))$ by
+                    \auto{ring_add_type,module_scalar_add_distributive}.
+                For all $a,r\in\carrier[R]$ we have
+                    $a\bullet_{L}r=a*_{R}r$ and $a*_{R}r\in\carrier[R]$ and
+                    $g(a\bullet_{L}r)=a\bullet_{N}g(r)$ by
+                    \auto{left_regular_scalar_apply,ring_mul_type,
+                        module_scalar_associative}.
+                Follows by \auto{linear_map_expanded_iff}.
+            \end{subproof}
+            $g\in\carrier[H]$ by \obv{hom_module_carrier_iff}.
+            $\Phi(g)=g(\ringOne[R])$ by \auto.
+            $g(\ringOne[R])=\ringOne[R]\bullet_{N}y$ by
+                \auto{logical_graph_on_domain_apply}.
+            $\ringOne[R]\bullet_{N}y=y$ by \obv{module_scalar_one}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{surj_intro}.
+    \end{subproof}
+    Follows by \auto{module_isomorphism,bijections}.
+\end{proof}

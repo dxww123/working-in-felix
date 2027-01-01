@@ -1,0 +1,2348 @@
+\import{category/limits/cones-limits.tex}
+\import{order/adjunction.tex}
+
+\section{Adjunctions, RAPL, and order-theoretic Galois connections}
+
+An adjunction $F\dashv G$ between categories $C$ and $D$ consists of functors
+$F:C\to D$ and $G:D\to C$ together with a unit $\eta:\IdFunctor{C}\Rightarrow
+G\circ F$ and counit $\epsilon:F\circ G\Rightarrow\IdFunctor{D}$ satisfying the
+two triangle identities.  We establish all three classical characterizations
+(unit-counit triangles, natural Hom-set bijections, and universal arrows),
+uniqueness of adjoints up to natural isomorphism, composition and duality of
+adjunctions, the theorem that right adjoints preserve limits and left adjoints
+preserve colimits (RAPL/LAPC), and the exact equivalence with order adjunctions
+between thin categories of quasiordered sets.
+
+\subsection{Adjunction records and triangle identities}
+
+\begin{struct}[Adjunction datum]\label{adjunction_datum}
+    % @doc carrierless record of a left functor, right functor, unit, and counit
+    % @render[structop/1:adjLeft] \mathrm{L}(#1)
+    % @render[structop/1:adjRight] \mathrm{R}(#1)
+    % @render[structop/1:adjUnit] \eta_{#1}
+    % @render[structop/1:adjCounit] \epsilon_{#1}
+    An adjunction datum $A$ is a record equipped with
+    \begin{enumerate}
+        \item a set $\adjLeft[A]$;
+        \item a set $\adjRight[A]$;
+        \item a set $\adjUnit[A]$;
+        \item a set $\adjCounit[A]$;
+    \end{enumerate}.
+\end{struct}
+
+\begin{struct}[Adjunction]\label{adjunction_record}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    An adjunction $A$ between $C$ and $D$ is an adjunction datum such that
+    \begin{enumerate}
+        \item\label{adj_left_functor}
+            $\adjLeft[A]$ is a functor from $C$ to $D$.
+        \item\label{adj_right_functor}
+            $\adjRight[A]$ is a functor from $D$ to $C$.
+        \item\label{adj_unit_nat}
+            $\adjUnit[A]$ is a natural transformation from $\IdFunctor{C}$ to
+                $\CompFunctor{C}{\adjRight[A]}{\adjLeft[A]}$ between $C$ and $C$.
+        \item\label{adj_counit_nat}
+            $\adjCounit[A]$ is a natural transformation from
+                $\CompFunctor{D}{\adjLeft[A]}{\adjRight[A]}$ to $\IdFunctor{D}$
+                between $D$ and $D$.
+        \item\label{adj_triangle_left_law}
+            for every $X\in\catObj[C]$ we have
+                $\CatComp{D}{\apply{\adjCounit[A]}{\FunObj{\adjLeft[A]}{X}}}{
+                    \FunMor{\adjLeft[A]}{X}{
+                        \FunObj{\adjRight[A]}{\FunObj{\adjLeft[A]}{X}}}{
+                        \apply{\adjUnit[A]}{X}}}=
+                    \CatId{D}{\FunObj{\adjLeft[A]}{X}}$.
+        \item\label{adj_triangle_right_law}
+            for every $Y\in\catObj[D]$ we have
+                $\CatComp{C}{
+                    \FunMor{\adjRight[A]}{
+                        \FunObj{\adjLeft[A]}{\FunObj{\adjRight[A]}{Y}}}{Y}{
+                        \apply{\adjCounit[A]}{Y}}}{
+                    \apply{\adjUnit[A]}{\FunObj{\adjRight[A]}{Y}}}=
+                    \CatId{C}{\FunObj{\adjRight[A]}{Y}}$.
+    \end{enumerate}
+\end{struct}
+
+\begin{definition}[Adjoint functor pair]\label{is_adjoint}
+    % @doc functor `F : C -> D` is left adjoint to `G : D -> C`, written `F \dashv G`
+    % @render (#3⊣#4)
+    % @hide C D
+    Let $C$ be a category.
+    Let $D$ be a category.
+    $\IsAdjoint{C}{D}{F}{G}$ iff
+        there exists $A$ such that
+            $A$ is an adjunction between $C$ and $D$ and
+            $\adjLeft[A]=F$ and $\adjRight[A]=G$.
+\end{definition}
+
+\begin{proposition}[Adjunction triangle identities]\label{adj_triangle_laws}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $A$ be an adjunction between $C$ and $D$.
+    Then
+    \begin{enumerate}
+        \item for every $X\in\catObj[C]$ we have
+            $\CatComp{D}{\apply{\adjCounit[A]}{\FunObj{\adjLeft[A]}{X}}}{
+                \FunMor{\adjLeft[A]}{X}{
+                    \FunObj{\adjRight[A]}{\FunObj{\adjLeft[A]}{X}}}{
+                    \apply{\adjUnit[A]}{X}}}=
+                \CatId{D}{\FunObj{\adjLeft[A]}{X}}$
+        \item for every $Y\in\catObj[D]$ we have
+            $\CatComp{C}{
+                \FunMor{\adjRight[A]}{
+                    \FunObj{\adjLeft[A]}{\FunObj{\adjRight[A]}{Y}}}{Y}{
+                    \apply{\adjCounit[A]}{Y}}}{
+                \apply{\adjUnit[A]}{\FunObj{\adjRight[A]}{Y}}}=
+                \CatId{C}{\FunObj{\adjRight[A]}{Y}}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{adj_triangle_left_law,adj_triangle_right_law}.
+\end{proof}
+
+\subsection{Hom-set transposition and natural bijection characterization}
+
+\begin{definition}[Right adjunct transpose]\label{adj_transpose_right}
+    % @doc transpose `f^\flat = G(f) \circ_C \eta_X : X -> G(Y)` of `f : F(X) -> Y`
+    % @render (#8)^{♭}
+    % @hide C D F G u X Y
+    $\AdjTransposeRight{C}{D}{F}{G}{u}{X}{Y}{f}=
+        \CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Y}{f}}{\apply{u}{X}}$.
+\end{definition}
+
+\begin{definition}[Left adjunct transpose]\label{adj_transpose_left}
+    % @doc transpose `g^\sharp = \epsilon_Y \circ_D F(g) : F(X) -> Y` of `g : X -> G(Y)`
+    % @render (#8)^{♯}
+    % @hide C D F G e X Y
+    $\AdjTransposeLeft{C}{D}{F}{G}{e}{X}{Y}{g}=
+        \CatComp{D}{\apply{e}{Y}}{\FunMor{F}{X}{\FunObj{G}{Y}}{g}}$.
+\end{definition}
+
+\begin{definition}[Adjunction Hom-set bijection map]\label{adj_hom_phi}
+    % @doc transposition map `\Phi_{X,Y} : Hom_D(F(X),Y) -> Hom_C(X,G(Y))`
+    % @render Φ^{\mathrm{adj}}_{\row{#4,#5}}(#3)
+    % @hide C D
+    $\AdjHomPhi{C}{D}{A}{X}{Y}=
+        \graphOnDomainOp{\CatHom{D}{\FunObj{\adjLeft[A]}{X}}{Y}}{f}{\AdjTransposeRight{C}{D}{\adjLeft[A]}{\adjRight[A]}{
+                \adjUnit[A]}{X}{Y}{f}}$.
+\end{definition}
+
+\begin{definition}[Inverse adjunction Hom-set bijection map]\label{adj_hom_psi}
+    % @doc inverse transposition map `\Psi_{X,Y} : Hom_C(X,G(Y)) -> Hom_D(F(X),Y)`
+    % @render Ψ^{\mathrm{adj}}_{\row{#4,#5}}(#3)
+    % @hide C D
+    $\AdjHomPsi{C}{D}{A}{X}{Y}=
+        \graphOnDomainOp{\CatHom{C}{X}{\FunObj{\adjRight[A]}{Y}}}{g}{\AdjTransposeLeft{C}{D}{\adjLeft[A]}{\adjRight[A]}{
+                \adjCounit[A]}{X}{Y}{g}}$.
+\end{definition}
+
+\begin{theorem}[Adjunction Hom-set transposition bijection and naturality]\label{adj_hom_bijection}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $A$ be an adjunction between $C$ and $D$.
+    Then for all $X,Y$ such that $X\in\catObj[C]$ and $Y\in\catObj[D]$ we have
+        \begin{enumerate}
+            \item $\AdjHomPhi{C}{D}{A}{X}{Y}\in
+                \bijections{\CatHom{D}{\FunObj{\adjLeft[A]}{X}}{Y}}{
+                    \CatHom{C}{X}{\FunObj{\adjRight[A]}{Y}}}$
+            \item $\AdjHomPsi{C}{D}{A}{X}{Y}\in
+                \bijections{\CatHom{C}{X}{\FunObj{\adjRight[A]}{Y}}}{
+                    \CatHom{D}{\FunObj{\adjLeft[A]}{X}}{Y}}$
+            \item for every $f\in\CatHom{D}{\FunObj{\adjLeft[A]}{X}}{Y}$ we have
+                $\AdjTransposeLeft{C}{D}{\adjLeft[A]}{\adjRight[A]}{\adjCounit[A]}{X}{Y}{
+                    \AdjTransposeRight{C}{D}{\adjLeft[A]}{\adjRight[A]}{\adjUnit[A]}{X}{Y}{f}}=f$
+            \item for every $g\in\CatHom{C}{X}{\FunObj{\adjRight[A]}{Y}}$ we have
+                $\AdjTransposeRight{C}{D}{\adjLeft[A]}{\adjRight[A]}{\adjUnit[A]}{X}{Y}{
+                    \AdjTransposeLeft{C}{D}{\adjLeft[A]}{\adjRight[A]}{\adjCounit[A]}{X}{Y}{g}}=g$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Fix $X,Y$.
+    Assume $X\in\catObj[C]$ and $Y\in\catObj[D]$.
+    Let $F=\adjLeft[A]$ and $G=\adjRight[A]$.
+    $F$ is a functor from $C$ to $D$ and $G$ is a functor from $D$ to $C$ by
+        \obv{adj_left_functor,adj_right_functor}.
+    Let $\eta=\adjUnit[A]$ and $\epsilon=\adjCounit[A]$.
+    $\eta$ is a natural transformation from $\IdFunctor{C}$ to
+        $\CompFunctor{C}{G}{F}$ between $C$ and $C$ and
+        $\epsilon$ is a natural transformation from $\CompFunctor{D}{F}{G}$ to
+        $\IdFunctor{D}$ between $D$ and $D$ by
+        \obv{adj_unit_nat,adj_counit_nat}.
+    $\FunObj{F}{X}\in\catObj[D]$ and $\FunObj{G}{Y}\in\catObj[C]$ and
+        $\FunObj{G}{\FunObj{F}{X}}\in\catObj[C]$ and
+        $\FunObj{F}{\FunObj{G}{Y}}\in\catObj[D]$ and
+        $\FunObj{F}{\FunObj{G}{\FunObj{F}{X}}}\in\catObj[D]$ and
+        $\FunObj{G}{\FunObj{F}{\FunObj{G}{Y}}}\in\catObj[C]$ by
+        \obv{functor_obj_mem}.
+    $\apply{\eta}{X}\in\CatHom{C}{X}{\FunObj{G}{\FunObj{F}{X}}}$ and
+        $\apply{\epsilon}{Y}\in\CatHom{D}{\FunObj{F}{\FunObj{G}{Y}}}{Y}$ by
+        \auto{nat_trans_component_mem,id_functor_eval,comp_functor_eval}.
+    Let $p=\AdjHomPhi{C}{D}{A}{X}{Y}$ and $q=\AdjHomPsi{C}{D}{A}{X}{Y}$.
+    Show that for every $f\in\CatHom{D}{\FunObj{F}{X}}{Y}$ we have
+        $\AdjTransposeRight{C}{D}{F}{G}{\eta}{X}{Y}{f}\in
+            \CatHom{C}{X}{\FunObj{G}{Y}}$ and
+        $\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{X}{Y}{
+            \AdjTransposeRight{C}{D}{F}{G}{\eta}{X}{Y}{f}}=f$.
+    \begin{subproof}
+        Fix $f\in\CatHom{D}{\FunObj{F}{X}}{Y}$.
+        $\FunMor{G}{\FunObj{F}{X}}{Y}{f}\in
+            \CatHom{C}{\FunObj{G}{\FunObj{F}{X}}}{\FunObj{G}{Y}}$ by
+            \obv{functor_mor_mem}.
+        $\AdjTransposeRight{C}{D}{F}{G}{\eta}{X}{Y}{f}\in
+            \CatHom{C}{X}{\FunObj{G}{Y}}$ by
+            \obv{adj_transpose_right,cat_comp_mem}.
+        $\apply{\epsilon}{\FunObj{F}{X}}\in
+            \CatHom{D}{\FunObj{F}{\FunObj{G}{\FunObj{F}{X}}}}{\FunObj{F}{X}}$
+            by \auto{nat_trans_component_mem,id_functor_eval,comp_functor_eval}.
+        $\CatComp{D}{\FunMor{\IdFunctor{D}}{\FunObj{F}{X}}{Y}{f}}{
+            \apply{\epsilon}{\FunObj{F}{X}}}=
+            \CatComp{D}{\apply{\epsilon}{Y}}{
+                \FunMor{\CompFunctor{D}{F}{G}}{\FunObj{F}{X}}{Y}{f}}$ by
+            \auto{nat_trans_naturality}.
+        Hence $\CatComp{D}{f}{\apply{\epsilon}{\FunObj{F}{X}}}=
+            \CatComp{D}{\apply{\epsilon}{Y}}{
+                \FunMor{F}{\FunObj{G}{\FunObj{F}{X}}}{\FunObj{G}{Y}}{
+                    \FunMor{G}{\FunObj{F}{X}}{Y}{f}}}$ by
+            \auto{id_functor_eval,comp_functor_eval}.
+        $\FunMor{F}{X}{\FunObj{G}{\FunObj{F}{X}}}{\apply{\eta}{X}}\in
+            \CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{\FunObj{G}{\FunObj{F}{X}}}}$
+            and
+            $\FunMor{F}{\FunObj{G}{\FunObj{F}{X}}}{\FunObj{G}{Y}}{
+                \FunMor{G}{\FunObj{F}{X}}{Y}{f}}\in
+            \CatHom{D}{\FunObj{F}{\FunObj{G}{\FunObj{F}{X}}}}{
+                \FunObj{F}{\FunObj{G}{Y}}}$ by \obv{functor_mor_mem}.
+        \begin{align*}
+            \AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{X}{Y}{
+                \AdjTransposeRight{C}{D}{F}{G}{\eta}{X}{Y}{f}}
+                &= \CatComp{D}{\apply{\epsilon}{Y}}{
+                    \FunMor{F}{X}{\FunObj{G}{Y}}{
+                        \CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Y}{f}}{
+                            \apply{\eta}{X}}}}
+                    \explanation{by \obv{adj_transpose_left,adj_transpose_right}}
+                \\
+                &= \CatComp{D}{\apply{\epsilon}{Y}}{
+                    \CatComp{D}{
+                        \FunMor{F}{\FunObj{G}{\FunObj{F}{X}}}{\FunObj{G}{Y}}{
+                            \FunMor{G}{\FunObj{F}{X}}{Y}{f}}}{
+                        \FunMor{F}{X}{\FunObj{G}{\FunObj{F}{X}}}{
+                            \apply{\eta}{X}}}}
+                    \explanation{by \obv{functor_map_comp}}
+                \\
+                &= \CatComp{D}{
+                    \CatComp{D}{\apply{\epsilon}{Y}}{
+                        \FunMor{F}{\FunObj{G}{\FunObj{F}{X}}}{\FunObj{G}{Y}}{
+                            \FunMor{G}{\FunObj{F}{X}}{Y}{f}}}}{
+                    \FunMor{F}{X}{\FunObj{G}{\FunObj{F}{X}}}{\apply{\eta}{X}}}
+                    \explanation{by \auto{cat_comp_assoc}}
+                \\
+                &= \CatComp{D}{
+                    \CatComp{D}{f}{\apply{\epsilon}{\FunObj{F}{X}}}}{
+                    \FunMor{F}{X}{\FunObj{G}{\FunObj{F}{X}}}{\apply{\eta}{X}}}
+                \\
+                &= \CatComp{D}{f}{
+                    \CatComp{D}{\apply{\epsilon}{\FunObj{F}{X}}}{
+                        \FunMor{F}{X}{\FunObj{G}{\FunObj{F}{X}}}{
+                            \apply{\eta}{X}}}}
+                    \explanation{by \auto{cat_comp_assoc}}
+                \\
+                &= \CatComp{D}{f}{\CatId{D}{\FunObj{F}{X}}}
+                    \explanation{by \obv{adj_triangle_laws}}
+                \\
+                &= f
+                    \explanation{by \obv{cat_comp_id}}
+        \end{align*}
+    \end{subproof}
+    Show that for every $g\in\CatHom{C}{X}{\FunObj{G}{Y}}$ we have
+        $\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{X}{Y}{g}\in
+            \CatHom{D}{\FunObj{F}{X}}{Y}$ and
+        $\AdjTransposeRight{C}{D}{F}{G}{\eta}{X}{Y}{
+            \AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{X}{Y}{g}}=g$.
+    \begin{subproof}
+        Fix $g\in\CatHom{C}{X}{\FunObj{G}{Y}}$.
+        $\FunMor{F}{X}{\FunObj{G}{Y}}{g}\in
+            \CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{\FunObj{G}{Y}}}$ by
+            \obv{functor_mor_mem}.
+        $\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{X}{Y}{g}\in
+            \CatHom{D}{\FunObj{F}{X}}{Y}$ by
+            \obv{adj_transpose_left,cat_comp_mem}.
+        $\apply{\eta}{\FunObj{G}{Y}}\in
+            \CatHom{C}{\FunObj{G}{Y}}{\FunObj{G}{\FunObj{F}{\FunObj{G}{Y}}}}$
+            by \auto{nat_trans_component_mem,id_functor_eval,comp_functor_eval}.
+        $\CatComp{C}{\FunMor{\CompFunctor{C}{G}{F}}{X}{\FunObj{G}{Y}}{g}}{
+            \apply{\eta}{X}}=
+            \CatComp{C}{\apply{\eta}{\FunObj{G}{Y}}}{
+                \FunMor{\IdFunctor{C}}{X}{\FunObj{G}{Y}}{g}}$ by
+            \auto{nat_trans_naturality}.
+        Hence $\CatComp{C}{
+            \FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{\FunObj{G}{Y}}}{
+                \FunMor{F}{X}{\FunObj{G}{Y}}{g}}}{\apply{\eta}{X}}=
+            \CatComp{C}{\apply{\eta}{\FunObj{G}{Y}}}{g}$ by
+            \auto{id_functor_eval,comp_functor_eval}.
+        $\FunMor{G}{\FunObj{F}{\FunObj{G}{Y}}}{Y}{\apply{\epsilon}{Y}}\in
+            \CatHom{C}{\FunObj{G}{\FunObj{F}{\FunObj{G}{Y}}}}{\FunObj{G}{Y}}$
+            and
+            $\FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{\FunObj{G}{Y}}}{
+                \FunMor{F}{X}{\FunObj{G}{Y}}{g}}\in
+            \CatHom{C}{\FunObj{G}{\FunObj{F}{X}}}{
+                \FunObj{G}{\FunObj{F}{\FunObj{G}{Y}}}}$ by \obv{functor_mor_mem}.
+        \begin{align*}
+            \AdjTransposeRight{C}{D}{F}{G}{\eta}{X}{Y}{
+                \AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{X}{Y}{g}}
+                &= \CatComp{C}{
+                    \FunMor{G}{\FunObj{F}{X}}{Y}{
+                        \CatComp{D}{\apply{\epsilon}{Y}}{
+                            \FunMor{F}{X}{\FunObj{G}{Y}}{g}}}}{
+                    \apply{\eta}{X}}
+                    \explanation{by \obv{adj_transpose_right,adj_transpose_left}}
+                \\
+                &= \CatComp{C}{
+                    \CatComp{C}{
+                        \FunMor{G}{\FunObj{F}{\FunObj{G}{Y}}}{Y}{
+                            \apply{\epsilon}{Y}}}{
+                        \FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{\FunObj{G}{Y}}}{
+                            \FunMor{F}{X}{\FunObj{G}{Y}}{g}}}}{
+                    \apply{\eta}{X}}
+                    \explanation{by \obv{functor_map_comp}}
+                \\
+                &= \CatComp{C}{
+                    \FunMor{G}{\FunObj{F}{\FunObj{G}{Y}}}{Y}{
+                        \apply{\epsilon}{Y}}}{
+                    \CatComp{C}{
+                        \FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{\FunObj{G}{Y}}}{
+                            \FunMor{F}{X}{\FunObj{G}{Y}}{g}}}{
+                        \apply{\eta}{X}}}
+                    \explanation{by \auto{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{
+                    \FunMor{G}{\FunObj{F}{\FunObj{G}{Y}}}{Y}{
+                        \apply{\epsilon}{Y}}}{
+                    \CatComp{C}{\apply{\eta}{\FunObj{G}{Y}}}{g}}
+                \\
+                &= \CatComp{C}{
+                    \CatComp{C}{
+                        \FunMor{G}{\FunObj{F}{\FunObj{G}{Y}}}{Y}{
+                            \apply{\epsilon}{Y}}}{
+                        \apply{\eta}{\FunObj{G}{Y}}}}{g}
+                    \explanation{by \auto{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{\CatId{C}{\FunObj{G}{Y}}}{g}
+                    \explanation{by \obv{adj_triangle_laws}}
+                \\
+                &= g
+                    \explanation{by \obv{cat_id_comp}}
+        \end{align*}
+    \end{subproof}
+    $p\in\funs{\CatHom{D}{\FunObj{F}{X}}{Y}}{\CatHom{C}{X}{\FunObj{G}{Y}}}$ and
+        $q\in\funs{\CatHom{C}{X}{\FunObj{G}{Y}}}{\CatHom{D}{\FunObj{F}{X}}{Y}}$
+        by \auto{adj_hom_phi,adj_hom_psi,logical_graph_on_domain_type}.
+    $q\circ p\in\funs{\CatHom{D}{\FunObj{F}{X}}{Y}}{
+            \CatHom{D}{\FunObj{F}{X}}{Y}}$ and
+        $p\circ q\in\funs{\CatHom{C}{X}{\FunObj{G}{Y}}}{
+            \CatHom{C}{X}{\FunObj{G}{Y}}}$ by \obv{funs_circ}.
+    $\identity{\CatHom{D}{\FunObj{F}{X}}{Y}}\in
+            \funs{\CatHom{D}{\FunObj{F}{X}}{Y}}{
+                \CatHom{D}{\FunObj{F}{X}}{Y}}$ and
+        $\identity{\CatHom{C}{X}{\FunObj{G}{Y}}}\in
+            \funs{\CatHom{C}{X}{\FunObj{G}{Y}}}{
+                \CatHom{C}{X}{\FunObj{G}{Y}}}$ by \obv{id_elem_funs}.
+    For every $f\in\CatHom{D}{\FunObj{F}{X}}{Y}$ we have
+        $\apply{q\circ p}{f}=
+            \apply{\identity{\CatHom{D}{\FunObj{F}{X}}{Y}}}{f}$ by
+        \auto{adj_hom_phi,adj_hom_psi,logical_graph_on_domain_apply,circ_apply,
+            id_apply,funs_is_function,funs,funs_ran}.
+    For every $g\in\CatHom{C}{X}{\FunObj{G}{Y}}$ we have
+        $\apply{p\circ q}{g}=
+            \apply{\identity{\CatHom{C}{X}{\FunObj{G}{Y}}}}{g}$ by
+        \auto{adj_hom_phi,adj_hom_psi,logical_graph_on_domain_apply,circ_apply,
+            id_apply,funs_is_function,funs,funs_ran}.
+    $q\circ p=\identity{\CatHom{D}{\FunObj{F}{X}}{Y}}$ and
+        $p\circ q=\identity{\CatHom{C}{X}{\FunObj{G}{Y}}}$ by
+        \obv{typed_functions_equal_from_agreement}.
+    $p\in\bijections{\CatHom{D}{\FunObj{F}{X}}{Y}}{\CatHom{C}{X}{\FunObj{G}{Y}}}$
+        and
+        $q\in\bijections{\CatHom{C}{X}{\FunObj{G}{Y}}}{
+            \CatHom{D}{\FunObj{F}{X}}{Y}}$ by
+        \auto{bijections,leftinverse_implies_injection,
+            rightinverse_implies_surjection,leftinverse_from_to_iff,
+            rightinverse_from_to_iff,funs_is_function,funs,funs_ran,
+            circ_apply,id_apply}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Naturality of adjunction transposition in both variables]\label{adj_hom_natural}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $A$ be an adjunction between $C$ and $D$.
+    Then for all $X',X,Y,Y'$ such that $X',X\in\catObj[C]$ and $Y,Y'\in\catObj[D]$ we have
+        for all $u,v$ such that $u\in\CatHom{C}{X'}{X}$ and $v\in\CatHom{D}{Y}{Y'}$ we have
+        \begin{enumerate}
+            \item for every $f\in\CatHom{D}{\FunObj{\adjLeft[A]}{X}}{Y}$ we have
+                $\AdjTransposeRight{C}{D}{\adjLeft[A]}{\adjRight[A]}{\adjUnit[A]}{X'}{Y'}{
+                    \CatComp{D}{v}{\CatComp{D}{f}{\FunMor{\adjLeft[A]}{X'}{X}{u}}}}=
+                    \CatComp{C}{\FunMor{\adjRight[A]}{Y}{Y'}{v}}{
+                        \CatComp{C}{\AdjTransposeRight{C}{D}{\adjLeft[A]}{\adjRight[A]}{\adjUnit[A]}{X}{Y}{f}}{
+                            u}}$
+            \item for every $g\in\CatHom{C}{X}{\FunObj{\adjRight[A]}{Y}}$ we have
+                $\AdjTransposeLeft{C}{D}{\adjLeft[A]}{\adjRight[A]}{\adjCounit[A]}{X'}{Y'}{
+                    \CatComp{C}{\FunMor{\adjRight[A]}{Y}{Y'}{v}}{\CatComp{C}{g}{u}}}=
+                    \CatComp{D}{v}{
+                        \CatComp{D}{\AdjTransposeLeft{C}{D}{\adjLeft[A]}{\adjRight[A]}{\adjCounit[A]}{X}{Y}{g}}{
+                            \FunMor{\adjLeft[A]}{X'}{X}{u}}}$
+        \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Fix $X',X,Y,Y'$.
+    Assume $X',X\in\catObj[C]$ and $Y,Y'\in\catObj[D]$.
+    Fix $u,v$.
+    Assume $u\in\CatHom{C}{X'}{X}$ and $v\in\CatHom{D}{Y}{Y'}$.
+    Let $F=\adjLeft[A]$ and $G=\adjRight[A]$.
+    $F$ is a functor from $C$ to $D$ and $G$ is a functor from $D$ to $C$ by
+        \obv{adj_left_functor,adj_right_functor}.
+    Let $\eta=\adjUnit[A]$ and $\epsilon=\adjCounit[A]$.
+    $\eta$ is a natural transformation from $\IdFunctor{C}$ to
+        $\CompFunctor{C}{G}{F}$ between $C$ and $C$ and
+        $\epsilon$ is a natural transformation from $\CompFunctor{D}{F}{G}$ to
+        $\IdFunctor{D}$ between $D$ and $D$ by
+        \obv{adj_unit_nat,adj_counit_nat}.
+    $\FunObj{F}{X'},\FunObj{F}{X}\in\catObj[D]$ and
+        $\FunObj{G}{Y},\FunObj{G}{Y'}\in\catObj[C]$ and
+        $\FunObj{G}{\FunObj{F}{X'}},\FunObj{G}{\FunObj{F}{X}}\in\catObj[C]$ and
+        $\FunObj{F}{\FunObj{G}{Y}},\FunObj{F}{\FunObj{G}{Y'}}\in\catObj[D]$ by
+        \obv{functor_obj_mem}.
+    $\FunMor{F}{X'}{X}{u}\in\CatHom{D}{\FunObj{F}{X'}}{\FunObj{F}{X}}$ and
+        $\FunMor{G}{Y}{Y'}{v}\in\CatHom{C}{\FunObj{G}{Y}}{\FunObj{G}{Y'}}$ by
+        \obv{functor_mor_mem}.
+    $\apply{\eta}{X'}\in\CatHom{C}{X'}{\FunObj{G}{\FunObj{F}{X'}}}$ and
+        $\apply{\eta}{X}\in\CatHom{C}{X}{\FunObj{G}{\FunObj{F}{X}}}$ and
+        $\apply{\epsilon}{Y}\in\CatHom{D}{\FunObj{F}{\FunObj{G}{Y}}}{Y}$ and
+        $\apply{\epsilon}{Y'}\in\CatHom{D}{\FunObj{F}{\FunObj{G}{Y'}}}{Y'}$ by
+        \auto{nat_trans_component_mem,id_functor_eval,comp_functor_eval}.
+    Show that for every $f\in\CatHom{D}{\FunObj{F}{X}}{Y}$ we have
+        $\AdjTransposeRight{C}{D}{F}{G}{\eta}{X'}{Y'}{
+            \CatComp{D}{v}{\CatComp{D}{f}{\FunMor{F}{X'}{X}{u}}}}=
+            \CatComp{C}{\FunMor{G}{Y}{Y'}{v}}{
+                \CatComp{C}{\AdjTransposeRight{C}{D}{F}{G}{\eta}{X}{Y}{f}}{u}}$.
+    \begin{subproof}
+        Fix $f\in\CatHom{D}{\FunObj{F}{X}}{Y}$.
+        $\CatComp{D}{f}{\FunMor{F}{X'}{X}{u}}\in\CatHom{D}{\FunObj{F}{X'}}{Y}$
+            by \obv{cat_comp_mem}.
+        $\FunMor{G}{\FunObj{F}{X}}{Y}{f}\in
+            \CatHom{C}{\FunObj{G}{\FunObj{F}{X}}}{\FunObj{G}{Y}}$ and
+            $\FunMor{G}{\FunObj{F}{X'}}{\FunObj{F}{X}}{\FunMor{F}{X'}{X}{u}}\in
+            \CatHom{C}{\FunObj{G}{\FunObj{F}{X'}}}{\FunObj{G}{\FunObj{F}{X}}}$
+            by \obv{functor_mor_mem}.
+        $\CatComp{C}{
+            \FunMor{G}{\FunObj{F}{X'}}{\FunObj{F}{X}}{\FunMor{F}{X'}{X}{u}}}{
+            \apply{\eta}{X'}}=\CatComp{C}{\apply{\eta}{X}}{u}$ by
+            \auto{nat_trans_naturality,id_functor_eval,comp_functor_eval}.
+        $\CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Y}{f}}{
+            \FunMor{G}{\FunObj{F}{X'}}{\FunObj{F}{X}}{\FunMor{F}{X'}{X}{u}}}\in
+            \CatHom{C}{\FunObj{G}{\FunObj{F}{X'}}}{\FunObj{G}{Y}}$ and
+            $\CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Y}{f}}{\apply{\eta}{X}}\in
+            \CatHom{C}{X}{\FunObj{G}{Y}}$ by \obv{cat_comp_mem}.
+        \begin{align*}
+            \AdjTransposeRight{C}{D}{F}{G}{\eta}{X'}{Y'}{
+                \CatComp{D}{v}{\CatComp{D}{f}{\FunMor{F}{X'}{X}{u}}}}
+                &= \CatComp{C}{
+                    \FunMor{G}{\FunObj{F}{X'}}{Y'}{
+                        \CatComp{D}{v}{\CatComp{D}{f}{\FunMor{F}{X'}{X}{u}}}}}{
+                    \apply{\eta}{X'}}
+                    \explanation{by \obv{adj_transpose_right}}
+                \\
+                &= \CatComp{C}{
+                    \CatComp{C}{\FunMor{G}{Y}{Y'}{v}}{
+                        \FunMor{G}{\FunObj{F}{X'}}{Y}{
+                            \CatComp{D}{f}{\FunMor{F}{X'}{X}{u}}}}}{
+                    \apply{\eta}{X'}}
+                    \explanation{by \obv{functor_map_comp}}
+                \\
+                &= \CatComp{C}{\FunMor{G}{Y}{Y'}{v}}{
+                    \CatComp{C}{
+                        \CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Y}{f}}{
+                            \FunMor{G}{\FunObj{F}{X'}}{\FunObj{F}{X}}{
+                                \FunMor{F}{X'}{X}{u}}}}{
+                        \apply{\eta}{X'}}}
+                    \explanation{by \auto{functor_map_comp,cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{\FunMor{G}{Y}{Y'}{v}}{
+                    \CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Y}{f}}{
+                        \CatComp{C}{
+                            \FunMor{G}{\FunObj{F}{X'}}{\FunObj{F}{X}}{
+                                \FunMor{F}{X'}{X}{u}}}{
+                            \apply{\eta}{X'}}}}
+                    \explanation{by \auto{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{\FunMor{G}{Y}{Y'}{v}}{
+                    \CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Y}{f}}{
+                        \CatComp{C}{\apply{\eta}{X}}{u}}}
+                \\
+                &= \CatComp{C}{\FunMor{G}{Y}{Y'}{v}}{
+                    \CatComp{C}{
+                        \CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Y}{f}}{
+                            \apply{\eta}{X}}}{u}}
+                    \explanation{by \auto{cat_comp_assoc}}
+                \\
+                &= \CatComp{C}{\FunMor{G}{Y}{Y'}{v}}{
+                    \CatComp{C}{\AdjTransposeRight{C}{D}{F}{G}{\eta}{X}{Y}{f}}{
+                        u}}
+                    \explanation{by \obv{adj_transpose_right}}
+        \end{align*}
+    \end{subproof}
+    Show that for every $g\in\CatHom{C}{X}{\FunObj{G}{Y}}$ we have
+        $\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{X'}{Y'}{
+            \CatComp{C}{\FunMor{G}{Y}{Y'}{v}}{\CatComp{C}{g}{u}}}=
+            \CatComp{D}{v}{
+                \CatComp{D}{\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{X}{Y}{g}}{
+                    \FunMor{F}{X'}{X}{u}}}$.
+    \begin{subproof}
+        Fix $g\in\CatHom{C}{X}{\FunObj{G}{Y}}$.
+        $\CatComp{C}{g}{u}\in\CatHom{C}{X'}{\FunObj{G}{Y}}$ by
+            \obv{cat_comp_mem}.
+        $\FunMor{F}{X}{\FunObj{G}{Y}}{g}\in
+            \CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{\FunObj{G}{Y}}}$ and
+            $\FunMor{F}{\FunObj{G}{Y}}{\FunObj{G}{Y'}}{\FunMor{G}{Y}{Y'}{v}}\in
+            \CatHom{D}{\FunObj{F}{\FunObj{G}{Y}}}{\FunObj{F}{\FunObj{G}{Y'}}}$
+            by \obv{functor_mor_mem}.
+        $\CatComp{D}{\apply{\epsilon}{Y'}}{
+            \FunMor{F}{\FunObj{G}{Y}}{\FunObj{G}{Y'}}{\FunMor{G}{Y}{Y'}{v}}}=
+            \CatComp{D}{v}{\apply{\epsilon}{Y}}$ by
+            \auto{nat_trans_naturality,id_functor_eval,comp_functor_eval}.
+        $\CatComp{D}{\FunMor{F}{X}{\FunObj{G}{Y}}{g}}{\FunMor{F}{X'}{X}{u}}\in
+            \CatHom{D}{\FunObj{F}{X'}}{\FunObj{F}{\FunObj{G}{Y}}}$ and
+            $\CatComp{D}{\apply{\epsilon}{Y}}{\FunMor{F}{X}{\FunObj{G}{Y}}{g}}\in
+            \CatHom{D}{\FunObj{F}{X}}{Y}$ by \obv{cat_comp_mem}.
+        \begin{align*}
+            \AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{X'}{Y'}{
+                \CatComp{C}{\FunMor{G}{Y}{Y'}{v}}{\CatComp{C}{g}{u}}}
+                &= \CatComp{D}{\apply{\epsilon}{Y'}}{
+                    \FunMor{F}{X'}{\FunObj{G}{Y'}}{
+                        \CatComp{C}{\FunMor{G}{Y}{Y'}{v}}{\CatComp{C}{g}{u}}}}
+                    \explanation{by \obv{adj_transpose_left}}
+                \\
+                &= \CatComp{D}{\apply{\epsilon}{Y'}}{
+                    \CatComp{D}{
+                        \FunMor{F}{\FunObj{G}{Y}}{\FunObj{G}{Y'}}{
+                            \FunMor{G}{Y}{Y'}{v}}}{
+                        \CatComp{D}{\FunMor{F}{X}{\FunObj{G}{Y}}{g}}{
+                            \FunMor{F}{X'}{X}{u}}}}
+                    \explanation{by \auto{functor_map_comp}}
+                \\
+                &= \CatComp{D}{
+                    \CatComp{D}{\apply{\epsilon}{Y'}}{
+                        \FunMor{F}{\FunObj{G}{Y}}{\FunObj{G}{Y'}}{
+                            \FunMor{G}{Y}{Y'}{v}}}}{
+                    \CatComp{D}{\FunMor{F}{X}{\FunObj{G}{Y}}{g}}{
+                        \FunMor{F}{X'}{X}{u}}}
+                    \explanation{by \auto{cat_comp_assoc}}
+                \\
+                &= \CatComp{D}{\CatComp{D}{v}{\apply{\epsilon}{Y}}}{
+                    \CatComp{D}{\FunMor{F}{X}{\FunObj{G}{Y}}{g}}{
+                        \FunMor{F}{X'}{X}{u}}}
+                \\
+                &= \CatComp{D}{v}{
+                    \CatComp{D}{\apply{\epsilon}{Y}}{
+                        \CatComp{D}{\FunMor{F}{X}{\FunObj{G}{Y}}{g}}{
+                            \FunMor{F}{X'}{X}{u}}}}
+                    \explanation{by \auto{cat_comp_assoc}}
+                \\
+                &= \CatComp{D}{v}{
+                    \CatComp{D}{
+                        \CatComp{D}{\apply{\epsilon}{Y}}{
+                            \FunMor{F}{X}{\FunObj{G}{Y}}{g}}}{
+                        \FunMor{F}{X'}{X}{u}}}
+                    \explanation{by \auto{cat_comp_assoc}}
+                \\
+                &= \CatComp{D}{v}{
+                    \CatComp{D}{\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{X}{Y}{g}}{
+                        \FunMor{F}{X'}{X}{u}}}
+                    \explanation{by \obv{adj_transpose_left}}
+        \end{align*}
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Adjunction from a natural Hom-set bijection]\label{adjunction_from_hom_bijection}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F$ be a functor from $C$ to $D$.
+    Let $G$ be a functor from $D$ to $C$.
+    Suppose $\phi$ is a function on $\catObj[C]\times\catObj[D]$ and
+        $\psi$ is a function on $\catObj[C]\times\catObj[D]$.
+    Suppose for every $X\in\catObj[C]$ we have
+        for every $Y\in\catObj[D]$ we have
+            $\apply{\phi}{(X,Y)}\in
+                \funs{\CatHom{D}{\FunObj{F}{X}}{Y}}{
+                    \CatHom{C}{X}{\FunObj{G}{Y}}}$ and
+            $\apply{\psi}{(X,Y)}\in
+                \funs{\CatHom{C}{X}{\FunObj{G}{Y}}}{
+                    \CatHom{D}{\FunObj{F}{X}}{Y}}$ and
+            (for every $f\in\CatHom{D}{\FunObj{F}{X}}{Y}$ we have
+                $\apply{\apply{\psi}{(X,Y)}}{\apply{\apply{\phi}{(X,Y)}}{f}}=f$)
+            and
+            (for every $g\in\CatHom{C}{X}{\FunObj{G}{Y}}$ we have
+                $\apply{\apply{\phi}{(X,Y)}}{\apply{\apply{\psi}{(X,Y)}}{g}}=g$).
+    Suppose for all $X',X\in\catObj[C]$ we have
+        for all $Y,Y'\in\catObj[D]$ we have
+        for every $u\in\CatHom{C}{X'}{X}$ we have
+        for every $v\in\CatHom{D}{Y}{Y'}$ we have
+        for every $f\in\CatHom{D}{\FunObj{F}{X}}{Y}$ we have
+            $\apply{\apply{\phi}{(X',Y')}}{
+                \CatComp{D}{v}{\CatComp{D}{f}{\FunMor{F}{X'}{X}{u}}}}=
+                \CatComp{C}{\FunMor{G}{Y}{Y'}{v}}{
+                    \CatComp{C}{\apply{\apply{\phi}{(X,Y)}}{f}}{u}}$.
+    Then $\IsAdjoint{C}{D}{F}{G}$.
+\end{theorem}
+\begin{proof}
+    Let $\eta=\graphOnDomainOp{\catObj[C]}{X}{\apply{\apply{\phi}{(X,\FunObj{F}{X})}}{
+            \CatId{D}{\FunObj{F}{X}}}}$.
+    Let $\epsilon=\graphOnDomainOp{\catObj[D]}{Y}{\apply{\apply{\psi}{(\FunObj{G}{Y},Y)}}{
+            \CatId{C}{\FunObj{G}{Y}}}}$.
+    Show that for every $X\in\catObj[C]$ we have
+        for every $Y\in\catObj[D]$ we have
+        for every $f\in\CatHom{D}{\FunObj{F}{X}}{Y}$ we have
+            $\apply{\apply{\phi}{(X,Y)}}{f}=
+                \CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Y}{f}}{\apply{\eta}{X}}$.
+    \begin{subproof}
+        Fix $X\in\catObj[C]$.
+        Fix $Y\in\catObj[D]$.
+        Fix $f\in\CatHom{D}{\FunObj{F}{X}}{Y}$.
+        $\FunObj{F}{X}\in\catObj[D]$ and $\FunObj{G}{\FunObj{F}{X}}\in\catObj[C]$
+            and $\FunObj{G}{Y}\in\catObj[C]$ by \obv{functor_obj_mem}.
+        $\CatId{C}{X}\in\CatHom{C}{X}{X}$ and
+            $\CatId{D}{\FunObj{F}{X}}\in\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{X}}$
+            by \obv{cat_id_mem}.
+        $\FunMor{F}{X}{X}{\CatId{C}{X}}=\CatId{D}{\FunObj{F}{X}}$ by
+            \obv{functor_map_id}.
+        $\CatComp{D}{f}{\CatComp{D}{\CatId{D}{\FunObj{F}{X}}}{
+            \CatId{D}{\FunObj{F}{X}}}}=f$ by \obv{cat_id_comp,cat_comp_id}.
+        $\apply{\eta}{X}=\apply{\apply{\phi}{(X,\FunObj{F}{X})}}{
+            \CatId{D}{\FunObj{F}{X}}}$ by \auto{logical_graph_on_domain_apply}.
+        $\apply{\eta}{X}\in\CatHom{C}{X}{\FunObj{G}{\FunObj{F}{X}}}$ by
+            \obv{funs_type_apply}.
+        $\CatComp{C}{\apply{\eta}{X}}{\CatId{C}{X}}=\apply{\eta}{X}$ by
+            \obv{cat_comp_id}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $X\in\catObj[C]$ we have
+        for every $Y\in\catObj[D]$ we have
+        for every $g\in\CatHom{C}{X}{\FunObj{G}{Y}}$ we have
+            $\apply{\apply{\psi}{(X,Y)}}{g}=
+                \CatComp{D}{\apply{\epsilon}{Y}}{
+                    \FunMor{F}{X}{\FunObj{G}{Y}}{g}}$.
+    \begin{subproof}
+        Fix $X\in\catObj[C]$.
+        Fix $Y\in\catObj[D]$.
+        Fix $g\in\CatHom{C}{X}{\FunObj{G}{Y}}$.
+        $\FunObj{F}{X}\in\catObj[D]$ and $\FunObj{G}{Y}\in\catObj[C]$ and
+            $\FunObj{F}{\FunObj{G}{Y}}\in\catObj[D]$ by \obv{functor_obj_mem}.
+        $\CatId{C}{\FunObj{G}{Y}}\in\CatHom{C}{\FunObj{G}{Y}}{\FunObj{G}{Y}}$
+            and $\CatId{D}{Y}\in\CatHom{D}{Y}{Y}$ by \obv{cat_id_mem}.
+        $\apply{\epsilon}{Y}=\apply{\apply{\psi}{(\FunObj{G}{Y},Y)}}{
+            \CatId{C}{\FunObj{G}{Y}}}$ by \auto{logical_graph_on_domain_apply}.
+        $\apply{\epsilon}{Y}\in\CatHom{D}{\FunObj{F}{\FunObj{G}{Y}}}{Y}$ by
+            \obv{funs_type_apply}.
+        $\apply{\apply{\phi}{(\FunObj{G}{Y},Y)}}{\apply{\epsilon}{Y}}=
+            \CatId{C}{\FunObj{G}{Y}}$.
+        $\FunMor{F}{X}{\FunObj{G}{Y}}{g}\in
+            \CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{\FunObj{G}{Y}}}$ by
+            \obv{functor_mor_mem}.
+        Let $h=\CatComp{D}{\apply{\epsilon}{Y}}{\FunMor{F}{X}{\FunObj{G}{Y}}{g}}$.
+        $h\in\CatHom{D}{\FunObj{F}{X}}{Y}$ by \obv{cat_comp_mem}.
+        $\CatComp{D}{\CatId{D}{Y}}{h}=h$ by \obv{cat_id_comp}.
+        $\FunMor{G}{Y}{Y}{\CatId{D}{Y}}=\CatId{C}{\FunObj{G}{Y}}$ by
+            \obv{functor_map_id}.
+        $\apply{\apply{\phi}{(X,Y)}}{h}=
+            \CatComp{C}{\CatId{C}{\FunObj{G}{Y}}}{
+                \CatComp{C}{\CatId{C}{\FunObj{G}{Y}}}{g}}$ by \auto.
+        Hence $\apply{\apply{\phi}{(X,Y)}}{h}=g$ by \obv{cat_id_comp}.
+        Follows by \auto.
+    \end{subproof}
+    Show that $\eta$ is a natural transformation from $\IdFunctor{C}$ to
+        $\CompFunctor{C}{G}{F}$ between $C$ and $C$.
+    \begin{subproof}
+        $\IdFunctor{C}$ is an exact functor from $C$ to $C$ and
+            $\CompFunctor{C}{G}{F}$ is an exact functor from $C$ to $C$ by
+            \obv{id_functor_is_exact_functor,comp_functor_is_exact_functor}.
+        $\eta$ is a function on $\catObj[C]$ by
+            \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+        For every $X\in\catObj[C]$ we have
+            $\apply{\eta}{X}\in
+                \CatHom{C}{\FunObj{\IdFunctor{C}}{X}}{
+                    \FunObj{\CompFunctor{C}{G}{F}}{X}}$ by
+            \auto{logical_graph_on_domain_apply,id_functor_eval,
+                comp_functor_eval,functor_obj_mem,cat_id_mem,funs_type_apply}.
+        Show that for all $X',X\in\catObj[C]$ we have
+            for every $u\in\CatHom{C}{X'}{X}$ we have
+                $\CatComp{C}{\FunMor{\CompFunctor{C}{G}{F}}{X'}{X}{u}}{
+                    \apply{\eta}{X'}}=
+                    \CatComp{C}{\apply{\eta}{X}}{\FunMor{\IdFunctor{C}}{X'}{X}{u}}$.
+        \begin{subproof}
+            Fix $X',X\in\catObj[C]$.
+            Fix $u\in\CatHom{C}{X'}{X}$.
+            $\FunObj{F}{X'},\FunObj{F}{X}\in\catObj[D]$ and
+                $\FunObj{G}{\FunObj{F}{X}}\in\catObj[C]$ by \obv{functor_obj_mem}.
+            $\FunMor{F}{X'}{X}{u}\in\CatHom{D}{\FunObj{F}{X'}}{\FunObj{F}{X}}$
+                by \obv{functor_mor_mem}.
+            $\CatId{D}{\FunObj{F}{X}}\in\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{X}}$
+                by \obv{cat_id_mem}.
+            $\FunMor{G}{\FunObj{F}{X}}{\FunObj{F}{X}}{\CatId{D}{\FunObj{F}{X}}}=
+                \CatId{C}{\FunObj{G}{\FunObj{F}{X}}}$ by \obv{functor_map_id}.
+            $\apply{\eta}{X}=\apply{\apply{\phi}{(X,\FunObj{F}{X})}}{
+                \CatId{D}{\FunObj{F}{X}}}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $\apply{\eta}{X}\in\CatHom{C}{X}{\FunObj{G}{\FunObj{F}{X}}}$ by
+                \obv{funs_type_apply}.
+            $\CatComp{D}{\CatId{D}{\FunObj{F}{X}}}{
+                \CatComp{D}{\CatId{D}{\FunObj{F}{X}}}{\FunMor{F}{X'}{X}{u}}}=
+                \FunMor{F}{X'}{X}{u}$ by \obv{cat_id_comp}.
+            $\apply{\apply{\phi}{(X',\FunObj{F}{X})}}{\FunMor{F}{X'}{X}{u}}=
+                \CatComp{C}{\FunMor{G}{\FunObj{F}{X'}}{\FunObj{F}{X}}{
+                    \FunMor{F}{X'}{X}{u}}}{\apply{\eta}{X'}}$.
+            $\apply{\apply{\phi}{(X',\FunObj{F}{X})}}{\FunMor{F}{X'}{X}{u}}=
+                \CatComp{C}{\CatId{C}{\FunObj{G}{\FunObj{F}{X}}}}{
+                    \CatComp{C}{\apply{\eta}{X}}{u}}$ by \auto.
+            $\CatComp{C}{\apply{\eta}{X}}{u}\in
+                \CatHom{C}{X'}{\FunObj{G}{\FunObj{F}{X}}}$ by \obv{cat_comp_mem}.
+            $\CatComp{C}{\CatId{C}{\FunObj{G}{\FunObj{F}{X}}}}{
+                \CatComp{C}{\apply{\eta}{X}}{u}}=\CatComp{C}{\apply{\eta}{X}}{u}$
+                by \obv{cat_id_comp}.
+            Follows by \auto{id_functor_eval,comp_functor_eval}.
+        \end{subproof}
+        Follows by \obv{nat_trans}.
+    \end{subproof}
+    Show that $\epsilon$ is a natural transformation from
+        $\CompFunctor{D}{F}{G}$ to $\IdFunctor{D}$ between $D$ and $D$.
+    \begin{subproof}
+        $\IdFunctor{D}$ is an exact functor from $D$ to $D$ and
+            $\CompFunctor{D}{F}{G}$ is an exact functor from $D$ to $D$ by
+            \obv{id_functor_is_exact_functor,comp_functor_is_exact_functor}.
+        $\epsilon$ is a function on $\catObj[D]$ by
+            \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+        For every $Y\in\catObj[D]$ we have
+            $\apply{\epsilon}{Y}\in
+                \CatHom{D}{\FunObj{\CompFunctor{D}{F}{G}}{Y}}{
+                    \FunObj{\IdFunctor{D}}{Y}}$ by
+            \auto{logical_graph_on_domain_apply,id_functor_eval,
+                comp_functor_eval,functor_obj_mem,cat_id_mem,funs_type_apply}.
+        Show that for all $Y,Y'\in\catObj[D]$ we have
+            for every $v\in\CatHom{D}{Y}{Y'}$ we have
+                $\CatComp{D}{\FunMor{\IdFunctor{D}}{Y}{Y'}{v}}{\apply{\epsilon}{Y}}=
+                    \CatComp{D}{\apply{\epsilon}{Y'}}{
+                        \FunMor{\CompFunctor{D}{F}{G}}{Y}{Y'}{v}}$.
+        \begin{subproof}
+            Fix $Y,Y'\in\catObj[D]$.
+            Fix $v\in\CatHom{D}{Y}{Y'}$.
+            $\FunObj{G}{Y},\FunObj{G}{Y'}\in\catObj[C]$ and
+                $\FunObj{F}{\FunObj{G}{Y}}\in\catObj[D]$ by \obv{functor_obj_mem}.
+            $\FunMor{G}{Y}{Y'}{v}\in\CatHom{C}{\FunObj{G}{Y}}{\FunObj{G}{Y'}}$
+                by \obv{functor_mor_mem}.
+            $\apply{\epsilon}{Y}=\apply{\apply{\psi}{(\FunObj{G}{Y},Y)}}{
+                \CatId{C}{\FunObj{G}{Y}}}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $\CatId{C}{\FunObj{G}{Y}}\in\CatHom{C}{\FunObj{G}{Y}}{\FunObj{G}{Y}}$
+                by \obv{cat_id_mem}.
+            $\apply{\epsilon}{Y}\in\CatHom{D}{\FunObj{F}{\FunObj{G}{Y}}}{Y}$ by
+                \obv{funs_type_apply}.
+            $\apply{\apply{\phi}{(\FunObj{G}{Y},Y)}}{\apply{\epsilon}{Y}}=
+                \CatId{C}{\FunObj{G}{Y}}$.
+            $\FunMor{F}{\FunObj{G}{Y}}{\FunObj{G}{Y}}{\CatId{C}{\FunObj{G}{Y}}}=
+                \CatId{D}{\FunObj{F}{\FunObj{G}{Y}}}$ by \obv{functor_map_id}.
+            $\CatComp{D}{v}{\CatComp{D}{\apply{\epsilon}{Y}}{
+                \CatId{D}{\FunObj{F}{\FunObj{G}{Y}}}}}=
+                \CatComp{D}{v}{\apply{\epsilon}{Y}}$ by \obv{cat_comp_id}.
+            $\apply{\apply{\phi}{(\FunObj{G}{Y},Y')}}{
+                \CatComp{D}{v}{\apply{\epsilon}{Y}}}=
+                \CatComp{C}{\FunMor{G}{Y}{Y'}{v}}{
+                    \CatComp{C}{\CatId{C}{\FunObj{G}{Y}}}{
+                        \CatId{C}{\FunObj{G}{Y}}}}$ by \auto.
+            Hence $\apply{\apply{\phi}{(\FunObj{G}{Y},Y')}}{
+                \CatComp{D}{v}{\apply{\epsilon}{Y}}}=
+                \FunMor{G}{Y}{Y'}{v}$ by \obv{cat_id_comp,cat_comp_id}.
+            $\CatComp{D}{v}{\apply{\epsilon}{Y}}\in
+                \CatHom{D}{\FunObj{F}{\FunObj{G}{Y}}}{Y'}$ by \obv{cat_comp_mem}.
+            Hence $\CatComp{D}{v}{\apply{\epsilon}{Y}}=
+                \apply{\apply{\psi}{(\FunObj{G}{Y},Y')}}{\FunMor{G}{Y}{Y'}{v}}$
+                by \auto.
+            $\apply{\apply{\psi}{(\FunObj{G}{Y},Y')}}{\FunMor{G}{Y}{Y'}{v}}=
+                \CatComp{D}{\apply{\epsilon}{Y'}}{
+                    \FunMor{F}{\FunObj{G}{Y}}{\FunObj{G}{Y'}}{
+                        \FunMor{G}{Y}{Y'}{v}}}$.
+            Follows by \auto{id_functor_eval,comp_functor_eval}.
+        \end{subproof}
+        Follows by \obv{nat_trans}.
+    \end{subproof}
+    Show that for every $X\in\catObj[C]$ we have
+        $\CatComp{D}{\apply{\epsilon}{\FunObj{F}{X}}}{
+            \FunMor{F}{X}{\FunObj{G}{\FunObj{F}{X}}}{\apply{\eta}{X}}}=
+            \CatId{D}{\FunObj{F}{X}}$.
+    \begin{subproof}
+        Fix $X\in\catObj[C]$.
+        $\FunObj{F}{X}\in\catObj[D]$ by \obv{functor_obj_mem}.
+        $\CatId{D}{\FunObj{F}{X}}\in\CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{X}}$
+            by \obv{cat_id_mem}.
+        $\apply{\eta}{X}=\apply{\apply{\phi}{(X,\FunObj{F}{X})}}{
+            \CatId{D}{\FunObj{F}{X}}}$ by \auto{logical_graph_on_domain_apply}.
+        $\apply{\eta}{X}\in\CatHom{C}{X}{\FunObj{G}{\FunObj{F}{X}}}$ by
+            \obv{funs_type_apply}.
+        $\apply{\apply{\psi}{(X,\FunObj{F}{X})}}{\apply{\eta}{X}}=
+            \CatId{D}{\FunObj{F}{X}}$.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $Y\in\catObj[D]$ we have
+        $\CatComp{C}{
+            \FunMor{G}{\FunObj{F}{\FunObj{G}{Y}}}{Y}{\apply{\epsilon}{Y}}}{
+            \apply{\eta}{\FunObj{G}{Y}}}=
+            \CatId{C}{\FunObj{G}{Y}}$.
+    \begin{subproof}
+        Fix $Y\in\catObj[D]$.
+        $\FunObj{G}{Y}\in\catObj[C]$ by \obv{functor_obj_mem}.
+        $\CatId{C}{\FunObj{G}{Y}}\in\CatHom{C}{\FunObj{G}{Y}}{\FunObj{G}{Y}}$
+            by \obv{cat_id_mem}.
+        $\apply{\epsilon}{Y}=\apply{\apply{\psi}{(\FunObj{G}{Y},Y)}}{
+            \CatId{C}{\FunObj{G}{Y}}}$ by \auto{logical_graph_on_domain_apply}.
+        $\apply{\epsilon}{Y}\in\CatHom{D}{\FunObj{F}{\FunObj{G}{Y}}}{Y}$ by
+            \obv{funs_type_apply}.
+        $\apply{\apply{\phi}{(\FunObj{G}{Y},Y)}}{\apply{\epsilon}{Y}}=
+            \CatId{C}{\FunObj{G}{Y}}$.
+        Follows by \auto.
+    \end{subproof}
+    Let $A=\structure[adjunction datum]{
+        \adjLeft=F,\adjRight=G,\adjUnit=\eta,\adjCounit=\epsilon}$.
+    $\adjLeft[A]=F$ and $\adjRight[A]=G$ and $\adjUnit[A]=\eta$ and
+        $\adjCounit[A]=\epsilon$ by
+        \auto{adjunction_datumaggregateprojection_adjLeft,
+            adjunction_datumaggregateprojection_adjRight,
+            adjunction_datumaggregateprojection_adjUnit,
+            adjunction_datumaggregateprojection_adjCounit}.
+    $A$ is an adjunction between $C$ and $D$ by
+        \auto{adjunction_datumaggregateexact,adjunction_record}.
+    Follows by \auto{is_adjoint}.
+\end{proof}
+
+\subsection{Universal arrow characterization}
+
+\begin{definition}[Universal arrow from an object to a functor]\label{is_universal_arrow}
+    % @doc morphism `u : X -> G(Y)` universal among all morphisms `X -> G(Z)`
+    Let $C$ be a category.
+    Let $D$ be a category.
+    $u$ is a universal arrow to $Y$ from $X$ to $G$ between $C$ and $D$ iff
+    \begin{itemize}
+        \item $G$ is a functor from $D$ to $C$
+        \item $X\in\catObj[C]$
+        \item $Y\in\catObj[D]$
+        \item $u\in\CatHom{C}{X}{\FunObj{G}{Y}}$
+        \item for every $Z\in\catObj[D]$ we have
+            for every $g\in\CatHom{C}{X}{\FunObj{G}{Z}}$ we have
+                (there exists $f\in\CatHom{D}{Y}{Z}$ such that
+                    $\CatComp{C}{\FunMor{G}{Y}{Z}{f}}{u}=g$) and
+                (for all $f_1,f_2\in\CatHom{D}{Y}{Z}$ such that
+                    $\CatComp{C}{\FunMor{G}{Y}{Z}{f_1}}{u}=g$ and
+                    $\CatComp{C}{\FunMor{G}{Y}{Z}{f_2}}{u}=g$
+                    we have $f_1=f_2$)
+    \end{itemize}.
+\end{definition}
+
+\begin{theorem}[The unit of an adjunction is a family of universal arrows]\label{adjunction_gives_universal_arrows}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $A$ be an adjunction between $C$ and $D$.
+    Let $X\in\catObj[C]$.
+    Then $\apply{\adjUnit[A]}{X}$ is a universal arrow to $\FunObj{\adjLeft[A]}{X}$
+        from $X$ to $\adjRight[A]$ between $C$ and $D$.
+\end{theorem}
+\begin{proof}
+    Let $F=\adjLeft[A]$ and $G=\adjRight[A]$.
+    Let $\eta=\adjUnit[A]$ and $\epsilon=\adjCounit[A]$.
+    $F$ is a functor from $C$ to $D$ and $G$ is a functor from $D$ to $C$ by
+        \obv{adj_left_functor,adj_right_functor}.
+    $\FunObj{F}{X}\in\catObj[D]$ by \obv{functor_obj_mem}.
+    $\apply{\eta}{X}\in\CatHom{C}{X}{\FunObj{G}{\FunObj{F}{X}}}$ by
+        \auto{adj_unit_nat,nat_trans_component_mem,id_functor_eval,
+            comp_functor_eval}.
+    Show that for every $Z\in\catObj[D]$ we have
+        for every $g\in\CatHom{C}{X}{\FunObj{G}{Z}}$ we have
+            (there exists $f\in\CatHom{D}{\FunObj{F}{X}}{Z}$ such that
+                $\CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Z}{f}}{\apply{\eta}{X}}=
+                    g$) and
+            (for all $f_1,f_2\in\CatHom{D}{\FunObj{F}{X}}{Z}$ such that
+                $\CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Z}{f_1}}{\apply{\eta}{X}}=
+                    g$ and
+                $\CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Z}{f_2}}{\apply{\eta}{X}}=
+                    g$
+                we have $f_1=f_2$).
+    \begin{subproof}
+        Fix $Z\in\catObj[D]$.
+        Fix $g\in\CatHom{C}{X}{\FunObj{G}{Z}}$.
+        Let $f=\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{X}{Z}{g}$.
+        $\apply{\epsilon}{Z}\in\CatHom{D}{\FunObj{F}{\FunObj{G}{Z}}}{Z}$ by
+            \auto{adj_counit_nat,nat_trans_component_mem,id_functor_eval,
+                comp_functor_eval}.
+        $\FunObj{G}{Z}\in\catObj[C]$ and $\FunObj{F}{\FunObj{G}{Z}}\in\catObj[D]$
+            by \obv{functor_obj_mem}.
+        $\FunMor{F}{X}{\FunObj{G}{Z}}{g}\in
+            \CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{\FunObj{G}{Z}}}$ by
+            \obv{functor_mor_mem}.
+        $f\in\CatHom{D}{\FunObj{F}{X}}{Z}$ by
+            \obv{adj_transpose_left,cat_comp_mem}.
+        $\AdjTransposeRight{C}{D}{F}{G}{\eta}{X}{Z}{f}=g$ by
+            \obv{adj_hom_bijection}.
+        Hence $\CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Z}{f}}{\apply{\eta}{X}}=g$
+            by \obv{adj_transpose_right}.
+        Show that for all $f_1,f_2\in\CatHom{D}{\FunObj{F}{X}}{Z}$ such that
+            $\CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Z}{f_1}}{\apply{\eta}{X}}=g$
+            and
+            $\CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Z}{f_2}}{\apply{\eta}{X}}=g$
+            we have $f_1=f_2$.
+        \begin{subproof}
+            Fix $f_1,f_2\in\CatHom{D}{\FunObj{F}{X}}{Z}$.
+            Assume $\CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Z}{f_1}}{
+                \apply{\eta}{X}}=g$ and
+                $\CatComp{C}{\FunMor{G}{\FunObj{F}{X}}{Z}{f_2}}{
+                \apply{\eta}{X}}=g$.
+            $\AdjTransposeRight{C}{D}{F}{G}{\eta}{X}{Z}{f_1}=g$ and
+                $\AdjTransposeRight{C}{D}{F}{G}{\eta}{X}{Z}{f_2}=g$ by
+                \obv{adj_transpose_right}.
+            $f_1=\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{X}{Z}{g}$ and
+                $f_2=\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{X}{Z}{g}$ by
+                \auto{adj_hom_bijection}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \obv{is_universal_arrow}.
+\end{proof}
+
+\subsection{Uniqueness of adjoints, composition, and duality}
+
+\begin{theorem}[Right adjoints are unique up to natural isomorphism]\label{right_adjoint_unique_up_to_nat_iso}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $F$ be a functor from $C$ to $D$.
+    Let $G_1$ be a functor from $D$ to $C$.
+    Suppose $G_2$ is a functor from $D$ to $C$ and $\IsAdjoint{C}{D}{F}{G_1}$ and $\IsAdjoint{C}{D}{F}{G_2}$.
+    Then $G_1$ is naturally isomorphic to $G_2$ between $D$ and $C$.
+\end{theorem}
+\begin{proof}
+    Take $A_1$ such that $A_1$ is an adjunction between $C$ and $D$ and
+        $\adjLeft[A_1]=F$ and $\adjRight[A_1]=G_1$ by \obv{is_adjoint}.
+    Take $A_2$ such that $A_2$ is an adjunction between $C$ and $D$ and
+        $\adjLeft[A_2]=F$ and $\adjRight[A_2]=G_2$ by \obv{is_adjoint}.
+    Let $\eta_1=\adjUnit[A_1]$ and $\epsilon_1=\adjCounit[A_1]$.
+    Let $\eta_2=\adjUnit[A_2]$ and $\epsilon_2=\adjCounit[A_2]$.
+    Let $\alpha=\graphOnDomainOp{\catObj[D]}{Y}{\AdjTransposeRight{C}{D}{F}{G_2}{\eta_2}{
+            \FunObj{G_1}{Y}}{Y}{\apply{\epsilon_1}{Y}}}$.
+    Let $\beta=\graphOnDomainOp{\catObj[D]}{Y}{\AdjTransposeRight{C}{D}{F}{G_1}{\eta_1}{
+            \FunObj{G_2}{Y}}{Y}{\apply{\epsilon_2}{Y}}}$.
+    Show that $\alpha$ is a natural transformation from $G_1$ to $G_2$ between
+        $D$ and $C$.
+    \begin{subproof}
+        $\alpha$ is a function on $\catObj[D]$ by
+            \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+        Show that for every $Y\in\catObj[D]$ we have
+            $\apply{\alpha}{Y}\in\CatHom{C}{\FunObj{G_1}{Y}}{\FunObj{G_2}{Y}}$.
+        \begin{subproof}
+            Fix $Y\in\catObj[D]$.
+            $\FunObj{G_1}{Y},\FunObj{G_2}{Y}\in\catObj[C]$ by
+                \obv{functor_obj_mem}.
+            $\apply{\epsilon_1}{Y}\in\CatHom{D}{\FunObj{F}{\FunObj{G_1}{Y}}}{Y}$
+                by \auto{adj_counit_nat,nat_trans_component_mem,id_functor_eval,
+                    comp_functor_eval}.
+            $\apply{\alpha}{Y}=\AdjTransposeRight{C}{D}{F}{G_2}{\eta_2}{
+                \FunObj{G_1}{Y}}{Y}{\apply{\epsilon_1}{Y}}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $\apply{\eta_2}{\FunObj{G_1}{Y}}\in
+                \CatHom{C}{\FunObj{G_1}{Y}}{
+                    \FunObj{G_2}{\FunObj{F}{\FunObj{G_1}{Y}}}}$ by
+                \auto{adj_unit_nat,nat_trans_component_mem,id_functor_eval,
+                    comp_functor_eval}.
+            $\FunObj{F}{\FunObj{G_1}{Y}}\in\catObj[D]$ and
+                $\FunObj{G_2}{\FunObj{F}{\FunObj{G_1}{Y}}}\in\catObj[C]$ by
+                \obv{functor_obj_mem}.
+            $\FunMor{G_2}{\FunObj{F}{\FunObj{G_1}{Y}}}{Y}{\apply{\epsilon_1}{Y}}
+                \in\CatHom{C}{\FunObj{G_2}{\FunObj{F}{\FunObj{G_1}{Y}}}}{
+                    \FunObj{G_2}{Y}}$ by \obv{functor_mor_mem}.
+            Follows by \obv{adj_transpose_right,cat_comp_mem}.
+        \end{subproof}
+        Show that for all $Y,Y'\in\catObj[D]$ we have
+            for every $v\in\CatHom{D}{Y}{Y'}$ we have
+                $\CatComp{C}{\FunMor{G_2}{Y}{Y'}{v}}{\apply{\alpha}{Y}}=
+                    \CatComp{C}{\apply{\alpha}{Y'}}{\FunMor{G_1}{Y}{Y'}{v}}$.
+        \begin{subproof}
+            Fix $Y,Y'\in\catObj[D]$.
+            Fix $v\in\CatHom{D}{Y}{Y'}$.
+            $\FunObj{G_1}{Y},\FunObj{G_1}{Y'},\FunObj{G_2}{Y},\FunObj{G_2}{Y'}
+                \in\catObj[C]$ by \obv{functor_obj_mem}.
+            $\FunObj{F}{\FunObj{G_1}{Y}},\FunObj{F}{\FunObj{G_1}{Y'}}\in
+                \catObj[D]$ by \obv{functor_obj_mem}.
+            $\apply{\epsilon_1}{Y}\in\CatHom{D}{\FunObj{F}{\FunObj{G_1}{Y}}}{Y}$
+                and
+                $\apply{\epsilon_1}{Y'}\in
+                \CatHom{D}{\FunObj{F}{\FunObj{G_1}{Y'}}}{Y'}$ by
+                \auto{adj_counit_nat,nat_trans_component_mem,id_functor_eval,
+                    comp_functor_eval}.
+            $\FunMor{G_1}{Y}{Y'}{v}\in\CatHom{C}{\FunObj{G_1}{Y}}{\FunObj{G_1}{Y'}}$
+                by \obv{functor_mor_mem}.
+            $\CatComp{D}{v}{\apply{\epsilon_1}{Y}}=
+                \CatComp{D}{\apply{\epsilon_1}{Y'}}{
+                    \FunMor{F}{\FunObj{G_1}{Y}}{\FunObj{G_1}{Y'}}{
+                        \FunMor{G_1}{Y}{Y'}{v}}}$ by
+                \auto{adj_counit_nat,nat_trans_naturality,id_functor_eval,
+                    comp_functor_eval}.
+            $\CatId{C}{\FunObj{G_1}{Y}}\in
+                \CatHom{C}{\FunObj{G_1}{Y}}{\FunObj{G_1}{Y}}$ and
+                $\CatId{D}{Y'}\in\CatHom{D}{Y'}{Y'}$ by \obv{cat_id_mem}.
+            $\FunMor{F}{\FunObj{G_1}{Y}}{\FunObj{G_1}{Y}}{
+                \CatId{C}{\FunObj{G_1}{Y}}}=
+                \CatId{D}{\FunObj{F}{\FunObj{G_1}{Y}}}$ and
+                $\FunMor{G_2}{Y'}{Y'}{\CatId{D}{Y'}}=
+                \CatId{C}{\FunObj{G_2}{Y'}}$ by \obv{functor_map_id}.
+            $\apply{\alpha}{Y}=\AdjTransposeRight{C}{D}{F}{G_2}{\eta_2}{
+                \FunObj{G_1}{Y}}{Y}{\apply{\epsilon_1}{Y}}$ and
+                $\apply{\alpha}{Y'}=\AdjTransposeRight{C}{D}{F}{G_2}{\eta_2}{
+                \FunObj{G_1}{Y'}}{Y'}{\apply{\epsilon_1}{Y'}}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $\CatComp{C}{\apply{\alpha}{Y}}{\CatId{C}{\FunObj{G_1}{Y}}}=
+                \apply{\alpha}{Y}$ and
+                $\CatComp{C}{\CatId{C}{\FunObj{G_2}{Y'}}}{
+                    \CatComp{C}{\apply{\alpha}{Y'}}{\FunMor{G_1}{Y}{Y'}{v}}}=
+                \CatComp{C}{\apply{\alpha}{Y'}}{\FunMor{G_1}{Y}{Y'}{v}}$ by
+                \auto{cat_comp_mem,cat_comp_id,cat_id_comp}.
+            $\CatComp{D}{v}{\CatComp{D}{\apply{\epsilon_1}{Y}}{
+                \CatId{D}{\FunObj{F}{\FunObj{G_1}{Y}}}}}=
+                \CatComp{D}{v}{\apply{\epsilon_1}{Y}}$ and
+                $\CatComp{D}{\CatId{D}{Y'}}{
+                    \CatComp{D}{\apply{\epsilon_1}{Y'}}{
+                        \FunMor{F}{\FunObj{G_1}{Y}}{\FunObj{G_1}{Y'}}{
+                            \FunMor{G_1}{Y}{Y'}{v}}}}=
+                \CatComp{D}{\apply{\epsilon_1}{Y'}}{
+                    \FunMor{F}{\FunObj{G_1}{Y}}{\FunObj{G_1}{Y'}}{
+                        \FunMor{G_1}{Y}{Y'}{v}}}$ by
+                \auto{functor_mor_mem,cat_comp_mem,cat_comp_id,cat_id_comp}.
+            \begin{align*}
+                \CatComp{C}{\FunMor{G_2}{Y}{Y'}{v}}{\apply{\alpha}{Y}}
+                    &= \AdjTransposeRight{C}{D}{F}{G_2}{\eta_2}{
+                        \FunObj{G_1}{Y}}{Y'}{\CatComp{D}{v}{\apply{\epsilon_1}{Y}}}
+                        \explanation{by \auto{adj_hom_natural}}
+                    \\
+                    &= \AdjTransposeRight{C}{D}{F}{G_2}{\eta_2}{
+                        \FunObj{G_1}{Y}}{Y'}{
+                        \CatComp{D}{\apply{\epsilon_1}{Y'}}{
+                            \FunMor{F}{\FunObj{G_1}{Y}}{\FunObj{G_1}{Y'}}{
+                                \FunMor{G_1}{Y}{Y'}{v}}}}
+                    \\
+                    &= \CatComp{C}{\apply{\alpha}{Y'}}{\FunMor{G_1}{Y}{Y'}{v}}
+                        \explanation{by \auto{adj_hom_natural}}
+            \end{align*}
+        \end{subproof}
+        Follows by \obv{nat_trans}.
+    \end{subproof}
+    Show that for every $Y\in\catObj[D]$ we have
+        $\apply{\alpha}{Y}$ is an isomorphism from $\FunObj{G_1}{Y}$ to
+            $\FunObj{G_2}{Y}$ in $C$.
+    \begin{subproof}
+        Fix $Y\in\catObj[D]$.
+        $\FunObj{G_1}{Y},\FunObj{G_2}{Y}\in\catObj[C]$ and
+            $\FunObj{F}{\FunObj{G_1}{Y}},\FunObj{F}{\FunObj{G_2}{Y}}\in
+                \catObj[D]$ by \obv{functor_obj_mem}.
+        $\apply{\epsilon_1}{Y}\in\CatHom{D}{\FunObj{F}{\FunObj{G_1}{Y}}}{Y}$ and
+            $\apply{\epsilon_2}{Y}\in\CatHom{D}{\FunObj{F}{\FunObj{G_2}{Y}}}{Y}$
+            by \auto{adj_counit_nat,nat_trans_component_mem,id_functor_eval,
+                comp_functor_eval}.
+        $\apply{\alpha}{Y}=\AdjTransposeRight{C}{D}{F}{G_2}{\eta_2}{
+            \FunObj{G_1}{Y}}{Y}{\apply{\epsilon_1}{Y}}$ and
+            $\apply{\beta}{Y}=\AdjTransposeRight{C}{D}{F}{G_1}{\eta_1}{
+            \FunObj{G_2}{Y}}{Y}{\apply{\epsilon_2}{Y}}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\apply{\alpha}{Y}\in\CatHom{C}{\FunObj{G_1}{Y}}{\FunObj{G_2}{Y}}$ by
+            \obv{nat_trans_component_mem}.
+        $\apply{\beta}{Y}=\apply{\AdjHomPhi{C}{D}{A_1}{\FunObj{G_2}{Y}}{Y}}{
+            \apply{\epsilon_2}{Y}}$ by
+            \auto{adj_hom_phi,logical_graph_on_domain_apply}.
+        $\apply{\beta}{Y}\in\CatHom{C}{\FunObj{G_2}{Y}}{\FunObj{G_1}{Y}}$ by
+            \auto{adj_hom_bijection,bijections_to_funs,funs_type_apply}.
+        $\CatId{D}{Y}\in\CatHom{D}{Y}{Y}$ and
+            $\CatId{C}{\FunObj{G_1}{Y}}\in
+                \CatHom{C}{\FunObj{G_1}{Y}}{\FunObj{G_1}{Y}}$ and
+            $\CatId{C}{\FunObj{G_2}{Y}}\in
+                \CatHom{C}{\FunObj{G_2}{Y}}{\FunObj{G_2}{Y}}$ by
+            \obv{cat_id_mem}.
+        $\FunMor{G_1}{Y}{Y}{\CatId{D}{Y}}=\CatId{C}{\FunObj{G_1}{Y}}$ and
+            $\FunMor{G_2}{Y}{Y}{\CatId{D}{Y}}=\CatId{C}{\FunObj{G_2}{Y}}$ by
+            \obv{functor_map_id}.
+        $\AdjTransposeLeft{C}{D}{F}{G_2}{\epsilon_2}{\FunObj{G_1}{Y}}{Y}{
+            \apply{\alpha}{Y}}=\apply{\epsilon_1}{Y}$ and
+            $\AdjTransposeLeft{C}{D}{F}{G_1}{\epsilon_1}{\FunObj{G_2}{Y}}{Y}{
+            \apply{\beta}{Y}}=\apply{\epsilon_2}{Y}$ by
+            \auto{adj_hom_bijection}.
+        Show that $\CatComp{C}{\apply{\beta}{Y}}{\apply{\alpha}{Y}}=
+            \CatId{C}{\FunObj{G_1}{Y}}$.
+        \begin{subproof}
+            $\CatComp{C}{\apply{\beta}{Y}}{\apply{\alpha}{Y}}\in
+                \CatHom{C}{\FunObj{G_1}{Y}}{\FunObj{G_1}{Y}}$ by
+                \obv{cat_comp_mem}.
+            $\CatComp{D}{\CatId{D}{Y}}{\CatComp{D}{\apply{\epsilon_2}{Y}}{
+                \FunMor{F}{\FunObj{G_1}{Y}}{\FunObj{G_2}{Y}}{
+                    \apply{\alpha}{Y}}}}=
+                \AdjTransposeLeft{C}{D}{F}{G_2}{\epsilon_2}{\FunObj{G_1}{Y}}{Y}{
+                    \apply{\alpha}{Y}}$ by
+                \auto{adj_transpose_left,functor_mor_mem,cat_comp_mem,
+                    cat_id_comp}.
+            $\CatComp{C}{\CatId{C}{\FunObj{G_1}{Y}}}{
+                \CatComp{C}{\apply{\beta}{Y}}{\apply{\alpha}{Y}}}=
+                \CatComp{C}{\apply{\beta}{Y}}{\apply{\alpha}{Y}}$ by
+                \obv{cat_id_comp}.
+            $\CatComp{C}{\apply{\beta}{Y}}{\apply{\alpha}{Y}}=
+                \AdjTransposeRight{C}{D}{F}{G_1}{\eta_1}{\FunObj{G_1}{Y}}{Y}{
+                    \apply{\epsilon_1}{Y}}$ by \auto{adj_hom_natural}.
+            Follows by \auto{adj_transpose_right,adj_triangle_laws}.
+        \end{subproof}
+        Show that $\CatComp{C}{\apply{\alpha}{Y}}{\apply{\beta}{Y}}=
+            \CatId{C}{\FunObj{G_2}{Y}}$.
+        \begin{subproof}
+            $\CatComp{C}{\apply{\alpha}{Y}}{\apply{\beta}{Y}}\in
+                \CatHom{C}{\FunObj{G_2}{Y}}{\FunObj{G_2}{Y}}$ by
+                \obv{cat_comp_mem}.
+            $\CatComp{D}{\CatId{D}{Y}}{\CatComp{D}{\apply{\epsilon_1}{Y}}{
+                \FunMor{F}{\FunObj{G_2}{Y}}{\FunObj{G_1}{Y}}{
+                    \apply{\beta}{Y}}}}=
+                \AdjTransposeLeft{C}{D}{F}{G_1}{\epsilon_1}{\FunObj{G_2}{Y}}{Y}{
+                    \apply{\beta}{Y}}$ by
+                \auto{adj_transpose_left,functor_mor_mem,cat_comp_mem,
+                    cat_id_comp}.
+            $\CatComp{C}{\CatId{C}{\FunObj{G_2}{Y}}}{
+                \CatComp{C}{\apply{\alpha}{Y}}{\apply{\beta}{Y}}}=
+                \CatComp{C}{\apply{\alpha}{Y}}{\apply{\beta}{Y}}$ by
+                \obv{cat_id_comp}.
+            $\CatComp{C}{\apply{\alpha}{Y}}{\apply{\beta}{Y}}=
+                \AdjTransposeRight{C}{D}{F}{G_2}{\eta_2}{\FunObj{G_2}{Y}}{Y}{
+                    \apply{\epsilon_2}{Y}}$ by \auto{adj_hom_natural}.
+            Follows by \auto{adj_transpose_right,adj_triangle_laws}.
+        \end{subproof}
+        $\apply{\beta}{Y}$ is a categorical inverse of $\apply{\alpha}{Y}$ from
+            $\FunObj{G_1}{Y}$ to $\FunObj{G_2}{Y}$ in $C$ by
+            \obv{cat_is_inverse}.
+        Follows by \auto{cat_is_iso}.
+    \end{subproof}
+    $\alpha$ is a natural isomorphism from $G_1$ to $G_2$ between $D$ and $C$
+        by \obv{nat_iso}.
+    $G_1$ is a functor datum and $G_2$ is a functor datum by \obv{functor}.
+    Follows by \auto{naturally_isomorphic}.
+\end{proof}
+
+\begin{theorem}[Composition of adjunctions]\label{adj_comp}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $E$ be a category.
+    Suppose $\IsAdjoint{C}{D}{F}{G}$ and $\IsAdjoint{D}{E}{F'}{G'}$.
+    Then $\IsAdjoint{C}{E}{\CompFunctor{C}{F'}{F}}{\CompFunctor{E}{G}{G'}}$.
+\end{theorem}
+\begin{proof}
+    Take $A$ such that $A$ is an adjunction between $C$ and $D$ and
+        $\adjLeft[A]=F$ and $\adjRight[A]=G$ by \obv{is_adjoint}.
+    Take $B$ such that $B$ is an adjunction between $D$ and $E$ and
+        $\adjLeft[B]=F'$ and $\adjRight[B]=G'$ by \obv{is_adjoint}.
+    $F$ is a functor from $C$ to $D$ and $G$ is a functor from $D$ to $C$ by
+        \obv{adj_left_functor,adj_right_functor}.
+    $F'$ is a functor from $D$ to $E$ and $G'$ is a functor from $E$ to $D$ by
+        \obv{adj_left_functor,adj_right_functor}.
+    Let $L=\CompFunctor{C}{F'}{F}$ and $R=\CompFunctor{E}{G}{G'}$.
+    $L$ is an exact functor from $C$ to $E$ and
+        $R$ is an exact functor from $E$ to $C$ by
+        \obv{comp_functor_is_exact_functor}.
+    Let $\eta_1=\adjUnit[A]$ and $\epsilon_1=\adjCounit[A]$.
+    Let $\eta_2=\adjUnit[B]$ and $\epsilon_2=\adjCounit[B]$.
+    Let $\phi=\Apply{\heteroBinaryGraphOnOp}{\catObj[C],\catObj[E],
+        \fun{X,Z:\Set}{\graphOnDomainOp{\CatHom{E}{\FunObj{L}{X}}{Z}}{f}{\AdjTransposeRight{C}{D}{F}{G}{\eta_1}{X}{
+                \FunObj{G'}{Z}}{\AdjTransposeRight{D}{E}{F'}{G'}{\eta_2}{
+                    \FunObj{F}{X}}{Z}{f}}}}}$.
+    Let $\psi=\Apply{\heteroBinaryGraphOnOp}{\catObj[C],\catObj[E],
+        \fun{X,Z:\Set}{\graphOnDomainOp{\CatHom{C}{X}{\FunObj{R}{Z}}}{g}{\AdjTransposeLeft{D}{E}{F'}{G'}{\epsilon_2}{
+                \FunObj{F}{X}}{Z}{\AdjTransposeLeft{C}{D}{F}{G}{\epsilon_1}{X}{
+                    \FunObj{G'}{Z}}{g}}}}}$.
+    $\phi$ is a function on $\catObj[C]\times\catObj[E]$ and
+        $\psi$ is a function on $\catObj[C]\times\catObj[E]$ by
+        \auto{logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    Show that for every $X\in\catObj[C]$ we have
+        for every $Z\in\catObj[E]$ we have
+            $\apply{\phi}{(X,Z)}\in
+                \funs{\CatHom{E}{\FunObj{L}{X}}{Z}}{
+                    \CatHom{C}{X}{\FunObj{R}{Z}}}$ and
+            $\apply{\psi}{(X,Z)}\in
+                \funs{\CatHom{C}{X}{\FunObj{R}{Z}}}{
+                    \CatHom{E}{\FunObj{L}{X}}{Z}}$ and
+            (for every $f\in\CatHom{E}{\FunObj{L}{X}}{Z}$ we have
+                $\apply{\apply{\psi}{(X,Z)}}{\apply{\apply{\phi}{(X,Z)}}{f}}=f$)
+            and
+            (for every $g\in\CatHom{C}{X}{\FunObj{R}{Z}}$ we have
+                $\apply{\apply{\phi}{(X,Z)}}{\apply{\apply{\psi}{(X,Z)}}{g}}=g$).
+    \begin{subproof}
+        Fix $X\in\catObj[C]$.
+        Fix $Z\in\catObj[E]$.
+        $\FunObj{F}{X}\in\catObj[D]$ and $\FunObj{G'}{Z}\in\catObj[D]$ by
+            \obv{functor_obj_mem}.
+        $\FunObj{L}{X}=\FunObj{F'}{\FunObj{F}{X}}$ and
+            $\FunObj{R}{Z}=\FunObj{G}{\FunObj{G'}{Z}}$ by \obv{comp_functor_eval}.
+        $\apply{\phi}{(X,Z)}=\graphOnDomainOp{
+            \CatHom{E}{\FunObj{L}{X}}{Z}}{f}{\AdjTransposeRight{C}{D}{F}{G}{\eta_1}{X}{
+                \FunObj{G'}{Z}}{\AdjTransposeRight{D}{E}{F'}{G'}{\eta_2}{
+                    \FunObj{F}{X}}{Z}{f}}}$ and
+            $\apply{\psi}{(X,Z)}=\graphOnDomainOp{
+            \CatHom{C}{X}{\FunObj{R}{Z}}}{g}{\AdjTransposeLeft{D}{E}{F'}{G'}{\epsilon_2}{
+                \FunObj{F}{X}}{Z}{\AdjTransposeLeft{C}{D}{F}{G}{\epsilon_1}{X}{
+                    \FunObj{G'}{Z}}{g}}}$ by
+            \auto{logical_heterogeneous_binary_graph_on_apply}.
+        Show that for every $f\in\CatHom{E}{\FunObj{L}{X}}{Z}$ we have
+            $\AdjTransposeRight{C}{D}{F}{G}{\eta_1}{X}{\FunObj{G'}{Z}}{
+                \AdjTransposeRight{D}{E}{F'}{G'}{\eta_2}{\FunObj{F}{X}}{Z}{f}}
+                \in\CatHom{C}{X}{\FunObj{R}{Z}}$ and
+            $\AdjTransposeLeft{D}{E}{F'}{G'}{\epsilon_2}{\FunObj{F}{X}}{Z}{
+                \AdjTransposeLeft{C}{D}{F}{G}{\epsilon_1}{X}{\FunObj{G'}{Z}}{
+                    \AdjTransposeRight{C}{D}{F}{G}{\eta_1}{X}{\FunObj{G'}{Z}}{
+                        \AdjTransposeRight{D}{E}{F'}{G'}{\eta_2}{\FunObj{F}{X}}{
+                            Z}{f}}}}=f$.
+        \begin{subproof}
+            Fix $f\in\CatHom{E}{\FunObj{L}{X}}{Z}$.
+            Let $m=\AdjTransposeRight{D}{E}{F'}{G'}{\eta_2}{\FunObj{F}{X}}{Z}{f}$.
+            $m=\apply{\AdjHomPhi{D}{E}{B}{\FunObj{F}{X}}{Z}}{f}$ by
+                \auto{adj_hom_phi,logical_graph_on_domain_apply}.
+            $m\in\CatHom{D}{\FunObj{F}{X}}{\FunObj{G'}{Z}}$ by
+                \auto{adj_hom_bijection,bijections_to_funs,funs_type_apply}.
+            Let $n=\AdjTransposeRight{C}{D}{F}{G}{\eta_1}{X}{\FunObj{G'}{Z}}{m}$.
+            $n=\apply{\AdjHomPhi{C}{D}{A}{X}{\FunObj{G'}{Z}}}{m}$ by
+                \auto{adj_hom_phi,logical_graph_on_domain_apply}.
+            $n\in\CatHom{C}{X}{\FunObj{R}{Z}}$ by
+                \auto{adj_hom_bijection,bijections_to_funs,funs_type_apply}.
+            $\AdjTransposeLeft{C}{D}{F}{G}{\epsilon_1}{X}{\FunObj{G'}{Z}}{n}=m$
+                by \auto{adj_hom_bijection}.
+            Follows by \auto{adj_hom_bijection}.
+        \end{subproof}
+        Show that for every $g\in\CatHom{C}{X}{\FunObj{R}{Z}}$ we have
+            $\AdjTransposeLeft{D}{E}{F'}{G'}{\epsilon_2}{\FunObj{F}{X}}{Z}{
+                \AdjTransposeLeft{C}{D}{F}{G}{\epsilon_1}{X}{\FunObj{G'}{Z}}{g}}
+                \in\CatHom{E}{\FunObj{L}{X}}{Z}$ and
+            $\AdjTransposeRight{C}{D}{F}{G}{\eta_1}{X}{\FunObj{G'}{Z}}{
+                \AdjTransposeRight{D}{E}{F'}{G'}{\eta_2}{\FunObj{F}{X}}{Z}{
+                    \AdjTransposeLeft{D}{E}{F'}{G'}{\epsilon_2}{\FunObj{F}{X}}{
+                        Z}{\AdjTransposeLeft{C}{D}{F}{G}{\epsilon_1}{X}{
+                            \FunObj{G'}{Z}}{g}}}}=g$.
+        \begin{subproof}
+            Fix $g\in\CatHom{C}{X}{\FunObj{R}{Z}}$.
+            Let $m=\AdjTransposeLeft{C}{D}{F}{G}{\epsilon_1}{X}{\FunObj{G'}{Z}}{g}$.
+            $m=\apply{\AdjHomPsi{C}{D}{A}{X}{\FunObj{G'}{Z}}}{g}$ by
+                \auto{adj_hom_psi,logical_graph_on_domain_apply}.
+            $m\in\CatHom{D}{\FunObj{F}{X}}{\FunObj{G'}{Z}}$ by
+                \auto{adj_hom_bijection,bijections_to_funs,funs_type_apply}.
+            Let $n=\AdjTransposeLeft{D}{E}{F'}{G'}{\epsilon_2}{\FunObj{F}{X}}{Z}{m}$.
+            $n=\apply{\AdjHomPsi{D}{E}{B}{\FunObj{F}{X}}{Z}}{m}$ by
+                \auto{adj_hom_psi,logical_graph_on_domain_apply}.
+            $n\in\CatHom{E}{\FunObj{L}{X}}{Z}$ by
+                \auto{adj_hom_bijection,bijections_to_funs,funs_type_apply}.
+            $\AdjTransposeRight{D}{E}{F'}{G'}{\eta_2}{\FunObj{F}{X}}{Z}{n}=m$
+                by \auto{adj_hom_bijection}.
+            Follows by \auto{adj_hom_bijection}.
+        \end{subproof}
+        $\apply{\phi}{(X,Z)}\in
+            \funs{\CatHom{E}{\FunObj{L}{X}}{Z}}{\CatHom{C}{X}{\FunObj{R}{Z}}}$
+            and
+            $\apply{\psi}{(X,Z)}\in
+            \funs{\CatHom{C}{X}{\FunObj{R}{Z}}}{\CatHom{E}{\FunObj{L}{X}}{Z}}$
+            by \auto{logical_graph_on_domain_type}.
+        Follows by \auto{logical_graph_on_domain_apply}.
+    \end{subproof}
+    Show that for all $X',X\in\catObj[C]$ we have
+        for all $Z,Z'\in\catObj[E]$ we have
+        for every $u\in\CatHom{C}{X'}{X}$ we have
+        for every $v\in\CatHom{E}{Z}{Z'}$ we have
+        for every $f\in\CatHom{E}{\FunObj{L}{X}}{Z}$ we have
+            $\apply{\apply{\phi}{(X',Z')}}{
+                \CatComp{E}{v}{\CatComp{E}{f}{\FunMor{L}{X'}{X}{u}}}}=
+                \CatComp{C}{\FunMor{R}{Z}{Z'}{v}}{
+                    \CatComp{C}{\apply{\apply{\phi}{(X,Z)}}{f}}{u}}$.
+    \begin{subproof}
+        Fix $X',X\in\catObj[C]$.
+        Fix $Z,Z'\in\catObj[E]$.
+        Fix $u\in\CatHom{C}{X'}{X}$.
+        Fix $v\in\CatHom{E}{Z}{Z'}$.
+        Fix $f\in\CatHom{E}{\FunObj{L}{X}}{Z}$.
+        $\FunObj{F}{X'},\FunObj{F}{X},\FunObj{G'}{Z},\FunObj{G'}{Z'}\in
+            \catObj[D]$ by \obv{functor_obj_mem}.
+        $\FunObj{L}{X'}=\FunObj{F'}{\FunObj{F}{X'}}$ and
+            $\FunObj{L}{X}=\FunObj{F'}{\FunObj{F}{X}}$ and
+            $\FunMor{L}{X'}{X}{u}=
+                \FunMor{F'}{\FunObj{F}{X'}}{\FunObj{F}{X}}{
+                    \FunMor{F}{X'}{X}{u}}$ and
+            $\FunMor{R}{Z}{Z'}{v}=
+                \FunMor{G}{\FunObj{G'}{Z}}{\FunObj{G'}{Z'}}{
+                    \FunMor{G'}{Z}{Z'}{v}}$ by \obv{comp_functor_eval}.
+        $\FunMor{F}{X'}{X}{u}\in\CatHom{D}{\FunObj{F}{X'}}{\FunObj{F}{X}}$ and
+            $\FunMor{G'}{Z}{Z'}{v}\in\CatHom{D}{\FunObj{G'}{Z}}{\FunObj{G'}{Z'}}$
+            by \obv{functor_mor_mem}.
+        $\CatComp{E}{v}{\CatComp{E}{f}{\FunMor{L}{X'}{X}{u}}}\in
+            \CatHom{E}{\FunObj{L}{X'}}{Z'}$ by
+            \auto{functor_obj_mem,functor_mor_mem,cat_comp_mem}.
+        Let $m=\AdjTransposeRight{D}{E}{F'}{G'}{\eta_2}{\FunObj{F}{X}}{Z}{f}$.
+        $m=\apply{\AdjHomPhi{D}{E}{B}{\FunObj{F}{X}}{Z}}{f}$ by
+            \auto{adj_hom_phi,logical_graph_on_domain_apply}.
+        $m\in\CatHom{D}{\FunObj{F}{X}}{\FunObj{G'}{Z}}$ by
+            \auto{adj_hom_bijection,bijections_to_funs,funs_type_apply}.
+        \begin{align*}
+            \apply{\apply{\phi}{(X',Z')}}{
+                \CatComp{E}{v}{\CatComp{E}{f}{\FunMor{L}{X'}{X}{u}}}}
+                &= \AdjTransposeRight{C}{D}{F}{G}{\eta_1}{X'}{\FunObj{G'}{Z'}}{
+                    \AdjTransposeRight{D}{E}{F'}{G'}{\eta_2}{\FunObj{F}{X'}}{
+                        Z'}{\CatComp{E}{v}{\CatComp{E}{f}{
+                            \FunMor{F'}{\FunObj{F}{X'}}{\FunObj{F}{X}}{
+                                \FunMor{F}{X'}{X}{u}}}}}}
+                    \explanation{by \auto{logical_heterogeneous_binary_graph_on_apply,
+                        logical_graph_on_domain_apply}}
+                \\
+                &= \AdjTransposeRight{C}{D}{F}{G}{\eta_1}{X'}{\FunObj{G'}{Z'}}{
+                    \CatComp{D}{\FunMor{G'}{Z}{Z'}{v}}{
+                        \CatComp{D}{m}{\FunMor{F}{X'}{X}{u}}}}
+                    \explanation{by \auto{adj_hom_natural}}
+                \\
+                &= \CatComp{C}{\FunMor{G}{\FunObj{G'}{Z}}{\FunObj{G'}{Z'}}{
+                    \FunMor{G'}{Z}{Z'}{v}}}{
+                    \CatComp{C}{\AdjTransposeRight{C}{D}{F}{G}{\eta_1}{X}{
+                        \FunObj{G'}{Z}}{m}}{u}}
+                    \explanation{by \auto{adj_hom_natural}}
+                \\
+                &= \CatComp{C}{\FunMor{R}{Z}{Z'}{v}}{
+                    \CatComp{C}{\apply{\apply{\phi}{(X,Z)}}{f}}{u}}
+                    \explanation{by \auto{logical_heterogeneous_binary_graph_on_apply,
+                        logical_graph_on_domain_apply}}
+        \end{align*}
+    \end{subproof}
+    Follows by \obv{adjunction_from_hom_bijection}.
+\end{proof}
+
+\begin{theorem}[Duality of adjunctions]\label{adj_op}
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Suppose $\IsAdjoint{C}{D}{F}{G}$.
+    Then $\IsAdjoint{\CatOp{D}}{\CatOp{C}}{\OpFunctor{D}{G}}{\OpFunctor{C}{F}}$.
+\end{theorem}
+\begin{proof}
+    $\CatOp{C}$ is a category and $\CatOp{D}$ is a category by
+        \obv{cat_op_is_category}.
+    Take $A$ such that $A$ is an adjunction between $C$ and $D$ and
+        $\adjLeft[A]=F$ and $\adjRight[A]=G$ by \obv{is_adjoint}.
+    $F$ is a functor from $C$ to $D$ and $G$ is a functor from $D$ to $C$ by
+        \obv{adj_left_functor,adj_right_functor}.
+    $\OpFunctor{D}{G}$ is an exact functor from $\CatOp{D}$ to $\CatOp{C}$ and
+        $\OpFunctor{C}{F}$ is an exact functor from $\CatOp{C}$ to $\CatOp{D}$
+        by \obv{op_functor_is_exact_functor}.
+    Let $\eta=\adjUnit[A]$ and $\epsilon=\adjCounit[A]$.
+    $\catObj[\CatOp{C}]=\catObj[C]$ and $\catObj[\CatOp{D}]=\catObj[D]$ by
+        \obv{cat_op_fields}.
+    Show that $\epsilon$ is a natural transformation from
+        $\IdFunctor{\CatOp{D}}$ to
+        $\CompFunctor{\CatOp{D}}{\OpFunctor{C}{F}}{\OpFunctor{D}{G}}$ between
+        $\CatOp{D}$ and $\CatOp{D}$.
+    \begin{subproof}
+        $\IdFunctor{\CatOp{D}}$ is an exact functor from $\CatOp{D}$ to
+            $\CatOp{D}$ and
+            $\CompFunctor{\CatOp{D}}{\OpFunctor{C}{F}}{\OpFunctor{D}{G}}$ is an
+            exact functor from $\CatOp{D}$ to $\CatOp{D}$ by
+            \obv{id_functor_is_exact_functor,comp_functor_is_exact_functor}.
+        $\epsilon$ is a function on $\catObj[\CatOp{D}]$ by
+            \obv{adj_counit_nat,nat_trans}.
+        Show that for every $Y\in\catObj[\CatOp{D}]$ we have
+            $\apply{\epsilon}{Y}\in
+                \CatHom{\CatOp{D}}{\FunObj{\IdFunctor{\CatOp{D}}}{Y}}{
+                    \FunObj{\CompFunctor{\CatOp{D}}{\OpFunctor{C}{F}}{
+                        \OpFunctor{D}{G}}}{Y}}$.
+        \begin{subproof}
+            Fix $Y\in\catObj[\CatOp{D}]$.
+            $Y\in\catObj[D]$.
+            $\FunObj{G}{Y}\in\catObj[C]$ and $\FunObj{F}{\FunObj{G}{Y}}\in\catObj[D]$
+                by \obv{functor_obj_mem}.
+            $\apply{\epsilon}{Y}\in\CatHom{D}{\FunObj{F}{\FunObj{G}{Y}}}{Y}$ by
+                \auto{adj_counit_nat,nat_trans_component_mem,id_functor_eval,
+                    comp_functor_eval}.
+            $\FunObj{\IdFunctor{\CatOp{D}}}{Y}=Y$ and
+                $\FunObj{\CompFunctor{\CatOp{D}}{\OpFunctor{C}{F}}{
+                    \OpFunctor{D}{G}}}{Y}=\FunObj{F}{\FunObj{G}{Y}}$ by
+                \auto{id_functor_eval,comp_functor_eval,op_functor_eval}.
+            Follows by \auto{cat_op_hom}.
+        \end{subproof}
+        Show that for all $Y',Y\in\catObj[\CatOp{D}]$ we have
+            for every $v\in\CatHom{\CatOp{D}}{Y'}{Y}$ we have
+                $\CatComp{\CatOp{D}}{
+                    \FunMor{\CompFunctor{\CatOp{D}}{\OpFunctor{C}{F}}{
+                        \OpFunctor{D}{G}}}{Y'}{Y}{v}}{\apply{\epsilon}{Y'}}=
+                    \CatComp{\CatOp{D}}{\apply{\epsilon}{Y}}{
+                        \FunMor{\IdFunctor{\CatOp{D}}}{Y'}{Y}{v}}$.
+        \begin{subproof}
+            Fix $Y',Y\in\catObj[\CatOp{D}]$.
+            Fix $v\in\CatHom{\CatOp{D}}{Y'}{Y}$.
+            $Y,Y'\in\catObj[D]$ and $v\in\CatHom{D}{Y}{Y'}$ by \obv{cat_op_hom}.
+            $\FunObj{G}{Y},\FunObj{G}{Y'}\in\catObj[C]$ and
+                $\FunObj{F}{\FunObj{G}{Y}},\FunObj{F}{\FunObj{G}{Y'}}\in
+                \catObj[D]$ by \obv{functor_obj_mem}.
+            $\FunMor{\IdFunctor{\CatOp{D}}}{Y'}{Y}{v}=v$ by
+                \auto{id_functor_eval}.
+            $\FunObj{\OpFunctor{D}{G}}{Y'}=\FunObj{G}{Y'}$ and
+                $\FunObj{\OpFunctor{D}{G}}{Y}=\FunObj{G}{Y}$ and
+                $\FunMor{\OpFunctor{D}{G}}{Y'}{Y}{v}=
+                    \FunMor{G}{Y}{Y'}{v}$ by
+                \auto{op_functor_eval,cat_op_hom}.
+            $\FunMor{G}{Y}{Y'}{v}\in
+                \CatHom{\CatOp{C}}{\FunObj{G}{Y'}}{\FunObj{G}{Y}}$ by
+                \auto{functor_mor_mem,cat_op_hom}.
+            $\FunMor{\CompFunctor{\CatOp{D}}{\OpFunctor{C}{F}}{
+                \OpFunctor{D}{G}}}{Y'}{Y}{v}=
+                \FunMor{\OpFunctor{C}{F}}{\FunObj{G}{Y'}}{\FunObj{G}{Y}}{
+                    \FunMor{G}{Y}{Y'}{v}}$ by
+                \auto{comp_functor_eval}.
+            $\FunMor{\OpFunctor{C}{F}}{\FunObj{G}{Y'}}{\FunObj{G}{Y}}{
+                \FunMor{G}{Y}{Y'}{v}}=
+                \FunMor{F}{\FunObj{G}{Y}}{\FunObj{G}{Y'}}{
+                    \FunMor{G}{Y}{Y'}{v}}$ by
+                \auto{op_functor_eval,cat_op_hom}.
+            $\apply{\epsilon}{Y}\in\CatHom{D}{\FunObj{F}{\FunObj{G}{Y}}}{Y}$
+                and
+                $\apply{\epsilon}{Y'}\in
+                \CatHom{D}{\FunObj{F}{\FunObj{G}{Y'}}}{Y'}$ by
+                \auto{adj_counit_nat,nat_trans_component_mem,id_functor_eval,
+                    comp_functor_eval}.
+            $\FunMor{F}{\FunObj{G}{Y}}{\FunObj{G}{Y'}}{\FunMor{G}{Y}{Y'}{v}}\in
+                \CatHom{D}{\FunObj{F}{\FunObj{G}{Y}}}{
+                    \FunObj{F}{\FunObj{G}{Y'}}}$ by \obv{functor_mor_mem}.
+            $\CatComp{D}{\apply{\epsilon}{Y'}}{
+                \FunMor{F}{\FunObj{G}{Y}}{\FunObj{G}{Y'}}{\FunMor{G}{Y}{Y'}{v}}}=
+                \CatComp{D}{v}{\apply{\epsilon}{Y}}$ by
+                \auto{adj_counit_nat,nat_trans_naturality,id_functor_eval,
+                    comp_functor_eval}.
+            Follows by \auto{cat_op_comp}.
+        \end{subproof}
+        Follows by \obv{nat_trans}.
+    \end{subproof}
+    Show that $\eta$ is a natural transformation from
+        $\CompFunctor{\CatOp{C}}{\OpFunctor{D}{G}}{\OpFunctor{C}{F}}$ to
+        $\IdFunctor{\CatOp{C}}$ between $\CatOp{C}$ and $\CatOp{C}$.
+    \begin{subproof}
+        $\IdFunctor{\CatOp{C}}$ is an exact functor from $\CatOp{C}$ to
+            $\CatOp{C}$ and
+            $\CompFunctor{\CatOp{C}}{\OpFunctor{D}{G}}{\OpFunctor{C}{F}}$ is an
+            exact functor from $\CatOp{C}$ to $\CatOp{C}$ by
+            \obv{id_functor_is_exact_functor,comp_functor_is_exact_functor}.
+        $\eta$ is a function on $\catObj[\CatOp{C}]$ by
+            \obv{adj_unit_nat,nat_trans}.
+        Show that for every $X\in\catObj[\CatOp{C}]$ we have
+            $\apply{\eta}{X}\in
+                \CatHom{\CatOp{C}}{
+                    \FunObj{\CompFunctor{\CatOp{C}}{\OpFunctor{D}{G}}{
+                        \OpFunctor{C}{F}}}{X}}{\FunObj{\IdFunctor{\CatOp{C}}}{X}}$.
+        \begin{subproof}
+            Fix $X\in\catObj[\CatOp{C}]$.
+            $X\in\catObj[C]$.
+            $\FunObj{F}{X}\in\catObj[D]$ and $\FunObj{G}{\FunObj{F}{X}}\in\catObj[C]$
+                by \obv{functor_obj_mem}.
+            $\apply{\eta}{X}\in\CatHom{C}{X}{\FunObj{G}{\FunObj{F}{X}}}$ by
+                \auto{adj_unit_nat,nat_trans_component_mem,id_functor_eval,
+                    comp_functor_eval}.
+            $\FunObj{\IdFunctor{\CatOp{C}}}{X}=X$ and
+                $\FunObj{\CompFunctor{\CatOp{C}}{\OpFunctor{D}{G}}{
+                    \OpFunctor{C}{F}}}{X}=\FunObj{G}{\FunObj{F}{X}}$ by
+                \auto{id_functor_eval,comp_functor_eval,op_functor_eval}.
+            Follows by \auto{cat_op_hom}.
+        \end{subproof}
+        Show that for all $X,X'\in\catObj[\CatOp{C}]$ we have
+            for every $u\in\CatHom{\CatOp{C}}{X}{X'}$ we have
+                $\CatComp{\CatOp{C}}{\FunMor{\IdFunctor{\CatOp{C}}}{X}{X'}{u}}{
+                    \apply{\eta}{X}}=
+                    \CatComp{\CatOp{C}}{\apply{\eta}{X'}}{
+                        \FunMor{\CompFunctor{\CatOp{C}}{\OpFunctor{D}{G}}{
+                            \OpFunctor{C}{F}}}{X}{X'}{u}}$.
+        \begin{subproof}
+            Fix $X,X'\in\catObj[\CatOp{C}]$.
+            Fix $u\in\CatHom{\CatOp{C}}{X}{X'}$.
+            $X,X'\in\catObj[C]$ and $u\in\CatHom{C}{X'}{X}$ by \obv{cat_op_hom}.
+            $\FunObj{F}{X'},\FunObj{F}{X}\in\catObj[D]$ and
+                $\FunObj{G}{\FunObj{F}{X'}},\FunObj{G}{\FunObj{F}{X}}\in
+                \catObj[C]$ by \obv{functor_obj_mem}.
+            $\FunMor{\IdFunctor{\CatOp{C}}}{X}{X'}{u}=u$ by
+                \auto{id_functor_eval}.
+            $\FunObj{\OpFunctor{C}{F}}{X}=\FunObj{F}{X}$ and
+                $\FunObj{\OpFunctor{C}{F}}{X'}=\FunObj{F}{X'}$ and
+                $\FunMor{\OpFunctor{C}{F}}{X}{X'}{u}=
+                    \FunMor{F}{X'}{X}{u}$ by
+                \auto{op_functor_eval,cat_op_hom}.
+            $\FunMor{F}{X'}{X}{u}\in
+                \CatHom{\CatOp{D}}{\FunObj{F}{X}}{\FunObj{F}{X'}}$ by
+                \auto{functor_mor_mem,cat_op_hom}.
+            $\FunMor{\CompFunctor{\CatOp{C}}{\OpFunctor{D}{G}}{
+                \OpFunctor{C}{F}}}{X}{X'}{u}=
+                \FunMor{\OpFunctor{D}{G}}{\FunObj{F}{X}}{\FunObj{F}{X'}}{
+                    \FunMor{F}{X'}{X}{u}}$ by
+                \auto{comp_functor_eval}.
+            $\FunMor{\OpFunctor{D}{G}}{\FunObj{F}{X}}{\FunObj{F}{X'}}{
+                \FunMor{F}{X'}{X}{u}}=
+                \FunMor{G}{\FunObj{F}{X'}}{\FunObj{F}{X}}{
+                    \FunMor{F}{X'}{X}{u}}$ by
+                \auto{op_functor_eval,cat_op_hom}.
+            $\apply{\eta}{X'}\in\CatHom{C}{X'}{\FunObj{G}{\FunObj{F}{X'}}}$ and
+                $\apply{\eta}{X}\in\CatHom{C}{X}{\FunObj{G}{\FunObj{F}{X}}}$ by
+                \auto{adj_unit_nat,nat_trans_component_mem,id_functor_eval,
+                    comp_functor_eval}.
+            $\FunMor{G}{\FunObj{F}{X'}}{\FunObj{F}{X}}{\FunMor{F}{X'}{X}{u}}\in
+                \CatHom{C}{\FunObj{G}{\FunObj{F}{X'}}}{
+                    \FunObj{G}{\FunObj{F}{X}}}$ by \obv{functor_mor_mem}.
+            $\CatComp{C}{\apply{\eta}{X}}{u}=
+                \CatComp{C}{
+                    \FunMor{G}{\FunObj{F}{X'}}{\FunObj{F}{X}}{
+                        \FunMor{F}{X'}{X}{u}}}{\apply{\eta}{X'}}$ by
+                \auto{adj_unit_nat,nat_trans_naturality,id_functor_eval,
+                    comp_functor_eval}.
+            Follows by \auto{cat_op_comp}.
+        \end{subproof}
+        Follows by \obv{nat_trans}.
+    \end{subproof}
+    Let $B=\structure[adjunction datum]{
+        \adjLeft=\OpFunctor{D}{G},
+        \adjRight=\OpFunctor{C}{F},
+        \adjUnit=\epsilon,
+        \adjCounit=\eta}$.
+    Show that for every $Y\in\catObj[\CatOp{D}]$ we have
+        $\CatComp{\CatOp{C}}{\apply{\eta}{\FunObj{\OpFunctor{D}{G}}{Y}}}{
+            \FunMor{\OpFunctor{D}{G}}{Y}{
+                \FunObj{\OpFunctor{C}{F}}{\FunObj{\OpFunctor{D}{G}}{Y}}}{
+                \apply{\epsilon}{Y}}}=
+            \CatId{\CatOp{C}}{\FunObj{\OpFunctor{D}{G}}{Y}}$.
+    \begin{subproof}
+        Fix $Y\in\catObj[\CatOp{D}]$.
+        $Y\in\catObj[D]$.
+        $\FunObj{G}{Y}\in\catObj[C]$ and $\FunObj{F}{\FunObj{G}{Y}}\in\catObj[D]$
+            and $\FunObj{G}{\FunObj{F}{\FunObj{G}{Y}}}\in\catObj[C]$ by
+            \obv{functor_obj_mem}.
+        $\FunObj{\OpFunctor{D}{G}}{Y}=\FunObj{G}{Y}$ and
+            $\FunObj{\OpFunctor{C}{F}}{\FunObj{G}{Y}}=\FunObj{F}{\FunObj{G}{Y}}$
+            by \auto{op_functor_eval}.
+        $\apply{\epsilon}{Y}\in\CatHom{D}{\FunObj{F}{\FunObj{G}{Y}}}{Y}$ and
+            $\apply{\eta}{\FunObj{G}{Y}}\in
+            \CatHom{C}{\FunObj{G}{Y}}{\FunObj{G}{\FunObj{F}{\FunObj{G}{Y}}}}$
+            by \auto{adj_counit_nat,adj_unit_nat,nat_trans_component_mem,
+                id_functor_eval,comp_functor_eval}.
+        $\FunMor{\OpFunctor{D}{G}}{Y}{\FunObj{F}{\FunObj{G}{Y}}}{
+            \apply{\epsilon}{Y}}=
+            \FunMor{G}{\FunObj{F}{\FunObj{G}{Y}}}{Y}{\apply{\epsilon}{Y}}$ by
+            \auto{op_functor_eval,cat_op_hom}.
+        $\FunMor{G}{\FunObj{F}{\FunObj{G}{Y}}}{Y}{\apply{\epsilon}{Y}}\in
+            \CatHom{C}{\FunObj{G}{\FunObj{F}{\FunObj{G}{Y}}}}{\FunObj{G}{Y}}$
+            by \obv{functor_mor_mem}.
+        Follows by \auto{cat_op_comp,cat_op_id,adj_triangle_laws}.
+    \end{subproof}
+    Show that for every $X\in\catObj[\CatOp{C}]$ we have
+        $\CatComp{\CatOp{D}}{
+            \FunMor{\OpFunctor{C}{F}}{
+                \FunObj{\OpFunctor{D}{G}}{\FunObj{\OpFunctor{C}{F}}{X}}}{X}{
+                \apply{\eta}{X}}}{
+            \apply{\epsilon}{\FunObj{\OpFunctor{C}{F}}{X}}}=
+            \CatId{\CatOp{D}}{\FunObj{\OpFunctor{C}{F}}{X}}$.
+    \begin{subproof}
+        Fix $X\in\catObj[\CatOp{C}]$.
+        $X\in\catObj[C]$.
+        $\FunObj{F}{X}\in\catObj[D]$ and $\FunObj{G}{\FunObj{F}{X}}\in\catObj[C]$
+            and $\FunObj{F}{\FunObj{G}{\FunObj{F}{X}}}\in\catObj[D]$ by
+            \obv{functor_obj_mem}.
+        $\FunObj{\OpFunctor{C}{F}}{X}=\FunObj{F}{X}$ and
+            $\FunObj{\OpFunctor{D}{G}}{\FunObj{F}{X}}=\FunObj{G}{\FunObj{F}{X}}$
+            by \auto{op_functor_eval}.
+        $\apply{\eta}{X}\in\CatHom{C}{X}{\FunObj{G}{\FunObj{F}{X}}}$ and
+            $\apply{\epsilon}{\FunObj{F}{X}}\in
+            \CatHom{D}{\FunObj{F}{\FunObj{G}{\FunObj{F}{X}}}}{\FunObj{F}{X}}$
+            by \auto{adj_counit_nat,adj_unit_nat,nat_trans_component_mem,
+                id_functor_eval,comp_functor_eval}.
+        $\FunMor{\OpFunctor{C}{F}}{\FunObj{G}{\FunObj{F}{X}}}{X}{
+            \apply{\eta}{X}}=
+            \FunMor{F}{X}{\FunObj{G}{\FunObj{F}{X}}}{\apply{\eta}{X}}$ by
+            \auto{op_functor_eval,cat_op_hom}.
+        $\FunMor{F}{X}{\FunObj{G}{\FunObj{F}{X}}}{\apply{\eta}{X}}\in
+            \CatHom{D}{\FunObj{F}{X}}{\FunObj{F}{\FunObj{G}{\FunObj{F}{X}}}}$
+            by \obv{functor_mor_mem}.
+        Follows by \auto{cat_op_comp,cat_op_id,adj_triangle_laws}.
+    \end{subproof}
+    $\adjLeft[B]=\OpFunctor{D}{G}$ and $\adjRight[B]=\OpFunctor{C}{F}$ and
+        $\adjUnit[B]=\epsilon$ and $\adjCounit[B]=\eta$ by
+        \auto{adjunction_datumaggregateprojection_adjLeft,
+            adjunction_datumaggregateprojection_adjRight,
+            adjunction_datumaggregateprojection_adjUnit,
+            adjunction_datumaggregateprojection_adjCounit}.
+    $B$ is an adjunction between $\CatOp{D}$ and $\CatOp{C}$ by
+        \auto{adjunction_datumaggregateexact,adjunction_record}.
+    Follows by \auto{is_adjoint}.
+\end{proof}
+
+\subsection{Right adjoints preserve limits and left adjoints preserve colimits}
+
+\begin{lemma}[Right adjoints preserve limit cones]\label{right_adj_preserves_limit_cone}
+    Let $J$ be a category.
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Let $A$ be an adjunction between $C$ and $D$.
+    Suppose $\pi$ is a limit cone over $H$ from $J$ to $D$ with vertex $L$.
+    Then $\FunctorPushCone{J}{D}{H}{\adjRight[A]}{L}{\pi}$ is a limit cone
+        over $\CompFunctor{J}{\adjRight[A]}{H}$ from $J$ to $C$ with vertex
+        $\FunObj{\adjRight[A]}{L}$.
+\end{lemma}
+\begin{proof}
+    Let $F=\adjLeft[A]$ and $G=\adjRight[A]$.
+    Let $\eta=\adjUnit[A]$ and $\epsilon=\adjCounit[A]$.
+    $F$ is a functor from $C$ to $D$ and $G$ is a functor from $D$ to $C$ by
+        \obv{adj_left_functor,adj_right_functor}.
+    $\pi$ is a cone over $H$ from $J$ to $D$ with vertex $L$ by
+        \obv{is_limit_cone}.
+    $H$ is a functor from $J$ to $D$ and $L\in\catObj[D]$ by \obv{cat_cone}.
+    Let $\pi_G=\FunctorPushCone{J}{D}{H}{G}{L}{\pi}$.
+    $\pi_G$ is a cone over $\CompFunctor{J}{G}{H}$ from $J$ to $C$ with vertex
+        $\FunObj{G}{L}$ by \obv{functor_push_cone_is_cone}.
+    $\FunObj{G}{L}\in\catObj[C]$ by \obv{functor_obj_mem}.
+    Show that for every $W\in\catObj[C]$ we have
+        for every $\lambda$ such that
+            $\lambda$ is a cone over $\CompFunctor{J}{G}{H}$ from $J$ to $C$
+                with vertex $W$
+        we have
+            (there exists $h$ such that
+                $h$ is a cone morphism from $\lambda$ at $W$ to $\pi_G$ at
+                    $\FunObj{G}{L}$ over $\CompFunctor{J}{G}{H}$ from $J$ to $C$)
+            and
+            (for all $h_1,h_2$ such that
+                $h_1$ is a cone morphism from $\lambda$ at $W$ to $\pi_G$ at
+                    $\FunObj{G}{L}$ over $\CompFunctor{J}{G}{H}$ from $J$ to $C$
+                and
+                $h_2$ is a cone morphism from $\lambda$ at $W$ to $\pi_G$ at
+                    $\FunObj{G}{L}$ over $\CompFunctor{J}{G}{H}$ from $J$ to $C$
+                we have $h_1=h_2$).
+    \begin{subproof}
+        Fix $W\in\catObj[C]$.
+        Fix $\lambda$.
+        Assume $\lambda$ is a cone over $\CompFunctor{J}{G}{H}$ from $J$ to $C$
+            with vertex $W$.
+        $\FunObj{F}{W}\in\catObj[D]$ by \obv{functor_obj_mem}.
+        Let $\mu=\graphOnDomainOp{\catObj[J]}{i}{\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{W}{
+                \FunObj{H}{i}}{\apply{\lambda}{i}}}$.
+        Show that $\mu$ is a cone over $H$ from $J$ to $D$ with vertex
+            $\FunObj{F}{W}$.
+        \begin{subproof}
+            $\mu$ is a function on $\catObj[J]$ by
+                \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+            For every $i\in\catObj[J]$ we have
+                $\apply{\mu}{i}=\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{W}{
+                    \FunObj{H}{i}}{\apply{\lambda}{i}}$ by
+                \auto{logical_graph_on_domain_apply}.
+            Show that for every $i\in\catObj[J]$ we have
+                $\apply{\mu}{i}\in\CatHom{D}{\FunObj{F}{W}}{\FunObj{H}{i}}$.
+            \begin{subproof}
+                Fix $i\in\catObj[J]$.
+                $\FunObj{H}{i}\in\catObj[D]$ by \obv{functor_obj_mem}.
+                $\FunObj{\CompFunctor{J}{G}{H}}{i}=\FunObj{G}{\FunObj{H}{i}}$
+                    by \obv{comp_functor_eval}.
+                $\apply{\lambda}{i}\in\CatHom{C}{W}{\FunObj{G}{\FunObj{H}{i}}}$
+                    by \auto{cat_cone_props}.
+                $\apply{\mu}{i}=\apply{\AdjHomPsi{C}{D}{A}{W}{\FunObj{H}{i}}}{
+                    \apply{\lambda}{i}}$ by
+                    \auto{adj_hom_psi,logical_graph_on_domain_apply}.
+                Follows by \auto{adj_hom_bijection,bijections_to_funs,
+                    funs_type_apply}.
+            \end{subproof}
+            Show that for all $i,j\in\catObj[J]$ we have
+                for every $u\in\CatHom{J}{i}{j}$ we have
+                    $\CatComp{D}{\FunMor{H}{i}{j}{u}}{\apply{\mu}{i}}=
+                        \apply{\mu}{j}$.
+            \begin{subproof}
+                Fix $i,j\in\catObj[J]$.
+                Fix $u\in\CatHom{J}{i}{j}$.
+                $\FunObj{H}{i},\FunObj{H}{j}\in\catObj[D]$ by
+                    \obv{functor_obj_mem}.
+                $\FunMor{H}{i}{j}{u}\in\CatHom{D}{\FunObj{H}{i}}{\FunObj{H}{j}}$
+                    by \obv{functor_mor_mem}.
+                $\FunObj{\CompFunctor{J}{G}{H}}{i}=\FunObj{G}{\FunObj{H}{i}}$
+                    and
+                    $\FunMor{\CompFunctor{J}{G}{H}}{i}{j}{u}=
+                    \FunMor{G}{\FunObj{H}{i}}{\FunObj{H}{j}}{
+                        \FunMor{H}{i}{j}{u}}$ by \obv{comp_functor_eval}.
+                $\apply{\lambda}{i}\in\CatHom{C}{W}{\FunObj{G}{\FunObj{H}{i}}}$
+                    by \auto{cat_cone_props}.
+                $\CatComp{C}{\FunMor{G}{\FunObj{H}{i}}{\FunObj{H}{j}}{
+                    \FunMor{H}{i}{j}{u}}}{\apply{\lambda}{i}}=
+                    \apply{\lambda}{j}$ by \auto{cat_cone_props}.
+                $\CatId{C}{W}\in\CatHom{C}{W}{W}$ by \obv{cat_id_mem}.
+                $\FunMor{F}{W}{W}{\CatId{C}{W}}=\CatId{D}{\FunObj{F}{W}}$ by
+                    \obv{functor_map_id}.
+                $\CatComp{C}{\apply{\lambda}{i}}{\CatId{C}{W}}=\apply{\lambda}{i}$
+                    and
+                    $\CatComp{D}{\apply{\mu}{i}}{\CatId{D}{\FunObj{F}{W}}}=
+                    \apply{\mu}{i}$ by \auto{functor_obj_mem,cat_comp_id}.
+                Follows by \auto{adj_hom_natural}.
+            \end{subproof}
+            Follows by \obv{cat_cone}.
+        \end{subproof}
+        Take $k\in\CatHom{D}{\FunObj{F}{W}}{L}$ such that
+            for every $i\in\catObj[J]$ we have
+                $\CatComp{D}{\apply{\pi}{i}}{k}=\apply{\mu}{i}$ by
+            \obv{limit_lift_exists}.
+        Let $h=\AdjTransposeRight{C}{D}{F}{G}{\eta}{W}{L}{k}$.
+        $h=\apply{\AdjHomPhi{C}{D}{A}{W}{L}}{k}$ by
+            \auto{adj_hom_phi,logical_graph_on_domain_apply}.
+        $h\in\CatHom{C}{W}{\FunObj{G}{L}}$ by
+            \auto{adj_hom_bijection,bijections_to_funs,funs_type_apply}.
+        Show that $h$ is a cone morphism from $\lambda$ at $W$ to $\pi_G$ at
+            $\FunObj{G}{L}$ over $\CompFunctor{J}{G}{H}$ from $J$ to $C$.
+        \begin{subproof}
+            Show that for every $i\in\catObj[J]$ we have
+                $\CatComp{C}{\apply{\pi_G}{i}}{h}=\apply{\lambda}{i}$.
+            \begin{subproof}
+                Fix $i\in\catObj[J]$.
+                $\FunObj{H}{i}\in\catObj[D]$ by \obv{functor_obj_mem}.
+                $\apply{\pi}{i}\in\CatHom{D}{L}{\FunObj{H}{i}}$ by
+                    \obv{cat_cone_props}.
+                $\apply{\pi_G}{i}=\FunMor{G}{L}{\FunObj{H}{i}}{\apply{\pi}{i}}$
+                    by \obv{functor_push_cone_apply}.
+                $\CatId{C}{W}\in\CatHom{C}{W}{W}$ by \obv{cat_id_mem}.
+                $\FunMor{F}{W}{W}{\CatId{C}{W}}=\CatId{D}{\FunObj{F}{W}}$ by
+                    \obv{functor_map_id}.
+                $\CatComp{C}{h}{\CatId{C}{W}}=h$ and
+                    $\CatComp{D}{k}{\CatId{D}{\FunObj{F}{W}}}=k$ by
+                    \obv{cat_comp_id}.
+                $\CatComp{C}{\apply{\pi_G}{i}}{h}=
+                    \AdjTransposeRight{C}{D}{F}{G}{\eta}{W}{\FunObj{H}{i}}{
+                        \CatComp{D}{\apply{\pi}{i}}{k}}$ by
+                    \auto{adj_hom_natural}.
+                $\apply{\mu}{i}=\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{W}{
+                    \FunObj{H}{i}}{\apply{\lambda}{i}}$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $\FunObj{\CompFunctor{J}{G}{H}}{i}=\FunObj{G}{\FunObj{H}{i}}$
+                    by \obv{comp_functor_eval}.
+                $\apply{\lambda}{i}\in\CatHom{C}{W}{\FunObj{G}{\FunObj{H}{i}}}$
+                    by \auto{cat_cone_props}.
+                Follows by \auto{adj_hom_bijection}.
+            \end{subproof}
+            Follows by \obv{cone_morphism}.
+        \end{subproof}
+        Show that for all $h_1,h_2$ such that
+            $h_1$ is a cone morphism from $\lambda$ at $W$ to $\pi_G$ at
+                $\FunObj{G}{L}$ over $\CompFunctor{J}{G}{H}$ from $J$ to $C$ and
+            $h_2$ is a cone morphism from $\lambda$ at $W$ to $\pi_G$ at
+                $\FunObj{G}{L}$ over $\CompFunctor{J}{G}{H}$ from $J$ to $C$
+            we have $h_1=h_2$.
+        \begin{subproof}
+            Fix $h_1,h_2$.
+            Assume $h_1$ is a cone morphism from $\lambda$ at $W$ to $\pi_G$ at
+                $\FunObj{G}{L}$ over $\CompFunctor{J}{G}{H}$ from $J$ to $C$ and
+                $h_2$ is a cone morphism from $\lambda$ at $W$ to $\pi_G$ at
+                $\FunObj{G}{L}$ over $\CompFunctor{J}{G}{H}$ from $J$ to $C$.
+            $h_1,h_2\in\CatHom{C}{W}{\FunObj{G}{L}}$ by \obv{cone_morphism}.
+            Let $k_1=\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{W}{L}{h_1}$ and
+                $k_2=\AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{W}{L}{h_2}$.
+            $k_1=\apply{\AdjHomPsi{C}{D}{A}{W}{L}}{h_1}$ and
+                $k_2=\apply{\AdjHomPsi{C}{D}{A}{W}{L}}{h_2}$ by
+                \auto{adj_hom_psi,logical_graph_on_domain_apply}.
+            $k_1,k_2\in\CatHom{D}{\FunObj{F}{W}}{L}$ by
+                \auto{adj_hom_bijection,bijections_to_funs,funs_type_apply}.
+            Show that for every $i\in\catObj[J]$ we have
+                $\CatComp{D}{\apply{\pi}{i}}{k_1}=
+                    \CatComp{D}{\apply{\pi}{i}}{k_2}$.
+            \begin{subproof}
+                Fix $i\in\catObj[J]$.
+                $\FunObj{H}{i}\in\catObj[D]$ by \obv{functor_obj_mem}.
+                $\apply{\pi}{i}\in\CatHom{D}{L}{\FunObj{H}{i}}$ by
+                    \obv{cat_cone_props}.
+                $\apply{\pi_G}{i}=\FunMor{G}{L}{\FunObj{H}{i}}{\apply{\pi}{i}}$
+                    by \obv{functor_push_cone_apply}.
+                $\CatId{C}{W}\in\CatHom{C}{W}{W}$ by \obv{cat_id_mem}.
+                $\FunMor{F}{W}{W}{\CatId{C}{W}}=\CatId{D}{\FunObj{F}{W}}$ by
+                    \obv{functor_map_id}.
+                $\CatComp{C}{h_1}{\CatId{C}{W}}=h_1$ and
+                    $\CatComp{C}{h_2}{\CatId{C}{W}}=h_2$ and
+                    $\CatComp{D}{k_1}{\CatId{D}{\FunObj{F}{W}}}=k_1$ and
+                    $\CatComp{D}{k_2}{\CatId{D}{\FunObj{F}{W}}}=k_2$ by
+                    \obv{cat_comp_id}.
+                $\CatComp{D}{\apply{\pi}{i}}{k_1}=
+                    \AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{W}{\FunObj{H}{i}}{
+                        \CatComp{C}{\apply{\pi_G}{i}}{h_1}}$ and
+                    $\CatComp{D}{\apply{\pi}{i}}{k_2}=
+                    \AdjTransposeLeft{C}{D}{F}{G}{\epsilon}{W}{\FunObj{H}{i}}{
+                        \CatComp{C}{\apply{\pi_G}{i}}{h_2}}$ by
+                    \auto{adj_hom_natural}.
+                Follows by \obv{cone_morphism}.
+            \end{subproof}
+            Hence $k_1=k_2$ by \obv{limit_lift_unique}.
+            $h_1=\AdjTransposeRight{C}{D}{F}{G}{\eta}{W}{L}{k_1}$ and
+                $h_2=\AdjTransposeRight{C}{D}{F}{G}{\eta}{W}{L}{k_2}$ by
+                \auto{adj_hom_bijection}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \obv{is_limit_cone}.
+\end{proof}
+
+\begin{theorem}[Right adjoints preserve all limits]\label{right_adj_preserves_limits}
+    Let $J$ be a category.
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Suppose $\IsAdjoint{C}{D}{F}{G}$.
+    Then $G$ preserves limits of shape $J$ between $D$ and $C$.
+\end{theorem}
+\begin{proof}
+    Take $A$ such that $A$ is an adjunction between $C$ and $D$ and
+        $\adjLeft[A]=F$ and $\adjRight[A]=G$ by \obv{is_adjoint}.
+    $G$ is a functor from $D$ to $C$ by \obv{adj_right_functor}.
+    Follows by \auto{preserves_limits_of_shape,preserves_limit_of,
+        right_adj_preserves_limit_cone}.
+\end{proof}
+
+\begin{lemma}[Opposite of a composite functor]\label{op_comp_functor}
+    Let $J$ be a category.
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Suppose $H$ is a functor from $J$ to $C$ and $F$ is a functor from $C$ to $D$.
+    Then $\CompFunctor{\CatOp{J}}{\OpFunctor{C}{F}}{\OpFunctor{J}{H}}=
+        \OpFunctor{J}{\CompFunctor{J}{F}{H}}$.
+\end{lemma}
+\begin{proof}
+    $\CatOp{J}$ is a category and $\CatOp{C}$ is a category and $\CatOp{D}$ is
+        a category by \obv{cat_op_is_category}.
+    $\OpFunctor{J}{H}$ is an exact functor from $\CatOp{J}$ to $\CatOp{C}$ and
+        $\OpFunctor{C}{F}$ is an exact functor from $\CatOp{C}$ to $\CatOp{D}$
+        and $\CompFunctor{J}{F}{H}$ is an exact functor from $J$ to $D$ by
+        \obv{op_functor_is_exact_functor,comp_functor_is_exact_functor}.
+    Let $L=\CompFunctor{\CatOp{J}}{\OpFunctor{C}{F}}{\OpFunctor{J}{H}}$ and
+        $R=\OpFunctor{J}{\CompFunctor{J}{F}{H}}$.
+    $L$ is an exact functor from $\CatOp{J}$ to $\CatOp{D}$ and
+        $R$ is an exact functor from $\CatOp{J}$ to $\CatOp{D}$ by
+        \obv{comp_functor_is_exact_functor,op_functor_is_exact_functor}.
+    Show that for every $i\in\catObj[\CatOp{J}]$ we have
+        $\FunObj{L}{i}=\FunObj{R}{i}$.
+    \begin{subproof}
+        Fix $i\in\catObj[\CatOp{J}]$.
+        $i\in\catObj[J]$ by \obv{cat_op_fields}.
+        $\FunObj{H}{i}\in\catObj[C]$ by \obv{functor_obj_mem}.
+        $\FunObj{\OpFunctor{J}{H}}{i}=\FunObj{H}{i}$ by \auto{op_functor_eval}.
+        $\FunObj{\OpFunctor{C}{F}}{\FunObj{H}{i}}=\FunObj{F}{\FunObj{H}{i}}$ by
+            \auto{op_functor_eval}.
+        $\FunObj{L}{i}=\FunObj{\OpFunctor{C}{F}}{\FunObj{\OpFunctor{J}{H}}{i}}$
+            by \auto{comp_functor_eval}.
+        $\FunObj{R}{i}=\FunObj{\CompFunctor{J}{F}{H}}{i}$ by
+            \auto{op_functor_eval}.
+        $\FunObj{\CompFunctor{J}{F}{H}}{i}=\FunObj{F}{\FunObj{H}{i}}$ by
+            \auto{comp_functor_eval}.
+    \end{subproof}
+    Show that for all $i,j\in\catObj[\CatOp{J}]$ we have
+        for every $u\in\CatHom{\CatOp{J}}{i}{j}$ we have
+            $\FunMor{L}{i}{j}{u}=\FunMor{R}{i}{j}{u}$.
+    \begin{subproof}
+        Fix $i,j\in\catObj[\CatOp{J}]$.
+        Fix $u\in\CatHom{\CatOp{J}}{i}{j}$.
+        $i,j\in\catObj[J]$ by \obv{cat_op_fields}.
+        $u\in\CatHom{J}{j}{i}$ by \obv{cat_op_hom}.
+        $\FunObj{H}{j},\FunObj{H}{i}\in\catObj[C]$ by \obv{functor_obj_mem}.
+        $\FunMor{H}{j}{i}{u}\in\CatHom{C}{\FunObj{H}{j}}{\FunObj{H}{i}}$ by
+            \obv{functor_mor_mem}.
+        $\FunMor{H}{j}{i}{u}\in
+            \CatHom{\CatOp{C}}{\FunObj{H}{i}}{\FunObj{H}{j}}$ by
+            \auto{cat_op_hom}.
+        $\FunObj{\OpFunctor{J}{H}}{i}=\FunObj{H}{i}$ and
+            $\FunObj{\OpFunctor{J}{H}}{j}=\FunObj{H}{j}$ and
+            $\FunMor{\OpFunctor{J}{H}}{i}{j}{u}=\FunMor{H}{j}{i}{u}$ by
+            \auto{op_functor_eval,cat_op_hom}.
+        $\FunMor{L}{i}{j}{u}=
+            \FunMor{\OpFunctor{C}{F}}{\FunObj{H}{i}}{\FunObj{H}{j}}{
+                \FunMor{H}{j}{i}{u}}$ by \auto{comp_functor_eval}.
+        $\FunMor{\OpFunctor{C}{F}}{\FunObj{H}{i}}{\FunObj{H}{j}}{
+            \FunMor{H}{j}{i}{u}}=
+            \FunMor{F}{\FunObj{H}{j}}{\FunObj{H}{i}}{\FunMor{H}{j}{i}{u}}$ by
+            \auto{op_functor_eval,cat_op_hom}.
+        $\FunMor{R}{i}{j}{u}=\FunMor{\CompFunctor{J}{F}{H}}{j}{i}{u}$ by
+            \auto{op_functor_eval,cat_op_hom}.
+        $\FunMor{\CompFunctor{J}{F}{H}}{j}{i}{u}=
+            \FunMor{F}{\FunObj{H}{j}}{\FunObj{H}{i}}{\FunMor{H}{j}{i}{u}}$ by
+            \auto{comp_functor_eval}.
+    \end{subproof}
+    Follows by \obv{functor_extensionality}.
+\end{proof}
+
+\begin{theorem}[Left adjoints preserve all colimits]\label{left_adj_preserves_colimits}
+    Let $J$ be a category.
+    Let $C$ be a category.
+    Let $D$ be a category.
+    Suppose $\IsAdjoint{C}{D}{F}{G}$.
+    Then $F$ preserves colimits of shape $J$ between $C$ and $D$.
+\end{theorem}
+\begin{proof}
+    $\CatOp{J}$ is a category and $\CatOp{C}$ is a category and $\CatOp{D}$ is
+        a category by \obv{cat_op_is_category}.
+    Take $A$ such that $A$ is an adjunction between $C$ and $D$ and
+        $\adjLeft[A]=F$ and $\adjRight[A]=G$ by \obv{is_adjoint}.
+    $F$ is a functor from $C$ to $D$ by \obv{adj_left_functor}.
+    $\IsAdjoint{\CatOp{D}}{\CatOp{C}}{\OpFunctor{D}{G}}{\OpFunctor{C}{F}}$ by
+        \obv{adj_op}.
+    Take $B$ such that $B$ is an adjunction between $\CatOp{D}$ and $\CatOp{C}$
+        and $\adjLeft[B]=\OpFunctor{D}{G}$ and $\adjRight[B]=\OpFunctor{C}{F}$
+        by \obv{is_adjoint}.
+    Show that for every $H$ such that $H$ is a functor from $J$ to $C$ we have
+        $F$ preserves colimits of $H$ from $J$ between $C$ and $D$.
+    \begin{subproof}
+        Fix $H$.
+        Assume $H$ is a functor from $J$ to $C$.
+        $\OpFunctor{J}{H}$ is an exact functor from $\CatOp{J}$ to $\CatOp{C}$
+            and $\CompFunctor{J}{F}{H}$ is an exact functor from $J$ to $D$ by
+            \obv{op_functor_is_exact_functor,comp_functor_is_exact_functor}.
+        Show that for every $L\in\catObj[C]$ we have
+            for every $\iota$ such that
+                $\iota$ is a colimit cocone under $H$ from $J$ to $C$ with
+                    vertex $L$
+            we have
+                $\FunctorPushCocone{J}{C}{H}{F}{L}{\iota}$ is a colimit cocone
+                    under $\CompFunctor{J}{F}{H}$ from $J$ to $D$ with vertex
+                    $\FunObj{F}{L}$.
+        \begin{subproof}
+            Fix $L\in\catObj[C]$.
+            Fix $\iota$.
+            Assume $\iota$ is a colimit cocone under $H$ from $J$ to $C$ with
+                vertex $L$.
+            $\iota$ is a limit cone over $\OpFunctor{J}{H}$ from $\CatOp{J}$ to
+                $\CatOp{C}$ with vertex $L$ by \obv{limit_op_iff_colimit}.
+            Let $\mu=\FunctorPushCone{\CatOp{J}}{\CatOp{C}}{\OpFunctor{J}{H}}{
+                \OpFunctor{C}{F}}{L}{\iota}$.
+            $\mu$ is a limit cone over
+                $\CompFunctor{\CatOp{J}}{\OpFunctor{C}{F}}{\OpFunctor{J}{H}}$
+                from $\CatOp{J}$ to $\CatOp{D}$ with vertex
+                $\FunObj{\OpFunctor{C}{F}}{L}$ by
+                \auto{right_adj_preserves_limit_cone}.
+            $\FunObj{\OpFunctor{C}{F}}{L}=\FunObj{F}{L}$ by
+                \auto{op_functor_eval}.
+            $\CompFunctor{\CatOp{J}}{\OpFunctor{C}{F}}{\OpFunctor{J}{H}}=
+                \OpFunctor{J}{\CompFunctor{J}{F}{H}}$ by \obv{op_comp_functor}.
+            Show that $\mu=\FunctorPushCocone{J}{C}{H}{F}{L}{\iota}$.
+            \begin{subproof}
+                $\mu$ is a function on $\catObj[J]$ and
+                    $\FunctorPushCocone{J}{C}{H}{F}{L}{\iota}$ is a function on
+                    $\catObj[J]$ by
+                    \auto{functor_push_cone,functor_push_cocone,cat_op_fields,
+                        logical_graph_on_domain_function,funs_is_function,funs}.
+                Show that for every $i\in\catObj[J]$ we have
+                    $\apply{\mu}{i}=
+                        \apply{\FunctorPushCocone{J}{C}{H}{F}{L}{\iota}}{i}$.
+                \begin{subproof}
+                    Fix $i\in\catObj[J]$.
+                    $i\in\catObj[\CatOp{J}]$ by \obv{cat_op_fields}.
+                    $\FunObj{H}{i}\in\catObj[C]$ by \obv{functor_obj_mem}.
+                    $\FunObj{\OpFunctor{J}{H}}{i}=\FunObj{H}{i}$ by
+                        \auto{op_functor_eval}.
+                    $\apply{\iota}{i}\in\CatHom{C}{\FunObj{H}{i}}{L}$ by
+                        \obv{is_colimit_cocone,cat_cocone_props}.
+                    $\apply{\iota}{i}\in\CatHom{\CatOp{C}}{L}{\FunObj{H}{i}}$
+                        by \auto{cat_op_hom}.
+                    $\apply{\mu}{i}=
+                        \FunMor{\OpFunctor{C}{F}}{L}{\FunObj{H}{i}}{
+                            \apply{\iota}{i}}$ by \auto{functor_push_cone_apply}.
+                    $\FunMor{\OpFunctor{C}{F}}{L}{\FunObj{H}{i}}{
+                        \apply{\iota}{i}}=
+                        \FunMor{F}{\FunObj{H}{i}}{L}{\apply{\iota}{i}}$ by
+                        \auto{op_functor_eval,cat_op_hom}.
+                    Follows by \auto{functor_push_cone_apply}.
+                \end{subproof}
+                Follows by \obv{funext_on_domain}.
+            \end{subproof}
+            Follows by \auto{limit_op_iff_colimit}.
+        \end{subproof}
+        Follows by \obv{preserves_colimit_of}.
+    \end{subproof}
+    Follows by \obv{preserves_colimits_of_shape}.
+\end{proof}
+
+\subsection{Thin-category bridge to order adjunctions}
+
+An order-preserving map $f:P\to Q$ between quasiordered sets induces an exact
+functor $\QuasiorderMapFunctor{P}{Q}{f}:\QuasiorderCat{P}\to\QuasiorderCat{Q}$
+between their thin categories, and order adjunctions $l\dashv r$ correspond
+precisely to categorical adjunctions between these induced functors.
+
+\begin{definition}[Thin-category functor morphism map]\label{quasiorder_map_functor_mor_graph}
+    % @doc Hom-set map family sending `(x,y)` in `Cat(P)` to `(f(x),f(y))` in `Cat(Q)`
+    % @render \mathrm{Fun}_{\leq}^{\mathrm{mor}}(#3)
+    % @hide P Q
+    $\QuasiorderMapFunctorMorGraph{P}{Q}{f}=
+        \Apply{\heteroBinaryGraphOnOp}{\carrier[P],\carrier[P],
+            \fun{x,y:\Set}{
+                \graphOnDomainOp{\CatHom{\QuasiorderCat{P}}{x}{y}}{u}{(f(x),f(y))}}}$.
+\end{definition}
+
+\begin{definition}[Functor induced by an order-preserving map]\label{quasiorder_map_functor}
+    % @doc functor `Cat(P) -> Cat(Q)` induced by an order-preserving map `f : P -> Q`
+    % @render \mathrm{Fun}_{\leq}(#3)
+    % @hide P Q
+    $\QuasiorderMapFunctor{P}{Q}{f}=
+        \structure[functor datum]{
+            \funObj=f,
+            \funMor=\QuasiorderMapFunctorMorGraph{P}{Q}{f}
+        }$.
+\end{definition}
+
+\begin{classification}[The functor of an order map is a functor datum]\label{quasiorder_map_functor_is_functor_datum}
+    $\QuasiorderMapFunctor{P}{Q}{f}$ is a functor datum.
+\end{classification}
+\begin{proof}
+    Follows by \auto{quasiorder_map_functor,functor_datumaggregateexact,
+        functor_datum}.
+\end{proof}
+
+\begin{proposition}[Order-map functor evaluation]\label{quasiorder_map_functor_eval}
+    Let $x,y\in\carrier[P]$.
+    Then $\FunObj{\QuasiorderMapFunctor{P}{Q}{f}}{x}=f(x)$ and
+        for every $u\in\CatHom{\QuasiorderCat{P}}{x}{y}$ we have
+            $\FunMor{\QuasiorderMapFunctor{P}{Q}{f}}{x}{y}{u}=(f(x),f(y))$.
+\end{proposition}
+\begin{proof}
+    $\funObj[\QuasiorderMapFunctor{P}{Q}{f}]=f$ and
+        $\funMor[\QuasiorderMapFunctor{P}{Q}{f}]=
+            \QuasiorderMapFunctorMorGraph{P}{Q}{f}$ by
+        \auto{quasiorder_map_functor,functor_datumaggregateprojection_funObj,
+            functor_datumaggregateprojection_funMor}.
+    $\FunObj{\QuasiorderMapFunctor{P}{Q}{f}}{x}=f(x)$ by \auto{fun_obj}.
+    $\FunHom{\QuasiorderMapFunctor{P}{Q}{f}}{x}{y}=
+        \graphOnDomainOp{\CatHom{\QuasiorderCat{P}}{x}{y}}{u}{(f(x),f(y))}$ by
+        \auto{fun_hom,quasiorder_map_functor_mor_graph,
+            logical_heterogeneous_binary_graph_on_apply}.
+    Follows by \auto{fun_mor,fun_hom,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{theorem}[Order-preserving maps induce exact thin-category functors]\label{order_preserving_induces_exact_functor}
+    Let $P,Q$ be quasiordered sets.
+    Suppose $\orderPreserving{f}{\carrier[P]}{\leq[P]}{\carrier[Q]}{\leq[Q]}$.
+    Then $\QuasiorderMapFunctor{P}{Q}{f}$ is an exact functor from
+        $\QuasiorderCat{P}$ to $\QuasiorderCat{Q}$.
+\end{theorem}
+\begin{proof}
+    $\QuasiorderCat{P}$ is a category and $\QuasiorderCat{Q}$ is a category by
+        \obv{quasiorder_cat_is_exact_category}.
+    $\catObj[\QuasiorderCat{P}]=\carrier[P]$ and
+        $\catObj[\QuasiorderCat{Q}]=\carrier[Q]$ by \obv{quasiorder_cat_fields}.
+    Let $F=\QuasiorderMapFunctor{P}{Q}{f}$.
+    $\funObj[F]=f$ and $\funMor[F]=\QuasiorderMapFunctorMorGraph{P}{Q}{f}$ by
+        \auto{quasiorder_map_functor,functor_datumaggregateprojection_funObj,
+            functor_datumaggregateprojection_funMor}.
+    $f\in\funs{\carrier[P]}{\carrier[Q]}$ by \obv{order_preserving}.
+    $\funMor[F]$ is a function on $\carrier[P]\times\carrier[P]$ by
+        \auto{quasiorder_map_functor_mor_graph,
+            logical_heterogeneous_binary_graph_on_function,
+            funs_is_function,funs}.
+    Show that for all $x,y\in\carrier[P]$ we have
+        $\apply{\funMor[F]}{(x,y)}\in
+            \funs{\CatHom{\QuasiorderCat{P}}{x}{y}}{
+                \CatHom{\QuasiorderCat{Q}}{f(x)}{f(y)}}$.
+    \begin{subproof}
+        Fix $x,y\in\carrier[P]$.
+        $f(x),f(y)\in\carrier[Q]$ by \obv{funs_type_apply}.
+        $\apply{\funMor[F]}{(x,y)}=
+            \graphOnDomainOp{\CatHom{\QuasiorderCat{P}}{x}{y}}{u}{(f(x),f(y))}$ by
+            \auto{quasiorder_map_functor_mor_graph,
+                logical_heterogeneous_binary_graph_on_apply}.
+        Show that $\forall u:\Set. u\in\CatHom{\QuasiorderCat{P}}{x}{y}\implies
+            (f(x),f(y))\in\CatHom{\QuasiorderCat{Q}}{f(x)}{f(y)}$.
+        \begin{subproof}
+            Fix $u:\Set$.
+            Assume $u\in\CatHom{\QuasiorderCat{P}}{x}{y}$.
+            $x\orderLe{P}y$ by \obv{quasiorder_cat_hom_iff}.
+            Hence $f(x)\orderLe{Q}f(y)$ by \obv{order_preserving}.
+            Follows by \auto{quasiorder_cat_hom_iff}.
+        \end{subproof}
+        Follows by \auto{logical_graph_on_domain_type}.
+    \end{subproof}
+    Show that for every $x\in\carrier[P]$ we have
+        $\apply{\apply{\funMor[F]}{(x,x)}}{\CatId{\QuasiorderCat{P}}{x}}=
+            \CatId{\QuasiorderCat{Q}}{f(x)}$.
+    \begin{subproof}
+        Fix $x\in\carrier[P]$.
+        $f(x)\in\carrier[Q]$ by \obv{funs_type_apply}.
+        $\CatId{\QuasiorderCat{P}}{x}\in\CatHom{\QuasiorderCat{P}}{x}{x}$ and
+            $\CatId{\QuasiorderCat{Q}}{f(x)}\in
+                \CatHom{\QuasiorderCat{Q}}{f(x)}{f(x)}$ by \obv{cat_id_mem}.
+        $\CatId{\QuasiorderCat{Q}}{f(x)}=(f(x),f(x))$ by
+            \obv{quasiorder_cat_hom_iff}.
+        Follows by \auto{fun_hom,fun_mor,quasiorder_map_functor_eval}.
+    \end{subproof}
+    Show that for all $x,y,z\in\carrier[P]$ we have
+        for every $u\in\CatHom{\QuasiorderCat{P}}{x}{y}$ we have
+        for every $v\in\CatHom{\QuasiorderCat{P}}{y}{z}$ we have
+            $\apply{\apply{\funMor[F]}{(x,z)}}{\CatComp{\QuasiorderCat{P}}{v}{u}}=
+                \CatComp{\QuasiorderCat{Q}}{\apply{\apply{\funMor[F]}{(y,z)}}{v}}{
+                    \apply{\apply{\funMor[F]}{(x,y)}}{u}}$.
+    \begin{subproof}
+        Fix $x,y,z\in\carrier[P]$.
+        Fix $u\in\CatHom{\QuasiorderCat{P}}{x}{y}$.
+        Fix $v\in\CatHom{\QuasiorderCat{P}}{y}{z}$.
+        $f(x),f(y),f(z)\in\carrier[Q]$ by \obv{funs_type_apply}.
+        $\CatComp{\QuasiorderCat{P}}{v}{u}\in\CatHom{\QuasiorderCat{P}}{x}{z}$
+            by \obv{cat_comp_mem}.
+        $\apply{\apply{\funMor[F]}{(x,z)}}{\CatComp{\QuasiorderCat{P}}{v}{u}}=
+            (f(x),f(z))$ by \auto{fun_hom,fun_mor,quasiorder_map_functor_eval}.
+        $\apply{\apply{\funMor[F]}{(x,y)}}{u}\in
+            \CatHom{\QuasiorderCat{Q}}{f(x)}{f(y)}$ and
+            $\apply{\apply{\funMor[F]}{(y,z)}}{v}\in
+            \CatHom{\QuasiorderCat{Q}}{f(y)}{f(z)}$ by \obv{funs_type_apply}.
+        $\CatComp{\QuasiorderCat{Q}}{\apply{\apply{\funMor[F]}{(y,z)}}{v}}{
+            \apply{\apply{\funMor[F]}{(x,y)}}{u}}\in
+            \CatHom{\QuasiorderCat{Q}}{f(x)}{f(z)}$ by \obv{cat_comp_mem}.
+        Follows by \obv{quasiorder_cat_hom_iff}.
+    \end{subproof}
+    Hence $F$ is a functor from $\QuasiorderCat{P}$ to $\QuasiorderCat{Q}$ by
+        \auto{quasiorder_map_functor,functor_datumaggregateexact,functor}.
+    Follows by \auto{quasiorder_map_functor,functor_datumaggregateexact}.
+\end{proof}
+
+\begin{classification}[The thin category of a quasiordered set is a category]\label{quasiorder_cat_is_category}
+    Let $P$ be a quasiordered set.
+    Then $\QuasiorderCat{P}$ is a category.
+\end{classification}
+\begin{proof}
+    Follows by \obv{quasiorder_cat_is_exact_category}.
+\end{proof}
+
+\begin{theorem}[Order adjunctions coincide with thin-category adjunctions]\label{order_adjunction_iff_cat_adjunction}
+    Let $P,Q$ be quasiordered sets.
+    Let $l\in\funs{\carrier[P]}{\carrier[Q]}$ and
+        $r\in\funs{\carrier[Q]}{\carrier[P]}$.
+    Then $\orderAdjunction{l}{P}{Q}{r}$ iff
+        (
+        \begin{enumerate}
+            \item $\orderPreserving{l}{\carrier[P]}{\leq[P]}{\carrier[Q]}{\leq[Q]}$
+            \item $\orderPreserving{r}{\carrier[Q]}{\leq[Q]}{\carrier[P]}{\leq[P]}$
+            \item $\IsAdjoint{\QuasiorderCat{P}}{\QuasiorderCat{Q}}{
+                \QuasiorderMapFunctor{P}{Q}{l}}{\QuasiorderMapFunctor{Q}{P}{r}}$
+        \end{enumerate}).
+\end{theorem}
+\begin{proof}
+    Let $C=\QuasiorderCat{P}$ and $D=\QuasiorderCat{Q}$.
+    Let $F=\QuasiorderMapFunctor{P}{Q}{l}$ and $G=\QuasiorderMapFunctor{Q}{P}{r}$.
+    $C$ is a category and $D$ is a category by
+        \obv{quasiorder_cat_is_exact_category}.
+    $\catObj[C]=\carrier[P]$ and $\catObj[D]=\carrier[Q]$ by
+        \obv{quasiorder_cat_fields}.
+    Show that if $\orderAdjunction{l}{P}{Q}{r}$, then
+        $\orderPreserving{l}{\carrier[P]}{\leq[P]}{\carrier[Q]}{\leq[Q]}$ and
+        $\orderPreserving{r}{\carrier[Q]}{\leq[Q]}{\carrier[P]}{\leq[P]}$ and
+        $\IsAdjoint{C}{D}{F}{G}$.
+    \begin{subproof}
+        Assume $\orderAdjunction{l}{P}{Q}{r}$.
+        $\orderPreserving{l}{\carrier[P]}{\leq[P]}{\carrier[Q]}{\leq[Q]}$ and
+            $\orderPreserving{r}{\carrier[Q]}{\leq[Q]}{\carrier[P]}{\leq[P]}$ by
+            \obv{order_adjunction_left_order_preserving,
+                order_adjunction_right_order_preserving}.
+        $F$ is an exact functor from $C$ to $D$ and
+            $G$ is an exact functor from $D$ to $C$ by
+            \obv{order_preserving_induces_exact_functor}.
+        Let $\eta=\graphOnDomainOp{\carrier[P]}{p}{(p,r(l(p)))}$.
+        Let $\epsilon=\graphOnDomainOp{\carrier[Q]}{q}{(l(r(q)),q)}$.
+        Show that $\eta$ is a natural transformation from $\IdFunctor{C}$ to
+            $\CompFunctor{C}{G}{F}$ between $C$ and $C$.
+        \begin{subproof}
+            $\IdFunctor{C}$ is an exact functor from $C$ to $C$ and
+                $\CompFunctor{C}{G}{F}$ is an exact functor from $C$ to $C$ by
+                \obv{id_functor_is_exact_functor,comp_functor_is_exact_functor}.
+            $\eta$ is a function on $\catObj[C]$ by
+                \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+            Show that for every $p\in\carrier[P]$ we have
+                $\apply{\eta}{p}\in
+                    \CatHom{C}{\FunObj{\IdFunctor{C}}{p}}{
+                        \FunObj{\CompFunctor{C}{G}{F}}{p}}$.
+            \begin{subproof}
+                Fix $p\in\carrier[P]$.
+                $l(p)\in\carrier[Q]$ and $r(l(p))\in\carrier[P]$ by
+                    \obv{funs_type_apply}.
+                $p\orderLe{P}r(l(p))$ by \obv{order_adjunction_unit}.
+                $\FunObj{\IdFunctor{C}}{p}=p$ and
+                    $\FunObj{\CompFunctor{C}{G}{F}}{p}=r(l(p))$ by
+                    \auto{id_functor_eval,comp_functor_eval,
+                        quasiorder_map_functor_eval}.
+                $\apply{\eta}{p}=(p,r(l(p)))$ by
+                    \auto{logical_graph_on_domain_apply}.
+                Follows by \auto{quasiorder_cat_hom_iff}.
+            \end{subproof}
+            Show that for all $p_1,p_2\in\carrier[P]$ we have
+                for every $u\in\CatHom{C}{p_1}{p_2}$ we have
+                    $\CatComp{C}{\FunMor{\CompFunctor{C}{G}{F}}{p_1}{p_2}{u}}{
+                        \apply{\eta}{p_1}}=
+                        \CatComp{C}{\apply{\eta}{p_2}}{
+                            \FunMor{\IdFunctor{C}}{p_1}{p_2}{u}}$.
+            \begin{subproof}
+                Fix $p_1,p_2\in\carrier[P]$.
+                Fix $u\in\CatHom{C}{p_1}{p_2}$.
+                $\FunObj{\IdFunctor{C}}{p_1},\FunObj{\IdFunctor{C}}{p_2},
+                    \FunObj{\CompFunctor{C}{G}{F}}{p_1},
+                    \FunObj{\CompFunctor{C}{G}{F}}{p_2}\in\carrier[P]$ by
+                    \auto{functor_obj_mem}.
+                $\CatComp{C}{\FunMor{\CompFunctor{C}{G}{F}}{p_1}{p_2}{u}}{
+                    \apply{\eta}{p_1}}\in
+                    \CatHom{C}{\FunObj{\IdFunctor{C}}{p_1}}{
+                        \FunObj{\CompFunctor{C}{G}{F}}{p_2}}$ and
+                    $\CatComp{C}{\apply{\eta}{p_2}}{
+                        \FunMor{\IdFunctor{C}}{p_1}{p_2}{u}}\in
+                    \CatHom{C}{\FunObj{\IdFunctor{C}}{p_1}}{
+                        \FunObj{\CompFunctor{C}{G}{F}}{p_2}}$ by
+                    \auto{functor_mor_mem,cat_comp_mem}.
+                Follows by \obv{quasiorder_cat_hom_iff}.
+            \end{subproof}
+            Follows by \obv{nat_trans}.
+        \end{subproof}
+        Show that $\epsilon$ is a natural transformation from
+            $\CompFunctor{D}{F}{G}$ to $\IdFunctor{D}$ between $D$ and $D$.
+        \begin{subproof}
+            $\IdFunctor{D}$ is an exact functor from $D$ to $D$ and
+                $\CompFunctor{D}{F}{G}$ is an exact functor from $D$ to $D$ by
+                \obv{id_functor_is_exact_functor,comp_functor_is_exact_functor}.
+            $\epsilon$ is a function on $\catObj[D]$ by
+                \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+            Show that for every $q\in\carrier[Q]$ we have
+                $\apply{\epsilon}{q}\in
+                    \CatHom{D}{\FunObj{\CompFunctor{D}{F}{G}}{q}}{
+                        \FunObj{\IdFunctor{D}}{q}}$.
+            \begin{subproof}
+                Fix $q\in\carrier[Q]$.
+                $r(q)\in\carrier[P]$ and $l(r(q))\in\carrier[Q]$ by
+                    \obv{funs_type_apply}.
+                $l(r(q))\orderLe{Q}q$ by \obv{order_adjunction_counit}.
+                $\FunObj{\IdFunctor{D}}{q}=q$ and
+                    $\FunObj{\CompFunctor{D}{F}{G}}{q}=l(r(q))$ by
+                    \auto{id_functor_eval,comp_functor_eval,
+                        quasiorder_map_functor_eval}.
+                $\apply{\epsilon}{q}=(l(r(q)),q)$ by
+                    \auto{logical_graph_on_domain_apply}.
+                Follows by \auto{quasiorder_cat_hom_iff}.
+            \end{subproof}
+            Show that for all $q_1,q_2\in\carrier[Q]$ we have
+                for every $v\in\CatHom{D}{q_1}{q_2}$ we have
+                    $\CatComp{D}{\FunMor{\IdFunctor{D}}{q_1}{q_2}{v}}{
+                        \apply{\epsilon}{q_1}}=
+                        \CatComp{D}{\apply{\epsilon}{q_2}}{
+                            \FunMor{\CompFunctor{D}{F}{G}}{q_1}{q_2}{v}}$.
+            \begin{subproof}
+                Fix $q_1,q_2\in\carrier[Q]$.
+                Fix $v\in\CatHom{D}{q_1}{q_2}$.
+                $\FunObj{\IdFunctor{D}}{q_1},\FunObj{\IdFunctor{D}}{q_2},
+                    \FunObj{\CompFunctor{D}{F}{G}}{q_1},
+                    \FunObj{\CompFunctor{D}{F}{G}}{q_2}\in\carrier[Q]$ by
+                    \auto{functor_obj_mem}.
+                $\CatComp{D}{\FunMor{\IdFunctor{D}}{q_1}{q_2}{v}}{
+                    \apply{\epsilon}{q_1}}\in
+                    \CatHom{D}{\FunObj{\CompFunctor{D}{F}{G}}{q_1}}{
+                        \FunObj{\IdFunctor{D}}{q_2}}$ and
+                    $\CatComp{D}{\apply{\epsilon}{q_2}}{
+                        \FunMor{\CompFunctor{D}{F}{G}}{q_1}{q_2}{v}}\in
+                    \CatHom{D}{\FunObj{\CompFunctor{D}{F}{G}}{q_1}}{
+                        \FunObj{\IdFunctor{D}}{q_2}}$ by
+                    \auto{functor_mor_mem,cat_comp_mem}.
+                Follows by \obv{quasiorder_cat_hom_iff}.
+            \end{subproof}
+            Follows by \obv{nat_trans}.
+        \end{subproof}
+        Show that for every $p\in\catObj[C]$ we have
+            $\CatComp{D}{\apply{\epsilon}{\FunObj{F}{p}}}{
+                \FunMor{F}{p}{\FunObj{G}{\FunObj{F}{p}}}{\apply{\eta}{p}}}=
+                \CatId{D}{\FunObj{F}{p}}$.
+        \begin{subproof}
+            Fix $p\in\catObj[C]$.
+            $\FunObj{F}{p}\in\carrier[Q]$ and
+                $\FunObj{G}{\FunObj{F}{p}}\in\carrier[P]$ and
+                $\FunObj{F}{\FunObj{G}{\FunObj{F}{p}}}\in\carrier[Q]$ by
+                \auto{functor_obj_mem}.
+            $\apply{\eta}{p}\in\CatHom{C}{p}{\FunObj{G}{\FunObj{F}{p}}}$ and
+                $\apply{\epsilon}{\FunObj{F}{p}}\in
+                \CatHom{D}{\FunObj{F}{\FunObj{G}{\FunObj{F}{p}}}}{\FunObj{F}{p}}$
+                by \auto{nat_trans_component_mem,id_functor_eval,
+                    comp_functor_eval}.
+            $\CatComp{D}{\apply{\epsilon}{\FunObj{F}{p}}}{
+                \FunMor{F}{p}{\FunObj{G}{\FunObj{F}{p}}}{\apply{\eta}{p}}}\in
+                \CatHom{D}{\FunObj{F}{p}}{\FunObj{F}{p}}$ and
+                $\CatId{D}{\FunObj{F}{p}}\in
+                \CatHom{D}{\FunObj{F}{p}}{\FunObj{F}{p}}$ by
+                \auto{functor_mor_mem,cat_comp_mem,cat_id_mem}.
+            Follows by \obv{quasiorder_cat_hom_iff}.
+        \end{subproof}
+        Show that for every $q\in\catObj[D]$ we have
+            $\CatComp{C}{
+                \FunMor{G}{\FunObj{F}{\FunObj{G}{q}}}{q}{\apply{\epsilon}{q}}}{
+                \apply{\eta}{\FunObj{G}{q}}}=
+                \CatId{C}{\FunObj{G}{q}}$.
+        \begin{subproof}
+            Fix $q\in\catObj[D]$.
+            $\FunObj{G}{q}\in\carrier[P]$ and
+                $\FunObj{F}{\FunObj{G}{q}}\in\carrier[Q]$ and
+                $\FunObj{G}{\FunObj{F}{\FunObj{G}{q}}}\in\carrier[P]$ by
+                \auto{functor_obj_mem}.
+            $\apply{\epsilon}{q}\in\CatHom{D}{\FunObj{F}{\FunObj{G}{q}}}{q}$ and
+                $\apply{\eta}{\FunObj{G}{q}}\in
+                \CatHom{C}{\FunObj{G}{q}}{\FunObj{G}{\FunObj{F}{\FunObj{G}{q}}}}$
+                by \auto{nat_trans_component_mem,id_functor_eval,
+                    comp_functor_eval}.
+            $\CatComp{C}{
+                \FunMor{G}{\FunObj{F}{\FunObj{G}{q}}}{q}{\apply{\epsilon}{q}}}{
+                \apply{\eta}{\FunObj{G}{q}}}\in
+                \CatHom{C}{\FunObj{G}{q}}{\FunObj{G}{q}}$ and
+                $\CatId{C}{\FunObj{G}{q}}\in
+                \CatHom{C}{\FunObj{G}{q}}{\FunObj{G}{q}}$ by
+                \auto{functor_mor_mem,cat_comp_mem,cat_id_mem}.
+            Follows by \obv{quasiorder_cat_hom_iff}.
+        \end{subproof}
+        Let $A=\structure[adjunction datum]{
+            \adjLeft=F,\adjRight=G,\adjUnit=\eta,\adjCounit=\epsilon}$.
+        $\adjLeft[A]=F$ and $\adjRight[A]=G$ and $\adjUnit[A]=\eta$ and
+            $\adjCounit[A]=\epsilon$ by
+            \auto{adjunction_datumaggregateprojection_adjLeft,
+                adjunction_datumaggregateprojection_adjRight,
+                adjunction_datumaggregateprojection_adjUnit,
+                adjunction_datumaggregateprojection_adjCounit}.
+        $A$ is an adjunction between $C$ and $D$ by
+            \auto{adjunction_datumaggregateexact,adjunction_record}.
+        Follows by \auto{is_adjoint}.
+    \end{subproof}
+    Show that if
+        $\orderPreserving{l}{\carrier[P]}{\leq[P]}{\carrier[Q]}{\leq[Q]}$ and
+        $\orderPreserving{r}{\carrier[Q]}{\leq[Q]}{\carrier[P]}{\leq[P]}$ and
+        $\IsAdjoint{C}{D}{F}{G}$, then $\orderAdjunction{l}{P}{Q}{r}$.
+    \begin{subproof}
+        Assume $\orderPreserving{l}{\carrier[P]}{\leq[P]}{\carrier[Q]}{\leq[Q]}$
+            and $\orderPreserving{r}{\carrier[Q]}{\leq[Q]}{\carrier[P]}{\leq[P]}$
+            and $\IsAdjoint{C}{D}{F}{G}$.
+        Take $A$ such that $A$ is an adjunction between $C$ and $D$ and
+            $\adjLeft[A]=F$ and $\adjRight[A]=G$ by \obv{is_adjoint}.
+        Show that for all $p,q$ such that $p\in\carrier[P]$ and $q\in\carrier[Q]$
+            we have $l(p)\orderLe{Q}q$ iff $p\orderLe{P}r(q)$.
+        \begin{subproof}
+            Fix $p,q$.
+            Assume $p\in\carrier[P]$ and $q\in\carrier[Q]$.
+            $l(p)\in\carrier[Q]$ and $r(q)\in\carrier[P]$ by
+                \obv{funs_type_apply}.
+            $\FunObj{F}{p}=l(p)$ and $\FunObj{G}{q}=r(q)$ by
+                \auto{quasiorder_map_functor_eval}.
+            $\AdjHomPhi{C}{D}{A}{p}{q}\in
+                \bijections{\CatHom{D}{l(p)}{q}}{\CatHom{C}{p}{r(q)}}$ and
+                $\AdjHomPsi{C}{D}{A}{p}{q}\in
+                \bijections{\CatHom{C}{p}{r(q)}}{\CatHom{D}{l(p)}{q}}$ by
+                \auto{adj_hom_bijection}.
+            Show that if $l(p)\orderLe{Q}q$, then $p\orderLe{P}r(q)$.
+            \begin{subproof}
+                Assume $l(p)\orderLe{Q}q$.
+                $(l(p),q)\in\CatHom{D}{l(p)}{q}$ by \obv{quasiorder_cat_hom_iff}.
+                $\apply{\AdjHomPhi{C}{D}{A}{p}{q}}{(l(p),q)}\in
+                    \CatHom{C}{p}{r(q)}$ by
+                    \obv{bijections_to_funs,funs_type_apply}.
+                Follows by \obv{quasiorder_cat_hom_iff}.
+            \end{subproof}
+            Show that if $p\orderLe{P}r(q)$, then $l(p)\orderLe{Q}q$.
+            \begin{subproof}
+                Assume $p\orderLe{P}r(q)$.
+                $(p,r(q))\in\CatHom{C}{p}{r(q)}$ by \obv{quasiorder_cat_hom_iff}.
+                $\apply{\AdjHomPsi{C}{D}{A}{p}{q}}{(p,r(q))}\in
+                    \CatHom{D}{l(p)}{q}$ by
+                    \obv{bijections_to_funs,funs_type_apply}.
+                Follows by \obv{quasiorder_cat_hom_iff}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{order_adjunction}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

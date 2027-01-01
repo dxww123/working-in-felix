@@ -1,0 +1,743 @@
+\import{nat/indices.tex}
+\import{analysis/ck/definition.tex}
+\import{analysis/ck/iterated-derivative.tex}
+\import{analysis/frechet/higher-derivative-bilinear.tex}
+\import{analysis/operator/bilinear-lifts.tex}
+\import{analysis/real/applications/bilinear/continuity.tex}
+\import{algebra/module/multilinear/multilinear-map.tex}
+\import{algebra/module/multilinear/multilinear-bilinear.tex}
+\import{algebra/ring/finite.tex}
+\import{algebra/ring/finite-product-adjoin.tex}
+\import{set/function-power.tex}
+
+\section{Continuous multilinear maps and higher derivatives}
+
+The $k$th Fréchet derivative acts on a tuple of $k$ vectors.
+Holding every coordinate but one fixed gives a linear map in the
+remaining coordinate. In particular, a zero coordinate forces the
+value to vanish.
+
+For a continuous multilinear map, a single constant bounds the norm
+of the value by the product of the coordinate norms times that constant.
+We use this bound as the continuity condition. No assumption on
+dimension or completeness is needed.
+
+\subsection{The uniform product bound}
+
+The product of the norms of the coordinates is a finite product in the
+multiplicative monoid of the real field.  The auxiliary graph below is the
+family of those norm values.
+
+\begin{definition}\label{multilinear_norm_product_family}
+    % @doc the original graph `i ↦ p(x(i))` on `k`, displayed as `ν_{p,k}(x)`
+    % @render ν_{\row{#2,#3}}(#4)
+    % @hide M
+    Let $p$ be a norm on $M$.
+    Let $k$ be a natural number.
+    Let $x\in\tuples{\carrier[M]}{k}$.
+    $\multilinearNormProductFamily{M}{p}{k}{x}
+        =\graphOnDomainOp{\Fin{k}}{i}{\apply{p}{\apply{x}{i}}}$.
+\end{definition}
+
+\begin{proposition}\label{multilinear_norm_product_family_type}
+    Suppose $p$ is a norm on $M$.
+    Let $k$ be a natural number.
+    Let $x\in\tuples{\carrier[M]}{k}$.
+    Then $\multilinearNormProductFamily{M}{p}{k}{x}\in\tuples{\reals}{k}$.
+\end{proposition}
+\begin{proof}
+    For every $i\in k$ we have $\apply{x}{i}\in\carrier[M]$ by
+        \auto{funs_type_apply}.
+    For every $i\in k$ we have $p(\apply{x}{i})\in\reals$ by
+        \auto{real_norm_graph,funs_type_apply}.
+    Follows by \auto{multilinear_norm_product_family,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{definition}\label{multilinear_product_bound}
+    % @doc the finite product of the coordinate norms, displayed as `Π_{p,k}(x)`; the empty product is the multiplicative identity
+    % @render Π_{\row{#2,#3}}(#4)
+    % @hide M
+    Let $p$ be a norm on $M$.
+    Let $k$ be a natural number.
+    Let $x\in\tuples{\carrier[M]}{k}$.
+    $\multilinearProductBound{M}{p}{k}{x}
+        =\finiteProduct{\MultiplicativeMonoid{\RealField}}{k}
+            {\multilinearNormProductFamily{M}{p}{k}{x}}$.
+\end{definition}
+
+\begin{definition}\label{continuous_multilinear_map}
+    % @doc predicate with full type `funs(funs(k,carrier M),carrier N)`, the existing multilinearity on the constant module family, and one nonnegative real constant bounding all tuples
+    $F$ is a continuous multilinear map of order $k$ from $M$ with norm $p$
+        to $N$ with norm $q$ iff
+    \begin{itemize}
+        \item $k\in\naturals$
+        \item $p$ is a norm on $M$
+        \item $q$ is a norm on $N$
+        \item $F\in\funs{\tuples{\carrier[M]}{k}}{\carrier[N]}$ and
+            $F$ is a multilinear map from $\Fin{k}\times\{M\}$ indexed by $\Fin{k}$ to $N$
+            over $\RealField$
+        \item there exists $C\in\reals$ such that
+            $C\realGe 0$ and
+            for every $x\in\tuples{\carrier[M]}{k}$ we have
+                $q(F(x))\realLe\realMul{C}{\multilinearProductBound{M}{p}{k}{x}}$
+    \end{itemize}.
+\end{definition}
+
+\begin{proposition}\label{continuous_multilinear_map_data}
+    Suppose $F$ is a continuous multilinear map of order $k$ from $M$ with norm $p$
+        to $N$ with norm $q$.
+    Then
+    \begin{enumerate}
+        \item $k\in\naturals$
+        \item $p$ is a norm on $M$
+        \item $q$ is a norm on $N$
+        \item $F\in\funs{\tuples{\carrier[M]}{k}}{\carrier[N]}$ and
+            $F$ is a multilinear map from $\Fin{k}\times\{M\}$ indexed by $\Fin{k}$ to $N$
+            over $\RealField$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{continuous_multilinear_map}.
+\end{proof}
+
+\begin{proposition}\label{continuous_multilinear_map_bound}
+    Suppose $F$ is a continuous multilinear map of order $k$ from $M$ with norm $p$
+        to $N$ with norm $q$.
+    Then there exists $C\in\reals$ such that
+        $C\realGe 0$ and
+        for every $x\in\tuples{\carrier[M]}{k}$ we have
+            $q(F(x))\realLe\realMul{C}{\multilinearProductBound{M}{p}{k}{x}}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{continuous_multilinear_map}.
+\end{proof}
+
+\begin{proposition}\label{continuous_multilinear_map_apply_type}
+    Suppose $F$ is a continuous multilinear map of order $k$ from $M$ with norm $p$
+        to $N$ with norm $q$.
+    Let $x\in\tuples{\carrier[M]}{k}$.
+    Then $F(x)\in\carrier[N]$.
+\end{proposition}
+\begin{proof}
+    $F\in\funs{\tuples{\carrier[M]}{k}}{\carrier[N]}$ by
+        \auto{continuous_multilinear_map_data}.
+    Follows by \auto{funs_type_apply}.
+\end{proof}
+
+\begin{lemma}\label{constant_product_module_carrier_of_eq}
+    Suppose $R$ is a ring.
+    Suppose $N$ is a left module over $R$.
+    Suppose $V=I\times\{N\}$.
+    Then $\carrier[\ProductModule{R}{I}{V}]=\funs{I}{\carrier[N]}$.
+\end{lemma}
+\begin{proof}
+    $\ProductModule{R}{I}{V}=\ProductModule{R}{I}{I\times\{N\}}$ by \auto.
+    $\carrier[\ProductModule{R}{I}{I\times\{N\}}]=\funs{I}{\carrier[N]}$ by
+        \obv{constant_product_module_carrier}.
+    Follows.
+\end{proof}
+
+\begin{lemma}[Vanishing at a zero coordinate]\label{continuous_multilinear_zero_coordinate}
+    Suppose $F$ is a continuous multilinear map of order $k$ from $M$ with norm $p$
+        to $N$ with norm $q$.
+    Let $x\in\tuples{\carrier[M]}{k}$ and $i\in\Fin{k}$.
+    Suppose $x(i)=\vectorZero[M]$.
+    Then $F(x)=\vectorZero[N]$.
+\end{lemma}
+\begin{proof}
+    Let $V=\Fin{k}\times\{M\}$.
+    $p$ is a norm on $M$ and $F$ is a multilinear map from $V$ indexed by $\Fin{k}$
+        to $N$ over $\RealField$ by \obv{continuous_multilinear_map_data}.
+    $M$ is a left module over $\RealField$ and $\RealField$ is a ring
+        by \obv{real_norm_module,module_scalar_ring}.
+    $\carrier[\ProductModule{\RealField}{\Fin{k}}{V}]=\tuples{\carrier[M]}{k}$
+        by \obv{constant_product_module_carrier_of_eq}.
+    $V(i)=M$ by \obv{constant_graph_application}.
+    Follows by \auto{multilinear_map_zero_coordinate}.
+\end{proof}
+
+\begin{lemma}\label{ring_finite_product_singleton_real}
+    Let $a$ be a set.
+    Suppose $I=\{a\}$.
+    Suppose $f\in\funs{I}{\reals}$.
+    Then $\finiteProduct{\MultiplicativeMonoid{\RealField}}{I}{f}=\apply{f}{a}$.
+\end{lemma}
+\begin{proof}
+    $\RealField$ is a commutative ring by
+        \auto{real_field_ordered,ordered_field_is_field,field_is_commutative_ring}.
+    $\carrier[\RealField]=\reals$ by \obv{real_field_carrier}.
+    $f\in\funs{I}{\carrier[\RealField]}$ by
+        \obv{real_field_carrier}.
+    Follows by \auto{ring_finite_product_singleton}.
+\end{proof}
+\subsection{The binary product over two coordinates}
+
+For two coordinates the product bound is simply $p(x(0))p(x(1))$.
+
+\begin{proposition}\label{multilinear_norm_product_family_value}
+    Suppose $p$ is a norm on $M$.
+    Let $k$ be a natural number.
+    Let $x\in\tuples{\carrier[M]}{k}$.
+    Let $f\in\funs{k}{\carrier[\RealField]}$.
+    Suppose $f=\multilinearNormProductFamily{M}{p}{k}{x}$.
+    Let $i\in k$.
+    Then $\apply{f}{i}=\apply{p}{\apply{x}{i}}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{multilinear_norm_product_family,logical_graph_on_domain_apply,real_field_carrier}.
+\end{proof}
+
+\begin{lemma}\label{multilinear_norm_product_family_two}
+    Suppose $p$ is a norm on $M$.
+    Let $k$ be a natural number.
+    Let $x\in\tuples{\carrier[M]}{k}$.
+    Let $f\in\funs{k}{\carrier[\RealField]}$.
+    Suppose $f=\multilinearNormProductFamily{M}{p}{k}{x}$.
+    Suppose $k=2$.
+    Then
+        $\finiteProduct{\MultiplicativeMonoid{\RealField}}{k}{f}
+            =\realMul{\apply{p}{\apply{x}{0}}}
+                {\apply{p}{\apply{x}{1}}}$.
+\end{lemma}
+\begin{proof}
+    Let $I=k$.
+    $\RealField$ is a commutative ring by
+        \auto{real_field_ordered,ordered_field_is_field,field_is_commutative_ring}.
+    $I=\cons{1}{1}$ by \auto{suc_eq_cons}.
+    $1=\{\emptyset\}$ by \auto{suc_eq_cons,cons_emptyset_eq_singleton}.
+    $1\in\naturals$ by \auto{omega_empty,omega_successor}.
+    $1$ is finite by \auto{natural_number_is_finite}.
+    $1\notin\Fin{1}$ by \auto{suc_neq_self,singleton_iff,emptyset}.
+    $f\in\funs{I}{\carrier[\RealField]}$.
+    $f$ is a function and $\dom{f}=I$ by \auto{funs_is_function,funs}.
+    $1\subseteq I$ by \auto{subseteq_self_suc_intro}.
+    $\emptyset\in\Fin{1}$ by \auto{singleton_iff}.
+    $\emptyset\in I$ by \obv{elem_subseteq}.
+    $\emptyset\in k$.
+    $1\in I$ by \auto{cons_left}.
+    $1\in k$.
+    $\tuplePrefix{f}{1}\in\tuples{\carrier[\RealField]}{1}$ by \auto{funs_restrl}.
+    $\finiteProduct{\MultiplicativeMonoid{\RealField}}{1}{\tuplePrefix{f}{1}}
+        =\apply{\tuplePrefix{f}{1}}{\emptyset}$ by
+        \auto{ring_finite_product_singleton}.
+    $\apply{\tuplePrefix{f}{1}}{\emptyset}=\apply{f}{\emptyset}$ by
+        \auto{restrl_of_function_apply}.
+    $\apply{f}{\emptyset}=\apply{p}{\apply{x}{0}}$ by
+        \obv{multilinear_norm_product_family_value}.
+    $\apply{f}{1}=\apply{p}{\apply{x}{1}}$ by
+        \obv{multilinear_norm_product_family_value}.
+    $\finiteProduct{\MultiplicativeMonoid{\RealField}}{I}{f}
+        =\ringMul[\RealField](
+            \finiteProduct{\MultiplicativeMonoid{\RealField}}{1}{\tuplePrefix{f}{1}},
+            \apply{f}{1})$ by
+        \auto{ring_finite_product_fresh_adjoin}.
+    $\apply{f}{\emptyset}\in\reals$ and $\apply{f}{1}\in\reals$ by
+        \auto{funs_type_apply,real_field_carrier}.
+    $\ringMul[\RealField](\apply{f}{\emptyset},\apply{f}{1})
+        =\realMul{\apply{f}{\emptyset}}{\apply{f}{1}}$ by
+        \obv{real_field_multiplication}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{multilinear_product_bound_cons}
+    Suppose $p$ is a norm on $M$.
+    Let $k$ be a natural number.
+    Let $K$ be a natural number.
+    Suppose $K=\suc{k}$.
+    Let $x\in\tuples{\carrier[M]}{k}$.
+    Let $h\in\carrier[M]$.
+    Let $y\in\funs{K}{\carrier[M]}$.
+    Suppose for every $i\in k$ we have
+        $\apply{y}{i}=\apply{x}{i}$.
+    Suppose $\apply{y}{k}=h$.
+    Then
+        $\multilinearProductBound{M}{p}{K}{y}
+            =\realMul{\multilinearProductBound{M}{p}{k}{x}}{p(h)}$.
+\end{lemma}
+\begin{proof}
+    Let $f=\multilinearNormProductFamily{M}{p}{k}{x}$ and
+        $g=\multilinearNormProductFamily{M}{p}{K}{y}$.
+    $f\in\funs{k}{\carrier[\RealField]}$ and
+        $g\in\funs{K}{\carrier[\RealField]}$ by
+        \auto{multilinear_norm_product_family_type,real_field_carrier}.
+    $K=\cons{k}{k}$ by \auto{suc_eq_cons}.
+    $k\notin k$ by \auto{in_irrefl}.
+    $k$ is finite by \auto{natural_number_is_finite}.
+    $\RealField$ is a commutative ring by
+        \auto{real_field_ordered,ordered_field_is_field,field_is_commutative_ring}.
+    Show that for every $i\in k$ we have
+        $\apply{\restrl{g}{k}}{i}=\apply{f}{i}$.
+    \begin{subproof}
+        Fix $i\in k$.
+        $i\in K$ by \auto{suc_iff}.
+        $\apply{y}{i}=\apply{x}{i}$.
+        $\apply{\restrl{g}{k}}{i}=\apply{g}{i}$ by \auto{restrl_apply}.
+        $\apply{g}{i}=\apply{p}{\apply{y}{i}}$ by
+            \auto{multilinear_norm_product_family_value}.
+        $\apply{f}{i}=\apply{p}{\apply{x}{i}}$ by
+            \auto{multilinear_norm_product_family_value}.
+        Follows.
+    \end{subproof}
+    $k\natLe K$ by \auto{subseteq_self_suc_intro}.
+    $\restrl{g}{k}\in\funs{k}{\carrier[\RealField]}$ by \auto{funs_restrl}.
+    $\dom{\restrl{g}{k}}=k$ and $\dom{f}=k$ by \auto{funs_elim}.
+    $\restrl{g}{k}=f$ by
+        \auto{typed_functions_equal_from_agreement}.
+    $k\in K$ by \auto{suc_iff}.
+    $\apply{y}{k}=h$.
+    $\apply{g}{k}=\apply{p}{h}$ by
+        \auto{multilinear_norm_product_family_value}.
+    $g\in\funs{\cons{k}{k}}{\carrier[\RealField]}$ by \auto.
+    $\finiteProduct{\MultiplicativeMonoid{\RealField}}{\cons{k}{k}}{g}
+        =\ringMul[\RealField](
+            \finiteProduct{\MultiplicativeMonoid{\RealField}}{k}
+                {\restrl{g}{k}},\apply{g}{k})$ by
+        \auto{ring_finite_product_fresh_adjoin}.
+    $\finiteProduct{\MultiplicativeMonoid{\RealField}}{\cons{k}{k}}{g}
+        =\ringMul[\RealField](
+            \finiteProduct{\MultiplicativeMonoid{\RealField}}{k}{f},
+            \apply{p}{h})$ by \auto.
+    $\finiteProduct{\MultiplicativeMonoid{\RealField}}{k}{f}\in\reals$ and
+        $\apply{p}{h}\in\reals$ by
+        \auto{ring_finite_product_type,real_field_carrier,real_norm_graph,
+            funs_type_apply}.
+    $\ringMul[\RealField](
+        \finiteProduct{\MultiplicativeMonoid{\RealField}}{k}{f},
+        \apply{p}{h})
+        =\realMul{
+            \finiteProduct{\MultiplicativeMonoid{\RealField}}{k}{f}}
+            {\apply{p}{h}}$ by \auto{real_field_multiplication}.
+    $\multilinearProductBound{M}{p}{K}{y}
+        =\finiteProduct{\MultiplicativeMonoid{\RealField}}{K}{g}$ by
+        \auto{multilinear_product_bound}.
+    $\multilinearProductBound{M}{p}{k}{x}
+        =\finiteProduct{\MultiplicativeMonoid{\RealField}}{k}{f}$ by
+        \auto{multilinear_product_bound}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}\label{continuous_multilinear_map_succ_bound}
+    Suppose $F$ is a continuous multilinear map of order $K$ from $M$ with
+        norm $p$ to $N$ with norm $q$.
+    Let $k$ be a natural number.
+    Suppose $K=\suc{k}$.
+    Then there exists $C\in\reals$ such that
+        $C\realGe 0$ and
+        for all $x,h,y$ such that
+            $x\in\tuples{\carrier[M]}{k}$ and $h\in\carrier[M]$ and
+            $y\in\funs{K}{\carrier[M]}$ and
+            (for every $i\in k$ we have $\apply{y}{i}=\apply{x}{i}$) and
+            $\apply{y}{k}=h$ we have
+            $q(F(y))\realLe\realMul{C}{\realMul{
+                    \multilinearProductBound{M}{p}{k}{x}}{p(h)}}$.
+\end{corollary}
+\begin{proof}
+    $K\in\naturals$ and $p$ is a norm on $M$ and $q$ is a norm on $N$ by
+        \auto{continuous_multilinear_map_data}.
+    Take $C\in\reals$ such that $C\realGe 0$ and
+        for every $z\in\funs{K}{\carrier[M]}$ we have
+            $q(F(z))\realLe\realMul{C}{\multilinearProductBound{M}{p}{K}{z}}$ by
+        \auto{continuous_multilinear_map_bound}.
+    Show that for all $x,h,y$ such that
+        $x\in\tuples{\carrier[M]}{k}$ and $h\in\carrier[M]$ and
+        $y\in\funs{K}{\carrier[M]}$ and
+        (for every $i\in k$ we have $\apply{y}{i}=\apply{x}{i}$) and
+        $\apply{y}{k}=h$ we have
+        $q(F(y))\realLe\realMul{C}{\realMul{
+                \multilinearProductBound{M}{p}{k}{x}}{p(h)}}$.
+    \begin{subproof}
+        Fix $x,h,y$.
+        Assume $x\in\tuples{\carrier[M]}{k}$ and $h\in\carrier[M]$ and
+            $y\in\funs{K}{\carrier[M]}$.
+        Assume for every $i\in k$ we have $\apply{y}{i}=\apply{x}{i}$.
+        Assume $\apply{y}{k}=h$.
+        $\multilinearProductBound{M}{p}{K}{y}
+            =\realMul{\multilinearProductBound{M}{p}{k}{x}}{p(h)}$ by
+            \auto{multilinear_product_bound_cons}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{The first order: bounded linear maps}
+
+A bounded linear map is evaluated on a one-element tuple by applying it to the
+single entry.  The resulting function on the one-slot function space is
+multilinear, because its only slot is the original linear map, and it inherits
+the bound of that map.  The singleton finite product identifies the product
+bound with the ordinary linear bound.
+
+\begin{definition}\label{one_multilinear_of_bounded_linear}
+    % @doc graph on the one-slot tuple space sending `u` to `L(u(0))`; a continuous multilinear graph of order one when `L` is bounded linear
+    % @render ι_{1}(#5)
+    % @hide M p N q
+    Let $p$ be a norm on $M$.
+    Let $q$ be a norm on $N$.
+    $\oneMultilinearOfBoundedLinear{M}{p}{N}{q}{L}
+        =\graphOnDomainOp{\tuples{\carrier[M]}{1}}{u}{\apply{L}{\apply{u}{0}}}$.
+\end{definition}
+
+\begin{proposition}\label{one_multilinear_of_bounded_linear_type}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $L\in\boundedLinearMapSet{M}{p}{N}{q}$.
+    Then $\oneMultilinearOfBoundedLinear{M}{p}{N}{q}{L}
+        \in\funs{\tuples{\carrier[M]}{1}}{\carrier[N]}$.
+\end{proposition}
+\begin{proof}
+    $L$ is a linear map from $M$ to $N$ over $\RealField$ by
+        \auto{bounded_linear_map_set_iff}.
+    $L\in\funs{\carrier[M]}{\carrier[N]}$ by \auto{linear_map_type}.
+    Show that for every $u\in\tuples{\carrier[M]}{1}$ we have
+        $\apply{L}{\apply{u}{0}}\in\carrier[N]$.
+    \begin{subproof}
+        Fix $u\in\tuples{\carrier[M]}{1}$.
+        $1\in\naturals$ by \auto{omega_empty,omega_successor}.
+    $\emptyset\in\Fin{1}$ by \auto{emptyset,suc_intro_self}.
+        $\apply{u}{0}\in\carrier[M]$ by \auto{funs_type_apply}.
+        Follows by \auto{linear_map_apply_type}.
+    \end{subproof}
+    Follows by
+        \auto{one_multilinear_of_bounded_linear,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{lemma}\label{multilinear_product_bound_one_slot}
+    Suppose $p$ is a norm on $M$.
+    Let $k$ be a natural number.
+    Suppose $k=1$.
+    Let $u\in\tuples{\carrier[M]}{k}$.
+    Then $\multilinearProductBound{M}{p}{k}{u}
+        =\apply{p}{\apply{u}{0}}$.
+\end{lemma}
+\begin{proof}
+    Let $f=\multilinearNormProductFamily{M}{p}{k}{u}$.
+    $k=\{\emptyset\}$ and $\emptyset\in k$ by
+        \auto{suc_eq_cons,cons_emptyset_eq_singleton,emptyset,suc_intro_self}.
+    $f\in\funs{\{\emptyset\}}{\reals}$ by
+        \auto{multilinear_norm_product_family_type}.
+    $f\in\funs{k}{\carrier[\RealField]}$ by
+        \auto{real_field_carrier}.
+    \begin{align*}
+        \multilinearProductBound{M}{p}{k}{u}
+            &= \finiteProduct{\MultiplicativeMonoid{\RealField}}{\{\emptyset\}}{f}
+                \explanation{by \auto{multilinear_product_bound}} \\
+            &= \apply{f}{\emptyset}
+                \explanation{by \obv{ring_finite_product_singleton_real}} \\
+            &= \apply{p}{\apply{u}{0}}
+                \explanation{by \obv{multilinear_norm_product_family_value}}
+    \end{align*}
+\end{proof}
+
+\begin{theorem}\label{one_multilinear_of_bounded_linear_multilinear}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $L\in\boundedLinearMapSet{M}{p}{N}{q}$.
+    Let $V=1\times\{M\}$.
+    Then $\oneMultilinearOfBoundedLinear{M}{p}{N}{q}{L}$
+        is a multilinear map from $V$ indexed by $1$
+            to $N$ over $\RealField$.
+\end{theorem}
+\begin{proof}
+    Let $I=1$ and $F=\oneMultilinearOfBoundedLinear{M}{p}{N}{q}{L}$.
+    Let $P=\ProductModule{\RealField}{I}{V}$ and
+        $C=\productMonoidCarrierFamily{I}{\moduleAdditiveGroupFamily{I}{V}}$.
+    $L$ is a linear map from $M$ to $N$ over $\RealField$ and
+        $L\in\funs{\carrier[M]}{\carrier[N]}$ by
+        \auto{bounded_linear_map_set_iff,linear_map_type}.
+    $\RealField$ is a ring by \obv{real_field_is_ring}.
+    $M$ is a left module over $\RealField$ and
+        $N$ is a left module over $\RealField$ by \obv{real_norm_module}.
+    $\emptyset\in I$ by \auto{emptyset,suc_intro_self}.
+    $V$ is a function on $I$ and for every $i\in I$ we have
+        $V(i)=M$ by \auto{constant_graph_type,funs_is_function,funs,constant_graph_application}.
+    $C$ is a function on $I$ and $\carrier[P]=\dependentProduct{I}{C}$ and
+        for every $i\in I$ we have $C(i)=\carrier[M]$ by
+        \auto{multilinear_input_carrier_family}.
+    $\carrier[P]=\funs{I}{\carrier[M]}$ by
+        \obv{constant_product_module_carrier_of_eq}.
+    $F\in\funs{\carrier[P]}{\carrier[N]}$ by
+        \auto{one_multilinear_of_bounded_linear_type}.
+    Show that for all $i,x$ such that $i\in I$ and $x\in\carrier[P]$ we have
+        $F\circ\dependentPointMassMap{I}{C}{x}{i}$ is a linear map from
+            $V(i)$ to $N$ over $\RealField$.
+    \begin{subproof}
+        Fix $i,x$.
+        Assume $i\in I$ and $x\in\carrier[P]$.
+        $i=\emptyset$ by \auto{suc_iff,emptyset,singleton_iff}.
+        Let $m=\dependentPointMassMap{I}{C}{x}{i}$ and $g=F\circ m$.
+        $m\in\funs{\carrier[M]}{\dependentFinitelySupportedFunctions{I}{C}{x}}$ by
+            \auto{dependent_point_mass_map_type}.
+        $\dependentFinitelySupportedFunctions{I}{C}{x}\subseteq\carrier[P]$ by
+            \auto{dependent_finitely_supported_functions_iff,subseteq}.
+        $m\in\funs{\carrier[M]}{\carrier[P]}$ by \obv{funs_weaken_codom}.
+        $g\in\funs{\carrier[M]}{\carrier[N]}$ by \obv{funs_circ}.
+        $F$ is a function and $m$ is a function and $\dom{F}=\carrier[P]$ and
+            $\dom{m}=\carrier[M]$ by \auto{funs_is_function,funs}.
+        Show that for every $a\in\carrier[M]$ we have $g(a)=L(a)$.
+        \begin{subproof}
+            Fix $a\in\carrier[M]$.
+            $m(a)=\dependentPointMass{I}{C}{x}{i}{a}$ by
+                \auto{dependent_point_mass_map_apply}.
+            $m(a)\in\carrier[P]$ by \obv{funs_type_apply}.
+            \begin{align*}
+                g(a)
+                    &= F(m(a))
+                        \explanation{by \auto{partial_composition_apply}} \\
+                    &= L(\apply{m(a)}{0})
+                        \explanation{by \auto{one_multilinear_of_bounded_linear,logical_graph_on_domain_apply}} \\
+                    &= L(a)
+                        \explanation{by \auto{dependent_point_mass_selected}}
+            \end{align*}
+        \end{subproof}
+        $g=L$ by \obv{typed_functions_equal_from_agreement}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{multilinear_map}.
+\end{proof}
+
+\begin{lemma}\label{one_multilinear_of_bounded_linear_bound}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $L\in\boundedLinearMapSet{M}{p}{N}{q}$.
+    Let $C\in\reals$.
+    Suppose $C\realGe 0$ and
+        for every $h\in\carrier[M]$ we have
+            $q(L(h))\realLe\realMul{C}{p(h)}$.
+    Then for every $u\in\tuples{\carrier[M]}{1}$ we have
+        $q(L(\apply{u}{0}))\realLe\realMul{C}{\apply{p}{\apply{u}{0}}}$.
+\end{lemma}
+\begin{proof}
+    Fix $u\in\tuples{\carrier[M]}{1}$.
+    $1\in\naturals$ by \auto{omega_empty,omega_successor}.
+    $\emptyset\in\Fin{1}$ by \auto{emptyset,suc_intro_self}.
+    $\apply{u}{0}\in\carrier[M]$ by \auto{funs_type_apply}.
+    Follows.
+\end{proof}
+
+\begin{theorem}\label{one_multilinear_of_bounded_linear_continuous}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $L\in\boundedLinearMapSet{M}{p}{N}{q}$.
+    Then $\oneMultilinearOfBoundedLinear{M}{p}{N}{q}{L}$
+        is a continuous multilinear map of order $1$
+            from $M$ with norm $p$ to $N$ with norm $q$.
+\end{theorem}
+\begin{proof}
+    Let $F=\oneMultilinearOfBoundedLinear{M}{p}{N}{q}{L}$.
+    $1\in\naturals$ by \auto{omega_empty,omega_successor}.
+    Take $C\in\reals$ such that $C\realGe 0$ and
+        for every $h\in\carrier[M]$ we have
+            $q(L(h))\realLe\realMul{C}{p(h)}$ by
+        \obv{bounded_linear_map_set_iff}.
+    Show that for every $u\in\tuples{\carrier[M]}{1}$ we have
+        $q(F(u))\realLe\realMul{C}{\multilinearProductBound{M}{p}{1}{u}}$.
+    \begin{subproof}
+        Fix $u\in\tuples{\carrier[M]}{1}$.
+        $F(u)=L(\apply{u}{0})$ by
+            \auto{one_multilinear_of_bounded_linear,
+                logical_graph_on_domain_apply}.
+        $\multilinearProductBound{M}{p}{1}{u}
+            =\apply{p}{\apply{u}{0}}$ by
+            \auto{multilinear_product_bound_one_slot}.
+        Follows by \auto{one_multilinear_of_bounded_linear_bound}.
+    \end{subproof}
+    $F\in\funs{\tuples{\carrier[M]}{1}}{\carrier[N]}$ by
+        \auto{one_multilinear_of_bounded_linear_type}.
+    $F$ is a multilinear map from $1\times\{M\}$
+        indexed by $1$ to $N$ over $\RealField$ by
+        \auto{one_multilinear_of_bounded_linear_multilinear}.
+    Follows by \auto{continuous_multilinear_map}.
+\end{proof}
+
+\subsection{The converse at the first order}
+
+Conversely, a continuous one-slot multilinear map is evaluated on the constant
+tuple at its only entry, and the result is a bounded linear map.  The constant
+tuple is the point mass at the empty index, so the slot linearity of the
+multilinear map supplies linearity of the evaluation.
+
+\begin{definition}\label{bounded_linear_of_one_multilinear}
+    % @doc graph on the source carrier sending `h` to `F(1 × {h})`; bounded linear when `F` satisfies the one-slot predicate
+    % @render \mathrm{ev}_{1}(#5)
+    % @hide M p N q
+    Let $p$ be a norm on $M$.
+    Let $q$ be a norm on $N$.
+    $\boundedLinearOfOneMultilinear{M}{p}{N}{q}{F}
+        =\graphOnDomainOp{\carrier[M]}{h}{\apply{F}{1\times\{h\}}}$.
+\end{definition}
+
+\begin{proposition}\label{bounded_linear_of_one_multilinear_type}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $F$ be a continuous multilinear map of order $1$
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Then $\boundedLinearOfOneMultilinear{M}{p}{N}{q}{F}
+        \in\funs{\carrier[M]}{\carrier[N]}$.
+\end{proposition}
+\begin{proof}
+    $F\in\funs{\tuples{\carrier[M]}{1}}{\carrier[N]}$ by
+        \auto{continuous_multilinear_map_data}.
+    Show that for every $h\in\carrier[M]$ we have
+        $\apply{F}{1\times\{h\}}\in\carrier[N]$.
+    \begin{subproof}
+        Fix $h\in\carrier[M]$.
+        $1\times\{h\}\in\funs{\Fin{1}}{\{h\}}$ by
+            \auto{constant_graph_type}.
+        $\{h\}\subseteq\carrier[M]$ by \auto{singleton_subset_intro}.
+        $1\times\{h\}\in\tuples{\carrier[M]}{1}$ by
+            \auto{funs_weaken_codom}.
+        Follows by \auto{funs_type_apply}.
+    \end{subproof}
+    Follows by
+        \auto{bounded_linear_of_one_multilinear,logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{theorem}\label{bounded_linear_of_one_multilinear_linear}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $F$ be a continuous multilinear map of order $1$
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Then $\boundedLinearOfOneMultilinear{M}{p}{N}{q}{F}$
+        is a linear map from $M$ to $N$ over $\RealField$.
+\end{theorem}
+\begin{proof}
+    Let $I=1$ and $V=I\times\{M\}$.
+    $F$ is a multilinear map from $V$ indexed by $I$ to $N$ over $\RealField$ by
+        \auto{continuous_multilinear_map_data}.
+    $M$ is a left module over $\RealField$ and
+        $N$ is a left module over $\RealField$ by \obv{real_norm_module}.
+    $\emptyset\in I$ by \auto{emptyset,suc_intro_self}.
+    $V(\emptyset)=M$ by \auto{constant_graph_application}.
+    Let $P=\ProductModule{\RealField}{I}{V}$.
+    $\carrier[P]=\funs{I}{\carrier[M]}$ by
+        \obv{constant_product_module_carrier_of_eq}.
+    $\vectorZero[M]\in\carrier[M]$ by
+        \obv{module_is_group,group_is_monoid,monoid_is_unital_magma,
+            unitalmagma_type}.
+    Let $L=\boundedLinearOfOneMultilinear{M}{p}{N}{q}{F}$.
+    Let $C=\productMonoidCarrierFamily{I}{\moduleAdditiveGroupFamily{I}{V}}$.
+    Let $x=I\times\{\vectorZero[M]\}$.
+    $x\in\funs{I}{\carrier[M]}$ by
+        \auto{singleton_subset_intro,constant_graph_type,funs_weaken_codom}.
+    Let $g=F\circ\dependentPointMassMap{I}{C}{x}{\emptyset}$.
+    $g$ is a linear map from $M$ to $N$ over $\RealField$ by
+        \auto{multilinear_map_slot_linear}.
+    $g\in\funs{\carrier[M]}{\carrier[N]}$ and
+        $L\in\funs{\carrier[M]}{\carrier[N]}$ by
+        \auto{linear_map_type,bounded_linear_of_one_multilinear_type}.
+    Show that for every $h\in\carrier[M]$ we have $L(h)=g(h)$.
+    \begin{subproof}
+        Fix $h\in\carrier[M]$.
+        Let $y=\dependentPointMass{I}{C}{x}{\emptyset}{h}$.
+        $y\in\carrier[P]$ and $\apply{y}{0}=h$ by
+            \auto{multilinear_slot_replacement_type,multilinear_map_data}.
+        $I\times\{h\}\in\funs{I}{\carrier[M]}$ by
+            \auto{singleton_subset_intro,constant_graph_type,funs_weaken_codom}.
+        For every $j\in I$ we have $\apply{y}{j}=\apply{I\times\{h\}}{j}$ by
+            \auto{suc_iff,emptyset,singleton_iff,constant_graph_application}.
+        $y=I\times\{h\}$ by \obv{typed_functions_equal_from_agreement}.
+        \begin{align*}
+            L(h)
+                &= F(I\times\{h\})
+                    \explanation{by \auto{bounded_linear_of_one_multilinear,logical_graph_on_domain_apply}} \\
+                &= F(y) \\
+                &= g(h)
+                    \explanation{by \auto{multilinear_slot_map_apply}}
+        \end{align*}
+    \end{subproof}
+    $L=g$ by \obv{typed_functions_equal_from_agreement}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{bounded_linear_of_one_multilinear_bounded}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $F$ be a continuous multilinear map of order $1$
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Then $\boundedLinearOfOneMultilinear{M}{p}{N}{q}{F}
+        \in\boundedLinearMapSet{M}{p}{N}{q}$.
+\end{theorem}
+\begin{proof}
+    Let $L=\boundedLinearOfOneMultilinear{M}{p}{N}{q}{F}$.
+    $L$ is a linear map from $M$ to $N$ over $\RealField$ by
+        \obv{bounded_linear_of_one_multilinear_linear}.
+    $1\in\naturals$ by \auto{omega_empty,omega_successor}.
+    $\emptyset\in\Fin{1}$ by \auto{emptyset,suc_intro_self}.
+    Take $C\in\reals$ such that $C\realGe 0$ and
+        for every $u\in\tuples{\carrier[M]}{1}$ we have
+            $q(F(u))\realLe\realMul{C}{\multilinearProductBound{M}{p}{1}{u}}$ by
+        \obv{continuous_multilinear_map_bound}.
+    Show that for every $h\in\carrier[M]$ we have
+        $q(L(h))\realLe\realMul{C}{p(h)}$.
+    \begin{subproof}
+        Fix $h\in\carrier[M]$.
+        Let $u=1\times\{h\}$.
+        $u\in\tuples{\carrier[M]}{1}$ by
+            \auto{singleton_subset_intro,constant_graph_type,funs_weaken_codom}.
+        $L(h)=F(u)$ by
+            \auto{bounded_linear_of_one_multilinear,
+                logical_graph_on_domain_apply}.
+        $\multilinearProductBound{M}{p}{1}{u}=p(h)$ by
+            \auto{multilinear_product_bound_one_slot,constant_graph_application}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{bounded_linear_map_set_iff}.
+\end{proof}
+
+\subsection{The second order: continuous bilinear forms}
+
+The second derivative form of a point of the iterated operator space is
+bilinear, and the two operator bounds give the product bound.  This is the
+two-slot instance of the continuous multilinear bound, written in the pair
+representation of the bilinear interface.
+
+\begin{theorem}\label{second_derivative_form_continuous_bilinear_bound}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $T\in\carrier[\iteratedOperatorModule{M}{p}{N}{q}]$.
+    Let $B=\secondDerivativeForm{M}{p}{N}{q}{T}$.
+    Then $B$ is a bilinear map from $M$ and $M$ to $N$ over $\RealField$ and
+        there exists $C\in\reals$ such that
+            $C\realGe 0$ and
+            for every $h,k\in\carrier[M]$ we have
+                $q(B(h,k))\realLe\realMul{C}{\realMul{p(h)}{p(k)}}$.
+\end{theorem}
+\begin{proof}
+    $B$ is a bilinear map from $M$ and $M$ to $N$ over $\RealField$ by
+        \auto{second_derivative_form_is_bilinear}.
+    Let $C=\apply{\iteratedOperatorNorm{M}{p}{N}{q}}{T}$.
+    $\iteratedOperatorNorm{M}{p}{N}{q}$ is a norm on
+        $\iteratedOperatorModule{M}{p}{N}{q}$ by
+        \auto{iterated_operator_norm_is_norm}.
+    $T\in\carrier[\iteratedOperatorModule{M}{p}{N}{q}]$.
+    $C\in\reals$ by
+        \auto{real_norm_graph,funs_type_apply}.
+    $C\realGe 0$ by
+        \auto{real_norm_nonnegative}.
+    Show that for every $h,k\in\carrier[M]$ we have
+        $q(B(h,k))\realLe\realMul{C}{\realMul{p(h)}{p(k)}}$.
+    \begin{subproof}
+        Fix $h,k\in\carrier[M]$.
+        $B(h,k)=\secondDerivativeValue{M}{p}{N}{q}{T}{h}{k}$ by
+            \auto{second_derivative_form_value}.
+        Follows by \auto{second_derivative_value_bound}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{second_derivative_continuous_bilinear}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $B_0=\BoundedLinearModule{M}{p}{N}{q}$ and
+        $s=\operatorNorm{M}{p}{N}{q}$.
+    Let $D=\frechetDerivative{M}{p}{N}{q}{f}$.
+    Let $J=\frechetDerivative{M}{p}{B_0}{s}{D}$.
+    Let $x\in\dom{J}$.
+    Let $B=\secondDerivativeForm{M}{p}{N}{q}{J(x)}$.
+    Then $B$ is a bilinear map from $M$ and $M$ to $N$ over $\RealField$ and
+        there exists $C\in\reals$ such that
+            $C\realGe 0$ and
+            for every $h,k\in\carrier[M]$ we have
+                $q(B(h,k))\realLe\realMul{C}{\realMul{p(h)}{p(k)}}$.
+\end{theorem}
+\begin{proof}
+    $s$ is a norm on $B_0$ by \auto{operator_norm_is_norm}.
+    $J(x)\in\carrier[\BoundedLinearModule{M}{p}{B_0}{s}]$ by
+        \auto{frechet_derivative_map_value_type}.
+    $\iteratedOperatorModule{M}{p}{N}{q}
+        =\BoundedLinearModule{M}{p}{B_0}{s}$ by
+        \auto{iterated_operator_module}.
+    $J(x)\in\carrier[\iteratedOperatorModule{M}{p}{N}{q}]$ by \auto.
+    Follows by \auto{second_derivative_form_continuous_bilinear_bound}.
+\end{proof}

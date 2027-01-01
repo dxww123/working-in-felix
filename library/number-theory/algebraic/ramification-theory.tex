@@ -1,0 +1,2037 @@
+\import{number-theory/integer-powers.tex}
+\import{number-theory/algebraic/minkowski-class-group.tex}
+\import{algebra/field/galois-fundamental.tex}
+\import{algebra/field/primitive-element.tex}
+\import{algebra/ring/cohen-seidenberg.tex}
+\import{algebra/ring/chinese-remainder.tex}
+\import{algebra/ring/isomorphism-theorems.tex}
+\import{algebra/monoid/finite-fold-fibre.tex}
+\import{algebra/monoid/finite-fold-constant-card-power.tex}
+\import{algebra/monoid/finite-fold-union.tex}
+\import{algebra/ring/akizuki-hopkins.tex}
+\import{algebra/ring/euclidean-pid.tex}
+\import{algebra/polynomial/euclidean.tex}
+\import{algebra/magma-type-bridges.tex}
+\import{algebra/ring/ring-hom-interfaces.tex}
+\import{nat/power-base-values.tex}
+\import{algebra/polynomial/monic-left.tex}
+
+\section{Ramification theory, Kummer--Dedekind, and Frobenius elements}
+
+For an extension $j:K\to L$ of number fields with rings of integers
+$A=\RingOfIntegers{K}{\iota_K}$ and $B=\RingOfIntegers{L}{\iota_L}$, every
+nonzero prime ideal $P$ of $A$ extends to a nonzero ideal
+$\IdealExtension{A}{B}{h}{P}$ of $B$ that factors uniquely into prime ideals
+lying over $P$.  Combining the finiteness of the ideal class group with the
+multiplicativity of ideal norms yields the norm-extension law
+$\IdealNorm{L}{\iota_L}{\IdealExtension{A}{B}{h}{I}}=
+\naturalPow{\IdealNorm{K}{\iota_K}{I}}{[L:K]}$ and hence the fundamental
+ramification identity $\sum_{Q\mid P}e(Q/P)f(Q/P)=[L:K]$.  We then establish
+the Kummer--Dedekind factorization theorem for monogenic extensions, and for
+Galois extensions prove transitivity of $\GaloisGroup{K}{L}{j}$ on primes
+above $P$, the $efg=[L:K]$ identity, the structure of decomposition and
+inertia groups, and the existence, uniqueness, and conjugation law of
+Frobenius elements at unramified primes.
+
+\subsection{Extensions of number fields, ideal norms, and ramification invariants}
+
+\begin{definition}[Residue field embedding]\label{residue_field_embedding}
+    % @doc induced ring homomorphism `A/P -> B/Q` along `h : A -> B` when `P subseteq h^{-1}(Q)`
+    % @render \overset{¯}{#3}_{#5/#4}
+    % @hide #1 #2
+    $\ResidueFieldEmbedding{A}{B}{h}{P}{Q}=
+        \ringQuotientLift{
+            \groupQuotientProjection{\AdditiveGroup{B}}{Q}\circ h}{A}{P}$.
+\end{definition}
+
+\begin{definition}[Primes lying above a prime ideal]\label{primes_above}
+    % @doc set of prime ideals `Q` of `B` whose contraction along `h : A -> B` equals `P`
+    % @render \mathrm{Primes}_{#2}(#4)
+    % @hide #1 #3
+    $\PrimesAbove{A}{B}{h}{P}=
+        \{Q\in\pow{\carrier[B]}\mid
+            \text{$Q$ is a prime ideal of $B$ and
+                $\IdealContraction{A}{B}{h}{Q}=P$}\}$.
+\end{definition}
+
+\begin{definition}[Ramification index]\label{ramification_index}
+    % @doc ramification index `e(Q/P)` of a prime `Q` over `P` along `h : A -> B` · largest `k` with `h_*(P) subseteq Q^k`
+    % @render e(#5/#4)
+    % @hide #1 #2 #3
+    Let $B$ be a ring.
+    $\RamificationIndex{A}{B}{h}{P}{Q}=
+        \choice{\{k\in\naturals\mid\text{
+            $\IdealExtension{A}{B}{h}{P}\subseteq
+                \monoidPower{\IdealProductMonoid{B}}{Q}{k}$ and
+            it is not the case that
+            $\IdealExtension{A}{B}{h}{P}\subseteq
+                \monoidPower{\IdealProductMonoid{B}}{Q}{\suc{k}}$}\}}$.
+\end{definition}
+
+\begin{definition}[Inertia degree]\label{inertia_degree}
+    % @doc inertia degree `f(Q/P)` of a prime `Q` over `P` along `h : A -> B` · degree `[B/Q : A/P]` of the residue field extension
+    % @render f(#5/#4)
+    % @hide #1 #2 #3
+    $\InertiaDegree{A}{B}{h}{P}{Q}=
+        \FieldExtDeg{\DivisionRingFromUnits{\QuotientRing{A}{P}}}{
+            \DivisionRingFromUnits{\QuotientRing{B}{Q}}}{
+            \ResidueFieldEmbedding{A}{B}{h}{P}{Q}}$.
+\end{definition}
+
+\begin{lemma}[Strict monotonicity of natural-number powers]\label{natural_power_injective_properties}
+    Let $q,m,n\in\naturals$.
+    Then
+    (if $q\natGe 2$ and $\naturalPow{q}{m}=\naturalPow{q}{n}$ then $m=n$) and
+    (if $n\neq\emptyset$ and $\naturalPow{m}{n}=\naturalPow{q}{n}$ then $m=q$).
+\end{lemma}
+\begin{proof}
+    Show that for all $q_0,m_0,n_0\in\naturals$ such that $q_0\natGe 2$ and $m_0\natLt n_0$
+        we have $\naturalPow{q_0}{m_0}\natLt\naturalPow{q_0}{n_0}$.
+    \begin{subproof}
+        Fix $q_0,m_0,n_0\in\naturals$. Assume $q_0\natGe 2$ and $m_0\natLt n_0$.
+        $q_0\neq\emptyset$ and $q_0\neq 1$ and $q_0\natGt 1$ by
+            \auto{suc_iff,omega_empty,subseteq,in_irrefl}.
+        Let $E=\{k\in\naturals\mid
+            \text{for every $m_1\in\naturals$ we have
+                $\naturalPow{q_0}{m_1}\in\naturalPow{q_0}{m_1+\suc{k}}$}\}$.
+        Show that $\emptyset\in E$.
+        \begin{subproof}
+            For every $m_1\in\naturals$ we have
+                $\naturalPow{q_0}{m_1}\neq\emptyset$ and
+                $\naturalPow{q_0}{m_1+1}=
+                    \naturalMul{\naturalPow{q_0}{m_1}}{q_0}$ and
+                $\naturalPow{q_0}{m_1}=\naturalMul{\naturalPow{q_0}{m_1}}{1}\in
+                    \naturalMul{\naturalPow{q_0}{m_1}}{q_0}$ by
+                \auto{natural_power_addition,natural_power_successor,
+                    natural_power_zero,natural_power_type,natural_power_nonzero,
+                    natural_multiplication_one_right,
+                    natural_multiplication_strict_right,
+                    natural_multiplication_commutative,omega_empty}.
+            Follows by \auto{omega_empty,logical_separation_iff}.
+        \end{subproof}
+        Show that for every $k\in E$ we have $\suc{k}\in E$.
+        \begin{subproof}
+            Fix $k\in E$.
+            $k\in\naturals$ and $\suc{k}\in\naturals$ by
+                \auto{logical_separation_iff,omega_successor}.
+            Show that for every $m_1\in\naturals$ we have
+                $\naturalPow{q_0}{m_1}\in\naturalPow{q_0}{m_1+\natPlusTwo{k}}$.
+            \begin{subproof}
+                Fix $m_1\in\naturals$.
+                $\naturalPow{q_0}{m_1}\in\naturalPow{q_0}{m_1+\suc{k}}$ by
+                    \auto{logical_separation_iff}.
+                $m_1+\suc{k}\in\naturals$ and
+                    $(m_1+\suc{k})+1=m_1+\natPlusTwo{k}$ by
+                    \auto{num_addition_on_naturals,num_addition_successor_right,
+                        num_addition_zero_right,omega_empty,omega_successor}.
+                $\naturalPow{q_0}{m_1+\suc{k}}\in\naturalPow{q_0}{(m_1+\suc{k})+1}$ by
+                    \auto{logical_separation_iff}.
+                Follows by \auto{natural_number_is_ordinal,
+                    ordinal_transitivity,natural_power_type,
+                    num_addition_on_naturals,omega_successor}.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $E$ is an inductive set and $\naturals\subseteq E$ by
+            \auto{inductive_set,omega_minimal,subseteq}.
+        $m_0\natLe n_0$ by
+            \auto{natural_lt_implies_le}.
+        Take $d\in\naturals$ such that $n_0=m_0+d$ by
+            \auto{natural_additive_difference}.
+        $d\neq\emptyset$ by \auto{num_addition_zero_right,in_irrefl}.
+        Take $k\in\naturals$ such that $d=\suc{k}$ by
+            \auto{natural_zero_or_successor}.
+        Follows by \auto{subseteq,logical_separation_iff}.
+    \end{subproof}
+    Show that for all $a_0,b_0,n_1\in\naturals$ such that $n_1\neq\emptyset$ and $a_0\natLt b_0$
+        we have $\naturalPow{a_0}{n_1}\natLt\naturalPow{b_0}{n_1}$.
+    \begin{subproof}
+        Fix $a_0,b_0,n_1\in\naturals$. Assume $n_1\neq\emptyset$ and $a_0\natLt b_0$.
+        $b_0\neq\emptyset$ by \auto{emptyset}.
+        Let $F=\{k\in\naturals\mid
+            \naturalPow{a_0}{\suc{k}}\in\naturalPow{b_0}{\suc{k}}\}$.
+        $\emptyset\in F$ by
+            \auto{omega_empty,logical_separation_iff,natural_power_successor,
+                natural_power_zero,natural_multiplication_one_left}.
+        Show that for every $k\in F$ we have $\suc{k}\in F$.
+        \begin{subproof}
+            Fix $k\in F$.
+            $k\in\naturals$ and $\suc{k}\in\naturals$ by
+                \auto{logical_separation_iff,omega_successor}.
+            $\naturalPow{a_0}{\suc{k}}\in\naturalPow{b_0}{\suc{k}}$ by
+                \auto{logical_separation_iff}.
+            $\naturalPow{a_0}{\natPlusTwo{k}}=
+                \naturalMul{\naturalPow{a_0}{\suc{k}}}{a_0}$ and
+                $\naturalPow{b_0}{\natPlusTwo{k}}=
+                \naturalMul{\naturalPow{b_0}{\suc{k}}}{b_0}$ by
+                \auto{natural_power_successor}.
+            \begin{byCase}
+            \caseOf{$a_0=\emptyset$.}
+                $\naturalPow{a_0}{\natPlusTwo{k}}=\emptyset$ and
+                    $\naturalPow{b_0}{\natPlusTwo{k}}\neq\emptyset$ by
+                    \auto{natural_power_zero_base_successor,
+                        natural_power_nonzero,omega_successor}.
+                $\naturalPow{a_0}{\natPlusTwo{k}}\in\naturalPow{b_0}{\natPlusTwo{k}}$ by
+                    \auto{natural_nonzero_contains_zero,natural_power_type,omega_successor}.
+                Follows by \auto{logical_separation_iff}.
+            \caseOf{$a_0\neq\emptyset$.}
+                $\naturalMul{\naturalPow{a_0}{\suc{k}}}{a_0}\in
+                    \naturalMul{\naturalPow{b_0}{\suc{k}}}{a_0}$ and
+                    $\naturalMul{\naturalPow{b_0}{\suc{k}}}{a_0}\in
+                    \naturalMul{\naturalPow{b_0}{\suc{k}}}{b_0}$ by
+                    \auto{natural_multiplication_strict_right,
+                        natural_multiplication_commutative,
+                        natural_power_type,natural_power_nonzero}.
+                $\naturalPow{a_0}{\natPlusTwo{k}}\in\naturalPow{b_0}{\natPlusTwo{k}}$ by
+                    \auto{natural_number_is_ordinal,ordinal_transitivity,
+                        natural_multiplication_closed,natural_power_type}.
+                Follows by \auto{logical_separation_iff}.
+            \end{byCase}
+        \end{subproof}
+        $F$ is an inductive set and $\naturals\subseteq F$ by
+            \auto{inductive_set,omega_minimal,subseteq}.
+        Take $k\in\naturals$ such that $n_1=\suc{k}$ by
+            \auto{natural_zero_or_successor}.
+        Follows by \auto{subseteq,logical_separation_iff}.
+    \end{subproof}
+    Follows by \auto{ordinal_in_trichotomy,natural_number_is_ordinal,in_irrefl}.
+\end{proof}
+
+\begin{lemma}[Nonzero powers, monotonicity, and finite products of ideals]\label{ideal_power_and_product_props}
+    Let $R$ be a commutative ring. Let $M=\IdealProductMonoid{R}$.
+    Then
+    \begin{enumerate}
+        \item for every $I$ such that $I$ is an ideal of $R$ we have
+            for all $a,b\in\naturals$ such that $a\natLe b$
+            we have $\monoidPower{M}{I}{b}\subseteq\monoidPower{M}{I}{a}$
+        \item if $R$ is an integral domain then
+            for all $I,J$ such that $I$ is an ideal of $R$ and $J$ is an ideal of $R$ and
+            $I\neq\{0_{R}\}$ and $J\neq\{0_{R}\}$ we have
+            $\idealProduct{R}{I}{J}\neq\{0_{R}\}$ and
+            (for every $k\in\naturals$ we have $\monoidPower{M}{I}{k}\neq\{0_{R}\}$)
+        \item for every $I$ such that $I$ is an ideal of $R$ we have
+            for every $x\in I$ we have
+            for every $k\in\naturals$ such that $k\neq\emptyset$ we have
+            $\ringPower{R}{x}{k}\in I$
+        \item for every finite set $S$ we have
+            for every $f\in\funs{S}{\RingIdealSet{R}}$ we have
+            for every $s\in S$ we have $\finiteFold{M}{S}{f}\subseteq f(s)$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring and $M$ is an exact monoid and
+        (for all $I,J\in\carrier[M]$ we have $\mul[M](I,J)=\mul[M](J,I)$) by
+        \auto{commutative_ring_is_ring,ideal_product_monoid_is_exact,
+            ideal_product_monoid_commutative}.
+    Show that for every $I$ such that $I$ is an ideal of $R$ we have
+        for all $a,b\in\naturals$ such that $a\natLe b$ we have
+        $\monoidPower{M}{I}{b}\subseteq\monoidPower{M}{I}{a}$.
+    \begin{subproof}
+        Fix $I$. Assume $I$ is an ideal of $R$.
+        Let $E=\{d\in\naturals\mid
+            \text{for every $a\in\naturals$ we have
+                $\monoidPower{M}{I}{a+d}\subseteq\monoidPower{M}{I}{a}$}\}$.
+        $\emptyset\in E$ by
+            \auto{omega_empty,logical_separation_iff,num_addition_zero_right,
+                subseteq_refl}.
+        Show that for every $d\in E$ we have $\suc{d}\in E$.
+        \begin{subproof}
+            Fix $d\in E$.
+            $d\in\naturals$ and $\suc{d}\in\naturals$ by
+                \auto{logical_separation_iff,omega_successor}.
+            Show that for every $a\in\naturals$ we have
+                $\monoidPower{M}{I}{a+\suc{d}}\subseteq\monoidPower{M}{I}{a}$.
+            \begin{subproof}
+                Fix $a\in\naturals$.
+                $a+d\in\naturals$ and $a+\suc{d}=\suc{a+d}$ by
+                    \auto{num_addition_on_naturals,num_addition_successor_right}.
+                $\monoidPower{M}{I}{\suc{a+d}}\subseteq\monoidPower{M}{I}{a+d}$ and
+                    $\monoidPower{M}{I}{a+d}\subseteq\monoidPower{M}{I}{a}$ by
+                    \auto{ideal_monoid_power_props,logical_separation_iff}.
+                Follows by \auto{subseteq_transitive}.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $E$ is an inductive set and $\naturals\subseteq E$ by
+            \auto{inductive_set,omega_minimal,subseteq}.
+        Follows by \auto{natural_subseteq_iff_additive_difference,subseteq,
+            logical_separation_iff}.
+    \end{subproof}
+    Show that if $R$ is an integral domain then
+        for all $I,J$ such that $I$ is an ideal of $R$ and $J$ is an ideal of $R$ and
+        $I\neq\{0_{R}\}$ and $J\neq\{0_{R}\}$ we have
+        $\idealProduct{R}{I}{J}\neq\{0_{R}\}$ and
+        (for every $k\in\naturals$ we have $\monoidPower{M}{I}{k}\neq\{0_{R}\}$).
+    \begin{subproof}
+        Assume $R$ is an integral domain.
+        Show that for all $I_1,J_1$ such that $I_1$ is an ideal of $R$ and $J_1$ is an ideal of $R$ and
+            $I_1\neq\{0_{R}\}$ and $J_1\neq\{0_{R}\}$ we have
+            $\idealProduct{R}{I_1}{J_1}\neq\{0_{R}\}$.
+        \begin{subproof}
+            Fix $I_1,J_1$. Assume $I_1$ is an ideal of $R$ and $J_1$ is an ideal of $R$ and
+                $I_1\neq\{0_{R}\}$ and $J_1\neq\{0_{R}\}$.
+            Take $x\in I_1$ such that $x\neq 0_{R}$ by
+                \auto{ideal,two_sided_ideal,left_ideal_additive_subgroup,
+                    subgroup_neutral,additive_group_fields,singleton_iff,setext}.
+            Take $y\in J_1$ such that $y\neq 0_{R}$ by
+                \auto{ideal,two_sided_ideal,left_ideal_additive_subgroup,
+                    subgroup_neutral,additive_group_fields,singleton_iff,setext}.
+            $x*_{R}y\in\idealProduct{R}{I_1}{J_1}$ and $x*_{R}y\neq 0_{R}$ by
+                \auto{ideal_mul_mem_of_mem,integral_domain_no_zero_divisors,
+                    ideal,two_sided_ideal,left_ideal_subseteq_carrier,subseteq}.
+            Follows by \auto{singleton_iff}.
+        \end{subproof}
+        Fix $I,J$. Assume $I$ is an ideal of $R$ and $J$ is an ideal of $R$ and
+            $I\neq\{0_{R}\}$ and $J\neq\{0_{R}\}$.
+        $\idealProduct{R}{I}{J}\neq\{0_{R}\}$ by \auto.
+        Let $F=\{k\in\naturals\mid\monoidPower{M}{I}{k}\neq\{0_{R}\}\}$.
+        $\emptyset\in F$ by
+            \auto{omega_empty,logical_separation_iff,monoid_power_zero,
+                ideal_product_monoid_fields,integral_domain_nontrivial,
+                ring_one_type,singleton_iff}.
+        Show that for every $k\in F$ we have $\suc{k}\in F$.
+        \begin{subproof}
+            Fix $k\in F$.
+            $k\in\naturals$ and $\suc{k}\in\naturals$ and
+                $\monoidPower{M}{I}{k}$ is an ideal of $R$ and
+                $\monoidPower{M}{I}{k}\neq\{0_{R}\}$ and
+                $\monoidPower{M}{I}{\suc{k}}=\idealProduct{R}{\monoidPower{M}{I}{k}}{I}$ by
+                \auto{logical_separation_iff,omega_successor,ideal_monoid_power_props}.
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $F$ is an inductive set and $\naturals\subseteq F$ by
+            \auto{inductive_set,omega_minimal,subseteq}.
+        Follows by \auto{subseteq,logical_separation_iff}.
+    \end{subproof}
+    Show that for every $I$ such that $I$ is an ideal of $R$ we have
+        for every $x\in I$ we have
+        for every $k\in\naturals$ such that $k\neq\emptyset$ we have
+        $\ringPower{R}{x}{k}\in I$.
+    \begin{subproof}
+        Fix $I$. Assume $I$ is an ideal of $R$. Fix $x\in I$.
+        $x\in\carrier[R]$ by
+            \auto{ideal,two_sided_ideal,left_ideal_subseteq_carrier,subseteq}.
+        Let $G=\{k\in\naturals\mid\ringPower{R}{x}{\suc{k}}\in I\}$.
+        $\emptyset\in G$ by
+            \auto{omega_empty,logical_separation_iff,ring_power_one}.
+        Show that for every $k\in G$ we have $\suc{k}\in G$.
+        \begin{subproof}
+            Fix $k\in G$.
+            $k\in\naturals$ and $\suc{k}\in\naturals$ and
+                $\ringPower{R}{x}{\suc{k}}\in I$ by
+                \auto{logical_separation_iff,omega_successor}.
+            $\ringPower{R}{x}{\natPlusTwo{k}}=\ringPower{R}{x}{\suc{k}}*_{R}x$ by
+                \auto{ring_power_successor}.
+            $\ringPower{R}{x}{\natPlusTwo{k}}\in I$ by
+                \auto{ideal,two_sided_ideal,right_ideal_expanded_iff}.
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $G$ is an inductive set and $\naturals\subseteq G$ by
+            \auto{inductive_set,omega_minimal,subseteq}.
+        Follows by \auto{natural_zero_or_successor,subseteq,
+            logical_separation_iff}.
+    \end{subproof}
+    Show that for every finite set $S$ we have
+        for every $f\in\funs{S}{\RingIdealSet{R}}$ we have
+        for every $s\in S$ we have $\finiteFold{M}{S}{f}\subseteq f(s)$.
+    \begin{subproof}
+        Fix $S$. Assume $S$ is finite. Fix $f\in\funs{S}{\RingIdealSet{R}}$. Fix $s\in S$.
+        Let $S'=S\setminus\{s\}$.
+        $S'$ is finite and $S=\cons{s}{S'}$ and $s\notin S'$ and
+            $\carrier[M]=\RingIdealSet{R}$ by
+            \auto{subseteq_finite_is_finite,setminus_subseteq,setminus,
+                singleton_iff,cons_iff,setext,ideal_product_monoid_fields}.
+        $\restrl{f}{S'}\in\funs{S'}{\carrier[M]}$ and
+            $f\in\funs{\cons{s}{S'}}{\carrier[M]}$ by
+            \auto{funs_restrl,setminus_subseteq}.
+        $\finiteFold{M}{S'}{\restrl{f}{S'}}\in\RingIdealSet{R}$ and
+            $f(s)\in\RingIdealSet{R}$ by
+            \auto{monoid_finite_fold_canonical,funs_type_apply}.
+        $\finiteFold{M}{S}{f}=
+            \idealProduct{R}{\finiteFold{M}{S'}{\restrl{f}{S'}}}{f(s)}$ by
+            \auto{monoid_finite_fold_fresh_adjoin,ideal_product_monoid_fields,
+                logical_binary_graph_on_apply}.
+        $\finiteFold{M}{S'}{\restrl{f}{S'}}$ is an ideal of $R$ and
+            $f(s)$ is an ideal of $R$ by
+            \auto{ring_ideal_set,logical_separation_iff}.
+        Follows by \auto{ideal_mul_le_inter,inter_elim_right,subseteq}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Ring-of-integers restriction for an extension of number fields]\label{number_field_extension_integers_map}
+    Suppose $K$ is a number field along $\iota_K$ and
+        $L$ is a number field along $\iota_L$.
+    Suppose $j$ is a field extension from $K$ to $L$ and
+        $j\circ\iota_K=\iota_L$.
+    Let $A=\RingOfIntegers{K}{\iota_K}$,
+        $B=\RingOfIntegers{L}{\iota_L}$, and
+        $h=\restrl{j}{\carrier[A]}$.
+    Then
+    \begin{enumerate}
+        \item $j$ is a finite-degree extension from $K$ to $L$
+        \item $j$ is a separable extension from $K$ to $L$
+        \item $\FieldExtDeg{K}{L}{j}\in\naturals$
+        \item $\FieldExtDeg{K}{L}{j}\neq\emptyset$
+        \item $h$ is a ring homomorphism from $A$ to $B$
+        \item $h$ is injective
+        \item $h$ is an integral homomorphism from $A$ to $B$
+        \item $\img{j}{\carrier[A]}=\carrier[B]\inter\img{j}{\carrier[K]}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $K$ is a field and $L$ is a field and
+        $\iota_K$ is a finite-degree extension from $\RationalField$ to $K$ and
+        $\iota_L$ is a finite-degree extension from $\RationalField$ to $L$ and
+        $\iota_L$ is a separable extension from $\RationalField$ to $L$ by
+        \obv{number_field_guards}.
+    $\iota_K$ is a field extension from $\RationalField$ to $K$ and
+        $\iota_L$ is a field extension from $\RationalField$ to $L$ by
+        \obv{finite_field_extension}.
+    $j$ is a separable extension from $K$ to $L$ by
+        \auto{separable_extension_tower_top_and_bottom}.
+    Show that $j$ is a finite-degree extension from $K$ to $L$.
+    \begin{subproof}
+        Let $V_Q=\ExtensionVectorSpace{\RationalField}{L}{\iota_L}$ and
+            $V_K=\ExtensionVectorSpace{K}{L}{j}$.
+        $V_Q$ is a left module over $\RationalField$ and
+            $V_K$ is a left module over $K$ and
+            $\carrier[V_Q]=\carrier[L]$ and $\carrier[V_K]=\carrier[L]$ by
+            \auto{extension_vector_space_is_exact_left_module,
+                extension_vector_space_fields}.
+        Take $I_0,v$ such that $I_0$ is finite and
+            $v$ spans $V_Q$ over $\RationalField$ indexed by $I_0$ by
+            \auto{finite_field_extension,finite_dimensional_iff_finite_spanning_family,
+                rational_field_properties,field_is_division_ring}.
+        $v\in\funs{I_0}{\carrier[V_Q]}$ and
+            $\linearCombinationMap{\RationalField}{I_0}{V_Q}{v}\in
+                \surj{\carrier[\FreeModule{\RationalField}{I_0}]}{\carrier[V_Q]}$ by
+            \auto{indexed_module_spanning,module_surjection}.
+        Show that $\linearCombinationMap{K}{I_0}{V_K}{v}$ is a module surjection from
+            $\FreeModule{K}{I_0}$ to $V_K$ over $K$.
+        \begin{subproof}
+            $v\in\funs{I_0}{\carrier[V_K]}$ by \auto.
+            $\linearCombinationMap{K}{I_0}{V_K}{v}$ is a linear map from
+                $\FreeModule{K}{I_0}$ to $V_K$ over $K$ and
+                $\linearCombinationMap{K}{I_0}{V_K}{v}\in
+                    \funs{\carrier[\FreeModule{K}{I_0}]}{\carrier[V_K]}$ by
+                \auto{linear_combination_map_linear,linear_map_type,
+                    field_is_commutative_ring,commutative_ring_is_ring}.
+            Show that for every $y\in\carrier[V_K]$ there exists
+                $c_K\in\carrier[\FreeModule{K}{I_0}]$ such that
+                $\apply{\linearCombinationMap{K}{I_0}{V_K}{v}}{c_K}=y$.
+            \begin{subproof}
+                Fix $y\in\carrier[V_K]$.
+                Take $c\in\carrier[\FreeModule{\RationalField}{I_0}]$ such that
+                    $\apply{\linearCombinationMap{\RationalField}{I_0}{V_Q}{v}}{c}=y$ by
+                    \auto{surj}.
+                $c\in\funs{I_0}{\carrier[\RationalField]}$ by
+                    \auto{finite_coordinate_module_eq_free_module,
+                        coordinate_module_carrier,rational_field_properties,
+                        field_is_commutative_ring,commutative_ring_is_ring}.
+                Let $c_K=\iota_K\circ c$.
+                $c_K\in\funs{I_0}{\carrier[K]}$ and
+                    $c_K\in\carrier[\FreeModule{K}{I_0}]$ by
+                    \auto{field_extension_guards,ring_hom_type,funs_circ,
+                        finite_coordinate_module_eq_free_module,
+                        coordinate_module_carrier,field_is_commutative_ring,
+                        commutative_ring_is_ring}.
+                Let $w_Q=\graphOnDomainOp{I_0}{i}{\apply{\iota_L}{c(i)}*_{L}v(i)}$ and
+                    $w_K=\graphOnDomainOp{I_0}{i}{\apply{j}{c_K(i)}*_{L}v(i)}$.
+                $w_Q\in\funs{I_0}{\carrier[L]}$ and
+                    $y=\finiteSum{\AdditiveGroup{L}}{I_0}{w_Q}$ and
+                    $w_K\in\funs{I_0}{\carrier[L]}$ and
+                    $\apply{\linearCombinationMap{K}{I_0}{V_K}{v}}{c_K}=
+                        \finiteSum{\AdditiveGroup{L}}{I_0}{w_K}$ by
+                    \auto{extension_finite_combination_sum}.
+                For every $i\in I_0$ we have $w_Q(i)=w_K(i)$ by
+                    \auto{logical_graph_on_domain_apply,circ_apply,
+                        field_extension_guards,ring_hom_type,funs_is_function,
+                        funs,funs_ran,funs_type_apply}.
+                $w_Q=w_K$ by \obv{typed_functions_equal_from_agreement}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{module_surjection,surj}.
+        \end{subproof}
+        $v$ spans $V_K$ over $K$ indexed by $I_0$ by
+            \auto{indexed_module_spanning,field_is_commutative_ring,
+                commutative_ring_is_ring}.
+        $V_K$ is finite-dimensional over $K$ by
+            \auto{finite_dimensional_iff_finite_spanning_family,field_is_division_ring}.
+        Follows by \auto{finite_field_extension}.
+    \end{subproof}
+    $\FieldExtDeg{K}{L}{j}\in\naturals$ and $\FieldExtDeg{K}{L}{j}\neq\emptyset$ by
+        \auto{finite_field_extension_iff_degree,field_extension_degree_nonzero,
+            field_ext_deg_eq}.
+    Let $e_K=\iota_K\circ\identity{\Integers}$ and
+        $e_L=\iota_L\circ\identity{\Integers}$.
+    $A$ is an integral domain and $B$ is an integral domain and
+        $A$ is a commutative ring and $B$ is a commutative ring and
+        $A$ is a ring and $B$ is a ring and
+        $K$ is a commutative ring and $K$ is a ring and
+        $L$ is a commutative ring and $L$ is a ring and
+        $\carrier[A]=\RingOfIntegersCarrier{K}{\iota_K}$ and
+        $\carrier[B]=\RingOfIntegersCarrier{L}{\iota_L}$ and
+        $\carrier[A]\subseteq\carrier[K]$ and
+        $\carrier[B]\subseteq\carrier[L]$ by
+        \auto{ring_of_integers_properties,subring,subgroup,additive_group_fields,
+            integral_domain_is_commutative_ring,commutative_ring_is_ring,
+            field_is_commutative_ring}.
+    $\IntegerRing$ is a commutative ring and $\IntegerRing$ is a ring and
+        $e_K$ is a ring homomorphism from $\IntegerRing$ to $K$ and
+        $e_L$ is a ring homomorphism from $\IntegerRing$ to $L$ and
+        $j\circ e_K=e_L$ by
+        \auto{integer_ring_is_integral_domain,integral_domain_is_commutative_ring,
+            commutative_ring_is_ring,ring_hom_composition,circ_assoc,
+            field_extension_guards,ring_hom_type,
+            integer_fraction_field_iso_rational_field}.
+    Show that $\img{j}{\carrier[A]}=\carrier[B]\inter\img{j}{\carrier[K]}$.
+    \begin{subproof}
+        Show that for every $a\in\carrier[A]$ we have $j(a)\in\carrier[B]$.
+        \begin{subproof}
+            Fix $a\in\carrier[A]$.
+            $a\in\carrier[K]$ and $a$ is integral over $\IntegerRing$ in $K$ along $e_K$ by
+                \auto{ring_of_integers_carrier,integral_closure_iff,subseteq}.
+            Take $f\in\carrier[\PolynomialRing{\IntegerRing}]$ such that
+                $f$ is monic over $\IntegerRing$ and
+                $\polynomialEval{K}{\polynomialChangeRing{\IntegerRing}{K}{e_K}{f}}{a}=0_{K}$ by
+                \auto{integral_element}.
+            $f\in\funs{\naturals}{\carrier[\IntegerRing]}$ and
+                $\supportOn{\naturals}{f}{0_{\IntegerRing}}$ is finite by
+                \auto{polynomial_ring_member_iff}.
+            $\polynomialChangeRing{\IntegerRing}{K}{e_K}{f}\in\carrier[\PolynomialRing{K}]$ and
+                $\polynomialChangeRing{\IntegerRing}{K}{e_K}{f}=e_K\circ f$ and
+                $\polynomialChangeRing{\IntegerRing}{L}{e_L}{f}=e_L\circ f$ by
+                \auto{ring_hom_change_ring_monic,field_is_division_ring,
+                    division_ring_nontrivial_proposition,
+                    polynomial_eval_along_ring_hom,ring_zero_type}.
+            $\polynomialChangeRing{K}{L}{j}{\polynomialChangeRing{\IntegerRing}{K}{e_K}{f}}=
+                j\circ(e_K\circ f)=\polynomialChangeRing{\IntegerRing}{L}{e_L}{f}$ by
+                \auto{polynomial_eval_along_ring_hom,circ_assoc,
+                    field_extension_guards,ring_zero_type}.
+            $\polynomialEval{L}{\polynomialChangeRing{\IntegerRing}{L}{e_L}{f}}{j(a)}=
+                j(\polynomialEval{K}{\polynomialChangeRing{\IntegerRing}{K}{e_K}{f}}{a})=0_{L}$ by
+                \auto{polynomial_eval_along_ring_hom,field_extension_guards,
+                    ring_hom_zero}.
+            $j(a)\in\carrier[L]$ and
+                $j(a)$ is integral over $\IntegerRing$ in $L$ along $e_L$ by
+                \auto{integral_element,field_extension_guards,ring_hom_type,
+                    funs_type_apply}.
+            Follows by \auto{ring_of_integers_carrier,integral_closure_iff}.
+        \end{subproof}
+        Show that for every $x\in\carrier[K]$ such that $j(x)\in\carrier[B]$
+            we have $x\in\carrier[A]$.
+        \begin{subproof}
+            Fix $x\in\carrier[K]$. Assume $j(x)\in\carrier[B]$.
+            $j(x)$ is integral over $\IntegerRing$ in $L$ along $e_L$ by
+                \auto{ring_of_integers_carrier,integral_closure_iff}.
+            Take $f\in\carrier[\PolynomialRing{\IntegerRing}]$ such that
+                $f$ is monic over $\IntegerRing$ and
+                $\polynomialEval{L}{\polynomialChangeRing{\IntegerRing}{L}{e_L}{f}}{j(x)}=0_{L}$ by
+                \auto{integral_element}.
+            $f\in\funs{\naturals}{\carrier[\IntegerRing]}$ and
+                $\supportOn{\naturals}{f}{0_{\IntegerRing}}$ is finite by
+                \auto{polynomial_ring_member_iff}.
+            $\polynomialChangeRing{\IntegerRing}{K}{e_K}{f}\in\carrier[\PolynomialRing{K}]$ and
+                $\polynomialChangeRing{\IntegerRing}{K}{e_K}{f}=e_K\circ f$ and
+                $\polynomialChangeRing{\IntegerRing}{L}{e_L}{f}=e_L\circ f$ by
+                \auto{ring_hom_change_ring_monic,field_is_division_ring,
+                    division_ring_nontrivial_proposition,
+                    polynomial_eval_along_ring_hom,ring_zero_type}.
+            $\polynomialChangeRing{K}{L}{j}{\polynomialChangeRing{\IntegerRing}{K}{e_K}{f}}=
+                j\circ(e_K\circ f)=\polynomialChangeRing{\IntegerRing}{L}{e_L}{f}$ by
+                \auto{polynomial_eval_along_ring_hom,circ_assoc,
+                    field_extension_guards,ring_zero_type}.
+            $j(\polynomialEval{K}{\polynomialChangeRing{\IntegerRing}{K}{e_K}{f}}{x})=0_{L}$ by
+                \auto{polynomial_eval_along_ring_hom,field_extension_guards}.
+            $\polynomialEval{K}{\polynomialChangeRing{\IntegerRing}{K}{e_K}{f}}{x}\in\carrier[K]$ and
+                $j(0_{K})=0_{L}$ by
+                \auto{polynomial_eval_type,polynomial_ring_member_iff,ring_hom_zero,field_extension_guards}.
+            $\polynomialEval{K}{\polynomialChangeRing{\IntegerRing}{K}{e_K}{f}}{x}=0_{K}$ by
+                \auto{field_hom_injective,ring_hom_type,ring_zero_type,
+                    field_extension_guards,injective_function,funs_is_function,funs}.
+            $x$ is integral over $\IntegerRing$ in $K$ along $e_K$ by
+                \auto{integral_element}.
+            Follows by \auto{ring_of_integers_carrier,integral_closure_iff}.
+        \end{subproof}
+        Follows by \auto{img_of_function_intro,img_of_function_elim,inter_intro,
+            inter_elim_left,inter_elim_right,field_extension_guards,ring_hom_type,
+            funs_is_function,funs,subseteq,setext}.
+    \end{subproof}
+    Show that $h\in\funs{\carrier[A]}{\carrier[B]}$ and $h$ is injective and
+        $h$ is a ring homomorphism from $A$ to $B$.
+    \begin{subproof}
+        $j\in\funs{\carrier[K]}{\carrier[L]}$ and $j$ is injective by
+            \auto{field_extension_guards,ring_hom_type,field_hom_injective}.
+        $h\in\funs{\carrier[A]}{\carrier[L]}$ and
+            for every $a\in\carrier[A]$ we have $h(a)=j(a)\in\carrier[B]$ by
+            \auto{funs_restrl,restrl_of_function_apply,funs_is_function,funs,
+                img_of_function_intro,inter_intro,inter_elim_left,subseteq}.
+        $h\in\funs{\carrier[A]}{\carrier[B]}$ by
+            \auto{funs_is_function,funs,funs_intro}.
+        $h$ is injective by
+            \auto{injective_function,funs_is_function,funs,subseteq}.
+        Show that for all $x,y\in\carrier[A]$ we have
+            $h(x+_{A}y)=h(x)+_{B}h(y)$ and $h(x*_{A}y)=h(x)*_{B}h(y)$.
+        \begin{subproof}
+            Fix $x,y\in\carrier[A]$.
+            $x+_{A}y\in\carrier[A]$ and $x*_{A}y\in\carrier[A]$ and
+                $x+_{A}y=x+_{K}y$ and $x*_{A}y=x*_{K}y$ by
+                \auto{ring_add_type,ring_mul_type,ring_of_integers_properties}.
+            $h(x+_{A}y)=j(x+_{K}y)=j(x)+_{L}j(y)=h(x)+_{B}h(y)$ and
+                $h(x*_{A}y)=j(x*_{K}y)=j(x)*_{L}j(y)=h(x)*_{B}h(y)$ by
+                \auto{field_extension_guards,ring_hom_add,ring_hom_mul,
+                    ring_of_integers_properties,subseteq}.
+            Follows by \auto.
+        \end{subproof}
+        $h(0_{A})=0_{B}$ and $h(1_{A})=1_{B}$ by
+            \auto{ring_of_integers_properties,field_extension_guards,
+                ring_hom_zero,ring_hom_one,ring_zero_type,ring_one_type}.
+        $\groupHom{h}{\AdditiveGroup{A}}{\AdditiveGroup{B}}$ by
+            \auto{group_hom,additive_group_is_exact_commutative_group,
+                commutative_group_is_group,additive_group_fields}.
+        $h$ is a monoid homomorphism from
+            $\MultiplicativeMonoid{A}$ to $\MultiplicativeMonoid{B}$ by
+            \auto{monoid_hom,magma_hom,multiplicative_monoid_is_exact_monoid,
+                monoid_is_unital_magma,monoid_is_magma,multiplicative_monoid_fields}.
+        Follows by \auto{ring_hom}.
+    \end{subproof}
+    Show that $e_K$ is a ring homomorphism from $\IntegerRing$ to $A$ and
+        $h\circ e_K=e_L$.
+    \begin{subproof}
+        For every $z\in\Integers$ we have $e_K(z)\in\carrier[A]$ by
+            \auto{ring_of_integers_carrier,integral_closure_iff,
+                integral_of_mem_image,ring_hom_type,funs_type_apply,
+                integer_ring_carrier}.
+        $e_K\in\funs{\Integers}{\carrier[A]}$ by
+            \auto{ring_hom_type,integer_ring_carrier,funs_is_function,funs,funs_intro}.
+        For all $z_1,z_2\in\Integers$ we have
+            $e_K(z_1+_{\IntegerRing}z_2)=e_K(z_1)+_{A}e_K(z_2)$ and
+            $e_K(z_1*_{\IntegerRing}z_2)=e_K(z_1)*_{A}e_K(z_2)$ by
+            \auto{ring_of_integers_properties,ring_hom_add,ring_hom_mul,
+                integer_ring_carrier,funs_type_apply}.
+        $e_K(0_{\IntegerRing})=0_{A}$ and $e_K(1_{\IntegerRing})=1_{A}$ by
+            \auto{ring_of_integers_properties,ring_hom_zero,ring_hom_one}.
+        $\groupHom{e_K}{\AdditiveGroup{\IntegerRing}}{\AdditiveGroup{A}}$ by
+            \auto{group_hom,additive_group_is_exact_commutative_group,
+                commutative_group_is_group,additive_group_fields,integer_ring_carrier}.
+        $e_K$ is a monoid homomorphism from
+            $\MultiplicativeMonoid{\IntegerRing}$ to $\MultiplicativeMonoid{A}$ by
+            \auto{monoid_hom,magma_hom,multiplicative_monoid_is_exact_monoid,
+                monoid_is_unital_magma,monoid_is_magma,multiplicative_monoid_fields,
+                integer_ring_carrier}.
+        $e_K$ is a ring homomorphism from $\IntegerRing$ to $A$ by \auto{ring_hom}.
+        $h\circ e_K\in\funs{\Integers}{\carrier[L]}$ and
+            $e_L\in\funs{\Integers}{\carrier[L]}$ by
+            \auto{funs_weaken_codom,funs_circ,ring_hom_type,integer_ring_carrier}.
+        For every $z\in\Integers$ we have $\apply{h\circ e_K}{z}=e_L(z)$ by
+            \auto{circ_apply,restrl_of_function_apply,funs_is_function,funs,
+                funs_ran,funs_type_apply,field_extension_guards,ring_hom_type}.
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that for every $b\in\carrier[B]$ we have
+        $b$ is integral over $A$ in $B$ along $h$.
+    \begin{subproof}
+        Fix $b\in\carrier[B]$.
+        $b$ is integral over $\IntegerRing$ in $L$ along $e_L$ by
+            \auto{ring_of_integers_carrier,integral_closure_iff}.
+        Take $f\in\carrier[\PolynomialRing{\IntegerRing}]$ such that
+            $f$ is monic over $\IntegerRing$ and
+            $\polynomialEval{L}{\polynomialChangeRing{\IntegerRing}{L}{e_L}{f}}{b}=0_{L}$ by
+            \auto{integral_element}.
+        Let $g=\polynomialChangeRing{\IntegerRing}{A}{e_K}{f}$ and
+            $i_B=\subgroupInclusion{\AdditiveGroup{L}}{\carrier[B]}$.
+        $i_B$ is a ring homomorphism from $B$ to $L$ and
+            for every $x\in\carrier[B]$ we have $\apply{i_B}{x}=x$ by
+            \auto{ring_of_integers,ring_of_integers_properties,
+                induced_subring_inclusion_hom,subring_inclusion_apply}.
+        $e_L\in\funs{\Integers}{\carrier[L]}$ and
+            $i_B\circ h\circ e_K\in\funs{\Integers}{\carrier[L]}$ and
+            for every $z\in\Integers$ we have $\apply{i_B\circ h\circ e_K}{z}=e_L(z)$ by
+            \auto{ring_hom_type,integer_ring_carrier,funs_circ,circ_apply,
+                funs_is_function,funs,funs_ran,funs_type_apply}.
+        $i_B\circ h\circ e_K=e_L$ by \obv{typed_functions_equal_from_agreement}.
+        $g\in\carrier[\PolynomialRing{A}]$ and $g$ is monic over $A$ and
+            $\polynomialChangeRing{A}{B}{h}{g}\in\carrier[\PolynomialRing{B}]$ by
+            \auto{ring_hom_change_ring_monic,polynomial_change_ring_type,
+                integral_domain_nontrivial}.
+        $g=e_K\circ f$ and
+            $\polynomialChangeRing{A}{B}{h}{g}=h\circ g$ and
+            $\polynomialChangeRing{B}{L}{i_B}{\polynomialChangeRing{A}{B}{h}{g}}=
+                i_B\circ(h\circ g)$ and
+            $\polynomialChangeRing{\IntegerRing}{L}{e_L}{f}=e_L\circ f$ by
+            \auto{polynomial_eval_along_ring_hom,ring_zero_type}.
+        $\polynomialChangeRing{B}{L}{i_B}{\polynomialChangeRing{A}{B}{h}{g}}=
+            \polynomialChangeRing{\IntegerRing}{L}{e_L}{f}$ by
+            \auto{circ_assoc}.
+        $\apply{i_B}{\polynomialEval{B}{\polynomialChangeRing{A}{B}{h}{g}}{b}}=0_{L}$ by
+            \auto{polynomial_eval_along_ring_hom}.
+        $\polynomialEval{B}{\polynomialChangeRing{A}{B}{h}{g}}{b}\in\carrier[B]$ by
+            \auto{polynomial_eval_type,polynomial_ring_member_iff}.
+        $\polynomialEval{B}{\polynomialChangeRing{A}{B}{h}{g}}{b}=0_{B}$ by
+            \auto{ring_of_integers_properties}.
+        Follows by \auto{integral_element}.
+    \end{subproof}
+    Follows by \auto{integral_ring_hom}.
+\end{proof}
+
+\begin{lemma}[Tower law for the field norm of base-field elements]\label{number_field_norm_tower_of_base}
+    Suppose $K$ is a number field along $\iota_K$ and
+        $L$ is a number field along $\iota_L$.
+    Suppose $j$ is a field extension from $K$ to $L$ and
+        $j\circ\iota_K=\iota_L$.
+    Let $d=\FieldExtDeg{K}{L}{j}$ and $M=\MultiplicativeMonoid{\RationalField}$.
+    Then for every $a\in\carrier[K]$ we have
+        $\FieldNorm{\RationalField}{L}{\iota_L}{j(a)}=
+            \monoidPower{M}{\FieldNorm{\RationalField}{K}{\iota_K}{a}}{d}$.
+\end{lemma}
+\begin{proof}
+    $j$ is a finite-degree extension from $K$ to $L$ and
+        $j$ is a separable extension from $K$ to $L$ and
+        $d\in\naturals$ and $d\neq\emptyset$ by
+        \obv{number_field_extension_integers_map}.
+    Let $\Sigma_K=\NumberFieldComplexEmbeddings{K}{\iota_K}$,
+        $\Sigma_L=\NumberFieldComplexEmbeddings{L}{\iota_L}$, and
+        $r=\graphOnDomainOp{\Sigma_L}{\tau}{\tau\circ j}$.
+    $\Sigma_K$ is finite and $\Sigma_L$ is finite by
+        \obv{number_field_complex_embeddings_card}.
+    $r\in\funs{\Sigma_L}{\Sigma_K}$ and for every $\sigma\in\Sigma_K$ we have
+        $\{\tau\in\Sigma_L\mid r(\tau)=\sigma\}=
+            \FieldHomSet{K}{L}{\ComplexField}{j}{\sigma}$ by
+        \auto{field_hom_comp_fiber,number_field_complex_embeddings,
+            number_field_guards,rational_canonical_embeddings}.
+    Show that for every $\sigma\in\Sigma_K$ we have
+        $\card{\{\tau\in\Sigma_L\mid r(\tau)=\sigma\}}=d$.
+    \begin{subproof}
+        Fix $\sigma\in\Sigma_K$.
+        $\sigma$ is a field extension from $K$ to $\ComplexField$ by
+            \auto{number_field_complex_embeddings,field_hom_set_iff,
+                field_extension,number_field_guards,complex_field_is_field}.
+        Show that for every $x\in\carrier[L]$ we have for every $m$ such that
+            $m$ is a minimal polynomial of $x$ over $K$ in $L$ along $j$
+            we have $m$ splits over $\ComplexField$ along $\sigma$ from $K$.
+        \begin{subproof}
+            Fix $x\in\carrier[L]$. Fix $m$.
+            Assume $m$ is a minimal polynomial of $x$ over $K$ in $L$ along $j$.
+            $K$ is a field and $K$ is a division ring and $K$ is a ring and
+                $m\in\carrier[\PolynomialRing{K}]$ and
+                $m$ is monic over $K$ by
+                \auto{is_minimal_polynomial,number_field_guards,
+                    field_is_division_ring,division_ring_is_ring}.
+            $m\neq 0_{\PolynomialRing{K}}$ by
+                \auto{polynomial_monic_nonzero,division_ring_nontrivial_proposition}.
+            Let $m_C=\polynomialChangeRing{K}{\ComplexField}{\sigma}{m}$ and
+                $k_m=\PolynomialNatDegree{\ComplexField}{m_C}$.
+            $m_C\in\carrier[\PolynomialRing{\ComplexField}]$ and
+                $m_C$ is monic over $\ComplexField$ by
+                \auto{polynomial_change_ring_type,ring_hom_change_ring_monic,
+                    field_extension_guards,complex_field_is_field,
+                    field_is_division_ring,division_ring_is_ring,
+                    division_ring_nontrivial_proposition}.
+            $k_m\in\naturals$ by
+                \auto{polynomial_ring_degree_type,complex_field_is_field,field_is_division_ring,
+                    division_ring_is_ring}.
+            Take $r_m\in\funs{k_m}{\ComplexNumbers}$ such that
+                $m_C=\PolynomialLinearProduct{\ComplexField}{k_m}{r_m}$ by
+                \auto{complex_monic_polynomial_linear_product}.
+            $1_{\ComplexField}\in\carrier[\ComplexField]$ and
+                $1_{\ComplexField}\neq 0_{\ComplexField}$ and
+                $m_C=\PolynomialConstant{\ComplexField}{1_{\ComplexField}}*_{\PolynomialRing{\ComplexField}}
+                    \PolynomialLinearProduct{\ComplexField}{k_m}{r_m}$ by
+                \auto{complex_field_is_field,field_is_division_ring,division_ring_is_ring,
+                    field_is_commutative_ring,ring_one_type,division_ring_nontrivial_proposition,
+                    polynomial_ring_is_commutative,commutative_ring_is_ring,
+                    polynomial_constant,polynomial_ring_fields,
+                    ring_mul_one_left_proposition}.
+            Follows by \auto{polynomial_splits_over,complex_field_fields}.
+        \end{subproof}
+        $L$ has degree $d$ over $K$ along $j$ by
+            \auto{finite_field_extension_iff_degree,field_ext_deg_eq}.
+        Follows by \auto{field_hom_count_eq_degree_iff_separable}.
+    \end{subproof}
+    Fix $a\in\carrier[K]$.
+    Let $M_C=\MultiplicativeMonoid{\ComplexField}$,
+        $f=\graphOnDomainOp{\Sigma_L}{\tau}{\apply{\tau}{j(a)}}$,
+        $g=\graphOnDomainOp{\Sigma_K}{\sigma}{\apply{\sigma}{a}}$, and
+        $u=\graphOnDomainOp{\Sigma_K}{\sigma}{\monoidPower{M_C}{\apply{\sigma}{a}}{d}}$.
+    $M_C$ is a monoid and $\carrier[M_C]=\ComplexNumbers$ and
+        for all $x,y\in\carrier[M_C]$ we have
+        $\mul[M_C](x,y)=\mul[M_C](y,x)$ by
+        \auto{complex_field_is_field,field_is_commutative_ring,
+            commutative_ring_is_ring,multiplicative_monoid_is_monoid,
+            multiplicative_monoid_fields,complex_field_fields,
+            commutative_ring_mul_commutative}.
+    $j(a)\in\carrier[L]$ and
+        $f\in\funs{\Sigma_L}{\ComplexNumbers}$ and
+        $g\in\funs{\Sigma_K}{\ComplexNumbers}$ and
+        $u\in\funs{\Sigma_K}{\ComplexNumbers}$ by
+        \auto{logical_graph_on_domain_type,number_field_complex_embeddings,
+            field_hom_set_iff,ring_hom_type,field_extension_guards,
+            number_field_guards,complex_field_is_field,field_is_commutative_ring,
+            commutative_ring_is_ring,complex_field_fields,funs_type_apply,
+            monoid_power_type}.
+    Show that for every $\sigma\in\Sigma_K$ we have
+        $u(\sigma)=\finiteFold{M_C}{\{\tau\in\Sigma_L\mid r(\tau)=\sigma\}}{
+            \restrl{f}{\{\tau\in\Sigma_L\mid r(\tau)=\sigma\}}}$.
+    \begin{subproof}
+        Fix $\sigma\in\Sigma_K$.
+        Let $F_s=\{\tau\in\Sigma_L\mid r(\tau)=\sigma\}$.
+        $F_s\subseteq\Sigma_L$ and $F_s$ is finite and
+            $\restrl{f}{F_s}\in\funs{F_s}{\ComplexNumbers}$ and
+            $\apply{\sigma}{a}\in\ComplexNumbers$ by
+            \auto{logical_separation_iff,subseteq,subseteq_finite_is_finite,
+                funs_restrl,number_field_complex_embeddings,field_hom_set_iff,
+                ring_hom_type,number_field_guards,complex_field_is_field,
+                field_is_commutative_ring,commutative_ring_is_ring,
+                complex_field_fields,funs_type_apply}.
+        For every $\tau\in F_s$ we have
+            $\apply{\restrl{f}{F_s}}{\tau}=\apply{\sigma}{a}$ by
+            \auto{logical_separation_iff,restrl_of_function_apply,
+                logical_graph_on_domain_apply,funs_is_function,funs,
+                circ_apply,field_extension_guards,ring_hom_type,funs_ran,
+                number_field_complex_embeddings,field_hom_set_iff,
+                number_field_guards,complex_field_is_field,
+                field_is_commutative_ring,commutative_ring_is_ring}.
+        $\finiteFold{M_C}{F_s}{\restrl{f}{F_s}}=
+            \monoidPower{M_C}{\apply{\sigma}{a}}{\card{F_s}}$ by
+            \auto{monoid_finite_fold_constant_eq_card_power}.
+        Follows by \auto{logical_graph_on_domain_apply}.
+    \end{subproof}
+    $\finiteFold{M_C}{\Sigma_L}{f}=\finiteFold{M_C}{\Sigma_K}{u}$ by
+        \auto{monoid_finite_fold_fibres_values}.
+    Show that $\finiteFold{M_C}{\Sigma_K}{u}=
+        \monoidPower{M_C}{\finiteFold{M_C}{\Sigma_K}{g}}{d}$.
+    \begin{subproof}
+        Let $P=\graphOnDomainOp{\ComplexNumbers}{z}{\monoidPower{M_C}{z}{d}}$.
+        $P\in\funs{\carrier[M_C]}{\carrier[M_C]}$ and
+            $P(\neutral[M_C])=\neutral[M_C]$ and
+            for all $z_1,z_2\in\carrier[M_C]$ we have
+            $P(\mul[M_C](z_1,z_2))=\mul[M_C](P(z_1),P(z_2))$ by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,
+                monoid_power_type,monoid_power_neutral,
+                monoid_power_of_commuting_product,
+                monoid_is_unital_magma,unitalmagma_neutral_in_carrier,
+                monoid_is_magma,magma_mul_function,funs_intro,funs_type_apply,
+                times_tuple_intro}.
+        $P$ is a monoid homomorphism from $M_C$ to $M_C$ by
+            \auto{monoid_hom,magma_hom,monoid_is_unital_magma,monoid_is_magma}.
+        $P\circ g\in\funs{\Sigma_K}{\ComplexNumbers}$ and
+            for every $\sigma\in\Sigma_K$ we have $\apply{P\circ g}{\sigma}=u(\sigma)$ by
+            \auto{funs_circ,circ_apply,funs_is_function,funs,funs_ran,
+                funs_type_apply,logical_graph_on_domain_apply}.
+        $P\circ g=u$ by \obv{typed_functions_equal_from_agreement}.
+        $\finiteFold{M_C}{\Sigma_K}{g}\in\ComplexNumbers$ by
+            \auto{monoid_finite_fold_canonical}.
+        Follows by \auto{monoid_hom_preserves_finite_fold,
+            logical_graph_on_domain_apply}.
+    \end{subproof}
+    $\Sigma_K$ has finite cardinality $\FieldExtDeg{\RationalField}{K}{\iota_K}$ and
+        $\Sigma_L$ has finite cardinality $\FieldExtDeg{\RationalField}{L}{\iota_L}$ and
+        $K$ has degree $\FieldExtDeg{\RationalField}{K}{\iota_K}$ over $\RationalField$ along $\iota_K$ and
+        $L$ has degree $\FieldExtDeg{\RationalField}{L}{\iota_L}$ over $\RationalField$ along $\iota_L$ by
+        \auto{number_field_complex_embeddings_card,number_field_guards,
+            finite_field_extension_iff_degree,field_ext_deg_eq}.
+    $\apply{\RationalToComplex}{\FieldNorm{\RationalField}{L}{\iota_L}{j(a)}}=
+        \finiteFold{M_C}{\Sigma_L}{f}$ and
+        $\apply{\RationalToComplex}{\FieldNorm{\RationalField}{K}{\iota_K}{a}}=
+        \finiteFold{M_C}{\Sigma_K}{g}$ by
+        \auto{separable_trace_and_norm_embeddings,finite_product_is_finite_fold,
+            number_field_complex_embeddings,number_field_guards,
+            rational_canonical_embeddings}.
+    Take $w_K$ such that $w_K$ forms a basis of
+        $\ExtensionVectorSpace{\RationalField}{K}{\iota_K}$ over $\RationalField$
+        indexed by $\FieldExtDeg{\RationalField}{K}{\iota_K}$ by
+        \auto{ring_of_integers_has_integral_basis}.
+    Take $w_L$ such that $w_L$ forms a basis of
+        $\ExtensionVectorSpace{\RationalField}{L}{\iota_L}$ over $\RationalField$
+        indexed by $\FieldExtDeg{\RationalField}{L}{\iota_L}$ by
+        \auto{ring_of_integers_has_integral_basis}.
+    $\FieldNorm{\RationalField}{K}{\iota_K}{a}\in\carrier[\RationalField]$ and
+        $\FieldNorm{\RationalField}{L}{\iota_L}{j(a)}\in\carrier[\RationalField]$ by
+        \auto{field_trace_norm_basis_eq,number_field_guards,
+            finite_field_extension_iff_degree}.
+    $\RationalToComplex$ is a monoid homomorphism from $M$ to $M_C$ by
+        \auto{rational_canonical_embeddings,field_extension_guards,
+            ring_hom_is_multiplicative_monoid_hom}.
+    $\apply{\RationalToComplex}{\monoidPower{M}{\FieldNorm{\RationalField}{K}{\iota_K}{a}}{d}}=
+        \monoidPower{M_C}{\apply{\RationalToComplex}{\FieldNorm{\RationalField}{K}{\iota_K}{a}}}{d}$ by
+        \auto{monoid_hom_preserves_power,multiplicative_monoid_fields,
+            rational_field_properties,field_is_commutative_ring,commutative_ring_is_ring}.
+    $\monoidPower{M}{\FieldNorm{\RationalField}{K}{\iota_K}{a}}{d}\in\carrier[\RationalField]$ by
+        \auto{monoid_power_type,multiplicative_monoid_is_monoid,
+            multiplicative_monoid_fields,rational_field_properties,
+            field_is_commutative_ring,commutative_ring_is_ring}.
+    Follows by \auto{rational_canonical_embeddings,field_extension_guards,
+        field_hom_injective,injective_function,ring_hom_type,funs_is_function,
+        funs}.
+\end{proof}
+
+\begin{lemma}[Ideal extension preserves products, powers, and principal ideals]\label{ideal_extension_mul_and_principal}
+    Let $A,B$ be commutative rings.
+    Suppose $h$ is a ring homomorphism from $A$ to $B$.
+    Then
+    \begin{enumerate}
+        \item for every $a\in\carrier[A]$ we have
+            $\IdealExtension{A}{B}{h}{\principalIdeal{A}{a}}=
+                \principalIdeal{B}{h(a)}$
+        \item for all ideals $I,J$ of $A$ we have
+            $\IdealExtension{A}{B}{h}{\idealProduct{A}{I}{J}}=
+                \idealProduct{B}{\IdealExtension{A}{B}{h}{I}}{
+                    \IdealExtension{A}{B}{h}{J}}$
+        \item for every ideal $I$ of $A$ we have for every $k\in\naturals$ we have
+            $\IdealExtension{A}{B}{h}{\monoidPower{\IdealProductMonoid{A}}{I}{k}}=
+                \monoidPower{\IdealProductMonoid{B}}{\IdealExtension{A}{B}{h}{I}}{k}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $A$ is a ring and $B$ is a ring by \obv{commutative_ring_is_ring}.
+    Show that for every $a\in\carrier[A]$ we have
+        $\IdealExtension{A}{B}{h}{\principalIdeal{A}{a}}=
+            \principalIdeal{B}{h(a)}$.
+    \begin{subproof}
+        Fix $a\in\carrier[A]$.
+        $h(a)\in\carrier[B]$ by \auto{ring_hom_type,funs_type_apply}.
+        $\principalIdeal{A}{a}$ is an ideal of $A$ and
+            $\principalIdeal{B}{h(a)}$ is an ideal of $B$ by
+            \auto{principal_ideal_is_ideal}.
+        $h(a)\in\img{h}{\principalIdeal{A}{a}}\subseteq
+            \IdealExtension{A}{B}{h}{\principalIdeal{A}{a}}$ by
+            \auto{principal_ideal_contains_generator,img_of_function_intro,img_of_function_elim,inter_intro,inter_elim_right,
+                ring_hom_type,funs_is_function,funs,ideal_extension,
+                generated_ideal,generated_two_sided_ideal_contains_generators,
+                funs_ran,img_subseteq_ran,subseteq_transitive,subseteq}.
+        $h(a)\in\IdealExtension{A}{B}{h}{\principalIdeal{A}{a}}$ by
+            \auto{subseteq}.
+        $\principalIdeal{B}{h(a)}\subseteq
+            \IdealExtension{A}{B}{h}{\principalIdeal{A}{a}}$ by
+            \auto{principal_ideal_universal_property,ideal_extension_is_ideal}.
+        $\principalIdeal{A}{a}\subseteq
+            \IdealContraction{A}{B}{h}{\principalIdeal{B}{h(a)}}$ by
+            \auto{principal_ideal_universal_property,ideal_contraction_is_ideal,
+                ideal_contraction_iff,principal_ideal_contains_generator}.
+        $\IdealExtension{A}{B}{h}{\principalIdeal{A}{a}}\subseteq
+            \principalIdeal{B}{h(a)}$ by
+            \auto{extension_contraction_galois_connection}.
+        Follows by \obv{subseteq_antisymmetric}.
+    \end{subproof}
+    Show that for all ideals $I,J$ of $A$ we have
+        $\IdealExtension{A}{B}{h}{\idealProduct{A}{I}{J}}=
+            \idealProduct{B}{\IdealExtension{A}{B}{h}{I}}{
+                \IdealExtension{A}{B}{h}{J}}$.
+    \begin{subproof}
+        Fix $I,J$. Assume $I$ is an ideal of $A$ and $J$ is an ideal of $A$.
+        Let $I_B=\IdealExtension{A}{B}{h}{I}$,
+            $J_B=\IdealExtension{A}{B}{h}{J}$, and
+            $P_B=\idealProduct{B}{I_B}{J_B}$.
+        $I_B$, $J_B$, and $P_B$ are ideals of $B$ and
+            $\idealProduct{A}{I}{J}$ is an ideal of $A$ by
+            \auto{ideal_extension_is_ideal,ideal_product_is_ideal}.
+        For every $x\in I$ we have for every $y\in J$ we have
+            $h(x*_{A}y)=h(x)*_{B}h(y)\in P_B$ by
+            \auto{ring_hom_mul,ideal_mul_mem_of_mem,ideal_subseteq_contraction_of_extension,
+                ideal_contraction_iff,ideal,two_sided_ideal,
+                left_ideal_subseteq_carrier,subseteq}.
+        $\idealProduct{A}{I}{J}\subseteq\IdealContraction{A}{B}{h}{P_B}$ by
+            \auto{ideal_mul_subseteq_iff,ideal_contraction_is_ideal,
+                ideal_contraction_iff,ideal,two_sided_ideal,
+                left_ideal_subseteq_carrier,subseteq}.
+        $\IdealExtension{A}{B}{h}{\idealProduct{A}{I}{J}}\subseteq P_B$ by
+            \auto{extension_contraction_galois_connection}.
+        Let $K_B=\IdealExtension{A}{B}{h}{\idealProduct{A}{I}{J}}$ and
+            $C_I=\{b\in\carrier[B]\mid
+                \text{for every $y\in J$ we have $b*_{B}h(y)\in K_B$}\}$.
+        Show that $C_I$ is an ideal of $B$ and $I\subseteq\IdealContraction{A}{B}{h}{C_I}$.
+        \begin{subproof}
+            $K_B$ is an ideal of $B$ by \auto{ideal_extension_is_ideal}.
+            $C_I\subseteq\carrier[B]$ and $0_{B}\in C_I$ by
+                \auto{logical_separation_iff,subseteq,ring_zero_type,ring_mul_zero_left,
+                    ring_hom_type,funs_type_apply,ideal,two_sided_ideal,
+                    left_ideal_subseteq_carrier,left_ideal_additive_subgroup,
+                    subgroup_neutral,additive_group_fields}.
+            Show that for all $b_1,b_2\in C_I$ we have
+                $b_1+_{B}b_2\in C_I$ and $-_{B}b_1\in C_I$.
+            \begin{subproof}
+                Fix $b_1,b_2\in C_I$.
+                $b_1,b_2\in\carrier[B]$ and $b_1+_{B}b_2\in\carrier[B]$ and
+                    $-_{B}b_1\in\carrier[B]$ by
+                    \auto{logical_separation_iff,ring_add_type,ring_neg_type}.
+                Show that for every $y\in J$ we have
+                    $(b_1+_{B}b_2)*_{B}h(y)\in K_B$ and $(-_{B}b_1)*_{B}h(y)\in K_B$.
+                \begin{subproof}
+                    Fix $y\in J$.
+                    $h(y)\in\carrier[B]$ and $b_1*_{B}h(y)\in K_B$ and
+                        $b_2*_{B}h(y)\in K_B$ by
+                        \auto{logical_separation_iff,ring_hom_type,funs_type_apply,
+                            ideal,two_sided_ideal,left_ideal_subseteq_carrier,subseteq}.
+                    $(b_1+_{B}b_2)*_{B}h(y)=(b_1*_{B}h(y))+_{B}(b_2*_{B}h(y))$ and
+                        $(-_{B}b_1)*_{B}h(y)=(-_{B}(b_1*_{B}h(y)))$ by
+                        \auto{ring_distributive_right,ring_neg_product_left}.
+                    Follows by \auto{ideal,two_sided_ideal,left_ideal_expanded_iff,
+                        subgroup,additive_group_fields}.
+                \end{subproof}
+                Follows by \auto{logical_separation_iff}.
+            \end{subproof}
+            $\subgroup{C_I}{\AdditiveGroup{B}}$ by
+                \auto{subgroup,additive_group_is_exact_commutative_group,
+                    commutative_group_is_group,additive_group_fields}.
+            For all $r,b$ such that $r\in\carrier[B]$ and $b\in C_I$ we have
+                $r*_{B}b\in C_I$ and $b*_{B}r\in C_I$ by
+                \auto{logical_separation_iff,ring_mul_type,ring_mul_associative,
+                    commutative_ring_mul_commutative,ring_hom_type,funs_type_apply,
+                    ideal,two_sided_ideal,left_ideal_expanded_iff,
+                    left_ideal_subseteq_carrier,subseteq}.
+            $C_I$ is an ideal of $B$ by
+                \auto{ideal,two_sided_ideal_intro,left_ideal_expanded_iff,
+                    right_ideal_expanded_iff}.
+            Show that for every $x\in I$ we have $h(x)\in C_I$.
+            \begin{subproof}
+                Fix $x\in I$.
+                $x\in\carrier[A]$ and $h(x)\in\carrier[B]$ by
+                    \auto{ideal,two_sided_ideal,left_ideal_subseteq_carrier,
+                        subseteq,ring_hom_type,funs_type_apply}.
+                For every $y\in J$ we have $h(x)*_{B}h(y)=h(x*_{A}y)\in K_B$ by
+                    \auto{ring_hom_mul,ideal_mul_mem_of_mem,
+                        ideal_subseteq_contraction_of_extension,ideal_contraction_iff,
+                        ideal,two_sided_ideal,left_ideal_subseteq_carrier,subseteq}.
+                Follows by \auto{logical_separation_iff}.
+            \end{subproof}
+            Follows by \auto{ideal_contraction_iff,ideal,two_sided_ideal,
+                left_ideal_subseteq_carrier,subseteq}.
+        \end{subproof}
+        $I_B\subseteq C_I$ by \auto{extension_contraction_galois_connection}.
+        Let $C_J=\{b\in\carrier[B]\mid
+            \text{for every $u\in I_B$ we have $u*_{B}b\in K_B$}\}$.
+        Show that $C_J$ is an ideal of $B$ and $J\subseteq\IdealContraction{A}{B}{h}{C_J}$.
+        \begin{subproof}
+            $K_B$ is an ideal of $B$ by \auto{ideal_extension_is_ideal}.
+            $C_J\subseteq\carrier[B]$ and $0_{B}\in C_J$ by
+                \auto{logical_separation_iff,subseteq,ring_zero_type,ring_mul_zero_right,
+                    ideal,two_sided_ideal,left_ideal_subseteq_carrier,
+                    left_ideal_additive_subgroup,subgroup_neutral,additive_group_fields}.
+            Show that for all $b_1,b_2\in C_J$ we have
+                $b_1+_{B}b_2\in C_J$ and $-_{B}b_1\in C_J$.
+            \begin{subproof}
+                Fix $b_1,b_2\in C_J$.
+                $b_1,b_2\in\carrier[B]$ and $b_1+_{B}b_2\in\carrier[B]$ and
+                    $-_{B}b_1\in\carrier[B]$ by
+                    \auto{logical_separation_iff,ring_add_type,ring_neg_type}.
+                Show that for every $u\in I_B$ we have
+                    $u*_{B}(b_1+_{B}b_2)\in K_B$ and $u*_{B}(-_{B}b_1)\in K_B$.
+                \begin{subproof}
+                    Fix $u\in I_B$.
+                    $u\in\carrier[B]$ and $u*_{B}b_1\in K_B$ and $u*_{B}b_2\in K_B$ by
+                        \auto{logical_separation_iff,ideal,two_sided_ideal,
+                            left_ideal_subseteq_carrier,subseteq}.
+                    $u*_{B}(b_1+_{B}b_2)=(u*_{B}b_1)+_{B}(u*_{B}b_2)$ and
+                        $u*_{B}(-_{B}b_1)=(-_{B}(u*_{B}b_1))$ by
+                        \auto{ring_distributive_left,ring_neg_product_right}.
+                    Follows by \auto{ideal,two_sided_ideal,left_ideal_expanded_iff,
+                        subgroup,additive_group_fields}.
+                \end{subproof}
+                Follows by \auto{logical_separation_iff}.
+            \end{subproof}
+            $\subgroup{C_J}{\AdditiveGroup{B}}$ by
+                \auto{subgroup,additive_group_is_exact_commutative_group,
+                    commutative_group_is_group,additive_group_fields}.
+            For all $r,b$ such that $r\in\carrier[B]$ and $b\in C_J$ we have
+                $r*_{B}b\in C_J$ and $b*_{B}r\in C_J$ by
+                \auto{logical_separation_iff,ring_mul_type,ring_mul_associative,
+                    commutative_ring_mul_commutative,ideal,two_sided_ideal,
+                    left_ideal_expanded_iff,right_ideal_expanded_iff,
+                    left_ideal_subseteq_carrier,subseteq}.
+            $C_J$ is an ideal of $B$ by
+                \auto{ideal,two_sided_ideal_intro,left_ideal_expanded_iff,
+                    right_ideal_expanded_iff}.
+            Show that for every $y\in J$ we have $h(y)\in C_J$.
+            \begin{subproof}
+                Fix $y\in J$.
+                $y\in\carrier[A]$ and $h(y)\in\carrier[B]$ by
+                    \auto{ideal,two_sided_ideal,left_ideal_subseteq_carrier,
+                        subseteq,ring_hom_type,funs_type_apply}.
+                For every $u\in I_B$ we have $u*_{B}h(y)\in K_B$ by
+                    \auto{logical_separation_iff,subseteq}.
+                Follows by \auto{logical_separation_iff}.
+            \end{subproof}
+            Follows by \auto{ideal_contraction_iff,ideal,two_sided_ideal,
+                left_ideal_subseteq_carrier,subseteq}.
+        \end{subproof}
+        $J_B\subseteq C_J$ by \auto{extension_contraction_galois_connection}.
+        For all $u,v$ such that $u\in I_B$ and $v\in J_B$ we have $u*_{B}v\in K_B$ by
+            \auto{logical_separation_iff,subseteq}.
+        $P_B\subseteq K_B$ by
+            \auto{ideal_mul_subseteq_iff,ideal_extension_is_ideal}.
+        Follows by \obv{subseteq_antisymmetric}.
+    \end{subproof}
+    Show that for every ideal $I$ of $A$ we have for every $k\in\naturals$ we have
+        $\IdealExtension{A}{B}{h}{\monoidPower{\IdealProductMonoid{A}}{I}{k}}=
+            \monoidPower{\IdealProductMonoid{B}}{\IdealExtension{A}{B}{h}{I}}{k}$.
+    \begin{subproof}
+        Fix $I$. Assume $I$ is an ideal of $A$.
+        Let $E=\{k\in\naturals\mid
+            \IdealExtension{A}{B}{h}{\monoidPower{\IdealProductMonoid{A}}{I}{k}}=
+                \monoidPower{\IdealProductMonoid{B}}{\IdealExtension{A}{B}{h}{I}}{k}\}$.
+        $\IdealExtension{A}{B}{h}{\carrier[A]}=\carrier[B]$ by
+            \auto{ring_hom_one,principal_ideal_one,ring_one_type}.
+        $\emptyset\in E$ by
+            \auto{omega_empty,logical_separation_iff,monoid_power_zero,
+                ideal_product_monoid_fields}.
+        Show that for every $k\in E$ we have $\suc{k}\in E$.
+        \begin{subproof}
+            Fix $k\in E$.
+            $k\in\naturals$ and $\suc{k}\in\naturals$ and
+                $\monoidPower{\IdealProductMonoid{A}}{I}{k}$ is an ideal of $A$ and
+                $\IdealExtension{A}{B}{h}{I}$ is an ideal of $B$ by
+                \auto{logical_separation_iff,omega_successor,
+                    ideal_monoid_power_props,ideal_extension_is_ideal}.
+            $\IdealExtension{A}{B}{h}{\monoidPower{\IdealProductMonoid{A}}{I}{\suc{k}}}=
+                \IdealExtension{A}{B}{h}{\idealProduct{A}{\monoidPower{\IdealProductMonoid{A}}{I}{k}}{I}}$ by
+                \auto{ideal_monoid_power_props}.
+            $\IdealExtension{A}{B}{h}{\idealProduct{A}{\monoidPower{\IdealProductMonoid{A}}{I}{k}}{I}}=
+                \idealProduct{B}{\monoidPower{\IdealProductMonoid{B}}{\IdealExtension{A}{B}{h}{I}}{k}}{
+                    \IdealExtension{A}{B}{h}{I}}$ by
+                \auto{logical_separation_iff}.
+            $\monoidPower{\IdealProductMonoid{B}}{\IdealExtension{A}{B}{h}{I}}{\suc{k}}=
+                \idealProduct{B}{\monoidPower{\IdealProductMonoid{B}}{\IdealExtension{A}{B}{h}{I}}{k}}{
+                    \IdealExtension{A}{B}{h}{I}}$ by
+                \auto{ideal_monoid_power_props}.
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $E$ is an inductive set and $\naturals\subseteq E$ by
+            \auto{inductive_set,omega_minimal,subseteq}.
+        Follows by \auto{subseteq,logical_separation_iff}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Norm of an extended ideal in an extension of number fields]\label{ideal_norm_extension_power}
+    Suppose $K$ is a number field along $\iota_K$ and
+        $L$ is a number field along $\iota_L$.
+    Suppose $j$ is a field extension from $K$ to $L$ and
+        $j\circ\iota_K=\iota_L$.
+    Let $A=\RingOfIntegers{K}{\iota_K}$,
+        $B=\RingOfIntegers{L}{\iota_L}$,
+        $h=\restrl{j}{\carrier[A]}$, and
+        $d=\FieldExtDeg{K}{L}{j}$.
+    Suppose $I$ is an ideal of $A$ and $I\neq\{0_{A}\}$.
+    Then
+    \begin{enumerate}
+        \item $\IdealExtension{A}{B}{h}{I}$ is an ideal of $B$
+        \item $\IdealExtension{A}{B}{h}{I}\neq\{0_{B}\}$
+        \item $\IdealNorm{L}{\iota_L}{\IdealExtension{A}{B}{h}{I}}=
+            \naturalPow{\IdealNorm{K}{\iota_K}{I}}{d}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $A$ is a Dedekind domain and $B$ is a Dedekind domain and
+        $A$ is an integral domain and $B$ is an integral domain and
+        $A$ is a commutative ring and $B$ is a commutative ring and
+        $A$ is a ring and $B$ is a ring by
+        \auto{ring_of_integers_is_dedekind_domain,dedekind_domain,
+            integrally_closed_domain,integral_domain_is_commutative_ring,
+            commutative_ring_is_ring}.
+    $h$ is a ring homomorphism from $A$ to $B$ and $h$ is injective and
+        $d\in\naturals$ and $d\neq\emptyset$ by
+        \obv{number_field_extension_integers_map}.
+    $\IdealExtension{A}{B}{h}{I}$ is an ideal of $B$ by
+        \auto{ideal_extension_is_ideal}.
+    Take $x\in I$ such that $x\neq 0_{A}$ by
+        \auto{ideal,two_sided_ideal,left_ideal_additive_subgroup,
+            subgroup_neutral,additive_group_fields,singleton_iff,setext}.
+    $x\in\carrier[A]$ and $h(x)\in\IdealExtension{A}{B}{h}{I}$ and $h(x)\neq 0_{B}$ by
+        \auto{ideal_subseteq_contraction_of_extension,ideal_contraction_iff,
+            ring_hom_zero,ring_hom_type,ring_zero_type,injective_function,
+            funs_is_function,funs,ideal,two_sided_ideal,
+            left_ideal_subseteq_carrier,subseteq}.
+    $\IdealExtension{A}{B}{h}{I}\neq\{0_{B}\}$ by \auto{singleton_iff}.
+    Let $C=\IdealClassGroup{A}$,
+        $G=\FractionalIdealGroup{A}$,
+        $P=\PrincipalFractionalIdealSubgroup{A}$,
+        $e=\fractionEmbedding{A}$, and
+        $q=\groupQuotientProjection{G}{P}$.
+    $\carrier[C]$ is finite and $C$ is a commutative group and
+        $C$ is a group and $G$ is a commutative group and
+        $G$ is a group and $\normalSubgroup{P}{G}$ by
+        \auto{number_field_class_group_finite,ideal_class_group_is_exact,
+            fractional_ideal_group_is_exact,commutative_group_is_group,
+            principal_fractional_ideal_subgroup_is_subgroup,
+            commutative_group_subgroup_is_normal}.
+    Let $h_K=\card{\carrier[C]}$.
+    $h_K\in\naturals$ and $h_K\neq\emptyset$ by
+        \auto{finite_cardinality_card_natural,finite_cardinality_iff_card,
+            finite_cardinality_zero_iff_emptyset,group_is_monoid,
+            monoid_is_unital_magma,unitalmagma_neutral_in_carrier,
+            emptyset,setext}.
+    Let $I_h=\monoidPower{\IdealProductMonoid{A}}{I}{h_K}$.
+    Show that there exists $a\in\carrier[A]$ such that $a\neq 0_{A}$ and
+        $I_h=\principalIdeal{A}{a}$.
+    \begin{subproof}
+        Let $U=\{J_0\in\pow{\carrier[\fractionField{A}]}\mid
+            \text{$J_0$ is an invertible fractional ideal of $A$}\}$.
+        $\carrier[G]=U$ and $\neutral[G]=\img{e}{\carrier[A]}$ and
+            $\mul[G]=\Apply{\binaryGraphOnOp}{U,U,
+                \fun{J_1,J_2:\Set}{\FractionalIdealMul{A}{J_1}{J_2}}}$ and
+            $\fractionField{A}$ is a field and $\fractionField{A}$ is a commutative ring and
+            $\fractionField{A}$ is a ring by
+            \auto{fractional_ideal_group,groupaggregateprojection_carrier,
+                groupaggregateprojection_neutral,groupaggregateprojection_mul,
+                fraction_field_is_field,field_is_commutative_ring,
+                commutative_ring_is_ring}.
+        $\img{e}{I}\in U$ by
+            \auto{dedekind_nonzero_integral_ideal_invertible,
+                logical_separation_iff,ideal,two_sided_ideal,
+                left_ideal_subseteq_carrier,funs_image_subseteq,
+                fraction_embedding_is_ring_hom,ring_hom_type,powerset_intro}.
+        $q\in\funs{\carrier[G]}{\carrier[C]}$ and $q(\img{e}{I})\in\carrier[C]$ by
+            \auto{ideal_class_group,group_quotient_projection_type,
+                quotient_group_carrier,funs_type_apply}.
+        $\monoidPower{C}{q(\img{e}{I})}{h_K}=\neutral[C]$ by
+            \auto{finite_commutative_group_power_cardinality,group_power,
+                commutative_group,finite_cardinality_iff_card}.
+        $\groupHom{q}{G}{C}$ and $\groupKernel{q}{G}=P$ by
+            \auto{ideal_class_group,group_quotient_projection_hom,
+                group_quotient_projection_kernel}.
+        $q(\monoidPower{G}{\img{e}{I}}{h_K})=\neutral[C]$ by
+            \auto{group_hom_is_monoid_hom,monoid_hom_preserves_power}.
+        Show that for every $k\in\naturals$ we have
+            $\monoidPower{G}{\img{e}{I}}{k}=\img{e}{\monoidPower{\IdealProductMonoid{A}}{I}{k}}$.
+        \begin{subproof}
+            Let $E_p=\{k\in\naturals\mid
+                \monoidPower{G}{\img{e}{I}}{k}=\img{e}{\monoidPower{\IdealProductMonoid{A}}{I}{k}}\}$.
+            $\emptyset\in E_p$ by
+                \auto{omega_empty,logical_separation_iff,monoid_power_zero,
+                    ideal_product_monoid_fields}.
+            Show that for every $k\in E_p$ we have $\suc{k}\in E_p$.
+            \begin{subproof}
+                Fix $k\in E_p$.
+                $k\in\naturals$ and $\suc{k}\in\naturals$ and
+                    $\monoidPower{\IdealProductMonoid{A}}{I}{k}$ is an ideal of $A$ and
+                    $\monoidPower{G}{\img{e}{I}}{k}\in U$ by
+                    \auto{logical_separation_iff,omega_successor,
+                        ideal_monoid_power_props,monoid_power_type,group_is_monoid}.
+                $\monoidPower{G}{\img{e}{I}}{\suc{k}}=
+                    \FractionalIdealMul{A}{\img{e}{\monoidPower{\IdealProductMonoid{A}}{I}{k}}}{\img{e}{I}}=
+                    \img{e}{\idealProduct{A}{\monoidPower{\IdealProductMonoid{A}}{I}{k}}{I}}$ by
+                    \auto{monoid_power_successor,group_is_monoid,
+                        logical_binary_graph_on_apply,logical_separation_iff,
+                        fractional_ideal_mul_of_ideals}.
+                Follows by \auto{ideal_monoid_power_props,logical_separation_iff}.
+            \end{subproof}
+            $E_p$ is an inductive set and $\naturals\subseteq E_p$ by
+                \auto{inductive_set,omega_minimal,subseteq}.
+            Follows by \auto{subseteq,logical_separation_iff}.
+        \end{subproof}
+        $\monoidPower{G}{\img{e}{I}}{h_K}=\img{e}{I_h}$ by \auto.
+        $\img{e}{I_h}\in\carrier[G]$ and $\img{e}{I_h}\in P$ by
+            \auto{monoid_power_type,group_is_monoid,group_kernel_iff}.
+        Take $y\in\carrier[\fractionField{A}]$ such that
+            $y\neq 0_{\fractionField{A}}$ and
+            $\img{e}{I_h}=\PrincipalFractionalIdeal{A}{y}$ by
+            \auto{principal_fractional_ideal_subgroup,logical_separation_iff}.
+        $y=\apply{e}{1_{A}}*_{\fractionField{A}}y\in\img{e}{I_h}$ by
+            \auto{principal_fractional_ideal,logical_separation_iff,
+                fraction_embedding_is_ring_hom,ring_hom_one,ring_mul_one_left,
+                ring_one_type}.
+        Take $a\in I_h$ such that $e(a)=y$ by
+            \auto{img_of_function_elim,inter_elim_right,
+                fraction_embedding_is_ring_hom,ring_hom_type,
+                funs_is_function,funs}.
+        $I_h$ is an ideal of $A$ and $a\in\carrier[A]$ and $a\neq 0_{A}$ by
+            \auto{ideal_monoid_power_props,ideal,two_sided_ideal,
+                left_ideal_subseteq_carrier,subseteq,
+                fraction_embedding_is_ring_hom,ring_hom_zero}.
+        Show that $\img{e}{I_h}=\img{e}{\principalIdeal{A}{a}}$.
+        \begin{subproof}
+            Show that for every $z\in\PrincipalFractionalIdeal{A}{y}$ we have
+                $z\in\img{e}{\principalIdeal{A}{a}}$.
+            \begin{subproof}
+                Fix $z\in\PrincipalFractionalIdeal{A}{y}$.
+                Take $r\in\carrier[A]$ such that $z=e(r)*_{\fractionField{A}}e(a)$ by
+                    \auto{principal_fractional_ideal,logical_separation_iff}.
+                $a*_{A}r\in\principalIdeal{A}{a}$ and $z=e(a*_{A}r)$ by
+                    \auto{principal_ideal_eq_multiple_carrier,
+                        commutative_ring_mul_commutative,
+                        fraction_embedding_is_ring_hom,ring_hom_mul}.
+                Follows by \auto{fraction_embedding_is_ring_hom,ring_hom_type,
+                    ring_mul_type,img_of_function_intro,inter_intro,
+                    funs_is_function,funs}.
+            \end{subproof}
+            Show that for every $z\in\img{e}{\principalIdeal{A}{a}}$ we have
+                $z\in\PrincipalFractionalIdeal{A}{y}$.
+            \begin{subproof}
+                Fix $z\in\img{e}{\principalIdeal{A}{a}}$.
+                Take $w\in\principalIdeal{A}{a}$ such that $z=e(w)$ by
+                    \auto{fraction_embedding_is_ring_hom,ring_hom_type,
+                        img_of_function_elim,inter_elim_right,funs_is_function,funs}.
+                Take $r\in\carrier[A]$ such that $w=a*_{A}r$ by
+                    \auto{principal_ideal_eq_multiple_carrier}.
+                $z=e(r)*_{\fractionField{A}}y$ by
+                    \auto{commutative_ring_mul_commutative,
+                        fraction_embedding_is_ring_hom,ring_hom_mul}.
+                Follows by \auto{principal_fractional_ideal,logical_separation_iff,
+                    fraction_embedding_is_ring_hom,ring_hom_type,funs_type_apply,
+                    ring_mul_type}.
+            \end{subproof}
+            Follows by \auto{setext}.
+        \end{subproof}
+        $I_h=\principalIdeal{A}{a}$ by
+            \auto{img_fraction_embedding_props,principal_ideal_is_ideal,
+                ideal,two_sided_ideal,left_ideal_subseteq_carrier}.
+        Follows by \auto.
+    \end{subproof}
+    Take $a\in\carrier[A]$ such that $a\neq 0_{A}$ and
+        $I_h=\principalIdeal{A}{a}$.
+    Show that
+        $\IdealNorm{K}{\iota_K}{I_h}=\naturalPow{\IdealNorm{K}{\iota_K}{I}}{h_K}$ and
+        $\IdealNorm{L}{\iota_L}{\monoidPower{\IdealProductMonoid{B}}{\IdealExtension{A}{B}{h}{I}}{h_K}}=
+            \naturalPow{\IdealNorm{L}{\iota_L}{\IdealExtension{A}{B}{h}{I}}}{h_K}$.
+    \begin{subproof}
+        Let $E_1=\{k\in\naturals\mid\text{
+            $\monoidPower{\IdealProductMonoid{A}}{I}{k}$ is an ideal of $A$ and
+            $\monoidPower{\IdealProductMonoid{A}}{I}{k}\neq\{0_{A}\}$ and
+            $\IdealNorm{K}{\iota_K}{\monoidPower{\IdealProductMonoid{A}}{I}{k}}=
+                \naturalPow{\IdealNorm{K}{\iota_K}{I}}{k}$}\}$.
+        $\carrier[A]$ is an ideal of $A$ and $\carrier[A]\neq\{0_{A}\}$ and
+            $\IdealNorm{K}{\iota_K}{\carrier[A]}=1=\naturalPow{\IdealNorm{K}{\iota_K}{I}}{0}$ by
+            \auto{principal_ideal_one,principal_ideal_is_ideal,
+                integral_domain_nontrivial,ring_one_type,singleton_iff,
+                ideal_norm_unit_and_element,natural_power_zero,
+                ideal_norm_finite_and_positive}.
+        $\emptyset\in E_1$ by
+            \auto{omega_empty,logical_separation_iff,monoid_power_zero,
+                ideal_product_monoid_fields}.
+        Show that for every $k\in E_1$ we have $\suc{k}\in E_1$.
+        \begin{subproof}
+            Fix $k\in E_1$.
+            $k\in\naturals$ and $\suc{k}\in\naturals$ and
+                $\monoidPower{\IdealProductMonoid{A}}{I}{k}$ is an ideal of $A$ and
+                $\monoidPower{\IdealProductMonoid{A}}{I}{k}\neq\{0_{A}\}$ and
+                $\monoidPower{\IdealProductMonoid{A}}{I}{\suc{k}}=
+                    \idealProduct{A}{\monoidPower{\IdealProductMonoid{A}}{I}{k}}{I}$ by
+                \auto{logical_separation_iff,omega_successor,ideal_monoid_power_props}.
+            $\monoidPower{\IdealProductMonoid{A}}{I}{\suc{k}}$ is an ideal of $A$ and
+                $\monoidPower{\IdealProductMonoid{A}}{I}{\suc{k}}\neq\{0_{A}\}$ by
+                \auto{ideal_product_is_ideal,ideal_power_and_product_props}.
+            $\IdealNorm{K}{\iota_K}{\monoidPower{\IdealProductMonoid{A}}{I}{\suc{k}}}=
+                \naturalMul{\IdealNorm{K}{\iota_K}{\monoidPower{\IdealProductMonoid{A}}{I}{k}}}{
+                    \IdealNorm{K}{\iota_K}{I}}=
+                \naturalPow{\IdealNorm{K}{\iota_K}{I}}{\suc{k}}$ by
+                \auto{ideal_norm_mul,natural_power_successor,
+                    ideal_norm_finite_and_positive,logical_separation_iff}.
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $E_1$ is an inductive set and $h_K\in E_1$ by
+            \auto{inductive_set,omega_minimal,subseteq}.
+        Let $J_B=\IdealExtension{A}{B}{h}{I}$.
+        Let $E_2=\{k\in\naturals\mid\text{
+            $\monoidPower{\IdealProductMonoid{B}}{J_B}{k}$ is an ideal of $B$ and
+            $\monoidPower{\IdealProductMonoid{B}}{J_B}{k}\neq\{0_{B}\}$ and
+            $\IdealNorm{L}{\iota_L}{\monoidPower{\IdealProductMonoid{B}}{J_B}{k}}=
+                \naturalPow{\IdealNorm{L}{\iota_L}{J_B}}{k}$}\}$.
+        $\carrier[B]$ is an ideal of $B$ and $\carrier[B]\neq\{0_{B}\}$ and
+            $\IdealNorm{L}{\iota_L}{\carrier[B]}=1=\naturalPow{\IdealNorm{L}{\iota_L}{J_B}}{0}$ by
+            \auto{principal_ideal_one,principal_ideal_is_ideal,
+                integral_domain_nontrivial,ring_one_type,singleton_iff,
+                ideal_norm_unit_and_element,natural_power_zero,
+                ideal_norm_finite_and_positive}.
+        $\emptyset\in E_2$ by
+            \auto{omega_empty,logical_separation_iff,monoid_power_zero,
+                ideal_product_monoid_fields}.
+        Show that for every $k\in E_2$ we have $\suc{k}\in E_2$.
+        \begin{subproof}
+            Fix $k\in E_2$.
+            $k\in\naturals$ and $\suc{k}\in\naturals$ and
+                $\monoidPower{\IdealProductMonoid{B}}{J_B}{k}$ is an ideal of $B$ and
+                $\monoidPower{\IdealProductMonoid{B}}{J_B}{k}\neq\{0_{B}\}$ and
+                $\monoidPower{\IdealProductMonoid{B}}{J_B}{\suc{k}}=
+                    \idealProduct{B}{\monoidPower{\IdealProductMonoid{B}}{J_B}{k}}{J_B}$ by
+                \auto{logical_separation_iff,omega_successor,ideal_monoid_power_props}.
+            $\monoidPower{\IdealProductMonoid{B}}{J_B}{\suc{k}}$ is an ideal of $B$ and
+                $\monoidPower{\IdealProductMonoid{B}}{J_B}{\suc{k}}\neq\{0_{B}\}$ by
+                \auto{ideal_product_is_ideal,ideal_power_and_product_props}.
+            $\IdealNorm{L}{\iota_L}{\monoidPower{\IdealProductMonoid{B}}{J_B}{\suc{k}}}=
+                \naturalMul{\IdealNorm{L}{\iota_L}{\monoidPower{\IdealProductMonoid{B}}{J_B}{k}}}{
+                    \IdealNorm{L}{\iota_L}{J_B}}=
+                \naturalPow{\IdealNorm{L}{\iota_L}{J_B}}{\suc{k}}$ by
+                \auto{ideal_norm_mul,natural_power_successor,
+                    ideal_norm_finite_and_positive,logical_separation_iff}.
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $E_2$ is an inductive set and $h_K\in E_2$ by
+            \auto{inductive_set,omega_minimal,subseteq}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $\monoidPower{\IdealProductMonoid{B}}{\IdealExtension{A}{B}{h}{I}}{h_K}=
+        \IdealExtension{A}{B}{h}{I_h}=
+        \IdealExtension{A}{B}{h}{\principalIdeal{A}{a}}=
+        \principalIdeal{B}{h(a)}$ by
+        \auto{ideal_extension_mul_and_principal}.
+    $a\in\RingOfIntegersCarrier{K}{\iota_K}$ and $a\in\carrier[K]$ and
+        $h(a)\in\RingOfIntegersCarrier{L}{\iota_L}$ and
+        $h(a)=j(a)$ and $h(a)\neq 0_{B}$ by
+        \auto{restrl_of_function_apply,field_extension_guards,ring_hom_type,
+            ring_zero_type,funs_is_function,funs,funs_type_apply,
+            ring_of_integers_properties,number_field_guards,subring,subgroup,
+            additive_group_fields,field_is_commutative_ring,
+            commutative_ring_is_ring,subseteq,ring_hom_zero,injective_function}.
+    Let $n_a=\FieldNorm{\RationalField}{K}{\iota_K}{a}$.
+    $n_a\in\Integers$ and
+        $\apply{\identity{\Integers}}{n_a}=n_a$ and
+        $\monoidPower{\MultiplicativeMonoid{\IntegerRing}}{n_a}{d}\in\Integers$ by
+        \auto{ring_of_integers_trace_norm_and_units,
+            id_apply,monoid_power_type,
+            multiplicative_monoid_is_monoid,multiplicative_monoid_fields,
+            integer_ring_carrier,integer_ring_is_integral_domain,
+            integral_domain_is_commutative_ring,commutative_ring_is_ring}.
+    $\identity{\Integers}$ is a monoid homomorphism from
+        $\MultiplicativeMonoid{\IntegerRing}$ to
+        $\MultiplicativeMonoid{\RationalField}$ by
+        \auto{integer_fraction_field_iso_rational_field,
+            ring_hom_is_multiplicative_monoid_hom}.
+    $\monoidPower{\MultiplicativeMonoid{\RationalField}}{n_a}{d}=
+        \apply{\identity{\Integers}}{\monoidPower{\MultiplicativeMonoid{\IntegerRing}}{n_a}{d}}=
+        \monoidPower{\MultiplicativeMonoid{\IntegerRing}}{n_a}{d}$ by
+        \auto{id_apply,monoid_hom_preserves_power,
+            multiplicative_monoid_fields,integer_ring_carrier,
+            integer_ring_is_integral_domain,integral_domain_is_commutative_ring,
+            commutative_ring_is_ring}.
+    $\FieldNorm{\RationalField}{L}{\iota_L}{j(a)}=
+        \monoidPower{\MultiplicativeMonoid{\IntegerRing}}{n_a}{d}$ by
+        \auto{number_field_norm_tower_of_base}.
+    $h(a)\in\carrier[B]$ by
+        \auto{ring_hom_type,funs_type_apply}.
+    $\IdealNorm{L}{\iota_L}{\principalIdeal{B}{h(a)}}=
+        \intAbs{\FieldNorm{\RationalField}{L}{\iota_L}{j(a)}}=
+        \naturalPow{\intAbs{n_a}}{d}=
+        \naturalPow{\IdealNorm{K}{\iota_K}{\principalIdeal{A}{a}}}{d}$ by
+        \auto{principal_ideal_norm_eq_abs_norm,integer_abs_power,ring_power}.
+    $\naturalPow{\IdealNorm{L}{\iota_L}{\IdealExtension{A}{B}{h}{I}}}{h_K}=
+        \naturalPow{\naturalPow{\IdealNorm{K}{\iota_K}{I}}{d}}{h_K}$ by
+        \auto{natural_power_of_power,natural_multiplication_commutative,
+            ideal_norm_finite_and_positive}.
+    Follows by \auto{natural_power_injective_properties,
+        ideal_norm_finite_and_positive,natural_power_type}.
+\end{proof}
+
+\begin{lemma}[Residue field extension and norm of a prime ideal]\label{residue_field_embedding_properties}
+    Suppose $K$ is a number field along $\iota_K$ and
+        $L$ is a number field along $\iota_L$.
+    Suppose $j$ is a field extension from $K$ to $L$ and
+        $j\circ\iota_K=\iota_L$.
+    Let $A=\RingOfIntegers{K}{\iota_K}$,
+        $B=\RingOfIntegers{L}{\iota_L}$, and
+        $h=\restrl{j}{\carrier[A]}$.
+    Suppose $P$ is a prime ideal of $A$ and $P\neq\{0_{A}\}$.
+    Suppose $Q\in\PrimesAbove{A}{B}{h}{P}$.
+    Let $k_P=\DivisionRingFromUnits{\QuotientRing{A}{P}}$,
+        $k_Q=\DivisionRingFromUnits{\QuotientRing{B}{Q}}$,
+        $h_r=\ResidueFieldEmbedding{A}{B}{h}{P}{Q}$, and
+        $f=\InertiaDegree{A}{B}{h}{P}{Q}$.
+    Then
+    \begin{enumerate}
+        \item $Q$ is a prime ideal of $B$
+        \item $Q\neq\{0_{B}\}$
+        \item $k_P$ is a field
+        \item $k_Q$ is a field
+        \item $h_r$ is a finite-degree extension from $k_P$ to $k_Q$
+        \item $f\in\naturals$ and $f\neq\emptyset$
+        \item $\IdealNorm{L}{\iota_L}{Q}=\naturalPow{\IdealNorm{K}{\iota_K}{P}}{f}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $A$ is a Dedekind domain and $B$ is a Dedekind domain and
+        $A$ is a commutative ring and $B$ is a commutative ring and
+        $A$ is a ring and $B$ is a ring and
+        $h$ is a ring homomorphism from $A$ to $B$ and
+        $h$ is an integral homomorphism from $A$ to $B$ and $h$ is injective by
+        \auto{ring_of_integers_is_dedekind_domain,dedekind_domain,
+            integrally_closed_domain,integral_domain_is_commutative_ring,
+            commutative_ring_is_ring,number_field_extension_integers_map}.
+    $Q$ is a prime ideal of $B$ and $\IdealContraction{A}{B}{h}{Q}=P$ by
+        \auto{primes_above,logical_separation_iff}.
+    Take $x_0\in P$ such that $x_0\neq 0_{A}$ by
+        \auto{prime_ideal_guards,ideal,two_sided_ideal,
+            left_ideal_additive_subgroup,subgroup_neutral,
+            additive_group_fields,singleton_iff,setext}.
+    $x_0\in\carrier[A]$ and $h(x_0)\in Q$ and $h(x_0)\neq 0_{B}$ and $Q\neq\{0_{B}\}$ by
+        \auto{prime_ideal_guards,ideal,two_sided_ideal,
+            left_ideal_subseteq_carrier,subseteq,ideal_contraction_iff,
+            ring_hom_zero,ring_hom_type,ring_zero_type,injective_function,
+            funs_is_function,funs,singleton_iff}.
+    $P$ is a maximal ideal of $A$ and $Q$ is a maximal ideal of $B$ by
+        \auto{dedekind_domain}.
+    Let $q_P=\QuotientRing{A}{P}$ and $q_Q=\QuotientRing{B}{Q}$.
+    $k_P$ is a field and $k_Q$ is a field by
+        \auto{maximal_ideal_iff_quotient_is_field,prime_ideal_guards}.
+    $k_P$ is a division ring and $k_P$ is a ring and $k_Q$ is a ring and
+        $q_P$ is a ring and $q_Q$ is a ring by
+        \auto{field_is_division_ring,field_is_commutative_ring,
+            commutative_ring_is_ring,quotient_ring_is_exact,
+            prime_ideal_guards,ideal}.
+    Let $q_B=\groupQuotientProjection{\AdditiveGroup{B}}{Q}$.
+    $q_B$ is a ring homomorphism from $B$ to $q_Q$ and
+        $\ringKernel{q_B}{B}=Q$ by
+        \auto{quotient_ring_projection_hom,quotient_ring_projection_kernel,
+            prime_ideal_guards,ideal}.
+    $q_B\circ h$ is a ring homomorphism from $A$ to $q_Q$ by
+        \auto{ring_hom_composition}.
+    Show that $\ringKernel{q_B\circ h}{A}=P$.
+    \begin{subproof}
+        Show that for every $x$ we have $x\in\ringKernel{q_B\circ h}{A}$ iff $x\in P$.
+        \begin{subproof}
+            Fix $x$.
+            If $x\in\carrier[A]$ then
+                ($\apply{q_B\circ h}{x}=0_{q_Q}$ iff $h(x)\in Q$) by
+                \auto{circ_apply,ring_hom_type,funs_is_function,funs,funs_ran,
+                    funs_type_apply,ring_kernel_intro,ring_kernel_elim}.
+            Follows by \auto{ring_kernel_intro,ring_kernel_elim,
+                ideal_contraction_iff,prime_ideal_guards,ideal,two_sided_ideal,
+                left_ideal_subseteq_carrier,subseteq}.
+        \end{subproof}
+        Follows by \auto{setext}.
+    \end{subproof}
+    $h_r$ is a ring homomorphism from $q_P$ to $q_Q$ and
+        $h_r$ is injective by
+        \auto{residue_field_embedding,ring_quotient_lift_hom,
+            ring_quotient_lift_injective_iff,prime_ideal_guards,ideal,
+            subseteq_refl}.
+    Show that $h_r$ is a ring homomorphism from $k_P$ to $k_Q$.
+    \begin{subproof}
+        $\carrier[k_P]=\carrier[q_P]$ and $\carrier[k_Q]=\carrier[q_Q]$ and
+            $\ringAdd[k_P]=\ringAdd[q_P]$ and $\ringAdd[k_Q]=\ringAdd[q_Q]$ and
+            $\ringZero[k_P]=\ringZero[q_P]$ and $\ringZero[k_Q]=\ringZero[q_Q]$ and
+            $\ringMul[k_P]=\ringMul[q_P]$ and $\ringMul[k_Q]=\ringMul[q_Q]$ and
+            $\ringOne[k_P]=\ringOne[q_P]$ and $\ringOne[k_Q]=\ringOne[q_Q]$ by
+            \auto{division_ring_from_units_fields}.
+        $h_r\in\funs{\carrier[k_P]}{\carrier[k_Q]}$ and
+            $h_r(1_{k_P})=1_{k_Q}$ and
+            (for all $x,y\in\carrier[k_P]$ we have
+                $h_r(x+_{k_P}y)=h_r(x)+_{k_Q}h_r(y)$ and
+                $h_r(x*_{k_P}y)=h_r(x)*_{k_Q}h_r(y)$) by
+            \auto{ring_hom_type,ring_hom_one,ring_hom_add,ring_hom_mul}.
+        $\groupHom{h_r}{\AdditiveGroup{k_P}}{\AdditiveGroup{k_Q}}$ by
+            \auto{group_hom,additive_group_is_exact_commutative_group,
+                commutative_group_is_group,additive_group_fields}.
+        $h_r$ is a monoid homomorphism from
+            $\MultiplicativeMonoid{k_P}$ to $\MultiplicativeMonoid{k_Q}$ by
+            \auto{monoid_hom,magma_hom,multiplicative_monoid_is_exact_monoid,
+                monoid_is_unital_magma,monoid_is_magma,multiplicative_monoid_fields}.
+        Follows by \auto{ring_hom}.
+    \end{subproof}
+    $h_r$ is a field extension from $k_P$ to $k_Q$ by
+        \auto{field_extension}.
+    $\carrier[k_P]$ is finite and $\carrier[k_Q]$ is finite and
+        $\IdealNorm{K}{\iota_K}{P}\in\naturals$ and
+        $\IdealNorm{L}{\iota_L}{Q}\in\naturals$ and
+        $\card{\carrier[k_P]}=\IdealNorm{K}{\iota_K}{P}$ and
+        $\card{\carrier[k_Q]}=\IdealNorm{L}{\iota_L}{Q}$ by
+        \auto{division_ring_from_units_fields,ideal_norm,
+            ideal_norm_finite_and_positive,prime_ideal_guards}.
+    Let $V=\ExtensionVectorSpace{k_P}{k_Q}{h_r}$.
+    $V$ is a left module over $k_P$ and $\carrier[V]=\carrier[k_Q]$ by
+        \auto{extension_vector_space_is_exact_left_module,
+            extension_vector_space_fields}.
+    $\moduleSpan{k_P}{V}{\carrier[V]}=\carrier[V]$ and
+        $V$ is finitely generated over $k_P$ by
+        \auto{finitely_generated_module,module_span_contains_generators,
+            module_span_subseteq_carrier,subseteq_antisymmetric,subseteq_refl}.
+    $V$ is finite-dimensional over $k_P$ by
+        \auto{finite_generation_iff_finite_spanning_family,
+            finite_dimensional_iff_finite_spanning_family}.
+    $h_r$ is a finite-degree extension from $k_P$ to $k_Q$ by
+        \auto{finite_field_extension}.
+    Take $f_0\in\naturals$ such that $k_Q$ has degree $f_0$ over $k_P$ along $h_r$ by
+        \auto{finite_field_extension_iff_degree}.
+    $f=f_0$ and $f\in\naturals$ and $f\neq\emptyset$ and
+        $V$ has dimension $f$ over $k_P$ by
+        \auto{field_ext_deg_eq,inertia_degree,field_extension_degree_nonzero,
+            field_extension_degree}.
+    $\card{\carrier[k_Q]}=\cardPower{\card{\carrier[k_P]}}{f}=
+        \naturalPow{\card{\carrier[k_P]}}{f}$ by
+        \auto{natural_dimension_carrier_cardinality,
+            cardinal_power_natural_numbers}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Fundamental ramification identity]\label{fundamental_ramification_identity}
+    Suppose $K$ is a number field along $\iota_K$ and
+        $L$ is a number field along $\iota_L$.
+    Suppose $j$ is a field extension from $K$ to $L$ and
+        $j\circ\iota_K=\iota_L$.
+    Let $A=\RingOfIntegers{K}{\iota_K}$,
+        $B=\RingOfIntegers{L}{\iota_L}$,
+        $h=\restrl{j}{\carrier[A]}$, and
+        $d=\FieldExtDeg{K}{L}{j}$.
+    Suppose $P$ is a prime ideal of $A$ and $P\neq\{0_{A}\}$.
+    Let $S=\PrimesAbove{A}{B}{h}{P}$.
+    Then
+    \begin{enumerate}
+        \item $S$ is finite
+        \item $S\neq\emptyset$
+        \item for every $Q\in S$ we have
+            $\RamificationIndex{A}{B}{h}{P}{Q}\in\naturals$ and
+            $\RamificationIndex{A}{B}{h}{P}{Q}\neq\emptyset$ and
+            $\InertiaDegree{A}{B}{h}{P}{Q}\in\naturals$ and
+            $\InertiaDegree{A}{B}{h}{P}{Q}\neq\emptyset$
+        \item $\IdealExtension{A}{B}{h}{P}=
+            \finiteFold{\IdealProductMonoid{B}}{S}{
+                \graphOnDomainOp{S}{Q}{
+                    \monoidPower{\IdealProductMonoid{B}}{Q}{
+                        \RamificationIndex{A}{B}{h}{P}{Q}}}}$
+        \item $\finiteSum{\naturalAdditionMonoid}{S}{
+            \graphOnDomainOp{S}{Q}{
+                \naturalMul{\RamificationIndex{A}{B}{h}{P}{Q}}{
+                    \InertiaDegree{A}{B}{h}{P}{Q}}}}=d$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $A$ is a Dedekind domain and $B$ is a Dedekind domain and
+        $A$ is an integral domain and $B$ is an integral domain and
+        $A$ is a commutative ring and $B$ is a commutative ring and
+        $A$ is a ring and $B$ is a ring and
+        $h$ is a ring homomorphism from $A$ to $B$ and
+        $h$ is an integral homomorphism from $A$ to $B$ and $h$ is injective and
+        $d\in\naturals$ and $d\neq\emptyset$ and $P$ is an ideal of $A$ by
+        \auto{ring_of_integers_is_dedekind_domain,dedekind_domain,
+            integrally_closed_domain,integral_domain_is_commutative_ring,
+            commutative_ring_is_ring,number_field_extension_integers_map,
+            prime_ideal_guards}.
+    Let $P_B=\IdealExtension{A}{B}{h}{P}$ and $M=\IdealProductMonoid{B}$.
+    $M$ is an exact monoid and $\carrier[M]=\RingIdealSet{B}$ and
+        $\neutral[M]=\carrier[B]$ and
+        (for all $I_1,I_2\in\carrier[M]$ we have $\mul[M](I_1,I_2)=\mul[M](I_2,I_1)$) by
+        \auto{ideal_product_monoid_is_exact,ideal_product_monoid_fields,
+            ideal_product_monoid_commutative}.
+    $P_B$ is an ideal of $B$ and $P_B\neq\{0_{B}\}$ by
+        \auto{ideal_norm_extension_power}.
+    Take $Q_0$ such that $Q_0$ is a prime ideal of $B$ and
+        $\IdealContraction{A}{B}{h}{Q_0}=P$ by
+        \auto{cohen_seidenberg_lying_over}.
+    $Q_0\in S$ and $S\neq\emptyset$ and $P_B\subseteq Q_0$ and $P_B\neq\carrier[B]$ by
+        \auto{primes_above,logical_separation_iff,powerset_intro,
+            prime_ideal_guards,ideal,two_sided_ideal,
+            left_ideal_subseteq_carrier,emptyset,setext,
+            extension_contraction_galois_connection,prime_ideal_one_not_mem,
+            ring_one_type,subseteq}.
+    Take $m,f_p$ such that $m\in\naturals$ and $f_p\in\funs{m}{\pow{\carrier[B]}}$ and
+        (for every $i\in\Fin{m}$ we have $f_p(i)$ is a prime ideal of $B$ and
+            $f_p(i)\neq\{0_{B}\}$) and
+        $P_B=\finiteProduct{M}{m}{f_p}$ by
+        \auto{dedekind_prime_ideal_factorization_exists}.
+    $f_p\in\funs{m}{\RingIdealSet{B}}$ and $P_B=\finiteFold{M}{m}{f_p}$ by
+        \auto{finite_product_is_finite_fold,ring_ideal_set,
+            logical_separation_iff,prime_ideal_guards,
+            funs_is_function,funs,funs_intro,funs_type_apply}.
+    Show that for every $Q\in\pow{\carrier[B]}$ we have
+        $Q\in S$ iff (there exists $i\in\Fin{m}$ such that $f_p(i)=Q$).
+    \begin{subproof}
+        Fix $Q\in\pow{\carrier[B]}$.
+        Show that if $Q\in S$ then there exists $i\in\Fin{m}$ such that $f_p(i)=Q$.
+        \begin{subproof}
+            Assume $Q\in S$.
+            $Q$ is a prime ideal of $B$ and $Q$ is an ideal of $B$ and
+                $\IdealContraction{A}{B}{h}{Q}=P$ by
+                \auto{primes_above,logical_separation_iff,prime_ideal_guards}.
+            $P_B\subseteq Q$ by
+                \auto{extension_contraction_galois_connection,subseteq_refl}.
+            Take $i\in\Fin{m}$ such that $f_p(i)\subseteq Q$ by
+                \auto{prime_ideal_contains_finite_product_elim}.
+            $f_p(i)$ is a maximal ideal of $B$ by \auto{dedekind_domain}.
+            $f_p(i)=Q$ by
+                \auto{maximal_ideal_no_intermediate,prime_ideal_one_not_mem,
+                    ring_one_type}.
+            Follows by \auto.
+        \end{subproof}
+        Show that if there exists $i\in\Fin{m}$ such that $f_p(i)=Q$ then $Q\in S$.
+        \begin{subproof}
+            Assume there exists $i\in\Fin{m}$ such that $f_p(i)=Q$.
+            Take $i\in\Fin{m}$ such that $f_p(i)=Q$.
+            $Q$ is a prime ideal of $B$ and $Q$ is an ideal of $B$ by
+                \auto{prime_ideal_guards}.
+            $P_B\subseteq Q$ by
+                \auto{ideal_power_and_product_props,natural_number_is_finite}.
+            $P\subseteq\IdealContraction{A}{B}{h}{Q}$ by
+                \auto{extension_contraction_galois_connection}.
+            $\IdealContraction{A}{B}{h}{Q}$ is a prime ideal of $A$ and
+                $\IdealContraction{A}{B}{h}{Q}$ is an ideal of $A$ and
+                $P$ is a maximal ideal of $A$ by
+                \auto{ideal_contraction_prime,prime_ideal_guards,dedekind_domain}.
+            $\IdealContraction{A}{B}{h}{Q}=P$ by
+                \auto{maximal_ideal_no_intermediate,prime_ideal_one_not_mem,
+                    ring_one_type}.
+            Follows by \auto{primes_above,logical_separation_iff}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that $S=\ran{f_p}$ and $S$ is finite.
+    \begin{subproof}
+        Show that for every $Q$ we have $Q\in S$ iff $Q\in\ran{f_p}$.
+        \begin{subproof}
+            Fix $Q$.
+            If $Q\in S$ then $Q\in\pow{\carrier[B]}$ by
+                \auto{primes_above,logical_separation_iff}.
+            If $Q\in\ran{f_p}$ then there exists $i\in\Fin{m}$ such that $f_p(i)=Q$ by
+                \auto{ran_iff,function_apply_iff,funs_is_function,funs}.
+            If $Q\in\ran{f_p}$ then $Q\in\pow{\carrier[B]}$ by
+                \auto{ran_iff,function_apply_iff,funs_is_function,funs,funs_type_apply}.
+            Follows by \auto{ran_iff,function_apply_iff,funs_is_function,funs}.
+        \end{subproof}
+        $S=\ran{f_p}$ by \auto{setext}.
+        Follows by \auto{funs_ran_is_finite,natural_number_is_finite}.
+    \end{subproof}
+    Show that for every $Q\in S$ we have
+        $\RamificationIndex{A}{B}{h}{P}{Q}=
+            \card{\{i\in\Fin{m}\mid f_p(i)=Q\}}$ and
+        $\card{\{i\in\Fin{m}\mid f_p(i)=Q\}}\neq\emptyset$.
+    \begin{subproof}
+        Fix $Q\in S$.
+        $Q\in\pow{\carrier[B]}$ and $Q$ is a prime ideal of $B$ and
+            $Q$ is an ideal of $B$ and $Q\neq\{0_{B}\}$ and
+            $Q\in\RingIdealSet{B}$ by
+            \auto{primes_above,logical_separation_iff,prime_ideal_guards,
+                residue_field_embedding_properties,ring_ideal_set}.
+        Let $F_Q=\{i\in\Fin{m}\mid f_p(i)=Q\}$ and $e_Q=\card{F_Q}$.
+        Take $i_0\in\Fin{m}$ such that $f_p(i_0)=Q$ by \auto.
+        $i_0\in F_Q$ and $F_Q\subseteq m$ and $F_Q$ is finite and
+            $F_Q\neq\emptyset$ and $e_Q\in\naturals$ and $e_Q\neq\emptyset$ by
+            \auto{logical_separation_iff,subseteq,subseteq_finite_is_finite,
+                natural_number_is_finite,finite_cardinality_card_natural,
+                finite_cardinality_iff_card,finite_cardinality_zero_iff_emptyset,
+                emptyset,setext}.
+        Let $R_Q=m\setminus F_Q$ and $J_Q=\finiteFold{M}{R_Q}{\restrl{f_p}{R_Q}}$.
+        $R_Q\subseteq m$ and $R_Q$ is finite and $m=F_Q\union R_Q$ and
+            $F_Q$ is disjoint from $R_Q$ by
+            \auto{setminus_subseteq,subseteq_finite_is_finite,
+                natural_number_is_finite,setminus,union_iff,disjoint,
+                inter_elim_left,inter_elim_right,emptyset,setext}.
+        $\restrl{f_p}{F_Q}\in\funs{F_Q}{\carrier[M]}$ and
+            $\restrl{f_p}{R_Q}\in\funs{R_Q}{\carrier[M]}$ and
+            for every $i\in F_Q$ we have $\apply{\restrl{f_p}{F_Q}}{i}=Q$ by
+            \auto{funs_restrl,restrl_of_function_apply,funs_is_function,funs,
+                logical_separation_iff}.
+        $\finiteFold{M}{F_Q}{\restrl{f_p}{F_Q}}=\monoidPower{M}{Q}{e_Q}$ by
+            \auto{monoid_finite_fold_constant_eq_card_power}.
+        $\monoidPower{M}{Q}{e_Q}\in\RingIdealSet{B}$ and $J_Q\in\RingIdealSet{B}$ and
+            $\monoidPower{M}{Q}{e_Q}$ is an ideal of $B$ and $J_Q$ is an ideal of $B$ by
+            \auto{monoid_power_type,monoid_finite_fold_canonical,
+                ring_ideal_set,logical_separation_iff}.
+        $P_B=\idealProduct{B}{\monoidPower{M}{Q}{e_Q}}{J_Q}$ by
+            \auto{monoid_finite_fold_disjoint_union,ideal_product_monoid_fields,
+                logical_binary_graph_on_apply}.
+        $P_B\subseteq\monoidPower{M}{Q}{e_Q}$ by
+            \auto{ideal_mul_le_inter,inter_elim_left,subseteq}.
+        Show that it is not the case that $P_B\subseteq\monoidPower{M}{Q}{\suc{e_Q}}$.
+        \begin{subproof}
+            Suppose $P_B\subseteq\monoidPower{M}{Q}{\suc{e_Q}}$.
+            $\monoidPower{M}{Q}{e_Q}\neq\{0_{B}\}$ and
+                $\monoidPower{M}{Q}{\suc{e_Q}}$ is an ideal of $B$ and
+                $\monoidPower{M}{Q}{\suc{e_Q}}=\idealProduct{B}{\monoidPower{M}{Q}{e_Q}}{Q}$ and
+                $\monoidPower{M}{Q}{\suc{e_Q}}\neq\{0_{B}\}$ by
+                \auto{ideal_monoid_power_props,ideal_power_and_product_props,
+                    omega_successor}.
+            Take $H$ such that $H$ is an ideal of $B$ and
+                $P_B=\idealProduct{B}{\monoidPower{M}{Q}{\suc{e_Q}}}{H}$ by
+                \auto{dedekind_ideal_divides_iff_subseteq}.
+            $\idealProduct{B}{Q}{H}$ is an ideal of $B$ and
+                $\idealProduct{B}{J_Q}{\monoidPower{M}{Q}{e_Q}}=
+                    \idealProduct{B}{\idealProduct{B}{Q}{H}}{\monoidPower{M}{Q}{e_Q}}$ by
+                \auto{ideal_product_is_ideal,ideal_mul_assoc,ideal_mul_comm}.
+            $J_Q=\idealProduct{B}{Q}{H}$ and $J_Q\subseteq Q$ by
+                \auto{dedekind_ideal_mul_cancel,ideal_mul_le_inter,
+                    inter_elim_left,subseteq}.
+            Let $n_R=\card{R_Q}$.
+            $n_R\in\naturals$ and $R_Q$ has finite cardinality $n_R$ by
+                \auto{finite_cardinality_card_natural,finite_cardinality_iff_card}.
+            Take $b_R$ such that $b_R\in\bijections{n_R}{R_Q}$ by \auto{finite_cardinality}.
+            Let $g_R=\restrl{f_p}{R_Q}\circ b_R$.
+            $g_R\in\funs{n_R}{\carrier[M]}$ and
+                $\finiteProduct{M}{n_R}{g_R}=J_Q$ by
+                \auto{bijections_to_funs,funs_circ,finite_product_is_finite_fold,
+                    monoid_finite_fold_bijective_reindex,natural_number_is_finite}.
+            Take $j_R\in\Fin{n_R}$ such that $g_R(j_R)\subseteq Q$ by
+                \auto{prime_ideal_contains_finite_product_elim}.
+            Let $i=b_R(j_R)$.
+            $i\in R_Q$ and $i\in m$ and $f_p(i)=g_R(j_R)$ and $f_p(i)\subseteq Q$ by
+                \auto{bijections_to_funs,funs_type_apply,circ_apply,
+                    restrl_of_function_apply,funs_is_function,funs,funs_ran,
+                    setminus}.
+            $f_p(i)$ is a maximal ideal of $B$ by \auto{dedekind_domain}.
+            $f_p(i)=Q$ by
+                \auto{maximal_ideal_no_intermediate,prime_ideal_one_not_mem,
+                    ring_one_type}.
+            Contradiction by \auto{setminus,logical_separation_iff}.
+        \end{subproof}
+        Show that for every $k\in\naturals$ such that
+            $P_B\subseteq\monoidPower{M}{Q}{k}$ and
+            it is not the case that $P_B\subseteq\monoidPower{M}{Q}{\suc{k}}$
+            we have $k=e_Q$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            Assume $P_B\subseteq\monoidPower{M}{Q}{k}$ and
+                it is not the case that $P_B\subseteq\monoidPower{M}{Q}{\suc{k}}$.
+            For all $a,b\in\naturals$ such that $a\natLe b$ we have
+                $\monoidPower{M}{Q}{b}\subseteq\monoidPower{M}{Q}{a}$ by
+                \auto{ideal_power_and_product_props}.
+            Show that $k\notin e_Q$ and $e_Q\notin k$.
+            \begin{subproof}
+                Show that $k\notin e_Q$.
+                \begin{subproof}
+                    Suppose $k\natLt e_Q$.
+                    $\suc{k}\in\naturals$ and $\suc{k}\natLe e_Q$ by
+                        \auto{omega_successor,natural_number_is_ordinal,
+                            ordinal_elem_implies_subseteq,suc_iff,subseteq}.
+                    $\monoidPower{M}{Q}{e_Q}\subseteq\monoidPower{M}{Q}{\suc{k}}$ by
+                        \auto.
+                    $P_B\subseteq\monoidPower{M}{Q}{\suc{k}}$ by
+                        \auto{subseteq_transitive}.
+                    Contradiction by \auto.
+                \end{subproof}
+                Show that $e_Q\notin k$.
+                \begin{subproof}
+                    Suppose $e_Q\natLt k$.
+                    $\suc{e_Q}\in\naturals$ and $\suc{e_Q}\natLe k$ by
+                        \auto{omega_successor,natural_number_is_ordinal,
+                            ordinal_elem_implies_subseteq,suc_iff,subseteq}.
+                    $\monoidPower{M}{Q}{k}\subseteq\monoidPower{M}{Q}{\suc{e_Q}}$ by
+                        \auto.
+                    $P_B\subseteq\monoidPower{M}{Q}{\suc{e_Q}}$ by
+                        \auto{subseteq_transitive}.
+                    Contradiction by \auto.
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{ordinal_in_trichotomy,natural_number_is_ordinal}.
+        \end{subproof}
+        Follows by \auto{ramification_index,choice_in,logical_separation_iff}.
+    \end{subproof}
+    Let $u=\graphOnDomainOp{S}{Q}{
+        \monoidPower{M}{Q}{\RamificationIndex{A}{B}{h}{P}{Q}}}$.
+    Show that $u\in\funs{S}{\RingIdealSet{B}}$ and $P_B=\finiteFold{M}{S}{u}$.
+    \begin{subproof}
+        $f_p\in\funs{m}{S}$ by
+            \auto{funs_is_function,funs,funs_intro,ran_iff,function_apply_iff}.
+        For every $Q\in S$ we have
+            $\RamificationIndex{A}{B}{h}{P}{Q}\in\naturals$ and
+            $Q\in\RingIdealSet{B}$ and
+            $\monoidPower{M}{Q}{\RamificationIndex{A}{B}{h}{P}{Q}}\in\RingIdealSet{B}$ by
+            \auto{finite_cardinality_card_natural,subseteq_finite_is_finite,
+                natural_number_is_finite,logical_separation_iff,subseteq,
+                primes_above,prime_ideal_guards,ring_ideal_set,monoid_power_type}.
+        $u\in\funs{S}{\RingIdealSet{B}}$ by \auto{logical_graph_on_domain_type}.
+        Show that for every $Q\in S$ we have
+            $u(Q)=\finiteFold{M}{\{i\in\Fin{m}\mid f_p(i)=Q\}}{
+                \restrl{f_p}{\{i\in\Fin{m}\mid f_p(i)=Q\}}}$.
+        \begin{subproof}
+            Fix $Q\in S$.
+            Let $F_Q=\{i\in\Fin{m}\mid f_p(i)=Q\}$.
+            $F_Q\subseteq m$ and $F_Q$ is finite and
+                $\restrl{f_p}{F_Q}\in\funs{F_Q}{\carrier[M]}$ and
+                for every $i\in F_Q$ we have $\apply{\restrl{f_p}{F_Q}}{i}=Q$ by
+                \auto{logical_separation_iff,subseteq,subseteq_finite_is_finite,
+                    natural_number_is_finite,funs_restrl,restrl_of_function_apply,
+                    funs_is_function,funs}.
+            $\finiteFold{M}{F_Q}{\restrl{f_p}{F_Q}}=\monoidPower{M}{Q}{\card{F_Q}}$ by
+                \auto{monoid_finite_fold_constant_eq_card_power}.
+            Follows by \auto{logical_graph_on_domain_apply}.
+        \end{subproof}
+        Follows by \auto{monoid_finite_fold_fibres_values,natural_number_is_finite}.
+    \end{subproof}
+    Let $q=\IdealNorm{K}{\iota_K}{P}$ and
+        $w=\graphOnDomainOp{S}{Q}{
+            \naturalMul{\RamificationIndex{A}{B}{h}{P}{Q}}{
+                \InertiaDegree{A}{B}{h}{P}{Q}}}$.
+    $q\in\naturals$ and $q\neq\emptyset$ and $q\neq1$ by
+        \auto{ideal_norm_finite_and_positive,ideal_norm_unit_and_element,
+            prime_ideal_one_not_mem,ring_one_type}.
+    $q\natGe 2$ by
+        \auto{ordinal_in_trichotomy,natural_number_is_ordinal,
+            omega_empty,omega_successor,suc_iff,emptyset,subseteq}.
+    For every $Q\in S$ we have
+        $\RamificationIndex{A}{B}{h}{P}{Q}\in\naturals$ and
+        $\InertiaDegree{A}{B}{h}{P}{Q}\in\naturals$ and
+        $\naturalMul{\RamificationIndex{A}{B}{h}{P}{Q}}{\InertiaDegree{A}{B}{h}{P}{Q}}\in\naturals$ by
+        \auto{finite_cardinality_card_natural,subseteq_finite_is_finite,
+            natural_number_is_finite,logical_separation_iff,subseteq,
+            residue_field_embedding_properties,natural_multiplication_closed}.
+    $w\in\funs{S}{\naturals}$ by \auto{logical_graph_on_domain_type}.
+    Show that for every $Q\in S$ we have
+        $\IdealNorm{L}{\iota_L}{\monoidPower{M}{Q}{\RamificationIndex{A}{B}{h}{P}{Q}}}=
+            \naturalPow{q}{w(Q)}$.
+    \begin{subproof}
+        Fix $Q\in S$.
+        $Q$ is an ideal of $B$ and $Q\neq\{0_{B}\}$ and
+            $\IdealNorm{L}{\iota_L}{Q}=\naturalPow{q}{\InertiaDegree{A}{B}{h}{P}{Q}}$ by
+            \auto{residue_field_embedding_properties,prime_ideal_guards}.
+        Let $E_q=\{k\in\naturals\mid
+            \IdealNorm{L}{\iota_L}{\monoidPower{M}{Q}{k}}=
+                \naturalPow{\IdealNorm{L}{\iota_L}{Q}}{k}\}$.
+        $\carrier[B]$ is an ideal of $B$ and $\carrier[B]\neq\{0_{B}\}$ and
+            $\emptyset\in E_q$ by
+            \auto{omega_empty,logical_separation_iff,monoid_power_zero,
+                ideal_norm_unit_and_element,natural_power_zero,
+                principal_ideal_one,principal_ideal_is_ideal,
+                integral_domain_nontrivial_proposition,ring_one_type,singleton_iff,
+                ideal_norm_finite_and_positive}.
+        Show that for every $k\in E_q$ we have $\suc{k}\in E_q$.
+        \begin{subproof}
+            Fix $k\in E_q$.
+            $k\in\naturals$ and $\suc{k}\in\naturals$ and
+                $\monoidPower{M}{Q}{k}$ is an ideal of $B$ and
+                $\monoidPower{M}{Q}{k}\neq\{0_{B}\}$ and
+                $\monoidPower{M}{Q}{\suc{k}}=\idealProduct{B}{\monoidPower{M}{Q}{k}}{Q}$ by
+                \auto{logical_separation_iff,omega_successor,
+                    ideal_monoid_power_props,ideal_power_and_product_props}.
+            $\IdealNorm{L}{\iota_L}{\monoidPower{M}{Q}{\suc{k}}}=
+                \naturalMul{\IdealNorm{L}{\iota_L}{\monoidPower{M}{Q}{k}}}{\IdealNorm{L}{\iota_L}{Q}}=
+                \naturalPow{\IdealNorm{L}{\iota_L}{Q}}{\suc{k}}$ by
+                \auto{ideal_norm_mul,natural_power_successor,
+                    ideal_norm_finite_and_positive,logical_separation_iff}.
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $E_q$ is an inductive set and $\naturals\subseteq E_q$ by
+            \auto{inductive_set,omega_minimal,subseteq}.
+        $\IdealNorm{L}{\iota_L}{\monoidPower{M}{Q}{\RamificationIndex{A}{B}{h}{P}{Q}}}=
+            \naturalPow{\naturalPow{q}{\InertiaDegree{A}{B}{h}{P}{Q}}}{\RamificationIndex{A}{B}{h}{P}{Q}}$ by
+            \auto{subseteq,logical_separation_iff}.
+        Follows by \auto{natural_power_of_power,natural_multiplication_commutative,
+            logical_graph_on_domain_apply}.
+    \end{subproof}
+    Show that $\IdealNorm{L}{\iota_L}{P_B}=
+        \naturalPow{q}{\finiteSum{\naturalAdditionMonoid}{S}{w}}$.
+    \begin{subproof}
+        $\naturalAdditionMonoid$ is a monoid and
+            $\carrier[\naturalAdditionMonoid]=\naturals$ and
+            $\neutral[\naturalAdditionMonoid]=\emptyset$ and
+            (for all $n_1,n_2\in\naturals$ we have
+                $\mul[\naturalAdditionMonoid](n_1,n_2)=n_1+n_2$ and
+                $\mul[\naturalAdditionMonoid](n_1,n_2)=\mul[\naturalAdditionMonoid](n_2,n_1)$) by
+            \auto{natural_addition_monoid,natural_addition_monoid_fields,
+                natural_addition_monoid_apply,natural_addition_monoid_commutative}.
+        Let $E=\{k\in\naturals\mid
+            \text{for every $T\subseteq S$ such that $T$ has finite cardinality $k$
+                we have
+                $\finiteFold{M}{T}{\restrl{u}{T}}$ is an ideal of $B$ and
+                $\finiteFold{M}{T}{\restrl{u}{T}}\neq\{0_{B}\}$ and
+                $\IdealNorm{L}{\iota_L}{\finiteFold{M}{T}{\restrl{u}{T}}}=
+                    \naturalPow{q}{\finiteSum{\naturalAdditionMonoid}{T}{\restrl{w}{T}}}$}\}$.
+        Show that $\emptyset\in E$.
+        \begin{subproof}
+            Show that for every $T\subseteq S$ such that $T$ has finite cardinality $\emptyset$
+                we have $\finiteFold{M}{T}{\restrl{u}{T}}$ is an ideal of $B$ and
+                $\finiteFold{M}{T}{\restrl{u}{T}}\neq\{0_{B}\}$ and
+                $\IdealNorm{L}{\iota_L}{\finiteFold{M}{T}{\restrl{u}{T}}}=
+                    \naturalPow{q}{\finiteSum{\naturalAdditionMonoid}{T}{\restrl{w}{T}}}$.
+            \begin{subproof}
+                Fix $T\subseteq S$. Assume $T$ has finite cardinality $\emptyset$.
+                $T=\emptyset$ and $\restrl{u}{T}\in\funs{\emptyset}{\carrier[M]}$ and
+                    $\restrl{w}{T}\in\funs{\emptyset}{\naturals}$ by
+                    \auto{finite_cardinality_zero_iff_emptyset,funs_restrl}.
+                $\finiteFold{M}{T}{\restrl{u}{T}}=\carrier[B]$ and
+                    $\finiteSum{\naturalAdditionMonoid}{T}{\restrl{w}{T}}=\emptyset$ by
+                    \auto{monoid_finite_fold_empty,finite_sum_is_finite_fold}.
+                Follows by \auto{principal_ideal_one,principal_ideal_is_ideal,
+                    integral_domain_nontrivial_proposition,ring_one_type,
+                    singleton_iff,ideal_norm_unit_and_element,
+                    natural_power_zero}.
+            \end{subproof}
+            Follows by \auto{omega_empty,logical_separation_iff}.
+        \end{subproof}
+        Show that for every $k\in E$ we have $\suc{k}\in E$.
+        \begin{subproof}
+            Fix $k\in E$.
+            $k\in\naturals$ and $\suc{k}\in\naturals$ by
+                \auto{logical_separation_iff,omega_successor}.
+            Show that for every $T\subseteq S$ such that $T$ has finite cardinality $\suc{k}$
+                we have $\finiteFold{M}{T}{\restrl{u}{T}}$ is an ideal of $B$ and
+                $\finiteFold{M}{T}{\restrl{u}{T}}\neq\{0_{B}\}$ and
+                $\IdealNorm{L}{\iota_L}{\finiteFold{M}{T}{\restrl{u}{T}}}=
+                    \naturalPow{q}{\finiteSum{\naturalAdditionMonoid}{T}{\restrl{w}{T}}}$.
+            \begin{subproof}
+                Fix $T\subseteq S$. Assume $T$ has finite cardinality $\suc{k}$.
+                $T\neq\emptyset$ by
+                    \auto{finite_cardinality_zero_iff_emptyset,
+                        finite_cardinality_unique,suc_iff,emptyset,setext}.
+                Take $Q$ such that $Q\in T$ by \auto{emptyset,setext}.
+                Let $T'=T\setminus\{Q\}$.
+                $Q\in S$ and $Q\notin T'$ and $T=\cons{Q}{T'}$ and
+                    $T'\subseteq T$ and $T'\subseteq S$ and $T'$ is finite and
+                    $T'$ has finite cardinality $k$ by
+                    \auto{finite_cardinality_remove_element,finite_cardinality_is_finite,
+                        setminus_subseteq,setminus,singleton_iff,cons_iff,
+                        subseteq,subseteq_transitive,setext}.
+                $\restrl{u}{T}\in\funs{\cons{Q}{T'}}{\carrier[M]}$ and
+                    $\restrl{u}{T'}\in\funs{T'}{\carrier[M]}$ and
+                    $\restrl{\restrl{u}{T}}{T'}\in\funs{T'}{\carrier[M]}$ and
+                    $\apply{\restrl{u}{T}}{Q}=u(Q)$ by
+                    \auto{funs_restrl,restrl_of_function_apply,funs_is_function,funs,
+                        subseteq}.
+                For every $x\in T'$ we have
+                    $\apply{\restrl{\restrl{u}{T}}{T'}}{x}=\apply{\restrl{u}{T'}}{x}$ by
+                    \auto{restrl_of_function_apply,funs_is_function,funs,subseteq}.
+                $\restrl{\restrl{u}{T}}{T'}=\restrl{u}{T'}$ by
+                    \obv{typed_functions_equal_from_agreement}.
+                $\restrl{w}{T}\in\funs{\cons{Q}{T'}}{\naturals}$ and
+                    $\restrl{w}{T'}\in\funs{T'}{\naturals}$ and
+                    $\restrl{\restrl{w}{T}}{T'}\in\funs{T'}{\naturals}$ and
+                    $\apply{\restrl{w}{T}}{Q}=w(Q)$ by
+                    \auto{funs_restrl,restrl_of_function_apply,funs_is_function,funs,
+                        subseteq}.
+                For every $x\in T'$ we have
+                    $\apply{\restrl{\restrl{w}{T}}{T'}}{x}=\apply{\restrl{w}{T'}}{x}$ by
+                    \auto{restrl_of_function_apply,funs_is_function,funs,subseteq}.
+                $\restrl{\restrl{w}{T}}{T'}=\restrl{w}{T'}$ by
+                    \obv{typed_functions_equal_from_agreement}.
+                $\finiteFold{M}{T'}{\restrl{u}{T'}}$ is an ideal of $B$ and
+                    $\finiteFold{M}{T'}{\restrl{u}{T'}}\neq\{0_{B}\}$ and
+                    $\IdealNorm{L}{\iota_L}{\finiteFold{M}{T'}{\restrl{u}{T'}}}=
+                        \naturalPow{q}{\finiteSum{\naturalAdditionMonoid}{T'}{\restrl{w}{T'}}}$ by
+                    \auto{logical_separation_iff}.
+                $\finiteFold{M}{T}{\restrl{u}{T}}=
+                    \idealProduct{B}{\finiteFold{M}{T'}{\restrl{u}{T'}}}{u(Q)}$ by
+                    \auto{monoid_finite_fold_fresh_adjoin,monoid_finite_fold_canonical,
+                        ideal_product_monoid_fields,logical_binary_graph_on_apply,
+                        funs_type_apply}.
+                $\finiteSum{\naturalAdditionMonoid}{T'}{\restrl{w}{T'}}\in\naturals$ and
+                    $w(Q)\in\naturals$ and
+                    $\finiteSum{\naturalAdditionMonoid}{T}{\restrl{w}{T}}=
+                        \finiteSum{\naturalAdditionMonoid}{T'}{\restrl{w}{T'}}+w(Q)$ by
+                    \auto{finite_sum_is_finite_fold,monoid_finite_fold_fresh_adjoin,
+                        monoid_finite_fold_canonical,funs_type_apply}.
+                $Q$ is an ideal of $B$ and $Q\neq\{0_{B}\}$ and
+                    $\RamificationIndex{A}{B}{h}{P}{Q}\in\naturals$ by
+                    \auto{residue_field_embedding_properties,prime_ideal_guards}.
+                $u(Q)=\monoidPower{M}{Q}{\RamificationIndex{A}{B}{h}{P}{Q}}$ and
+                    $u(Q)$ is an ideal of $B$ and $u(Q)\neq\{0_{B}\}$ by
+                    \auto{logical_graph_on_domain_apply,ideal_monoid_power_props,
+                        ideal_power_and_product_props}.
+                $\finiteFold{M}{T}{\restrl{u}{T}}$ is an ideal of $B$ and
+                    $\finiteFold{M}{T}{\restrl{u}{T}}\neq\{0_{B}\}$ by
+                    \auto{ideal_product_is_ideal,ideal_power_and_product_props}.
+                $\IdealNorm{L}{\iota_L}{\finiteFold{M}{T}{\restrl{u}{T}}}=
+                    \naturalMul{\IdealNorm{L}{\iota_L}{\finiteFold{M}{T'}{\restrl{u}{T'}}}}{
+                        \IdealNorm{L}{\iota_L}{u(Q)}}=
+                    \naturalPow{q}{\finiteSum{\naturalAdditionMonoid}{T}{\restrl{w}{T}}}$ by
+                    \auto{ideal_norm_mul,natural_power_addition}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $E$ is an inductive set and $\card{S}\in E$ by
+            \auto{inductive_set,omega_minimal,finite_cardinality_card_natural,
+                subseteq}.
+        $\restrl{u}{S}=u$ and $\restrl{w}{S}=w$ by
+            \auto{funs_restrl,restrl_of_function_apply,funs_is_function,funs,
+                typed_functions_equal_from_agreement,subseteq_refl}.
+        Follows by \auto{finite_cardinality_iff_card,logical_separation_iff,
+            subseteq_refl}.
+    \end{subproof}
+    $\naturalPow{q}{\finiteSum{\naturalAdditionMonoid}{S}{w}}=
+        \naturalPow{q}{d}$ by \auto{ideal_norm_extension_power}.
+    $\finiteSum{\naturalAdditionMonoid}{S}{w}\in\naturals$ by
+        \auto{finite_sum_is_finite_fold,monoid_finite_fold_canonical,
+            natural_addition_monoid,natural_addition_monoid_fields,
+            natural_addition_monoid_commutative}.
+    $\finiteSum{\naturalAdditionMonoid}{S}{w}=d$ by
+        \auto{natural_power_injective_properties}.
+    Follows by \auto{residue_field_embedding_properties}.
+\end{proof}
+

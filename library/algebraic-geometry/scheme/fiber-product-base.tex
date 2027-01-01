@@ -1,0 +1,1391 @@
+\import{algebraic-geometry/scheme/gluing.tex}
+\import{algebraic-geometry/scheme/algebra-tensor-product.tex}
+
+\section{Fiber products of schemes and scheme-theoretic fibers}
+
+The fiber product $X\times_S Y$ of schemes over a base scheme $S$ is the
+categorical pullback in locally ringed spaces.  For affine schemes
+$\Spec{A}$ and $\Spec{B}$ over $\Spec{R}$, the Global Sections--$\mathrm{Spec}$
+adjunction identifies the fiber product with $\Spec{A\otimes_R B}$.  For
+general schemes $X,Y$ over $S$, we prove that fiber products restrict along
+open subschemes and glue along open covers of the left factor via
+\ref{glued_scheme_is_scheme} and \ref{glued_scheme_universal}; three
+applications of this gluing principle yield existence and uniqueness of
+$X\times_S Y$ for all schemes $X,Y,S$, base-change stability, and the
+scheme-theoretic fiber $X_s=X\times_S\Spec{\kappa(s)}$.
+
+\subsection{Universal property, uniqueness, and open-subscheme compatibility}
+
+\begin{struct}[Fiber product datum]\label{fiber_product_datum}
+    % @doc bundled fiber product `(P, p_1, p_2)` of two locally ringed spaces over a base
+    % @render[structop/1:fpSpace] \mathrm{obj}(#1)
+    % @render[structop/1:fpProjLeft] \mathrm{pr}_1(#1)
+    % @render[structop/1:fpProjRight] \mathrm{pr}_2(#1)
+    A fiber product datum $D$ is a record equipped with
+    \begin{enumerate}
+        \item a set $\fpSpace[D]$;
+        \item a set $\fpProjLeft[D]$;
+        \item a set $\fpProjRight[D]$;
+    \end{enumerate}
+    such that
+    \begin{enumerate}
+        \item\label{fiber_product_datum_self}
+            $\fpSpace[D]=\fpSpace[D]$.
+    \end{enumerate}
+\end{struct}
+
+\begin{definition}[Exact locally ringed space morphism predicate]\label{is_exact_lrs_hom}
+    % @doc symbolic predicate asserting that `h` is an exact locally ringed space morphism from `A` to `B`
+    % @render (#1:#2\to_{\mathrm{LRS}}#3)
+    $\IsExactLRSHom{h}{A}{B}$ iff $h$ is an exact locally ringed space morphism from $A$ to $B$.
+\end{definition}
+
+\begin{definition}[Locally ringed space isomorphism predicate]\label{is_lrs_iso_pred}
+    % @doc symbolic predicate asserting that `h` is a locally ringed space isomorphism from `A` to `B`
+    % @render (#1:#2≃_{\mathrm{LRS}}#3)
+    $\IsLRSIso{h}{A}{B}$ iff $h$ is a locally ringed space isomorphism from $A$ to $B$.
+\end{definition}
+
+\begin{definition}[Locally ringed space fiber product]\label{is_scheme_fiber_product}
+    % @doc categorical pullback predicate: `(P, p_1, p_2)` is a fiber product of `X` and `Y` over `S` along `f : X -> S` and `g : Y -> S`
+    $P$ is a fiber product of $X$ and $Y$ over $S$ along $f$ and $g$ with projections $p_1$ and $p_2$ iff
+    \begin{itemize}
+        \item $P$ is a locally ringed space
+        \item $p_1$ is an exact locally ringed space morphism from $P$ to $X$
+        \item $p_2$ is an exact locally ringed space morphism from $P$ to $Y$
+        \item $\LRSComp{P}{X}{S}{f}{p_1}=\LRSComp{P}{Y}{S}{g}{p_2}$
+        \item for every $T$ such that $T$ is a locally ringed space we have
+            for every $u$ such that $u$ is an exact locally ringed space morphism from $T$ to $X$ we have
+            for every $v$ such that $v$ is an exact locally ringed space morphism from $T$ to $Y$ we have
+                if $\LRSComp{T}{X}{S}{f}{u}=\LRSComp{T}{Y}{S}{g}{v}$ then
+                    there exists $h$ such that
+            \begin{itemize}
+                \item $h$ is an exact locally ringed space morphism from $T$ to $P$
+                \item $\LRSComp{T}{P}{X}{p_1}{h}=u$
+                \item $\LRSComp{T}{P}{Y}{p_2}{h}=v$
+                \item for every $h_0$ such that
+                        $h_0$ is an exact locally ringed space morphism from $T$ to $P$ and
+                        $\LRSComp{T}{P}{X}{p_1}{h_0}=u$ and
+                        $\LRSComp{T}{P}{Y}{p_2}{h_0}=v$
+                    we have $h_0=h$
+            \end{itemize}
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[Scheme fiber product datum predicate]\label{is_scheme_fiber_product_datum}
+    % @doc symbolic predicate asserting that `D` is an exact fiber product datum whose object is a scheme fiber product of `X` and `Y` over `S`
+    % @render \mathrm{fp}(#1;#2,#3,#4)
+    % @hide f g
+    $\IsSchemeFiberProductDatum{D}{X}{S}{Y}{f}{g}$ iff
+    \begin{itemize}
+        \item $D$ is an exact fiber product datum
+        \item $\fpSpace[D]$ is a scheme
+        \item $\fpSpace[D]$ is a fiber product of $X$ and $Y$ over $S$ along $f$ and $g$
+            with projections $\fpProjLeft[D]$ and $\fpProjRight[D]$
+    \end{itemize}.
+\end{definition}
+
+\begin{lemma}[Uniqueness of fiber products up to unique isomorphism]\label{scheme_fiber_product_unique_iso}
+    Let $X,S,Y$ be locally ringed spaces.
+    Suppose $f$ is an exact locally ringed space morphism from $X$ to $S$ and
+        $g$ is an exact locally ringed space morphism from $Y$ to $S$.
+    Suppose $P$ is a fiber product of $X$ and $Y$ over $S$ along $f$ and $g$ with projections $p_1$ and $p_2$.
+    Suppose $Q$ is a fiber product of $X$ and $Y$ over $S$ along $f$ and $g$ with projections $q_1$ and $q_2$.
+    Then there exists $\theta$ such that
+        \begin{enumerate}
+            \item $\theta$ is an exact locally ringed space morphism from $P$ to $Q$
+            \item $\theta$ is a locally ringed space isomorphism from $P$ to $Q$
+            \item $\LRSComp{P}{Q}{X}{q_1}{\theta}=p_1$
+            \item $\LRSComp{P}{Q}{Y}{q_2}{\theta}=p_2$
+            \item for every $\psi$ such that
+                    $\psi$ is an exact locally ringed space morphism from $P$ to $Q$ and
+                    $\LRSComp{P}{Q}{X}{q_1}{\psi}=p_1$ and
+                    $\LRSComp{P}{Q}{Y}{q_2}{\psi}=p_2$
+                we have $\psi=\theta$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $P$ is a locally ringed space and $Q$ is a locally ringed space and
+        $p_1$ is an exact locally ringed space morphism from $P$ to $X$ and
+        $p_2$ is an exact locally ringed space morphism from $P$ to $Y$ and
+        $q_1$ is an exact locally ringed space morphism from $Q$ to $X$ and
+        $q_2$ is an exact locally ringed space morphism from $Q$ to $Y$ and
+        $\LRSComp{P}{X}{S}{f}{p_1}=\LRSComp{P}{Y}{S}{g}{p_2}$ and
+        $\LRSComp{Q}{X}{S}{f}{q_1}=\LRSComp{Q}{Y}{S}{g}{q_2}$ by
+        \obv{is_scheme_fiber_product}.
+    Take $\theta$ such that
+    \begin{itemize}
+        \item $\theta$ is an exact locally ringed space morphism from $P$ to $Q$
+        \item $\LRSComp{P}{Q}{X}{q_1}{\theta}=p_1$
+        \item $\LRSComp{P}{Q}{Y}{q_2}{\theta}=p_2$
+        \item for every $\psi$ such that
+                $\psi$ is an exact locally ringed space morphism from $P$ to $Q$ and
+                $\LRSComp{P}{Q}{X}{q_1}{\psi}=p_1$ and
+                $\LRSComp{P}{Q}{Y}{q_2}{\psi}=p_2$
+            we have $\psi=\theta$
+    \end{itemize} by \auto{is_scheme_fiber_product}.
+    Take $\eta$ such that
+        $\eta$ is an exact locally ringed space morphism from $Q$ to $P$ and
+        $\LRSComp{Q}{P}{X}{p_1}{\eta}=q_1$ and
+        $\LRSComp{Q}{P}{Y}{p_2}{\eta}=q_2$ by \auto{is_scheme_fiber_product}.
+    Let $e_P=\LRSComp{P}{Q}{P}{\eta}{\theta}$ and $e_Q=\LRSComp{Q}{P}{Q}{\theta}{\eta}$.
+    $e_P$ is an exact locally ringed space morphism from $P$ to $P$ and
+        $e_Q$ is an exact locally ringed space morphism from $Q$ to $Q$ by \obv{lrs_comp_is_hom}.
+    $\LRSComp{P}{P}{X}{p_1}{e_P}=p_1$ and $\LRSComp{P}{P}{Y}{p_2}{e_P}=p_2$ by
+        \auto{lrs_comp_laws}.
+    $\LRSId{P}$ is an exact locally ringed space morphism from $P$ to $P$ and
+        $\LRSId{Q}$ is an exact locally ringed space morphism from $Q$ to $Q$ and
+        $\LRSId{X}$ is an exact locally ringed space morphism from $X$ to $X$ and
+        $\LRSId{Y}$ is an exact locally ringed space morphism from $Y$ to $Y$ by \obv{lrs_id_is_hom}.
+    $\LRSComp{P}{P}{X}{p_1}{\LRSId{P}}=p_1$ and $\LRSComp{P}{P}{Y}{p_2}{\LRSId{P}}=p_2$ by
+        \auto{lrs_comp_laws}.
+    Take $h_P$ such that
+    \begin{itemize}
+        \item $h_P$ is an exact locally ringed space morphism from $P$ to $P$
+        \item $\LRSComp{P}{P}{X}{p_1}{h_P}=p_1$
+        \item $\LRSComp{P}{P}{Y}{p_2}{h_P}=p_2$
+        \item for every $\psi$ such that
+                $\psi$ is an exact locally ringed space morphism from $P$ to $P$ and
+                $\LRSComp{P}{P}{X}{p_1}{\psi}=p_1$ and
+                $\LRSComp{P}{P}{Y}{p_2}{\psi}=p_2$
+            we have $\psi=h_P$
+    \end{itemize} by \auto{is_scheme_fiber_product}.
+    $e_P=h_P$ and $\LRSId{P}=h_P$ by \auto.
+    $e_P=\LRSId{P}$ by \auto.
+    $\LRSComp{Q}{Q}{X}{q_1}{e_Q}=q_1$ and $\LRSComp{Q}{Q}{Y}{q_2}{e_Q}=q_2$ by
+        \auto{lrs_comp_laws}.
+    $\LRSComp{Q}{Q}{X}{q_1}{\LRSId{Q}}=q_1$ and $\LRSComp{Q}{Q}{Y}{q_2}{\LRSId{Q}}=q_2$ by
+        \auto{lrs_comp_laws}.
+    Take $h_Q$ such that
+    \begin{itemize}
+        \item $h_Q$ is an exact locally ringed space morphism from $Q$ to $Q$
+        \item $\LRSComp{Q}{Q}{X}{q_1}{h_Q}=q_1$
+        \item $\LRSComp{Q}{Q}{Y}{q_2}{h_Q}=q_2$
+        \item for every $\psi$ such that
+                $\psi$ is an exact locally ringed space morphism from $Q$ to $Q$ and
+                $\LRSComp{Q}{Q}{X}{q_1}{\psi}=q_1$ and
+                $\LRSComp{Q}{Q}{Y}{q_2}{\psi}=q_2$
+            we have $\psi=h_Q$
+    \end{itemize} by \auto{is_scheme_fiber_product}.
+    $e_Q=h_Q$ and $\LRSId{Q}=h_Q$ by \auto.
+    $e_Q=\LRSId{Q}$ by \auto.
+    $\LRSComp{P}{Q}{P}{\eta}{\theta}=\LRSId{P}$ and $\LRSComp{Q}{P}{Q}{\theta}{\eta}=\LRSId{Q}$ by \auto.
+    $\theta$ is a locally ringed space isomorphism from $P$ to $Q$ by \auto{lrs_iso}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Symmetry of fiber products]\label{scheme_fiber_product_symm}
+    Let $X,S,Y$ be locally ringed spaces.
+    Suppose $f$ is an exact locally ringed space morphism from $X$ to $S$ and
+        $g$ is an exact locally ringed space morphism from $Y$ to $S$.
+    Suppose $P$ is a fiber product of $X$ and $Y$ over $S$ along $f$ and $g$ with projections $p_1$ and $p_2$.
+    Then $P$ is a fiber product of $Y$ and $X$ over $S$ along $g$ and $f$ with projections $p_2$ and $p_1$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{is_scheme_fiber_product}.
+\end{proof}
+
+\begin{lemma}[Factorization of morphisms into a glued chart image]\label{glued_open_map_image_factor}
+    Suppose $X$ is a scheme gluing datum on $I$ with overlaps $U$ and transitions $\phi$.
+    Let $Q=\GluedScheme{I}{X}{U}{\phi}$.
+    Let $i\in I$ and $Q_i=\img{\GluedChartMap{I}{X}{U}{\phi}{i}}{\carrier[\underlyingSpace[\apply{X}{i}]]}$.
+    Let $T$ be a locally ringed space.
+    Suppose $m$ is an exact locally ringed space morphism from $T$ to $Q$.
+    Suppose $\img{\rsMap[m]}{\carrier[\underlyingSpace[T]]}\subseteq Q_i$.
+    Then there exists $k$ such that
+        $k$ is an exact locally ringed space morphism from $T$ to $\apply{X}{i}$ and
+        $\LRSComp{T}{\apply{X}{i}}{Q}{\GluedOpenMap{I}{X}{U}{\phi}{i}}{k}=m$.
+\end{lemma}
+\begin{proof}
+    $X$ is a locally ringed space gluing datum on $I$ with overlaps $U$ and transitions $\phi$ by
+        \obv{scheme_gluing_datum}.
+    $\underlyingSpace[Q]=\GluedSpace{I}{X}{U}{\phi}$ by
+        \auto{glued_scheme,ringed_spaceaggregateprojection_underlyingSpace}.
+    $Q$ is a locally ringed space and $Q_i\in\opens[\underlyingSpace[Q]]$ and
+        $\apply{X}{i}$ is a locally ringed space and
+        $\GluedChartIso{I}{X}{U}{\phi}{i}$ is a locally ringed space isomorphism from $\apply{X}{i}$ to $\OpenSubLRS{Q}{Q_i}$ and
+        $\GluedOpenMap{I}{X}{U}{\phi}{i}=
+            \LRSComp{\apply{X}{i}}{\OpenSubLRS{Q}{Q_i}}{Q}{\OpenSubLRSInclusion{Q}{Q_i}}{\GluedChartIso{I}{X}{U}{\phi}{i}}$ by
+        \auto{glued_lrs_is_exact,lrs_gluing_datum}.
+    Let $\theta=\GluedChartIso{I}{X}{U}{\phi}{i}$ and $G_i=\OpenSubLRS{Q}{Q_i}$.
+    $G_i$ is an exact locally ringed space and $\OpenSubLRSInclusion{Q}{Q_i}$ is an exact locally ringed space morphism from $G_i$ to $Q$ by
+        \obv{open_sub_lrs_is_exact}.
+    Take $m_0$ such that
+        $m_0$ is an exact locally ringed space morphism from $T$ to $G_i$ and
+        $\LRSComp{T}{G_i}{Q}{\OpenSubLRSInclusion{Q}{Q_i}}{m_0}=m$ by \obv{lrs_open_sub_factor}.
+    Take $\psi$ such that
+        $\psi$ is an exact locally ringed space morphism from $G_i$ to $\apply{X}{i}$ and
+        $\LRSComp{G_i}{\apply{X}{i}}{G_i}{\theta}{\psi}=\LRSId{G_i}$ by \obv{lrs_iso}.
+    Let $k=\LRSComp{T}{G_i}{\apply{X}{i}}{\psi}{m_0}$.
+    $k$ is an exact locally ringed space morphism from $T$ to $\apply{X}{i}$ and
+        $\LRSId{T}$ is an exact locally ringed space morphism from $T$ to $T$ and
+        $\LRSId{G_i}$ is an exact locally ringed space morphism from $G_i$ to $G_i$ by
+        \obv{lrs_comp_is_hom,lrs_id_is_hom}.
+    $\LRSComp{T}{\apply{X}{i}}{G_i}{\theta}{k}=\LRSComp{T}{G_i}{G_i}{\LRSComp{G_i}{\apply{X}{i}}{G_i}{\theta}{\psi}}{m_0}$ and
+        $\LRSComp{T}{G_i}{G_i}{\LRSId{G_i}}{m_0}=m_0$ by \auto{lrs_comp_laws,lrs_iso}.
+    $\LRSComp{T}{\apply{X}{i}}{G_i}{\theta}{k}=m_0$ by \auto.
+    $\theta$ is an exact locally ringed space morphism from $\apply{X}{i}$ to $G_i$ by \obv{lrs_iso}.
+    $\LRSComp{T}{\apply{X}{i}}{Q}{\LRSComp{\apply{X}{i}}{G_i}{Q}{\OpenSubLRSInclusion{Q}{Q_i}}{\theta}}{k}=
+        \LRSComp{T}{G_i}{Q}{\OpenSubLRSInclusion{Q}{Q_i}}{\LRSComp{T}{\apply{X}{i}}{G_i}{\theta}{k}}$ by
+        \auto{lrs_comp_laws}.
+    $\LRSComp{T}{\apply{X}{i}}{Q}{\GluedOpenMap{I}{X}{U}{\phi}{i}}{k}=m$ by \auto.
+    Follows with witness $k$ by \auto.
+\end{proof}
+
+\begin{theorem}[Open subscheme restriction of a fiber product]\label{scheme_fiber_product_open_left}
+    Let $X,S,Y$ be locally ringed spaces.
+    Suppose $f$ is an exact locally ringed space morphism from $X$ to $S$ and
+        $g$ is an exact locally ringed space morphism from $Y$ to $S$.
+    Suppose $P$ is a fiber product of $X$ and $Y$ over $S$ along $f$ and $g$ with projections $p_1$ and $p_2$.
+    Let $U\in\opens[\underlyingSpace[X]]$.
+    Let $W=\preimg{\rsMap[p_1]}{U}$.
+    Let $P_W=\OpenSubLRS{P}{W}$ and $X_U=\OpenSubLRS{X}{U}$.
+    Let $j_P=\OpenSubLRSInclusion{P}{W}$ and $j_X=\OpenSubLRSInclusion{X}{U}$.
+    Then
+        $W\in\opens[\underlyingSpace[P]]$ and
+        there exists $q_1$ such that
+        \begin{enumerate}
+            \item $q_1$ is an exact locally ringed space morphism from $P_W$ to $X_U$
+            \item $\LRSComp{P_W}{X_U}{X}{j_X}{q_1}=\LRSComp{P_W}{P}{X}{p_1}{j_P}$
+            \item $P_W$ is a fiber product of $X_U$ and $Y$ over $S$ along
+                $\LRSComp{X_U}{X}{S}{f}{j_X}$ and $g$ with projections
+                $q_1$ and $\LRSComp{P_W}{P}{Y}{p_2}{j_P}$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $P$ is a locally ringed space and
+        $p_1$ is an exact locally ringed space morphism from $P$ to $X$ and
+        $p_2$ is an exact locally ringed space morphism from $P$ to $Y$ and
+        $\LRSComp{P}{X}{S}{f}{p_1}=\LRSComp{P}{Y}{S}{g}{p_2}$ by
+        \obv{is_scheme_fiber_product}.
+    $W\in\opens[\underlyingSpace[P]]$ by \obv{lrs_is_ringed_space,lrs_hom,rs_hom_continuous,continuous_map}.
+    $P_W$ is an exact locally ringed space and $j_P$ is an exact locally ringed space morphism from $P_W$ to $P$ and
+        $X_U$ is an exact locally ringed space and $j_X$ is an exact locally ringed space morphism from $X_U$ to $X$ by
+        \obv{open_sub_lrs_is_exact}.
+    Let $p_{10}=\LRSComp{P_W}{P}{X}{p_1}{j_P}$.
+    Let $q_2=\LRSComp{P_W}{P}{Y}{p_2}{j_P}$.
+    Let $f_U=\LRSComp{X_U}{X}{S}{f}{j_X}$.
+    $p_{10}$ is an exact locally ringed space morphism from $P_W$ to $X$ and
+        $q_2$ is an exact locally ringed space morphism from $P_W$ to $Y$ and
+        $f_U$ is an exact locally ringed space morphism from $X_U$ to $S$ by \obv{lrs_comp_is_hom}.
+    Show that $\img{\rsMap[p_{10}]}{\carrier[\underlyingSpace[P_W]]}\subseteq U$.
+    \begin{subproof}
+        $\carrier[\underlyingSpace[P_W]]=W$ and $\rsMap[j_P]=\identity{W}$ and $\rsMap[p_{10}]=\rsMap[p_1]\circ\identity{W}$ by
+            \auto{lrs_id_comp_fields,open_sub_lrs,ringed_spaceaggregateprojection_underlyingSpace,
+                subspace_topology_carrier_of_subset,opens_type,ringed_space_top,lrs_is_ringed_space,
+                open_sub_lrs_inclusion,ringed_space_hom_datumaggregateprojection_rsMap,
+                subspace_inclusion,inter_eq_self_of_subseteq}.
+        $\rsMap[p_1]\in\funs{\carrier[\underlyingSpace[P]]}{\carrier[\underlyingSpace[X]]}$ by
+            \obv{lrs_is_ringed_space,lrs_hom,rs_hom_continuous,continuous_map}.
+        Show that for every $z\in\img{\rsMap[p_{10}]}{\carrier[\underlyingSpace[P_W]]}$ we have $z\in U$.
+        \begin{subproof}
+            Fix $z\in\img{\rsMap[p_{10}]}{\carrier[\underlyingSpace[P_W]]}$.
+            Take $w\in W$ such that $(w,z)\in\rsMap[p_{10}]$ by \auto{img_iff}.
+            $w\in\carrier[\underlyingSpace[P]]$ by \obv{opens_type,ringed_space_top,lrs_is_ringed_space,subseteq}.
+            $\identity{W}\in\funs{W}{\carrier[\underlyingSpace[P]]}$ by
+                \auto{id_elem_funs,id_ran,funs_codom_subseteq,opens_type,ringed_space_top,lrs_is_ringed_space}.
+            $\rsMap[p_{10}]\in\funs{W}{\carrier[\underlyingSpace[X]]}$ by \obv{funs_circ}.
+            $z=\apply{\rsMap[p_{10}]}{w}$ and $\apply{\rsMap[p_{10}]}{w}=\apply{\rsMap[p_1]}{\apply{\identity{W}}{w}}$ and
+                $\apply{\identity{W}}{w}=w$ by
+                \auto{circ_apply,id_apply,funs_is_function,funs_elim,funs_ran,funs_type_apply,function_apply_iff}.
+            $\apply{\rsMap[p_1]}{w}=z$ by \auto.
+            Follows by \auto{preimg_iff,funs_is_function,funs_elim,function_apply_iff}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    Take $q_1$ such that
+        $q_1$ is an exact locally ringed space morphism from $P_W$ to $X_U$ and
+        $\LRSComp{P_W}{X_U}{X}{j_X}{q_1}=p_{10}$ by \obv{lrs_open_sub_factor}.
+    $\LRSComp{P_W}{X_U}{S}{f_U}{q_1}=\LRSComp{P_W}{X}{S}{f}{\LRSComp{P_W}{X_U}{X}{j_X}{q_1}}$ and
+        $\LRSComp{P_W}{X}{S}{f}{p_{10}}=\LRSComp{P_W}{P}{S}{\LRSComp{P}{X}{S}{f}{p_1}}{j_P}$ and
+        $\LRSComp{P_W}{Y}{S}{g}{q_2}=\LRSComp{P_W}{P}{S}{\LRSComp{P}{Y}{S}{g}{p_2}}{j_P}$ by
+        \obv{lrs_comp_laws}.
+    $\LRSComp{P_W}{X_U}{S}{f_U}{q_1}=\LRSComp{P_W}{Y}{S}{g}{q_2}$ by \auto.
+    Show that for every $T$ such that $T$ is a locally ringed space we have
+        for every $u$ such that $u$ is an exact locally ringed space morphism from $T$ to $X_U$ we have
+        for every $v$ such that $v$ is an exact locally ringed space morphism from $T$ to $Y$ we have
+            if $\LRSComp{T}{X_U}{S}{f_U}{u}=\LRSComp{T}{Y}{S}{g}{v}$ then
+                there exists $h$ such that
+                    $h$ is an exact locally ringed space morphism from $T$ to $P_W$ and
+                    $\LRSComp{T}{P_W}{X_U}{q_1}{h}=u$ and
+                    $\LRSComp{T}{P_W}{Y}{q_2}{h}=v$ and
+                    for every $h_0$ such that
+                        $h_0$ is an exact locally ringed space morphism from $T$ to $P_W$ and
+                        $\LRSComp{T}{P_W}{X_U}{q_1}{h_0}=u$ and
+                        $\LRSComp{T}{P_W}{Y}{q_2}{h_0}=v$
+                    we have $h_0=h$.
+    \begin{subproof}
+        Fix $T$.
+        Assume $T$ is a locally ringed space.
+        Fix $u$.
+        Assume $u$ is an exact locally ringed space morphism from $T$ to $X_U$.
+        Fix $v$.
+        Assume $v$ is an exact locally ringed space morphism from $T$ to $Y$.
+        Assume $\LRSComp{T}{X_U}{S}{f_U}{u}=\LRSComp{T}{Y}{S}{g}{v}$.
+        Let $u_t=\LRSComp{T}{X_U}{X}{j_X}{u}$.
+        $u_t$ is an exact locally ringed space morphism from $T$ to $X$ by \obv{lrs_comp_is_hom}.
+        $\LRSComp{T}{X}{S}{f}{u_t}=\LRSComp{T}{X_U}{S}{f_U}{u}$ by \obv{lrs_comp_laws}.
+        $\LRSComp{T}{X}{S}{f}{u_t}=\LRSComp{T}{Y}{S}{g}{v}$ by \auto.
+        Take $H$ such that
+        \begin{itemize}
+            \item $H$ is an exact locally ringed space morphism from $T$ to $P$
+            \item $\LRSComp{T}{P}{X}{p_1}{H}=u_t$
+            \item $\LRSComp{T}{P}{Y}{p_2}{H}=v$
+            \item for every $H_0$ such that
+                    $H_0$ is an exact locally ringed space morphism from $T$ to $P$ and
+                    $\LRSComp{T}{P}{X}{p_1}{H_0}=u_t$ and
+                    $\LRSComp{T}{P}{Y}{p_2}{H_0}=v$
+                we have $H_0=H$
+        \end{itemize} by \auto{is_scheme_fiber_product}.
+        Show that $\img{\rsMap[H]}{\carrier[\underlyingSpace[T]]}\subseteq W$ and
+            $\img{\rsMap[u_t]}{\carrier[\underlyingSpace[T]]}\subseteq U$.
+        \begin{subproof}
+            $\carrier[\underlyingSpace[X_U]]=U$ and $\rsMap[j_X]=\identity{U}$ and
+                $\rsMap[u_t]=\identity{U}\circ\rsMap[u]$ and $\rsMap[u_t]=\rsMap[p_1]\circ\rsMap[H]$ by
+                \auto{lrs_id_comp_fields,open_sub_lrs,ringed_spaceaggregateprojection_underlyingSpace,
+                    subspace_topology_carrier_of_subset,opens_type,ringed_space_top,lrs_is_ringed_space,
+                    open_sub_lrs_inclusion,ringed_space_hom_datumaggregateprojection_rsMap,
+                    subspace_inclusion,inter_eq_self_of_subseteq}.
+            $\rsMap[u]\in\funs{\carrier[\underlyingSpace[T]]}{U}$ and
+                $\rsMap[H]\in\funs{\carrier[\underlyingSpace[T]]}{\carrier[\underlyingSpace[P]]}$ and
+                $\rsMap[p_1]\in\funs{\carrier[\underlyingSpace[P]]}{\carrier[\underlyingSpace[X]]}$ by
+                \obv{lrs_is_ringed_space,lrs_hom,rs_hom_continuous,continuous_map}.
+            $\rsMap[u_t]=\rsMap[u]$ by \obv{funs_identity_circ_left}.
+            $\img{\rsMap[u_t]}{\carrier[\underlyingSpace[T]]}\subseteq U$ by
+                \auto{subseteq,img_iff,funs_is_function,funs_elim,funs_type_apply,function_apply_iff}.
+            Show that for every $y\in\img{\rsMap[H]}{\carrier[\underlyingSpace[T]]}$ we have $y\in W$.
+            \begin{subproof}
+                Fix $y\in\img{\rsMap[H]}{\carrier[\underlyingSpace[T]]}$.
+                Take $t\in\carrier[\underlyingSpace[T]]$ such that $(t,y)\in\rsMap[H]$ by \obv{img_iff}.
+                $y=\apply{\rsMap[H]}{t}$ and $y\in\carrier[\underlyingSpace[P]]$ by
+                    \auto{funs_is_function,funs_elim,function_apply_iff,funs_type_apply}.
+                $\apply{\rsMap[p_1]}{y}=\apply{\rsMap[u]}{t}$ and $\apply{\rsMap[u]}{t}\in U$ by
+                    \auto{circ_apply,funs_is_function,funs_elim,funs_ran,funs_type_apply}.
+                Follows by \auto{preimg_iff,funs_is_function,funs_elim,function_apply_iff}.
+            \end{subproof}
+            Follows by \obv{subseteq}.
+        \end{subproof}
+        Take $h$ such that
+            $h$ is an exact locally ringed space morphism from $T$ to $P_W$ and
+            $\LRSComp{T}{P_W}{P}{j_P}{h}=H$ and
+            for every $h_1$ such that
+                $h_1$ is an exact locally ringed space morphism from $T$ to $P_W$ and
+                $\LRSComp{T}{P_W}{P}{j_P}{h_1}=H$
+            we have $h_1=h$ by \obv{lrs_open_sub_factor}.
+        $\LRSComp{T}{P_W}{X_U}{q_1}{h}$ is an exact locally ringed space morphism from $T$ to $X_U$ by
+            \obv{lrs_comp_is_hom}.
+        $\LRSComp{T}{X_U}{X}{j_X}{\LRSComp{T}{P_W}{X_U}{q_1}{h}}=\LRSComp{T}{P_W}{X}{\LRSComp{P_W}{X_U}{X}{j_X}{q_1}}{h}$ and
+            $\LRSComp{T}{P_W}{X}{p_{10}}{h}=\LRSComp{T}{P}{X}{p_1}{\LRSComp{T}{P_W}{P}{j_P}{h}}$ by
+            \obv{lrs_comp_laws}.
+        $\LRSComp{T}{X_U}{X}{j_X}{\LRSComp{T}{P_W}{X_U}{q_1}{h}}=u_t$ by \auto.
+        Take $u_0$ such that
+            $u_0$ is an exact locally ringed space morphism from $T$ to $X_U$ and
+            $\LRSComp{T}{X_U}{X}{j_X}{u_0}=u_t$ and
+            for every $u_1$ such that
+                $u_1$ is an exact locally ringed space morphism from $T$ to $X_U$ and
+                $\LRSComp{T}{X_U}{X}{j_X}{u_1}=u_t$
+            we have $u_1=u_0$ by \obv{lrs_open_sub_factor}.
+        $\LRSComp{T}{P_W}{X_U}{q_1}{h}=u_0$ and $u=u_0$ by \auto.
+        $\LRSComp{T}{P_W}{X_U}{q_1}{h}=u$ by \auto.
+        $\LRSComp{T}{P_W}{Y}{q_2}{h}=\LRSComp{T}{P}{Y}{p_2}{\LRSComp{T}{P_W}{P}{j_P}{h}}$ by \obv{lrs_comp_laws}.
+        $\LRSComp{T}{P_W}{Y}{q_2}{h}=v$ by \auto.
+        Show that for every $h_0$ such that
+            $h_0$ is an exact locally ringed space morphism from $T$ to $P_W$ and
+            $\LRSComp{T}{P_W}{X_U}{q_1}{h_0}=u$ and
+            $\LRSComp{T}{P_W}{Y}{q_2}{h_0}=v$
+        we have $h_0=h$.
+        \begin{subproof}
+            Fix $h_0$.
+            Assume $h_0$ is an exact locally ringed space morphism from $T$ to $P_W$ and
+                $\LRSComp{T}{P_W}{X_U}{q_1}{h_0}=u$ and
+                $\LRSComp{T}{P_W}{Y}{q_2}{h_0}=v$.
+            Let $H_0=\LRSComp{T}{P_W}{P}{j_P}{h_0}$.
+            $H_0$ is an exact locally ringed space morphism from $T$ to $P$ by \obv{lrs_comp_is_hom}.
+            $\LRSComp{T}{P}{X}{p_1}{H_0}=\LRSComp{T}{P_W}{X}{p_{10}}{h_0}$ and
+                $\LRSComp{T}{P_W}{X}{\LRSComp{P_W}{X_U}{X}{j_X}{q_1}}{h_0}=\LRSComp{T}{X_U}{X}{j_X}{\LRSComp{T}{P_W}{X_U}{q_1}{h_0}}$ and
+                $\LRSComp{T}{P}{Y}{p_2}{H_0}=\LRSComp{T}{P_W}{Y}{q_2}{h_0}$ by \obv{lrs_comp_laws}.
+            $\LRSComp{T}{P}{X}{p_1}{H_0}=u_t$ and $\LRSComp{T}{P}{Y}{p_2}{H_0}=v$ by \auto.
+            $H_0=H$ by \auto.
+            Follows by \auto.
+        \end{subproof}
+        Follows with witness $h$ by \auto.
+    \end{subproof}
+    $P_W$ is a fiber product of $X_U$ and $Y$ over $S$ along $f_U$ and $g$ with projections $q_1$ and $q_2$ by
+        \obv{is_scheme_fiber_product}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Affine fiber products}
+
+\begin{theorem}[Fiber product of affine schemes via algebra tensor product]\label{affine_scheme_fiber_product}
+    Let $R,A,B$ be commutative rings.
+    Suppose $p$ is a ring homomorphism from $R$ to $A$ and
+        $q$ is a ring homomorphism from $R$ to $B$.
+    Let $D=\AlgTensorRing{R}{A}{B}{p}{q}$.
+    Let $i_A=\AlgTensorLeft{R}{A}{B}{p}{q}$.
+    Let $i_B=\AlgTensorRight{R}{A}{B}{p}{q}$.
+    Then $\Spec{D}$ is a fiber product of $\Spec{A}$ and $\Spec{B}$ over $\Spec{R}$ along
+        $\SpecHom{R}{A}{p}$ and $\SpecHom{R}{B}{q}$ with projections
+        $\SpecHom{A}{D}{i_A}$ and $\SpecHom{B}{D}{i_B}$.
+\end{theorem}
+\begin{proof}
+    $D$ is a commutative ring and
+        $i_A$ is a ring homomorphism from $A$ to $D$ and
+        $i_B$ is a ring homomorphism from $B$ to $D$ and
+        $i_A\circ p=i_B\circ q$ by
+        \obv{alg_tensor_ring_is_commutative_ring,alg_tensor_inclusions}.
+    $\Spec{R}$ is a locally ringed space and $\Spec{A}$ is a locally ringed space and
+        $\Spec{B}$ is a locally ringed space and $\Spec{D}$ is a locally ringed space by
+        \obv{spec_is_locally_ringed_space}.
+    Let $f=\SpecHom{R}{A}{p}$ and $g=\SpecHom{R}{B}{q}$.
+    Let $p_1=\SpecHom{A}{D}{i_A}$ and $p_2=\SpecHom{B}{D}{i_B}$.
+    $f$ is an exact locally ringed space morphism from $\Spec{A}$ to $\Spec{R}$ and
+        $g$ is an exact locally ringed space morphism from $\Spec{B}$ to $\Spec{R}$ and
+        $p_1$ is an exact locally ringed space morphism from $\Spec{D}$ to $\Spec{A}$ and
+        $p_2$ is an exact locally ringed space morphism from $\Spec{D}$ to $\Spec{B}$ by
+        \obv{spec_hom_is_lrs_hom}.
+    $\LRSComp{\Spec{D}}{\Spec{A}}{\Spec{R}}{f}{p_1}=\SpecHom{R}{D}{i_A\circ p}$ and
+        $\LRSComp{\Spec{D}}{\Spec{B}}{\Spec{R}}{g}{p_2}=\SpecHom{R}{D}{i_B\circ q}$ by
+        \obv{spec_hom_functorial}.
+    Hence $\LRSComp{\Spec{D}}{\Spec{A}}{\Spec{R}}{f}{p_1}=\LRSComp{\Spec{D}}{\Spec{B}}{\Spec{R}}{g}{p_2}$ by \auto.
+    Show that for every $T$ such that $T$ is a locally ringed space we have
+        for every $u$ such that $u$ is an exact locally ringed space morphism from $T$ to $\Spec{A}$ we have
+        for every $v$ such that $v$ is an exact locally ringed space morphism from $T$ to $\Spec{B}$ we have
+            if $\LRSComp{T}{\Spec{A}}{\Spec{R}}{f}{u}=\LRSComp{T}{\Spec{B}}{\Spec{R}}{g}{v}$ then
+                there exists $h$ such that
+                    $h$ is an exact locally ringed space morphism from $T$ to $\Spec{D}$ and
+                    $\LRSComp{T}{\Spec{D}}{\Spec{A}}{p_1}{h}=u$ and
+                    $\LRSComp{T}{\Spec{D}}{\Spec{B}}{p_2}{h}=v$ and
+                    for every $h_0$ such that
+                        $h_0$ is an exact locally ringed space morphism from $T$ to $\Spec{D}$ and
+                        $\LRSComp{T}{\Spec{D}}{\Spec{A}}{p_1}{h_0}=u$ and
+                        $\LRSComp{T}{\Spec{D}}{\Spec{B}}{p_2}{h_0}=v$
+                    we have $h_0=h$.
+    \begin{subproof}
+        Fix $T$.
+        Assume $T$ is a locally ringed space.
+        Fix $u$.
+        Assume $u$ is an exact locally ringed space morphism from $T$ to $\Spec{A}$.
+        Fix $v$.
+        Assume $v$ is an exact locally ringed space morphism from $T$ to $\Spec{B}$.
+        Assume $\LRSComp{T}{\Spec{A}}{\Spec{R}}{f}{u}=\LRSComp{T}{\Spec{B}}{\Spec{R}}{g}{v}$.
+        Let $C=\GlobalSections{T}$.
+        $C$ is a commutative ring by \obv{lrs_global_sections_and_residue_field}.
+        Let $\alpha=\LRSHomToGlobal{T}{A}{u}$ and $\beta=\LRSHomToGlobal{T}{B}{v}$.
+        $\alpha$ is a ring homomorphism from $A$ to $C$ and $\beta$ is a ring homomorphism from $B$ to $C$ and
+            $\GlobalToLRSHom{T}{A}{\alpha}=u$ and $\GlobalToLRSHom{T}{B}{\beta}=v$ by
+            \obv{global_sections_spec_adjunction}.
+        $\LRSHomToGlobal{T}{R}{\LRSComp{T}{\Spec{A}}{\Spec{R}}{f}{u}}=\alpha\circ p$ and
+            $\LRSHomToGlobal{T}{R}{\LRSComp{T}{\Spec{B}}{\Spec{R}}{g}{v}}=\beta\circ q$ by
+            \auto{global_sections_spec_adjunction}.
+        Hence $\alpha\circ p=\beta\circ q$ by \auto.
+        Let $w=\AlgTensorLift{R}{A}{B}{p}{q}{C}{\alpha}{\beta}$.
+        $w$ is a ring homomorphism from $D$ to $C$ and $w\circ i_A=\alpha$ and $w\circ i_B=\beta$ by
+            \obv{alg_tensor_universal}.
+        Let $h=\GlobalToLRSHom{T}{D}{w}$.
+        $h$ is an exact locally ringed space morphism from $T$ to $\Spec{D}$ and
+            $\LRSHomToGlobal{T}{D}{h}=w$ by \obv{global_sections_spec_adjunction}.
+        $\LRSHomToGlobal{T}{A}{\LRSComp{T}{\Spec{D}}{\Spec{A}}{p_1}{h}}=w\circ i_A$ and
+            $\LRSHomToGlobal{T}{B}{\LRSComp{T}{\Spec{D}}{\Spec{B}}{p_2}{h}}=w\circ i_B$ by
+            \auto{global_sections_spec_adjunction}.
+        $\LRSComp{T}{\Spec{D}}{\Spec{A}}{p_1}{h}=u$ and $\LRSComp{T}{\Spec{D}}{\Spec{B}}{p_2}{h}=v$ by
+            \auto{global_sections_spec_adjunction,lrs_comp_is_hom}.
+        Show that for every $h_0$ such that
+            $h_0$ is an exact locally ringed space morphism from $T$ to $\Spec{D}$ and
+            $\LRSComp{T}{\Spec{D}}{\Spec{A}}{p_1}{h_0}=u$ and
+            $\LRSComp{T}{\Spec{D}}{\Spec{B}}{p_2}{h_0}=v$
+        we have $h_0=h$.
+        \begin{subproof}
+            Fix $h_0$.
+            Assume $h_0$ is an exact locally ringed space morphism from $T$ to $\Spec{D}$ and
+                $\LRSComp{T}{\Spec{D}}{\Spec{A}}{p_1}{h_0}=u$ and
+                $\LRSComp{T}{\Spec{D}}{\Spec{B}}{p_2}{h_0}=v$.
+            Let $w'=\LRSHomToGlobal{T}{D}{h_0}$.
+            $w'$ is a ring homomorphism from $D$ to $C$ and $\GlobalToLRSHom{T}{D}{w'}=h_0$ by
+                \obv{global_sections_spec_adjunction}.
+            $w'\circ i_A=\alpha$ and $w'\circ i_B=\beta$ by \auto{global_sections_spec_adjunction}.
+            $w'=w$ by \auto{alg_tensor_universal}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \obv{is_scheme_fiber_product}.
+\end{proof}
+
+\begin{lemma}[Transport of fiber products along isomorphisms]\label{scheme_fiber_product_transfer_iso}
+    Let $X,S,Y$ be locally ringed spaces.
+    Suppose $f$ is an exact locally ringed space morphism from $X$ to $S$ and
+        $g$ is an exact locally ringed space morphism from $Y$ to $S$.
+    Let $X',S',Y'$ be locally ringed spaces.
+    Suppose
+    \begin{itemize}
+        \item $e_S$ is a locally ringed space isomorphism from $S$ to $S'$
+        \item $d_S$ is an exact locally ringed space morphism from $S'$ to $S$
+        \item $\LRSComp{S}{S'}{S}{d_S}{e_S}=\LRSId{S}$
+        \item $\LRSComp{S'}{S}{S'}{e_S}{d_S}=\LRSId{S'}$
+    \end{itemize}.
+    Suppose
+    \begin{itemize}
+        \item $e_X$ is a locally ringed space isomorphism from $X$ to $X'$
+        \item $d_X$ is an exact locally ringed space morphism from $X'$ to $X$
+        \item $\LRSComp{X}{X'}{X}{d_X}{e_X}=\LRSId{X}$
+        \item $\LRSComp{X'}{X}{X'}{e_X}{d_X}=\LRSId{X'}$
+    \end{itemize}.
+    Suppose
+    \begin{itemize}
+        \item $e_Y$ is a locally ringed space isomorphism from $Y$ to $Y'$
+        \item $d_Y$ is an exact locally ringed space morphism from $Y'$ to $Y$
+        \item $\LRSComp{Y}{Y'}{Y}{d_Y}{e_Y}=\LRSId{Y}$
+        \item $\LRSComp{Y'}{Y}{Y'}{e_Y}{d_Y}=\LRSId{Y'}$
+    \end{itemize}.
+    Let $f_0=\LRSComp{X'}{S}{S'}{e_S}{\LRSComp{X'}{X}{S}{f}{d_X}}$ and
+        $g_0=\LRSComp{Y'}{S}{S'}{e_S}{\LRSComp{Y'}{Y}{S}{g}{d_Y}}$.
+    Suppose $P$ is a fiber product of $X'$ and $Y'$ over $S'$ along $f_0$ and $g_0$ with projections $q_1$ and $q_2$.
+    Then $P$ is a fiber product of $X$ and $Y$ over $S$ along $f$ and $g$ with projections
+        $\LRSComp{P}{X'}{X}{d_X}{q_1}$ and $\LRSComp{P}{Y'}{Y}{d_Y}{q_2}$.
+\end{lemma}
+\begin{proof}
+    $e_S$ is an exact locally ringed space morphism from $S$ to $S'$ and
+        $e_X$ is an exact locally ringed space morphism from $X$ to $X'$ and
+        $e_Y$ is an exact locally ringed space morphism from $Y$ to $Y'$ by \obv{lrs_iso}.
+    $\LRSComp{X'}{X}{S}{f}{d_X}$ is an exact locally ringed space morphism from $X'$ to $S$ and
+        $\LRSComp{Y'}{Y}{S}{g}{d_Y}$ is an exact locally ringed space morphism from $Y'$ to $S$ by \obv{lrs_comp_is_hom}.
+    $f_0$ is an exact locally ringed space morphism from $X'$ to $S'$ and
+        $g_0$ is an exact locally ringed space morphism from $Y'$ to $S'$ by \obv{lrs_comp_is_hom}.
+    Let $p_1=\LRSComp{P}{X'}{X}{d_X}{q_1}$ and $p_2=\LRSComp{P}{Y'}{Y}{d_Y}{q_2}$.
+    $P$ is a locally ringed space and
+        $q_1$ is an exact locally ringed space morphism from $P$ to $X'$ and
+        $q_2$ is an exact locally ringed space morphism from $P$ to $Y'$ and
+        $\LRSComp{P}{X'}{S'}{f_0}{q_1}=\LRSComp{P}{Y'}{S'}{g_0}{q_2}$ by
+        \obv{is_scheme_fiber_product}.
+    $p_1$ is an exact locally ringed space morphism from $P$ to $X$ and
+        $p_2$ is an exact locally ringed space morphism from $P$ to $Y$ by
+        \obv{lrs_comp_is_hom}.
+    $\LRSId{P}$ is an exact locally ringed space morphism from $P$ to $P$ and
+        $\LRSId{S}$ is an exact locally ringed space morphism from $S$ to $S$ and
+        $\LRSId{X}$ is an exact locally ringed space morphism from $X$ to $X$ and
+        $\LRSId{Y}$ is an exact locally ringed space morphism from $Y$ to $Y$ and
+        $\LRSId{X'}$ is an exact locally ringed space morphism from $X'$ to $X'$ and
+        $\LRSId{Y'}$ is an exact locally ringed space morphism from $Y'$ to $Y'$ by \obv{lrs_id_is_hom}.
+    $\LRSComp{P}{X}{S}{f}{p_1}=\LRSComp{P}{X'}{S}{\LRSComp{X'}{X}{S}{f}{d_X}}{q_1}$ and
+        $\LRSComp{P}{Y}{S}{g}{p_2}=\LRSComp{P}{Y'}{S}{\LRSComp{Y'}{Y}{S}{g}{d_Y}}{q_2}$ by
+        \obv{lrs_comp_laws}.
+    $\LRSComp{P}{S}{S'}{e_S}{\LRSComp{P}{X'}{S}{\LRSComp{X'}{X}{S}{f}{d_X}}{q_1}}=\LRSComp{P}{X'}{S'}{f_0}{q_1}$ and
+        $\LRSComp{P}{S}{S'}{e_S}{\LRSComp{P}{Y'}{S}{\LRSComp{Y'}{Y}{S}{g}{d_Y}}{q_2}}=\LRSComp{P}{Y'}{S'}{g_0}{q_2}$ by
+        \obv{lrs_comp_laws}.
+    $\LRSComp{P}{S}{S'}{e_S}{\LRSComp{P}{X}{S}{f}{p_1}}=\LRSComp{P}{S}{S'}{e_S}{\LRSComp{P}{Y}{S}{g}{p_2}}$ by \auto.
+    $\LRSComp{P}{X}{S}{f}{p_1}$ is an exact locally ringed space morphism from $P$ to $S$ and
+        $\LRSComp{P}{Y}{S}{g}{p_2}$ is an exact locally ringed space morphism from $P$ to $S$ by
+        \obv{lrs_comp_is_hom}.
+    $\LRSComp{P}{S'}{S}{d_S}{\LRSComp{P}{S}{S'}{e_S}{\LRSComp{P}{X}{S}{f}{p_1}}}=
+        \LRSComp{P}{S}{S}{\LRSComp{S}{S'}{S}{d_S}{e_S}}{\LRSComp{P}{X}{S}{f}{p_1}}$ and
+        $\LRSComp{P}{S'}{S}{d_S}{\LRSComp{P}{S}{S'}{e_S}{\LRSComp{P}{Y}{S}{g}{p_2}}}=
+        \LRSComp{P}{S}{S}{\LRSComp{S}{S'}{S}{d_S}{e_S}}{\LRSComp{P}{Y}{S}{g}{p_2}}$ by
+        \obv{lrs_comp_laws}.
+    $\LRSComp{P}{S}{S}{\LRSId{S}}{\LRSComp{P}{X}{S}{f}{p_1}}=\LRSComp{P}{X}{S}{f}{p_1}$ and
+        $\LRSComp{P}{S}{S}{\LRSId{S}}{\LRSComp{P}{Y}{S}{g}{p_2}}=\LRSComp{P}{Y}{S}{g}{p_2}$ by
+        \auto{lrs_comp_laws}.
+    $\LRSComp{P}{X}{S}{f}{p_1}=\LRSComp{P}{Y}{S}{g}{p_2}$ by \auto.
+    Show that for every $T$ such that $T$ is a locally ringed space we have
+        for every $u$ such that $u$ is an exact locally ringed space morphism from $T$ to $X$ we have
+        for every $v$ such that $v$ is an exact locally ringed space morphism from $T$ to $Y$ we have
+            if $\LRSComp{T}{X}{S}{f}{u}=\LRSComp{T}{Y}{S}{g}{v}$ then
+                there exists $h$ such that
+                    $h$ is an exact locally ringed space morphism from $T$ to $P$ and
+                    $\LRSComp{T}{P}{X}{p_1}{h}=u$ and
+                    $\LRSComp{T}{P}{Y}{p_2}{h}=v$ and
+                    for every $h_0$ such that
+                        $h_0$ is an exact locally ringed space morphism from $T$ to $P$ and
+                        $\LRSComp{T}{P}{X}{p_1}{h_0}=u$ and
+                        $\LRSComp{T}{P}{Y}{p_2}{h_0}=v$
+                    we have $h_0=h$.
+    \begin{subproof}
+        Fix $T$.
+        Assume $T$ is a locally ringed space.
+        Fix $u$.
+        Assume $u$ is an exact locally ringed space morphism from $T$ to $X$.
+        Fix $v$.
+        Assume $v$ is an exact locally ringed space morphism from $T$ to $Y$.
+        Assume $\LRSComp{T}{X}{S}{f}{u}=\LRSComp{T}{Y}{S}{g}{v}$.
+        $\LRSId{T}$ is an exact locally ringed space morphism from $T$ to $T$ by \obv{lrs_id_is_hom}.
+        Let $u_0=\LRSComp{T}{X}{X'}{e_X}{u}$ and $v_0=\LRSComp{T}{Y}{Y'}{e_Y}{v}$.
+        $u_0$ is an exact locally ringed space morphism from $T$ to $X'$ and
+            $v_0$ is an exact locally ringed space morphism from $T$ to $Y'$ by \obv{lrs_comp_is_hom}.
+        $\LRSComp{T}{X'}{X}{d_X}{u_0}=\LRSComp{T}{X}{X}{\LRSComp{X}{X'}{X}{d_X}{e_X}}{u}$ and
+            $\LRSComp{T}{Y'}{Y}{d_Y}{v_0}=\LRSComp{T}{Y}{Y}{\LRSComp{Y}{Y'}{Y}{d_Y}{e_Y}}{v}$ by \obv{lrs_comp_laws}.
+        $\LRSComp{T}{X}{X}{\LRSId{X}}{u}=u$ and $\LRSComp{T}{Y}{Y}{\LRSId{Y}}{v}=v$ by \auto{lrs_comp_laws}.
+        $\LRSComp{T}{X'}{X}{d_X}{u_0}=u$ and $\LRSComp{T}{Y'}{Y}{d_Y}{v_0}=v$ by \auto.
+        $\LRSComp{T}{X'}{S}{\LRSComp{X'}{X}{S}{f}{d_X}}{u_0}=\LRSComp{T}{X}{S}{f}{\LRSComp{T}{X'}{X}{d_X}{u_0}}$ and
+            $\LRSComp{T}{Y'}{S}{\LRSComp{Y'}{Y}{S}{g}{d_Y}}{v_0}=\LRSComp{T}{Y}{S}{g}{\LRSComp{T}{Y'}{Y}{d_Y}{v_0}}$ by
+            \obv{lrs_comp_laws}.
+        $\LRSComp{T}{X'}{S'}{f_0}{u_0}=\LRSComp{T}{S}{S'}{e_S}{\LRSComp{T}{X'}{S}{\LRSComp{X'}{X}{S}{f}{d_X}}{u_0}}$ and
+            $\LRSComp{T}{Y'}{S'}{g_0}{v_0}=\LRSComp{T}{S}{S'}{e_S}{\LRSComp{T}{Y'}{S}{\LRSComp{Y'}{Y}{S}{g}{d_Y}}{v_0}}$ by
+            \obv{lrs_comp_laws}.
+        $\LRSComp{T}{X'}{S'}{f_0}{u_0}=\LRSComp{T}{Y'}{S'}{g_0}{v_0}$ by \auto.
+        Take $h$ such that
+        \begin{itemize}
+            \item $h$ is an exact locally ringed space morphism from $T$ to $P$
+            \item $\LRSComp{T}{P}{X'}{q_1}{h}=u_0$
+            \item $\LRSComp{T}{P}{Y'}{q_2}{h}=v_0$
+            \item for every $h_0$ such that
+                    $h_0$ is an exact locally ringed space morphism from $T$ to $P$ and
+                    $\LRSComp{T}{P}{X'}{q_1}{h_0}=u_0$ and
+                    $\LRSComp{T}{P}{Y'}{q_2}{h_0}=v_0$
+                we have $h_0=h$
+        \end{itemize} by \auto{is_scheme_fiber_product}.
+        $\LRSComp{T}{P}{X}{p_1}{h}=\LRSComp{T}{X'}{X}{d_X}{\LRSComp{T}{P}{X'}{q_1}{h}}$ and
+            $\LRSComp{T}{P}{Y}{p_2}{h}=\LRSComp{T}{Y'}{Y}{d_Y}{\LRSComp{T}{P}{Y'}{q_2}{h}}$ by
+            \obv{lrs_comp_laws}.
+        $\LRSComp{T}{P}{X}{p_1}{h}=u$ and $\LRSComp{T}{P}{Y}{p_2}{h}=v$ by \auto.
+        Show that for every $h_0$ such that
+            $h_0$ is an exact locally ringed space morphism from $T$ to $P$ and
+            $\LRSComp{T}{P}{X}{p_1}{h_0}=u$ and
+            $\LRSComp{T}{P}{Y}{p_2}{h_0}=v$
+        we have $h_0=h$.
+        \begin{subproof}
+            Fix $h_0$.
+            Assume $h_0$ is an exact locally ringed space morphism from $T$ to $P$ and
+                $\LRSComp{T}{P}{X}{p_1}{h_0}=u$ and
+                $\LRSComp{T}{P}{Y}{p_2}{h_0}=v$.
+            $\LRSComp{T}{P}{X'}{q_1}{h_0}$ is an exact locally ringed space morphism from $T$ to $X'$ and
+                $\LRSComp{T}{P}{Y'}{q_2}{h_0}$ is an exact locally ringed space morphism from $T$ to $Y'$ by
+                \obv{lrs_comp_is_hom}.
+            $\LRSComp{T}{P}{X}{p_1}{h_0}=\LRSComp{T}{X'}{X}{d_X}{\LRSComp{T}{P}{X'}{q_1}{h_0}}$ and
+                $\LRSComp{T}{P}{Y}{p_2}{h_0}=\LRSComp{T}{Y'}{Y}{d_Y}{\LRSComp{T}{P}{Y'}{q_2}{h_0}}$ by
+                \obv{lrs_comp_laws}.
+            $\LRSComp{T}{X}{X'}{e_X}{\LRSComp{T}{X'}{X}{d_X}{\LRSComp{T}{P}{X'}{q_1}{h_0}}}=
+                \LRSComp{T}{X'}{X'}{\LRSComp{X'}{X}{X'}{e_X}{d_X}}{\LRSComp{T}{P}{X'}{q_1}{h_0}}$ and
+                $\LRSComp{T}{Y}{Y'}{e_Y}{\LRSComp{T}{Y'}{Y}{d_Y}{\LRSComp{T}{P}{Y'}{q_2}{h_0}}}=
+                \LRSComp{T}{Y'}{Y'}{\LRSComp{Y'}{Y}{Y'}{e_Y}{d_Y}}{\LRSComp{T}{P}{Y'}{q_2}{h_0}}$ by
+                \obv{lrs_comp_laws}.
+            $\LRSComp{T}{X'}{X'}{\LRSId{X'}}{\LRSComp{T}{P}{X'}{q_1}{h_0}}=\LRSComp{T}{P}{X'}{q_1}{h_0}$ and
+                $\LRSComp{T}{Y'}{Y'}{\LRSId{Y'}}{\LRSComp{T}{P}{Y'}{q_2}{h_0}}=\LRSComp{T}{P}{Y'}{q_2}{h_0}$ by
+                \auto{lrs_comp_laws}.
+            $\LRSComp{T}{P}{X'}{q_1}{h_0}=u_0$ and $\LRSComp{T}{P}{Y'}{q_2}{h_0}=v_0$ by \auto.
+            Follows by \auto.
+        \end{subproof}
+        Follows with witness $h$ by \auto.
+    \end{subproof}
+    Follows by \obv{is_scheme_fiber_product}.
+\end{proof}
+
+\begin{corollary}[Fiber product of arbitrary affine schemes]\label{affine_scheme_fiber_product_general}
+    Suppose $X$ is an affine scheme and $S$ is an affine scheme and $Y$ is an affine scheme.
+    Suppose $f$ is an exact locally ringed space morphism from $X$ to $S$ and
+        $g$ is an exact locally ringed space morphism from $Y$ to $S$.
+    Then there exists $P$ such that there exists $p_1$ such that there exists $p_2$ such that
+        $P$ is an affine scheme and
+        $P$ is a fiber product of $X$ and $Y$ over $S$ along $f$ and $g$ with projections $p_1$ and $p_2$.
+\end{corollary}
+\begin{proof}
+    $X$ is a locally ringed space and $S$ is a locally ringed space and $Y$ is a locally ringed space by
+        \obv{is_affine_scheme}.
+    Take a bundled commutative ring $R$ such that $S$ is locally ringed isomorphic to $\Spec{R}$ by
+        \obv{is_affine_scheme}.
+    Take a bundled commutative ring $A$ such that $X$ is locally ringed isomorphic to $\Spec{A}$ by
+        \obv{is_affine_scheme}.
+    Take a bundled commutative ring $B$ such that $Y$ is locally ringed isomorphic to $\Spec{B}$ by
+        \obv{is_affine_scheme}.
+    $\Spec{R}$ is a locally ringed space and $\Spec{A}$ is a locally ringed space and
+        $\Spec{B}$ is a locally ringed space by \obv{spec_is_locally_ringed_space}.
+    Take $e_S$ such that $e_S$ is a locally ringed space isomorphism from $S$ to $\Spec{R}$ by \obv{lrs_isomorphic}.
+    Take $e_X$ such that $e_X$ is a locally ringed space isomorphism from $X$ to $\Spec{A}$ by \obv{lrs_isomorphic}.
+    Take $e_Y$ such that $e_Y$ is a locally ringed space isomorphism from $Y$ to $\Spec{B}$ by \obv{lrs_isomorphic}.
+    Take $d_S$ such that $d_S$ is a locally ringed space isomorphism from $\Spec{R}$ to $S$ and
+        $\LRSComp{S}{\Spec{R}}{S}{d_S}{e_S}=\LRSId{S}$ and
+        $\LRSComp{\Spec{R}}{S}{\Spec{R}}{e_S}{d_S}=\LRSId{\Spec{R}}$ by \auto{lrs_iso}.
+    Take $d_X$ such that $d_X$ is a locally ringed space isomorphism from $\Spec{A}$ to $X$ and
+        $\LRSComp{X}{\Spec{A}}{X}{d_X}{e_X}=\LRSId{X}$ and
+        $\LRSComp{\Spec{A}}{X}{\Spec{A}}{e_X}{d_X}=\LRSId{\Spec{A}}$ by \auto{lrs_iso}.
+    Take $d_Y$ such that $d_Y$ is a locally ringed space isomorphism from $\Spec{B}$ to $Y$ and
+        $\LRSComp{Y}{\Spec{B}}{Y}{d_Y}{e_Y}=\LRSId{Y}$ and
+        $\LRSComp{\Spec{B}}{Y}{\Spec{B}}{e_Y}{d_Y}=\LRSId{\Spec{B}}$ by \auto{lrs_iso}.
+    $e_S$ is an exact locally ringed space morphism from $S$ to $\Spec{R}$ and
+        $e_X$ is an exact locally ringed space morphism from $X$ to $\Spec{A}$ and
+        $e_Y$ is an exact locally ringed space morphism from $Y$ to $\Spec{B}$ and
+        $d_S$ is an exact locally ringed space morphism from $\Spec{R}$ to $S$ and
+        $d_X$ is an exact locally ringed space morphism from $\Spec{A}$ to $X$ and
+        $d_Y$ is an exact locally ringed space morphism from $\Spec{B}$ to $Y$ by \obv{lrs_iso}.
+    Let $f_0=\LRSComp{\Spec{A}}{S}{\Spec{R}}{e_S}{\LRSComp{\Spec{A}}{X}{S}{f}{d_X}}$ and
+        $g_0=\LRSComp{\Spec{B}}{S}{\Spec{R}}{e_S}{\LRSComp{\Spec{B}}{Y}{S}{g}{d_Y}}$.
+    $\LRSComp{\Spec{A}}{X}{S}{f}{d_X}$ is an exact locally ringed space morphism from $\Spec{A}$ to $S$ and
+        $\LRSComp{\Spec{B}}{Y}{S}{g}{d_Y}$ is an exact locally ringed space morphism from $\Spec{B}$ to $S$ by
+        \obv{lrs_comp_is_hom}.
+    $f_0$ is an exact locally ringed space morphism from $\Spec{A}$ to $\Spec{R}$ and
+        $g_0$ is an exact locally ringed space morphism from $\Spec{B}$ to $\Spec{R}$ by
+        \obv{lrs_comp_is_hom}.
+    Let $\alpha_0=\LRSHomToGlobal{\Spec{A}}{R}{f_0}$ and $\beta_0=\LRSHomToGlobal{\Spec{B}}{R}{g_0}$.
+    $\alpha_0$ is a ring homomorphism from $R$ to $\GlobalSections{\Spec{A}}$ and
+        $\GlobalToLRSHom{\Spec{A}}{R}{\alpha_0}=f_0$ and
+        $\beta_0$ is a ring homomorphism from $R$ to $\GlobalSections{\Spec{B}}$ and
+        $\GlobalToLRSHom{\Spec{B}}{R}{\beta_0}=g_0$ by \obv{global_sections_spec_adjunction}.
+    Let $p=\converse{\SpecGlobalMap{A}}\circ\alpha_0$ and $q=\converse{\SpecGlobalMap{B}}\circ\beta_0$.
+    $\SpecGlobalMap{A}$ is a ring isomorphism from $A$ to $\GlobalSections{\Spec{A}}$ and
+        $\SpecGlobalMap{B}$ is a ring isomorphism from $B$ to $\GlobalSections{\Spec{B}}$ by
+        \obv{spec_sections_basic_open_iso,spec_basic_open_laws,spec_loc_full_iso}.
+    $p$ is a ring homomorphism from $R$ to $A$ and $q$ is a ring homomorphism from $R$ to $B$ by
+        \auto{ring_isomorphism_converse,ring_isomorphism_is_hom,ring_hom_composition,
+            lrs_global_sections_and_residue_field,commutative_ring_is_ring}.
+    $\SpecGlobalMap{A}\circ p=\alpha_0$ and $\SpecGlobalMap{B}\circ q=\beta_0$ by
+        \auto{circ_assoc,ring_isomorphism_is_bijection,bijection_circ_converse,ring_hom_type,funs_identity_circ_left}.
+    $\SpecHom{R}{A}{p}$ is an exact locally ringed space morphism from $\Spec{A}$ to $\Spec{R}$ and
+        $\SpecHom{R}{B}{q}$ is an exact locally ringed space morphism from $\Spec{B}$ to $\Spec{R}$ and
+        $\LRSId{\Spec{A}}$ is an exact locally ringed space morphism from $\Spec{A}$ to $\Spec{A}$ and
+        $\LRSId{\Spec{B}}$ is an exact locally ringed space morphism from $\Spec{B}$ to $\Spec{B}$ and
+        $\LRSId{\Spec{R}}$ is an exact locally ringed space morphism from $\Spec{R}$ to $\Spec{R}$ by
+        \obv{spec_hom_is_lrs_hom,lrs_id_is_hom}.
+    $\apply{\rsComorphism[\LRSId{\Spec{A}}]}{\SpecCarrier{A}}=\identity{\carrier[\GlobalSections{\Spec{A}}]}$ and
+        $\apply{\rsComorphism[\LRSId{\Spec{B}}]}{\SpecCarrier{B}}=\identity{\carrier[\GlobalSections{\Spec{B}}]}$ by
+        \auto{lrs_id_comp_fields,ring_presheaf_id,logical_graph_on_domain_apply,
+            spec_scheme,ringed_spaceaggregateprojection_underlyingSpace,
+            ringed_spaceaggregateprojection_structureSheaf,spec_space_is_topological_space,
+            carrier_open,global_sections}.
+    $\LRSHomToGlobal{\Spec{A}}{A}{\LRSId{\Spec{A}}}=\SpecGlobalMap{A}$ and
+        $\LRSHomToGlobal{\Spec{B}}{B}{\LRSId{\Spec{B}}}=\SpecGlobalMap{B}$ by
+        \auto{lrs_hom_to_global,ring_isomorphism_is_hom,ring_hom_type,funs_identity_circ_left}.
+    $\LRSComp{\Spec{A}}{\Spec{A}}{\Spec{R}}{\SpecHom{R}{A}{p}}{\LRSId{\Spec{A}}}=\SpecHom{R}{A}{p}$ and
+        $\LRSComp{\Spec{B}}{\Spec{B}}{\Spec{R}}{\SpecHom{R}{B}{q}}{\LRSId{\Spec{B}}}=\SpecHom{R}{B}{q}$ by
+        \auto{lrs_comp_laws}.
+    $\LRSHomToGlobal{\Spec{A}}{R}{\SpecHom{R}{A}{p}}=\alpha_0$ and
+        $\LRSHomToGlobal{\Spec{B}}{R}{\SpecHom{R}{B}{q}}=\beta_0$ by
+        \auto{global_sections_spec_adjunction}.
+    $\SpecHom{R}{A}{p}=f_0$ and $\SpecHom{R}{B}{q}=g_0$ by \auto{global_sections_spec_adjunction}.
+    Let $D=\AlgTensorRing{R}{A}{B}{p}{q}$.
+    $D$ is a commutative ring by \obv{alg_tensor_ring_is_commutative_ring}.
+    Let $P=\Spec{D}$.
+    $P$ is an affine scheme by \auto{is_affine_scheme,spec_is_locally_ringed_space,lrs_isomorphic_equiv}.
+    Let $q_1=\SpecHom{A}{D}{\AlgTensorLeft{R}{A}{B}{p}{q}}$ and
+        $q_2=\SpecHom{B}{D}{\AlgTensorRight{R}{A}{B}{p}{q}}$.
+    $P$ is a fiber product of $\Spec{A}$ and $\Spec{B}$ over $\Spec{R}$ along $f_0$ and $g_0$ with projections
+        $q_1$ and $q_2$ by \obv{affine_scheme_fiber_product}.
+    Let $p_1=\LRSComp{P}{\Spec{A}}{X}{d_X}{q_1}$ and $p_2=\LRSComp{P}{\Spec{B}}{Y}{d_Y}{q_2}$.
+    $P$ is a fiber product of $X$ and $Y$ over $S$ along $f$ and $g$ with projections $p_1$ and $p_2$ by
+        \obv{scheme_fiber_product_transfer_iso}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Gluing fiber products along an open cover and general existence}
+
+\begin{lemma}[Local factorization and uniqueness on a glued fiber product chart]\label{scheme_fiber_product_glue_local}
+    Suppose $X$ is a scheme and $S$ is a locally ringed space and $Y$ is a locally ringed space.
+    Suppose $f$ is an exact locally ringed space morphism from $X$ to $S$ and
+        $g$ is an exact locally ringed space morphism from $Y$ to $S$.
+    Suppose $C\subseteq\opens[\underlyingSpace[X]]$ and $\unions{C}=\carrier[\underlyingSpace[X]]$.
+    Suppose $P_{fam}$ is a scheme gluing datum on $C$ with overlaps $O_{fam}$ and transitions $\phi_{fam}$.
+    Let $Q=\GluedScheme{C}{P_{fam}}{O_{fam}}{\phi_{fam}}$.
+    Suppose for every $U_0\in C$ we have
+        $\apply{P_{fam}}{U_0}$ is a fiber product of $\OpenSubLRS{X}{U_0}$ and $Y$ over $S$ along
+            $\LRSComp{\OpenSubLRS{X}{U_0}}{X}{S}{f}{\OpenSubLRSInclusion{X}{U_0}}$ and $g$
+            with projections $\apply{L_{fam}}{U_0}$ and $\apply{R_{fam}}{U_0}$.
+    Suppose for all $U_0,V_0\in C$ we have
+        $\apply{O_{fam}}{(U_0,V_0)}=\preimg{\rsMap[\apply{L_{fam}}{U_0}]}{U_0\inter V_0}$.
+    Suppose $q_1$ is an exact locally ringed space morphism from $Q$ to $X$ and
+        $q_2$ is an exact locally ringed space morphism from $Q$ to $Y$ and
+        $\LRSComp{Q}{X}{S}{f}{q_1}=\LRSComp{Q}{Y}{S}{g}{q_2}$.
+    Suppose for every $U_0\in C$ we have
+        $\LRSComp{\apply{P_{fam}}{U_0}}{Q}{X}{q_1}{\GluedOpenMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{U_0}}=
+            \LRSComp{\apply{P_{fam}}{U_0}}{\OpenSubLRS{X}{U_0}}{X}{\OpenSubLRSInclusion{X}{U_0}}{\apply{L_{fam}}{U_0}}$ and
+        $\LRSComp{\apply{P_{fam}}{U_0}}{Q}{Y}{q_2}{\GluedOpenMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{U_0}}=\apply{R_{fam}}{U_0}$.
+    Let $T$ be a locally ringed space.
+    Suppose $u$ is an exact locally ringed space morphism from $T$ to $X$ and
+        $v$ is an exact locally ringed space morphism from $T$ to $Y$ and
+        $\LRSComp{T}{X}{S}{f}{u}=\LRSComp{T}{Y}{S}{g}{v}$.
+    Let $U\in C$ and $W=\preimg{\rsMap[u]}{U}$.
+    Then
+        $W\in\opens[\underlyingSpace[T]]$ and
+        there exists $h_W$ such that
+        \begin{enumerate}
+            \item $h_W$ is an exact locally ringed space morphism from $\OpenSubLRS{T}{W}$ to $Q$
+            \item $\LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{h_W}=\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W}}$
+            \item $\LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{h_W}=\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W}}$
+            \item for every $h_{W0}$ such that
+                \begin{itemize}
+                    \item $h_{W0}$ is an exact locally ringed space morphism from $\OpenSubLRS{T}{W}$ to $Q$
+                    \item $\LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{h_{W0}}=\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W}}$
+                    \item $\LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{h_{W0}}=\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W}}$
+                \end{itemize}
+                we have $h_{W0}=h_W$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $P_{fam}$ is a locally ringed space gluing datum on $C$ with overlaps $O_{fam}$ and transitions $\phi_{fam}$ by
+        \obv{scheme_gluing_datum}.
+    $X$ is a locally ringed space and $Q$ is a locally ringed space and $U\in\opens[\underlyingSpace[X]]$ and
+        $\underlyingSpace[Q]=\GluedSpace{C}{P_{fam}}{O_{fam}}{\phi_{fam}}$ by
+        \auto{is_scheme,glued_lrs_is_exact,glued_scheme,ringed_spaceaggregateprojection_underlyingSpace,subseteq}.
+    $W\in\opens[\underlyingSpace[T]]$ by
+        \obv{lrs_is_ringed_space,lrs_hom,rs_hom_continuous,continuous_map}.
+    Let $T_W=\OpenSubLRS{T}{W}$ and $X_U=\OpenSubLRS{X}{U}$.
+    Let $j_W=\OpenSubLRSInclusion{T}{W}$ and $j_U=\OpenSubLRSInclusion{X}{U}$.
+    $T_W$ is a locally ringed space and $X_U$ is a locally ringed space and
+        $j_U$ is an exact locally ringed space morphism from $X_U$ to $X$ and
+        $j_W$ is an exact locally ringed space morphism from $T_W$ to $T$ by
+        \auto{open_sub_lrs_is_exact}.
+    Let $P_U=\apply{P_{fam}}{U}$ and $L_U=\apply{L_{fam}}{U}$.
+    Let $R_U=\apply{R_{fam}}{U}$.
+    Let $f_U=\LRSComp{X_U}{X}{S}{f}{j_U}$ and $v_W=\LRSComp{T_W}{T}{Y}{v}{j_W}$.
+    $f_U$ is an exact locally ringed space morphism from $X_U$ to $S$ and
+        $v_W$ is an exact locally ringed space morphism from $T_W$ to $Y$ by \obv{lrs_comp_is_hom}.
+    $P_U$ is a locally ringed space and
+        $L_U$ is an exact locally ringed space morphism from $P_U$ to $X_U$ and
+        $R_U$ is an exact locally ringed space morphism from $P_U$ to $Y$ by
+        \auto{is_scheme_fiber_product}.
+    Take $u_U$ such that
+        $u_U$ is an exact locally ringed space morphism from $T_W$ to $X_U$ and
+        $\LRSComp{T_W}{X_U}{X}{j_U}{u_U}=\LRSComp{T_W}{T}{X}{u}{j_W}$ by
+        \auto{lrs_open_sub_preimg_factor}.
+    $\LRSComp{T_W}{X}{S}{f}{\LRSComp{T_W}{X_U}{X}{j_U}{u_U}}=\LRSComp{T_W}{X_U}{S}{f_U}{u_U}$ by
+        \obv{lrs_comp_laws}.
+    $\LRSComp{T_W}{X}{S}{f}{\LRSComp{T_W}{T}{X}{u}{j_W}}=\LRSComp{T_W}{T}{S}{\LRSComp{T}{X}{S}{f}{u}}{j_W}$ by
+        \obv{lrs_comp_laws}.
+    $\LRSComp{T_W}{Y}{S}{g}{v_W}=\LRSComp{T_W}{T}{S}{\LRSComp{T}{Y}{S}{g}{v}}{j_W}$ by
+        \obv{lrs_comp_laws}.
+    $\LRSComp{T_W}{X_U}{S}{f_U}{u_U}=\LRSComp{T_W}{Y}{S}{g}{v_W}$ by \auto.
+    $P_U$ is a fiber product of $X_U$ and $Y$ over $S$ along $f_U$ and $g$ with projections $L_U$ and $R_U$ by \auto.
+    Take $k_U$ such that
+    \begin{itemize}
+        \item $k_U$ is an exact locally ringed space morphism from $T_W$ to $P_U$
+        \item $\LRSComp{T_W}{P_U}{X_U}{L_U}{k_U}=u_U$
+        \item $\LRSComp{T_W}{P_U}{Y}{R_U}{k_U}=v_W$
+        \item for every $k'$ such that
+                $k'$ is an exact locally ringed space morphism from $T_W$ to $P_U$ and
+                $\LRSComp{T_W}{P_U}{X_U}{L_U}{k'}=u_U$ and
+                $\LRSComp{T_W}{P_U}{Y}{R_U}{k'}=v_W$
+            we have $k'=k_U$
+    \end{itemize} by \auto{is_scheme_fiber_product}.
+    Let $g_U=\GluedOpenMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{U}$.
+    $g_U$ is an exact locally ringed space morphism from $P_U$ to $Q$ by \auto{glued_lrs_is_exact}.
+    Let $h_W=\LRSComp{T_W}{P_U}{Q}{g_U}{k_U}$.
+    $h_W$ is an exact locally ringed space morphism from $T_W$ to $Q$ by \obv{lrs_comp_is_hom}.
+    $\LRSComp{T_W}{Q}{X}{q_1}{h_W}=\LRSComp{T_W}{P_U}{X}{\LRSComp{P_U}{Q}{X}{q_1}{g_U}}{k_U}$ by
+        \obv{lrs_comp_laws}.
+    $\LRSComp{T_W}{X_U}{X}{j_U}{\LRSComp{T_W}{P_U}{X_U}{L_U}{k_U}}=
+        \LRSComp{T_W}{P_U}{X}{\LRSComp{P_U}{X_U}{X}{j_U}{L_U}}{k_U}$ by \obv{lrs_comp_laws}.
+    $\LRSComp{T_W}{Q}{Y}{q_2}{h_W}=\LRSComp{T_W}{P_U}{Y}{\LRSComp{P_U}{Q}{Y}{q_2}{g_U}}{k_U}$ by
+        \obv{lrs_comp_laws}.
+    $\LRSComp{T_W}{Q}{X}{q_1}{h_W}=\LRSComp{T_W}{T}{X}{u}{j_W}$ and
+        $\LRSComp{T_W}{Q}{Y}{q_2}{h_W}=v_W$ by \auto.
+    Show that for every $h_{W0}$ such that
+        $h_{W0}$ is an exact locally ringed space morphism from $T_W$ to $Q$ and
+        $\LRSComp{T_W}{Q}{X}{q_1}{h_{W0}}=\LRSComp{T_W}{T}{X}{u}{j_W}$ and
+        $\LRSComp{T_W}{Q}{Y}{q_2}{h_{W0}}=v_W$
+    we have $h_{W0}=h_W$.
+    \begin{subproof}
+        Fix $h_{W0}$.
+        Assume $h_{W0}$ is an exact locally ringed space morphism from $T_W$ to $Q$ and
+            $\LRSComp{T_W}{Q}{X}{q_1}{h_{W0}}=\LRSComp{T_W}{T}{X}{u}{j_W}$ and
+            $\LRSComp{T_W}{Q}{Y}{q_2}{h_{W0}}=v_W$.
+        Let $Q_U=\img{\GluedChartMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{U}}{\carrier[\underlyingSpace[P_U]]}$.
+        Show that for every $z\in\img{\rsMap[h_{W0}]}{\carrier[\underlyingSpace[T_W]]}$ we have $z\in Q_U$.
+        \begin{subproof}
+            Fix $z\in\img{\rsMap[h_{W0}]}{\carrier[\underlyingSpace[T_W]]}$.
+            $\carrier[\underlyingSpace[T_W]]=W$ and $W\subseteq\carrier[\underlyingSpace[T]]$ and
+                $\rsMap[j_W]=\identity{W}$ and $\identity{W}\in\funs{W}{\carrier[\underlyingSpace[T]]}$ by
+                \auto{open_sub_lrs,ringed_spaceaggregateprojection_underlyingSpace,subspace_topology_carrier_of_subset,
+                    opens_type,ringed_space_top,lrs_is_ringed_space,open_sub_lrs_inclusion,
+                    ringed_space_hom_datumaggregateprojection_rsMap,subspace_inclusion,inter_eq_self_of_subseteq,
+                    id_elem_funs,id_ran,funs_codom_subseteq}.
+            $\rsMap[h_{W0}]\in\funs{W}{\carrier[\underlyingSpace[Q]]}$ and
+                $\rsMap[q_1]\in\funs{\carrier[\underlyingSpace[Q]]}{\carrier[\underlyingSpace[X]]}$ and
+                $\rsMap[u]\in\funs{\carrier[\underlyingSpace[T]]}{\carrier[\underlyingSpace[X]]}$ by
+                \auto{lrs_is_ringed_space,lrs_hom,rs_hom_continuous,continuous_map}.
+            Take $w\in W$ such that $\apply{\rsMap[h_{W0}]}{w}=z$ by
+                \auto{img_iff,funs_is_function,funs_elim,function_apply_iff}.
+            $z\in\carrier[\underlyingSpace[Q]]$ by \obv{funs_type_apply}.
+            $\rsMap[q_1]\circ\rsMap[h_{W0}]=\rsMap[u]\circ\identity{W}$ by \auto{lrs_id_comp_fields}.
+            $\apply{\rsMap[q_1]}{z}=\apply{\rsMap[u]}{w}$ by
+                \auto{circ_apply,id_apply,funs_is_function,funs_elim,funs_ran,funs_type_apply}.
+            $\apply{\rsMap[q_1]}{z}\in U$ by
+                \auto{preimg_iff,funs_is_function,funs_elim,function_apply_iff}.
+            $z\in\unions{\{\img{\GluedChartMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{V}}{\carrier[\underlyingSpace[\apply{P_{fam}}{V}]]}\mid V\in C\}}$ by
+                \auto{glued_space_properties}.
+            Take $A$ such that
+                $A\in\{\img{\GluedChartMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{V}}{\carrier[\underlyingSpace[\apply{P_{fam}}{V}]]}\mid V\in C\}$ and
+                $z\in A$ by \obv{unions_iff}.
+            Take $V\in C$ such that
+                $A=\img{\GluedChartMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{V}}{\carrier[\underlyingSpace[\apply{P_{fam}}{V}]]}$ by \auto.
+            Let $P_V=\apply{P_{fam}}{V}$ and $L_V=\apply{L_{fam}}{V}$.
+            $V\in\opens[\underlyingSpace[X]]$ and $V\subseteq\carrier[\underlyingSpace[X]]$ and
+                $P_V$ is a locally ringed space and
+                $L_V$ is an exact locally ringed space morphism from $P_V$ to $\OpenSubLRS{X}{V}$ by
+                \auto{subseteq,opens_type,ringed_space_top,lrs_is_ringed_space,is_scheme_fiber_product}.
+            $\GluedChartMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{V}\in\funs{\carrier[\underlyingSpace[P_V]]}{\carrier[\underlyingSpace[Q]]}$ by
+                \auto{glued_space_properties,continuous_map}.
+            Take $y\in\carrier[\underlyingSpace[P_V]]$ such that
+                $\apply{\GluedChartMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{V}}{y}=z$ by
+                \auto{img_iff,funs_is_function,funs_elim,function_apply_iff}.
+            $\carrier[\underlyingSpace[\OpenSubLRS{X}{V}]]=V$ and
+                $\rsMap[\OpenSubLRSInclusion{X}{V}]=\identity{V}$ and
+                $\identity{V}\in\funs{V}{\carrier[\underlyingSpace[X]]}$ and
+                $\rsMap[L_V]\in\funs{\carrier[\underlyingSpace[P_V]]}{V}$ by
+                \auto{open_sub_lrs,ringed_spaceaggregateprojection_underlyingSpace,subspace_topology_carrier_of_subset,
+                    open_sub_lrs_inclusion,ringed_space_hom_datumaggregateprojection_rsMap,subspace_inclusion,
+                    inter_eq_self_of_subseteq,id_elem_funs,id_ran,funs_codom_subseteq,
+                    lrs_is_ringed_space,lrs_hom,rs_hom_continuous,continuous_map}.
+            $\rsMap[\GluedOpenMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{V}]=\GluedChartMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{V}$ by
+                \auto{glued_open_map,ringed_space_hom_datumaggregateprojection_rsMap}.
+            $\rsMap[q_1]\circ\GluedChartMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{V}=\identity{V}\circ\rsMap[L_V]$ by
+                \auto{lrs_id_comp_fields}.
+            $\apply{\rsMap[L_V]}{y}\in V$ and $\apply{\rsMap[q_1]}{z}=\apply{\rsMap[L_V]}{y}$ by
+                \auto{funs_type_apply,circ_apply,id_apply,funs_is_function,funs_elim,funs_ran}.
+            $y\in\apply{O_{fam}}{(V,U)}$ by
+                \auto{inter,preimg_iff,funs_is_function,funs_elim,function_apply_iff}.
+            Let $x_0=\apply{\rsMap[\apply{\phi_{fam}}{(V,U)}]}{y}$.
+            $\apply{\phi_{fam}}{(V,U)}$ is a locally ringed space isomorphism from
+                $\OpenSubLRS{P_V}{\apply{O_{fam}}{(V,U)}}$ to $\OpenSubLRS{P_U}{\apply{O_{fam}}{(U,V)}}$ and
+                $\apply{O_{fam}}{(V,U)}\in\opens[\underlyingSpace[P_V]]$ and
+                $\apply{O_{fam}}{(U,V)}\in\opens[\underlyingSpace[P_U]]$ by
+                \auto{lrs_gluing_datum}.
+            $x_0\in\apply{O_{fam}}{(U,V)}$ and $x_0\in\carrier[\underlyingSpace[P_U]]$ by
+                \auto{lrs_iso,lrs_is_ringed_space,lrs_hom,rs_hom_continuous,continuous_map,funs_type_apply,
+                    open_sub_lrs,ringed_spaceaggregateprojection_underlyingSpace,subspace_topology_carrier_of_subset,
+                    opens_type,ringed_space_top,subseteq}.
+            $\apply{\GluedChartMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{U}}{x_0}=z$ by
+                \auto{glued_space_properties}.
+            $\GluedChartMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{U}\in\funs{\carrier[\underlyingSpace[P_U]]}{\carrier[\underlyingSpace[Q]]}$ by
+                \auto{glued_space_properties,continuous_map}.
+            Follows by \auto{img_iff,funs_is_function,funs_elim,function_apply_iff}.
+        \end{subproof}
+        $\img{\rsMap[h_{W0}]}{\carrier[\underlyingSpace[T_W]]}\subseteq
+            \img{\GluedChartMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{U}}{\carrier[\underlyingSpace[\apply{P_{fam}}{U}]]}$ by \obv{subseteq}.
+        Take $k_{U0}$ such that
+            $k_{U0}$ is an exact locally ringed space morphism from $T_W$ to $\apply{P_{fam}}{U}$ and
+            $\LRSComp{T_W}{\apply{P_{fam}}{U}}{Q}{\GluedOpenMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{U}}{k_{U0}}=h_{W0}$ by
+            \auto{glued_open_map_image_factor,open_sub_lrs_is_exact}.
+        $\LRSComp{T_W}{Q}{X}{q_1}{h_{W0}}=\LRSComp{T_W}{P_U}{X}{\LRSComp{P_U}{Q}{X}{q_1}{g_U}}{k_{U0}}$ by
+            \obv{lrs_comp_laws}.
+        $\LRSComp{T_W}{X_U}{X}{j_U}{\LRSComp{T_W}{P_U}{X_U}{L_U}{k_{U0}}}=
+            \LRSComp{T_W}{P_U}{X}{\LRSComp{P_U}{X_U}{X}{j_U}{L_U}}{k_{U0}}$ by \obv{lrs_comp_laws}.
+        $\LRSComp{T_W}{Q}{Y}{q_2}{h_{W0}}=\LRSComp{T_W}{P_U}{Y}{\LRSComp{P_U}{Q}{Y}{q_2}{g_U}}{k_{U0}}$ by
+            \obv{lrs_comp_laws}.
+        $\LRSComp{T_W}{X_U}{X}{j_U}{\LRSComp{T_W}{P_U}{X_U}{L_U}{k_{U0}}}=\LRSComp{T_W}{X_U}{X}{j_U}{u_U}$ and
+            $\LRSComp{T_W}{P_U}{Y}{R_U}{k_{U0}}=v_W$ by \auto.
+        $\LRSComp{T_W}{P_U}{X_U}{L_U}{k_{U0}}$ is an exact locally ringed space morphism from $T_W$ to $X_U$ by
+            \obv{lrs_comp_is_hom}.
+        $\LRSComp{T_W}{P_U}{X_U}{L_U}{k_{U0}}=u_U$ by \obv{lrs_open_sub_mono}.
+        $k_{U0}=k_U$ by \auto.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Universal property of glued fiber products]\label{scheme_fiber_product_glue_universal}
+    Suppose $X$ is a scheme and $S$ is a locally ringed space and $Y$ is a locally ringed space.
+    Suppose $f$ is an exact locally ringed space morphism from $X$ to $S$ and
+        $g$ is an exact locally ringed space morphism from $Y$ to $S$.
+    Suppose $C\subseteq\opens[\underlyingSpace[X]]$ and $\unions{C}=\carrier[\underlyingSpace[X]]$.
+    Suppose $P_{fam}$ is a scheme gluing datum on $C$ with overlaps $O_{fam}$ and transitions $\phi_{fam}$.
+    Let $Q=\GluedScheme{C}{P_{fam}}{O_{fam}}{\phi_{fam}}$.
+    Suppose for every $U\in C$ we have
+        $\apply{P_{fam}}{U}$ is a fiber product of $\OpenSubLRS{X}{U}$ and $Y$ over $S$ along
+            $\LRSComp{\OpenSubLRS{X}{U}}{X}{S}{f}{\OpenSubLRSInclusion{X}{U}}$ and $g$
+            with projections $\apply{L_{fam}}{U}$ and $\apply{R_{fam}}{U}$.
+    Suppose for all $U,V\in C$ we have
+        $\apply{O_{fam}}{(U,V)}=\preimg{\rsMap[\apply{L_{fam}}{U}]}{U\inter V}$.
+    Suppose $q_1$ is an exact locally ringed space morphism from $Q$ to $X$ and
+        $q_2$ is an exact locally ringed space morphism from $Q$ to $Y$ and
+        $\LRSComp{Q}{X}{S}{f}{q_1}=\LRSComp{Q}{Y}{S}{g}{q_2}$.
+    Suppose for every $U\in C$ we have
+        $\LRSComp{\apply{P_{fam}}{U}}{Q}{X}{q_1}{\GluedOpenMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{U}}=
+            \LRSComp{\apply{P_{fam}}{U}}{\OpenSubLRS{X}{U}}{X}{\OpenSubLRSInclusion{X}{U}}{\apply{L_{fam}}{U}}$ and
+        $\LRSComp{\apply{P_{fam}}{U}}{Q}{Y}{q_2}{\GluedOpenMap{C}{P_{fam}}{O_{fam}}{\phi_{fam}}{U}}=\apply{R_{fam}}{U}$.
+    Then $Q$ is a fiber product of $X$ and $Y$ over $S$ along $f$ and $g$ with projections $q_1$ and $q_2$.
+\end{lemma}
+\begin{proof}
+    $X$ is a locally ringed space and $Q$ is a locally ringed space by
+        \obv{is_scheme,glued_lrs_is_exact}.
+    Show that for every $T$ such that $T$ is a locally ringed space we have
+        for every $u$ such that $u$ is an exact locally ringed space morphism from $T$ to $X$ we have
+        for every $v$ such that $v$ is an exact locally ringed space morphism from $T$ to $Y$ we have
+            if $\LRSComp{T}{X}{S}{f}{u}=\LRSComp{T}{Y}{S}{g}{v}$ then
+                there exists $h$ such that
+                    $h$ is an exact locally ringed space morphism from $T$ to $Q$ and
+                    $\LRSComp{T}{Q}{X}{q_1}{h}=u$ and
+                    $\LRSComp{T}{Q}{Y}{q_2}{h}=v$ and
+                    for every $h_0$ such that
+                        $h_0$ is an exact locally ringed space morphism from $T$ to $Q$ and
+                        $\LRSComp{T}{Q}{X}{q_1}{h_0}=u$ and
+                        $\LRSComp{T}{Q}{Y}{q_2}{h_0}=v$
+                    we have $h_0=h$.
+    \begin{subproof}
+        Fix $T$.
+        Assume $T$ is a locally ringed space.
+        Fix $u$.
+        Assume $u$ is an exact locally ringed space morphism from $T$ to $X$.
+        Fix $v$.
+        Assume $v$ is an exact locally ringed space morphism from $T$ to $Y$.
+        Assume $\LRSComp{T}{X}{S}{f}{u}=\LRSComp{T}{Y}{S}{g}{v}$.
+        Let $D=\{\preimg{\rsMap[u]}{U}\mid U\in C\}$.
+        $D\subseteq\opens[\underlyingSpace[T]]$ and $\unions{D}=\carrier[\underlyingSpace[T]]$ by
+            \auto{lrs_is_ringed_space,lrs_hom,rs_hom_continuous,continuous_map,subseteq,setext,unions_iff,preimg_iff,
+                funs_is_function,funs_elim,function_apply_iff,funs_type_apply}.
+        Show that for every $W\in D$ there exists $h_W$ such that
+            $h_W$ is an exact locally ringed space morphism from $\OpenSubLRS{T}{W}$ to $Q$ and
+            $\LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{h_W}=\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W}}$ and
+            $\LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{h_W}=\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W}}$ and
+            for every $h_{W0}$ such that
+                $h_{W0}$ is an exact locally ringed space morphism from $\OpenSubLRS{T}{W}$ to $Q$ and
+                $\LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{h_{W0}}=\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W}}$ and
+                $\LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{h_{W0}}=\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W}}$
+            we have $h_{W0}=h_W$.
+        \begin{subproof}
+            Fix $W\in D$.
+            Take $U\in C$ such that $W=\preimg{\rsMap[u]}{U}$.
+            Follows by \obv{scheme_fiber_product_glue_local}.
+        \end{subproof}
+        Let $m_{fam}=\graphOnDomainOp{D}{W}{\Select[\Set]{\fun{h_1:\Set}{
+            \IsExactLRSHom{h_1}{\OpenSubLRS{T}{W}}{Q}\land
+            \LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{h_1}=\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W}}\land
+            \LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{h_1}=\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W}}}}}$
+        .
+        Show that for every $W\in D$ we have
+            $\apply{m_{fam}}{W}$ is an exact locally ringed space morphism from $\OpenSubLRS{T}{W}$ to $Q$ and
+            $\LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{\apply{m_{fam}}{W}}=\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W}}$ and
+            $\LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{\apply{m_{fam}}{W}}=\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W}}$.
+        \begin{subproof}
+            Fix $W\in D$.
+            Take $h_W$ such that
+                $h_W$ is an exact locally ringed space morphism from $\OpenSubLRS{T}{W}$ to $Q$ and
+                $\LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{h_W}=\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W}}$ and
+                $\LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{h_W}=\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W}}$ by \auto.
+            $\exists h_1:\Set.\ \IsExactLRSHom{h_1}{\OpenSubLRS{T}{W}}{Q}\land
+                \LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{h_1}=\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W}}\land
+                \LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{h_1}=\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W}}$ by
+                \auto{is_exact_lrs_hom}.
+            Let $h_2=\Select[\Set]{\fun{h_1:\Set}{
+                \IsExactLRSHom{h_1}{\OpenSubLRS{T}{W}}{Q}\land
+                \LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{h_1}=\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W}}\land
+                \LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{h_1}=\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W}}}}$.
+            $\IsExactLRSHom{h_2}{\OpenSubLRS{T}{W}}{Q}\land
+                \LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{h_2}=\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W}}\land
+                \LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{h_2}=\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W}}$ by \auto.
+            $\apply{m_{fam}}{W}=h_2$ by \auto{logical_graph_on_domain_apply}.
+            Follows by \auto{is_exact_lrs_hom}.
+        \end{subproof}
+        Show that for all $W_1,W_2\in D$ we have
+            $\LRSComp{\OpenSubLRS{T}{W_1\inter W_2}}{\OpenSubLRS{T}{W_1}}{Q}{\apply{m_{fam}}{W_1}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_1\inter W_2}}=
+            \LRSComp{\OpenSubLRS{T}{W_1\inter W_2}}{\OpenSubLRS{T}{W_2}}{Q}{\apply{m_{fam}}{W_2}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_1\inter W_2}}$.
+        \begin{subproof}
+            Fix $W_1,W_2\in D$.
+            $W_1\in\opens[\underlyingSpace[T]]$ and $W_2\in\opens[\underlyingSpace[T]]$ and
+                $W_1\inter W_2\in\opens[\underlyingSpace[T]]$ and $W_1\inter W_2\subseteq W_1$ and $W_1\inter W_2\subseteq W_2$ by
+                \auto{subseteq,opens_inter,ringed_space_top,lrs_is_ringed_space,inter_lower_left,inter_lower_right}.
+            Let $W_{12}=W_1\inter W_2$.
+            $W_{12}\in\opens[\underlyingSpace[\OpenSubLRS{T}{W_1}]]$ and
+                $\OpenSubLRS{\OpenSubLRS{T}{W_1}}{W_{12}}=\OpenSubLRS{T}{W_{12}}$ and
+                $\LRSComp{\OpenSubLRS{T}{W_{12}}}{\OpenSubLRS{T}{W_1}}{T}{\OpenSubLRSInclusion{T}{W_1}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_{12}}}=\OpenSubLRSInclusion{T}{W_{12}}$ and
+                $W_{12}\in\opens[\underlyingSpace[\OpenSubLRS{T}{W_2}]]$ and
+                $\OpenSubLRS{\OpenSubLRS{T}{W_2}}{W_{12}}=\OpenSubLRS{T}{W_{12}}$ and
+                $\LRSComp{\OpenSubLRS{T}{W_{12}}}{\OpenSubLRS{T}{W_2}}{T}{\OpenSubLRSInclusion{T}{W_2}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_{12}}}=\OpenSubLRSInclusion{T}{W_{12}}$ by
+                \obv{open_sub_lrs_nested}.
+            Let $T_{12}=\OpenSubLRS{T}{W_{12}}$ and $j_{12}=\OpenSubLRSInclusion{T}{W_{12}}$.
+            Let $a_1=\LRSComp{T_{12}}{\OpenSubLRS{T}{W_1}}{Q}{\apply{m_{fam}}{W_1}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_{12}}}$ and
+                $a_2=\LRSComp{T_{12}}{\OpenSubLRS{T}{W_2}}{Q}{\apply{m_{fam}}{W_2}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_{12}}}$.
+            $T_{12}$ is a locally ringed space and $\OpenSubLRS{T}{W_1}$ is a locally ringed space and
+                $\OpenSubLRS{T}{W_2}$ is a locally ringed space and
+                $j_{12}$ is an exact locally ringed space morphism from $T_{12}$ to $T$ and
+                $\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_{12}}$ is an exact locally ringed space morphism from $T_{12}$ to $\OpenSubLRS{T}{W_1}$ and
+                $\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_{12}}$ is an exact locally ringed space morphism from $T_{12}$ to $\OpenSubLRS{T}{W_2}$ by
+                \auto{open_sub_lrs_is_exact}.
+            $a_1$ is an exact locally ringed space morphism from $T_{12}$ to $Q$ and
+                $a_2$ is an exact locally ringed space morphism from $T_{12}$ to $Q$ by \obv{lrs_comp_is_hom}.
+            $\LRSComp{T_{12}}{Q}{X}{q_1}{a_1}=\LRSComp{T_{12}}{\OpenSubLRS{T}{W_1}}{X}{\LRSComp{\OpenSubLRS{T}{W_1}}{Q}{X}{q_1}{\apply{m_{fam}}{W_1}}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_{12}}}$ and
+                $\LRSComp{T_{12}}{Q}{X}{q_1}{a_2}=\LRSComp{T_{12}}{\OpenSubLRS{T}{W_2}}{X}{\LRSComp{\OpenSubLRS{T}{W_2}}{Q}{X}{q_1}{\apply{m_{fam}}{W_2}}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_{12}}}$ and
+                $\LRSComp{T_{12}}{Q}{Y}{q_2}{a_1}=\LRSComp{T_{12}}{\OpenSubLRS{T}{W_1}}{Y}{\LRSComp{\OpenSubLRS{T}{W_1}}{Q}{Y}{q_2}{\apply{m_{fam}}{W_1}}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_{12}}}$ and
+                $\LRSComp{T_{12}}{Q}{Y}{q_2}{a_2}=\LRSComp{T_{12}}{\OpenSubLRS{T}{W_2}}{Y}{\LRSComp{\OpenSubLRS{T}{W_2}}{Q}{Y}{q_2}{\apply{m_{fam}}{W_2}}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_{12}}}$ by
+                \obv{lrs_comp_laws}.
+            $\OpenSubLRSInclusion{T}{W_1}$ is an exact locally ringed space morphism from $\OpenSubLRS{T}{W_1}$ to $T$ and
+                $\OpenSubLRSInclusion{T}{W_2}$ is an exact locally ringed space morphism from $\OpenSubLRS{T}{W_2}$ to $T$ by
+                \auto{open_sub_lrs_is_exact}.
+            $\LRSComp{T_{12}}{T}{X}{u}{\LRSComp{T_{12}}{\OpenSubLRS{T}{W_1}}{T}{\OpenSubLRSInclusion{T}{W_1}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_{12}}}}=
+                \LRSComp{T_{12}}{\OpenSubLRS{T}{W_1}}{X}{\LRSComp{\OpenSubLRS{T}{W_1}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W_1}}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_{12}}}$ by
+                \obv{lrs_comp_laws}.
+            $\LRSComp{T_{12}}{T}{X}{u}{\LRSComp{T_{12}}{\OpenSubLRS{T}{W_2}}{T}{\OpenSubLRSInclusion{T}{W_2}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_{12}}}}=
+                \LRSComp{T_{12}}{\OpenSubLRS{T}{W_2}}{X}{\LRSComp{\OpenSubLRS{T}{W_2}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W_2}}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_{12}}}$ by
+                \obv{lrs_comp_laws}.
+            $\LRSComp{T_{12}}{T}{Y}{v}{\LRSComp{T_{12}}{\OpenSubLRS{T}{W_1}}{T}{\OpenSubLRSInclusion{T}{W_1}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_{12}}}}=
+                \LRSComp{T_{12}}{\OpenSubLRS{T}{W_1}}{Y}{\LRSComp{\OpenSubLRS{T}{W_1}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W_1}}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_{12}}}$ by
+                \obv{lrs_comp_laws}.
+            $\LRSComp{T_{12}}{T}{Y}{v}{\LRSComp{T_{12}}{\OpenSubLRS{T}{W_2}}{T}{\OpenSubLRSInclusion{T}{W_2}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_{12}}}}=
+                \LRSComp{T_{12}}{\OpenSubLRS{T}{W_2}}{Y}{\LRSComp{\OpenSubLRS{T}{W_2}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W_2}}}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_{12}}}$ by
+                \obv{lrs_comp_laws}.
+            Let $u_{12}=\LRSComp{T_{12}}{T}{X}{u}{j_{12}}$ and $v_{12}=\LRSComp{T_{12}}{T}{Y}{v}{j_{12}}$.
+            $u_{12}$ is an exact locally ringed space morphism from $T_{12}$ to $X$ and
+                $v_{12}$ is an exact locally ringed space morphism from $T_{12}$ to $Y$ by \obv{lrs_comp_is_hom}.
+            $\LRSComp{T_{12}}{X}{S}{f}{u_{12}}=\LRSComp{T_{12}}{T}{S}{\LRSComp{T}{X}{S}{f}{u}}{j_{12}}$ and
+                $\LRSComp{T_{12}}{Y}{S}{g}{v_{12}}=\LRSComp{T_{12}}{T}{S}{\LRSComp{T}{Y}{S}{g}{v}}{j_{12}}$ by \obv{lrs_comp_laws}.
+            $\LRSComp{T_{12}}{Q}{X}{q_1}{a_1}=u_{12}$ and $\LRSComp{T_{12}}{Q}{X}{q_1}{a_2}=u_{12}$ and
+                $\LRSComp{T_{12}}{Q}{Y}{q_2}{a_1}=v_{12}$ and $\LRSComp{T_{12}}{Q}{Y}{q_2}{a_2}=v_{12}$ by \auto.
+            Take $U_1\in C$ such that $W_1=\preimg{\rsMap[u]}{U_1}$.
+            $\rsMap[j_{12}]=\identity{W_{12}}$ and $\identity{W_{12}}\in\funs{W_{12}}{\carrier[\underlyingSpace[T]]}$ and
+                $\rsMap[u]\in\funs{\carrier[\underlyingSpace[T]]}{\carrier[\underlyingSpace[X]]}$ and
+                $\rsMap[u_{12}]=\rsMap[u]\circ\identity{W_{12}}$ and
+                $\rsMap[u_{12}]\in\funs{W_{12}}{\carrier[\underlyingSpace[X]]}$ by
+                \auto{lrs_id_comp_fields,open_sub_lrs_inclusion,ringed_space_hom_datumaggregateprojection_rsMap,
+                    subspace_inclusion,inter_eq_self_of_subseteq,opens_type,ringed_space_top,lrs_is_ringed_space,
+                    lrs_hom,rs_hom_continuous,continuous_map,id_elem_funs,id_ran,funs_codom_subseteq,funs_circ}.
+            For every $x\in W_{12}$ we have $\apply{\rsMap[u_{12}]}{x}=\apply{\rsMap[u]}{x}$ and $\apply{\rsMap[u]}{x}\in U_1$ by
+                \auto{circ_apply,id_apply,funs_is_function,funs_elim,funs_ran,function_apply_iff,preimg_iff,inter}.
+            $\preimg{\rsMap[u_{12}]}{U_1}=W_{12}$ by
+                \auto{setext,preimg_iff,funs_is_function,funs_elim,function_apply_iff}.
+            $W_{12}\in\opens[\underlyingSpace[T_{12}]]$ and $\OpenSubLRS{T_{12}}{W_{12}}=T_{12}$ and
+                $\LRSComp{T_{12}}{T_{12}}{T}{j_{12}}{\OpenSubLRSInclusion{T_{12}}{W_{12}}}=j_{12}$ by
+                \auto{open_sub_lrs_nested,subseteq_refl}.
+            $\OpenSubLRSInclusion{T_{12}}{W_{12}}$ is an exact locally ringed space morphism from $T_{12}$ to $T_{12}$ by
+                \obv{open_sub_lrs_is_exact}.
+            $\LRSComp{T_{12}}{T}{X}{u}{\LRSComp{T_{12}}{T_{12}}{T}{j_{12}}{\OpenSubLRSInclusion{T_{12}}{W_{12}}}}=
+                \LRSComp{T_{12}}{T_{12}}{X}{u_{12}}{\OpenSubLRSInclusion{T_{12}}{W_{12}}}$ and
+                $\LRSComp{T_{12}}{T}{Y}{v}{\LRSComp{T_{12}}{T_{12}}{T}{j_{12}}{\OpenSubLRSInclusion{T_{12}}{W_{12}}}}=
+                \LRSComp{T_{12}}{T_{12}}{Y}{v_{12}}{\OpenSubLRSInclusion{T_{12}}{W_{12}}}$ by \obv{lrs_comp_laws}.
+            $\LRSComp{T_{12}}{T_{12}}{X}{u_{12}}{\OpenSubLRSInclusion{T_{12}}{W_{12}}}=u_{12}$ and
+                $\LRSComp{T_{12}}{T_{12}}{Y}{v_{12}}{\OpenSubLRSInclusion{T_{12}}{W_{12}}}=v_{12}$ by \auto.
+            Take $h_{12}$ such that
+                $h_{12}$ is an exact locally ringed space morphism from $T_{12}$ to $Q$ and
+                $\LRSComp{T_{12}}{Q}{X}{q_1}{h_{12}}=u_{12}$ and
+                $\LRSComp{T_{12}}{Q}{Y}{q_2}{h_{12}}=v_{12}$ and
+                for every $h_0$ such that
+                    $h_0$ is an exact locally ringed space morphism from $T_{12}$ to $Q$ and
+                    $\LRSComp{T_{12}}{Q}{X}{q_1}{h_0}=u_{12}$ and
+                    $\LRSComp{T_{12}}{Q}{Y}{q_2}{h_0}=v_{12}$
+                we have $h_0=h_{12}$ by \auto{scheme_fiber_product_glue_local}.
+            $a_1=h_{12}$ and $a_2=h_{12}$ by \auto.
+            Follows by \auto.
+        \end{subproof}
+        $m_{fam}$ is a function on $D$ by \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+        Show that for all $W_1,W_2\in D$ we have
+            (for every $x\in W_1\inter W_2$ we have $\apply{\rsMap[\apply{m_{fam}}{W_1}]}{x}=\apply{\rsMap[\apply{m_{fam}}{W_2}]}{x}$) and
+            (for every $V\in\opens[\underlyingSpace[Q]]$ we have
+                $\SheafRes{\structureSheaf[T]}{\preimg{\rsMap[\apply{m_{fam}}{W_1}]}{V}}{\preimg{\rsMap[\apply{m_{fam}}{W_1}]}{V}\inter W_2}\circ
+                    \apply{\rsComorphism[\apply{m_{fam}}{W_1}]}{V}=
+                \SheafRes{\structureSheaf[T]}{\preimg{\rsMap[\apply{m_{fam}}{W_2}]}{V}}{\preimg{\rsMap[\apply{m_{fam}}{W_2}]}{V}\inter W_1}\circ
+                    \apply{\rsComorphism[\apply{m_{fam}}{W_2}]}{V}$).
+        \begin{subproof}
+            Fix $W_1,W_2\in D$.
+            Let $W_{12}=W_1\inter W_2$ and $m_1=\apply{m_{fam}}{W_1}$.
+            Let $m_2=\apply{m_{fam}}{W_2}$.
+            $W_1\in\opens[\underlyingSpace[T]]$ and $W_2\in\opens[\underlyingSpace[T]]$ and
+                $W_{12}\in\opens[\underlyingSpace[T]]$ and $W_{12}\subseteq W_1$ and $W_{12}\subseteq W_2$ and
+                $W_1\subseteq\carrier[\underlyingSpace[T]]$ and $W_2\subseteq\carrier[\underlyingSpace[T]]$ by
+                \auto{subseteq,opens_inter,opens_type,ringed_space_top,lrs_is_ringed_space,inter_lower_left,inter_lower_right}.
+            $W_{12}\in\opens[\underlyingSpace[\OpenSubLRS{T}{W_1}]]$ and
+                $W_{12}\in\opens[\underlyingSpace[\OpenSubLRS{T}{W_2}]]$ by \obv{open_sub_lrs_nested}.
+            $\rsMap[\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_{12}}]=\identity{W_{12}}$ and
+                $\rsMap[\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_{12}}]=\identity{W_{12}}$ and
+                $\rsMap[m_1]\in\funs{W_1}{\carrier[\underlyingSpace[Q]]}$ and
+                $\rsMap[m_2]\in\funs{W_2}{\carrier[\underlyingSpace[Q]]}$ by
+                \auto{open_sub_lrs_inclusion,ringed_space_hom_datumaggregateprojection_rsMap,subspace_inclusion,
+                    inter_eq_self_of_subseteq,open_sub_lrs,ringed_spaceaggregateprojection_underlyingSpace,
+                    subspace_topology_carrier_of_subset,lrs_is_ringed_space,lrs_hom,rs_hom_continuous,continuous_map}.
+            $\rsMap[m_1]\circ\identity{W_{12}}=\rsMap[m_2]\circ\identity{W_{12}}$ by \auto{lrs_id_comp_fields}.
+            For every $x\in W_{12}$ we have $\apply{\rsMap[m_1]}{x}=\apply{\rsMap[m_2]}{x}$ by
+                \auto{circ_apply,id_elem_funs,id_ran,id_apply,funs_codom_subseteq,funs_is_function,funs_elim,funs_ran,funs_type_apply}.
+            Show that for every $V\in\opens[\underlyingSpace[Q]]$ we have
+                $\SheafRes{\structureSheaf[T]}{\preimg{\rsMap[m_1]}{V}}{\preimg{\rsMap[m_1]}{V}\inter W_2}\circ\apply{\rsComorphism[m_1]}{V}=
+                \SheafRes{\structureSheaf[T]}{\preimg{\rsMap[m_2]}{V}}{\preimg{\rsMap[m_2]}{V}\inter W_1}\circ\apply{\rsComorphism[m_2]}{V}$.
+            \begin{subproof}
+                Fix $V\in\opens[\underlyingSpace[Q]]$.
+                Let $V_1=\preimg{\rsMap[m_1]}{V}$ and $V_2=\preimg{\rsMap[m_2]}{V}$.
+                $V_1\in\opens[\underlyingSpace[\OpenSubLRS{T}{W_1}]]$ and
+                    $V_2\in\opens[\underlyingSpace[\OpenSubLRS{T}{W_2}]]$ by
+                    \auto{lrs_is_ringed_space,lrs_hom,rs_hom_continuous,continuous_map,open_sub_lrs_is_exact}.
+                $V_1\subseteq W_1$ and $V_2\subseteq W_2$ by
+                    \auto{open_sub_lrs,ringed_spaceaggregateprojection_underlyingSpace,subspace_topology_carrier_of_subset,
+                        opens_type,ringed_space_top,lrs_is_ringed_space,open_sub_lrs_is_exact}.
+                $V_1\inter W_{12}=V_1\inter W_2$ and $V_2\inter W_{12}=V_2\inter W_1$ by
+                    \auto{setext,inter,subseteq}.
+                $V_1\in\opens[\underlyingSpace[T]]$ and $V_2\in\opens[\underlyingSpace[T]]$ and
+                    $V_1\inter W_2\in\opens[\underlyingSpace[T]]$ and $V_2\inter W_1\in\opens[\underlyingSpace[T]]$ and
+                    $V_1\inter W_2\in\opens[\underlyingSpace[\OpenSubLRS{T}{W_1}]]$ and
+                    $V_2\inter W_1\in\opens[\underlyingSpace[\OpenSubLRS{T}{W_2}]]$ and
+                    $V_1\inter W_2\subseteq V_1$ and $V_2\inter W_1\subseteq V_2$ by
+                    \auto{open_sub_lrs,ringed_spaceaggregateprojection_underlyingSpace,open_subspace_open_iff,
+                        opens_inter,ringed_space_top,lrs_is_ringed_space,inter_lower_left,subseteq_transitive}.
+                $\apply{\rsComorphism[\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_{12}}]}{V_1}=
+                    \SheafRes{\structureSheaf[\OpenSubLRS{T}{W_1}]}{V_1}{V_1\inter W_{12}}$ and
+                    $\apply{\rsComorphism[\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_{12}}]}{V_2}=
+                    \SheafRes{\structureSheaf[\OpenSubLRS{T}{W_2}]}{V_2}{V_2\inter W_{12}}$ by
+                    \auto{open_sub_lrs_inclusion,ringed_space_hom_datumaggregateprojection_rsComorphism,
+                        logical_graph_on_domain_apply}.
+                $\SheafRes{\structureSheaf[\OpenSubLRS{T}{W_1}]}{V_1}{V_1\inter W_2}=\SheafRes{\structureSheaf[T]}{V_1}{V_1\inter W_2}$ and
+                    $\SheafRes{\structureSheaf[\OpenSubLRS{T}{W_2}]}{V_2}{V_2\inter W_1}=\SheafRes{\structureSheaf[T]}{V_2}{V_2\inter W_1}$ by
+                    \auto{open_sub_lrs,ringed_spaceaggregateprojection_underlyingSpace,
+                        ringed_spaceaggregateprojection_structureSheaf,restrict_ring_sheaf_is_exact,
+                        ringed_space_top,ringed_space_sheaf,ring_sheaf_is_ring_presheaf,lrs_is_ringed_space}.
+                $\apply{\rsComorphism[\LRSComp{\OpenSubLRS{T}{W_{12}}}{\OpenSubLRS{T}{W_1}}{Q}{m_1}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_{12}}}]}{V}=
+                    \apply{\rsComorphism[\OpenSubLRSInclusion{\OpenSubLRS{T}{W_1}}{W_{12}}]}{V_1}\circ\apply{\rsComorphism[m_1]}{V}$ by
+                    \auto{lrs_id_comp_fields,ring_presheaf_comp,pushforward_ring_hom,logical_graph_on_domain_apply}.
+                $\apply{\rsComorphism[\LRSComp{\OpenSubLRS{T}{W_{12}}}{\OpenSubLRS{T}{W_2}}{Q}{m_2}{\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_{12}}}]}{V}=
+                    \apply{\rsComorphism[\OpenSubLRSInclusion{\OpenSubLRS{T}{W_2}}{W_{12}}]}{V_2}\circ\apply{\rsComorphism[m_2]}{V}$ by
+                    \auto{lrs_id_comp_fields,ring_presheaf_comp,pushforward_ring_hom,logical_graph_on_domain_apply}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Take $h$ such that
+            $h$ is an exact locally ringed space morphism from $T$ to $Q$ and
+            (for every $W\in D$ we have
+                $\LRSComp{\OpenSubLRS{T}{W}}{T}{Q}{h}{\OpenSubLRSInclusion{T}{W}}=\apply{m_{fam}}{W}$) and
+            (for every $g_0$ such that
+                $g_0$ is an exact locally ringed space morphism from $T$ to $Q$ and
+                (for every $W\in D$ we have
+                    $\LRSComp{\OpenSubLRS{T}{W}}{T}{Q}{g_0}{\OpenSubLRSInclusion{T}{W}}=\apply{m_{fam}}{W}$)
+                we have $g_0=h$) by
+            \auto{lrs_morphism_gluing_on_open_cover}.
+        Show that for every $W\in D$ we have
+            $\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{\LRSComp{T}{Q}{X}{q_1}{h}}{\OpenSubLRSInclusion{T}{W}}=
+                \LRSComp{\OpenSubLRS{T}{W}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W}}$ and
+            $\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{\LRSComp{T}{Q}{Y}{q_2}{h}}{\OpenSubLRSInclusion{T}{W}}=
+                \LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W}}$.
+        \begin{subproof}
+            Fix $W\in D$.
+            $W\in\opens[\underlyingSpace[T]]$ and $\OpenSubLRS{T}{W}$ is a locally ringed space and
+                $\OpenSubLRSInclusion{T}{W}$ is an exact locally ringed space morphism from $\OpenSubLRS{T}{W}$ to $T$ by
+                \auto{subseteq,open_sub_lrs_is_exact}.
+            $\LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{\LRSComp{\OpenSubLRS{T}{W}}{T}{Q}{h}{\OpenSubLRSInclusion{T}{W}}}=
+                \LRSComp{\OpenSubLRS{T}{W}}{T}{X}{\LRSComp{T}{Q}{X}{q_1}{h}}{\OpenSubLRSInclusion{T}{W}}$ and
+                $\LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{\LRSComp{\OpenSubLRS{T}{W}}{T}{Q}{h}{\OpenSubLRSInclusion{T}{W}}}=
+                \LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{\LRSComp{T}{Q}{Y}{q_2}{h}}{\OpenSubLRSInclusion{T}{W}}$ by
+                \obv{lrs_comp_laws}.
+            Follows by \auto.
+        \end{subproof}
+        $\LRSComp{T}{Q}{X}{q_1}{h}$ is an exact locally ringed space morphism from $T$ to $X$ and
+            $\LRSComp{T}{Q}{Y}{q_2}{h}$ is an exact locally ringed space morphism from $T$ to $Y$ by
+            \obv{lrs_comp_is_hom}.
+        $\LRSComp{T}{Q}{X}{q_1}{h}=u$ and $\LRSComp{T}{Q}{Y}{q_2}{h}=v$ by
+            \obv{lrs_morphism_eq_on_open_cover}.
+        Show that for every $h_0$ such that
+            $h_0$ is an exact locally ringed space morphism from $T$ to $Q$ and
+            $\LRSComp{T}{Q}{X}{q_1}{h_0}=u$ and
+            $\LRSComp{T}{Q}{Y}{q_2}{h_0}=v$
+        we have $h_0=h$.
+        \begin{subproof}
+            Fix $h_0$.
+            Assume $h_0$ is an exact locally ringed space morphism from $T$ to $Q$ and
+                $\LRSComp{T}{Q}{X}{q_1}{h_0}=u$ and
+                $\LRSComp{T}{Q}{Y}{q_2}{h_0}=v$.
+            Show that for every $W\in D$ we have
+                $\LRSComp{\OpenSubLRS{T}{W}}{T}{Q}{h_0}{\OpenSubLRSInclusion{T}{W}}=\apply{m_{fam}}{W}$.
+            \begin{subproof}
+                Fix $W\in D$.
+                $W\in\opens[\underlyingSpace[T]]$ and $\OpenSubLRS{T}{W}$ is a locally ringed space and
+                    $\OpenSubLRSInclusion{T}{W}$ is an exact locally ringed space morphism from $\OpenSubLRS{T}{W}$ to $T$ by
+                    \auto{subseteq,open_sub_lrs_is_exact}.
+                Let $k_0=\LRSComp{\OpenSubLRS{T}{W}}{T}{Q}{h_0}{\OpenSubLRSInclusion{T}{W}}$.
+                $k_0$ is an exact locally ringed space morphism from $\OpenSubLRS{T}{W}$ to $Q$ by \obv{lrs_comp_is_hom}.
+                $\LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{k_0}=\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{\LRSComp{T}{Q}{X}{q_1}{h_0}}{\OpenSubLRSInclusion{T}{W}}$ and
+                    $\LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{k_0}=\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{\LRSComp{T}{Q}{Y}{q_2}{h_0}}{\OpenSubLRSInclusion{T}{W}}$ by
+                    \obv{lrs_comp_laws}.
+                Take $h_W$ such that
+                    $h_W$ is an exact locally ringed space morphism from $\OpenSubLRS{T}{W}$ to $Q$ and
+                    $\LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{h_W}=\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W}}$ and
+                    $\LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{h_W}=\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W}}$ and
+                    for every $h_{W0}$ such that
+                        $h_{W0}$ is an exact locally ringed space morphism from $\OpenSubLRS{T}{W}$ to $Q$ and
+                        $\LRSComp{\OpenSubLRS{T}{W}}{Q}{X}{q_1}{h_{W0}}=\LRSComp{\OpenSubLRS{T}{W}}{T}{X}{u}{\OpenSubLRSInclusion{T}{W}}$ and
+                        $\LRSComp{\OpenSubLRS{T}{W}}{Q}{Y}{q_2}{h_{W0}}=\LRSComp{\OpenSubLRS{T}{W}}{T}{Y}{v}{\OpenSubLRSInclusion{T}{W}}$
+                    we have $h_{W0}=h_W$ by \auto.
+                $k_0=h_W$ and $\apply{m_{fam}}{W}=h_W$ by \auto.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows with witness $h$ by \auto.
+    \end{subproof}
+    Follows by \obv{is_scheme_fiber_product}.
+\end{proof}
+
+\begin{lemma}[Gluing morphisms out of a glued scheme via composition compatibility]\label{glued_scheme_universal_from_comp}
+    Suppose $X$ is a locally ringed space gluing datum on $I$ with overlaps $U$ and transitions $\phi$.
+    Let $G=\GluedScheme{I}{X}{U}{\phi}$.
+    Let $Y$ be a locally ringed space.
+    Suppose for every $i\in I$ we have
+        $\apply{f}{i}$ is an exact locally ringed space morphism from $\apply{X}{i}$ to $Y$.
+    Suppose for all $i,j\in I$ we have
+        $\LRSComp{\OpenSubLRS{\apply{X}{i}}{\apply{U}{(i,j)}}}{\apply{X}{j}}{Y}{\apply{f}{j}}{
+            \LRSComp{\OpenSubLRS{\apply{X}{i}}{\apply{U}{(i,j)}}}{\OpenSubLRS{\apply{X}{j}}{\apply{U}{(j,i)}}}{\apply{X}{j}}{
+                \OpenSubLRSInclusion{\apply{X}{j}}{\apply{U}{(j,i)}}}{\apply{\phi}{(i,j)}}}=
+        \LRSComp{\OpenSubLRS{\apply{X}{i}}{\apply{U}{(i,j)}}}{\apply{X}{i}}{Y}{\apply{f}{i}}{
+            \OpenSubLRSInclusion{\apply{X}{i}}{\apply{U}{(i,j)}}}$.
+    Then there exists $F$ such that
+        \begin{enumerate}
+            \item $F$ is an exact locally ringed space morphism from $G$ to $Y$
+            \item for every $i\in I$ we have $\LRSComp{\apply{X}{i}}{G}{Y}{F}{\GluedOpenMap{I}{X}{U}{\phi}{i}}=\apply{f}{i}$
+            \item for every $F'$ such that
+                $F'$ is an exact locally ringed space morphism from $G$ to $Y$ and
+                (for every $i\in I$ we have $\LRSComp{\apply{X}{i}}{G}{Y}{F'}{\GluedOpenMap{I}{X}{U}{\phi}{i}}=\apply{f}{i}$)
+                we have $F'=F$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Show that for all $i,j\in I$ we have
+        (for every $x\in\apply{U}{(i,j)}$ we have
+            $\apply{\rsMap[\apply{f}{j}]}{\apply{\rsMap[\apply{\phi}{(i,j)}]}{x}}=\apply{\rsMap[\apply{f}{i}]}{x}$) and
+        (for every $W\in\opens[\underlyingSpace[Y]]$ we have
+            $\apply{\rsComorphism[\apply{\phi}{(i,j)}]}{\preimg{\rsMap[\apply{f}{j}]}{W}\inter\apply{U}{(j,i)}}\circ
+                \SheafRes{\structureSheaf[\apply{X}{j}]}{\preimg{\rsMap[\apply{f}{j}]}{W}}{
+                    \preimg{\rsMap[\apply{f}{j}]}{W}\inter\apply{U}{(j,i)}}\circ\apply{\rsComorphism[\apply{f}{j}]}{W}=
+            \SheafRes{\structureSheaf[\apply{X}{i}]}{\preimg{\rsMap[\apply{f}{i}]}{W}}{
+                \preimg{\rsMap[\apply{f}{i}]}{W}\inter\apply{U}{(i,j)}}\circ\apply{\rsComorphism[\apply{f}{i}]}{W}$).
+    \begin{subproof}
+        Fix $i,j\in I$.
+        Let $X_i=\apply{X}{i}$ and $X_j=\apply{X}{j}$.
+        $X_i$ is a locally ringed space and $X_j$ is a locally ringed space by \auto{lrs_gluing_datum}.
+        Let $U_{ij}=\apply{U}{(i,j)}$ and $U_{ji}=\apply{U}{(j,i)}$.
+        Let $\psi=\apply{\phi}{(i,j)}$.
+        $U_{ij}\in\opens[\underlyingSpace[X_i]]$ and $U_{ji}\in\opens[\underlyingSpace[X_j]]$ and
+            $\psi$ is a locally ringed space isomorphism from $\OpenSubLRS{X_i}{U_{ij}}$ to $\OpenSubLRS{X_j}{U_{ji}}$
+            by \auto{lrs_gluing_datum}.
+        Let $j_{ij}=\OpenSubLRSInclusion{X_i}{U_{ij}}$ and $j_{ji}=\OpenSubLRSInclusion{X_j}{U_{ji}}$.
+        $\OpenSubLRS{X_i}{U_{ij}}$ is a locally ringed space and $\OpenSubLRS{X_j}{U_{ji}}$ is a locally ringed space and
+            $j_{ij}$ is an exact locally ringed space morphism from $\OpenSubLRS{X_i}{U_{ij}}$ to $X_i$ and
+            $j_{ji}$ is an exact locally ringed space morphism from $\OpenSubLRS{X_j}{U_{ji}}$ to $X_j$ by
+            \auto{open_sub_lrs_is_exact}.
+        $\carrier[\underlyingSpace[\OpenSubLRS{X_i}{U_{ij}}]]=U_{ij}$ and
+            $\carrier[\underlyingSpace[\OpenSubLRS{X_j}{U_{ji}}]]=U_{ji}$ and
+            $\rsMap[j_{ij}]=\identity{U_{ij}}$ and $\rsMap[j_{ji}]=\identity{U_{ji}}$ and
+            $\identity{U_{ij}}\in\funs{U_{ij}}{\carrier[\underlyingSpace[X_i]]}$ and
+            $\identity{U_{ji}}\in\funs{U_{ji}}{\carrier[\underlyingSpace[X_j]]}$ by
+            \auto{open_sub_lrs,ringed_spaceaggregateprojection_underlyingSpace,subspace_topology_carrier_of_subset,
+                opens_type,ringed_space_top,lrs_is_ringed_space,open_sub_lrs_inclusion,
+                ringed_space_hom_datumaggregateprojection_rsMap,subspace_inclusion,inter_eq_self_of_subseteq,
+                id_elem_funs,id_ran,funs_codom_subseteq}.
+        Let $f_i=\apply{f}{i}$ and $f_j=\apply{f}{j}$.
+        $\rsMap[f_i]\in\funs{\carrier[\underlyingSpace[X_i]]}{\carrier[\underlyingSpace[Y]]}$ and
+            $\rsMap[f_j]\in\funs{\carrier[\underlyingSpace[X_j]]}{\carrier[\underlyingSpace[Y]]}$ and
+            $\rsMap[\psi]\in\funs{U_{ij}}{U_{ji}}$ by
+            \auto{lrs_is_ringed_space,lrs_hom,rs_hom_continuous,continuous_map,lrs_iso}.
+        $\rsMap[f_j]\circ(\identity{U_{ji}}\circ\rsMap[\psi])=\rsMap[f_i]\circ\identity{U_{ij}}$ by
+            \auto{lrs_id_comp_fields}.
+        For every $x\in U_{ij}$ we have $\apply{\rsMap[f_j]}{\apply{\rsMap[\psi]}{x}}=\apply{\rsMap[f_i]}{x}$ by
+            \auto{circ_apply,id_apply,funs_circ,funs_is_function,funs_elim,funs_ran,funs_type_apply}.
+        Show that for every $W\in\opens[\underlyingSpace[Y]]$ we have
+            $\apply{\rsComorphism[\psi]}{\preimg{\rsMap[f_j]}{W}\inter U_{ji}}\circ
+                \SheafRes{\structureSheaf[X_j]}{\preimg{\rsMap[f_j]}{W}}{\preimg{\rsMap[f_j]}{W}\inter U_{ji}}\circ
+                \apply{\rsComorphism[f_j]}{W}=
+            \SheafRes{\structureSheaf[X_i]}{\preimg{\rsMap[f_i]}{W}}{\preimg{\rsMap[f_i]}{W}\inter U_{ij}}\circ
+                \apply{\rsComorphism[f_i]}{W}$.
+        \begin{subproof}
+            Fix $W\in\opens[\underlyingSpace[Y]]$.
+            Let $W_i=\preimg{\rsMap[f_i]}{W}$ and $W_j=\preimg{\rsMap[f_j]}{W}$.
+            $W_i\in\opens[\underlyingSpace[X_i]]$ and $W_j\in\opens[\underlyingSpace[X_j]]$ and
+                $\preimg{\identity{U_{ji}}}{W_j}=W_j\inter U_{ji}$ by
+                \auto{lrs_is_ringed_space,lrs_hom,rs_hom_continuous,continuous_map,setext,preimg_iff,
+                    inter,id_elem_funs,funs_is_function,funs_elim,function_apply_iff,id_apply}.
+            Let $K_1=\LRSComp{\OpenSubLRS{X_i}{U_{ij}}}{\OpenSubLRS{X_j}{U_{ji}}}{X_j}{j_{ji}}{\psi}$.
+            $\apply{\rsComorphism[j_{ij}]}{W_i}=\SheafRes{\structureSheaf[X_i]}{W_i}{W_i\inter U_{ij}}$ and
+                $\apply{\rsComorphism[j_{ji}]}{W_j}=\SheafRes{\structureSheaf[X_j]}{W_j}{W_j\inter U_{ji}}$ by
+                \auto{open_sub_lrs_inclusion,ringed_space_hom_datumaggregateprojection_rsComorphism,
+                    logical_graph_on_domain_apply}.
+            $\apply{\rsComorphism[K_1]}{W_j}=\apply{\rsComorphism[\psi]}{W_j\inter U_{ji}}\circ\apply{\rsComorphism[j_{ji}]}{W_j}$ by
+                \auto{lrs_id_comp_fields,ring_presheaf_comp,pushforward_ring_hom,logical_graph_on_domain_apply}.
+            $\apply{\rsComorphism[\LRSComp{\OpenSubLRS{X_i}{U_{ij}}}{X_j}{Y}{f_j}{K_1}]}{W}=
+                \apply{\rsComorphism[K_1]}{W_j}\circ\apply{\rsComorphism[f_j]}{W}$ and
+                $\apply{\rsComorphism[\LRSComp{\OpenSubLRS{X_i}{U_{ij}}}{X_i}{Y}{f_i}{j_{ij}}]}{W}=
+                \apply{\rsComorphism[j_{ij}]}{W_i}\circ\apply{\rsComorphism[f_i]}{W}$ by
+                \auto{lrs_id_comp_fields,ring_presheaf_comp,pushforward_ring_hom,logical_graph_on_domain_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \obv{glued_scheme_universal}.
+\end{proof}

@@ -1,0 +1,642 @@
+\import{algebra/module/determinant/determinant.tex}
+\import{algebra/module/determinant/determinant-laplace-split.tex}
+
+\section{Basic laws of the determinant}
+
+This module records the elementary laws of the determinant that follow from
+the Laplace recursion: the determinant of the identity matrix is one, a matrix
+with a zero row has determinant zero, and a matrix vanishing below the diagonal
+has determinant equal to the product of its diagonal entries. The determinant
+itself, its minors and the signed Laplace summands are developed in the core
+module; only these three laws and their private helpers are collected here.
+
+\subsection{The determinant of the identity matrix}
+
+The determinant of the identity matrix is one. The Laplace summand family
+specialised to the identity matrix is a total graph on $\suc{k}$; only the
+diagonal summand is possibly nonzero, and there both the matrix entry and the
+previous determinant value are one. We record that specialised family as a
+named graph so that the finite-sum elimination lemma applies to a short term.
+
+\begin{definition}\label{determinant_identity_summand}
+    % @render S_{I}
+    $\determinantIdentitySummandOp:\Set\to\Set\to\Set
+        =\fun{R,k:\Set}{
+            \Apply{\determinantSumFamilyOp}{R,k,
+                \Apply{\determinantFamilyOp}{R,k},
+                \identityMatrix{R}{\suc{k}}}}$.
+\end{definition}
+
+The two elimination steps below multiply two nested products by a zero factor
+or by a factor of one. We record them with scalar variables so that they can be
+applied to the long summand expressions without rewriting inside them.
+
+\begin{lemma}\label{determinant_ring_product_zero_left}
+    Let $R$ be a ring and $x,y,z\in\carrier[R]$.
+    Suppose $y=\ringZero[R]$.
+    Then $\ringMul[R](x,\ringMul[R](y,z))=\ringZero[R]$.
+\end{lemma}
+\begin{proof}
+    $\ringMul[R](y,z)=\ringZero[R]$ by \auto{ring_mul_zero_left}.
+    Follows by \auto{ring_mul_zero_right}.
+\end{proof}
+
+\begin{lemma}\label{determinant_ring_product_zero_right}
+    Let $R$ be a ring and $x,y,z\in\carrier[R]$.
+    Suppose $z=\ringZero[R]$.
+    Then $\ringMul[R](x,\ringMul[R](y,z))=\ringZero[R]$.
+\end{lemma}
+\begin{proof}
+    $\ringMul[R](y,z)=\ringZero[R]$ by \auto{ring_mul_zero_right}.
+    Follows by \auto{ring_mul_zero_right}.
+\end{proof}
+
+\begin{lemma}\label{determinant_ring_product_one}
+    Let $R$ be a ring and $x,y,z\in\carrier[R]$.
+    Suppose $x=\ringOne[R]$ and $y=\ringOne[R]$ and $z=\ringOne[R]$.
+    Then $\ringMul[R](x,\ringMul[R](y,z))=\ringOne[R]$.
+\end{lemma}
+\begin{proof}
+    $\ringMul[R](y,z)=\ringOne[R]$ by
+        \auto{ring_mul_one_left,ring_mul_one_right}.
+    Follows by \auto{ring_mul_one_left,ring_mul_one_right}.
+\end{proof}
+
+\begin{proposition}\label{determinant_identity_summand_type}
+    Let $R$ be a commutative ring and $k$ be a natural number.
+    Then
+        $\Apply{\determinantIdentitySummandOp}{R,k}
+            \in\funs{\suc{k}}{\carrier[R]}$.
+\end{proposition}
+\begin{proof}
+    $\identityMatrix{R}{\suc{k}}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_identity_type}.
+    $\Apply{\determinantIdentitySummandOp}{R,k}
+        =\Apply{\determinantSumFamilyOp}{R,k,
+            \Apply{\determinantFamilyOp}{R,k},
+            \identityMatrix{R}{\suc{k}}}$ by
+        \obv{determinant_identity_summand}.
+    Follows by \obv{determinant_sum_family_of_determinant_type}.
+\end{proof}
+
+\begin{proposition}\label{determinant_identity_summand_value}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number and $j\in\suc{k}$.
+    Then
+        $\apply{\Apply{\determinantIdentitySummandOp}{R,k}}{j}
+            =\ringMul[R](\alternatingUnit{R}{k+j},
+                \ringMul[R](
+                    \apply{\identityMatrix{R}{\suc{k}}}{(k,j)},
+                    \apply{\Apply{\determinantFamilyOp}{R,k}}{
+                        \lastRowMinor{k}
+                            {\identityMatrix{R}{\suc{k}}}{j}}))$.
+\end{proposition}
+\begin{proof}
+    $\apply{\Apply{\determinantSumFamilyOp}{R,k,
+                \Apply{\determinantFamilyOp}{R,k},
+                \identityMatrix{R}{\suc{k}}}}{j}
+        =\ringMul[R](\alternatingUnit{R}{k+j},
+            \ringMul[R](
+                \apply{\identityMatrix{R}{\suc{k}}}{(k,j)},
+                \apply{\Apply{\determinantFamilyOp}{R,k}}{
+                    \lastRowMinor{k}
+                        {\identityMatrix{R}{\suc{k}}}{j}}))$ by
+        \obv{determinant_sum_family_value}.
+    $\Apply{\determinantIdentitySummandOp}{R,k}
+        =\Apply{\determinantSumFamilyOp}{R,k,
+            \Apply{\determinantFamilyOp}{R,k},
+            \identityMatrix{R}{\suc{k}}}$ by
+        \obv{determinant_identity_summand}.
+    Follows.
+\end{proof}
+
+\begin{proposition}\label{determinant_identity_summand_off}
+    Let $R$ be a commutative ring.
+    Let $k$ be a natural number and $j\in\suc{k}\setminus\{k\}$.
+    Then $\apply{\Apply{\determinantIdentitySummandOp}{R,k}}{j}
+        =\ringZero[R]$.
+\end{proposition}
+\begin{proof}
+    $j\in\suc{k}$ and $j\neq k$ by \obv{setminus,singleton_iff}.
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    $\identityMatrix{R}{\suc{k}}
+        \in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+        \obv{determinant_identity_type}.
+    $\apply{\identityMatrix{R}{\suc{k}}}{(k,j)}=\ringZero[R]$ by
+        \obv{determinant_identity_off_diagonal}.
+    $\Apply{\determinantIdentitySummandOp}{R,k}
+        =\Apply{\determinantSumFamilyOp}{R,k,
+            \Apply{\determinantFamilyOp}{R,k},
+            \identityMatrix{R}{\suc{k}}}$ by
+        \obv{determinant_identity_summand}.
+    Follows by \auto{determinant_sum_family_zero_entry}.
+\end{proof}
+
+\begin{theorem}\label{determinant_value_identity}
+    Let $R$ be a commutative ring and $n$ be a natural number.
+    Then
+        $\determinant{R}{n}{\identityMatrix{R}{n}}
+            =\ringOne[R]$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $C=\{k\in\naturals\mid
+        \text{$\determinant{R}{k}
+            {\identityMatrix{R}{k}}=\ringOne[R]$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $\identityMatrix{R}{\emptyset}
+            \in\funs{\emptyset\times\emptyset}{\carrier[R]}$ by
+            \obv{determinant_identity_zero_type}.
+        Hence $\determinant{R}{\emptyset}
+            {\identityMatrix{R}{\emptyset}}=\ringOne[R]$ by
+            \obv{determinant_value_zero_size}.
+        Follows by \obv{omega_empty}.
+    \end{subproof}
+    Show that for every $k\in C$ we have $\suc{k}\in C$.
+    \begin{subproof}
+        Fix $k\in C$.
+        Hence $k$ is a natural number and
+            $\determinant{R}{k}
+                {\identityMatrix{R}{k}}=\ringOne[R]$.
+        Let $I=\identityMatrix{R}{\suc{k}}$.
+        $I\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ by
+            \obv{determinant_identity_type}.
+        $k\in\suc{k}$ by \obv{suc_intro_self}.
+        Show that for every $j\in k$ we have $\apply{I}{(k,j)}=\ringZero[R]$.
+        \begin{subproof}
+            Fix $j\in k$.
+            $j\in\suc{k}$ by \auto{subseteq_self_suc_intro,subseteq}.
+            $k\neq j$ by \auto{in_irrefl}.
+            Follows by \auto{determinant_identity_off_diagonal}.
+        \end{subproof}
+        $\determinant{R}{\suc{k}}{I}
+            =\ringMul[R](\apply{I}{(k,k)},
+                \determinant{R}{k}
+                    {\lastRowMinor{k}{I}{k}})$ by
+            \obv{determinant_laplace_diagonal_only}.
+        $\apply{I}{(k,k)}=\ringOne[R]$ by \obv{determinant_identity_diagonal}.
+        $\lastRowMinor{k}{I}{k}=\identityMatrix{R}{k}$
+            by \obv{determinant_minor_identity}.
+        $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+        $\ringMul[R](\ringOne[R],\ringOne[R])=\ringOne[R]$ by
+            \obv{ring_mul_one_left}.
+        Follows by \auto{omega_successor}.
+    \end{subproof}
+    Hence $C$ is an inductive set by \obv{inductive_set}.
+    Hence every natural number is an element of $C$ by \obv{omega_minimal}.
+    Thus $n\in C$.
+    Follows.
+\end{proof}
+
+
+\subsection{Vanishing on a zero row}
+
+A matrix with a row of zeros has determinant zero. The proof is an induction
+on the size, expanding along the last row. If the zero row is the last row,
+every summand of the expansion vanishes; otherwise the zero row passes to
+every minor after the punctured reindexing of the remaining columns, and the
+induction hypothesis applies to the minor.
+
+\begin{theorem}\label{determinant_value_zero_row}
+    Let $R$ be a commutative ring and $n$ be a natural number.
+    Let $A\in\funs{n\times n}{\carrier[R]}$ and $i\in n$.
+    Suppose for every $j\in n$ we have
+        $\apply{A}{(i,j)}=\ringZero[R]$.
+    Then $\determinant{R}{n}{A}=\ringZero[R]$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $C=\{k\in\naturals\mid
+        \text{for all $B,t$ such that $B\in\funs{k\times k}{\carrier[R]}$
+            and $t\in k$ and for every $s\in k$ we have
+                $\apply{B}{(t,s)}=\ringZero[R]$,
+            we have $\determinant{R}{k}{B}=\ringZero[R]$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        Show that for all $B,t$ such that
+            $B\in\funs{\emptyset\times\emptyset}{\carrier[R]}$ and
+            $t\in\emptyset$ and for every $s\in\emptyset$ we have
+                $\apply{B}{(t,s)}=\ringZero[R]$,
+            we have $\determinant{R}{\emptyset}{B}=\ringZero[R]$.
+        \begin{subproof}
+            Fix $B,t$.
+            Assume $B\in\funs{\emptyset\times\emptyset}{\carrier[R]}$ and
+                $t\in\emptyset$ and for every $s\in\emptyset$ we have
+                    $\apply{B}{(t,s)}=\ringZero[R]$.
+            Contradiction by \obv{emptyset}.
+        \end{subproof}
+        Follows by \obv{omega_empty}.
+    \end{subproof}
+    Show that for every $k\in C$ we have $\suc{k}\in C$.
+    \begin{subproof}
+        Fix $k\in C$.
+        Hence $k$ is a natural number and for all $B,t$ such that
+            $B\in\funs{k\times k}{\carrier[R]}$ and $t\in k$ and
+            for every $s\in k$ we have
+                $\apply{B}{(t,s)}=\ringZero[R]$,
+            we have $\determinant{R}{k}{B}=\ringZero[R]$.
+        Show that for all $B,t$ such that
+            $B\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ and
+            $t\in\suc{k}$ and for every $s\in\suc{k}$ we have
+                $\apply{B}{(t,s)}=\ringZero[R]$,
+            we have $\determinant{R}{\suc{k}}{B}=\ringZero[R]$.
+        \begin{subproof}
+            Fix $B,t$.
+            Assume $B\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ and
+                $t\in\suc{k}$ and for every $s\in\suc{k}$ we have
+                    $\apply{B}{(t,s)}=\ringZero[R]$.
+            $\determinant{R}{\suc{k}}{B}
+                =\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                    \Apply{\determinantSumFamilyOp}{R,k,
+                        \Apply{\determinantFamilyOp}{R,k},B}}$ by
+                \obv{determinant_value_successor}.
+            $\Apply{\determinantSumFamilyOp}{R,k,
+                    \Apply{\determinantFamilyOp}{R,k},B}
+                \in\funs{\suc{k}}{\carrier[R]}$ by
+                \obv{determinant_sum_family_of_determinant_type}.
+            Show that for every $j\in\suc{k}$ we have
+                $\apply{\Apply{\determinantSumFamilyOp}{R,k,
+                        \Apply{\determinantFamilyOp}{R,k},B}}{j}
+                    =\ringZero[R]$.
+            \begin{subproof}
+                Fix $j\in\suc{k}$.
+                \begin{byCase}
+                    \caseOf{$t=k$.}
+                        $\apply{B}{(k,j)}=\ringZero[R]$ by \auto.
+                        Follows by \obv{determinant_sum_family_zero_entry}.
+                    \caseOf{$t\neq k$.}
+                        $t\in k$ by \auto{suc_iff}.
+                        Show that for every $b\in k$ we have
+                            $\apply{\lastRowMinor{k}{B}{j}}{(t,b)}
+                                =\ringZero[R]$.
+                        \begin{subproof}
+                            Fix $b\in k$.
+                            $\apply{\SkipMap{k}{j}}{b}
+                                \in\suc{k}$ by
+                                \obv{determinant_punctured_shift_value}.
+                            $\apply{\lastRowMinor{k}{B}{j}}{(t,b)}
+                                =\apply{B}{(t,\apply{\SkipMap{k}{j}}{b})}$ by
+                                \obv{determinant_minor_apply}.
+                            Follows.
+                        \end{subproof}
+                        $\lastRowMinor{k}{B}{j}
+                            \in\funs{k\times k}{\carrier[R]}$ by
+                            \obv{determinant_minor_type}.
+                        $\determinant{R}{k}
+                            {\lastRowMinor{k}{B}{j}}
+                            =\ringZero[R]$ by \auto.
+                        Follows by \obv{determinant_sum_family_zero_minor}.
+                \end{byCase}
+            \end{subproof}
+            $\suc{k}$ is a natural number by \obv{omega_successor}.
+            Hence $\suc{k}$ is finite by \obv{natural_number_is_finite}.
+            Hence $\finiteSum{\AdditiveGroup{R}}{\suc{k}}{
+                    \Apply{\determinantSumFamilyOp}{R,k,
+                        \Apply{\determinantFamilyOp}{R,k},B}}
+                =\ringZero[R]$ by \obv{ring_finite_sum_zero}.
+            Follows.
+        \end{subproof}
+        Follows by \obv{omega_successor}.
+    \end{subproof}
+    Hence $C$ is an inductive set by \obv{inductive_set}.
+    Hence every natural number is an element of $C$ by \obv{omega_minimal}.
+    Thus $n\in C$.
+    Follows.
+\end{proof}
+
+\subsection{Triangular matrices and their minors}
+
+A matrix is upper triangular when every entry below the diagonal vanishes. We
+record the set of below-diagonal positions, so that the triangular hypothesis
+is a single bounded quantifier. The Laplace expansion of a triangular matrix
+then has at most one possibly nonzero summand, and deleting the last row and
+the last column leaves a triangular matrix of the predecessor size.
+
+\begin{definition}\label{determinant_below_diagonal}
+    % @render P_{\mathrm{low}}
+    $\determinantBelowDiagonalOp:\Set\to\Set
+        =\fun{n:\Set}{\{p\in n\times n\mid \snd{p}\in\fst{p}\}}$.
+\end{definition}
+
+\begin{proposition}\label{determinant_below_diagonal_iff}
+    Let $n,p$ be sets.
+    Then $p\in\Apply{\determinantBelowDiagonalOp}{n}$ iff
+        ($p\in n\times n$ and $\snd{p}\in\fst{p}$).
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{determinant_below_diagonal,logical_separation_iff}.
+\end{proof}
+
+\begin{lemma}\label{determinant_ring_one_mul}
+    Let $R$ be a ring and $a,x,y\in\carrier[R]$.
+    Suppose $a=\ringOne[R]$.
+    Then $\ringMul[R](a,\ringMul[R](x,y))=\ringMul[R](x,y)$.
+\end{lemma}
+\begin{proof}
+    $\ringMul[R](x,y)\in\carrier[R]$ by \obv{ring_mul_type}.
+    $\ringMul[R](a,\ringMul[R](x,y))
+        =\ringMul[R](\ringOne[R],\ringMul[R](x,y))$.
+    $\ringMul[R](\ringOne[R],\ringMul[R](x,y))=\ringMul[R](x,y)$ by
+        \obv{ring_mul_one_left}.
+    Follows.
+\end{proof}
+
+\begin{lemma}\label{determinant_empty_product}
+    Let $R$ be a commutative ring and $B\in\funs{\emptyset}{\carrier[R]}$.
+    Then
+        $\finiteProduct{\MultiplicativeMonoid{R}}{\emptyset}{B}
+            =\ringOne[R]$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\MultiplicativeMonoid{R}$ is a monoid by
+        \obv{multiplicative_monoid_is_exact_monoid}.
+    For all $u,v\in\carrier[\MultiplicativeMonoid{R}]$ we have
+        $\mul[\MultiplicativeMonoid{R}](u,v)
+            =\mul[\MultiplicativeMonoid{R}](v,u)$ by
+        \auto{multiplicative_monoid_fields,commutative_ring_mul_commutative}.
+    $\carrier[\MultiplicativeMonoid{R}]=\carrier[R]$ and
+        $\neutral[\MultiplicativeMonoid{R}]=\ringOne[R]$ by
+        \obv{multiplicative_monoid_fields}.
+    $B\in\funs{\emptyset}{\carrier[\MultiplicativeMonoid{R}]}$.
+    $\finiteFold{\MultiplicativeMonoid{R}}{\emptyset}{B}
+        =\neutral[\MultiplicativeMonoid{R}]$ by
+        \obv{monoid_finite_fold_empty}.
+    $\finiteProduct{\MultiplicativeMonoid{R}}{\emptyset}{B}
+        =\finiteFold{\MultiplicativeMonoid{R}}{\emptyset}{B}$ by
+        \obv{finite_product_is_finite_fold}.
+    Follows.
+\end{proof}
+
+\begin{lemma}\label{determinant_diagonal_product_successor}
+    Let $R$ be a commutative ring and $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Then
+        $\finiteProduct{\MultiplicativeMonoid{R}}{\suc{k}}{
+                \graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}}=
+        \ringMul[R](\apply{A}{(k,k)},
+            \finiteProduct{\MultiplicativeMonoid{R}}{k}{
+                    \graphOnDomainOp{k}{i}{\apply{A}{(i,i)}}})$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\MultiplicativeMonoid{R}$ is a monoid by
+        \obv{multiplicative_monoid_is_exact_monoid}.
+    For all $u,v\in\carrier[\MultiplicativeMonoid{R}]$ we have
+        $\mul[\MultiplicativeMonoid{R}](u,v)
+            =\mul[\MultiplicativeMonoid{R}](v,u)$ by
+        \auto{multiplicative_monoid_fields,commutative_ring_mul_commutative}.
+    $\carrier[\MultiplicativeMonoid{R}]=\carrier[R]$ by
+        \obv{multiplicative_monoid_fields}.
+    $\suc{k}=\cons{k}{k}$ by \obv{suc_eq_cons}.
+    $k\notin k$ by \obv{in_irrefl}.
+    $k$ is finite by \obv{natural_number_is_finite}.
+    Show that for every $j\in\suc{k}$ we have
+        $\apply{A}{(j,j)}\in\carrier[R]$.
+    \begin{subproof}
+        Fix $j\in\suc{k}$.
+        $(j,j)\in\suc{k}\times\suc{k}$ by \obv{times_tuple_intro}.
+        Follows by \obv{funs_type_apply}.
+    \end{subproof}
+    $\graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}
+        \in\funs{\suc{k}}{\carrier[R]}$ by
+        \auto{logical_graph_on_domain_type}.
+    Hence $\graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}
+        \in\funs{\suc{k}}{\carrier[\MultiplicativeMonoid{R}]}$.
+    Show that for every $j\in k$ we have
+        $\apply{A}{(j,j)}\in\carrier[R]$.
+    \begin{subproof}
+        Fix $j\in k$.
+        $j\in\suc{k}$ by \auto{subseteq_self_suc_intro,subseteq}.
+        Follows.
+    \end{subproof}
+    $\graphOnDomainOp{k}{i}{\apply{A}{(i,i)}}
+        \in\funs{k}{\carrier[R]}$ by
+        \auto{logical_graph_on_domain_type}.
+    Hence $\graphOnDomainOp{k}{i}{\apply{A}{(i,i)}}
+        \in\funs{k}{\carrier[\MultiplicativeMonoid{R}]}$.
+    $\restrl{\graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}}{k}
+        =\graphOnDomainOp{k\inter\suc{k}}{i}{\apply{A}{(i,i)}}$ by
+        \obv{logical_graph_on_domain_restrl}.
+    $k\inter\suc{k}=k$ by
+        \auto{inter_absorb_supseteq_right,subseteq_self_suc_intro}.
+    Hence $\restrl{\graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}}{k}
+        =\graphOnDomainOp{k}{i}{\apply{A}{(i,i)}}$.
+    $\apply{\graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}}{k}
+        =\apply{A}{(k,k)}$ by
+        \auto{logical_graph_on_domain_apply,suc_intro_self}.
+    $\finiteFold{\MultiplicativeMonoid{R}}{\cons{k}{k}}{
+            \graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}}
+        =\mul[\MultiplicativeMonoid{R}](
+            \finiteFold{\MultiplicativeMonoid{R}}{k}{
+                \restrl{\graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}}{k}},
+            \apply{\graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}}{k})$ by
+        \obv{monoid_finite_fold_fresh_adjoin}.
+    Hence $\finiteFold{\MultiplicativeMonoid{R}}{\suc{k}}{
+            \graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}}
+        =\mul[\MultiplicativeMonoid{R}](
+            \finiteFold{\MultiplicativeMonoid{R}}{k}{
+                \graphOnDomainOp{k}{i}{\apply{A}{(i,i)}}},
+            \apply{A}{(k,k)})$.
+    $\finiteProduct{\MultiplicativeMonoid{R}}{\suc{k}}{
+            \graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}}
+        =\finiteFold{\MultiplicativeMonoid{R}}{\suc{k}}{
+            \graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}}$ by
+        \obv{finite_product_is_finite_fold}.
+    $\finiteProduct{\MultiplicativeMonoid{R}}{k}{
+            \graphOnDomainOp{k}{i}{\apply{A}{(i,i)}}}
+        =\finiteFold{\MultiplicativeMonoid{R}}{k}{
+            \graphOnDomainOp{k}{i}{\apply{A}{(i,i)}}}$ by
+        \obv{finite_product_is_finite_fold}.
+    Hence $\finiteProduct{\MultiplicativeMonoid{R}}{\suc{k}}{
+            \graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}}
+        =\mul[\MultiplicativeMonoid{R}](
+            \finiteProduct{\MultiplicativeMonoid{R}}{k}{
+                \graphOnDomainOp{k}{i}{\apply{A}{(i,i)}}},
+            \apply{A}{(k,k)})$.
+    Hence $\finiteProduct{\MultiplicativeMonoid{R}}{\suc{k}}{
+            \graphOnDomainOp{\suc{k}}{i}{\apply{A}{(i,i)}}}
+        =\ringMul[R](
+            \finiteProduct{\MultiplicativeMonoid{R}}{k}{
+                \graphOnDomainOp{k}{i}{\apply{A}{(i,i)}}},
+            \apply{A}{(k,k)})$ by \auto{multiplicative_monoid_fields}.
+    $\finiteProduct{\MultiplicativeMonoid{R}}{k}{
+            \graphOnDomainOp{k}{i}{\apply{A}{(i,i)}}}
+        \in\carrier[R]$ by \obv{ring_finite_product_type}.
+    $\apply{A}{(k,k)}\in\carrier[R]$ by
+        \obv{funs_type_apply,times_tuple_intro,suc_intro_self}.
+    Follows by \obv{commutative_ring_mul_commutative}.
+\end{proof}
+
+\begin{proposition}\label{determinant_minor_triangular}
+    Let $R$ be a commutative ring and $k$ be a natural number.
+    Let $A\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$.
+    Suppose for every $p\in\Apply{\determinantBelowDiagonalOp}{\suc{k}}$
+        we have $\apply{A}{(\fst{p},\snd{p})}=\ringZero[R]$.
+    Then for every $p\in\Apply{\determinantBelowDiagonalOp}{k}$
+        we have
+            $\apply{\lastRowMinor{k}{A}{k}}{(\fst{p},\snd{p})}
+                =\ringZero[R]$.
+\end{proposition}
+\begin{proof}
+    Fix $p\in\Apply{\determinantBelowDiagonalOp}{k}$.
+    $p\in k\times k$ and $\snd{p}\in\fst{p}$ by
+        \obv{determinant_below_diagonal_iff}.
+    Take $a,b$ such that $a\in k$ and $b\in k$ and $p=(a,b)$ by
+        \auto{times_elem_is_tuple}.
+    $\apply{\SkipMap{k}{k}}{b}=b$ by
+        \obv{determinant_punctured_shift_inside}.
+    $\apply{\lastRowMinor{k}{A}{k}}{(a,b)}
+        =\apply{A}{(a,\apply{\SkipMap{k}{k}}{b})}$ by
+        \obv{determinant_minor_apply}.
+    Hence $\apply{\lastRowMinor{k}{A}{k}}{(a,b)}
+        =\apply{A}{(a,b)}$.
+    $\fst{(a,b)}=a$ and $\snd{(a,b)}=b$ by \obv{fst_eq,snd_eq}.
+    $b\in a$ by \auto{fst_eq,snd_eq}.
+    $a\in\suc{k}$ and $b\in\suc{k}$ by
+        \auto{subseteq_self_suc_intro,subseteq}.
+    $(a,b)\in\Apply{\determinantBelowDiagonalOp}{\suc{k}}$ by
+        \auto{determinant_below_diagonal_iff,times_tuple_intro,fst_eq,snd_eq}.
+    $\apply{A}{(\fst{(a,b)},\snd{(a,b)})}=\ringZero[R]$.
+    Hence $\apply{A}{(a,b)}=\ringZero[R]$.
+    Hence $\apply{\lastRowMinor{k}{A}{k}}{(a,b)}
+        =\ringZero[R]$.
+    Follows.
+\end{proof}
+
+
+\begin{theorem}\label{determinant_value_triangular}
+    Let $R$ be a commutative ring and $n$ be a natural number.
+    Let $A\in\funs{n\times n}{\carrier[R]}$.
+    Suppose for every $p\in\Apply{\determinantBelowDiagonalOp}{n}$
+        we have $\apply{A}{(\fst{p},\snd{p})}=\ringZero[R]$.
+    Then
+        $\determinant{R}{n}{A}
+            =\finiteProduct{\MultiplicativeMonoid{R}}{n}{
+                \graphOnDomainOp{n}{i}{\apply{A}{(i,i)}}}$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $C=\{k\in\naturals\mid
+        \text{for all $B$ such that
+            $B\in\funs{k\times k}{\carrier[R]}$ and
+            for every $p\in\Apply{\determinantBelowDiagonalOp}{k}$ we have
+                $\apply{B}{(\fst{p},\snd{p})}=\ringZero[R]$,
+            we have $\determinant{R}{k}{B}
+                =\finiteProduct{\MultiplicativeMonoid{R}}{k}{
+                    \graphOnDomainOp{k}{i}{\apply{B}{(i,i)}}}$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        Show that for all $B$ such that
+            $B\in\funs{\emptyset\times\emptyset}{\carrier[R]}$ and
+            for every $p\in\Apply{\determinantBelowDiagonalOp}{\emptyset}$
+                we have $\apply{B}{(\fst{p},\snd{p})}=\ringZero[R]$,
+            we have $\determinant{R}{\emptyset}{B}
+                =\finiteProduct{\MultiplicativeMonoid{R}}{\emptyset}{
+                    \graphOnDomainOp{\emptyset}{i}{\apply{B}{(i,i)}}}$.
+        \begin{subproof}
+            Fix $B$.
+            Assume $B\in\funs{\emptyset\times\emptyset}{\carrier[R]}$ and
+                for every $p\in\Apply{\determinantBelowDiagonalOp}{\emptyset}$
+                    we have $\apply{B}{(\fst{p},\snd{p})}=\ringZero[R]$.
+            $\determinant{R}{\emptyset}{B}=\ringOne[R]$ by
+                \obv{determinant_value_zero_size}.
+            Show that for every $i\in\emptyset$ we have
+                $\apply{B}{(i,i)}\in\carrier[R]$.
+            \begin{subproof}
+                Fix $i\in\emptyset$.
+                Contradiction by \obv{emptyset}.
+            \end{subproof}
+            $\graphOnDomainOp{\emptyset}{i}{\apply{B}{(i,i)}}
+                \in\funs{\emptyset}{\carrier[R]}$ by
+                \auto{logical_graph_on_domain_type}.
+            Hence $\finiteProduct{\MultiplicativeMonoid{R}}{\emptyset}{
+                    \graphOnDomainOp{\emptyset}{i}{\apply{B}{(i,i)}}}
+                =\ringOne[R]$ by \obv{determinant_empty_product}.
+            Follows.
+        \end{subproof}
+        Follows by \obv{omega_empty}.
+    \end{subproof}
+    Show that for every $k\in C$ we have $\suc{k}\in C$.
+    \begin{subproof}
+        Fix $k\in C$.
+        Hence $k$ is a natural number and for all $B$ such that
+            $B\in\funs{k\times k}{\carrier[R]}$ and for every
+                $p\in\Apply{\determinantBelowDiagonalOp}{k}$ we have
+                $\apply{B}{(\fst{p},\snd{p})}=\ringZero[R]$,
+            we have $\determinant{R}{k}{B}
+                =\finiteProduct{\MultiplicativeMonoid{R}}{k}{
+                    \graphOnDomainOp{k}{i}{\apply{B}{(i,i)}}}$.
+        Show that for all $B$ such that
+            $B\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ and
+            for every $p\in\Apply{\determinantBelowDiagonalOp}{\suc{k}}$
+                we have $\apply{B}{(\fst{p},\snd{p})}=\ringZero[R]$,
+            we have $\determinant{R}{\suc{k}}{B}
+                =\finiteProduct{\MultiplicativeMonoid{R}}{\suc{k}}{
+                    \graphOnDomainOp{\suc{k}}{i}{\apply{B}{(i,i)}}}$.
+        \begin{subproof}
+            Fix $B$.
+            Assume $B\in\funs{\suc{k}\times\suc{k}}{\carrier[R]}$ and
+                for every $p\in\Apply{\determinantBelowDiagonalOp}{\suc{k}}$
+                    we have $\apply{B}{(\fst{p},\snd{p})}=\ringZero[R]$.
+            Show that for every $j\in k$ we have $\apply{B}{(k,j)}=\ringZero[R]$.
+            \begin{subproof}
+                Fix $j\in k$.
+                $k\in\suc{k}$ by \obv{suc_intro_self}.
+                $j\in\suc{k}$ by \auto{subseteq_self_suc_intro,subseteq}.
+                $(k,j)\in\Apply{\determinantBelowDiagonalOp}{\suc{k}}$ by
+                    \auto{determinant_below_diagonal_iff,times_tuple_intro,
+                        fst_eq,snd_eq}.
+                $\apply{B}{(\fst{(k,j)},\snd{(k,j)})}=\ringZero[R]$ by \auto.
+                Follows by \auto{fst_eq,snd_eq}.
+            \end{subproof}
+            $\determinant{R}{\suc{k}}{B}
+                =\ringMul[R](\apply{B}{(k,k)},
+                    \determinant{R}{k}
+                        {\lastRowMinor{k}{B}{k}})$ by
+                \obv{determinant_laplace_diagonal_only}.
+            $\lastRowMinor{k}{B}{k}\in\funs{k\times k}{\carrier[R]}$
+                by \obv{determinant_minor_type,suc_intro_self}.
+            For every $p\in\Apply{\determinantBelowDiagonalOp}{k}$ we have
+                $\apply{\lastRowMinor{k}{B}{k}}{(\fst{p},\snd{p})}
+                    =\ringZero[R]$ by \obv{determinant_minor_triangular}.
+            $\determinant{R}{k}
+                {\lastRowMinor{k}{B}{k}}
+                =\finiteProduct{\MultiplicativeMonoid{R}}{k}{
+                    \graphOnDomainOp{k}{i}{
+                        \apply{\lastRowMinor{k}{B}{k}}{(i,i)}}}$
+                by \auto.
+            Show that for every $i\in k$ we have
+                $\apply{\lastRowMinor{k}{B}{k}}{(i,i)}
+                    =\apply{B}{(i,i)}$.
+            \begin{subproof}
+                Fix $i\in k$.
+                $\apply{\SkipMap{k}{k}}{i}=i$ by
+                    \obv{determinant_punctured_shift_inside}.
+                $\apply{\lastRowMinor{k}{B}{k}}{(i,i)}
+                    =\apply{B}{(i,\apply{\SkipMap{k}{k}}{i})}$ by
+                    \obv{determinant_minor_apply}.
+                Follows.
+            \end{subproof}
+            $\graphOnDomainOp{k}{i}{
+                    \apply{\lastRowMinor{k}{B}{k}}{(i,i)}}
+                =\graphOnDomainOp{k}{i}{\apply{B}{(i,i)}}$ by
+                \obv{logical_graph_on_domain_extensional}.
+            $\finiteProduct{\MultiplicativeMonoid{R}}{\suc{k}}{
+                    \graphOnDomainOp{\suc{k}}{i}{\apply{B}{(i,i)}}}
+                =\ringMul[R](\apply{B}{(k,k)},
+                    \finiteProduct{\MultiplicativeMonoid{R}}{k}{
+                        \graphOnDomainOp{k}{i}{\apply{B}{(i,i)}}})$ by
+                \obv{determinant_diagonal_product_successor}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{omega_successor}.
+    \end{subproof}
+    Hence $C$ is an inductive set by \obv{inductive_set}.
+    Hence every natural number is an element of $C$ by \obv{omega_minimal}.
+    Thus $n\in C$.
+    Follows.
+\end{proof}

@@ -1,0 +1,593 @@
+\import{algebra/module/determinant/determinant.tex}
+\import{algebra/module/determinant/determinant-punctured-shift.tex}
+\import{algebra/group/permutation.tex}
+\import{set/function-space.tex}
+\import{set/logical-graph.tex}
+\import{set/product.tex}
+
+\section{The last value of a permutation and the induced permutation}
+
+A permutation of $\suc{k}$ is a bijection of the finite ordinal with itself.  Its
+value at the last index $k$ is a member of $\suc{k}$, and deleting that index leaves
+a permutation of $k$: the punctured column shift is the order-preserving bijection
+from $k$ onto $\suc{k}$ with the deleted index omitted, so reading the permutation
+through the inverse of that shift gives a bijection of $k$ with itself.
+
+This module records that induced permutation and the pair formed by the last value
+and the induced permutation.  The pair is the input of the sign recursion: the
+Laplace expansion along the last row sums over the last value, and the sign of the
+term is read from the last value and the sign of the induced permutation.  The
+module proves that the pair map is a bijection, so that the sum over the
+permutations of $\suc{k}$ is a sum over the last value and the permutations of $k$.
+
+\subsection{The induced permutation}
+
+The induced permutation sends an index $i$ of $k$ to the index of $k$ that the
+punctured shift sends to the image of $i$.  That index is the inverse of the
+punctured shift, which the punctured-shift module already provides.
+
+\begin{definition}\label{determinant_permutation_last_tau}
+    % @render τ_{\mathrm{last}}
+    $\determinantPermutationLastTauOp:\Set\to\Set\to\Set
+        =\fun{k,\sigma:\Set}{\graphOnDomainOp{k}{i}{\DeleteIndex{\apply{\sigma}{k}}{\apply{\sigma}{i}}}}$.
+\end{definition}
+
+The value of the induced permutation at an index is the index of the punctured
+shift that lands on the image of that index.
+
+\begin{lemma}\label{determinant_permutation_last_tau_apply}
+    Let $k$ be a natural number.
+    Let $\sigma\in\bijections{\suc{k}}{\suc{k}}$.
+    Let $i\in k$.
+    Then
+        $\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}
+            =\DeleteIndex{\apply{\sigma}{k}}{\apply{\sigma}{i}}$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{determinant_permutation_last_tau,
+        logical_graph_on_domain_apply}.
+\end{proof}
+
+The induced permutation takes its values in $k$, because the image of an index
+below $k$ is distinct from the image of $k$ and the inverse of the punctured shift
+is defined there.
+
+\begin{lemma}\label{determinant_permutation_last_tau_member}
+    Let $k$ be a natural number.
+    Let $\sigma\in\bijections{\suc{k}}{\suc{k}}$.
+    Let $i\in k$.
+    Then
+        $\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}\in k$.
+\end{lemma}
+\begin{proof}
+    $\sigma\in\funs{\suc{k}}{\suc{k}}$ by \auto{bijections_to_funs}.
+    $k\in\suc{k}$ by \auto{suc_intro_self}.
+    $i\in\suc{k}$ by \auto{subseteq_self_suc_intro,subseteq}.
+    $\apply{\sigma}{k}\in\suc{k}$ and $\apply{\sigma}{i}\in\suc{k}$ by
+        \auto{funs_type_apply}.
+    $\apply{\sigma}{i}\neq\apply{\sigma}{k}$ by
+        \auto{bijections,injective_function,funs_elim,in_irrefl}.
+    Hence $\DeleteIndex{\apply{\sigma}{k}}{\apply{\sigma}{i}}\in k$ by
+        \auto{determinant_punctured_shift_index_member}.
+    Follows by \auto{determinant_permutation_last_tau_apply}.
+\end{proof}
+
+Reading the induced permutation back through the punctured shift gives the
+original permutation on the indices below $k$.
+
+\begin{lemma}\label{determinant_permutation_last_tau_value}
+    Let $k$ be a natural number.
+    Let $\sigma\in\bijections{\suc{k}}{\suc{k}}$.
+    Let $i\in k$.
+    Then
+        $\apply{\SkipMap{k}{\apply{\sigma}{k}}}{
+                \apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}}
+            =\apply{\sigma}{i}$.
+\end{lemma}
+\begin{proof}
+    $\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}\in k$ by
+        \auto{determinant_permutation_last_tau_member}.
+    $\sigma\in\funs{\suc{k}}{\suc{k}}$ by \auto{bijections_to_funs}.
+    $k\in\suc{k}$ by \auto{suc_intro_self}.
+    $i\in\suc{k}$ by \auto{subseteq_self_suc_intro,subseteq}.
+    $\apply{\sigma}{k}\in\suc{k}$ and $\apply{\sigma}{i}\in\suc{k}$ by
+        \auto{funs_type_apply}.
+    $\apply{\sigma}{i}\neq\apply{\sigma}{k}$ by
+        \auto{bijections,injective_function,funs_elim,in_irrefl}.
+    $\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}
+        =\DeleteIndex{\apply{\sigma}{k}}{\apply{\sigma}{i}}$ by
+        \auto{determinant_permutation_last_tau_apply}.
+    Follows by \auto{determinant_punctured_shift_index_shift}.
+\end{proof}
+
+The induced permutation is injective, because the permutation is.
+
+\begin{lemma}\label{determinant_permutation_last_tau_injective}
+    Let $k$ be a natural number.
+    Let $\sigma\in\bijections{\suc{k}}{\suc{k}}$.
+    Then $\Apply{\determinantPermutationLastTauOp}{k,\sigma}$ is injective.
+\end{lemma}
+\begin{proof}
+    $\sigma\in\funs{\suc{k}}{\suc{k}}$ by \auto{bijections_to_funs}.
+    Show that for all $i,i'$ such that $i,i'\in k$ and
+        $\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}
+            =\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i'}$
+        we have $i=i'$.
+    \begin{subproof}
+        Fix $i,i'$.
+        Assume $i,i'\in k$ and
+            $\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}
+                =\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i'}$.
+        $\apply{\sigma}{i}
+            =\apply{\SkipMap{k}{\apply{\sigma}{k}}}{
+                \apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}}$ and
+            $\apply{\sigma}{i'}
+            =\apply{\SkipMap{k}{\apply{\sigma}{k}}}{
+                \apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i'}}$ by
+            \auto{determinant_permutation_last_tau_value}.
+        Hence $\apply{\sigma}{i}=\apply{\sigma}{i'}$.
+        $\sigma\in\funs{\suc{k}}{\suc{k}}$ by \auto{bijections_to_funs}.
+        $\sigma$ is injective by \obv{bijections,surj}.
+        $\dom{\sigma}=\suc{k}$ by \auto{funs_elim}.
+        $i,i'\in\suc{k}$ by
+            \auto{subseteq_self_suc_intro,subseteq}.
+        Follows by \auto{injective_function,funs_is_function}.
+    \end{subproof}
+    $\dom{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}=k$ by
+        \auto{logical_graph_on_domain_dom,
+            determinant_permutation_last_tau}.
+    Show that for every $x\in k$ we have
+        $\Apply{\fun{i:\Set}{\DeleteIndex{\apply{\sigma}{k}}{\apply{\sigma}{i}}}}{x}\in k$.
+    \begin{subproof}
+        Fix $x\in k$.
+        $\Apply{\fun{i:\Set}{\DeleteIndex{\apply{\sigma}{k}}{\apply{\sigma}{i}}}}{x}
+            =\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{x}$ by
+            \auto{determinant_permutation_last_tau,
+                logical_graph_on_domain_apply}.
+        Follows by \auto{determinant_permutation_last_tau_member}.
+    \end{subproof}
+    Hence $\Apply{\determinantPermutationLastTauOp}{k,\sigma}\in\funs{k}{k}$ by
+        \auto{logical_graph_on_domain_type,
+            determinant_permutation_last_tau}.
+    $\Apply{\determinantPermutationLastTauOp}{k,\sigma}$ is a function by
+        \auto{funs_is_function}.
+    $\dom{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}=k$ by
+        \auto{funs_elim}.
+    Follows by \auto{injective_function}.
+\end{proof}
+
+The induced permutation is surjective, because the punctured shift is surjective
+onto $\suc{k}$ with the last value omitted and the permutation is surjective.
+
+\begin{lemma}\label{determinant_permutation_last_tau_surjective}
+    Let $k$ be a natural number.
+    Let $\sigma\in\bijections{\suc{k}}{\suc{k}}$.
+    Then
+        $\Apply{\determinantPermutationLastTauOp}{k,\sigma}\in\surj{k}{k}$.
+\end{lemma}
+\begin{proof}
+    Show that for every $x\in k$ we have
+        $\Apply{\fun{i:\Set}{\DeleteIndex{\apply{\sigma}{k}}{\apply{\sigma}{i}}}}{x}\in k$.
+    \begin{subproof}
+        Fix $x\in k$.
+        $\Apply{\fun{i:\Set}{\DeleteIndex{\apply{\sigma}{k}}{\apply{\sigma}{i}}}}{x}
+            =\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{x}$ by
+            \auto{determinant_permutation_last_tau,
+                logical_graph_on_domain_apply}.
+        Follows by \auto{determinant_permutation_last_tau_member}.
+    \end{subproof}
+    Hence $\Apply{\determinantPermutationLastTauOp}{k,\sigma}\in\funs{k}{k}$ by
+        \auto{logical_graph_on_domain_type,
+            determinant_permutation_last_tau}.
+    Show that for every $b\in k$ there exists $i\in k$ such that
+        $\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}=b$.
+    \begin{subproof}
+        Fix $b\in k$.
+        $\sigma\in\funs{\suc{k}}{\suc{k}}$ by \auto{bijections_to_funs}.
+        $k\in\suc{k}$ by \auto{suc_intro_self}.
+        $\apply{\sigma}{k}\in\suc{k}$ by \auto{funs_type_apply}.
+        $\apply{\SkipMap{k}{\apply{\sigma}{k}}}{b}\in\suc{k}$ by
+            \auto{skip_map_type,funs_type_apply}.
+        $\apply{\SkipMap{k}{\apply{\sigma}{k}}}{b}
+            \neq\apply{\sigma}{k}$ by
+            \auto{determinant_punctured_shift_ne_deleted}.
+        Hence $\apply{\SkipMap{k}{\apply{\sigma}{k}}}{b}
+            \in\suc{k}\setminus\{\apply{\sigma}{k}\}$ by
+            \auto{setminus,singleton_iff}.
+        Take $i$ such that $i\in\suc{k}$ and
+            $\apply{\sigma}{i}
+                =\apply{\SkipMap{k}{\apply{\sigma}{k}}}{b}$ by
+            \auto{bijections,surj}.
+        Show that $i\in k$.
+        \begin{subproof}
+            $i\in\suc{k}$ by \auto.
+            $i\in k$ or $i=k$ by \auto{suc_iff}.
+            \begin{byCase}
+            \caseOf{$i=k$.}
+                Hence $\apply{\sigma}{k}
+                    =\apply{\SkipMap{k}{\apply{\sigma}{k}}}{b}$.
+                Contradiction.
+            \caseOf{$i\in k$.}
+                Follows.
+            \end{byCase}
+        \end{subproof}
+        $\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}
+            =\DeleteIndex{\apply{\sigma}{k}}{\apply{\sigma}{i}}$ by
+            \auto{determinant_permutation_last_tau_apply}.
+        Hence $\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}
+            =\DeleteIndex{\apply{\sigma}{k}}{\apply{\SkipMap{k}{\apply{\sigma}{k}}}{b}}$.
+        Hence $\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}=b$ by
+            \auto{determinant_punctured_shift_index_of_shift}.
+        Follows.
+    \end{subproof}
+    Follows by \auto{surj}.
+\end{proof}
+
+The induced permutation is therefore a permutation of $k$.
+
+\begin{theorem}\label{determinant_permutation_last_tau_bijection}
+    Let $k$ be a natural number.
+    Let $\sigma\in\bijections{\suc{k}}{\suc{k}}$.
+    Then
+        $\Apply{\determinantPermutationLastTauOp}{k,\sigma}
+            \in\bijections{k}{k}$.
+\end{theorem}
+\begin{proof}
+    $\Apply{\determinantPermutationLastTauOp}{k,\sigma}\in\surj{k}{k}$ by
+        \auto{determinant_permutation_last_tau_surjective}.
+    $\Apply{\determinantPermutationLastTauOp}{k,\sigma}$ is injective by
+        \auto{determinant_permutation_last_tau_injective}.
+    Follows by \obv{bijections}.
+\end{proof}
+
+\subsection{The pair of the last value and the induced permutation}
+
+The pair map sends a permutation of $\suc{k}$ to the pair of its last value and
+its induced permutation.  Its two components are recorded separately, so that the
+downstream sign recursion never has to unfold the graph of the pair map.
+
+\begin{definition}\label{determinant_permutation_last_pair}
+    % @render ρ_{\mathrm{last}}
+    $\determinantPermutationLastPairOp:\Set\to\Set
+        =\fun{k:\Set}{\graphOnDomainOp{\bijections{\suc{k}}{\suc{k}}}{\sigma}{(\apply{\sigma}{k},
+                \Apply{\determinantPermutationLastTauOp}{k,\sigma})}}$.
+\end{definition}
+
+The pair map lands in the product of the last values with the permutations of $k$.
+
+\begin{lemma}\label{determinant_permutation_last_pair_funs}
+    Let $k$ be a natural number.
+    Then
+        $\Apply{\determinantPermutationLastPairOp}{k}
+            \in\funs{\bijections{\suc{k}}{\suc{k}}}{
+                \suc{k}\times\bijections{k}{k}}$.
+\end{lemma}
+\begin{proof}
+    Show that for every $\sigma\in\bijections{\suc{k}}{\suc{k}}$ we have
+        $(\apply{\sigma}{k},\Apply{\determinantPermutationLastTauOp}{k,\sigma})
+            \in\suc{k}\times\bijections{k}{k}$.
+    \begin{subproof}
+        Fix $\sigma\in\bijections{\suc{k}}{\suc{k}}$.
+        $\sigma\in\funs{\suc{k}}{\suc{k}}$ by \auto{bijections_to_funs}.
+        $k\in\suc{k}$ by \auto{suc_intro_self}.
+        $\apply{\sigma}{k}\in\suc{k}$ by \auto{funs_type_apply}.
+        $\Apply{\determinantPermutationLastTauOp}{k,\sigma}\in\bijections{k}{k}$
+            by \auto{determinant_permutation_last_tau_bijection}.
+        Follows by \auto{times_tuple_intro}.
+    \end{subproof}
+    Follows by \auto{determinant_permutation_last_pair,
+        logical_graph_on_domain_type}.
+\end{proof}
+
+The first component of the pair is the last value.
+
+\begin{lemma}\label{determinant_permutation_last_pair_fst}
+    Let $k$ be a natural number.
+    Let $\sigma\in\bijections{\suc{k}}{\suc{k}}$.
+    Then
+        $\fst{\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma}}
+            =\apply{\sigma}{k}$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{determinant_permutation_last_pair,
+        logical_graph_on_domain_apply,fst_eq}.
+\end{proof}
+
+The second component of the pair is the induced permutation.
+
+\begin{lemma}\label{determinant_permutation_last_pair_snd}
+    Let $k$ be a natural number.
+    Let $\sigma\in\bijections{\suc{k}}{\suc{k}}$.
+    Then
+        $\snd{\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma}}
+            =\Apply{\determinantPermutationLastTauOp}{k,\sigma}$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{determinant_permutation_last_pair,
+        logical_graph_on_domain_apply,snd_eq}.
+\end{proof}
+
+The pair map is injective: two permutations with the same last value and the same
+induced permutation agree at the last index by hypothesis and at every other index
+by the value law of the induced permutation.
+
+\begin{lemma}\label{determinant_permutation_last_pair_injective}
+    Let $k$ be a natural number.
+    Then $\Apply{\determinantPermutationLastPairOp}{k}$ is injective.
+\end{lemma}
+\begin{proof}
+    Show that for all $\sigma,\sigma'$ such that
+        $\sigma,\sigma'\in\bijections{\suc{k}}{\suc{k}}$ and
+        $\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma}
+            =\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma'}$
+        we have $\sigma=\sigma'$.
+    \begin{subproof}
+        Fix $\sigma,\sigma'$.
+        Assume $\sigma,\sigma'\in\bijections{\suc{k}}{\suc{k}}$ and
+            $\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma}
+                =\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma'}$.
+        $\fst{\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma}}
+                =\fst{\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma'}}$
+            and
+            $\snd{\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma}}
+                =\snd{\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma'}}$
+            by \auto{pair_eq_iff}.
+        Hence $\apply{\sigma}{k}=\apply{\sigma'}{k}$ by
+            \auto{determinant_permutation_last_pair_fst}.
+        Hence $\Apply{\determinantPermutationLastTauOp}{k,\sigma}
+            =\Apply{\determinantPermutationLastTauOp}{k,\sigma'}$ by
+            \auto{determinant_permutation_last_pair_snd}.
+        $\sigma\in\funs{\suc{k}}{\suc{k}}$ and
+            $\sigma'\in\funs{\suc{k}}{\suc{k}}$ by \auto{bijections_to_funs}.
+        Show that for every $i\in\suc{k}$ we have
+            $\apply{\sigma}{i}=\apply{\sigma'}{i}$.
+        \begin{subproof}
+            Fix $i\in\suc{k}$.
+            $i=k$ or $i\in k$ by \auto{suc_iff}.
+            \begin{byCase}
+                \caseOf{$i=k$.}
+                    Follows.
+                \caseOf{$i\in k$.}
+                    $\apply{\sigma}{i}
+                        =\apply{\SkipMap{k}{\apply{\sigma}{k}}}{
+                            \apply{\Apply{\determinantPermutationLastTauOp}
+                                {k,\sigma}}{i}}$ and
+                        $\apply{\sigma'}{i}
+                        =\apply{\SkipMap{k}{\apply{\sigma'}{k}}}{
+                            \apply{\Apply{\determinantPermutationLastTauOp}
+                                {k,\sigma'}}{i}}$ by
+                        \auto{determinant_permutation_last_tau_value}.
+                    Follows.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $\Apply{\determinantPermutationLastPairOp}{k}
+        \in\funs{\bijections{\suc{k}}{\suc{k}}}{
+            \suc{k}\times\bijections{k}{k}}$ by
+        \auto{determinant_permutation_last_pair_funs}.
+    $\Apply{\determinantPermutationLastPairOp}{k}$ is a function by
+        \auto{funs_is_function}.
+    $\dom{\Apply{\determinantPermutationLastPairOp}{k}}
+        =\bijections{\suc{k}}{\suc{k}}$ by \auto{funs_elim}.
+    Follows by \auto{injective_function}.
+\end{proof}
+
+The pair map is surjective: from a last value $j$ and a permutation $\tau$ of $k$,
+the permutation that sends $k$ to $j$ and sends an index $i$ of $k$ to the punctured
+shift of $\tau(i)$ is a permutation of $\suc{k}$, and its induced permutation is
+$\tau$.
+
+\begin{lemma}\label{determinant_permutation_last_pair_surjective}
+    Let $k$ be a natural number.
+    Then
+        $\Apply{\determinantPermutationLastPairOp}{k}
+            \in\surj{\bijections{\suc{k}}{\suc{k}}}{
+                \suc{k}\times\bijections{k}{k}}$.
+\end{lemma}
+\begin{proof}
+    $\Apply{\determinantPermutationLastPairOp}{k}
+        \in\funs{\bijections{\suc{k}}{\suc{k}}}{
+            \suc{k}\times\bijections{k}{k}}$ by
+        \auto{determinant_permutation_last_pair_funs}.
+    Show that for every $p\in\suc{k}\times\bijections{k}{k}$ there exists
+        $\sigma\in\bijections{\suc{k}}{\suc{k}}$ such that
+        $\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma}=p$.
+    \begin{subproof}
+        Fix $p\in\suc{k}\times\bijections{k}{k}$.
+        Take $j,\tau$ such that $j\in\suc{k}$ and
+            $\tau\in\bijections{k}{k}$ and $p=(j,\tau)$ by
+            \auto{times_elem_is_tuple}.
+        Let $\sigma=\graphOnDomainOp{\suc{k}}{i}{\Apply{\logicalIfSetOp}{(i=k),j,
+                \apply{\SkipMap{k}{j}}{\apply{\tau}{i}}}}$.
+        Show that for every $i\in\suc{k}$ we have
+            $\Apply{\logicalIfSetOp}{(i=k),j,
+                \apply{\SkipMap{k}{j}}{\apply{\tau}{i}}}
+                \in\suc{k}$.
+        \begin{subproof}
+            Fix $i\in\suc{k}$.
+            \begin{byCase}
+                \caseOf{$i=k$.}
+                    Follows by \auto{logical_if_set_true}.
+                \caseOf{$i\neq k$.}
+                    $i\in k$ by \auto{suc_iff}.
+                    $\tau\in\funs{k}{k}$ by \auto{bijections_to_funs}.
+                    $\apply{\tau}{i}\in k$ by \auto{funs_type_apply}.
+                    $\apply{\SkipMap{k}{j}}{\apply{\tau}{i}}
+                        \in\suc{k}$ by
+                        \auto{skip_map_type,funs_type_apply}.
+                    Follows by \auto{logical_if_set_false}.
+            \end{byCase}
+        \end{subproof}
+        Hence $\sigma\in\funs{\suc{k}}{\suc{k}}$ by
+            \auto{logical_graph_on_domain_type}.
+        $\sigma$ is a function by \auto{funs_is_function}.
+        $\dom{\sigma}=\suc{k}$ by \auto{funs_elim}.
+        $\apply{\sigma}{k}=j$ by
+            \auto{logical_graph_on_domain_apply,logical_if_set_true,
+                suc_intro_self}.
+        Show that for every $i\in k$ we have
+            $\apply{\sigma}{i}
+                =\apply{\SkipMap{k}{j}}{\apply{\tau}{i}}$.
+        \begin{subproof}
+            Fix $i\in k$.
+            $i\in\suc{k}$ by \auto{suc_iff}.
+            $i\neq k$ by \auto{in_irrefl}.
+            Follows by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+        \end{subproof}
+        Show that $\sigma$ is injective.
+        \begin{subproof}
+            Show that for all $i,i'$ such that $i,i'\in\suc{k}$ and
+                $\apply{\sigma}{i}=\apply{\sigma}{i'}$ we have $i=i'$.
+            \begin{subproof}
+                Fix $i,i'$.
+                Assume $i,i'\in\suc{k}$ and
+                    $\apply{\sigma}{i}=\apply{\sigma}{i'}$.
+                $i=k$ or $i\in k$ by \auto{suc_iff}.
+                $i'=k$ or $i'\in k$ by \auto{suc_iff}.
+                \begin{byCase}
+                    \caseOf{$i=k$ and $i'=k$.}
+                        Follows.
+                    \caseOf{$i=k$ and $i'\in k$.}
+                        $\apply{\sigma}{i}=j$ and
+                            $\apply{\sigma}{i'}
+                                =\apply{\SkipMap{k}{j}}{
+                                    \apply{\tau}{i'}}$.
+                        $\tau\in\funs{k}{k}$ by \auto{bijections_to_funs}.
+                        $\apply{\tau}{i'}\in k$ by \auto{funs_type_apply}.
+                        $\apply{\SkipMap{k}{j}}{\apply{\tau}{i'}}
+                            \neq j$ by
+                            \auto{determinant_punctured_shift_ne_deleted}.
+                        Contradiction.
+                    \caseOf{$i\in k$ and $i'=k$.}
+                        $\apply{\sigma}{i}
+                            =\apply{\SkipMap{k}{j}}{
+                                \apply{\tau}{i}}$ and
+                            $\apply{\sigma}{i'}=j$.
+                        $\tau\in\funs{k}{k}$ by \auto{bijections_to_funs}.
+                        $\apply{\tau}{i}\in k$ by \auto{funs_type_apply}.
+                        $\apply{\SkipMap{k}{j}}{\apply{\tau}{i}}
+                            \neq j$ by
+                            \auto{determinant_punctured_shift_ne_deleted}.
+                        Contradiction.
+                    \caseOf{$i\in k$ and $i'\in k$.}
+                        $\apply{\sigma}{i}
+                            =\apply{\SkipMap{k}{j}}{
+                                \apply{\tau}{i}}$ and
+                            $\apply{\sigma}{i'}
+                            =\apply{\SkipMap{k}{j}}{
+                                \apply{\tau}{i'}}$.
+                        $\tau\in\funs{k}{k}$ by \auto{bijections_to_funs}.
+                        $\apply{\tau}{i}\in k$ and
+                            $\apply{\tau}{i'}\in k$ by \auto{funs_type_apply}.
+                        Hence $\apply{\tau}{i}=\apply{\tau}{i'}$ by
+                            \auto{determinant_punctured_shift_injective}.
+                        $\tau$ is injective by \auto{bijections}.
+                        $\dom{\tau}=k$ by \auto{funs_elim}.
+                        Follows by \auto{injective_function,funs_is_function}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{injective_function}.
+        \end{subproof}
+        Show that $\sigma\in\surj{\suc{k}}{\suc{k}}$.
+        \begin{subproof}
+            Show that for every $t\in\suc{k}$ there exists $i\in\suc{k}$ such
+                that $\apply{\sigma}{i}=t$.
+            \begin{subproof}
+                Fix $t\in\suc{k}$.
+                \begin{byCase}
+                    \caseOf{$t=j$.}
+                        $k\in\suc{k}$ by \auto{suc_intro_self}.
+                        Follows by \auto.
+                    \caseOf{$t\neq j$.}
+                        $t\in\suc{k}\setminus\{j\}$ by
+                            \auto{setminus,singleton_iff}.
+                        Take $b$ such that $b\in k$ and
+                            $t=\apply{\SkipMap{k}{j}}{b}$ by
+                            \auto{determinant_punctured_shift_surjective}.
+                        Take $i$ such that $i\in k$ and
+                            $b=\apply{\tau}{i}$ by \auto{bijections,surj}.
+                        Hence $\apply{\sigma}{i}
+                            =\apply{\SkipMap{k}{j}}{
+                                \apply{\tau}{i}}$.
+                        Hence $\apply{\sigma}{i}=t$.
+                        $i\in\suc{k}$ by \auto{suc_iff}.
+                        Follows by \auto.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{surj}.
+        \end{subproof}
+        Hence $\sigma\in\bijections{\suc{k}}{\suc{k}}$ by \obv{bijections}.
+        Show that $\Apply{\determinantPermutationLastTauOp}{k,\sigma}=\tau$.
+        \begin{subproof}
+            Show that for every $i\in k$ we have
+                $\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}
+                    =\apply{\tau}{i}$.
+            \begin{subproof}
+                Fix $i\in k$.
+                $\tau\in\funs{k}{k}$ by \auto{bijections_to_funs}.
+                $\apply{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}{i}
+                    =\DeleteIndex{\apply{\sigma}{k}}{\apply{\sigma}{i}}$ by
+                    \auto{determinant_permutation_last_tau_apply}.
+                Hence $\apply{\Apply{\determinantPermutationLastTauOp}
+                        {k,\sigma}}{i}
+                    =\DeleteIndex{j}{\apply{\SkipMap{k}{j}}{
+                            \apply{\tau}{i}}}$.
+                $\apply{\tau}{i}\in k$ by \auto{funs_type_apply}.
+                Follows by \auto{determinant_punctured_shift_index_of_shift}.
+            \end{subproof}
+            $\Apply{\determinantPermutationLastTauOp}{k,\sigma}
+                \in\bijections{k}{k}$ by
+                \auto{determinant_permutation_last_tau_bijection}.
+            Hence $\Apply{\determinantPermutationLastTauOp}{k,\sigma}
+                \in\funs{k}{k}$ by \auto{bijections_to_funs}.
+            Hence $\dom{\Apply{\determinantPermutationLastTauOp}{k,\sigma}}=k$
+                by \auto{funs_elim}.
+            $\tau\in\funs{k}{k}$ by \auto{bijections_to_funs}.
+            Hence $\dom{\tau}=k$ by \auto{funs_elim}.
+            Follows by \auto{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        $\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma}
+            \in\suc{k}\times\bijections{k}{k}$ by
+            \auto{determinant_permutation_last_pair_funs,funs_type_apply}.
+        Take $a,b$ such that
+            $\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma}=(a,b)$
+            by \auto{times_elem_is_tuple}.
+        $\fst{(a,b)}=a$ and $\snd{(a,b)}=b$ by \auto{fst_eq,snd_eq}.
+        $\fst{\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma}}
+            =\apply{\sigma}{k}$ by
+            \auto{determinant_permutation_last_pair_fst}.
+        $\snd{\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma}}
+            =\Apply{\determinantPermutationLastTauOp}{k,\sigma}$ by
+            \auto{determinant_permutation_last_pair_snd}.
+        Hence $a=\apply{\sigma}{k}$ and
+            $b=\Apply{\determinantPermutationLastTauOp}{k,\sigma}$.
+        Hence $a=j$ and $b=\tau$.
+        Hence $(a,b)=(j,\tau)$ by \auto{pair_eq_iff}.
+        Hence $\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma}
+            =(j,\tau)$.
+        Hence $\apply{\Apply{\determinantPermutationLastPairOp}{k}}{\sigma}=p$.
+        Follows.
+    \end{subproof}
+    Follows by \auto{surj}.
+\end{proof}
+
+The pair map is therefore a bijection: the permutations of $\suc{k}$ are exactly
+the pairs of a last value and a permutation of $k$.
+
+\begin{theorem}\label{determinant_permutation_last_pair_bijection}
+    Let $k$ be a natural number.
+    Then
+        $\Apply{\determinantPermutationLastPairOp}{k}
+            \in\bijections{\bijections{\suc{k}}{\suc{k}}}{
+                \suc{k}\times\bijections{k}{k}}$.
+\end{theorem}
+\begin{proof}
+    $\Apply{\determinantPermutationLastPairOp}{k}
+        \in\surj{\bijections{\suc{k}}{\suc{k}}}{
+            \suc{k}\times\bijections{k}{k}}$ by
+        \auto{determinant_permutation_last_pair_surjective}.
+    $\Apply{\determinantPermutationLastPairOp}{k}$ is injective by
+        \auto{determinant_permutation_last_pair_injective}.
+    Follows by \obv{bijections}.
+\end{proof}

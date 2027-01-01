@@ -1,0 +1,352 @@
+\import{algebra/module/multilinear/alternating-map.tex}
+\import{algebra/module/multilinear/multilinear-map.tex}
+\import{algebra/module/multilinear/tensor-power-tuple-insertion.tex}
+\import{algebra/module/multilinear/tensor-power-tuple-replace.tex}
+\import{algebra/module/basic/product.tex}
+\import{algebra/module/basic/hom.tex}
+\import{algebra/module/basic/linear-map.tex}
+\import{algebra/monoid/product.tex}
+\import{set/logical-graph.tex}
+\import{set/function-space.tex}
+\import{set/finitely-supported-function.tex}
+\import{set/partial-map.tex}
+
+\section{Shared coordinate, slot-pullback, and hom-scaling helpers}
+
+Constructions on exterior powers repeatedly unpack the constant product-module
+family $k\times\{M\}$, convert point-mass slot insertions into coordinate
+replacements, pull back multilinear or alternating maps along a linear map
+coordinatewise, and scale linear maps in $\HomModule{R}{A}{W}$.  This module
+records those shared lemmas once for reuse across the exterior-power
+development.
+
+\subsection{Constant-family carrier and slot replacement}
+
+\begin{lemma}\label{exterior_power_constant_family_carrier_data}
+    Let $R$ be a ring.
+    Let $M$ be a left module over $R$.
+    Let $k\in\naturals$.
+    Let $V=k\times\{M\}$.
+    Then
+    \begin{enumerate}
+        \item $V$ is a function on $k$
+        \item for every $j\in k$ we have $V(j)=M$ and $V(j)$ is a left module over $R$
+        \item $\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{V}}$ is a function on $k$
+        \item for every $j\in k$ we have $\apply{\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{V}}}{j}=\carrier[M]$
+        \item $\carrier[\ProductModule{R}{k}{V}]=\dependentProduct{k}{\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{V}}}$
+        \item $\carrier[\ProductModule{R}{k}{V}]=\funs{k}{\carrier[M]}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $C=\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{V}}$.
+    Let $P=\ProductModule{R}{k}{V}$.
+    $V\in\funs{k}{\{M\}}$ by \auto{constant_graph_type}.
+    $V$ is a function on $k$ by \auto{funs_is_function,funs}.
+    For every $j\in k$ we have $V(j)=M$ by \auto{constant_graph_application}.
+    Hence for every $j\in k$ we have $V(j)$ is a left module over $R$.
+    $C$ is a function on $k$ and $\carrier[P]=\dependentProduct{k}{C}$ and
+        (for every $j\in k$ we have $C(j)=\carrier[M]$) by
+        \auto{multilinear_input_carrier_family}.
+    $\carrier[P]=\funs{k}{\carrier[M]}$ by
+        \auto{constant_product_module_carrier}.
+    Follows.
+\end{proof}
+
+\begin{lemma}\label{exterior_power_constant_point_mass_map}
+    Let $R$ be a ring.
+    Let $M$ be a left module over $R$.
+    Let $k\in\naturals$.
+    Let $i\in k$.
+    Then for every $x\in\funs{k}{\carrier[M]}$ we have
+        $\dependentPointMassMap{k}{\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{k\times\{M\}}}}{x}{i}
+            \in\funs{\carrier[M]}{\funs{k}{\carrier[M]}}$ and
+        for every $a\in\carrier[M]$ we have
+            $\apply{\dependentPointMassMap{k}{\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{k\times\{M\}}}}{x}{i}}{a}
+                =\tupleReplace{k}{x}{i}{a}$.
+\end{lemma}
+\begin{proof}
+    Fix $x\in\funs{k}{\carrier[M]}$.
+    Let $V=k\times\{M\}$.
+    Let $C=\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{V}}$.
+    Let $P=\ProductModule{R}{k}{V}$.
+    $C$ is a function on $k$ and
+        (for every $j\in k$ we have $C(j)=\carrier[M]$) and
+        $\carrier[P]=\dependentProduct{k}{C}$ and
+        $\carrier[P]=\funs{k}{\carrier[M]}$ by
+        \auto{exterior_power_constant_family_carrier_data}.
+    $x\in\dependentProduct{k}{C}$ by \auto.
+    $C(i)=\carrier[M]$ by \auto.
+    $\dependentPointMassMap{k}{C}{x}{i}
+        \in\funs{\carrier[M]}{\dependentFinitelySupportedFunctions{k}{C}{x}}$ by
+        \auto{dependent_point_mass_map_type}.
+    $\dependentFinitelySupportedFunctions{k}{C}{x}\subseteq\dependentProduct{k}{C}$
+        by \auto{dependent_finitely_supported_functions_iff,subseteq}.
+    $\dependentPointMassMap{k}{C}{x}{i}\in\funs{\carrier[M]}{\funs{k}{\carrier[M]}}$
+        by \auto{funs_weaken_codom}.
+    Show that for every $a\in\carrier[M]$ we have
+        $\apply{\dependentPointMassMap{k}{C}{x}{i}}{a}
+            =\tupleReplace{k}{x}{i}{a}$.
+    \begin{subproof}
+        Fix $a\in\carrier[M]$.
+        $\apply{\dependentPointMassMap{k}{C}{x}{i}}{a}
+            =\dependentPointMass{k}{C}{x}{i}{a}$ by
+            \auto{dependent_point_mass_map_apply}.
+        Follows by \auto{tensor_power_tuple_point_mass_eq_replace}.
+    \end{subproof}
+    Follows.
+\end{proof}
+
+\subsection{Coordinatewise composition and pullback of multilinear maps}
+
+\begin{lemma}\label{exterior_power_tuple_compose_replace}
+    Let $A,B$ be sets.
+    Suppose $k\in\naturals$ and $h\in\funs{A}{B}$.
+    Let $x\in\funs{k}{A}$, $i\in k$, and $a\in A$.
+    Then $h\circ\tupleReplace{k}{x}{i}{a}
+        =\tupleReplace{k}{h\circ x}{i}{h(a)}$.
+\end{lemma}
+\begin{proof}
+    $h\circ x\in\funs{k}{B}$ by \auto{funs_circ}.
+    $h(a)\in B$ by \auto{funs_type_apply}.
+    Let $z_0=\tupleReplace{k}{x}{i}{a}$ and
+        $z_1=\tupleReplace{k}{h\circ x}{i}{h(a)}$.
+    $z_0\in\funs{k}{A}$ and $z_1\in\funs{k}{B}$ by
+        \auto{tensor_power_tuple_replace_type}.
+    $h\circ z_0\in\funs{k}{B}$ by \auto{funs_circ}.
+    $h$, $x$, and $z_0$ are functions and $\dom{h}=A$ and $\dom{x}=k$ and
+        $\dom{z_0}=k$ and $\ran{x}\subseteq A$ and $\ran{z_0}\subseteq A$ by
+        \auto{funs_is_function,funs,funs_ran}.
+    Show that for every $j\in k$ we have
+        $\apply{h\circ z_0}{j}=\apply{z_1}{j}$.
+    \begin{subproof}
+        Fix $j\in k$.
+        $\apply{h\circ z_0}{j}=h(\apply{z_0}{j})$ and
+            $\apply{h\circ x}{j}=h(\apply{x}{j})$ by \auto{circ_apply}.
+        $\apply{z_0}{j}=\Apply{\logicalIfSetOp}{(j=i),a,\apply{x}{j}}$ and
+            $\apply{z_1}{j}=\Apply{\logicalIfSetOp}{(j=i),h(a),\apply{h\circ x}{j}}$
+            by \auto{tensor_power_tuple_replace_apply}.
+        \begin{byCase}
+            \caseOf{$j=i$.}
+                $\apply{z_0}{j}=a$ and $\apply{z_1}{j}=h(a)$ by
+                    \auto{logical_if_set_true}.
+                Follows by \auto.
+            \caseOf{$j\neq i$.}
+                $\apply{z_0}{j}=\apply{x}{j}$ and
+                    $\apply{z_1}{j}=\apply{h\circ x}{j}$ by
+                    \auto{logical_if_set_false}.
+                Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{lemma}\label{exterior_power_tuple_compose_point_mass}
+    Let $R$ be a ring.
+    Let $M,N$ be left modules over $R$.
+    Let $k$ be a natural number.
+    Suppose $f$ is a linear map from $M$ to $N$ over $R$.
+    Let $M_0=k\times\{M\}$ and $M_1=k\times\{N\}$.
+    Let $C_0=\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{M_0}}$
+        and $C_1=\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{M_1}}$.
+    Let $x\in\funs{k}{\carrier[M]}$, $i\in k$, and $a\in\carrier[M]$.
+    Then $f\circ\dependentPointMass{k}{C_0}{x}{i}{a}
+        =\dependentPointMass{k}{C_1}{f\circ x}{i}{f(a)}$.
+\end{lemma}
+\begin{proof}
+    Let $P_0=\ProductModule{R}{k}{M_0}$ and $P_1=\ProductModule{R}{k}{M_1}$.
+    $C_0$ is a function on $k$ and $C_1$ is a function on $k$ and
+        (for every $j\in k$ we have $C_0(j)=\carrier[M]$ and
+            $C_1(j)=\carrier[N]$) and
+        $\carrier[P_0]=\dependentProduct{k}{C_0}$ and
+        $\carrier[P_0]=\funs{k}{\carrier[M]}$ and
+        $\carrier[P_1]=\dependentProduct{k}{C_1}$ and
+        $\carrier[P_1]=\funs{k}{\carrier[N]}$ by
+        \auto{exterior_power_constant_family_carrier_data}.
+    $f\in\funs{\carrier[M]}{\carrier[N]}$ by \auto{linear_map_type}.
+    $f\circ x\in\funs{k}{\carrier[N]}$ by \auto{funs_circ}.
+    $f(a)\in\carrier[N]$ by \auto{funs_type_apply}.
+    $x\in\dependentProduct{k}{C_0}$ and $f\circ x\in\dependentProduct{k}{C_1}$
+        and $a\in C_0(i)$ and $f(a)\in C_1(i)$ by \auto.
+    $\dependentPointMass{k}{C_0}{x}{i}{a}=\tupleReplace{k}{x}{i}{a}$ and
+        $\dependentPointMass{k}{C_1}{f\circ x}{i}{f(a)}
+            =\tupleReplace{k}{f\circ x}{i}{f(a)}$ by
+        \auto{tensor_power_tuple_point_mass_eq_replace}.
+    Follows by \auto{exterior_power_tuple_compose_replace}.
+\end{proof}
+
+\begin{lemma}\label{exterior_power_pullback_slot_linear}
+    Let $R$ be a ring.
+    Let $M,N$ be left modules over $R$.
+    Suppose $f$ is a linear map from $M$ to $N$ over $R$.
+    Let $W$ be a left module over $R$.
+    Let $k\in\naturals$.
+    Suppose $E$ is a multilinear map from $k\times\{N\}$ indexed by $k$ to $W$
+        over $R$.
+    Let $F\in\funs{\funs{k}{\carrier[M]}}{\carrier[W]}$.
+    Suppose for every $g\in\funs{k}{\carrier[M]}$ we have $F(g)=E(f\circ g)$.
+    Let $M_0=k\times\{M\}$.
+    Let $C_0=\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{M_0}}$.
+    Let $i\in k$ and $x\in\funs{k}{\carrier[M]}$.
+    Then $F\circ\dependentPointMassMap{k}{C_0}{x}{i}$ is a linear map from
+        $M_0(i)$ to $W$ over $R$.
+\end{lemma}
+\begin{proof}
+    Let $M_1=k\times\{N\}$.
+    Let $C_1=\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{M_1}}$.
+    Let $P_0=\ProductModule{R}{k}{M_0}$ and $P_1=\ProductModule{R}{k}{M_1}$.
+    $M_0$ is a function on $k$ and $M_1$ is a function on $k$ and
+        (for every $j\in k$ we have $M_0(j)=M$ and $M_1(j)=N$) and
+        $C_0$ is a function on $k$ and $C_1$ is a function on $k$ and
+        (for every $j\in k$ we have $C_0(j)=\carrier[M]$ and
+            $C_1(j)=\carrier[N]$) and
+        $\carrier[P_0]=\dependentProduct{k}{C_0}$ and
+        $\carrier[P_0]=\funs{k}{\carrier[M]}$ and
+        $\carrier[P_1]=\dependentProduct{k}{C_1}$ and
+        $\carrier[P_1]=\funs{k}{\carrier[N]}$ by
+        \auto{exterior_power_constant_family_carrier_data}.
+    $f\in\funs{\carrier[M]}{\carrier[N]}$ by \auto{linear_map_type}.
+    $E\in\funs{\carrier[P_1]}{\carrier[W]}$ by \auto{multilinear_map_data}.
+    Let $y=f\circ x$.
+    $y\in\carrier[P_1]$ by \auto{funs_circ}.
+    Let $p_0=\dependentPointMassMap{k}{C_0}{x}{i}$ and
+        $p_1=\dependentPointMassMap{k}{C_1}{y}{i}$.
+    $p_0\in\funs{\carrier[M]}{\carrier[P_0]}$ and
+        $p_1\in\funs{\carrier[N]}{\carrier[P_1]}$ by
+        \auto{exterior_power_constant_point_mass_map}.
+    Let $h=F\circ p_0$ and $r=E\circ p_1$.
+    $r$ is a linear map from $M_1(i)$ to $W$ over $R$ by
+        \auto{multilinear_map_slot_linear}.
+    Hence $r$ is a linear map from $N$ to $W$ over $R$.
+    $r\circ f$ is a linear map from $M$ to $W$ over $R$ by
+        \auto{linear_map_composition}.
+    $h\in\funs{\carrier[M]}{\carrier[W]}$ and
+        $r\circ f\in\funs{\carrier[M]}{\carrier[W]}$ by
+        \auto{linear_map_type,funs_circ}.
+    Show that for every $a\in\carrier[M]$ we have
+        $\apply{h}{a}=\apply{r\circ f}{a}$.
+    \begin{subproof}
+        Fix $a\in\carrier[M]$.
+        Let $z_0=\dependentPointMass{k}{C_0}{x}{i}{a}$ and
+            $z_1=\dependentPointMass{k}{C_1}{y}{i}{f(a)}$.
+        $f(a)\in\carrier[N]$ by \auto{funs_type_apply}.
+        $x\in\dependentProduct{k}{C_0}$ and $y\in\dependentProduct{k}{C_1}$
+            and $a\in C_0(i)$ and $f(a)\in C_1(i)$ by \auto.
+        $z_0=\tupleReplace{k}{x}{i}{a}$ and
+            $z_1=\tupleReplace{k}{y}{i}{f(a)}$ by
+            \auto{tensor_power_tuple_point_mass_eq_replace}.
+        $z_0\in\carrier[P_0]$ and $z_1\in\carrier[P_1]$ by
+            \auto{tensor_power_tuple_replace_type}.
+        $f\circ z_0=z_1$ by \auto{exterior_power_tuple_compose_point_mass}.
+        $\apply{p_0}{a}=z_0$ and $\apply{p_1}{f(a)}=z_1$ by
+            \auto{exterior_power_constant_point_mass_map}.
+        $F$, $p_0$, $E$, $p_1$, $r$, and $f$ are functions and
+            $\dom{p_0}=\carrier[M]$ and $\dom{F}=\carrier[P_0]$ and
+            $\dom{p_1}=\carrier[N]$ and $\dom{E}=\carrier[P_1]$ and
+            $\dom{f}=\carrier[M]$ and $\dom{r}=\carrier[N]$ by
+            \auto{linear_map_type,funs_is_function,funs}.
+        $\apply{h}{a}=F(z_0)$ by \auto{partial_composition_apply}.
+        $\apply{r\circ f}{a}=r(f(a))$ by \auto{linear_map_composition_apply}.
+        $r(f(a))=E(z_1)$ by \auto{partial_composition_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $h=r\circ f$ by \auto{typed_functions_equal_from_agreement}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{exterior_power_pullback_multilinear}
+    Let $R$ be a ring.
+    Let $M,N$ be left modules over $R$.
+    Suppose $f$ is a linear map from $M$ to $N$ over $R$.
+    Let $W$ be a left module over $R$.
+    Let $k\in\naturals$.
+    Suppose $E$ is a multilinear map from $k\times\{N\}$ indexed by $k$ to $W$
+        over $R$.
+    Let $F\in\funs{\funs{k}{\carrier[M]}}{\carrier[W]}$.
+    Suppose for every $g\in\funs{k}{\carrier[M]}$ we have $F(g)=E(f\circ g)$.
+    Then $F$ is a multilinear map from $k\times\{M\}$ indexed by $k$ to $W$
+        over $R$.
+\end{theorem}
+\begin{proof}
+    Let $M_0=k\times\{M\}$ and $P_0=\ProductModule{R}{k}{M_0}$.
+    Let $C_0=\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{M_0}}$.
+    $M_0$ is a function on $k$ and
+        (for every $j\in k$ we have $M_0(j)=M$ and $M_0(j)$ is a left module
+            over $R$) and
+        $\carrier[P_0]=\funs{k}{\carrier[M]}$ by
+        \auto{exterior_power_constant_family_carrier_data}.
+    For all $i,x$ such that $i\in k$ and $x\in\carrier[P_0]$ we have
+        $F\circ\dependentPointMassMap{k}{C_0}{x}{i}$ is a linear map from
+        $M_0(i)$ to $W$ over $R$ by
+        \auto{exterior_power_pullback_slot_linear}.
+    Follows by \auto{multilinear_map}.
+\end{proof}
+
+\begin{theorem}\label{exterior_power_pullback_alternating_multilinear}
+    Let $R$ be a ring.
+    Let $M,N$ be left modules over $R$.
+    Suppose $f$ is a linear map from $M$ to $N$ over $R$.
+    Let $W$ be a left module over $R$.
+    Let $k\in\naturals$.
+    Suppose $E$ is an alternating multilinear map from $k\times\{N\}$ indexed
+        by $k$ to $W$ over $R$.
+    Let $F\in\funs{\funs{k}{\carrier[M]}}{\carrier[W]}$.
+    Suppose for every $g\in\funs{k}{\carrier[M]}$ we have $F(g)=E(f\circ g)$.
+    Then $F$ is an alternating multilinear map from $k\times\{M\}$ indexed by
+        $k$ to $W$ over $R$.
+\end{theorem}
+\begin{proof}
+    Let $M_0=k\times\{M\}$ and $M_1=k\times\{N\}$.
+    Let $P_0=\ProductModule{R}{k}{M_0}$ and $P_1=\ProductModule{R}{k}{M_1}$.
+    $\carrier[P_0]=\funs{k}{\carrier[M]}$ and
+        $\carrier[P_1]=\funs{k}{\carrier[N]}$ by
+        \auto{exterior_power_constant_family_carrier_data}.
+    $E$ is a multilinear map from $M_1$ indexed by $k$ to $W$ over $R$ by
+        \obv{alternating_multilinear_map_multilinear}.
+    $F$ is a multilinear map from $M_0$ indexed by $k$ to $W$ over $R$ by
+        \auto{exterior_power_pullback_multilinear}.
+    $f\in\funs{\carrier[M]}{\carrier[N]}$ by \auto{linear_map_type}.
+    Show that for all $i,j,x$ such that $i,j\in k$ and $i\neq j$ and
+        $x\in\carrier[P_0]$ and $\apply{x}{i}=\apply{x}{j}$ we have
+        $F(x)=\vectorZero[W]$.
+    \begin{subproof}
+        Fix $i,j,x$.
+        Assume $i,j\in k$ and $i\neq j$ and $x\in\carrier[P_0]$ and
+            $\apply{x}{i}=\apply{x}{j}$.
+        $f\circ x\in\carrier[P_1]$ by \auto{funs_circ}.
+        $f$ and $x$ are functions and $\dom{x}=k$ and $\dom{f}=\carrier[M]$ and
+            $\ran{x}\subseteq\carrier[M]$ by \auto{funs_is_function,funs,funs_ran}.
+        $\apply{f\circ x}{i}=f(\apply{x}{i})$ and
+            $\apply{f\circ x}{j}=f(\apply{x}{j})$ by \auto{circ_apply}.
+        Hence $\apply{f\circ x}{i}=\apply{f\circ x}{j}$.
+        $E(f\circ x)=\vectorZero[W]$ by
+            \auto{alternating_multilinear_map_repeated}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{alternating_multilinear_map}.
+\end{proof}
+
+\subsection{Scalar multiples of linear maps in the hom module}
+
+\begin{lemma}\label{exterior_power_hom_scalar_multiple_linear}
+    Let $R$ be a commutative ring.
+    Let $A,W$ be left modules over $R$.
+    Suppose $L$ is a linear map from $A$ to $W$ over $R$.
+    Let $c\in\carrier[R]$.
+    Let $U=\scalarMul[\HomModule{R}{A}{W}](c,L)$.
+    Then $U$ is a linear map from $A$ to $W$ over $R$ and
+        for every $u\in\carrier[A]$ we have
+            $\apply{U}{u}=\scalarMul[W](c,\apply{L}{u})$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $H=\HomModule{R}{A}{W}$.
+    $H$ is a left module over $R$ by \auto{hom_module_is_module}.
+    $L\in\carrier[H]$ by \auto{hom_module_carrier_iff}.
+    $U\in\carrier[H]$ by \auto{module_scalar_type}.
+    $U$ is a linear map from $A$ to $W$ over $R$ by
+        \auto{hom_module_carrier_iff}.
+    For every $u\in\carrier[A]$ we have
+        $\apply{U}{u}=\scalarMul[W](c,\apply{L}{u})$ by
+        \auto{hom_module_scale_apply}.
+    Follows.
+\end{proof}

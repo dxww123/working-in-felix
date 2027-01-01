@@ -1,0 +1,238 @@
+\import{analysis/ck/maps-on.tex}
+\import{nat.tex}
+
+\section{The recursion relation for continuous differentiability}
+
+This support module implements the recursion relation for $C^k$ maps.
+Its parameters are the order, the source module and norm, the target module
+and norm, and the original function graph. The relation is the least logical
+relation containing the continuous maps at order zero and closed under the
+derivative step. The step requires continuous differentiability of the
+original map, so passing to its derivative preserves its entire domain.
+Order zero permits continuity on an arbitrary domain, including the empty
+domain. No set of all maps or set-coded truth values is needed.
+
+\begin{definition}\label{cont_diff_closed}
+    % @render \mathrm{Closed}_{C}
+    $\contDiffClosedOp:
+        (\Set\to\Set\to\Set\to\Set\to\Set\to\Set\to\Prop)\to\Prop
+        =\fun{R:\Set\to\Set\to\Set\to\Set\to\Set\to\Set\to\Prop}{
+            (\forall M,p,N,q,f:\Set.
+                f\in\normedContinuousMapsOn{M}{p}{N}{q}{\dom{f}}
+                \implies\Apply{R}{\emptyset,M,p,N,q,f})
+            \land
+            (\forall k,M,p,N,q,f:\Set.
+                (k\in\naturals\land f\in\normedCOneMapsOn{M}{p}{N}{q}{\dom{f}})\implies
+                (\Apply{R}{k,M,p,\BoundedLinearModule{M}{p}{N}{q},
+                    \operatorNorm{M}{p}{N}{q},\frechetDerivative{M}{p}{N}{q}{f}}
+                    \implies\Apply{R}{\suc{k},M,p,N,q,f}))}$.
+\end{definition}
+
+\begin{definition}\label{cont_diff_closure}
+    % @render \mathrm{Cl}_{C}
+    $\contDiffClosureOp:\Set\to\Set\to\Set\to\Set\to\Set\to\Set\to\Prop
+        =\fun{k,M,p,N,q,f:\Set}{
+            \forall R:\Set\to\Set\to\Set\to\Set\to\Set\to\Set\to\Prop.
+                \Apply{\contDiffClosedOp}{R}\implies
+                    \Apply{R}{k,M,p,N,q,f}}$.
+\end{definition}
+
+\begin{theorem}\label{cont_diff_closure_elimination}
+    $\forall R:\Set\to\Set\to\Set\to\Set\to\Set\to\Set\to\Prop.
+        \Apply{\contDiffClosedOp}{R}\implies
+        (\forall k,M,p,N,q,f:\Set.
+            \Apply{\contDiffClosureOp}{k,M,p,N,q,f}\implies
+                \Apply{R}{k,M,p,N,q,f})$.
+\end{theorem}
+\begin{proof}
+    Follows by \auto{cont_diff_closure}.
+\end{proof}
+
+\begin{theorem}\label{cont_diff_closure_zero_intro}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and
+        $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Suppose $f$ is continuous from
+        $\subspaceTopology{\metricTopology{\realNormMetric{M}{p}}}{\dom{f}}$
+        to $\metricTopology{\realNormMetric{N}{q}}$.
+    Then $\Apply{\contDiffClosureOp}{\emptyset,M,p,N,q,f}$.
+\end{theorem}
+\begin{proof}
+    % Every closed relation contains the continuous maps at order zero.
+    Show that $\forall R:\Set\to\Set\to\Set\to\Set\to\Set\to\Set\to\Prop.
+        \Apply{\contDiffClosedOp}{R}\implies\Apply{R}{\emptyset,M,p,N,q,f}$.
+    \begin{subproof}
+        Fix $R$.
+        Assume $\Apply{\contDiffClosedOp}{R}$.
+        Follows by \auto{cont_diff_closed,cont_diff_base}.
+    \end{subproof}
+    Follows by \auto{cont_diff_closure}.
+\end{proof}
+
+\begin{theorem}\label{cont_diff_closure_successor_intro}
+    Let $k\in\naturals$.
+    Suppose $f$ is continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Suppose $\Apply{\contDiffClosureOp}{k,M,p,\BoundedLinearModule{M}{p}{N}{q},
+        \operatorNorm{M}{p}{N}{q},\frechetDerivative{M}{p}{N}{q}{f}}$.
+    Then $\Apply{\contDiffClosureOp}{\suc{k},M,p,N,q,f}$.
+\end{theorem}
+\begin{proof}
+    % The derivative belongs to every closed relation at the preceding order.
+    Show that $\forall R:\Set\to\Set\to\Set\to\Set\to\Set\to\Set\to\Prop.
+        \Apply{\contDiffClosedOp}{R}\implies\Apply{R}{\suc{k},M,p,N,q,f}$.
+    \begin{subproof}
+        Fix $R$.
+        Assume $\Apply{\contDiffClosedOp}{R}$.
+        $\Apply{R}{k,M,p,\BoundedLinearModule{M}{p}{N}{q},
+            \operatorNorm{M}{p}{N}{q},\frechetDerivative{M}{p}{N}{q}{f}}$ by
+            \auto{cont_diff_closure_elimination}.
+        Follows by \auto{cont_diff_closed,cont_diff_first,
+            continuously_frechet_differentiable_data}.
+    \end{subproof}
+    Follows by \auto{cont_diff_closure}.
+\end{proof}
+
+The following auxiliary relation records the last generating rule. It is
+itself closed under the two rules. Minimality therefore gives inversion of
+the recursion relation, without a separate choice or recursion operator.
+
+\begin{definition}\label{cont_diff_inversion}
+    % @render \mathrm{Inv}_{C}
+    $\contDiffInversionOp:\Set\to\Set\to\Set\to\Set\to\Set\to\Set\to\Prop
+        =\fun{k,M,p,N,q,f:\Set}{
+            (k=\emptyset\land f\in\normedContinuousMapsOn{M}{p}{N}{q}{\dom{f}})
+            \lor
+            (\exists j:\Set.
+                j\in\naturals\land k=\suc{j}\land f\in\normedCOneMapsOn{M}{p}{N}{q}{\dom{f}}
+                \land(f\in\normedCOneMapsOn{M}{p}{N}{q}{\dom{f}}\implies
+                    \Apply{\contDiffClosureOp}{j,M,p,\BoundedLinearModule{M}{p}{N}{q},
+                        \operatorNorm{M}{p}{N}{q},\frechetDerivative{M}{p}{N}{q}{f}}))}$.
+\end{definition}
+
+\begin{lemma}\label{cont_diff_inversion_to_closure}
+    Suppose $\Apply{\contDiffInversionOp}{k,M,p,N,q,f}$.
+    Then $\Apply{\contDiffClosureOp}{k,M,p,N,q,f}$.
+\end{lemma}
+\begin{proof}
+    % Each recorded last rule is already an introduction rule for the closure.
+    \begin{byCase}
+    \caseOf{$k=\emptyset$.}
+        $p$ is a norm on $M$ and $q$ is a norm on $N$ and
+            $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$ and
+            $f$ is continuous from
+                $\subspaceTopology{\metricTopology{\realNormMetric{M}{p}}}{\dom{f}}$
+                to $\metricTopology{\realNormMetric{N}{q}}$ by
+            \auto{cont_diff_inversion,cont_diff_base,suc_neq_emptyset}.
+        Follows by \auto{cont_diff_closure_zero_intro}.
+    \caseOf{$k\neq\emptyset$.}
+        Take $j\in\naturals$ such that
+            $k=\suc{j}\land f\in\normedCOneMapsOn{M}{p}{N}{q}{\dom{f}}$ by
+            \auto{cont_diff_inversion}.
+        $p$ is a norm on $M$ and $q$ is a norm on $N$ by
+            \auto{cont_diff_first}.
+        $\Apply{\contDiffClosureOp}{j,M,p,\BoundedLinearModule{M}{p}{N}{q},
+            \operatorNorm{M}{p}{N}{q},\frechetDerivative{M}{p}{N}{q}{f}}$ by
+            \auto{cont_diff_inversion,suc_injective}.
+        $f$ is continuously Frechet differentiable
+            from $M$ with norm $p$ to $N$ with norm $q$ by \auto{cont_diff_first}.
+        Follows by \auto{cont_diff_closure_successor_intro}.
+    \end{byCase}
+\end{proof}
+
+\begin{lemma}\label{cont_diff_inversion_closed}
+    $\Apply{\contDiffClosedOp}{\contDiffInversionOp}$.
+\end{lemma}
+\begin{proof}
+    Show that $\forall M,p,N,q,f:\Set.
+        f\in\normedContinuousMapsOn{M}{p}{N}{q}{\dom{f}}
+        \implies\Apply{\contDiffInversionOp}{\emptyset,M,p,N,q,f}$.
+    \begin{subproof}
+        Follows by \auto{cont_diff_inversion}.
+    \end{subproof}
+    Show that $\forall k,M,p,N,q,f:\Set.
+        (k\in\naturals\land f\in\normedCOneMapsOn{M}{p}{N}{q}{\dom{f}})\implies
+        (\Apply{\contDiffInversionOp}{k,M,p,\BoundedLinearModule{M}{p}{N}{q},
+            \operatorNorm{M}{p}{N}{q},\frechetDerivative{M}{p}{N}{q}{f}}
+            \implies\Apply{\contDiffInversionOp}{\suc{k},M,p,N,q,f})$.
+    \begin{subproof}
+        Fix $k,M,p,N,q,f$.
+        Assume $k\in\naturals$.
+        Assume $f\in\normedCOneMapsOn{M}{p}{N}{q}{\dom{f}}$.
+        Assume $\Apply{\contDiffInversionOp}{k,M,p,\BoundedLinearModule{M}{p}{N}{q},
+            \operatorNorm{M}{p}{N}{q},\frechetDerivative{M}{p}{N}{q}{f}}$.
+        $\Apply{\contDiffClosureOp}{k,M,p,\BoundedLinearModule{M}{p}{N}{q},
+            \operatorNorm{M}{p}{N}{q},\frechetDerivative{M}{p}{N}{q}{f}}$ by
+            \auto{cont_diff_inversion_to_closure}.
+        Follows by \auto{cont_diff_inversion}.
+    \end{subproof}
+    Follows by \auto{cont_diff_closed}.
+\end{proof}
+
+\begin{theorem}\label{cont_diff_closure_inversion}
+    Suppose $\Apply{\contDiffClosureOp}{k,M,p,N,q,f}$.
+    Then $\Apply{\contDiffInversionOp}{k,M,p,N,q,f}$.
+\end{theorem}
+\begin{proof}
+    Follows by \auto{cont_diff_closure_elimination,cont_diff_inversion_closed}.
+\end{proof}
+
+\begin{theorem}\label{cont_diff_closure_zero_iff}
+    $\Apply{\contDiffClosureOp}{\emptyset,M,p,N,q,f}\iff
+        f\in\normedContinuousMapsOn{M}{p}{N}{q}{\dom{f}}$.
+\end{theorem}
+\begin{proof}
+    Follows by \auto{cont_diff_closure_zero_intro,cont_diff_closure_inversion,
+        cont_diff_inversion,cont_diff_base,suc_neq_emptyset}.
+\end{proof}
+
+\begin{theorem}\label{cont_diff_closure_successor_iff}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $k\in\naturals$.
+    Then $\Apply{\contDiffClosureOp}{\suc{k},M,p,N,q,f}\iff
+        (f\in\normedCOneMapsOn{M}{p}{N}{q}{\dom{f}}\land
+            \Apply{\contDiffClosureOp}{k,M,p,\BoundedLinearModule{M}{p}{N}{q},
+                \operatorNorm{M}{p}{N}{q},\frechetDerivative{M}{p}{N}{q}{f}})$.
+\end{theorem}
+\begin{proof}
+    % A successor cannot be a base case, and its predecessor is unique.
+    Follows by \auto{cont_diff_closure_successor_intro,cont_diff_closure_inversion,
+        cont_diff_inversion,cont_diff_first,continuously_frechet_differentiable_data,
+        suc_neq_emptyset,suc_injective}.
+\end{proof}
+
+\begin{proposition}\label{cont_diff_closure_data}
+    Suppose $\Apply{\contDiffClosureOp}{k,M,p,N,q,f}$.
+    Then
+    \begin{enumerate}
+        \item $k\in\naturals$
+        \item $p$ is a norm on $M$
+        \item $q$ is a norm on $N$
+        \item $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    % Both generating rules retain the original normed spaces and graph type.
+    Follows by \auto{cont_diff_closure_inversion,cont_diff_inversion,cont_diff_base,cont_diff_first,
+        omega_empty,omega_successor,continuously_frechet_differentiable_data}.
+\end{proof}
+
+\begin{corollary}\label{cont_diff_closure_natural}
+    Suppose $\Apply{\contDiffClosureOp}{k,M,p,N,q,f}$.
+    Then $k\in\naturals$.
+\end{corollary}
+\begin{proof}
+    Follows by \obv{cont_diff_closure_data}.
+\end{proof}
+
+\begin{theorem}\label{cont_diff_closure_continuous}
+    Suppose $\Apply{\contDiffClosureOp}{k,M,p,N,q,f}$.
+    Then $f$ is continuous from
+        $\subspaceTopology{\metricTopology{\realNormMetric{M}{p}}}{\dom{f}}$
+        to $\metricTopology{\realNormMetric{N}{q}}$.
+\end{theorem}
+\begin{proof}
+    % The base case is continuity; the successor case has a continuously differentiable map.
+    Follows by \auto{cont_diff_closure_inversion,cont_diff_inversion,cont_diff_base,cont_diff_first,
+        continuously_frechet_differentiable_continuous}.
+\end{proof}

@@ -1,0 +1,556 @@
+\import{set.tex}
+\import{algebra/monoid/finite-fold.tex}
+\import{algebra/monoid/finite-fold-union.tex}
+
+\section{Pairing the terms of a finite sum}
+
+A finite sum whose index set carries a fixed-point-free involution which negates
+the summand vanishes, and no division by two is needed.  This module prepares that
+argument on the index set of ordered pairs of distinct elements of a natural number,
+where the involution interchanges the two entries.
+
+The chain is the following.  The transposition acts on the product of the base set
+with itself, takes a pair to its reverse, and is an involution; it is therefore a
+function, and it is injective.  The index set collects the pairs with distinct
+entries, and the two entries order it into the smaller half and the larger half: the
+transposition maps the first half into the second, the halves are disjoint, they
+cover the index set, and all three sets are finite.  Restricted to the smaller half
+the transposition is a bijection onto the larger half, and the sum over the larger
+half is reindexed along it as the sum over the smaller half of the restricted
+larger-half summand.  The sum over the index set is then decomposed into the ring sum
+of the two halves, the second written as a sum over the smaller half.
+
+With opposite summands, each pair cancels and the sum over the index set
+vanishes. The determinant chapter records this cancellation in
+`determinant_double_expansion_sum_zero`, assembles the double expansion in
+`determinant_double_expansion_pair_sum`, and proves vanishing for arbitrary
+equal rows in `determinant_equal_rows`. Those later results use this pairing
+infrastructure; they are not additional assumptions here.
+
+\subsection{The transposition of the two entries}
+
+The transposition of an ordered pair interchanges its two entries.  It is recorded
+as a parametric operation: the definition takes the base set $N$ and acts as the
+graph on $N\times N$ that maps a pair to its reverse, and the apply rule evaluates the
+result at a pair of elements of $N$.  The operation is involutive, and it fixes no
+pair of distinct entries, as the apply rule shows; this is what makes it a
+fixed-point-free involution on the index set of distinct pairs introduced in the next
+subsection.  The function and injectivity laws, and the restriction that becomes a
+bijection, are recorded later, in the subsection on the bijection.
+
+\begin{definition}\label{monoid_fold_pair_swap}
+    % @doc swap of a pair · the pair with its two entries exchanged: `(\snd{u},\fst{u})`; an involution on a Cartesian product
+    % @render \mathrm{swap}
+    $\monoidFoldPairSwapOp:\Set\to\Set
+        =\fun{N:\Set}{
+            \graphOnDomainOp{N\times N}{u}{(\snd{u},\fst{u})}}$.
+\end{definition}
+
+\begin{proposition}\label{monoid_fold_pair_swap_apply}
+    Let $N$ be a set and $a,b\in N$.
+    Then $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{(a,b)}=(b,a)$.
+\end{proposition}
+\begin{proof}
+    $(a,b)\in N\times N$ by \auto{times_tuple_intro}.
+    $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{(a,b)}
+        =(\snd{(a,b)},\fst{(a,b)})$ by
+        \auto{monoid_fold_pair_swap,logical_graph_on_domain_apply}.
+    $\snd{(a,b)}=b$ and $\fst{(a,b)}=a$ by \auto{fst_eq,snd_eq}.
+    Follows.
+\end{proof}
+
+\begin{proposition}\label{monoid_fold_pair_swap_involutive}
+    Let $N$ be a set and $u\in N\times N$.
+    Then
+        $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{
+            \apply{\Apply{\monoidFoldPairSwapOp}{N}}{u}}=u$.
+\end{proposition}
+\begin{proof}
+    Take $a,b$ such that $a\in N$ and $b\in N$ and $u=(a,b)$ by
+        \auto{times_elem_is_tuple}.
+    $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{(a,b)}=(b,a)$ and
+        $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{(b,a)}=(a,b)$ by
+        \auto{monoid_fold_pair_swap_apply}.
+    Follows.
+\end{proof}
+
+\subsection{The half with the smaller first entry}
+
+For a natural number $N$, write $Q$ for the set of ordered pairs of distinct
+elements of $N$, and call the smaller half the set of pairs whose first entry lies
+in the second — for ordinal entries, the pairs with the smaller entry first.  The
+definitions and membership characterisations of $Q$ and of the smaller half are
+recorded here; the larger half and the relations between the two halves are the
+subject of the next subsection.
+
+\begin{definition}\label{monoid_fold_pair_index}
+    % @render P_{\neq}
+    $\monoidFoldPairIndexOp:\Set\to\Set
+        =\fun{N:\Set}{\{u\in N\times N\mid \fst{u}\neq\snd{u}\}}$.
+\end{definition}
+
+\begin{definition}\label{monoid_fold_pair_half}
+    % @render P_{<}
+    $\monoidFoldPairHalfOp:\Set\to\Set
+        =\fun{N:\Set}{\{u\in N\times N\mid \fst{u}\in\snd{u}\}}$.
+\end{definition}
+
+\begin{proposition}\label{monoid_fold_pair_half_iff}
+    Let $N,u$ be sets.
+    Then $u\in\Apply{\monoidFoldPairHalfOp}{N}$ iff
+        $u\in N\times N$ and $\fst{u}\in\snd{u}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{monoid_fold_pair_half}.
+\end{proof}
+
+\begin{proposition}\label{monoid_fold_pair_index_iff}
+    Let $N,u$ be sets.
+    Then $u\in\Apply{\monoidFoldPairIndexOp}{N}$ iff
+        $u\in N\times N$ and $\fst{u}\neq\snd{u}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{monoid_fold_pair_index}.
+\end{proof}
+
+\subsection{The larger half}
+
+The larger half is the set of pairs whose second entry lies in the first.  The
+subsection records its membership, the fact that the transposition maps the smaller
+half into it, the disjointness of the two halves, and the covering of the index set by
+their union — the three facts that the union split of the companion module consumes.
+
+\begin{definition}\label{monoid_fold_pair_upper}
+    % @render P_{>}
+    $\monoidFoldPairUpperOp:\Set\to\Set
+        =\fun{N:\Set}{\{u\in N\times N\mid \snd{u}\in\fst{u}\}}$.
+\end{definition}
+
+\begin{proposition}\label{monoid_fold_pair_upper_iff}
+    Let $N,u$ be sets.
+    Then $u\in\Apply{\monoidFoldPairUpperOp}{N}$ iff
+        $u\in N\times N$ and $\snd{u}\in\fst{u}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{monoid_fold_pair_upper}.
+\end{proof}
+
+\begin{lemma}\label{monoid_fold_pair_swap_maps_half}
+    Let $N$ be a natural number.
+    Let $u\in\Apply{\monoidFoldPairHalfOp}{N}$.
+    Then $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{u}
+        \in\Apply{\monoidFoldPairUpperOp}{N}$.
+\end{lemma}
+\begin{proof}
+    $u\in N\times N$ and $\fst{u}\in\snd{u}$ by
+        \auto{monoid_fold_pair_half_iff}.
+    Take $c,w$ such that $c\in N$ and $w\in N$ and $u=(c,w)$ by
+        \auto{times_elem_is_tuple}.
+    $\fst{u}=c$ and $\snd{u}=w$ by \auto{fst_eq,snd_eq}.
+    Hence $c\in w$.
+    $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{u}=(w,c)$ by
+        \auto{monoid_fold_pair_swap_apply}.
+    Hence $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{u}\in N\times N$ by
+        \auto{times_tuple_intro}.
+    Hence $\snd{(\apply{\Apply{\monoidFoldPairSwapOp}{N}}{u})}=c$ and
+        $\fst{(\apply{\Apply{\monoidFoldPairSwapOp}{N}}{u})}=w$ by \auto{fst_eq,snd_eq}.
+    Hence $\snd{(\apply{\Apply{\monoidFoldPairSwapOp}{N}}{u})}
+        \in\fst{(\apply{\Apply{\monoidFoldPairSwapOp}{N}}{u})}$.
+    Follows by \auto{monoid_fold_pair_upper_iff}.
+\end{proof}
+\begin{lemma}\label{monoid_fold_pair_half_not_upper}
+    Let $N$ be a natural number.
+    Let $u\in\Apply{\monoidFoldPairHalfOp}{N}$.
+    Then $u\notin\Apply{\monoidFoldPairUpperOp}{N}$.
+\end{lemma}
+\begin{proof}
+    $N\subseteq\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq}.
+    $u\in N\times N$ and $\fst{u}\in\snd{u}$ by
+        \auto{monoid_fold_pair_half_iff}.
+    Take $a,b$ such that $a\in N$ and $b\in N$ and $u=(a,b)$ by
+        \auto{times_elem_is_tuple}.
+    $\fst{u}=a$ and $\snd{u}=b$ by \auto{fst_eq,snd_eq}.
+    Hence $a\in b$.
+    Hence $a$ and $b$ are natural numbers by \obv{subseteq}.
+    Hence $a$ and $b$ are ordinals by \auto{natural_number_is_ordinal}.
+    Show that $b\notin a$.
+    \begin{subproof}
+        Suppose $b\in a$.
+        Hence $a\in a$ by \auto{ordinal_transitivity}.
+        Contradiction by \auto{in_irrefl}.
+    \end{subproof}
+    Show that $u\notin\Apply{\monoidFoldPairUpperOp}{N}$.
+    \begin{subproof}
+        Suppose $u\in\Apply{\monoidFoldPairUpperOp}{N}$.
+        Hence $\snd{u}\in\fst{u}$ by \auto{monoid_fold_pair_upper_iff}.
+        Contradiction.
+    \end{subproof}
+    Follows.
+\end{proof}
+\begin{lemma}\label{monoid_fold_pair_index_union}
+    Let $N$ be a natural number.
+    Then
+        $\Apply{\monoidFoldPairIndexOp}{N}
+            =\Apply{\monoidFoldPairHalfOp}{N}\union
+              \Apply{\monoidFoldPairUpperOp}{N}$.
+\end{lemma}
+\begin{proof}
+    $N\subseteq\naturals$ by
+        \auto{naturals_is_transitive_set,transitiveset_iff_subseteq}.
+    Show that for every $u$ we have $u\in\Apply{\monoidFoldPairIndexOp}{N}$
+        if and only if $u\in\Apply{\monoidFoldPairHalfOp}{N}\union
+            \Apply{\monoidFoldPairUpperOp}{N}$.
+    \begin{subproof}
+        Fix $u$.
+        Show that if $u\in\Apply{\monoidFoldPairIndexOp}{N}$ then
+            $u\in\Apply{\monoidFoldPairHalfOp}{N}\union
+                \Apply{\monoidFoldPairUpperOp}{N}$.
+        \begin{subproof}
+            Suppose $u\in\Apply{\monoidFoldPairIndexOp}{N}$.
+            $u\in N\times N$ and $\fst{u}\neq\snd{u}$ by
+                \auto{monoid_fold_pair_index_iff}.
+            Take $c,w$ such that $c\in N$ and $w\in N$ and $u=(c,w)$ by
+                \auto{times_elem_is_tuple}.
+            $\fst{u}=c$ and $\snd{u}=w$ by \auto{fst_eq,snd_eq}.
+            Hence $c\neq w$.
+            Hence $c$ and $w$ are natural numbers by \obv{subseteq}.
+            Hence $c$ and $w$ are ordinals by
+                \auto{natural_number_is_ordinal}.
+            $c\in w$ or $w\in c$ or $c=w$ by \auto{ordinal_elem_connex}.
+            \begin{byCase}
+                \caseOf{$c\in w$.}
+                    Hence $u\in\Apply{\monoidFoldPairHalfOp}{N}$ by
+                        \auto{monoid_fold_pair_half_iff}.
+                    Follows by \auto{union_intro_left}.
+                \caseOf{$w\in c$.}
+                    Hence $u\in\Apply{\monoidFoldPairUpperOp}{N}$ by
+                        \auto{monoid_fold_pair_upper_iff}.
+                    Follows by \auto{union_intro_right}.
+                \caseOf{$c=w$.}
+                    Contradiction.
+            \end{byCase}
+        \end{subproof}
+        Show that if $u\in\Apply{\monoidFoldPairHalfOp}{N}\union
+            \Apply{\monoidFoldPairUpperOp}{N}$ then
+            $u\in\Apply{\monoidFoldPairIndexOp}{N}$.
+        \begin{subproof}
+            Suppose $u\in\Apply{\monoidFoldPairHalfOp}{N}\union
+                \Apply{\monoidFoldPairUpperOp}{N}$.
+            $u\in\Apply{\monoidFoldPairHalfOp}{N}$ or
+                $u\in\Apply{\monoidFoldPairUpperOp}{N}$ by \auto{union_iff}.
+            \begin{byCase}
+                \caseOf{$u\in\Apply{\monoidFoldPairHalfOp}{N}$.}
+                    Show that $\fst{u}\neq\snd{u}$.
+                    \begin{subproof}
+                        Suppose $\fst{u}=\snd{u}$.
+                        $u\in N\times N$ and $\fst{u}\in\snd{u}$ by
+                            \auto{monoid_fold_pair_half_iff}.
+                        Hence $\fst{u}\in\fst{u}$.
+                        Contradiction by \auto{in_irrefl}.
+                    \end{subproof}
+                    $u\in N\times N$ by \auto{monoid_fold_pair_half_iff}.
+                    Follows by \auto{monoid_fold_pair_index_iff}.
+                \caseOf{$u\in\Apply{\monoidFoldPairUpperOp}{N}$.}
+                    Show that $\fst{u}\neq\snd{u}$.
+                    \begin{subproof}
+                        Suppose $\fst{u}=\snd{u}$.
+                        $u\in N\times N$ and $\snd{u}\in\fst{u}$ by
+                            \auto{monoid_fold_pair_upper_iff}.
+                        Hence $\snd{u}\in\snd{u}$.
+                        Contradiction by \auto{in_irrefl}.
+                    \end{subproof}
+                    $u\in N\times N$ by \auto{monoid_fold_pair_upper_iff}.
+                    Follows by \auto{monoid_fold_pair_index_iff}.
+            \end{byCase}
+        \end{subproof}
+        Follows.
+    \end{subproof}
+    Follows by \auto{setext,union_iff}.
+\end{proof}
+
+\subsection{The sums over the two halves}
+
+The index set of distinct pairs and its two halves are finite, because they are
+separated subsets of the product of a natural number with itself.  The sum over the
+index set therefore splits into the ring sum of the sum over the smaller half and the
+sum over the larger half, by the union split of the companion module applied to their
+disjoint union.
+
+\begin{lemma}\label{monoid_fold_pair_finite}
+    Let $N$ be a natural number.
+    Then $\Apply{\monoidFoldPairIndexOp}{N}$ is finite and
+        $\Apply{\monoidFoldPairHalfOp}{N}$ is finite and
+        $\Apply{\monoidFoldPairUpperOp}{N}$ is finite.
+\end{lemma}
+\begin{proof}
+    $N$ is finite by \auto{natural_number_is_finite}.
+    $N\times N$ is finite by \auto{finite_times}.
+    $\Apply{\monoidFoldPairIndexOp}{N}\subseteq N\times N$ and
+        $\Apply{\monoidFoldPairHalfOp}{N}\subseteq N\times N$ and
+        $\Apply{\monoidFoldPairUpperOp}{N}\subseteq N\times N$ by
+        \auto{monoid_fold_pair_index_iff,monoid_fold_pair_half_iff,
+            monoid_fold_pair_upper_iff,subseteq}.
+    Follows by \auto{subseteq_finite_is_finite}.
+\end{proof}
+
+\begin{lemma}\label{monoid_fold_pair_sum_split}
+    Let $N\in\naturals$.
+    Let $X,Y,Z$ be sets.
+    Suppose $X=\Apply{\monoidFoldPairIndexOp}{N}$ and
+        $Y=\Apply{\monoidFoldPairHalfOp}{N}$ and
+        $Z=\Apply{\monoidFoldPairUpperOp}{N}$.
+    Let $R$ be a commutative ring.
+    Let $f\in\funs{X}{\carrier[R]}$.
+    Then
+        $\finiteSum{\AdditiveGroup{R}}{X}{f}
+            =\ringAdd[R](
+                \finiteSum{\AdditiveGroup{R}}{Y}{\restrl{f}{Y}},
+                \finiteSum{\AdditiveGroup{R}}{Z}{\restrl{f}{Z}})$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $Y$ is finite and $Z$ is finite by \auto{monoid_fold_pair_finite}.
+    $Y$ is disjoint from $Z$ by
+        \auto{monoid_fold_pair_half_not_upper,disjoint}.
+    $X=Y\union Z$ by
+        \auto{monoid_fold_pair_index_union}.
+    Hence $f\in\funs{Y\union Z}{\carrier[R]}$.
+    Hence $\finiteSum{\AdditiveGroup{R}}{Y\union Z}{f}
+        =\ringAdd[R](
+            \finiteSum{\AdditiveGroup{R}}{Y}{\restrl{f}{Y}},
+            \finiteSum{\AdditiveGroup{R}}{Z}{\restrl{f}{Z}})$ by
+        \auto{ring_finite_sum_union}.
+    Follows.
+\end{proof}
+
+\subsection{The transposition as a bijection}
+
+The transposition is onto the larger half: every pair whose second entry lies in the
+first is the reverse of a pair whose first entry lies in the second.  It is a function
+on $N\times N$, and it is injective because it is its own inverse.  Restricted to the
+smaller half it is therefore a bijection onto the larger half.  That is the map along
+which the next subsection reindexes the sum over the larger half.
+
+\begin{lemma}\label{monoid_fold_pair_swap_surjective}
+    Let $N$ be a natural number.
+    Let $u\in\Apply{\monoidFoldPairUpperOp}{N}$.
+    Then there exists $v\in\Apply{\monoidFoldPairHalfOp}{N}$ such that
+        $u=\apply{\Apply{\monoidFoldPairSwapOp}{N}}{v}$.
+\end{lemma}
+\begin{proof}
+    $u\in N\times N$ and $\snd{u}\in\fst{u}$ by
+        \auto{monoid_fold_pair_upper_iff}.
+    Take $a,b$ such that $a\in N$ and $b\in N$ and $u=(a,b)$ by
+        \auto{times_elem_is_tuple}.
+    $\fst{u}=a$ and $\snd{u}=b$ by \auto{fst_eq,snd_eq}.
+    Hence $b\in a$.
+    Let $v=(b,a)$.
+    $v\in N\times N$ by \auto{times_tuple_intro}.
+    Hence $\fst{v}=b$ and $\snd{v}=a$ by \auto{fst_eq,snd_eq}.
+    Hence $\fst{v}\in\snd{v}$.
+    Hence $v\in\Apply{\monoidFoldPairHalfOp}{N}$ by
+        \auto{monoid_fold_pair_half_iff}.
+    $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{v}=(a,b)$ by
+        \auto{monoid_fold_pair_swap_apply}.
+    Hence $u=\apply{\Apply{\monoidFoldPairSwapOp}{N}}{v}$.
+    Follows.
+\end{proof}
+\begin{lemma}\label{monoid_fold_pair_swap_funs}
+    Let $N$ be a natural number.
+    Then
+        $\Apply{\monoidFoldPairSwapOp}{N}\in\funs{N\times N}{N\times N}$.
+\end{lemma}
+\begin{proof}
+    $\Apply{\monoidFoldPairSwapOp}{N}$ is a function by
+        \auto{monoid_fold_pair_swap,logical_graph_on_domain_function,
+            funs_is_function}.
+    $\dom{\Apply{\monoidFoldPairSwapOp}{N}}=N\times N$ by
+        \auto{monoid_fold_pair_swap,logical_graph_on_domain_dom}.
+    Show that for every $x\in\dom{\Apply{\monoidFoldPairSwapOp}{N}}$ we have
+        $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{x}\in N\times N$.
+    \begin{subproof}
+        Fix $x\in\dom{\Apply{\monoidFoldPairSwapOp}{N}}$.
+        Hence $x\in N\times N$.
+        Take $a,b$ such that $a\in N$ and $b\in N$ and $x=(a,b)$ by
+            \auto{times_elem_is_tuple}.
+        $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{x}=(b,a)$ by
+            \auto{monoid_fold_pair_swap_apply}.
+        Follows by \auto{times_tuple_intro}.
+    \end{subproof}
+    Follows by \obv{funs_intro}.
+\end{proof}
+
+\begin{lemma}\label{monoid_fold_pair_swap_injective}
+    Let $N$ be a natural number.
+    Let $u,v\in N\times N$.
+    Suppose
+        $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{u}
+            =\apply{\Apply{\monoidFoldPairSwapOp}{N}}{v}$.
+    Then $u=v$.
+\end{lemma}
+\begin{proof}
+    $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{u}\in N\times N$ and
+        $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{v}\in N\times N$ by
+        \auto{funs_type_apply,monoid_fold_pair_swap_funs}.
+    $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{
+            \apply{\Apply{\monoidFoldPairSwapOp}{N}}{u}}=u$ and
+        $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{
+            \apply{\Apply{\monoidFoldPairSwapOp}{N}}{v}}=v$ by
+        \auto{monoid_fold_pair_swap_involutive}.
+    Follows.
+\end{proof}
+
+
+\begin{lemma}\label{monoid_fold_pair_half_bijection}
+    Let $N$ be a natural number.
+    Then
+        $\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}\in\bijections{\Apply{\monoidFoldPairHalfOp}{N}}{\Apply{\monoidFoldPairUpperOp}{N}}$.
+\end{lemma}
+\begin{proof}
+    $\Apply{\monoidFoldPairHalfOp}{N}\subseteq N\times N$ by
+        \auto{monoid_fold_pair_half_iff,subseteq}.
+    $\Apply{\monoidFoldPairSwapOp}{N}\in\funs{N\times N}{N\times N}$ by
+        \auto{monoid_fold_pair_swap_funs}.
+    Hence $\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}\in\funs{\Apply{\monoidFoldPairHalfOp}{N}}{N\times N}$ by
+        \auto{funs_restrl}.
+    $N\times N=\dom{\Apply{\monoidFoldPairSwapOp}{N}}$ by
+        \auto{monoid_fold_pair_swap,logical_graph_on_domain_dom}.
+    Hence $\Apply{\monoidFoldPairHalfOp}{N}\subseteq\dom{\Apply{\monoidFoldPairSwapOp}{N}}$.
+    Hence $\dom{\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}}=\Apply{\monoidFoldPairHalfOp}{N}$ by
+        \auto{funs_elim}.
+    Hence $\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}$ is a function by
+        \auto{funs_is_function}.
+    $\Apply{\monoidFoldPairSwapOp}{N}$ is a function by
+        \auto{funs_is_function}.
+    Show that for every $x\in\Apply{\monoidFoldPairHalfOp}{N}$ we have
+        $\apply{\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}}{x}\in\Apply{\monoidFoldPairUpperOp}{N}$.
+    \begin{subproof}
+        Fix $x\in\Apply{\monoidFoldPairHalfOp}{N}$.
+        $\apply{\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}}{x}=\apply{\Apply{\monoidFoldPairSwapOp}{N}}{x}$ by
+            \auto{restrl_of_function_apply}.
+        Follows by \auto{monoid_fold_pair_swap_maps_half}.
+    \end{subproof}
+    Hence $\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}\in\funs{\Apply{\monoidFoldPairHalfOp}{N}}{\Apply{\monoidFoldPairUpperOp}{N}}$ by \obv{funs_intro}.
+    Show that for all $u,v$ such that $u,v\in\Apply{\monoidFoldPairHalfOp}{N}$ and
+        $\apply{\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}}{u}=\apply{\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}}{v}$ we have $u=v$.
+    \begin{subproof}
+        Fix $u,v$.
+        Assume $u,v\in\Apply{\monoidFoldPairHalfOp}{N}$ and $\apply{\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}}{u}=\apply{\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}}{v}$.
+        $u,v\in N\times N$ by \auto{subseteq}.
+        $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{u}=\apply{\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}}{u}$ and
+            $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{v}=\apply{\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}}{v}$ by
+            \auto{restrl_of_function_apply}.
+        Hence $\apply{\Apply{\monoidFoldPairSwapOp}{N}}{u}
+            =\apply{\Apply{\monoidFoldPairSwapOp}{N}}{v}$.
+        Follows by \auto{monoid_fold_pair_swap_injective}.
+    \end{subproof}
+    Hence $\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}$ is injective by
+        \auto{injective_function}.
+    Show that for every $y\in\Apply{\monoidFoldPairUpperOp}{N}$ there exists $v\in\Apply{\monoidFoldPairHalfOp}{N}$ such that
+        $\apply{\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}}{v}=y$.
+    \begin{subproof}
+        Fix $y\in\Apply{\monoidFoldPairUpperOp}{N}$.
+        Take $v$ such that $v\in\Apply{\monoidFoldPairHalfOp}{N}$ and
+            $y=\apply{\Apply{\monoidFoldPairSwapOp}{N}}{v}$ by
+            \auto{monoid_fold_pair_swap_surjective}.
+        $\apply{\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}}{v}=\apply{\Apply{\monoidFoldPairSwapOp}{N}}{v}$ by
+            \auto{restrl_of_function_apply}.
+        Hence $\apply{\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}}{v}=y$.
+        Follows.
+    \end{subproof}
+    Hence $\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}\in\surj{\Apply{\monoidFoldPairHalfOp}{N}}{\Apply{\monoidFoldPairUpperOp}{N}}$ by \auto{surj}.
+    Hence $\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}\in\bijections{\Apply{\monoidFoldPairHalfOp}{N}}{\Apply{\monoidFoldPairUpperOp}{N}}$ by \obv{bijections}.
+\end{proof}
+
+\subsection{The sum reindexing and the two-halves decomposition}
+
+Along the bijection the sum over the larger half is the sum over the smaller half of
+the larger-half summand composed with the restricted transposition.  Substituting that
+into the split of the sum over the index set gives the two-halves decomposition: the
+sum over the index set is the ring sum of the sum over the smaller half of the
+restricted summand and the sum over the smaller half of the reindexed larger-half
+summand.  With the two summands of a pair opposite each pair would cancel; the
+cancellation itself is not proved here.
+
+\begin{lemma}\label{monoid_fold_pair_upper_sum_reindex}
+    Let $R$ be a commutative ring.
+    Let $N$ be a natural number.
+    Let $f\in\funs{\Apply{\monoidFoldPairUpperOp}{N}}{\carrier[R]}$.
+    Then
+        $\finiteSum{\AdditiveGroup{R}}{\Apply{\monoidFoldPairHalfOp}{N}}{
+                f\circ\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{
+                    \Apply{\monoidFoldPairHalfOp}{N}}}
+            =\finiteSum{\AdditiveGroup{R}}{\Apply{\monoidFoldPairUpperOp}{N}}{f}$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\AdditiveGroup{R}$ is a commutative group by
+        \obv{additive_group_is_exact_commutative_group}.
+    Hence $\AdditiveGroup{R}$ is a monoid by
+        \obv{commutative_group_is_group,group_is_monoid}.
+    For all $u,v\in\carrier[\AdditiveGroup{R}]$ we have
+        $\mul[\AdditiveGroup{R}](u,v)=\mul[\AdditiveGroup{R}](v,u)$ by
+        \obv{commutative_group_commutative}.
+    $\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{\Apply{\monoidFoldPairHalfOp}{N}}
+        \in\bijections{\Apply{\monoidFoldPairHalfOp}{N}}{
+            \Apply{\monoidFoldPairUpperOp}{N}}$ by
+        \auto{monoid_fold_pair_half_bijection}.
+    $\carrier[\AdditiveGroup{R}]=\carrier[R]$ by
+        \auto{additive_group_fields}.
+    $f\in\funs{\Apply{\monoidFoldPairUpperOp}{N}}{
+        \carrier[\AdditiveGroup{R}]}$ by
+        \auto{additive_group_fields}.
+    $\Apply{\monoidFoldPairHalfOp}{N}$ is finite and
+        $\Apply{\monoidFoldPairUpperOp}{N}$ is finite by
+        \auto{monoid_fold_pair_finite}.
+    Hence $\finiteFold{\AdditiveGroup{R}}{\Apply{\monoidFoldPairHalfOp}{N}}{
+            f\circ\restrl{\Apply{\monoidFoldPairSwapOp}{N}}{
+                \Apply{\monoidFoldPairHalfOp}{N}}}
+        =\finiteFold{\AdditiveGroup{R}}{\Apply{\monoidFoldPairUpperOp}{N}}{f}$ by
+        \auto{monoid_finite_fold_bijective_reindex}.
+    Follows by \auto{finite_sum_is_finite_fold}.
+\end{proof}
+\begin{lemma}\label{monoid_fold_pair_sum_two_halves}
+    Let $R$ be a commutative ring.
+    Let $N$ be a natural number.
+    Let $f\in\funs{\Apply{\monoidFoldPairIndexOp}{N}}{\carrier[R]}$.
+    Then
+        $\finiteSum{\AdditiveGroup{R}}{\Apply{\monoidFoldPairIndexOp}{N}}{f}
+            =\ringAdd[R](
+                \finiteSum{\AdditiveGroup{R}}{\Apply{\monoidFoldPairHalfOp}{N}}{
+                    \restrl{f}{\Apply{\monoidFoldPairHalfOp}{N}}},
+                \finiteSum{\AdditiveGroup{R}}{\Apply{\monoidFoldPairHalfOp}{N}}{
+                    \restrl{f}{\Apply{\monoidFoldPairUpperOp}{N}}\circ
+                    \restrl{\Apply{\monoidFoldPairSwapOp}{N}}{
+                        \Apply{\monoidFoldPairHalfOp}{N}}})$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\Apply{\monoidFoldPairHalfOp}{N}\subseteq
+        \Apply{\monoidFoldPairIndexOp}{N}$ by
+        \auto{monoid_fold_pair_half_iff,monoid_fold_pair_index_iff,
+            in_irrefl,subseteq}.
+    $\Apply{\monoidFoldPairUpperOp}{N}\subseteq
+        \Apply{\monoidFoldPairIndexOp}{N}$ by
+        \auto{monoid_fold_pair_upper_iff,monoid_fold_pair_index_iff,
+            in_irrefl,subseteq}.
+    $\restrl{f}{\Apply{\monoidFoldPairUpperOp}{N}}
+        \in\funs{\Apply{\monoidFoldPairUpperOp}{N}}{\carrier[R]}$ by
+        \auto{funs_restrl}.
+    Hence $\finiteSum{\AdditiveGroup{R}}{\Apply{\monoidFoldPairUpperOp}{N}}{
+            \restrl{f}{\Apply{\monoidFoldPairUpperOp}{N}}}
+        =\finiteSum{\AdditiveGroup{R}}{\Apply{\monoidFoldPairHalfOp}{N}}{
+            \restrl{f}{\Apply{\monoidFoldPairUpperOp}{N}}\circ
+            \restrl{\Apply{\monoidFoldPairSwapOp}{N}}{
+                \Apply{\monoidFoldPairHalfOp}{N}}}$ by
+        \auto{monoid_fold_pair_upper_sum_reindex}.
+    $\finiteSum{\AdditiveGroup{R}}{\Apply{\monoidFoldPairIndexOp}{N}}{f}
+        =\ringAdd[R](
+            \finiteSum{\AdditiveGroup{R}}{\Apply{\monoidFoldPairHalfOp}{N}}{
+                \restrl{f}{\Apply{\monoidFoldPairHalfOp}{N}}},
+            \finiteSum{\AdditiveGroup{R}}{\Apply{\monoidFoldPairUpperOp}{N}}{
+                \restrl{f}{\Apply{\monoidFoldPairUpperOp}{N}}})$ by
+        \auto{monoid_fold_pair_sum_split}.
+    Follows.
+\end{proof}

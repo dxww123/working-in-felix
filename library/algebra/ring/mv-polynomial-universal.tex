@@ -1,0 +1,2292 @@
+\import{algebra/ring/mv-polynomial.tex}
+\import{algebra/ring/isomorphism.tex}
+\import{algebra/ring/power.tex}
+\import{algebra/ring/finite-product-base.tex}
+\import{algebra/ring/finite-product-laws.tex}
+\import{algebra/ring/finite-product-align.tex}
+\import{algebra/ring/finite-product.tex}
+\import{algebra/monoid/finite-fold.tex}
+\import{algebra/polynomial/ring.tex}
+\import{algebra/polynomial/constant-variable.tex}
+\import{algebra/polynomial/constant-ring-hom.tex}
+\import{algebra/polynomial/change-of-ring.tex}
+\import{algebra/polynomial/evaluation-homomorphism.tex}
+\import{algebra/polynomial/polynomial-remove-point.tex}
+\import{logic/conditional.tex}
+\import{set/cons.tex}
+\import{set/inductive-definition.tex}
+\import{algebra/ring/multiplication-notation.tex}
+\import{nat/additive-monoid.tex}
+
+\section{Grading, universal evaluation, and variable adjoining}
+
+This chapter completes the multivariate polynomial interface with three
+fundamental constructions: the total-degree grading and homogeneous components
+on $\MvPolyRing{R}{I}$, the universal evaluation homomorphism
+$\MvPolyEval{R}{A}{I}{e}{v}$ characterizing $\MvPolyRing{R}{I}$ as the free
+commutative $R$-algebra on the indeterminate set $I$, and the canonical
+variable-adjoining isomorphism
+$\MvPolyRing{R}{\cons{x}{I}}\cong\PolynomialRing{\MvPolyRing{R}{I}}$ for
+$x\notin I$ that bridges multivariate polynomials to the existing univariate
+polynomial library.
+
+\subsection{Total degree and homogeneous components}
+
+The total degree of a multi-index $\alpha\in\MvMonomials{I}$ is the finite sum
+of its entries in the additive monoid $\naturalAdditionMonoid=(\naturals,+,0)$.  A
+polynomial is homogeneous of degree $d$ if every multi-index in its support has
+total degree $d$.
+
+\begin{definition}\label{mv_mon_deg}
+    % @doc total degree of a multi-index `\alpha \in \MvMonomials{I}` · finite sum of `\alpha(i)` over its finite support
+    % @render \deg_{\mathrm{mon}}(#2)
+    % @hide I
+    $\MvMonDeg{I}{\alpha}=
+        \finiteFold{\naturalAdditionMonoid}
+            {\supportOn{I}{\alpha}{\emptyset}}
+            {\restrl{\alpha}{\supportOn{I}{\alpha}{\emptyset}}}$.
+\end{definition}
+
+\begin{proposition}\label{mv_mon_deg_on_superset}
+    Let $\alpha\in\MvMonomials{I}$.
+    Suppose $F$ is finite and $\supportOn{I}{\alpha}{\emptyset}\subseteq F$ and
+        $F\subseteq I$.
+    Then $\MvMonDeg{I}{\alpha}
+        =\finiteFold{\naturalAdditionMonoid}{F}{\restrl{\alpha}{F}}$.
+\end{proposition}
+\begin{proof}
+    Let $M=\naturalAdditionMonoid$ and $S=\supportOn{I}{\alpha}{\emptyset}$.
+    $M$ is a monoid and for all $a,b\in\carrier[M]$ we have
+        $\mul[M](a,b)=\mul[M](b,a)$ by
+        \obv{natural_addition_monoid,natural_addition_monoid_commutative}.
+    $\carrier[M]=\naturals$ and $\neutral[M]=\emptyset$ by
+        \obv{natural_addition_monoid_fields}.
+    $\alpha\in\funs{I}{\naturals}$ by
+        \obv{mv_monomials,finitely_supported_functions_iff}.
+    $\restrl{\alpha}{F}\in\funs{F}{\naturals}$ by \obv{funs_restrl}.
+    Show that for every $i\in F\setminus S$ we have
+        $\apply{\restrl{\alpha}{F}}{i}=\neutral[M]$.
+    \begin{subproof}
+        Fix $i\in F\setminus S$.
+        $i\in F$ and $i\notin S$ by \obv{setminus_elim_left,setminus_elim_right}.
+        $i\in I$ by \obv{subseteq}.
+        $\alpha(i)=\emptyset$ by \auto{support_on_iff}.
+        $\alpha$ is a function and $\dom{\alpha}=I$ by
+            \obv{funs_is_function,funs_elim}.
+        $\apply{\restrl{\alpha}{F}}{i}=\alpha(i)$ by
+            \obv{restrl_of_function_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $S$ is finite by \obv{mv_monomials,finitely_supported_functions_iff}.
+    $\restrl{\alpha}{F}\in\funs{F}{\carrier[M]}$ by \auto{funs_restrl}.
+    $\alpha$ is a function by \obv{funs_is_function}.
+    $\restrl{\restrl{\alpha}{F}}{S}=\restrl{\alpha}{S}$ by
+        \obv{monoid_restriction_of_restriction}.
+    $\finiteFold{M}{F}{\restrl{\alpha}{F}}
+        =\finiteFold{M}{S}{\restrl{\restrl{\alpha}{F}}{S}}$ by
+        \obv{monoid_finite_fold_neutral_extension}.
+    Follows by \auto{mv_mon_deg}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_deg_type}
+    Let $\alpha\in\MvMonomials{I}$.
+    Then $\MvMonDeg{I}{\alpha}\in\naturals$.
+\end{proposition}
+\begin{proof}
+    Let $M=\naturalAdditionMonoid$ and $S=\supportOn{I}{\alpha}{\emptyset}$.
+    $M$ is a monoid and for all $a,b\in\carrier[M]$ we have
+        $\mul[M](a,b)=\mul[M](b,a)$ by
+        \obv{natural_addition_monoid,natural_addition_monoid_commutative}.
+    $\carrier[M]=\naturals$ by \obv{natural_addition_monoid_fields}.
+    $\alpha\in\funs{I}{\naturals}$ and $S$ is finite by
+        \obv{mv_monomials,finitely_supported_functions_iff}.
+    $S\subseteq I$ by \obv{support_on_subseteq}.
+    $\restrl{\alpha}{S}\in\funs{S}{\carrier[M]}$ by \obv{funs_restrl}.
+    Follows by \auto{mv_mon_deg,monoid_finite_fold_canonical}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_deg_zero}
+    $\MvMonDeg{I}{\MvMonZero{I}}=\emptyset$.
+\end{proposition}
+\begin{proof}
+    Let $M=\naturalAdditionMonoid$.
+    $M$ is a monoid and for all $a,b\in\carrier[M]$ we have
+        $\mul[M](a,b)=\mul[M](b,a)$ by
+        \obv{natural_addition_monoid,natural_addition_monoid_commutative}.
+    $\carrier[M]=\naturals$ and $\neutral[M]=\emptyset$ by
+        \obv{natural_addition_monoid_fields}.
+    $\supportOn{I}{\MvMonZero{I}}{\emptyset}=\emptyset$ by
+        \auto{setext,support_on_iff,mv_mon_zero_apply,emptyset}.
+    $\restrl{\MvMonZero{I}}{\emptyset}\in\funs{\emptyset}{\carrier[M]}$ by
+        \auto{mv_mon_zero_type,mv_monomials,finitely_supported_functions_iff,
+            emptyset_subseteq,funs_restrl}.
+    Follows by \auto{mv_mon_deg,monoid_finite_fold_empty}.
+\end{proof}
+
+\begin{lemma}[Degree of a pure power]\label{mv_mon_deg_point_mass}
+    Let $i\in I$ and $d\in\naturals$.
+    Let $u=\pointMass{I}{\naturals}{0}{i}{d}$.
+    Then $u\in\MvMonomials{I}$ and $\MvMonDeg{I}{u}=d$.
+\end{lemma}
+\begin{proof}
+    $0\in\naturals$ by \obv{omega_empty}.
+    $u\in\MvMonomials{I}$ by \auto{mv_monomials,point_mass_finitely_supported}.
+    $u\in\funs{I}{\naturals}$ by \auto{mv_monomials,finitely_supported_functions_iff}.
+    $\supportOn{I}{u}{0}\subseteq\{i\}$ by
+        \auto{subseteq,support_on_iff,singleton_iff,point_mass_other}.
+    Let $M=\naturalAdditionMonoid$ and $v=\restrl{u}{\{i\}}$.
+    $\{i\}\subseteq I$ and $\{i\}$ is finite by \obv{singleton_subset_intro,singleton_is_finite}.
+    $\MvMonDeg{I}{u}=\finiteFold{M}{\{i\}}{v}$ by \obv{mv_mon_deg_on_superset}.
+    $M$ is a monoid and $\carrier[M]=\naturals$ and for all $a,b\in\carrier[M]$ we have
+        $\mul[M](a,b)=\mul[M](b,a)$ by
+        \auto{natural_addition_monoid,natural_addition_monoid_fields,natural_addition_monoid_commutative}.
+    $v\in\funs{\{i\}}{\carrier[M]}$ by \auto{funs_restrl}.
+    $v(i)=d$ by \auto{restrl_apply,funs_elim,singleton_intro,point_mass_selected}.
+    Follows by \auto{monoid_finite_fold_singleton}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_deg_single}
+    Let $i\in I$.
+    Then $\MvMonDeg{I}{\MvMonSingle{I}{i}}=1$.
+\end{proposition}
+\begin{proof}
+    $1\in\naturals$ by \auto{omega_successor,omega_empty}.
+    Follows by \auto{mv_mon_single,mv_mon_deg_point_mass}.
+\end{proof}
+
+\begin{theorem}\label{mv_mon_deg_add}
+    Let $\alpha,\beta\in\MvMonomials{I}$.
+    Then $\MvMonDeg{I}{\MvMonAdd{I}{\alpha}{\beta}}
+        =\MvMonDeg{I}{\alpha}+\MvMonDeg{I}{\beta}$.
+\end{theorem}
+\begin{proof}
+    Let $M=\naturalAdditionMonoid$.
+    $M$ is a monoid and for all $a,b\in\carrier[M]$ we have
+        $\mul[M](a,b)=\mul[M](b,a)$ by
+        \obv{natural_addition_monoid,natural_addition_monoid_commutative}.
+    $\carrier[M]=\naturals$ by \obv{natural_addition_monoid_fields}.
+    $\alpha,\beta\in\funs{I}{\naturals}$ and
+        $\supportOn{I}{\alpha}{\emptyset}$ is finite and
+        $\supportOn{I}{\beta}{\emptyset}$ is finite by
+        \obv{mv_monomials,finitely_supported_functions_iff}.
+    Let $F=\supportOn{I}{\alpha}{\emptyset}\union\supportOn{I}{\beta}{\emptyset}$.
+    $F$ is finite by \obv{union_of_finite_is_finite}.
+    $\supportOn{I}{\alpha}{\emptyset}\subseteq I$ and
+        $\supportOn{I}{\beta}{\emptyset}\subseteq I$ by
+        \obv{support_on_subseteq}.
+    Hence $F\subseteq I$ by \auto{union_iff,subseteq}.
+    Let $\gamma=\MvMonAdd{I}{\alpha}{\beta}$.
+    $\gamma\in\MvMonomials{I}$ by \obv{mv_mon_add_type}.
+    $\gamma\in\funs{I}{\naturals}$ by
+        \obv{mv_monomials,finitely_supported_functions_iff}.
+    Show that $\supportOn{I}{\gamma}{\emptyset}\subseteq F$.
+    \begin{subproof}
+        Show that every element of $\supportOn{I}{\gamma}{\emptyset}$ is an
+            element of $F$.
+        \begin{subproof}
+            Fix $i\in\supportOn{I}{\gamma}{\emptyset}$.
+            $i\in I$ and $\gamma(i)\neq\emptyset$ by \obv{support_on_iff}.
+            $\gamma(i)=\alpha(i)+\beta(i)$ by \obv{mv_mon_add_apply}.
+            $0\in\naturals$ by notion.
+            \begin{byCase}
+                \caseOf{$\alpha(i)\neq\emptyset$.}
+                    $i\in\supportOn{I}{\alpha}{\emptyset}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+                \caseOf{$\alpha(i)=\emptyset$.}
+                    Show that $\beta(i)\neq\emptyset$.
+                    \begin{subproof}
+                        Assume $\beta(i)=\emptyset$.
+                        $\emptyset+\emptyset=\emptyset$ by
+                            \obv{num_addition_zero_left}.
+                        Contradiction.
+                    \end{subproof}
+                    $i\in\supportOn{I}{\beta}{\emptyset}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $\MvMonDeg{I}{\alpha}=\finiteFold{M}{F}{\restrl{\alpha}{F}}$ and
+        $\MvMonDeg{I}{\beta}=\finiteFold{M}{F}{\restrl{\beta}{F}}$ and
+        $\MvMonDeg{I}{\gamma}=\finiteFold{M}{F}{\restrl{\gamma}{F}}$ by
+        \auto{mv_mon_deg_on_superset,union_iff,subseteq}.
+    $\restrl{\alpha}{F},\restrl{\beta}{F},\restrl{\gamma}{F}
+        \in\funs{F}{\carrier[M]}$ by \obv{funs_restrl}.
+    $\alpha$, $\beta$, and $\gamma$ are functions and $\dom{\alpha}=I$ and
+        $\dom{\beta}=I$ and $\dom{\gamma}=I$ by
+        \obv{funs_is_function,funs_elim}.
+    Let $h=\monoidPointwiseMul{M}{F}{\restrl{\alpha}{F}}{\restrl{\beta}{F}}$.
+    $h\in\funs{F}{\carrier[M]}$ by \obv{monoid_pointwise_mul_type}.
+    Show that for every $i\in F$ we have $\apply{\restrl{\gamma}{F}}{i}=h(i)$.
+    \begin{subproof}
+        Fix $i\in F$.
+        $i\in I$ by \obv{subseteq}.
+        $\alpha(i),\beta(i)\in\naturals$ by \obv{funs_type_apply}.
+        $\apply{\restrl{\alpha}{F}}{i}=\alpha(i)$ and
+            $\apply{\restrl{\beta}{F}}{i}=\beta(i)$ and
+            $\apply{\restrl{\gamma}{F}}{i}=\gamma(i)$ by
+            \obv{restrl_of_function_apply}.
+        $h(i)=\mul[M](\apply{\restrl{\alpha}{F}}{i},
+            \apply{\restrl{\beta}{F}}{i})$ by \obv{monoid_pointwise_mul_apply}.
+        Hence $h(i)=\mul[M](\alpha(i),\beta(i))$ by \auto.
+        Follows by \auto{mv_mon_add_apply,natural_addition_monoid_apply}.
+    \end{subproof}
+    $\finiteFold{M}{F}{\restrl{\gamma}{F}}=\finiteFold{M}{F}{h}$ by
+        \auto{monoid_finite_fold_pointwise_congr}.
+    $\finiteFold{M}{F}{h}=\mul[M](\finiteFold{M}{F}{\restrl{\alpha}{F}},
+        \finiteFold{M}{F}{\restrl{\beta}{F}})$ by
+        \obv{monoid_finite_fold_pointwise_mul}.
+    $\MvMonDeg{I}{\alpha},\MvMonDeg{I}{\beta}\in\naturals$ by
+        \obv{mv_mon_deg_type}.
+    Follows by \auto{natural_addition_monoid_apply}.
+\end{proof}
+
+\begin{definition}\label{mv_poly_is_homogeneous}
+    % @doc homogeneous multivariate polynomial of total degree `d` · every multi-index in the support of `f` has total degree `d`
+    $f$ is homogeneous of degree $d$ over $R$ on $I$ iff
+    \begin{itemize}
+        \item $R$ is a ring
+        \item $d\in\naturals$
+        \item $f\in\MvPolyCarrier{R}{I}$
+        \item for every $\alpha\in\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ we
+            have $\MvMonDeg{I}{\alpha}=d$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}\label{mv_poly_homog_part}
+    % @doc homogeneous component of total degree `d` of a multivariate polynomial `f`
+    % @render (#4)_{(#3)}
+    % @hide R I
+    $\MvPolyHomogPart{R}{I}{d}{f}=
+        \graphOnDomainOp{\MvMonomials{I}}{\alpha}{\Apply{\logicalIfSetOp}{
+                \MvMonDeg{I}{\alpha}=d,f(\alpha),\ringZero[R]}}$.
+\end{definition}
+
+\begin{proposition}\label{mv_poly_homog_part_apply}
+    Let $\alpha\in\MvMonomials{I}$.
+    Then $\apply{\MvPolyHomogPart{R}{I}{d}{f}}{\alpha}
+        =\Apply{\logicalIfSetOp}{\MvMonDeg{I}{\alpha}=d,f(\alpha),\ringZero[R]}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{mv_poly_homog_part,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_homog_part_is_homogeneous}
+    Let $R$ be a ring and $d\in\naturals$.
+    Let $f\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyHomogPart{R}{I}{d}{f}$ is homogeneous of degree $d$ over $R$
+        on $I$.
+\end{proposition}
+\begin{proof}
+    $f\in\funs{\MvMonomials{I}}{\carrier[R]}$ and
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    Let $h=\MvPolyHomogPart{R}{I}{d}{f}$.
+    Show that $h\in\funs{\MvMonomials{I}}{\carrier[R]}$.
+    \begin{subproof}
+        Show that for every $\alpha\in\MvMonomials{I}$ we have
+            $\Apply{\logicalIfSetOp}{\MvMonDeg{I}{\alpha}=d,f(\alpha),
+                \ringZero[R]}\in\carrier[R]$.
+        \begin{subproof}
+            Fix $\alpha\in\MvMonomials{I}$.
+            $f(\alpha),\ringZero[R]\in\carrier[R]$ by
+                \obv{funs_type_apply,ring_zero_type}.
+            \begin{byCase}
+                \caseOf{$\MvMonDeg{I}{\alpha}=d$.}
+                    Follows by \auto{logical_if_set_true}.
+                \caseOf{$\MvMonDeg{I}{\alpha}\neq d$.}
+                    Follows by \auto{logical_if_set_false}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{mv_poly_homog_part,logical_graph_on_domain_type}.
+    \end{subproof}
+    Show that $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}
+        \subseteq\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ and
+        for every $\alpha\in\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$ we
+            have $\MvMonDeg{I}{\alpha}=d$.
+    \begin{subproof}
+        Show that for every $\alpha\in\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$
+            we have $\alpha\in\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ and
+            $\MvMonDeg{I}{\alpha}=d$.
+        \begin{subproof}
+            Fix $\alpha\in\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$.
+            $\alpha\in\MvMonomials{I}$ and $h(\alpha)\neq\ringZero[R]$ by
+                \obv{support_on_iff}.
+            Show that $\MvMonDeg{I}{\alpha}=d$.
+            \begin{subproof}
+                Suppose not.
+                $h(\alpha)=\ringZero[R]$ by
+                    \auto{mv_poly_homog_part_apply,logical_if_set_false}.
+                Contradiction.
+            \end{subproof}
+            $h(\alpha)=f(\alpha)$ by
+                \auto{mv_poly_homog_part_apply,logical_if_set_true}.
+            $\alpha\in\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ by
+                \auto{support_on_iff}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{subseteq}.
+    \end{subproof}
+    $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$ is finite by
+        \obv{subseteq_finite_is_finite}.
+    Hence $h\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    Follows by \obv{mv_poly_is_homogeneous}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_homog_part_add}
+    Let $R$ be a ring and $d\in\naturals$.
+    Let $f,g\in\MvPolyCarrier{R}{I}$.
+    Then $\MvPolyHomogPart{R}{I}{d}{\MvPolyAdd{R}{I}{f}{g}}
+        =\MvPolyAdd{R}{I}{\MvPolyHomogPart{R}{I}{d}{f}}
+            {\MvPolyHomogPart{R}{I}{d}{g}}$.
+\end{proposition}
+\begin{proof}
+    $\MvPolyAdd{R}{I}{f}{g}\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_add_type}.
+    $\MvPolyHomogPart{R}{I}{d}{f},\MvPolyHomogPart{R}{I}{d}{g},
+        \MvPolyHomogPart{R}{I}{d}{\MvPolyAdd{R}{I}{f}{g}}
+        \in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_homog_part_is_homogeneous,mv_poly_is_homogeneous}.
+    $\MvPolyAdd{R}{I}{\MvPolyHomogPart{R}{I}{d}{f}}
+        {\MvPolyHomogPart{R}{I}{d}{g}}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_poly_add_type}.
+    $\ringZero[R]\in\carrier[R]$ by \obv{ring_zero_type}.
+    Show that for every $\alpha\in\MvMonomials{I}$ we have
+        $\apply{\MvPolyHomogPart{R}{I}{d}{\MvPolyAdd{R}{I}{f}{g}}}{\alpha}
+        =\apply{\MvPolyAdd{R}{I}{\MvPolyHomogPart{R}{I}{d}{f}}
+            {\MvPolyHomogPart{R}{I}{d}{g}}}{\alpha}$.
+    \begin{subproof}
+        Fix $\alpha\in\MvMonomials{I}$.
+        \begin{byCase}
+            \caseOf{$\MvMonDeg{I}{\alpha}=d$.}
+                Follows by
+                    \auto{mv_poly_homog_part_apply,mv_poly_add_apply,
+                        logical_if_set_true}.
+            \caseOf{$\MvMonDeg{I}{\alpha}\neq d$.}
+                $\ringZero[R]+_{R}\ringZero[R]=\ringZero[R]$ by
+                    \obv{ring_add_zero_left}.
+                Follows by
+                    \auto{mv_poly_homog_part_apply,mv_poly_add_apply,
+                        logical_if_set_false}.
+        \end{byCase}
+    \end{subproof}
+    Follows by \obv{mv_poly_carrier,finitely_supported_function_extensionality}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_homogeneous_mul}
+    Let $R$ be a ring and $d,e\in\naturals$.
+    Suppose $f$ is homogeneous of degree $d$ over $R$ on $I$ and
+        $g$ is homogeneous of degree $e$ over $R$ on $I$.
+    Then $\MvPolyMul{R}{I}{f}{g}$ is homogeneous of degree $d+e$ over $R$ on $I$.
+\end{theorem}
+\begin{proof}
+    $f,g\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_is_homogeneous}.
+    $d+e\in\naturals$ by \obv{num_addition_on_naturals}.
+    Let $h=\MvPolyMul{R}{I}{f}{g}$.
+    $h\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_mul_type}.
+    Show that for every $\gamma\in\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$
+        we have $\MvMonDeg{I}{\gamma}=d+e$.
+    \begin{subproof}
+        Fix $\gamma\in\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$.
+        $\gamma\in\MvMonomials{I}$ and $h(\gamma)\neq\ringZero[R]$ by
+            \obv{support_on_iff}.
+        Let $P=\mvPolyMulPairSet{R}{I}{f}{g}{\gamma}$.
+        Show that $P\neq\emptyset$.
+        \begin{subproof}
+            Assume $P=\emptyset$.
+            $P$ is finite by \auto{emptyset_is_finite}.
+            Let $K=\graphOnDomainOp{P}{p}{f(\fst{p})*_{R}g(\snd{p})}$.
+            $K\in\funs{P}{\carrier[R]}$ by
+                \auto{logical_graph_on_domain_type,emptyset}.
+            For every $p\in P$ we have $K(p)=\ringZero[R]$ by \auto{emptyset}.
+            $h(\gamma)=\finiteSum{\AdditiveGroup{R}}{P}{K}$ by
+                \auto{mv_poly_mul,logical_graph_on_domain_apply}.
+            Hence $h(\gamma)=\ringZero[R]$ by \obv{ring_finite_sum_zero}.
+            Contradiction.
+        \end{subproof}
+        Take $p$ such that $p\in P$ by \auto{setext,emptyset}.
+        $p\in\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}
+            \times\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ and
+            $\MvMonAdd{I}{\fst{p}}{\snd{p}}=\gamma$ by
+            \obv{mv_poly_mul_pair_set}.
+        $\fst{p}\in\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ and
+            $\snd{p}\in\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ by
+            \obv{fst_type,snd_type}.
+        $\fst{p},\snd{p}\in\MvMonomials{I}$ by
+            \obv{support_on_subseteq,subseteq}.
+        $\MvMonDeg{I}{\fst{p}}=d$ and $\MvMonDeg{I}{\snd{p}}=e$ by
+            \obv{mv_poly_is_homogeneous}.
+        Follows by \auto{mv_mon_deg_add}.
+    \end{subproof}
+    Follows by \obv{mv_poly_is_homogeneous}.
+\end{proof}
+
+\subsection{Monomial evaluation and monomial powers}
+
+Given a commutative ring $A$ and an assignment $v\in\funs{I}{\carrier[A]}$, the
+evaluation $\MvMonEval{A}{I}{v}{\alpha}$ of a multi-index
+$\alpha\in\MvMonomials{I}$ is the finite product
+$\prod_{i\in\mathrm{supp}(\alpha)} v(i)^{\alpha(i)}$ in $\MultiplicativeMonoid{A}$.
+
+\begin{definition}\label{mv_mon_eval}
+    % @doc evaluation of a multi-index `\alpha` at an assignment `v : I -> carrier[A]` · finite product of `v(i)^{\alpha(i)}` over the support of `\alpha`
+    % @render #3^{#4}
+    % @hide A I
+    $\MvMonEval{A}{I}{v}{\alpha}=
+        \finiteProduct{\MultiplicativeMonoid{A}}
+            {\supportOn{I}{\alpha}{\emptyset}}
+            {\graphOnDomainOp{\supportOn{I}{\alpha}{\emptyset}}{i}{\ringPower{A}{v(i)}{\alpha(i)}}}$.
+\end{definition}
+
+\begin{proposition}\label{mv_mon_eval_on_superset}
+    Let $A$ be a commutative ring.
+    Let $v\in\funs{I}{\carrier[A]}$ and $\alpha\in\MvMonomials{I}$.
+    Suppose $F$ is finite and $\supportOn{I}{\alpha}{\emptyset}\subseteq F$ and
+        $F\subseteq I$.
+    Then $\MvMonEval{A}{I}{v}{\alpha}
+        =\finiteProduct{\MultiplicativeMonoid{A}}{F}
+            {\graphOnDomainOp{F}{i}{\ringPower{A}{v(i)}{\alpha(i)}}}$.
+\end{proposition}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $S=\supportOn{I}{\alpha}{\emptyset}$.
+    $\alpha\in\funs{I}{\naturals}$ and $S$ is finite by
+        \obv{mv_monomials,finitely_supported_functions_iff}.
+    Let $H=\graphOnDomainOp{F}{i}{\ringPower{A}{v(i)}{\alpha(i)}}$.
+    Let $K=\graphOnDomainOp{S}{i}{\ringPower{A}{v(i)}{\alpha(i)}}$.
+    Show that for every $i\in F$ we have $\ringPower{A}{v(i)}{\alpha(i)}\in\carrier[A]$.
+    \begin{subproof}
+        Fix $i\in F$.
+        $i\in I$ by \obv{subseteq}.
+        $v(i)\in\carrier[A]$ and $\alpha(i)\in\naturals$ by \obv{funs_type_apply}.
+        Follows by \obv{ring_power_type}.
+    \end{subproof}
+    $H\in\funs{F}{\carrier[A]}$ by \auto{logical_graph_on_domain_type}.
+    $K\in\funs{S}{\carrier[A]}$ by \auto{logical_graph_on_domain_type,subseteq}.
+    Show that for every $i\in F\setminus S$ we have $H(i)=\ringOne[A]$.
+    \begin{subproof}
+        Fix $i\in F\setminus S$.
+        $i\in F$ and $i\notin S$ by \obv{setminus_elim_left,setminus_elim_right}.
+        $i\in I$ by \obv{subseteq}.
+        $\alpha(i)=\emptyset$ by \auto{support_on_iff}.
+        $H(i)=\ringPower{A}{v(i)}{\alpha(i)}$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{ring_power_zero}.
+    \end{subproof}
+    $\finiteProduct{\MultiplicativeMonoid{A}}{F}{H}
+        =\finiteProduct{\MultiplicativeMonoid{A}}{S}{\restrl{H}{S}}$ by
+        \obv{ring_finite_product_neutral_extension}.
+    $\restrl{H}{S}\in\funs{S}{\carrier[A]}$ by \obv{funs_restrl}.
+    $H$ is a function and $\dom{H}=F$ by \obv{funs_is_function,funs_elim}.
+    Show that for every $i\in S$ we have $\apply{\restrl{H}{S}}{i}=K(i)$.
+    \begin{subproof}
+        Fix $i\in S$.
+        $i\in F$ by \obv{subseteq}.
+        $\apply{\restrl{H}{S}}{i}=H(i)$ by \obv{restrl_of_function_apply}.
+        Follows by \auto{logical_graph_on_domain_apply}.
+    \end{subproof}
+    $\finiteProduct{\MultiplicativeMonoid{A}}{S}{\restrl{H}{S}}
+        =\finiteProduct{\MultiplicativeMonoid{A}}{S}{K}$ by
+        \auto{ring_finite_product_congr}.
+    Follows by \auto{mv_mon_eval}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_eval_type}
+    Let $A$ be a commutative ring.
+    Let $v\in\funs{I}{\carrier[A]}$ and $\alpha\in\MvMonomials{I}$.
+    Then $\MvMonEval{A}{I}{v}{\alpha}\in\carrier[A]$.
+\end{proposition}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $M=\MultiplicativeMonoid{A}$ and $S=\supportOn{I}{\alpha}{\emptyset}$.
+    $M$ is a monoid by \obv{multiplicative_monoid_is_exact_monoid}.
+    For all $a,b\in\carrier[M]$ we have $\mul[M](a,b)=\mul[M](b,a)$ by
+        \auto{multiplicative_monoid_fields,commutative_ring_mul_commutative}.
+    $\alpha\in\funs{I}{\naturals}$ and $S$ is finite by
+        \obv{mv_monomials,finitely_supported_functions_iff}.
+    $S\subseteq I$ by \obv{support_on_subseteq}.
+    Let $K=\graphOnDomainOp{S}{i}{\ringPower{A}{v(i)}{\alpha(i)}}$.
+    Show that for every $i\in S$ we have $\ringPower{A}{v(i)}{\alpha(i)}\in\carrier[A]$.
+    \begin{subproof}
+        Fix $i\in S$.
+        $i\in I$ by \obv{subseteq}.
+        $v(i)\in\carrier[A]$ and $\alpha(i)\in\naturals$ by \obv{funs_type_apply}.
+        Follows by \obv{ring_power_type}.
+    \end{subproof}
+    $K\in\funs{S}{\carrier[M]}$ by
+        \auto{logical_graph_on_domain_type,multiplicative_monoid_fields}.
+    $\finiteFold{M}{S}{K}\in\carrier[M]$ by \obv{monoid_finite_fold_canonical}.
+    Follows by
+        \auto{mv_mon_eval,finite_product_is_finite_fold,
+            multiplicative_monoid_fields}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_eval_zero}
+    Let $A$ be a commutative ring.
+    Let $v\in\funs{I}{\carrier[A]}$.
+    Then $\MvMonEval{A}{I}{v}{\MvMonZero{I}}=\ringOne[A]$.
+\end{proposition}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    $\supportOn{I}{\MvMonZero{I}}{\emptyset}=\emptyset$ by
+        \auto{setext,support_on_iff,mv_mon_zero_apply,emptyset}.
+    Let $K=\graphOnDomainOp{\emptyset}{i}{\ringPower{A}{v(i)}{\apply{\MvMonZero{I}}{i}}}$.
+    $K\in\funs{\emptyset}{\carrier[A]}$ by
+        \auto{logical_graph_on_domain_type,emptyset}.
+    Follows by \auto{mv_mon_eval,ring_finite_product_empty}.
+\end{proof}
+
+\begin{proposition}\label{mv_mon_eval_single}
+    Let $A$ be a commutative ring.
+    Let $v\in\funs{I}{\carrier[A]}$ and $i\in I$.
+    Then $\MvMonEval{A}{I}{v}{\MvMonSingle{I}{i}}=v(i)$.
+\end{proposition}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    $0\in\naturals$ and $1\in\naturals$ and $1\neq\emptyset$ by
+        \obv{omega_empty,omega_successor,suc_neq_emptyset}.
+    $\supportOn{I}{\MvMonSingle{I}{i}}{\emptyset}=\{i\}$ by
+        \auto{setext,support_on_iff,singleton_iff,
+            mv_mon_single_apply_same,mv_mon_single_apply_other}.
+    Let $K=\graphOnDomainOp{\{i\}}{j}{\ringPower{A}{v(j)}{\apply{\MvMonSingle{I}{i}}{j}}}$.
+    $v(i)\in\carrier[A]$ by \obv{funs_type_apply}.
+    $\ringPower{A}{v(i)}{\apply{\MvMonSingle{I}{i}}{i}}=\ringPower{A}{v(i)}{1}$ by
+        \obv{mv_mon_single_apply_same}.
+    $\ringPower{A}{v(i)}{1}=v(i)$ by \obv{ring_power_one}.
+    $K\in\funs{\{i\}}{\carrier[A]}$ by
+        \auto{logical_graph_on_domain_type,singleton_iff}.
+    $K(i)=v(i)$ by \auto{logical_graph_on_domain_apply,singleton_intro}.
+    Follows by \auto{mv_mon_eval,ring_finite_product_singleton}.
+\end{proof}
+
+\begin{theorem}\label{mv_mon_eval_add}
+    Let $A$ be a commutative ring.
+    Let $v\in\funs{I}{\carrier[A]}$ and $\alpha,\beta\in\MvMonomials{I}$.
+    Then $\MvMonEval{A}{I}{v}{\MvMonAdd{I}{\alpha}{\beta}}
+        =\MvMonEval{A}{I}{v}{\alpha}*_{A}\MvMonEval{A}{I}{v}{\beta}$.
+\end{theorem}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    $\alpha,\beta\in\funs{I}{\naturals}$ and
+        $\supportOn{I}{\alpha}{\emptyset}$ is finite and
+        $\supportOn{I}{\beta}{\emptyset}$ is finite by
+        \obv{mv_monomials,finitely_supported_functions_iff}.
+    Let $F=\supportOn{I}{\alpha}{\emptyset}\union\supportOn{I}{\beta}{\emptyset}$.
+    $F$ is finite by \obv{union_of_finite_is_finite}.
+    $\supportOn{I}{\alpha}{\emptyset}\subseteq I$ and
+        $\supportOn{I}{\beta}{\emptyset}\subseteq I$ by
+        \obv{support_on_subseteq}.
+    Hence $F\subseteq I$ by \auto{union_iff,subseteq}.
+    Let $\gamma=\MvMonAdd{I}{\alpha}{\beta}$.
+    $\gamma\in\MvMonomials{I}$ by \obv{mv_mon_add_type}.
+    Show that $\supportOn{I}{\gamma}{\emptyset}\subseteq F$.
+    \begin{subproof}
+        Show that every element of $\supportOn{I}{\gamma}{\emptyset}$ is an
+            element of $F$.
+        \begin{subproof}
+            Fix $i\in\supportOn{I}{\gamma}{\emptyset}$.
+            $i\in I$ and $\gamma(i)\neq\emptyset$ by \obv{support_on_iff}.
+            $\gamma(i)=\alpha(i)+\beta(i)$ by \obv{mv_mon_add_apply}.
+            $0\in\naturals$ by notion.
+            \begin{byCase}
+                \caseOf{$\alpha(i)\neq\emptyset$.}
+                    $i\in\supportOn{I}{\alpha}{\emptyset}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+                \caseOf{$\alpha(i)=\emptyset$.}
+                    Show that $\beta(i)\neq\emptyset$.
+                    \begin{subproof}
+                        Assume $\beta(i)=\emptyset$.
+                        $\emptyset+\emptyset=\emptyset$ by
+                            \obv{num_addition_zero_left}.
+                        Contradiction.
+                    \end{subproof}
+                    $i\in\supportOn{I}{\beta}{\emptyset}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    Let $H_1=\graphOnDomainOp{F}{i}{\ringPower{A}{v(i)}{\alpha(i)}}$.
+    Let $H_2=\graphOnDomainOp{F}{i}{\ringPower{A}{v(i)}{\beta(i)}}$.
+    Let $H_3=\graphOnDomainOp{F}{i}{\ringPower{A}{v(i)}{\gamma(i)}}$.
+    $\MvMonEval{A}{I}{v}{\alpha}
+        =\finiteProduct{\MultiplicativeMonoid{A}}{F}{H_1}$ and
+        $\MvMonEval{A}{I}{v}{\beta}
+        =\finiteProduct{\MultiplicativeMonoid{A}}{F}{H_2}$ and
+        $\MvMonEval{A}{I}{v}{\gamma}
+        =\finiteProduct{\MultiplicativeMonoid{A}}{F}{H_3}$ by
+        \auto{mv_mon_eval_on_superset,union_iff,subseteq}.
+    $\gamma\in\funs{I}{\naturals}$ by
+        \obv{mv_monomials,finitely_supported_functions_iff}.
+    Show that for every $i\in F$ we have
+        $\ringPower{A}{v(i)}{\alpha(i)}\in\carrier[A]$ and
+        $\ringPower{A}{v(i)}{\beta(i)}\in\carrier[A]$ and
+        $\ringPower{A}{v(i)}{\gamma(i)}\in\carrier[A]$.
+    \begin{subproof}
+        Fix $i\in F$.
+        $i\in I$ by \obv{subseteq}.
+        $v(i)\in\carrier[A]$ and
+            $\alpha(i),\beta(i),\gamma(i)\in\naturals$ by \obv{funs_type_apply}.
+        Follows by \obv{ring_power_type}.
+    \end{subproof}
+    $H_1,H_2,H_3\in\funs{F}{\carrier[A]}$ by \auto{logical_graph_on_domain_type}.
+    Let $M=\MultiplicativeMonoid{A}$.
+    $M$ is a monoid by \obv{multiplicative_monoid_is_exact_monoid}.
+    $M$ is a magma by \obv{monoid_is_magma}.
+    $H_1,H_2\in\funs{F}{\carrier[M]}$ by \auto{multiplicative_monoid_fields}.
+    Let $H=\monoidPointwiseMul{M}{F}{H_1}{H_2}$.
+    $H\in\funs{F}{\carrier[A]}$ by
+        \auto{monoid_pointwise_mul_type,multiplicative_monoid_fields}.
+    Show that for every $i\in F$ we have $H_3(i)=H(i)$.
+    \begin{subproof}
+        Fix $i\in F$.
+        $i\in I$ by \obv{subseteq}.
+        $v(i)\in\carrier[A]$ and $\alpha(i),\beta(i)\in\naturals$ by
+            \obv{funs_type_apply}.
+        $H_1(i)=\ringPower{A}{v(i)}{\alpha(i)}$ and
+            $H_2(i)=\ringPower{A}{v(i)}{\beta(i)}$ and
+            $H_3(i)=\ringPower{A}{v(i)}{\gamma(i)}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $H(i)=\mul[M](H_1(i),H_2(i))$ by \auto{monoid_pointwise_mul_apply}.
+        Hence $H(i)=H_1(i)*_{A}H_2(i)$ by
+            \auto{multiplicative_monoid_fields}.
+        $\gamma(i)=\alpha(i)+\beta(i)$ by \obv{mv_mon_add_apply}.
+        Follows by \auto{ring_power_addition}.
+    \end{subproof}
+    $\finiteProduct{M}{F}{H_3}=\finiteProduct{M}{F}{H}$ by
+        \auto{ring_finite_product_congr}.
+    $\finiteProduct{M}{F}{H}
+        =\finiteProduct{M}{F}{H_1}*_{A}\finiteProduct{M}{F}{H_2}$ by
+        \obv{ring_finite_product_mul}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_X_power_monomial}
+    Let $R$ be a ring, $i\in I$, and $n\in\naturals$.
+    Let $P=\MvPolyRing{R}{I}$.
+    Then $\ringPower{P}{\MvPolyX{R}{I}{i}}{n}
+        =\MvPolyMonomial{R}{I}{\pointMass{I}{\naturals}{\emptyset}{i}{n}}{\ringOne[R]}$.
+\end{proposition}
+\begin{proof}
+    $P$ is an exact ring by \obv{mv_poly_ring_is_exact}.
+    $0\in\naturals$ and $1\in\naturals$ by
+        \obv{omega_empty,omega_successor}.
+    $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+    $\MvPolyX{R}{I}{i}\in\carrier[P]$ by
+        \auto{mv_poly_X_type,mv_poly_ring_fields}.
+    Let $C=\{k\in\naturals\mid
+        \ringPower{P}{\MvPolyX{R}{I}{i}}{k}
+            =\MvPolyMonomial{R}{I}{\pointMass{I}{\naturals}{\emptyset}{i}{k}}{\ringOne[R]}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $\pointMass{I}{\naturals}{\emptyset}{i}{\emptyset}\in\MvMonomials{I}$ and
+            $\MvMonZero{I}\in\MvMonomials{I}$ by
+            \obv{mv_monomials,point_mass_finitely_supported,mv_mon_zero_type}.
+        Show that for every $j\in I$ we have
+            $\apply{\pointMass{I}{\naturals}{\emptyset}{i}{\emptyset}}{j}
+                =\apply{\MvMonZero{I}}{j}$.
+        \begin{subproof}
+            Fix $j\in I$.
+            \begin{byCase}
+                \caseOf{$j=i$.}
+                    Follows by \auto{point_mass_selected,mv_mon_zero_apply}.
+                \caseOf{$j\neq i$.}
+                    Follows by \auto{point_mass_other,mv_mon_zero_apply}.
+            \end{byCase}
+        \end{subproof}
+        $\pointMass{I}{\naturals}{\emptyset}{i}{\emptyset}=\MvMonZero{I}$ by
+            \obv{mv_monomials,finitely_supported_function_extensionality}.
+        $\ringPower{P}{\MvPolyX{R}{I}{i}}{0}=\ringOne[P]$ by
+            \obv{ring_power_zero}.
+        $\ringOne[P]=\MvPolyMonomial{R}{I}{\MvMonZero{I}}{\ringOne[R]}$ by
+            \auto{mv_poly_ring_fields,mv_poly_one,mv_poly_C}.
+        Follows by \auto{omega_empty}.
+    \end{subproof}
+    Show that for every $k\in C$ we have $\suc{k}\in C$.
+    \begin{subproof}
+        Fix $k\in C$.
+        $k\in\naturals$ and
+            $\ringPower{P}{\MvPolyX{R}{I}{i}}{k}
+                =\MvPolyMonomial{R}{I}{\pointMass{I}{\naturals}{\emptyset}{i}{k}}{\ringOne[R]}$.
+        $\suc{k}\in\naturals$ by \obv{omega_successor}.
+        $\pointMass{I}{\naturals}{\emptyset}{i}{k}\in\MvMonomials{I}$ and
+            $\pointMass{I}{\naturals}{\emptyset}{i}{\suc{k}}\in\MvMonomials{I}$ and
+            $\MvMonSingle{I}{i}\in\MvMonomials{I}$ by
+            \obv{mv_monomials,point_mass_finitely_supported,mv_mon_single_type}.
+        Let $\alpha=\pointMass{I}{\naturals}{\emptyset}{i}{k}$ and
+            $\beta=\MvMonSingle{I}{i}$.
+        $\MvMonAdd{I}{\alpha}{\beta}\in\MvMonomials{I}$ by \obv{mv_mon_add_type}.
+        Show that for every $j\in I$ we have
+            $\apply{\MvMonAdd{I}{\alpha}{\beta}}{j}
+                =\apply{\pointMass{I}{\naturals}{\emptyset}{i}{\suc{k}}}{j}$.
+        \begin{subproof}
+            Fix $j\in I$.
+            \begin{byCase}
+                \caseOf{$j=i$.}
+                    $\alpha(j)=k$ and $\beta(j)=1$ and
+                        $\apply{\pointMass{I}{\naturals}{\emptyset}{i}{\suc{k}}}{j}
+                            =\suc{k}$ by
+                        \auto{point_mass_selected,mv_mon_single_apply_same}.
+                    $k+1=\suc{k}$ by
+                        \auto{num_addition_successor_right,
+                            num_addition_zero_right,omega_empty}.
+                    Follows by \auto{mv_mon_add_apply}.
+                \caseOf{$j\neq i$.}
+                    $\alpha(j)=\emptyset$ and $\beta(j)=\emptyset$ and
+                        $\apply{\pointMass{I}{\naturals}{\emptyset}{i}{\suc{k}}}{j}
+                            =\emptyset$ by
+                        \auto{point_mass_other,mv_mon_single_apply_other}.
+                    $\emptyset+\emptyset=\emptyset$ by \obv{num_addition_zero_left}.
+                    Follows by \auto{mv_mon_add_apply}.
+            \end{byCase}
+        \end{subproof}
+        $\MvMonAdd{I}{\alpha}{\beta}
+            =\pointMass{I}{\naturals}{\emptyset}{i}{\suc{k}}$ by
+            \obv{mv_monomials,finitely_supported_function_extensionality}.
+        $\ringPower{P}{\MvPolyX{R}{I}{i}}{\suc{k}}
+            =\ringPower{P}{\MvPolyX{R}{I}{i}}{k}*_{P}\MvPolyX{R}{I}{i}$ by
+            \obv{ring_power_successor}.
+        $\MvPolyMonomial{R}{I}{\alpha}{\ringOne[R]},
+            \MvPolyMonomial{R}{I}{\beta}{\ringOne[R]}\in\MvPolyCarrier{R}{I}$ by
+            \obv{mv_poly_monomial_type}.
+        $\MvPolyMonomial{R}{I}{\alpha}{\ringOne[R]}*_{P}\MvPolyMonomial{R}{I}{\beta}{\ringOne[R]}
+            =\MvPolyMonomial{R}{I}{\MvMonAdd{I}{\alpha}{\beta}}
+                {\ringOne[R]*_{R}\ringOne[R]}$ by
+            \auto{mv_poly_ring_ops,mv_poly_monomial_mul}.
+        $\ringOne[R]*_{R}\ringOne[R]=\ringOne[R]$ by
+            \obv{ring_mul_one_left}.
+        Follows by \auto{mv_poly_X}.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    Hence $n\in C$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Universal evaluation homomorphism and extensionality}
+
+Given a ring homomorphism $e:R\to A$ into a commutative ring $A$ and an
+assignment $v\in\funs{I}{\carrier[A]}$, evaluating a polynomial
+$f\in\MvPolyCarrier{R}{I}$ sums $e(f(\alpha))\cdot v^{\alpha}$ over the finite
+support of $f$.  This defines the unique ring homomorphism
+$\MvPolyEval{R}{A}{I}{e}{v}:\MvPolyRing{R}{I}\to A$ extending $e$ on constants
+and $v$ on indeterminates.
+
+\begin{definition}\label{mv_poly_eval_val}
+    % @doc evaluation value of a multivariate polynomial `f \in R[X_I]` along a ring homomorphism `e : R -> A` and assignment `v : I -> carrier[A]`
+    % @render \mathrm{ev}_{#4,#5}(#6)
+    % @hide R A I
+    $\mvPolyEvalVal{R}{A}{I}{e}{v}{f}=
+        \finiteSum{\AdditiveGroup{A}}
+            {\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}}
+            {\graphOnDomainOp{\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}}{\alpha}{
+                e(f(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}}}$.
+\end{definition}
+
+\begin{definition}\label{mv_poly_eval}
+    % @doc universal evaluation ring homomorphism `R[X_I] -> A` determined by a ring homomorphism `e : R -> A` and assignment `v : I -> carrier[A]`
+    % @render \mathrm{Ev}_{#1,#2,#3}(#4,#5)
+    $\MvPolyEval{R}{A}{I}{e}{v}=
+        \graphOnDomainOp{\MvPolyCarrier{R}{I}}{f}{\mvPolyEvalVal{R}{A}{I}{e}{v}{f}}$.
+\end{definition}
+
+\begin{proposition}\label{mv_poly_eval_apply}
+    Let $f\in\MvPolyCarrier{R}{I}$.
+    Then $\apply{\MvPolyEval{R}{A}{I}{e}{v}}{f}
+        =\mvPolyEvalVal{R}{A}{I}{e}{v}{f}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{mv_poly_eval,logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_eval_val_on_superset}
+    Let $R$ be a ring and $A$ be a commutative ring.
+    Suppose $e$ is a ring homomorphism from $R$ to $A$.
+    Let $v\in\funs{I}{\carrier[A]}$ and $f\in\MvPolyCarrier{R}{I}$.
+    Suppose $F$ is finite and
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}\subseteq F$ and
+        $F\subseteq\MvMonomials{I}$.
+    Then $\mvPolyEvalVal{R}{A}{I}{e}{v}{f}
+        =\finiteSum{\AdditiveGroup{A}}{F}
+            {\graphOnDomainOp{F}{\alpha}{e(f(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}}}$.
+\end{proposition}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $S=\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$.
+    $f\in\funs{\MvMonomials{I}}{\carrier[R]}$ and $S$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    Let $H=\graphOnDomainOp{F}{\alpha}{e(f(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}}$.
+    Let $K=\graphOnDomainOp{S}{\alpha}{e(f(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}}$.
+    Show that for every $\alpha\in F$ we have
+        $e(f(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}\in\carrier[A]$.
+    \begin{subproof}
+        Fix $\alpha\in F$.
+        $\alpha\in\MvMonomials{I}$ by \obv{subseteq}.
+        $f(\alpha)\in\carrier[R]$ by \obv{funs_type_apply}.
+        $e(f(\alpha))\in\carrier[A]$ by \obv{ring_hom_apply_type}.
+        $\MvMonEval{A}{I}{v}{\alpha}\in\carrier[A]$ by \obv{mv_mon_eval_type}.
+        Follows by \obv{ring_mul_type}.
+    \end{subproof}
+    $H\in\funs{F}{\carrier[A]}$ by \auto{logical_graph_on_domain_type}.
+    $K\in\funs{S}{\carrier[A]}$ by \auto{logical_graph_on_domain_type,subseteq}.
+    Show that for every $\alpha\in F\setminus S$ we have $H(\alpha)=\ringZero[A]$.
+    \begin{subproof}
+        Fix $\alpha\in F\setminus S$.
+        $\alpha\in F$ and $\alpha\notin S$ by
+            \obv{setminus_elim_left,setminus_elim_right}.
+        $\alpha\in\MvMonomials{I}$ by \obv{subseteq}.
+        $f(\alpha)=\ringZero[R]$ by \auto{support_on_iff}.
+        $e(\ringZero[R])=\ringZero[A]$ by \obv{ring_hom_zero}.
+        $\MvMonEval{A}{I}{v}{\alpha}\in\carrier[A]$ by \obv{mv_mon_eval_type}.
+        $H(\alpha)=e(f(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{ring_mul_zero_left}.
+    \end{subproof}
+    $\finiteSum{\AdditiveGroup{A}}{F}{H}
+        =\finiteSum{\AdditiveGroup{A}}{S}{\restrl{H}{S}}$ by
+        \obv{ring_finite_sum_zero_extension}.
+    $\restrl{H}{S}\in\funs{S}{\carrier[A]}$ by \obv{funs_restrl}.
+    $H$ is a function and $\dom{H}=F$ by \obv{funs_is_function,funs_elim}.
+    Show that for every $\alpha\in S$ we have $\apply{\restrl{H}{S}}{\alpha}=K(\alpha)$.
+    \begin{subproof}
+        Fix $\alpha\in S$.
+        $\alpha\in F$ by \obv{subseteq}.
+        $\apply{\restrl{H}{S}}{\alpha}=H(\alpha)$ by
+            \obv{restrl_of_function_apply}.
+        Follows by \auto{logical_graph_on_domain_apply}.
+    \end{subproof}
+    $\finiteSum{\AdditiveGroup{A}}{S}{\restrl{H}{S}}
+        =\finiteSum{\AdditiveGroup{A}}{S}{K}$ by \auto{ring_finite_sum_congr}.
+    Follows by \auto{mv_poly_eval_val}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_eval_val_type}
+    Let $R$ be a ring and $A$ be a commutative ring.
+    Suppose $e$ is a ring homomorphism from $R$ to $A$.
+    Let $v\in\funs{I}{\carrier[A]}$ and $f\in\MvPolyCarrier{R}{I}$.
+    Then $\mvPolyEvalVal{R}{A}{I}{e}{v}{f}\in\carrier[A]$.
+\end{proposition}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $S=\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$.
+    $f\in\funs{\MvMonomials{I}}{\carrier[R]}$ and $S$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    $S\subseteq\MvMonomials{I}$ by \obv{support_on_subseteq}.
+    Let $K=\graphOnDomainOp{S}{\alpha}{e(f(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}}$.
+    Show that for every $\alpha\in S$ we have
+        $e(f(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}\in\carrier[A]$.
+    \begin{subproof}
+        Fix $\alpha\in S$.
+        $\alpha\in\MvMonomials{I}$ by \obv{subseteq}.
+        $f(\alpha)\in\carrier[R]$ by \obv{funs_type_apply}.
+        $e(f(\alpha))\in\carrier[A]$ by \obv{ring_hom_apply_type}.
+        $\MvMonEval{A}{I}{v}{\alpha}\in\carrier[A]$ by \obv{mv_mon_eval_type}.
+        Follows by \obv{ring_mul_type}.
+    \end{subproof}
+    $K\in\funs{S}{\carrier[A]}$ by \auto{logical_graph_on_domain_type}.
+    Follows by \auto{mv_poly_eval_val,ring_finite_sum_type}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_eval_val_zero}
+    Let $R$ be a ring and $A$ be a commutative ring.
+    Suppose $e$ is a ring homomorphism from $R$ to $A$.
+    Let $v\in\funs{I}{\carrier[A]}$.
+    Then $\mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyZero{R}{I}}=\ringZero[A]$.
+\end{proposition}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    $\supportOn{\MvMonomials{I}}{\MvPolyZero{R}{I}}{\ringZero[R]}=\emptyset$ by
+        \auto{setext,support_on_iff,mv_poly_zero_apply,emptyset}.
+    Let $K=\graphOnDomainOp{\emptyset}{\alpha}{e(\apply{\MvPolyZero{R}{I}}{\alpha})*_{A}\MvMonEval{A}{I}{v}{\alpha}}$.
+    $\emptyset$ is finite by \obv{emptyset_is_finite}.
+    $K\in\funs{\emptyset}{\carrier[A]}$ by
+        \auto{logical_graph_on_domain_type,emptyset}.
+    For every $\alpha\in\emptyset$ we have $K(\alpha)=\ringZero[A]$ by
+        \auto{emptyset}.
+    Follows by \auto{mv_poly_eval_val,ring_finite_sum_zero}.
+\end{proof}
+
+\begin{proposition}\label{mv_poly_eval_monomial}
+    Let $R$ be a ring and $A$ be a commutative ring.
+    Suppose $e$ is a ring homomorphism from $R$ to $A$.
+    Let $v\in\funs{I}{\carrier[A]}$.
+    Let $\alpha\in\MvMonomials{I}$ and $c\in\carrier[R]$.
+    Then $\mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyMonomial{R}{I}{\alpha}{c}}
+        =e(c)*_{A}\MvMonEval{A}{I}{v}{\alpha}$.
+\end{proposition}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $f=\MvPolyMonomial{R}{I}{\alpha}{c}$.
+    $f\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_monomial_type}.
+    $\{\alpha\}$ is finite by \obv{singleton_is_finite}.
+    $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}\subseteq\{\alpha\}$ by
+        \obv{mv_poly_monomial_support_subseteq}.
+    $\{\alpha\}\subseteq\MvMonomials{I}$ by \obv{singleton_subset_intro}.
+    Let $H=\graphOnDomainOp{\{\alpha\}}{\beta}{e(f(\beta))*_{A}\MvMonEval{A}{I}{v}{\beta}}$.
+    $\mvPolyEvalVal{R}{A}{I}{e}{v}{f}
+        =\finiteSum{\AdditiveGroup{A}}{\{\alpha\}}{H}$ by
+        \obv{mv_poly_eval_val_on_superset}.
+    $e(c)\in\carrier[A]$ and $\MvMonEval{A}{I}{v}{\alpha}\in\carrier[A]$ by
+        \obv{ring_hom_apply_type,mv_mon_eval_type}.
+    $f(\alpha)=c$ by \obv{mv_poly_monomial_apply_same}.
+    $H\in\funs{\{\alpha\}}{\carrier[A]}$ by
+        \auto{logical_graph_on_domain_type,singleton_iff,ring_mul_type}.
+    For every $\beta\in\{\alpha\}\setminus\{\alpha\}$ we have
+        $H(\beta)=\ringZero[A]$ by \auto{setminus_elim_left,setminus_elim_right}.
+    $\alpha\in\{\alpha\}$ by \obv{singleton_intro}.
+    $\finiteSum{\AdditiveGroup{A}}{\{\alpha\}}{H}=H(\alpha)$ by
+        \obv{ring_finite_sum_single}.
+    Follows by \auto{logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{corollary}\label{mv_poly_eval_C}
+    Let $R$ be a ring and $A$ be a commutative ring.
+    Suppose $e$ is a ring homomorphism from $R$ to $A$.
+    Let $v\in\funs{I}{\carrier[A]}$ and $c\in\carrier[R]$.
+    Then $\apply{\MvPolyEval{R}{A}{I}{e}{v}}{\MvPolyC{R}{I}{c}}=e(c)$.
+\end{corollary}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    $\MvMonZero{I}\in\MvMonomials{I}$ and
+        $\MvPolyC{R}{I}{c}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_mon_zero_type,mv_poly_C_type}.
+    $e(c)\in\carrier[A]$ by \obv{ring_hom_apply_type}.
+    $\MvMonEval{A}{I}{v}{\MvMonZero{I}}=\ringOne[A]$ by \obv{mv_mon_eval_zero}.
+    Follows by
+        \auto{mv_poly_eval_apply,mv_poly_C,mv_poly_eval_monomial,
+            ring_mul_one_right}.
+\end{proof}
+
+\begin{corollary}\label{mv_poly_eval_X}
+    Let $R$ be a ring and $A$ be a commutative ring.
+    Suppose $e$ is a ring homomorphism from $R$ to $A$.
+    Let $v\in\funs{I}{\carrier[A]}$ and $i\in I$.
+    Then $\apply{\MvPolyEval{R}{A}{I}{e}{v}}{\MvPolyX{R}{I}{i}}=v(i)$.
+\end{corollary}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    $\MvMonSingle{I}{i}\in\MvMonomials{I}$ and
+        $\MvPolyX{R}{I}{i}\in\MvPolyCarrier{R}{I}$ by
+        \obv{mv_mon_single_type,mv_poly_X_type}.
+    $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+    $e(\ringOne[R])=\ringOne[A]$ by \obv{ring_hom_one}.
+    $v(i)\in\carrier[A]$ by \obv{funs_type_apply}.
+    $\MvMonEval{A}{I}{v}{\MvMonSingle{I}{i}}=v(i)$ by \obv{mv_mon_eval_single}.
+    Follows by
+        \auto{mv_poly_eval_apply,mv_poly_X,mv_poly_eval_monomial,
+            ring_mul_one_left}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_eval_add}
+    Let $R$ be a ring and $A$ be a commutative ring.
+    Suppose $e$ is a ring homomorphism from $R$ to $A$.
+    Let $v\in\funs{I}{\carrier[A]}$.
+    Let $f,g\in\MvPolyCarrier{R}{I}$.
+    Then $\mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyAdd{R}{I}{f}{g}}
+        =\mvPolyEvalVal{R}{A}{I}{e}{v}{f}+_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{g}$.
+\end{theorem}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    $f,g\in\funs{\MvMonomials{I}}{\carrier[R]}$ and
+        $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ is finite and
+        $\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ is finite by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    Let $F=\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}
+        \union\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$.
+    $F$ is finite by \obv{union_of_finite_is_finite}.
+    $\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}\subseteq\MvMonomials{I}$ and
+        $\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}\subseteq\MvMonomials{I}$ by
+        \obv{support_on_subseteq}.
+    Hence $F\subseteq\MvMonomials{I}$ by \auto{union_iff,subseteq}.
+    Let $h=\MvPolyAdd{R}{I}{f}{g}$.
+    $h\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_add_type}.
+    Show that $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}\subseteq F$.
+    \begin{subproof}
+        Show that every element of $\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$
+            is an element of $F$.
+        \begin{subproof}
+            Fix $\alpha\in\supportOn{\MvMonomials{I}}{h}{\ringZero[R]}$.
+            $\alpha\in\MvMonomials{I}$ and $h(\alpha)\neq\ringZero[R]$ by
+                \obv{support_on_iff}.
+            $h(\alpha)=f(\alpha)+_{R}g(\alpha)$ by
+                \obv{mv_poly_add_apply}.
+            $\ringZero[R]\in\carrier[R]$ by \obv{ring_zero_type}.
+            \begin{byCase}
+                \caseOf{$f(\alpha)\neq\ringZero[R]$.}
+                    $\alpha\in\supportOn{\MvMonomials{I}}{f}{\ringZero[R]}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+                \caseOf{$f(\alpha)=\ringZero[R]$.}
+                    Show that $g(\alpha)\neq\ringZero[R]$.
+                    \begin{subproof}
+                        Assume $g(\alpha)=\ringZero[R]$.
+                        $\ringZero[R]+_{R}\ringZero[R]=\ringZero[R]$ by
+                            \obv{ring_add_zero_left}.
+                        Contradiction.
+                    \end{subproof}
+                    $\alpha\in\supportOn{\MvMonomials{I}}{g}{\ringZero[R]}$ by
+                        \obv{support_on_iff}.
+                    Follows by \obv{union_iff}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    Let $H_1=\graphOnDomainOp{F}{\alpha}{e(f(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}}$.
+    Let $H_2=\graphOnDomainOp{F}{\alpha}{e(g(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}}$.
+    Let $H_3=\graphOnDomainOp{F}{\alpha}{e(h(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}}$.
+    $\mvPolyEvalVal{R}{A}{I}{e}{v}{f}
+        =\finiteSum{\AdditiveGroup{A}}{F}{H_1}$ and
+        $\mvPolyEvalVal{R}{A}{I}{e}{v}{g}
+        =\finiteSum{\AdditiveGroup{A}}{F}{H_2}$ and
+        $\mvPolyEvalVal{R}{A}{I}{e}{v}{h}
+        =\finiteSum{\AdditiveGroup{A}}{F}{H_3}$ by
+        \auto{mv_poly_eval_val_on_superset,union_iff,subseteq}.
+    $h\in\funs{\MvMonomials{I}}{\carrier[R]}$ by
+        \obv{mv_poly_carrier,finitely_supported_functions_iff}.
+    Show that for every $\alpha\in F$ we have
+        $e(f(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}\in\carrier[A]$ and
+        $e(g(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}\in\carrier[A]$ and
+        $e(h(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}\in\carrier[A]$.
+    \begin{subproof}
+        Fix $\alpha\in F$.
+        $\alpha\in\MvMonomials{I}$ by \obv{subseteq}.
+        $f(\alpha),g(\alpha),h(\alpha)\in\carrier[R]$ by \obv{funs_type_apply}.
+        $e(f(\alpha)),e(g(\alpha)),e(h(\alpha))\in\carrier[A]$ by
+            \obv{ring_hom_apply_type}.
+        $\MvMonEval{A}{I}{v}{\alpha}\in\carrier[A]$ by \obv{mv_mon_eval_type}.
+        Follows by \obv{ring_mul_type}.
+    \end{subproof}
+    $H_1,H_2,H_3\in\funs{F}{\carrier[A]}$ by \auto{logical_graph_on_domain_type}.
+    Show that for every $\alpha\in F$ we have
+        $H_3(\alpha)=H_1(\alpha)+_{A}H_2(\alpha)$.
+    \begin{subproof}
+        Fix $\alpha\in F$.
+        $\alpha\in\MvMonomials{I}$ by \obv{subseteq}.
+        $f(\alpha),g(\alpha)\in\carrier[R]$ by \obv{funs_type_apply}.
+        $e(f(\alpha)),e(g(\alpha))\in\carrier[A]$ by \obv{ring_hom_apply_type}.
+        $\MvMonEval{A}{I}{v}{\alpha}\in\carrier[A]$ by \obv{mv_mon_eval_type}.
+        $H_1(\alpha)=e(f(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}$ and
+            $H_2(\alpha)=e(g(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}$ and
+            $H_3(\alpha)=e(h(\alpha))*_{A}\MvMonEval{A}{I}{v}{\alpha}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $h(\alpha)=f(\alpha)+_{R}g(\alpha)$ by \obv{mv_poly_add_apply}.
+        $e(f(\alpha)+_{R}g(\alpha))
+            =e(f(\alpha))+_{A}e(g(\alpha))$ by \obv{ring_hom_add}.
+        Follows by \auto{ring_distributive_right}.
+    \end{subproof}
+    Follows by \auto{ring_finite_sum_add_values}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_eval_mul}
+    Let $R$ be a ring and $A$ be a commutative ring.
+    Suppose $e$ is a ring homomorphism from $R$ to $A$.
+    Let $v\in\funs{I}{\carrier[A]}$.
+    Let $f,g\in\MvPolyCarrier{R}{I}$.
+    Then $\mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyMul{R}{I}{f}{g}}
+        =\mvPolyEvalVal{R}{A}{I}{e}{v}{f}*_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{g}$.
+\end{theorem}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    Show that for all $\alpha,c,q$ such that
+        $\alpha\in\MvMonomials{I}$ and $c\in\carrier[R]$ and
+        $q\in\MvPolyCarrier{R}{I}$ we have
+        $\mvPolyEvalVal{R}{A}{I}{e}{v}{
+                \MvPolyMul{R}{I}{\MvPolyMonomial{R}{I}{\alpha}{c}}{q}}
+            =\mvPolyEvalVal{R}{A}{I}{e}{v}{
+                \MvPolyMonomial{R}{I}{\alpha}{c}}*_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{q}$.
+    \begin{subproof}
+        Fix $\alpha,c,q_0$.
+        Assume $\alpha\in\MvMonomials{I}$ and $c\in\carrier[R]$ and
+            $q_0\in\MvPolyCarrier{R}{I}$.
+        Let $m=\MvPolyMonomial{R}{I}{\alpha}{c}$.
+        $m\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_monomial_type}.
+        $\mvPolyEvalVal{R}{A}{I}{e}{v}{m}\in\carrier[A]$ by
+            \obv{mv_poly_eval_val_type}.
+        Let $Q=\{q\in\MvPolyCarrier{R}{I}\mid
+            \mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyMul{R}{I}{m}{q}}
+                =(\mvPolyEvalVal{R}{A}{I}{e}{v}{m}*_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{q})\}$.
+        $Q\subseteq\MvPolyCarrier{R}{I}$ by \auto{subseteq}.
+        Show that $\MvPolyZero{R}{I}\in Q$.
+        \begin{subproof}
+            $\MvPolyZero{R}{I}\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_zero_type}.
+            $\MvPolyMul{R}{I}{m}{\MvPolyZero{R}{I}}=\MvPolyZero{R}{I}$ by
+                \obv{mv_poly_mul_zero_right}.
+            $\mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyZero{R}{I}}=\ringZero[A]$ by
+                \obv{mv_poly_eval_val_zero}.
+            $\mvPolyEvalVal{R}{A}{I}{e}{v}{m}*_{A}\ringZero[A]
+                =\ringZero[A]$ by \obv{ring_mul_zero_right}.
+            Follows by \auto.
+        \end{subproof}
+        Show that for all $q_1,q_2\in Q$ we have
+            $\MvPolyAdd{R}{I}{q_1}{q_2}\in Q$.
+        \begin{subproof}
+            Fix $q_1,q_2\in Q$.
+            $q_1,q_2\in\MvPolyCarrier{R}{I}$ by \auto.
+            $\MvPolyAdd{R}{I}{q_1}{q_2}\in\MvPolyCarrier{R}{I}$ by
+                \obv{mv_poly_add_type}.
+            $\MvPolyMul{R}{I}{m}{\MvPolyAdd{R}{I}{q_1}{q_2}}
+                =\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{m}{q_1}}
+                    {\MvPolyMul{R}{I}{m}{q_2}}$ by \obv{mv_poly_mul_distrib_left}.
+            $\MvPolyMul{R}{I}{m}{q_1},\MvPolyMul{R}{I}{m}{q_2}\in\MvPolyCarrier{R}{I}$
+                by \obv{mv_poly_mul_type}.
+            $\mvPolyEvalVal{R}{A}{I}{e}{v}{q_1},
+                \mvPolyEvalVal{R}{A}{I}{e}{v}{q_2}\in\carrier[A]$ by
+                \obv{mv_poly_eval_val_type}.
+            $\mvPolyEvalVal{R}{A}{I}{e}{v}{
+                    \MvPolyMul{R}{I}{m}{\MvPolyAdd{R}{I}{q_1}{q_2}}}
+                =\mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyMul{R}{I}{m}{q_1}}+_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyMul{R}{I}{m}{q_2}}$ by
+                \auto{mv_poly_eval_add}.
+            $(\mvPolyEvalVal{R}{A}{I}{e}{v}{m}*_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{q_1})+_{A}(\mvPolyEvalVal{R}{A}{I}{e}{v}{m}*_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{q_2})
+                =\mvPolyEvalVal{R}{A}{I}{e}{v}{m}*_{A}(\mvPolyEvalVal{R}{A}{I}{e}{v}{q_1}+_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{q_2})$ by
+                \obv{ring_distributive_left}.
+            $\mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyAdd{R}{I}{q_1}{q_2}}
+                =\mvPolyEvalVal{R}{A}{I}{e}{v}{q_1}+_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{q_2}$ by \obv{mv_poly_eval_add}.
+            Follows by \auto.
+        \end{subproof}
+        Show that for all $\beta,d$ such that
+            $\beta\in\MvMonomials{I}$ and $d\in\carrier[R]$ we have
+            $\MvPolyMonomial{R}{I}{\beta}{d}\in Q$.
+        \begin{subproof}
+            Fix $\beta,d$.
+            Assume $\beta\in\MvMonomials{I}$ and $d\in\carrier[R]$.
+            Let $n=\MvPolyMonomial{R}{I}{\beta}{d}$.
+            $n\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_monomial_type}.
+            $\MvPolyMul{R}{I}{m}{n}
+                =\MvPolyMonomial{R}{I}{\MvMonAdd{I}{\alpha}{\beta}}
+                    {c*_{R}d}$ by \obv{mv_poly_monomial_mul}.
+            $\MvMonAdd{I}{\alpha}{\beta}\in\MvMonomials{I}$ and
+                $c*_{R}d\in\carrier[R]$ by
+                \obv{mv_mon_add_type,ring_mul_type}.
+            $e(c),e(d)\in\carrier[A]$ by \obv{ring_hom_apply_type}.
+            $\MvMonEval{A}{I}{v}{\alpha},\MvMonEval{A}{I}{v}{\beta}\in\carrier[A]$
+                by \obv{mv_mon_eval_type}.
+            $e(c*_{R}d)=e(c)*_{A}e(d)$ by \obv{ring_hom_mul}.
+            $\MvMonEval{A}{I}{v}{\MvMonAdd{I}{\alpha}{\beta}}
+                =\MvMonEval{A}{I}{v}{\alpha}*_{A}\MvMonEval{A}{I}{v}{\beta}$ by \obv{mv_mon_eval_add}.
+            Let $a_1=e(c)$, $a_2=e(d)$, $b_1=\MvMonEval{A}{I}{v}{\alpha}$, and
+                $b_2=\MvMonEval{A}{I}{v}{\beta}$.
+            $a_1*_{A}a_2,b_1*_{A}b_2,a_1*_{A}b_1,
+                a_2*_{A}b_2,a_2*_{A}b_1\in\carrier[A]$ by
+                \obv{ring_mul_type}.
+            $(a_1*_{A}a_2)*_{A}(b_1*_{A}b_2)
+                =a_1*_{A}(a_2*_{A}(b_1*_{A}b_2))$ by
+                \obv{ring_mul_associative}.
+            $a_2*_{A}(b_1*_{A}b_2)
+                =(a_2*_{A}b_1)*_{A}b_2$ by
+                \obv{ring_mul_associative}.
+            $a_2*_{A}b_1=b_1*_{A}a_2$ by
+                \obv{commutative_ring_mul_commutative}.
+            $(b_1*_{A}a_2)*_{A}b_2
+                =b_1*_{A}(a_2*_{A}b_2)$ by
+                \obv{ring_mul_associative}.
+            $a_1*_{A}(b_1*_{A}(a_2*_{A}b_2))
+                =(a_1*_{A}b_1)*_{A}(a_2*_{A}b_2)$ by
+                \obv{ring_mul_associative}.
+            Hence $\mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyMul{R}{I}{m}{n}}
+                =\mvPolyEvalVal{R}{A}{I}{e}{v}{m}*_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{n}$ by
+                \auto{mv_poly_eval_monomial}.
+            Follows by \auto.
+        \end{subproof}
+        $Q=\MvPolyCarrier{R}{I}$ by \obv{mv_poly_support_induction}.
+        Follows by \auto.
+    \end{subproof}
+    Let $P=\{p\in\MvPolyCarrier{R}{I}\mid
+        \mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyMul{R}{I}{p}{g}}
+            =(\mvPolyEvalVal{R}{A}{I}{e}{v}{p}*_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{g})\}$.
+    $P\subseteq\MvPolyCarrier{R}{I}$ by \auto{subseteq}.
+    $\mvPolyEvalVal{R}{A}{I}{e}{v}{g}\in\carrier[A]$ by
+        \obv{mv_poly_eval_val_type}.
+    Show that $\MvPolyZero{R}{I}\in P$.
+    \begin{subproof}
+        $\MvPolyZero{R}{I}\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_zero_type}.
+        $\MvPolyMul{R}{I}{\MvPolyZero{R}{I}}{g}=\MvPolyZero{R}{I}$ by
+            \obv{mv_poly_mul_zero_left}.
+        $\mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyZero{R}{I}}=\ringZero[A]$ by
+            \obv{mv_poly_eval_val_zero}.
+        $\ringZero[A]*_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{g}
+            =\ringZero[A]$ by \obv{ring_mul_zero_left}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $p_1,p_2\in P$ we have
+        $\MvPolyAdd{R}{I}{p_1}{p_2}\in P$.
+    \begin{subproof}
+        Fix $p_1,p_2\in P$.
+        $p_1,p_2\in\MvPolyCarrier{R}{I}$ by \auto.
+        $\MvPolyAdd{R}{I}{p_1}{p_2}\in\MvPolyCarrier{R}{I}$ by
+            \obv{mv_poly_add_type}.
+        $\MvPolyMul{R}{I}{\MvPolyAdd{R}{I}{p_1}{p_2}}{g}
+            =\MvPolyAdd{R}{I}{\MvPolyMul{R}{I}{p_1}{g}}{\MvPolyMul{R}{I}{p_2}{g}}$
+            by \obv{mv_poly_mul_distrib_right}.
+        $\MvPolyMul{R}{I}{p_1}{g},\MvPolyMul{R}{I}{p_2}{g}\in\MvPolyCarrier{R}{I}$
+            by \obv{mv_poly_mul_type}.
+        $\mvPolyEvalVal{R}{A}{I}{e}{v}{p_1},
+            \mvPolyEvalVal{R}{A}{I}{e}{v}{p_2}\in\carrier[A]$ by
+            \obv{mv_poly_eval_val_type}.
+        $\mvPolyEvalVal{R}{A}{I}{e}{v}{
+                \MvPolyMul{R}{I}{\MvPolyAdd{R}{I}{p_1}{p_2}}{g}}
+            =\mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyMul{R}{I}{p_1}{g}}+_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyMul{R}{I}{p_2}{g}}$ by
+            \auto{mv_poly_eval_add}.
+        $(\mvPolyEvalVal{R}{A}{I}{e}{v}{p_1}*_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{g})+_{A}(\mvPolyEvalVal{R}{A}{I}{e}{v}{p_2}*_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{g})
+            =(\mvPolyEvalVal{R}{A}{I}{e}{v}{p_1}+_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{p_2})*_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{g}$ by
+            \obv{ring_distributive_right}.
+        $\mvPolyEvalVal{R}{A}{I}{e}{v}{\MvPolyAdd{R}{I}{p_1}{p_2}}
+            =\mvPolyEvalVal{R}{A}{I}{e}{v}{p_1}+_{A}\mvPolyEvalVal{R}{A}{I}{e}{v}{p_2}$ by \obv{mv_poly_eval_add}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $\alpha,c$ such that
+        $\alpha\in\MvMonomials{I}$ and $c\in\carrier[R]$ we have
+        $\MvPolyMonomial{R}{I}{\alpha}{c}\in P$.
+    \begin{subproof}
+        Fix $\alpha,c$.
+        Assume $\alpha\in\MvMonomials{I}$ and $c\in\carrier[R]$.
+        $\MvPolyMonomial{R}{I}{\alpha}{c}\in\MvPolyCarrier{R}{I}$ by
+            \obv{mv_poly_monomial_type}.
+        Follows by \auto.
+    \end{subproof}
+    $P=\MvPolyCarrier{R}{I}$ by \obv{mv_poly_support_induction}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_eval_is_ring_hom}
+    Let $R$ be a ring and $A$ be a commutative ring.
+    Suppose $e$ is a ring homomorphism from $R$ to $A$.
+    Let $v\in\funs{I}{\carrier[A]}$.
+    Then $\MvPolyEval{R}{A}{I}{e}{v}$ is a ring homomorphism from
+        $\MvPolyRing{R}{I}$ to $A$.
+\end{theorem}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $P=\MvPolyRing{R}{I}$ and $h=\MvPolyEval{R}{A}{I}{e}{v}$.
+    $P$ is an exact ring by \obv{mv_poly_ring_is_exact}.
+    $h\in\funs{\carrier[P]}{\carrier[A]}$ by
+        \auto{mv_poly_eval,logical_graph_on_domain_type,
+            mv_poly_eval_val_type,mv_poly_ring_fields}.
+    $\AdditiveGroup{P}$ is a group and $\AdditiveGroup{A}$ is a group by
+        \obv{additive_group_is_exact_commutative_group,
+            commutative_group_is_group}.
+    Show that for all $f,g\in\carrier[P]$ we have
+        $h(f+_{P}g)=h(f)+_{A}h(g)$.
+    \begin{subproof}
+        Fix $f,g\in\carrier[P]$.
+        $f,g\in\MvPolyCarrier{R}{I}$ by \auto{mv_poly_ring_fields}.
+        $\MvPolyAdd{R}{I}{f}{g}\in\MvPolyCarrier{R}{I}$ by
+            \obv{mv_poly_add_type}.
+        Follows by
+            \auto{mv_poly_ring_ops,mv_poly_eval_apply,mv_poly_eval_add}.
+    \end{subproof}
+    Hence $\groupHom{h}{\AdditiveGroup{P}}{\AdditiveGroup{A}}$ by
+        \auto{group_hom,additive_group_fields}.
+    $\MultiplicativeMonoid{P}$ is a monoid and
+        $\MultiplicativeMonoid{A}$ is a monoid by
+        \obv{multiplicative_monoid_is_exact_monoid}.
+    $\MultiplicativeMonoid{P}$ is a magma and
+        $\MultiplicativeMonoid{A}$ is a magma by \obv{monoid_is_magma}.
+    Show that for all $f,g\in\carrier[P]$ we have
+        $h(f*_{P}g)=h(f)*_{A}h(g)$.
+    \begin{subproof}
+        Fix $f,g\in\carrier[P]$.
+        $f,g\in\MvPolyCarrier{R}{I}$ by \auto{mv_poly_ring_fields}.
+        $\MvPolyMul{R}{I}{f}{g}\in\MvPolyCarrier{R}{I}$ by
+            \obv{mv_poly_mul_type}.
+        Follows by
+            \auto{mv_poly_ring_ops,mv_poly_eval_apply,mv_poly_eval_mul}.
+    \end{subproof}
+    $h$ is a magma homomorphism from $\MultiplicativeMonoid{P}$ to
+        $\MultiplicativeMonoid{A}$ by
+        \auto{magma_hom,multiplicative_monoid_fields}.
+    $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+    $h(\ringOne[P])=\ringOne[A]$ by
+        \auto{mv_poly_ring_fields,mv_poly_one,mv_poly_eval_C,ring_hom_one}.
+    Hence $h$ is a monoid homomorphism from $\MultiplicativeMonoid{P}$ to
+        $\MultiplicativeMonoid{A}$ by
+        \auto{monoid_hom,multiplicative_monoid_fields}.
+    Follows by \obv{ring_hom}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_eval_is_r_algebra_hom}
+    Let $R$ be a commutative ring.
+    Let $A$ be an algebra over $R$.
+    Suppose $A$ is a commutative ring.
+    Let $v\in\funs{I}{\carrier[A]}$.
+    Then $\MvPolyEval{R}{A}{I}{\algStructMap[A]}{v}$ is an $R$-algebra
+        homomorphism from $\MvPolyAlgebra{R}{I}$ to $A$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\algStructMap[A]$ is a ring homomorphism from $R$ to $A$ by
+        \obv{r_algebra_struct_map_hom}.
+    Let $h=\MvPolyEval{R}{A}{I}{\algStructMap[A]}{v}$.
+    $h$ is a ring homomorphism from $\MvPolyRing{R}{I}$ to $A$ by
+        \obv{mv_poly_eval_is_ring_hom}.
+    Let $B=\MvPolyAlgebra{R}{I}$.
+    $B$ is an exact algebra over $R$ by \obv{mv_poly_algebra_is_exact}.
+    $B$ is a ring by \obv{r_algebra_is_ring}.
+    $\carrier[B]=\carrier[\MvPolyRing{R}{I}]$ and
+        $\ringAdd[B]=\ringAdd[\MvPolyRing{R}{I}]$ and
+        $\ringZero[B]=\ringZero[\MvPolyRing{R}{I}]$ and
+        $\ringNeg[B]=\ringNeg[\MvPolyRing{R}{I}]$ and
+        $\ringMul[B]=\ringMul[\MvPolyRing{R}{I}]$ and
+        $\ringOne[B]=\ringOne[\MvPolyRing{R}{I}]$ and
+        $\algStructMap[B]=\MvPolyCMap{R}{I}$ by
+        \auto{mv_poly_algebra,r_algebra_of_hom_fields}.
+    Show that $h$ is a ring homomorphism from $B$ to $A$.
+    \begin{subproof}
+        $\AdditiveGroup{B}$ is a group and $\AdditiveGroup{A}$ is a group by
+            \obv{additive_group_is_exact_commutative_group,
+                commutative_group_is_group}.
+        $h\in\funs{\carrier[B]}{\carrier[A]}$ by \auto{ring_hom_type}.
+        For all $x,y\in\carrier[B]$ we have
+            $h(x+_{B}y)=h(x)+_{A}h(y)$ by
+            \auto{ring_hom_add}.
+        $\groupHom{h}{\AdditiveGroup{B}}{\AdditiveGroup{A}}$ by
+            \auto{group_hom,additive_group_fields}.
+        $\MultiplicativeMonoid{B}$ is a monoid and
+            $\MultiplicativeMonoid{A}$ is a monoid by
+            \obv{multiplicative_monoid_is_exact_monoid}.
+        $\MultiplicativeMonoid{B}$ is a magma and
+            $\MultiplicativeMonoid{A}$ is a magma by \obv{monoid_is_magma}.
+        For all $x,y\in\carrier[B]$ we have
+            $h(x*_{B}y)=h(x)*_{A}h(y)$ by
+            \auto{ring_hom_mul}.
+        $h(\ringOne[B])=\ringOne[A]$ by \auto{ring_hom_one}.
+        $h$ is a magma homomorphism from $\MultiplicativeMonoid{B}$ to
+            $\MultiplicativeMonoid{A}$ by
+            \auto{magma_hom,multiplicative_monoid_fields}.
+        $h$ is a monoid homomorphism from $\MultiplicativeMonoid{B}$ to
+            $\MultiplicativeMonoid{A}$ by
+            \auto{monoid_hom,multiplicative_monoid_fields}.
+        Follows by \obv{ring_hom}.
+    \end{subproof}
+    Show that for every $r\in\carrier[R]$ we have
+        $h(\algStructMap[B](r))=\algStructMap[A](r)$.
+    \begin{subproof}
+        Fix $r\in\carrier[R]$.
+        $\algStructMap[B](r)=\MvPolyC{R}{I}{r}$ by \auto{mv_poly_C_map_apply}.
+        Follows by \auto{mv_poly_eval_C}.
+    \end{subproof}
+    Follows by \obv{r_algebra_hom_iff_pointwise}.
+\end{proof}
+
+\begin{theorem}\label{mv_poly_hom_ext}
+    Let $R,B$ be rings.
+    Suppose $h_1$ is a ring homomorphism from $\MvPolyRing{R}{I}$ to $B$ and
+        $h_2$ is a ring homomorphism from $\MvPolyRing{R}{I}$ to $B$.
+    Suppose for every $c\in\carrier[R]$ we have
+        $h_1(\MvPolyC{R}{I}{c})=h_2(\MvPolyC{R}{I}{c})$.
+    Suppose for every $i\in I$ we have
+        $h_1(\MvPolyX{R}{I}{i})=h_2(\MvPolyX{R}{I}{i})$.
+    Then $h_1=h_2$.
+\end{theorem}
+\begin{proof}
+    Let $P=\MvPolyRing{R}{I}$.
+    $P$ is an exact ring by \obv{mv_poly_ring_is_exact}.
+    $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+    $0\in\naturals$ by notion.
+    Show that for every $\alpha\in\MvMonomials{I}$ we have
+        $h_1(\MvPolyMonomial{R}{I}{\alpha}{\ringOne[R]})
+            =h_2(\MvPolyMonomial{R}{I}{\alpha}{\ringOne[R]})$.
+    \begin{subproof}
+        Fix $\alpha\in\MvMonomials{I}$.
+        Let $F=\supportOn{I}{\alpha}{\emptyset}$.
+        $F$ is finite and $F\subseteq I$ by
+            \obv{mv_monomials,finitely_supported_functions_iff,
+                support_on_subseteq}.
+        Let $C=\{D\in\pow{F}\mid
+            \text{for every $\beta\in\MvMonomials{I}$ such that
+                $\supportOn{I}{\beta}{\emptyset}\subseteq D$ we have
+                $h_1(\MvPolyMonomial{R}{I}{\beta}{\ringOne[R]})
+                    =h_2(\MvPolyMonomial{R}{I}{\beta}{\ringOne[R]})$}\}$.
+        Show that $\emptyset\in C$.
+        \begin{subproof}
+            $\emptyset\in\pow{F}$ by \obv{powerset_bottom}.
+            Show that for every $\beta\in\MvMonomials{I}$ such that
+                $\supportOn{I}{\beta}{\emptyset}\subseteq\emptyset$ we have
+                $h_1(\MvPolyMonomial{R}{I}{\beta}{\ringOne[R]})
+                    =h_2(\MvPolyMonomial{R}{I}{\beta}{\ringOne[R]})$.
+            \begin{subproof}
+                Fix $\beta\in\MvMonomials{I}$.
+                Assume $\supportOn{I}{\beta}{\emptyset}\subseteq\emptyset$.
+                $\MvMonZero{I}\in\MvMonomials{I}$ by \obv{mv_mon_zero_type}.
+                Show that for every $i\in I$ we have
+                    $\beta(i)=\apply{\MvMonZero{I}}{i}$.
+                \begin{subproof}
+                    Fix $i\in I$.
+                    $i\notin\supportOn{I}{\beta}{\emptyset}$ by
+                        \auto{subseteq,emptyset}.
+                    $\beta(i)=\emptyset$ by \auto{support_on_iff}.
+                    Follows by \auto{mv_mon_zero_apply}.
+                \end{subproof}
+                $\beta=\MvMonZero{I}$ by
+                    \obv{mv_monomials,finitely_supported_function_extensionality}.
+                $\MvPolyMonomial{R}{I}{\beta}{\ringOne[R]}
+                    =\MvPolyC{R}{I}{\ringOne[R]}$ by \auto{mv_poly_C}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Show that for all $D,i$ such that $D\in C$ and $i\in F$ we have
+            $\cons{i}{D}\in C$.
+        \begin{subproof}
+            Fix $D,i$.
+            Assume $D\in C$ and $i\in F$.
+            $D\subseteq F$ by \obv{powerset_elim}.
+            $\cons{i}{D}\in\pow{F}$ by
+                \obv{cons_subseteq_intro,powerset_intro}.
+            $i\in I$ by \obv{subseteq}.
+            Show that for every $\beta\in\MvMonomials{I}$ such that
+                $\supportOn{I}{\beta}{\emptyset}\subseteq\cons{i}{D}$ we have
+                $h_1(\MvPolyMonomial{R}{I}{\beta}{\ringOne[R]})
+                    =h_2(\MvPolyMonomial{R}{I}{\beta}{\ringOne[R]})$.
+            \begin{subproof}
+                Fix $\beta\in\MvMonomials{I}$.
+                Assume $\supportOn{I}{\beta}{\emptyset}\subseteq\cons{i}{D}$.
+                $\beta\in\funs{I}{\naturals}$ by
+                    \obv{mv_monomials,finitely_supported_functions_iff}.
+                Let $n=\beta(i)$.
+                $n\in\naturals$ by \obv{funs_type_apply}.
+                Let $\gamma=\graphOnDomainOp{I}{j}{\Apply{\logicalIfSetOp}{j=i,\emptyset,\beta(j)}}$.
+                Show that $\gamma\in\MvMonomials{I}$ and
+                    $\supportOn{I}{\gamma}{\emptyset}\subseteq D$.
+                \begin{subproof}
+                    Show that for every $j\in I$ we have
+                        $\Apply{\logicalIfSetOp}{j=i,\emptyset,\beta(j)}\in\naturals$.
+                    \begin{subproof}
+                        Fix $j\in I$.
+                        $\beta(j)\in\naturals$ by \obv{funs_type_apply}.
+                        \begin{byCase}
+                            \caseOf{$j=i$.}
+                                Follows by \auto{logical_if_set_true}.
+                            \caseOf{$j\neq i$.}
+                                Follows by \auto{logical_if_set_false}.
+                        \end{byCase}
+                    \end{subproof}
+                    $\gamma\in\funs{I}{\naturals}$ by
+                        \auto{logical_graph_on_domain_type}.
+                    Show that $\supportOn{I}{\gamma}{\emptyset}\subseteq D$ and
+                        $\supportOn{I}{\gamma}{\emptyset}
+                            \subseteq\supportOn{I}{\beta}{\emptyset}$.
+                    \begin{subproof}
+                        Show that for every $j\in\supportOn{I}{\gamma}{\emptyset}$
+                            we have $j\in D$ and
+                            $j\in\supportOn{I}{\beta}{\emptyset}$.
+                        \begin{subproof}
+                            Fix $j\in\supportOn{I}{\gamma}{\emptyset}$.
+                            $j\in I$ and $\gamma(j)\neq\emptyset$ by
+                                \obv{support_on_iff}.
+                            Show that $j\neq i$.
+                            \begin{subproof}
+                                Assume $j=i$.
+                                $\gamma(j)=\emptyset$ by
+                                    \auto{logical_graph_on_domain_apply,
+                                        logical_if_set_true}.
+                                Contradiction.
+                            \end{subproof}
+                            $\gamma(j)=\beta(j)$ by
+                                \auto{logical_graph_on_domain_apply,
+                                    logical_if_set_false}.
+                            $j\in\supportOn{I}{\beta}{\emptyset}$ by
+                                \auto{support_on_iff}.
+                            $j\in\cons{i}{D}$ by \obv{subseteq}.
+                            $j\in D$ by \auto{cons_iff}.
+                            Follows by \auto.
+                        \end{subproof}
+                        Follows by \auto{subseteq}.
+                    \end{subproof}
+                    $\supportOn{I}{\beta}{\emptyset}$ is finite by
+                        \obv{mv_monomials,finitely_supported_functions_iff}.
+                    $\supportOn{I}{\gamma}{\emptyset}$ is finite by
+                        \obv{subseteq_finite_is_finite}.
+                    $\gamma\in\MvMonomials{I}$ by
+                        \obv{mv_monomials,finitely_supported_functions_iff}.
+                    Follows by \auto.
+                \end{subproof}
+                Let $\delta=\pointMass{I}{\naturals}{\emptyset}{i}{n}$.
+                $\delta\in\MvMonomials{I}$ by
+                    \obv{mv_monomials,point_mass_finitely_supported}.
+                $\MvMonAdd{I}{\gamma}{\delta}\in\MvMonomials{I}$ by
+                    \obv{mv_mon_add_type}.
+                Show that for every $j\in I$ we have
+                    $\apply{\MvMonAdd{I}{\gamma}{\delta}}{j}=\beta(j)$.
+                \begin{subproof}
+                    Fix $j\in I$.
+                    $\beta(j)\in\naturals$ by \obv{funs_type_apply}.
+                    \begin{byCase}
+                        \caseOf{$j=i$.}
+                            $\gamma(j)=\emptyset$ by
+                                \auto{logical_graph_on_domain_apply,
+                                    logical_if_set_true}.
+                            $\delta(j)=n$ by \auto{point_mass_selected}.
+                            Follows by \auto{mv_mon_add_apply,num_addition_zero_left}.
+                        \caseOf{$j\neq i$.}
+                            $\gamma(j)=\beta(j)$ by
+                                \auto{logical_graph_on_domain_apply,
+                                    logical_if_set_false}.
+                            $\delta(j)=\emptyset$ by \auto{point_mass_other}.
+                            Follows by \auto{mv_mon_add_apply,num_addition_zero_right}.
+                    \end{byCase}
+                \end{subproof}
+                $\beta=\MvMonAdd{I}{\gamma}{\delta}$ by
+                    \obv{mv_monomials,finitely_supported_function_extensionality}.
+                $\MvPolyMonomial{R}{I}{\gamma}{\ringOne[R]},
+                    \MvPolyMonomial{R}{I}{\delta}{\ringOne[R]}
+                        \in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_monomial_type}.
+                $\ringOne[R]*_{R}\ringOne[R]=\ringOne[R]$ by
+                    \obv{ring_mul_one_left}.
+                $\MvPolyMonomial{R}{I}{\beta}{\ringOne[R]}
+                    =\MvPolyMonomial{R}{I}{\gamma}{\ringOne[R]}*_{P}\MvPolyMonomial{R}{I}{\delta}{\ringOne[R]}$ by
+                    \auto{mv_poly_ring_ops,mv_poly_monomial_mul}.
+                $\MvPolyMonomial{R}{I}{\delta}{\ringOne[R]}
+                    =\ringPower{P}{\MvPolyX{R}{I}{i}}{n}$ by
+                    \obv{mv_poly_X_power_monomial}.
+                $\MvPolyX{R}{I}{i}\in\carrier[P]$ by
+                    \auto{mv_poly_X_type,mv_poly_ring_fields}.
+                $h_1(\ringPower{P}{\MvPolyX{R}{I}{i}}{n})
+                    =\ringPower{B}{h_1(\MvPolyX{R}{I}{i})}{n}$ and
+                    $h_2(\ringPower{P}{\MvPolyX{R}{I}{i}}{n})
+                    =\ringPower{B}{h_2(\MvPolyX{R}{I}{i})}{n}$ by
+                    \obv{ring_hom_preserves_power}.
+                Hence $h_1(\MvPolyMonomial{R}{I}{\delta}{\ringOne[R]})
+                    =h_2(\MvPolyMonomial{R}{I}{\delta}{\ringOne[R]})$ by \auto.
+                $h_1(\MvPolyMonomial{R}{I}{\gamma}{\ringOne[R]})
+                    =h_2(\MvPolyMonomial{R}{I}{\gamma}{\ringOne[R]})$ by \auto.
+                $\MvPolyMonomial{R}{I}{\gamma}{\ringOne[R]},
+                    \MvPolyMonomial{R}{I}{\delta}{\ringOne[R]}\in\carrier[P]$ by
+                    \auto{mv_poly_ring_fields}.
+                Follows by \auto{ring_hom_mul}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        $F\in C$ by \obv{finite_induction}.
+        Follows by \auto{subseteq_refl}.
+    \end{subproof}
+    Let $Q=\{f\in\MvPolyCarrier{R}{I}\mid h_1(f)=h_2(f)\}$.
+    $Q\subseteq\MvPolyCarrier{R}{I}$ by \auto{subseteq}.
+    Show that $\MvPolyZero{R}{I}\in Q$.
+    \begin{subproof}
+        $\MvPolyZero{R}{I}\in\MvPolyCarrier{R}{I}$ by \obv{mv_poly_zero_type}.
+        $h_1(\ringZero[P])=\ringZero[B]$ and $h_2(\ringZero[P])=\ringZero[B]$ by
+            \obv{ring_hom_zero}.
+        Follows by \auto{mv_poly_ring_fields}.
+    \end{subproof}
+    Show that for all $f_1,f_2\in Q$ we have
+        $\MvPolyAdd{R}{I}{f_1}{f_2}\in Q$.
+    \begin{subproof}
+        Fix $f_1,f_2\in Q$.
+        $f_1,f_2\in\MvPolyCarrier{R}{I}$ by \auto.
+        $\MvPolyAdd{R}{I}{f_1}{f_2}\in\MvPolyCarrier{R}{I}$ by
+            \obv{mv_poly_add_type}.
+        $f_1,f_2\in\carrier[P]$ by \auto{mv_poly_ring_fields}.
+        $\MvPolyAdd{R}{I}{f_1}{f_2}=f_1+_{P}f_2$ by
+            \obv{mv_poly_ring_ops}.
+        Follows by \auto{ring_hom_add}.
+    \end{subproof}
+    Show that for all $\alpha,c$ such that
+        $\alpha\in\MvMonomials{I}$ and $c\in\carrier[R]$ we have
+        $\MvPolyMonomial{R}{I}{\alpha}{c}\in Q$.
+    \begin{subproof}
+        Fix $\alpha,c$.
+        Assume $\alpha\in\MvMonomials{I}$ and $c\in\carrier[R]$.
+        $\MvPolyMonomial{R}{I}{\alpha}{c}\in\MvPolyCarrier{R}{I}$ and
+            $\MvPolyC{R}{I}{c}\in\MvPolyCarrier{R}{I}$ and
+            $\MvPolyMonomial{R}{I}{\alpha}{\ringOne[R]}\in\MvPolyCarrier{R}{I}$ by
+            \obv{mv_poly_monomial_type,mv_poly_C_type}.
+        $\MvMonZero{I}\in\MvMonomials{I}$ by \obv{mv_mon_zero_type}.
+        $\MvMonAdd{I}{\MvMonZero{I}}{\alpha}=\alpha$ by
+            \obv{mv_mon_add_zero_left}.
+        $c*_{R}\ringOne[R]=c$ by \obv{ring_mul_one_right}.
+        $\MvPolyMonomial{R}{I}{\alpha}{c}
+            =\MvPolyC{R}{I}{c}*_{P}\MvPolyMonomial{R}{I}{\alpha}{\ringOne[R]}$ by
+            \auto{mv_poly_ring_ops,mv_poly_C,mv_poly_monomial_mul}.
+        $\MvPolyC{R}{I}{c},\MvPolyMonomial{R}{I}{\alpha}{\ringOne[R]}
+            \in\carrier[P]$ by \auto{mv_poly_ring_fields}.
+        Follows by \auto{ring_hom_mul}.
+    \end{subproof}
+    $Q=\MvPolyCarrier{R}{I}$ by \obv{mv_poly_support_induction}.
+    $h_1\in\funs{\carrier[P]}{\carrier[B]}$ and
+        $h_2\in\funs{\carrier[P]}{\carrier[B]}$ by \obv{ring_hom_type}.
+    $h_1$ is a function and $h_2$ is a function and
+        $\dom{h_1}=\carrier[P]$ and $\dom{h_2}=\carrier[P]$ by
+        \obv{funs_is_function,funs_elim}.
+    $\dom{h_1}=\dom{h_2}$ by \auto.
+    For every $f\in\dom{h_1}$ we have $h_1(f)=h_2(f)$ by
+        \auto{mv_poly_ring_fields}.
+    Follows by \obv{funext_on_domain}.
+\end{proof}
+
+\begin{corollary}\label{mv_poly_eval_unique}
+    Let $R$ be a ring and $A$ be a commutative ring.
+    Suppose $e$ is a ring homomorphism from $R$ to $A$.
+    Let $v\in\funs{I}{\carrier[A]}$.
+    Suppose $h$ is a ring homomorphism from $\MvPolyRing{R}{I}$ to $A$.
+    Suppose for every $c\in\carrier[R]$ we have $h(\MvPolyC{R}{I}{c})=e(c)$.
+    Suppose for every $i\in I$ we have $h(\MvPolyX{R}{I}{i})=v(i)$.
+    Then $h=\MvPolyEval{R}{A}{I}{e}{v}$.
+\end{corollary}
+\begin{proof}
+    $A$ is a ring by \obv{commutative_ring_is_ring}.
+    $\MvPolyEval{R}{A}{I}{e}{v}$ is a ring homomorphism from $\MvPolyRing{R}{I}$
+        to $A$ by \obv{mv_poly_eval_is_ring_hom}.
+    For every $c\in\carrier[R]$ we have
+        $\apply{\MvPolyEval{R}{A}{I}{e}{v}}{\MvPolyC{R}{I}{c}}=e(c)$ by
+        \obv{mv_poly_eval_C}.
+    For every $i\in I$ we have
+        $\apply{\MvPolyEval{R}{A}{I}{e}{v}}{\MvPolyX{R}{I}{i}}=v(i)$ by
+        \obv{mv_poly_eval_X}.
+    Follows by \auto{mv_poly_hom_ext}.
+\end{proof}
+
+\subsection{Variable-adjoining isomorphism with univariate polynomials}
+
+Adjoining a single fresh variable $x\notin I$ to the indeterminate set $I$
+produces a multivariate polynomial ring canonically isomorphic to the
+univariate polynomial ring over $\MvPolyRing{R}{I}$:
+\[
+    \MvPolyRing{R}{\cons{x}{I}}\cong\PolynomialRing{\MvPolyRing{R}{I}}.
+\]
+Both directions are constructed directly from universal evaluation and
+change-of-ring for univariate polynomials, and their two-sided inverse
+identities follow immediately from homomorphic extensionality.
+
+\begin{lemma}\label{univariate_poly_hom_ext}
+    Let $R,B$ be rings.
+    Let $P=\PolynomialRing{R}$.
+    Suppose $h_1$ is a ring homomorphism from $P$ to $B$ and
+        $h_2$ is a ring homomorphism from $P$ to $B$.
+    Suppose for every $c\in\carrier[R]$ we have
+        $h_1(\PolynomialConstant{R}{c})=h_2(\PolynomialConstant{R}{c})$.
+    Suppose $h_1(\PolynomialVariable{R})=h_2(\PolynomialVariable{R})$.
+    Then $h_1=h_2$.
+\end{lemma}
+\begin{proof}
+    $P$ is an exact ring by \obv{polynomial_ring_is_exact}.
+    Let $A=\carrier[R]$ and $z=\ringZero[R]$.
+    $\ringOne[R]\in A$ and $z\in A$ by \obv{ring_one_type,ring_zero_type}.
+    $0\in\naturals$ by notion.
+    $\PolynomialVariable{R}\in\carrier[P]$ by
+        \auto{polynomial_variable_in_ring}.
+    Show that for all $n,c$ such that $n\in\naturals$ and $c\in A$ we have
+        $h_1(\pointMass{\naturals}{A}{z}{n}{c})
+            =h_2(\pointMass{\naturals}{A}{z}{n}{c})$.
+    \begin{subproof}
+        Fix $n,c$.
+        Assume $n\in\naturals$ and $c\in A$.
+        Let $m_1=\PolynomialConstant{R}{c}$ and
+            $m_2=\pointMass{\naturals}{A}{z}{n}{\ringOne[R]}$.
+        $m_1\in\carrier[P]$ by
+            \auto{polynomial_constant_in_ring}.
+        $m_2=\ringPower{P}{\PolynomialVariable{R}}{n}$ by
+            \obv{polynomial_variable_power_monomial}.
+        $m_2\in\carrier[P]$ by \auto{ring_power_type}.
+        $h_1(m_2)=\ringPower{B}{h_1(\PolynomialVariable{R})}{n}$ and
+            $h_2(m_2)=\ringPower{B}{h_2(\PolynomialVariable{R})}{n}$ by
+            \auto{ring_hom_preserves_power}.
+        Hence $h_1(m_2)=h_2(m_2)$ by \auto.
+        $m_1*_{P}m_2=\polynomialMul{R}{m_1}{m_2}$ by
+            \obv{polynomial_ring_mul_apply}.
+        $\polynomialMul{R}{\pointMass{\naturals}{A}{z}{\emptyset}{c}}
+                {\pointMass{\naturals}{A}{z}{n}{\ringOne[R]}}
+            =\pointMass{\naturals}{A}{z}{\emptyset+n}{c*_{R}\ringOne[R]}$
+            by \obv{polynomial_mul_monomial}.
+        $\emptyset+n=n$ and $c*_{R}\ringOne[R]=c$ by
+            \obv{num_addition_zero_left,ring_mul_one_right}.
+        Hence $\pointMass{\naturals}{A}{z}{n}{c}=m_1*_{P}m_2$ by
+            \auto{polynomial_constant}.
+        Follows by \auto{ring_hom_mul}.
+    \end{subproof}
+    Show that for every $f\in\carrier[P]$ we have $h_1(f)=h_2(f)$.
+    \begin{subproof}
+        Fix $f\in\carrier[P]$.
+        $f\in\funs{\naturals}{A}$ and $\supportOn{\naturals}{f}{z}$ is finite by
+            \auto{polynomial_ring_member_iff}.
+        Let $F=\supportOn{\naturals}{f}{z}$.
+        $F\subseteq\naturals$ by \obv{support_on_subseteq}.
+        Let $C=\{D\in\pow{F}\mid
+            \text{for every $g\in\carrier[P]$ such that
+                $\supportOn{\naturals}{g}{z}\subseteq D$ we have
+                $h_1(g)=h_2(g)$}\}$.
+        Show that $\emptyset\in C$.
+        \begin{subproof}
+            $\emptyset\in\pow{F}$ by \obv{powerset_bottom}.
+            Show that for every $g\in\carrier[P]$ such that
+                $\supportOn{\naturals}{g}{z}\subseteq\emptyset$ we have
+                $h_1(g)=h_2(g)$.
+            \begin{subproof}
+                Fix $g\in\carrier[P]$.
+                Assume $\supportOn{\naturals}{g}{z}\subseteq\emptyset$.
+                $g\in\funs{\naturals}{A}$ by
+                    \auto{polynomial_ring_member_iff}.
+                $\ringZero[P]\in\carrier[P]$ by \obv{ring_zero_type}.
+                Show that for every $n\in\naturals$ we have
+                    $g(n)=\apply{\ringZero[P]}{n}$.
+                \begin{subproof}
+                    Fix $n\in\naturals$.
+                    $n\notin\supportOn{\naturals}{g}{z}$ by
+                        \auto{subseteq,emptyset}.
+                    $g(n)=z$ by \auto{support_on_iff}.
+                    Follows by \auto{polynomial_ring_zero_apply}.
+                \end{subproof}
+                $g=\ringZero[P]$ by
+                    \auto{polynomial_ring_fields,
+                        finitely_supported_function_extensionality}.
+                $h_1(\ringZero[P])=\ringZero[B]$ and
+                    $h_2(\ringZero[P])=\ringZero[B]$ by \obv{ring_hom_zero}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Show that for all $D,i$ such that $D\in C$ and $i\in F$ we have
+            $\cons{i}{D}\in C$.
+        \begin{subproof}
+            Fix $D,i$.
+            Assume $D\in C$ and $i\in F$.
+            $D\subseteq F$ by \obv{powerset_elim}.
+            $\cons{i}{D}\in\pow{F}$ by
+                \obv{cons_subseteq_intro,powerset_intro}.
+            $i\in\naturals$ by \obv{subseteq}.
+            Show that for every $g\in\carrier[P]$ such that
+                $\supportOn{\naturals}{g}{z}\subseteq\cons{i}{D}$ we have
+                $h_1(g)=h_2(g)$.
+            \begin{subproof}
+                Fix $g\in\carrier[P]$.
+                Assume $\supportOn{\naturals}{g}{z}\subseteq\cons{i}{D}$.
+                $g\in\funs{\naturals}{A}$ and $\supportOn{\naturals}{g}{z}$ is
+                    finite by
+                    \auto{polynomial_ring_member_iff}.
+                Let $m=\pointMass{\naturals}{A}{z}{i}{g(i)}$.
+                Let $r=\supportPointwiseBinary{\naturals}{\ringAdd[R]}{g}
+                    {\ringNeg[R]\circ m}$.
+                $g(i)\in A$ by \obv{funs_type_apply}.
+                $m\in\carrier[P]$ by
+                    \auto{point_mass_finitely_supported,polynomial_ring_fields}.
+                $r\in\funs{\naturals}{A}$ by
+                    \obv{polynomial_remove_point_mass_type}.
+                $\supportOn{\naturals}{r}{z}
+                    \subseteq\remove{i}{\supportOn{\naturals}{g}{z}}$ by
+                    \obv{polynomial_remove_point_mass_support}.
+                $\remove{i}{\supportOn{\naturals}{g}{z}}
+                    \subseteq\supportOn{\naturals}{g}{z}$ by
+                    \auto{setminus,subseteq}.
+                $\supportOn{\naturals}{r}{z}\subseteq\supportOn{\naturals}{g}{z}$
+                    by \obv{subseteq_transitive}.
+                $\supportOn{\naturals}{r}{z}$ is finite by
+                    \obv{subseteq_finite_is_finite}.
+                $r\in\carrier[P]$ by
+                    \auto{polynomial_ring_member_iff}.
+                Show that $\supportOn{\naturals}{r}{z}\subseteq D$.
+                \begin{subproof}
+                    Show that every element of $\supportOn{\naturals}{r}{z}$ is
+                        an element of $D$.
+                    \begin{subproof}
+                        Fix $j\in\supportOn{\naturals}{r}{z}$.
+                        $j\in\remove{i}{\supportOn{\naturals}{g}{z}}$ by
+                            \obv{subseteq}.
+                        $j\in\supportOn{\naturals}{g}{z}$ and $j\neq i$ by
+                            \auto{setminus,singleton_iff}.
+                        $j\in\cons{i}{D}$ by \obv{subseteq}.
+                        Follows by \auto{cons_iff}.
+                    \end{subproof}
+                    Follows by \obv{subseteq}.
+                \end{subproof}
+                $h_1(r)=h_2(r)$ by \auto.
+                $h_1(m)=h_2(m)$ by \auto.
+                $g=\supportPointwiseBinary{\naturals}{\ringAdd[R]}{r}{m}$ by
+                    \obv{polynomial_remove_point_mass}.
+                $g=r+_{P}m$ by \auto{polynomial_ring_add_apply}.
+                Follows by \auto{ring_hom_add}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        $F\in C$ by \obv{finite_induction}.
+        Follows by \auto{subseteq_refl}.
+    \end{subproof}
+    $h_1\in\funs{\carrier[P]}{\carrier[B]}$ and
+        $h_2\in\funs{\carrier[P]}{\carrier[B]}$ by \obv{ring_hom_type}.
+    $h_1$ is a function and $h_2$ is a function and
+        $\dom{h_1}=\carrier[P]$ and $\dom{h_2}=\carrier[P]$ by
+        \obv{funs_is_function,funs_elim}.
+    $\dom{h_1}=\dom{h_2}$ by \auto.
+    Follows by \obv{funext_on_domain}.
+\end{proof}
+
+\begin{definition}\label{mv_univariate_change_ring_graph}
+    % @doc ring homomorphism graph `R[x] -> S[x]` induced by a ring homomorphism `e : R -> S` on coefficients
+    % @render (#3)^{\mathrm{poly}}_{*}
+    % @hide R S
+    $\mvUnivariateChangeRingGraph{R}{S}{e}=
+        \graphOnDomainOp{\carrier[\PolynomialRing{R}]}{p}{\polynomialChangeRing{R}{S}{e}{p}}$.
+\end{definition}
+
+\begin{proposition}\label{mv_univariate_change_ring_graph_is_ring_hom}
+    Let $R,S$ be rings.
+    Suppose $e$ is a ring homomorphism from $R$ to $S$.
+    Then $\mvUnivariateChangeRingGraph{R}{S}{e}$ is a ring homomorphism from
+        $\PolynomialRing{R}$ to $\PolynomialRing{S}$.
+\end{proposition}
+\begin{proof}
+    Let $P=\PolynomialRing{R}$, $Q=\PolynomialRing{S}$, and
+        $h=\mvUnivariateChangeRingGraph{R}{S}{e}$.
+    $P$ is an exact ring and $Q$ is an exact ring by
+        \obv{polynomial_ring_is_exact}.
+    $e\in\funs{\carrier[R]}{\carrier[S]}$ by \obv{ring_hom_type}.
+    $e(\ringZero[R])=\ringZero[S]$ and $e(\ringOne[R])=\ringOne[S]$ by
+        \obv{ring_hom_zero,ring_hom_one}.
+    $h\in\funs{\carrier[P]}{\carrier[Q]}$ by
+        \auto{mv_univariate_change_ring_graph,logical_graph_on_domain_type,
+            polynomial_change_ring_member}.
+    $\AdditiveGroup{P}$ is a group and $\AdditiveGroup{Q}$ is a group by
+        \obv{additive_group_is_exact_commutative_group,
+            commutative_group_is_group}.
+    Show that for all $p,q\in\carrier[P]$ we have
+        $h(p+_{P}q)=h(p)+_{Q}h(q)$.
+    \begin{subproof}
+        Fix $p,q\in\carrier[P]$.
+        $p+_{P}q\in\carrier[P]$ by \obv{ring_add_type}.
+        For all $a,b\in\carrier[R]$ we have
+            $e(a+_{R}b)=e(a)+_{S}e(b)$ by \obv{ring_hom_add}.
+        Follows by
+            \auto{mv_univariate_change_ring_graph,logical_graph_on_domain_apply,
+                polynomial_change_ring_add}.
+    \end{subproof}
+    $\groupHom{h}{\AdditiveGroup{P}}{\AdditiveGroup{Q}}$ by
+        \auto{group_hom,additive_group_fields}.
+    $\MultiplicativeMonoid{P}$ is a monoid and
+        $\MultiplicativeMonoid{Q}$ is a monoid by
+        \obv{multiplicative_monoid_is_exact_monoid}.
+    $\MultiplicativeMonoid{P}$ is a magma and
+        $\MultiplicativeMonoid{Q}$ is a magma by \obv{monoid_is_magma}.
+    Show that for all $p,q\in\carrier[P]$ we have
+        $h(p*_{P}q)=h(p)*_{Q}h(q)$.
+    \begin{subproof}
+        Fix $p,q\in\carrier[P]$.
+        $p*_{P}q\in\carrier[P]$ by \obv{ring_mul_type}.
+        For all $a,b\in\carrier[R]$ we have
+            $e(a+_{R}b)=e(a)+_{S}e(b)$ and
+            $e(a*_{R}b)=e(a)*_{S}e(b)$ by
+            \obv{ring_hom_add,ring_hom_mul}.
+        Follows by
+            \auto{mv_univariate_change_ring_graph,logical_graph_on_domain_apply,
+                polynomial_change_ring_mul}.
+    \end{subproof}
+    $h$ is a magma homomorphism from $\MultiplicativeMonoid{P}$ to
+        $\MultiplicativeMonoid{Q}$ by
+        \auto{magma_hom,multiplicative_monoid_fields}.
+    $\ringOne[P]\in\carrier[P]$ by \obv{ring_one_type}.
+    Show that $h(\ringOne[P])=\ringOne[Q]$.
+    \begin{subproof}
+        $h(\ringOne[P])=\polynomialChangeRing{R}{S}{e}{\ringOne[P]}$ by
+            \auto{mv_univariate_change_ring_graph,logical_graph_on_domain_apply}.
+        $\polynomialChangeRing{R}{S}{e}{\ringOne[P]}\in\carrier[Q]$ by
+            \obv{polynomial_change_ring_member}.
+        $\ringOne[Q]\in\carrier[Q]$ by \obv{ring_one_type}.
+        Show that for every $n\in\naturals$ we have
+            $\apply{\polynomialChangeRing{R}{S}{e}{\ringOne[P]}}{n}
+                =\apply{\ringOne[Q]}{n}$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $\apply{\polynomialChangeRing{R}{S}{e}{\ringOne[P]}}{n}
+                =e(\apply{\ringOne[P]}{n})$ by
+                \obv{polynomial_change_ring_apply}.
+            \begin{byCase}
+                \caseOf{$n=\emptyset$.}
+                    $\apply{\ringOne[P]}{n}=\ringOne[R]$ and
+                        $\apply{\ringOne[Q]}{n}=\ringOne[S]$ by
+                        \auto{polynomial_ring_one_apply_zero}.
+                    Follows by \auto.
+                \caseOf{$n\neq\emptyset$.}
+                    $\apply{\ringOne[P]}{n}=\ringZero[R]$ and
+                        $\apply{\ringOne[Q]}{n}=\ringZero[S]$ by
+                        \auto{polynomial_ring_one_apply_nonzero}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        $\polynomialChangeRing{R}{S}{e}{\ringOne[P]}=\ringOne[Q]$ by
+            \auto{polynomial_ring_fields,
+                finitely_supported_function_extensionality}.
+        Follows by \auto.
+    \end{subproof}
+    $h$ is a monoid homomorphism from $\MultiplicativeMonoid{P}$ to
+        $\MultiplicativeMonoid{Q}$ by
+        \auto{monoid_hom,multiplicative_monoid_fields}.
+    Follows by \obv{ring_hom}.
+\end{proof}
+
+\begin{definition}\label{mv_poly_adjoin_fwd}
+    % @doc forward variable-adjoining homomorphism `R[X_{I \cup {x}}] -> (R[X_I])[x]` sending `X_x` to the univariate variable and `X_i` (`i \in I`) to constant polynomials
+    % @render \mathrm{adj}^{\to}_{#1,#2,#3}
+    $\MvPolyAdjoinFwd{R}{I}{x}=
+        \MvPolyEval{R}{\PolynomialRing{\MvPolyRing{R}{I}}}{\cons{x}{I}}
+            {\graphOnDomainOp{\carrier[\MvPolyRing{R}{I}]}{a}{\PolynomialConstant{\MvPolyRing{R}{I}}{a}}
+             \circ\MvPolyCMap{R}{I}}
+            {\graphOnDomainOp{\cons{x}{I}}{j}{\Apply{\logicalIfSetOp}{
+                    j=x,
+                    \PolynomialVariable{\MvPolyRing{R}{I}},
+                    \PolynomialConstant{\MvPolyRing{R}{I}}{\MvPolyX{R}{I}{j}}}}}$
+    .
+\end{definition}
+
+\begin{definition}\label{mv_poly_adjoin_incl}
+    % @doc canonical inclusion homomorphism `R[X_I] -> R[X_{I \cup {x}}]`
+    % @render \mathrm{incl}_{#1,#2,#3}
+    $\MvPolyAdjoinIncl{R}{I}{x}=
+        \MvPolyEval{R}{\MvPolyRing{R}{\cons{x}{I}}}{I}
+            {\MvPolyCMap{R}{\cons{x}{I}}}
+            {\graphOnDomainOp{I}{i}{\MvPolyX{R}{\cons{x}{I}}{i}}}$.
+\end{definition}
+
+\begin{definition}\label{mv_poly_adjoin_bwd}
+    % @doc backward variable-adjoining homomorphism `(R[X_I])[x] -> R[X_{I \cup {x}}]` evaluating coefficients via `\MvPolyAdjoinIncl{R}{I}{x}` at `X_x`
+    % @render \mathrm{adj}^{-1}_{#1,#2,#3}
+    $\MvPolyAdjoinBwd{R}{I}{x}=
+        \PolynomialEvalGraph{\MvPolyRing{R}{\cons{x}{I}}}
+            {\MvPolyX{R}{\cons{x}{I}}{x}}
+        \circ
+        \mvUnivariateChangeRingGraph{\MvPolyRing{R}{I}}
+            {\MvPolyRing{R}{\cons{x}{I}}}
+            {\MvPolyAdjoinIncl{R}{I}{x}}$.
+\end{definition}
+
+\begin{theorem}[Variable-adjoining isomorphism]\label{mv_poly_adjoin_iso}
+    Let $R$ be a commutative ring.
+    Suppose $x\notin I$.
+    Then
+    \begin{enumerate}
+        \item $\MvPolyAdjoinFwd{R}{I}{x}$ is a ring isomorphism from
+            $\MvPolyRing{R}{\cons{x}{I}}$ to
+            $\PolynomialRing{\MvPolyRing{R}{I}}$
+        \item $\MvPolyAdjoinBwd{R}{I}{x}$ is a ring homomorphism from
+            $\PolynomialRing{\MvPolyRing{R}{I}}$ to
+            $\MvPolyRing{R}{\cons{x}{I}}$
+        \item $\MvPolyAdjoinBwd{R}{I}{x}\circ\MvPolyAdjoinFwd{R}{I}{x}
+            =\identity{\carrier[\MvPolyRing{R}{\cons{x}{I}}]}$
+        \item $\MvPolyAdjoinFwd{R}{I}{x}\circ\MvPolyAdjoinBwd{R}{I}{x}
+            =\identity{\carrier[\PolynomialRing{\MvPolyRing{R}{I}}]}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $J=\cons{x}{I}$, $P=\MvPolyRing{R}{I}$, $Q=\PolynomialRing{P}$, and
+        $M=\MvPolyRing{R}{J}$.
+    $P$ is a commutative ring and $M$ is a commutative ring by
+        \obv{mv_poly_ring_is_commutative_ring}.
+    $Q$ is a commutative ring by \obv{polynomial_ring_is_commutative}.
+    $P$ is a ring and $Q$ is a ring and $M$ is a ring by
+        \obv{commutative_ring_is_ring}.
+    Let $c_P=\graphOnDomainOp{\carrier[P]}{a}{\PolynomialConstant{P}{a}}$.
+    $c_P$ is a ring homomorphism from $P$ to $Q$ and
+        for every $a\in\carrier[P]$ we have $c_P(a)=\PolynomialConstant{P}{a}$
+        by \obv{polynomial_constant_graph_is_ring_hom}.
+    $\MvPolyCMap{R}{I}$ is a ring homomorphism from $R$ to $P$ by
+        \obv{mv_poly_C_is_ring_hom}.
+    Let $e_0=c_P\circ\MvPolyCMap{R}{I}$.
+    $e_0$ is a ring homomorphism from $R$ to $Q$ by \obv{ring_hom_composition}.
+    Let $v=\graphOnDomainOp{J}{j}{\Apply{\logicalIfSetOp}{
+            j=x,\PolynomialVariable{P},
+            \PolynomialConstant{P}{\MvPolyX{R}{I}{j}}}}$.
+    Show that $v\in\funs{J}{\carrier[Q]}$.
+    \begin{subproof}
+        $\PolynomialVariable{P}\in\carrier[Q]$ by
+            \auto{polynomial_variable_in_ring}.
+        Show that for every $j\in J$ we have
+            $\Apply{\logicalIfSetOp}{j=x,\PolynomialVariable{P},
+                \PolynomialConstant{P}{\MvPolyX{R}{I}{j}}}\in\carrier[Q]$.
+        \begin{subproof}
+            Fix $j\in J$.
+            \begin{byCase}
+                \caseOf{$j=x$.}
+                    Follows by \auto{logical_if_set_true}.
+                \caseOf{$j\neq x$.}
+                    $j\in I$ by \auto{cons_iff}.
+                    $\MvPolyX{R}{I}{j}\in\carrier[P]$ by
+                        \auto{mv_poly_X_type,mv_poly_ring_fields}.
+                    $\PolynomialConstant{P}{\MvPolyX{R}{I}{j}}\in\carrier[Q]$ by
+                        \auto{polynomial_constant_in_ring}.
+                    Follows by \auto{logical_if_set_false}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{logical_graph_on_domain_type}.
+    \end{subproof}
+    Let $f=\MvPolyAdjoinFwd{R}{I}{x}$.
+    $f$ is a ring homomorphism from $M$ to $Q$ by
+        \auto{mv_poly_adjoin_fwd,mv_poly_eval_is_ring_hom}.
+    Let $u=\graphOnDomainOp{I}{i}{\MvPolyX{R}{J}{i}}$.
+    Show that $u\in\funs{I}{\carrier[M]}$.
+    \begin{subproof}
+        Show that for every $i\in I$ we have $\MvPolyX{R}{J}{i}\in\carrier[M]$.
+        \begin{subproof}
+            Fix $i\in I$.
+            $i\in J$ by \obv{cons_iff}.
+            Follows by \auto{mv_poly_X_type,mv_poly_ring_fields}.
+        \end{subproof}
+        Follows by \auto{logical_graph_on_domain_type}.
+    \end{subproof}
+    $\MvPolyCMap{R}{J}$ is a ring homomorphism from $R$ to $M$ by
+        \obv{mv_poly_C_is_ring_hom}.
+    Let $k=\MvPolyAdjoinIncl{R}{I}{x}$.
+    $k$ is a ring homomorphism from $P$ to $M$ by
+        \auto{mv_poly_adjoin_incl,mv_poly_eval_is_ring_hom}.
+    Let $k_1=\mvUnivariateChangeRingGraph{P}{M}{k}$.
+    $k_1$ is a ring homomorphism from $Q$ to $\PolynomialRing{M}$ by
+        \obv{mv_univariate_change_ring_graph_is_ring_hom}.
+    $x\in J$ by \obv{cons_iff}.
+    $\MvPolyX{R}{J}{x}\in\carrier[M]$ by
+        \auto{mv_poly_X_type,mv_poly_ring_fields}.
+    Let $w=\PolynomialEvalGraph{M}{\MvPolyX{R}{J}{x}}$.
+    $w$ is a ring homomorphism from $\PolynomialRing{M}$ to $M$ by
+        \obv{polynomial_eval_graph_is_ring_hom}.
+    Let $g=\MvPolyAdjoinBwd{R}{I}{x}$.
+    $g$ is a ring homomorphism from $Q$ to $M$ by
+        \auto{mv_poly_adjoin_bwd,ring_hom_composition}.
+    $g\circ f$ is a ring homomorphism from $M$ to $M$ and
+        $f\circ g$ is a ring homomorphism from $Q$ to $Q$ by
+        \obv{ring_hom_composition}.
+    $\identity{\carrier[M]}$ is a ring homomorphism from $M$ to $M$ and
+        $\identity{\carrier[Q]}$ is a ring homomorphism from $Q$ to $Q$ by
+        \obv{identity_ring_hom}.
+    Show that for every $a\in\carrier[P]$ we have
+        $g(\PolynomialConstant{P}{a})=k(a)$.
+    \begin{subproof}
+        Fix $a\in\carrier[P]$.
+        $\PolynomialConstant{P}{a}\in\carrier[Q]$ by
+            \auto{polynomial_constant_in_ring}.
+        $k_1\in\funs{\carrier[Q]}{\carrier[\PolynomialRing{M}]}$ and
+            $w\in\funs{\carrier[\PolynomialRing{M}]}{\carrier[M]}$ by
+            \obv{ring_hom_type}.
+        $k_1(\PolynomialConstant{P}{a})
+            =\polynomialChangeRing{P}{M}{k}{\PolynomialConstant{P}{a}}$ by
+            \auto{mv_univariate_change_ring_graph,logical_graph_on_domain_apply}.
+        $k\in\funs{\carrier[P]}{\carrier[M]}$ and
+            $k(\ringZero[P])=\ringZero[M]$ by
+            \obv{ring_hom_type,ring_hom_zero}.
+        $k(a)\in\carrier[M]$ by \obv{ring_hom_apply_type}.
+        $\polynomialChangeRing{P}{M}{k}{\PolynomialConstant{P}{a}}
+            \in\carrier[\PolynomialRing{M}]$ by
+            \obv{polynomial_change_ring_member}.
+        $\PolynomialConstant{M}{k(a)}\in\carrier[\PolynomialRing{M}]$ by
+            \auto{polynomial_constant_in_ring}.
+        Show that for every $n\in\naturals$ we have
+            $\apply{\polynomialChangeRing{P}{M}{k}{\PolynomialConstant{P}{a}}}{n}
+                =\apply{\PolynomialConstant{M}{k(a)}}{n}$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $\apply{\polynomialChangeRing{P}{M}{k}{\PolynomialConstant{P}{a}}}{n}
+                =k(\apply{\PolynomialConstant{P}{a}}{n})$ by
+                \obv{polynomial_change_ring_apply}.
+            $0\in\naturals$ and $\ringZero[P]\in\carrier[P]$ and
+                $\ringZero[M]\in\carrier[M]$ by
+                \obv{omega_empty,ring_zero_type}.
+            \begin{byCase}
+                \caseOf{$n=\emptyset$.}
+                    Follows by
+                        \auto{polynomial_constant,point_mass_selected}.
+                \caseOf{$n\neq\emptyset$.}
+                    Follows by
+                        \auto{polynomial_constant,point_mass_other,ring_hom_zero}.
+            \end{byCase}
+        \end{subproof}
+        $\polynomialChangeRing{P}{M}{k}{\PolynomialConstant{P}{a}}
+            =\PolynomialConstant{M}{k(a)}$ by
+            \auto{polynomial_ring_fields,
+                finitely_supported_function_extensionality}.
+        $g(\PolynomialConstant{P}{a})=w(k_1(\PolynomialConstant{P}{a}))$ by
+            \auto{mv_poly_adjoin_bwd,circ_apply,funs_is_function,funs_elim,
+                funs_ran}.
+        $w(\PolynomialConstant{M}{k(a)})
+            =\polynomialEval{M}{\PolynomialConstant{M}{k(a)}}{\MvPolyX{R}{J}{x}}$
+            by \obv{polynomial_eval_graph_apply}.
+        Follows by \auto{polynomial_constant_eval}.
+    \end{subproof}
+    Show that $g(\PolynomialVariable{P})=\MvPolyX{R}{J}{x}$.
+    \begin{subproof}
+        $\PolynomialVariable{P}\in\carrier[Q]$ by
+            \auto{polynomial_variable_in_ring}.
+        $k_1\in\funs{\carrier[Q]}{\carrier[\PolynomialRing{M}]}$ and
+            $w\in\funs{\carrier[\PolynomialRing{M}]}{\carrier[M]}$ by
+            \obv{ring_hom_type}.
+        $k_1(\PolynomialVariable{P})
+            =\polynomialChangeRing{P}{M}{k}{\PolynomialVariable{P}}$ by
+            \auto{mv_univariate_change_ring_graph,logical_graph_on_domain_apply}.
+        $k\in\funs{\carrier[P]}{\carrier[M]}$ and
+            $k(\ringZero[P])=\ringZero[M]$ and
+            $k(\ringOne[P])=\ringOne[M]$ by
+            \obv{ring_hom_type,ring_hom_zero,ring_hom_one}.
+        $\polynomialChangeRing{P}{M}{k}{\PolynomialVariable{P}}
+            \in\carrier[\PolynomialRing{M}]$ by
+            \obv{polynomial_change_ring_member}.
+        $\PolynomialVariable{M}\in\carrier[\PolynomialRing{M}]$ by
+            \auto{polynomial_variable_in_ring}.
+        Show that for every $n\in\naturals$ we have
+            $\apply{\polynomialChangeRing{P}{M}{k}{\PolynomialVariable{P}}}{n}
+                =\apply{\PolynomialVariable{M}}{n}$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $\apply{\polynomialChangeRing{P}{M}{k}{\PolynomialVariable{P}}}{n}
+                =k(\apply{\PolynomialVariable{P}}{n})$ by
+                \obv{polynomial_change_ring_apply}.
+            $1\in\naturals$ and $\ringZero[P],\ringOne[P]\in\carrier[P]$ and
+                $\ringZero[M],\ringOne[M]\in\carrier[M]$ by
+                \obv{omega_empty,omega_successor,ring_zero_type,ring_one_type}.
+            \begin{byCase}
+                \caseOf{$n=1$.}
+                    Follows by
+                        \auto{polynomial_variable,point_mass_selected,ring_hom_one}.
+                \caseOf{$n\neq 1$.}
+                    Follows by
+                        \auto{polynomial_variable,point_mass_other,ring_hom_zero}.
+            \end{byCase}
+        \end{subproof}
+        $\polynomialChangeRing{P}{M}{k}{\PolynomialVariable{P}}
+            =\PolynomialVariable{M}$ by
+            \auto{polynomial_ring_fields,
+                finitely_supported_function_extensionality}.
+        $g(\PolynomialVariable{P})=w(k_1(\PolynomialVariable{P}))$ by
+            \auto{mv_poly_adjoin_bwd,circ_apply,funs_is_function,funs_elim,
+                funs_ran}.
+        $w(\PolynomialVariable{M})
+            =\polynomialEval{M}{\PolynomialVariable{M}}{\MvPolyX{R}{J}{x}}$ by
+            \obv{polynomial_eval_graph_apply}.
+        Follows by \auto{polynomial_variable_eval}.
+    \end{subproof}
+    $f\in\funs{\carrier[M]}{\carrier[Q]}$ and
+        $g\in\funs{\carrier[Q]}{\carrier[M]}$ and
+        $k\in\funs{\carrier[P]}{\carrier[M]}$ and
+        $c_P\in\funs{\carrier[P]}{\carrier[Q]}$ and
+        $\MvPolyCMap{R}{I}\in\funs{\carrier[R]}{\carrier[P]}$ by
+        \obv{ring_hom_type}.
+    Show that $g\circ f=\identity{\carrier[M]}$.
+    \begin{subproof}
+        Show that for every $r\in\carrier[R]$ we have
+            $(g\circ f)(\MvPolyC{R}{J}{r})
+                =\apply{\identity{\carrier[M]}}{\MvPolyC{R}{J}{r}}$.
+        \begin{subproof}
+            Fix $r\in\carrier[R]$.
+            $\MvPolyC{R}{J}{r}\in\carrier[M]$ and
+                $\MvPolyC{R}{I}{r}\in\carrier[P]$ by
+                \auto{mv_poly_C_type,mv_poly_ring_fields}.
+            $f(\MvPolyC{R}{J}{r})=e_0(r)$ by
+                \auto{mv_poly_adjoin_fwd,mv_poly_eval_C}.
+            $e_0(r)=c_P(\apply{\MvPolyCMap{R}{I}}{r})$ by
+                \auto{circ_apply,funs_is_function,funs_elim,funs_ran}.
+            Hence $f(\MvPolyC{R}{J}{r})=\PolynomialConstant{P}{\MvPolyC{R}{I}{r}}$
+                by \auto{mv_poly_C_map_apply}.
+            $(g\circ f)(\MvPolyC{R}{J}{r})=g(f(\MvPolyC{R}{J}{r}))$ by
+                \auto{circ_apply,funs_is_function,funs_elim,funs_ran}.
+            Hence $(g\circ f)(\MvPolyC{R}{J}{r})=k(\MvPolyC{R}{I}{r})$ by \auto.
+            $k(\MvPolyC{R}{I}{r})=\apply{\MvPolyCMap{R}{J}}{r}$ by
+                \auto{mv_poly_adjoin_incl,mv_poly_eval_C}.
+            Follows by \auto{mv_poly_C_map_apply,id_apply}.
+        \end{subproof}
+        Show that for every $j\in J$ we have
+            $(g\circ f)(\MvPolyX{R}{J}{j})
+                =\apply{\identity{\carrier[M]}}{\MvPolyX{R}{J}{j}}$.
+        \begin{subproof}
+            Fix $j\in J$.
+            $\MvPolyX{R}{J}{j}\in\carrier[M]$ by
+                \auto{mv_poly_X_type,mv_poly_ring_fields}.
+            $f(\MvPolyX{R}{J}{j})=v(j)$ by
+                \auto{mv_poly_adjoin_fwd,mv_poly_eval_X}.
+            $(g\circ f)(\MvPolyX{R}{J}{j})=g(v(j))$ by
+                \auto{circ_apply,funs_is_function,funs_elim,funs_ran}.
+            \begin{byCase}
+                \caseOf{$j=x$.}
+                    $v(j)=\PolynomialVariable{P}$ by
+                        \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                    Follows by \auto{id_apply}.
+                \caseOf{$j\neq x$.}
+                    $j\in I$ by \auto{cons_iff}.
+                    $\MvPolyX{R}{I}{j}\in\carrier[P]$ by
+                        \auto{mv_poly_X_type,mv_poly_ring_fields}.
+                    $v(j)=\PolynomialConstant{P}{\MvPolyX{R}{I}{j}}$ by
+                        \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+                    $g(v(j))=k(\MvPolyX{R}{I}{j})$ by \auto.
+                    $k(\MvPolyX{R}{I}{j})=u(j)$ by
+                        \auto{mv_poly_adjoin_incl,mv_poly_eval_X}.
+                    $u(j)=\MvPolyX{R}{J}{j}$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    Follows by \auto{id_apply}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{mv_poly_hom_ext}.
+    \end{subproof}
+    Show that $f\circ k=c_P$.
+    \begin{subproof}
+        $f\circ k$ is a ring homomorphism from $P$ to $Q$ by
+            \obv{ring_hom_composition}.
+        Show that for every $r\in\carrier[R]$ we have
+            $(f\circ k)(\MvPolyC{R}{I}{r})=c_P(\MvPolyC{R}{I}{r})$.
+        \begin{subproof}
+            Fix $r\in\carrier[R]$.
+            $\MvPolyC{R}{I}{r}\in\carrier[P]$ by
+                \auto{mv_poly_C_type,mv_poly_ring_fields}.
+            $(f\circ k)(\MvPolyC{R}{I}{r})=f(k(\MvPolyC{R}{I}{r}))$ by
+                \auto{circ_apply,funs_is_function,funs_elim,funs_ran}.
+            $k(\MvPolyC{R}{I}{r})=\MvPolyC{R}{J}{r}$ by
+                \auto{mv_poly_adjoin_incl,mv_poly_eval_C,mv_poly_C_map_apply}.
+            $f(\MvPolyC{R}{J}{r})=e_0(r)$ by
+                \auto{mv_poly_adjoin_fwd,mv_poly_eval_C}.
+            $e_0(r)=c_P(\apply{\MvPolyCMap{R}{I}}{r})$ by
+                \auto{circ_apply,funs_is_function,funs_elim,funs_ran}.
+            Follows by \auto{mv_poly_C_map_apply}.
+        \end{subproof}
+        Show that for every $i\in I$ we have
+            $(f\circ k)(\MvPolyX{R}{I}{i})=c_P(\MvPolyX{R}{I}{i})$.
+        \begin{subproof}
+            Fix $i\in I$.
+            $i\in J$ by \obv{cons_iff}.
+            $i\neq x$ by \auto.
+            $\MvPolyX{R}{I}{i}\in\carrier[P]$ by
+                \auto{mv_poly_X_type,mv_poly_ring_fields}.
+            $(f\circ k)(\MvPolyX{R}{I}{i})=f(k(\MvPolyX{R}{I}{i}))$ by
+                \auto{circ_apply,funs_is_function,funs_elim,funs_ran}.
+            $k(\MvPolyX{R}{I}{i})=\MvPolyX{R}{J}{i}$ by
+                \auto{mv_poly_adjoin_incl,mv_poly_eval_X,
+                    logical_graph_on_domain_apply}.
+            $f(\MvPolyX{R}{J}{i})=v(i)$ by
+                \auto{mv_poly_adjoin_fwd,mv_poly_eval_X}.
+            $v(i)=\PolynomialConstant{P}{\MvPolyX{R}{I}{i}}$ by
+                \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{mv_poly_hom_ext}.
+    \end{subproof}
+    Show that $f\circ g=\identity{\carrier[Q]}$.
+    \begin{subproof}
+        Show that for every $a\in\carrier[P]$ we have
+            $(f\circ g)(\PolynomialConstant{P}{a})
+                =\apply{\identity{\carrier[Q]}}{\PolynomialConstant{P}{a}}$.
+        \begin{subproof}
+            Fix $a\in\carrier[P]$.
+            $\PolynomialConstant{P}{a}\in\carrier[Q]$ by
+                \auto{polynomial_constant_in_ring}.
+            $(f\circ g)(\PolynomialConstant{P}{a})
+                =f(g(\PolynomialConstant{P}{a}))$ by
+                \auto{circ_apply,funs_is_function,funs_elim,funs_ran}.
+            Hence $(f\circ g)(\PolynomialConstant{P}{a})=f(k(a))$ by \auto.
+            $(f\circ k)(a)=f(k(a))$ by
+                \auto{circ_apply,funs_is_function,funs_elim,funs_ran}.
+            Hence $(f\circ g)(\PolynomialConstant{P}{a})=c_P(a)$ by \auto.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        Show that $(f\circ g)(\PolynomialVariable{P})
+            =\apply{\identity{\carrier[Q]}}{\PolynomialVariable{P}}$.
+        \begin{subproof}
+            $\PolynomialVariable{P}\in\carrier[Q]$ by
+                \auto{polynomial_variable_in_ring}.
+            $(f\circ g)(\PolynomialVariable{P})=f(g(\PolynomialVariable{P}))$ by
+                \auto{circ_apply,funs_is_function,funs_elim,funs_ran}.
+            Hence $(f\circ g)(\PolynomialVariable{P})=f(\MvPolyX{R}{J}{x})$ by
+                \auto.
+            $f(\MvPolyX{R}{J}{x})=v(x)$ by
+                \auto{mv_poly_adjoin_fwd,mv_poly_eval_X}.
+            $v(x)=\PolynomialVariable{P}$ by
+                \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        Follows by \auto{univariate_poly_hom_ext}.
+    \end{subproof}
+    $f$ is a ring isomorphism from $M$ to $Q$ by
+        \obv{ring_hom_two_sided_inverse_isomorphism}.
+    Follows by \auto.
+\end{proof}

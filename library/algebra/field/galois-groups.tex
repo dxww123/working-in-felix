@@ -1,0 +1,2092 @@
+\import{nat/comparison.tex}
+\import{algebra/field/normal-extensions.tex}
+\import{algebra/group/automorphism.tex}
+\import{algebra/group/finite.tex}
+\import{algebra/module/dimension/finite-linear-isomorphism.tex}
+\import{algebra/module/dimension/rank-nullity.tex}
+\import{algebra/module/span/finite-independent.tex}
+\import{algebra/module/span/linear-independence.tex}
+\import{algebra/ring/finite-add.tex}
+\import{algebra/ring/finite-sub.tex}
+\import{algebra/ring/finite-mul.tex}
+\import{algebra/ring/finite-reindex.tex}
+\import{algebra/ring/finite-product-base.tex}
+\import{algebra/ring/finite-product-adjoin.tex}
+\import{algebra/ring/finite-product-laws.tex}
+\import{algebra/ring/subtraction.tex}
+\import{algebra/ring/multiplication-notation.tex}
+\import{algebra/module/basic/scalar-cancellation.tex}
+\import{set/finite-ordinal.tex}
+
+\section{Galois groups, Dedekind's lemma, and Artin's theorem}
+
+The Galois group of a field extension $E/F$ consists of all ring automorphisms
+of $E$ that fix the embedded base field pointwise, realized as a canonical
+subgroup of the additive automorphism group of $E$.  When $E/F$ is finite,
+every $F$-linear field endomorphism of $E$ is automatically bijective, so
+$\mathrm{Gal}(E/F)$ coincides with $\mathrm{Hom}_F(E,E)$ and has order at most
+$[E:F]$.  Dedekind's lemma establishes linear independence of distinct field
+homomorphisms, and Artin's theorem identifies the degree and Galois group over
+the fixed field of any finite automorphism group.
+
+\subsection{Extension degree operator and Galois groups}
+
+\begin{definition}[Degree of a finite field extension]\label{field_ext_deg}
+    % @doc natural degree of a finite field extension `E/F` along `iota` · chosen natural witness of `field_extension_degree`
+    % @render [#2:#1]
+    % @hide #3
+    $\FieldExtDeg{F}{E}{\iota}=\choice{\{n\in\naturals\mid
+        \text{$E$ has degree $n$ over $F$ along $\iota$}\}}$.
+\end{definition}
+
+\begin{proposition}[Value of the extension degree operator]\label{field_ext_deg_eq}
+    Suppose $E$ has degree $n$ over $F$ along $\iota$ and $n\in\naturals$.
+    Then $\FieldExtDeg{F}{E}{\iota}=n$.
+\end{proposition}
+\begin{proof}
+    Let $D=\{m\in\naturals\mid
+        \text{$E$ has degree $m$ over $F$ along $\iota$}\}$.
+    $n\in D$ by \auto{logical_separation_iff}.
+    $D$ is inhabited by \auto.
+    $\choice{D}\in D$ by \obv{choice_in}.
+    $E$ has degree $\choice{D}$ over $F$ along $\iota$ by
+        \auto{logical_separation_iff}.
+    $\choice{D}=n$ by \obv{field_extension_degree_unique}.
+    Follows by \obv{field_ext_deg}.
+\end{proof}
+
+\begin{corollary}[Tower law for the extension degree operator]\label{field_ext_deg_tower}
+    Suppose $\iota$ is a finite-degree extension from $F$ to $E$ and
+        $\kappa$ is a finite-degree extension from $E$ to $L$.
+    Then $\FieldExtDeg{F}{L}{\kappa\circ\iota}=
+        \naturalMul{\FieldExtDeg{F}{E}{\iota}}{\FieldExtDeg{E}{L}{\kappa}}$.
+\end{corollary}
+\begin{proof}
+    Take a natural number $n$ such that
+        $E$ has degree $n$ over $F$ along $\iota$ by
+        \obv{finite_field_extension,finite_field_extension_iff_degree}.
+    Take a natural number $m$ such that
+        $L$ has degree $m$ over $E$ along $\kappa$ by
+        \obv{finite_field_extension,finite_field_extension_iff_degree}.
+    $L$ has degree $\naturalMul{n}{m}$ over $F$ along $\kappa\circ\iota$ by
+        \obv{field_extension_tower_law}.
+    $\naturalMul{n}{m}\in\naturals$ by \obv{natural_multiplication_closed}.
+    $\FieldExtDeg{F}{E}{\iota}=n$ and $\FieldExtDeg{E}{L}{\kappa}=m$ and
+        $\FieldExtDeg{F}{L}{\kappa\circ\iota}=\naturalMul{n}{m}$ by
+        \obv{field_ext_deg_eq}.
+    Follows.
+\end{proof}
+
+\begin{definition}[Galois group carrier]\label{galois_group_carrier}
+    % @doc set of all ring automorphisms of `E` fixing `iota` pointwise
+    % @render \mathrm{Aut}(#2/#1)
+    % @hide #3
+    $\GaloisGroupCarrier{F}{E}{\iota}=
+        \{\sigma\in\funs{\carrier[E]}{\carrier[E]}\mid
+            \text{$\sigma$ is a ring isomorphism from $E$ to $E$ and
+                $\sigma\circ\iota=\iota$}\}$.
+\end{definition}
+
+\begin{proposition}[Membership in the Galois group carrier]\label{galois_group_carrier_iff}
+    $\sigma\in\GaloisGroupCarrier{F}{E}{\iota}$ iff
+        $\sigma$ is a ring isomorphism from $E$ to $E$ and
+        $\sigma\circ\iota=\iota$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{galois_group_carrier,ring_isomorphism,ring_hom_type}.
+\end{proof}
+
+\begin{lemma}[Galois group carrier is a subgroup of additive automorphisms]\label{galois_group_carrier_subgroup_aut}
+    Suppose $\iota$ is a field extension from $F$ to $E$.
+    Then $\subgroup{\GaloisGroupCarrier{F}{E}{\iota}}{
+        \automorphismGroup{\AdditiveGroup{E}}}$.
+\end{lemma}
+\begin{proof}
+    $F$ is a field and $E$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ by
+        \obv{field_extension_guards}.
+    $E$ is a ring by \obv{field_is_division_ring,division_ring_is_ring}.
+    Let $A=\AdditiveGroup{E}$, $U=\automorphismGroup{A}$, and
+        $H=\GaloisGroupCarrier{F}{E}{\iota}$.
+    $A$ is a group by
+        \obv{additive_group_is_exact_commutative_group,commutative_group}.
+    $U$ is a group by \obv{automorphism_group_is_group}.
+    $\carrier[U]=\automorphismSet{A}$ and $\carrier[A]=\carrier[E]$ by
+        \obv{automorphism_group_carrier,additive_group_fields}.
+    Show that $H\subseteq\carrier[U]$.
+    \begin{subproof}
+        Show that for every $\sigma\in H$ we have $\sigma\in\carrier[U]$.
+        \begin{subproof}
+            Fix $\sigma\in H$.
+            $\sigma$ is a ring isomorphism from $E$ to $E$ by
+                \obv{galois_group_carrier_iff}.
+            $\groupHom{\sigma}{A}{A}$ and
+                $\sigma\in\bijections{\carrier[A]}{\carrier[A]}$ by
+                \auto{ring_isomorphism,ring_hom_is_additive_group_hom}.
+            $\groupIsomorphism{\sigma}{A}{A}$ by \obv{group_isomorphism}.
+            Follows by \obv{automorphism_set_iff}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $\neutral[U]=\identity{\carrier[E]}$ by \obv{automorphism_group_neutral}.
+    $\identity{\carrier[E]}\in H$ by
+        \auto{galois_group_carrier_iff,identity_ring_isomorphism,
+            funs_circ_id_left,ring_hom_type}.
+    Show that for all $\sigma,\tau\in H$ we have $\mul[U](\sigma,\tau)\in H$.
+    \begin{subproof}
+        Fix $\sigma,\tau\in H$.
+        $\sigma,\tau\in\automorphismSet{A}$ by \obv{subseteq}.
+        $\mul[U](\sigma,\tau)=\sigma\circ\tau$ by
+            \obv{automorphism_group_mul_apply}.
+        $\sigma$ is a ring isomorphism from $E$ to $E$ and
+            $\tau$ is a ring isomorphism from $E$ to $E$ and
+            $\sigma\circ\iota=\iota$ and $\tau\circ\iota=\iota$ by
+            \obv{galois_group_carrier_iff}.
+        $\sigma\circ\tau$ is a ring isomorphism from $E$ to $E$ by
+            \obv{ring_isomorphism_composition}.
+        $(\sigma\circ\tau)\circ\iota=\sigma\circ(\tau\circ\iota)=
+            \sigma\circ\iota=\iota$ by \obv{circ_assoc}.
+        Follows by \obv{galois_group_carrier_iff}.
+    \end{subproof}
+    Show that for every $\sigma\in H$ we have $\groupInv[U](\sigma)\in H$.
+    \begin{subproof}
+        Fix $\sigma\in H$.
+        $\sigma\in\automorphismSet{A}$ by \obv{subseteq}.
+        $\groupInv[U](\sigma)=\converse{\sigma}$ by
+            \obv{automorphism_group_inv_apply}.
+        $\sigma$ is a ring isomorphism from $E$ to $E$ and
+            $\sigma\circ\iota=\iota$ by \obv{galois_group_carrier_iff}.
+        $\converse{\sigma}$ is a ring isomorphism from $E$ to $E$ by
+            \obv{ring_isomorphism_converse}.
+        $\converse{\sigma}\circ\iota=\converse{\sigma}\circ(\sigma\circ\iota)
+            =(\converse{\sigma}\circ\sigma)\circ\iota=
+            \identity{\carrier[E]}\circ\iota=\iota$ by
+            \auto{circ_assoc,bijection_converse_circ,ring_isomorphism,
+                funs_circ_id_left,ring_hom_type}.
+        Follows by \obv{galois_group_carrier_iff}.
+    \end{subproof}
+    Follows by \obv{subgroup}.
+\end{proof}
+
+\begin{definition}[Galois group of a field extension]\label{galois_group}
+    % @doc Galois group of `E/F` along `iota` · exact subgroup of additive automorphisms consisting of ring automorphisms fixing `iota`
+    % @render \mathrm{Gal}(#2/#1)
+    % @hide #3
+    $\GaloisGroup{F}{E}{\iota}=
+        \subgroupStructure{\automorphismGroup{\AdditiveGroup{E}}}{
+            \GaloisGroupCarrier{F}{E}{\iota}}$.
+\end{definition}
+
+\begin{proposition}[Structure and operations of the Galois group]\label{galois_group_properties}
+    Suppose $\iota$ is a field extension from $F$ to $E$.
+    Let $G=\GaloisGroup{F}{E}{\iota}$.
+    Then
+    \begin{enumerate}
+        \item $G$ is a group
+        \item $\carrier[G]=\GaloisGroupCarrier{F}{E}{\iota}$
+        \item $\neutral[G]=\identity{\carrier[E]}$
+        \item for all $\sigma,\tau\in\carrier[G]$ we have
+            $\mul[G](\sigma,\tau)=\sigma\circ\tau$
+        \item for every $\sigma\in\carrier[G]$ we have
+            $\groupInv[G](\sigma)=\converse{\sigma}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Let $A=\AdditiveGroup{E}$, $U=\automorphismGroup{A}$, and
+        $H=\GaloisGroupCarrier{F}{E}{\iota}$.
+    $\subgroup{H}{U}$ by \obv{galois_group_carrier_subgroup_aut}.
+    $G$ is a group and $\carrier[G]=H$ and $\neutral[G]=\neutral[U]$ by
+        \obv{galois_group,subgroup_structure_is_group,
+            subgroup_structure_carrier,subgroup_structure_neutral}.
+    $\neutral[U]=\identity{\carrier[E]}$ by
+        \obv{automorphism_group_neutral,additive_group_fields}.
+    For all $\sigma,\tau\in H$ we have
+        $\mul[G](\sigma,\tau)=\mul[U](\sigma,\tau)=\sigma\circ\tau$ by
+        \auto{galois_group,subgroup_structure_mul_apply,subgroup_subseteq,
+            subseteq,automorphism_group_carrier,automorphism_group_mul_apply}.
+    For every $\sigma\in H$ we have
+        $\groupInv[G](\sigma)=\groupInv[U](\sigma)=\converse{\sigma}$ by
+        \auto{galois_group,subgroup_structure_inv_apply,subgroup_subseteq,
+            subseteq,automorphism_group_carrier,automorphism_group_inv_apply}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Galois automorphisms fix the base field pointwise]\label{galois_aut_fixes_base}
+    Suppose $\iota$ is a field extension from $F$ to $E$ and
+        $\sigma\in\carrier[\GaloisGroup{F}{E}{\iota}]$.
+    Let $a\in\carrier[F]$.
+    Then $\apply{\sigma}{\apply{\iota}{a}}=\apply{\iota}{a}$.
+\end{proposition}
+\begin{proof}
+    $\sigma$ is a ring isomorphism from $E$ to $E$ and
+        $\sigma\circ\iota=\iota$ by
+        \obv{galois_group_properties,galois_group_carrier_iff}.
+    $\sigma\in\funs{\carrier[E]}{\carrier[E]}$ and
+        $\iota\in\funs{\carrier[F]}{\carrier[E]}$ by
+        \obv{ring_isomorphism,field_extension_guards,ring_hom_type}.
+    $\sigma$ is composable with $\iota$ by \auto{funs_ran,funs_elim}.
+    $\apply{\sigma}{\apply{\iota}{a}}=\apply{\sigma\circ\iota}{a}=
+        \apply{\iota}{a}$ by \auto{circ_apply,funs_is_function,funs_elim}.
+    Follows.
+\end{proof}
+
+\begin{proposition}[Galois automorphisms permute roots of base polynomials]\label{galois_aut_permutes_roots}
+    Suppose $\iota$ is a field extension from $F$ to $E$ and
+        $\sigma\in\carrier[\GaloisGroup{F}{E}{\iota}]$.
+    Let $f\in\carrier[\PolynomialRing{F}]$ and $\alpha\in\carrier[E]$.
+    Then $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{f}=0_{E}$ iff
+        $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\apply{\sigma}{\alpha}}}{f}
+            =0_{E}$.
+\end{proposition}
+\begin{proof}
+    $\sigma$ is a ring isomorphism from $E$ to $E$ and
+        $\sigma\circ\iota=\iota$ by
+        \obv{galois_group_properties,galois_group_carrier_iff}.
+    $\sigma\in\FieldHomSet{F}{E}{E}{\iota}{\iota}$ by
+        \obv{field_hom_set_iff,ring_isomorphism}.
+    $\converse{\sigma}\in\carrier[\GaloisGroup{F}{E}{\iota}]$ by
+        \obv{galois_group_properties,group_inverse_type}.
+    $\converse{\sigma}\in\FieldHomSet{F}{E}{E}{\iota}{\iota}$ by
+        \obv{galois_group_properties,galois_group_carrier_iff,
+            field_hom_set_iff,ring_isomorphism}.
+    $\apply{\sigma}{\alpha}\in\carrier[E]$ by
+        \obv{ring_isomorphism,ring_hom_apply_type}.
+    $\converse{\sigma}$ is composable with $\sigma$ by
+        \auto{ring_isomorphism,bijection_converse_is_bijection,
+            bijections_to_funs,funs_ran,funs_elim}.
+    $\apply{\converse{\sigma}}{\apply{\sigma}{\alpha}}=
+        \apply{\converse{\sigma}\circ\sigma}{\alpha}=
+        \apply{\identity{\carrier[E]}}{\alpha}=\alpha$ by
+        \auto{circ_apply,bijection_converse_circ,ring_isomorphism,
+            bijection_converse_is_bijection,bijections_to_funs,
+            funs_is_function,funs_elim,id_apply}.
+    Show that if $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{f}=0_{E}$,
+        then
+        $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\apply{\sigma}{\alpha}}}{f}
+            =0_{E}$.
+    \begin{subproof}
+        Assume $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{f}=0_{E}$.
+        Follows by \obv{field_hom_set_maps_root}.
+    \end{subproof}
+    Show that if
+        $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\apply{\sigma}{\alpha}}}{f}
+            =0_{E}$,
+        then $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\alpha}}{f}=0_{E}$.
+    \begin{subproof}
+        Assume
+            $\apply{\ExtensionEvalGraph{F}{E}{\iota}{\apply{\sigma}{\alpha}}}{f}
+                =0_{E}$.
+        $\apply{\ExtensionEvalGraph{F}{E}{\iota}{
+            \apply{\converse{\sigma}}{\apply{\sigma}{\alpha}}}}{f}=0_{E}$ by
+            \obv{field_hom_set_maps_root}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Every endomorphism of a finite field extension is an automorphism]\label{finite_extension_hom_is_aut}
+    Suppose $\iota$ is a finite-degree extension from $F$ to $E$ and
+        $\sigma\in\FieldHomSet{F}{E}{E}{\iota}{\iota}$.
+    Then $\sigma$ is a ring isomorphism from $E$ to $E$ and
+        $\sigma\in\carrier[\GaloisGroup{F}{E}{\iota}]$.
+\end{theorem}
+\begin{proof}
+    $\iota$ is a field extension from $F$ to $E$ by \obv{finite_field_extension}.
+    $F$ is a field and $E$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ by
+        \obv{field_extension_guards}.
+    $F$ is a division ring and $F$ is a ring and $E$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    $\sigma$ is a ring homomorphism from $E$ to $E$ and
+        $\sigma\circ\iota=\iota$ by \obv{field_hom_set_iff}.
+    $\sigma$ is a field extension from $E$ to $E$ by \obv{field_extension}.
+    $\sigma$ is injective by \obv{field_hom_injective}.
+    Let $V=\ExtensionVectorSpace{F}{E}{\iota}$.
+    $V$ is a left module over $F$ and $V$ is finite-dimensional over $F$ by
+        \obv{finite_field_extension}.
+    $\carrier[V]=\carrier[E]$ and $\ModuleAdditiveGroup{V}=\AdditiveGroup{E}$ by
+        \obv{extension_vector_space_fields,
+            extension_vector_space_is_exact_left_module}.
+    Show that $\sigma$ is a linear map from $V$ to $V$ over $F$.
+    \begin{subproof}
+        $\groupHom{\sigma}{\AdditiveGroup{E}}{\AdditiveGroup{E}}$ by
+            \obv{ring_hom_is_additive_group_hom}.
+        Show that for every $a\in\carrier[F]$ we have for every
+            $x\in\carrier[E]$ we have
+            $\apply{\sigma}{a\bullet_{V}x}=a\bullet_{V}\apply{\sigma}{x}$.
+        \begin{subproof}
+            Fix $a\in\carrier[F]$.
+            Fix $x\in\carrier[E]$.
+            $\apply{\iota}{a}\in\carrier[E]$ and
+                $\apply{\sigma}{x}\in\carrier[E]$ by \obv{ring_hom_apply_type}.
+            $\sigma$ is composable with $\iota$ by
+                \auto{ring_hom_type,funs_ran,funs_elim}.
+            $\apply{\sigma}{\apply{\iota}{a}}=\apply{\sigma\circ\iota}{a}=
+                \apply{\iota}{a}$ by
+                \auto{circ_apply,ring_hom_type,funs_is_function,funs_elim}.
+            $\apply{\sigma}{a\bullet_{V}x}=
+                \apply{\sigma}{\apply{\iota}{a}*_{E}x}=
+                \apply{\sigma}{\apply{\iota}{a}}*_{E}\apply{\sigma}{x}=
+                \apply{\iota}{a}*_{E}\apply{\sigma}{x}=
+                a\bullet_{V}\apply{\sigma}{x}$ by
+                \auto{extension_vector_space_scalar_apply,ring_hom_mul}.
+            Follows.
+        \end{subproof}
+        Follows by \auto{linear_map}.
+    \end{subproof}
+    $\sigma\in\surj{\carrier[V]}{\carrier[V]}$ by
+        \obv{finite_dimensional_endomorphism_injective_iff_surjective}.
+    $\sigma\in\bijections{\carrier[E]}{\carrier[E]}$ by \obv{bijections}.
+    $\sigma$ is a ring isomorphism from $E$ to $E$ by \obv{ring_isomorphism}.
+    Follows by \obv{galois_group_properties,galois_group_carrier_iff}.
+\end{proof}
+
+\begin{corollary}[Galois group equals self-homomorphisms for finite extensions]\label{galois_group_carrier_eq_hom_set_finite}
+    Suppose $\iota$ is a finite-degree extension from $F$ to $E$.
+    Then $\carrier[\GaloisGroup{F}{E}{\iota}]=
+        \FieldHomSet{F}{E}{E}{\iota}{\iota}$.
+\end{corollary}
+\begin{proof}
+    $\iota$ is a field extension from $F$ to $E$ by \obv{finite_field_extension}.
+    Show that for every $\sigma$ we have
+        $\sigma\in\carrier[\GaloisGroup{F}{E}{\iota}]$ iff
+        $\sigma\in\FieldHomSet{F}{E}{E}{\iota}{\iota}$.
+    \begin{subproof}
+        Fix $\sigma$.
+        Show that if $\sigma\in\carrier[\GaloisGroup{F}{E}{\iota}]$, then
+            $\sigma\in\FieldHomSet{F}{E}{E}{\iota}{\iota}$.
+        \begin{subproof}
+            Assume $\sigma\in\carrier[\GaloisGroup{F}{E}{\iota}]$.
+            Follows by
+                \obv{galois_group_properties,galois_group_carrier_iff,
+                    ring_isomorphism,field_hom_set_iff}.
+        \end{subproof}
+        Show that if $\sigma\in\FieldHomSet{F}{E}{E}{\iota}{\iota}$, then
+            $\sigma\in\carrier[\GaloisGroup{F}{E}{\iota}]$.
+        \begin{subproof}
+            Assume $\sigma\in\FieldHomSet{F}{E}{E}{\iota}{\iota}$.
+            Follows by \obv{finite_extension_hom_is_aut}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \obv{setext}.
+\end{proof}
+
+\begin{corollary}[Order bound for the Galois group of a finite extension]\label{galois_group_finite_card_le_degree}
+    Suppose $E$ has degree $n$ over $F$ along $\iota$ and $n\in\naturals$.
+    Then $\carrier[\GaloisGroup{F}{E}{\iota}]$ is finite and
+        there exists a natural number $k$ such that
+            $\carrier[\GaloisGroup{F}{E}{\iota}]$ has finite cardinality $k$
+            and $k\natLe n$.
+\end{corollary}
+\begin{proof}
+    $\iota$ is a field extension from $F$ to $E$ by \obv{field_extension_degree}.
+    $\iota$ is a finite-degree extension from $F$ to $E$ by
+        \auto{finite_field_extension_iff_degree}.
+    $\carrier[\GaloisGroup{F}{E}{\iota}]=
+        \FieldHomSet{F}{E}{E}{\iota}{\iota}$ by
+        \obv{galois_group_carrier_eq_hom_set_finite}.
+    $\FieldHomSet{F}{E}{E}{\iota}{\iota}$ is finite and
+        $\card{\FieldHomSet{F}{E}{E}{\iota}{\iota}}\natLe n$ by
+        \obv{field_hom_count_le_degree}.
+    Let $k=\card{\FieldHomSet{F}{E}{E}{\iota}{\iota}}$.
+    $k\in\naturals$ and $\FieldHomSet{F}{E}{E}{\iota}{\iota}$ has finite
+        cardinality $k$ by
+        \obv{finite_cardinality_card_natural,finite_cardinality_iff_card}.
+    $\carrier[\GaloisGroup{F}{E}{\iota}]$ has finite cardinality $k$.
+    $\carrier[\GaloisGroup{F}{E}{\iota}]$ is finite by
+        \obv{finite_cardinality_is_finite}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Fixed fields and Galois monotonicity}
+
+\begin{definition}[Fixed field of a set of automorphisms]\label{fixed_field}
+    % @doc subfield carrier of `E` fixed pointwise by every map in `H`
+    % @render (#1)^{#2}
+    $\FixedField{E}{H}=
+        \{x\in\carrier[E]\mid
+            \text{for every $\sigma\in H$ we have $\apply{\sigma}{x}=x$}\}$.
+\end{definition}
+
+\begin{proposition}[Membership in a fixed field]\label{fixed_field_iff}
+    $x\in\FixedField{E}{H}$ iff
+        $x\in\carrier[E]$ and
+        for every $\sigma\in H$ we have $\apply{\sigma}{x}=x$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{fixed_field,logical_separation_iff}.
+\end{proof}
+
+\begin{theorem}[Fixed field of ring endomorphisms is a subfield]\label{fixed_field_is_subfield}
+    Suppose $E$ is a field and for every $\sigma\in H$ we have
+        $\sigma$ is a ring homomorphism from $E$ to $E$.
+    Then $\FixedField{E}{H}$ is a subfield of $E$.
+\end{theorem}
+\begin{proof}
+    $E$ is a division ring and $E$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    Let $K=\FixedField{E}{H}$ and $A=\AdditiveGroup{E}$.
+    $A$ is a group and $\carrier[A]=\carrier[E]$ by
+        \obv{additive_group_is_exact_commutative_group,commutative_group,
+            additive_group_fields}.
+    $K\subseteq\carrier[E]$ by \auto{subseteq,fixed_field_iff}.
+    $0_{E}\in K$ and $1_{E}\in K$ by
+        \auto{fixed_field_iff,ring_zero_type,ring_one_type,ring_hom_zero,
+            ring_hom_one}.
+    Show that $\subgroup{K}{A}$.
+    \begin{subproof}
+        $\neutral[A]=0_{E}\in K$ by \obv{additive_group_fields}.
+        For all $x,y\in K$ we have $\mul[A](x,y)=x+_{E}y\in K$ by
+            \auto{additive_group_fields,fixed_field_iff,ring_add_type,
+                ring_hom_add}.
+        For every $x\in K$ we have $\groupInv[A](x)=(-_{E}x)\in K$ by
+            \auto{additive_group_fields,fixed_field_iff,ring_neg_type,
+                ring_hom_neg}.
+        Follows by \obv{subgroup}.
+    \end{subproof}
+    For all $x,y\in K$ we have $x*_{E}y\in K$ by
+        \auto{fixed_field_iff,ring_mul_type,ring_hom_mul}.
+    $K$ is a subring of $E$ by \obv{subring}.
+    Show that for every $x\in K$ such that $x\neq 0_{E}$ we have
+        $\ringInv[E](x)\in K$.
+    \begin{subproof}
+        Fix $x\in K$.
+        Assume $x\neq 0_{E}$.
+        $x\in\carrier[E]$ and $\ringInv[E](x)\in\carrier[E]$ by
+            \obv{fixed_field_iff,division_ring_inverse_type}.
+        Show that for every $\sigma\in H$ we have
+            $\apply{\sigma}{\ringInv[E](x)}=\ringInv[E](x)$.
+        \begin{subproof}
+            Fix $\sigma\in H$.
+            $\sigma$ is a ring homomorphism from $E$ to $E$ by \auto.
+            $\apply{\sigma}{x}=x$ by \auto{fixed_field_iff}.
+            $\apply{\sigma}{\ringInv[E](x)}\in\carrier[E]$ by
+                \obv{ring_hom_apply_type}.
+            $x*_{E}\apply{\sigma}{\ringInv[E](x)}=
+                \apply{\sigma}{x}*_{E}\apply{\sigma}{\ringInv[E](x)}=
+                \apply{\sigma}{x*_{E}\ringInv[E](x)}=
+                \apply{\sigma}{1_{E}}=1_{E}$ by
+                \auto{ring_hom_mul,division_ring_inverse_right,ring_hom_one}.
+            $\ringInv[E](x)*_{E}x=1_{E}$ by \obv{division_ring_inverse_left}.
+            $\apply{\sigma}{\ringInv[E](x)}=
+                1_{E}*_{E}\apply{\sigma}{\ringInv[E](x)}=
+                (\ringInv[E](x)*_{E}x)*_{E}\apply{\sigma}{\ringInv[E](x)}=
+                \ringInv[E](x)*_{E}(x*_{E}\apply{\sigma}{\ringInv[E](x)})=
+                \ringInv[E](x)*_{E}1_{E}=\ringInv[E](x)$ by
+                \auto{ring_mul_one_left_proposition,
+                    ring_mul_one_right_proposition,
+                    ring_mul_associative_proposition}.
+            Follows.
+        \end{subproof}
+        Follows by \obv{fixed_field_iff}.
+    \end{subproof}
+    Follows by \obv{subfield}.
+\end{proof}
+
+\begin{proposition}[Fixed field of a Galois subgroup contains the base field]\label{galois_fixed_field_contains_base}
+    Suppose $\iota$ is a field extension from $F$ to $E$ and
+        $H\subseteq\carrier[\GaloisGroup{F}{E}{\iota}]$.
+    Then $\FixedField{E}{H}$ is a subfield of $E$ and
+        $\img{\iota}{\carrier[F]}\subseteq\FixedField{E}{H}$.
+\end{proposition}
+\begin{proof}
+    $F$ is a field and $E$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ by
+        \obv{field_extension_guards}.
+    For every $\sigma\in H$ we have $\sigma$ is a ring homomorphism from $E$ to
+        $E$ by
+        \auto{subseteq,galois_group_properties,galois_group_carrier_iff,
+            ring_isomorphism}.
+    $\FixedField{E}{H}$ is a subfield of $E$ by \obv{fixed_field_is_subfield}.
+    Show that for every $y\in\img{\iota}{\carrier[F]}$ we have
+        $y\in\FixedField{E}{H}$.
+    \begin{subproof}
+        Fix $y\in\img{\iota}{\carrier[F]}$.
+        Take $a\in\carrier[F]$ such that $y=\apply{\iota}{a}$ by
+            \auto{img_iff,ring_hom_type,funs_elim,function_apply_intro}.
+        $y\in\carrier[E]$ by \obv{ring_hom_apply_type}.
+        For every $\sigma\in H$ we have $\apply{\sigma}{y}=y$ by
+            \auto{subseteq,galois_aut_fixes_base}.
+        Follows by \obv{fixed_field_iff}.
+    \end{subproof}
+    Follows by \obv{subseteq}.
+\end{proof}
+
+\begin{proposition}[Fixed fields are inclusion-reversing]\label{galois_fixed_field_antitone}
+    Suppose $H_1\subseteq H_2$.
+    Then $\FixedField{E}{H_2}\subseteq\FixedField{E}{H_1}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{subseteq,fixed_field_iff}.
+\end{proof}
+
+\begin{proposition}[Fixing subgroups are inclusion-reversing]\label{galois_fixing_subgroup_antitone}
+    Suppose $K_1$ is a subfield of $E$ and $K_2$ is a subfield of $E$ and
+        $K_1\subseteq K_2$.
+    Then $\carrier[\GaloisGroup{\InducedSubfield{E}{K_2}}{E}{\identity{K_2}}]
+        \subseteq
+        \carrier[\GaloisGroup{\InducedSubfield{E}{K_1}}{E}{\identity{K_1}}]$.
+\end{proposition}
+\begin{proof}
+    Let $M_1=\InducedSubfield{E}{K_1}$ and $M_2=\InducedSubfield{E}{K_2}$.
+    $\identity{K_1}$ is a field extension from $M_1$ to $E$ and
+        $\identity{K_2}$ is a field extension from $M_2$ to $E$ by
+        \obv{subfield_inclusion_is_field_extension}.
+    Show that for every $\sigma\in\carrier[\GaloisGroup{M_2}{E}{\identity{K_2}}]$
+        we have $\sigma\in\carrier[\GaloisGroup{M_1}{E}{\identity{K_1}}]$.
+    \begin{subproof}
+        Fix $\sigma\in\carrier[\GaloisGroup{M_2}{E}{\identity{K_2}}]$.
+        $\sigma$ is a ring isomorphism from $E$ to $E$ and
+            $\sigma\circ\identity{K_2}=\identity{K_2}$ by
+            \obv{galois_group_properties,galois_group_carrier_iff}.
+        $\identity{K_2}\circ\identity{K_1}=\identity{K_1}$ by
+            \auto{funs_circ_id_left,id_elem_funs,funs_weaken_codom}.
+        $\sigma\circ\identity{K_1}=\sigma\circ(\identity{K_2}\circ\identity{K_1})
+            =(\sigma\circ\identity{K_2})\circ\identity{K_1}=
+            \identity{K_2}\circ\identity{K_1}=\identity{K_1}$ by
+            \obv{circ_assoc}.
+        Follows by \obv{galois_group_properties,galois_group_carrier_iff}.
+    \end{subproof}
+    Follows by \obv{subseteq}.
+\end{proof}
+
+\begin{proposition}[Fixing group of an intermediate subfield is a Galois subgroup]\label{galois_subgroup_of_intermediate}
+    Suppose $\iota$ is a field extension from $F$ to $E$ and
+        $K$ is a subfield of $E$ and $\img{\iota}{\carrier[F]}\subseteq K$.
+    Then $\subgroup{
+        \carrier[\GaloisGroup{\InducedSubfield{E}{K}}{E}{\identity{K}}]}{
+        \GaloisGroup{F}{E}{\iota}}$.
+\end{proposition}
+\begin{proof}
+    $F$ is a field and $E$ is a field and
+        $\iota$ is a ring homomorphism from $F$ to $E$ by
+        \obv{field_extension_guards}.
+    Let $M=\InducedSubfield{E}{K}$,
+        $G=\GaloisGroup{F}{E}{\iota}$, and
+        $H=\carrier[\GaloisGroup{M}{E}{\identity{K}}]$.
+    $\identity{K}$ is a field extension from $M$ to $E$ by
+        \obv{subfield_inclusion_is_field_extension}.
+    $G$ is a group and $\GaloisGroup{M}{E}{\identity{K}}$ is a group by
+        \obv{galois_group_properties}.
+    $\iota$ is a field extension from $F$ to $M$ by
+        \obv{field_extension_corestrict_to_subfield}.
+    $\identity{K}\circ\iota=\iota$ by
+        \auto{funs_circ_id_left,field_extension_guards,ring_hom_type,
+            induced_subfield_is_field}.
+    Show that $H\subseteq\carrier[G]$.
+    \begin{subproof}
+        Show that for every $\sigma\in H$ we have $\sigma\in\carrier[G]$.
+        \begin{subproof}
+            Fix $\sigma\in H$.
+            $\sigma$ is a ring isomorphism from $E$ to $E$ and
+                $\sigma\circ\identity{K}=\identity{K}$ by
+                \obv{galois_group_properties,galois_group_carrier_iff}.
+            $\sigma\circ\iota=\sigma\circ(\identity{K}\circ\iota)=
+                (\sigma\circ\identity{K})\circ\iota=
+                \identity{K}\circ\iota=\iota$ by \obv{circ_assoc}.
+            Follows by \obv{galois_group_properties,galois_group_carrier_iff}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $\neutral[G]=\identity{\carrier[E]}\in H$ by
+        \obv{galois_group_properties,galois_group_carrier_subgroup_aut,
+            subgroup_neutral,automorphism_group_neutral,additive_group_fields}.
+    For all $\sigma,\tau\in H$ we have
+        $\mul[G](\sigma,\tau)=\sigma\circ\tau=
+            \mul[\GaloisGroup{M}{E}{\identity{K}}](\sigma,\tau)\in H$ by
+        \auto{galois_group_properties,subseteq,group_is_monoid,monoid_is_magma,
+            magma_welldef}.
+    For every $\sigma\in H$ we have
+        $\groupInv[G](\sigma)=\converse{\sigma}=
+            \groupInv[\GaloisGroup{M}{E}{\identity{K}}](\sigma)\in H$ by
+        \auto{galois_group_properties,subseteq,group_inverse_type}.
+    Follows by \obv{subgroup}.
+\end{proof}
+
+\subsection{Dedekind's linear independence of characters}
+
+\begin{lemma}[Inductive step for Dedekind's linear independence]\label{dedekind_linear_independence_step}
+    Suppose $E$ is a field and $L$ is a field and $k\in\naturals$.
+    Suppose for every $\rho\in\funs{k}{\funs{\carrier[E]}{\carrier[L]}}$
+        such that
+        (for every $i\in\Fin{k}$ we have $\rho(i)$ is a ring homomorphism from $E$
+            to $L$) and
+        (for all $i,j\in\Fin{k}$ such that $\rho(i)=\rho(j)$ we have $i=j$)
+        we have for every $b\in\funs{k}{\carrier[L]}$ such that
+        (for every $x\in\carrier[E]$ we have
+            $\finiteSum{\AdditiveGroup{L}}{k}{
+                \graphOnDomainOp{k}{i}{
+                    b(i)*_{L}\apply{\rho(i)}{x}}}=0_{L}$)
+        we have for every $i\in\Fin{k}$ we have $b(i)=0_{L}$.
+    Suppose $\sigma\in\funs{\suc{k}}{\funs{\carrier[E]}{\carrier[L]}}$ and
+        (for every $i\in\suc{k}$ we have $\sigma(i)$ is a ring homomorphism from
+            $E$ to $L$) and
+        (for all $i,j\in\suc{k}$ such that $\sigma(i)=\sigma(j)$ we have $i=j$).
+    Suppose $c\in\funs{\suc{k}}{\carrier[L]}$ and
+        for every $x\in\carrier[E]$ we have
+            $\finiteSum{\AdditiveGroup{L}}{\suc{k}}{
+                \graphOnDomainOp{\suc{k}}{i}{
+                    c(i)*_{L}\apply{\sigma(i)}{x}}}=0_{L}$.
+    Then for every $i\in\suc{k}$ we have $c(i)=0_{L}$.
+\end{lemma}
+\begin{proof}
+    $E$ is a division ring and $E$ is a ring and
+        $L$ is an integral domain and $L$ is a commutative ring and
+        $L$ is a division ring and $L$ is a ring by
+        \obv{field_is_integral_domain,field_is_commutative_ring,
+            field_is_division_ring,division_ring_is_ring}.
+    $k$ is finite and $\suc{k}$ is finite by
+        \obv{natural_number_is_finite,omega_successor}.
+    $k\in\suc{k}$ and $k\natLe\suc{k}$ and $k\notin k$ and
+        $\suc{k}=\cons{k}{k}$ by \auto{suc_iff,subseteq,in_irrefl,setext,cons_iff}.
+    Let $\sigma_0=\restrl{\sigma}{k}$ and $c_0=\restrl{c}{k}$.
+    $\sigma_0\in\funs{k}{\funs{\carrier[E]}{\carrier[L]}}$ and
+        $c_0\in\funs{k}{\carrier[L]}$ by \obv{funs_restrl}.
+    For every $i\in\Fin{k}$ we have $\sigma_0(i)=\sigma(i)$ and $c_0(i)=c(i)$ by
+        \auto{restrl_of_function_apply,funs_is_function,funs_elim}.
+    For every $i\in\Fin{k}$ we have $\sigma_0(i)$ is a ring homomorphism from $E$ to
+        $L$ by \auto{subseteq}.
+    For all $i,j\in\Fin{k}$ such that $\sigma_0(i)=\sigma_0(j)$ we have $i=j$ by
+        \auto{subseteq}.
+    Show that for every $j\in\Fin{k}$ we have $c(j)=0_{L}$.
+    \begin{subproof}
+        Fix $j\in\Fin{k}$.
+        Suppose not.
+        $j\in\suc{k}$ by \obv{subseteq}.
+        $j\neq k$ by \auto{in_irrefl}.
+        $\sigma(j)\neq\sigma(k)$ by \auto.
+        $\sigma(j)\in\funs{\carrier[E]}{\carrier[L]}$ and
+            $\sigma(k)\in\funs{\carrier[E]}{\carrier[L]}$ by
+            \obv{funs_type_apply}.
+        Show that there exists $y\in\carrier[E]$ such that
+            $\apply{\sigma(j)}{y}\neq\apply{\sigma(k)}{y}$.
+        \begin{subproof}
+            Suppose not.
+            For every $y\in\carrier[E]$ we have
+                $\apply{\sigma(j)}{y}=\apply{\sigma(k)}{y}$ by \auto.
+            $\sigma(j)=\sigma(k)$ by \obv{typed_functions_equal_from_agreement}.
+            Contradiction.
+        \end{subproof}
+        Take $y\in\carrier[E]$ such that
+            $\apply{\sigma(j)}{y}\neq\apply{\sigma(k)}{y}$.
+        Let $d=\graphOnDomainOp{k}{i}{
+            c(i)*_{L}(\apply{\sigma(i)}{y}+_{L}(-_{L}\apply{\sigma(k)}{y}))}$.
+        Show that $d\in\funs{k}{\carrier[L]}$ and for every $i\in\Fin{k}$ we have
+            $d(i)=c(i)*_{L}(\apply{\sigma(i)}{y}+_{L}(-_{L}\apply{\sigma(k)}{y}))$.
+        \begin{subproof}
+            $\apply{\sigma(k)}{y}\in\carrier[L]$ by
+                \auto{ring_hom_apply_type}.
+            For every $i\in\Fin{k}$ we have
+                $c(i)*_{L}(\apply{\sigma(i)}{y}+_{L}(-_{L}\apply{\sigma(k)}{y}))
+                    \in\carrier[L]$ by
+                \auto{subseteq,funs_type_apply,ring_hom_apply_type,
+                    ring_neg_type,ring_add_type,ring_mul_type}.
+            Follows by
+                \auto{logical_graph_on_domain_type,
+                    logical_graph_on_domain_apply}.
+        \end{subproof}
+        Show that for every $x\in\carrier[E]$ we have
+            $\finiteSum{\AdditiveGroup{L}}{k}{
+                \graphOnDomainOp{k}{i}{
+                    d(i)*_{L}\apply{\sigma_0(i)}{x}}}=0_{L}$.
+        \begin{subproof}
+            Fix $x\in\carrier[E]$.
+            $x*_{E}y\in\carrier[E]$ by \obv{ring_mul_type}.
+            Let $f_1=\graphOnDomainOp{\suc{k}}{i}{
+                c(i)*_{L}\apply{\sigma(i)}{x*_{E}y}}$,
+                $f_2=\graphOnDomainOp{\suc{k}}{i}{
+                c(i)*_{L}\apply{\sigma(i)}{x}}$,
+                $f_3=\graphOnDomainOp{\suc{k}}{i}{
+                \apply{\sigma(k)}{y}*_{L}(c(i)*_{L}\apply{\sigma(i)}{x})}$,
+                and $f_4=\graphOnDomainOp{\suc{k}}{i}{
+                \ringSub[L](f_1(i),f_3(i))}$.
+            $\apply{\sigma(k)}{y}\in\carrier[L]$ by \auto{ring_hom_apply_type}.
+            $f_1\in\funs{\suc{k}}{\carrier[L]}$ and
+                $f_2\in\funs{\suc{k}}{\carrier[L]}$ and
+                $f_3\in\funs{\suc{k}}{\carrier[L]}$ by
+                \auto{logical_graph_on_domain_type,funs_type_apply,
+                    ring_hom_apply_type,ring_mul_type}.
+            $f_4\in\funs{\suc{k}}{\carrier[L]}$ by
+                \auto{logical_graph_on_domain_type,funs_type_apply,
+                    ring_sub_type}.
+            $\finiteSum{\AdditiveGroup{L}}{\suc{k}}{f_1}=0_{L}$ and
+                $\finiteSum{\AdditiveGroup{L}}{\suc{k}}{f_2}=0_{L}$ by \auto.
+            For every $i\in\suc{k}$ we have
+                $f_3(i)=\apply{\sigma(k)}{y}*_{L}f_2(i)$ by
+                \auto{logical_graph_on_domain_apply}.
+            $\finiteSum{\AdditiveGroup{L}}{\suc{k}}{f_3}=
+                \apply{\sigma(k)}{y}*_{L}
+                    \finiteSum{\AdditiveGroup{L}}{\suc{k}}{f_2}=
+                \apply{\sigma(k)}{y}*_{L}0_{L}=0_{L}$ by
+                \auto{ring_finite_sum_multiply_left_explicit,
+                    ring_mul_zero_right}.
+            For every $i\in\suc{k}$ we have
+                $f_4(i)=\ringSub[L](f_1(i),f_3(i))$ by
+                \auto{logical_graph_on_domain_apply}.
+            $\finiteSum{\AdditiveGroup{L}}{\suc{k}}{f_4}=
+                \ringSub[L](0_{L},0_{L})=0_{L}$ by
+                \auto{ring_finite_sum_sub_values,ring_sub_self,ring_zero_type}.
+            Let $g=\graphOnDomainOp{k}{i}{
+                d(i)*_{L}\apply{\sigma_0(i)}{x}}$.
+            $g\in\funs{k}{\carrier[L]}$ by
+                \auto{logical_graph_on_domain_type,funs_type_apply,
+                    ring_hom_apply_type,ring_mul_type}.
+            Show that for every $i\in\Fin{k}$ we have $f_4(i)=g(i)$.
+            \begin{subproof}
+                Fix $i\in\Fin{k}$.
+                $i\in\suc{k}$ by \obv{subseteq}.
+                Let $u_1=c(i)$, $u_2=\apply{\sigma(i)}{x}$,
+                    $u_3=\apply{\sigma(i)}{y}$, and $u_4=\apply{\sigma(k)}{y}$.
+                $u_1,u_2,u_3,u_4\in\carrier[L]$ by
+                    \auto{funs_type_apply,ring_hom_apply_type}.
+                $f_1(i)=u_1*_{L}(u_2*_{L}u_3)$ by
+                    \auto{logical_graph_on_domain_apply,ring_hom_mul}.
+                $f_3(i)=u_4*_{L}(u_1*_{L}u_2)$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $g(i)=(u_1*_{L}(u_3+_{L}(-_{L}u_4)))*_{L}u_2$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $f_4(i)=f_1(i)+_{L}(-_{L}f_3(i))$ by
+                    \auto{logical_graph_on_domain_apply,ring_sub_eq_add_neg,
+                        funs_type_apply}.
+                $u_1*_{L}(u_3+_{L}(-_{L}u_4))=
+                    (u_1*_{L}u_3)+_{L}(-_{L}(u_1*_{L}u_4))$ by
+                    \auto{ring_distributive_left,ring_neg_product_right,
+                        ring_neg_type}.
+                $g(i)=((u_1*_{L}u_3)*_{L}u_2)+_{L}(-_{L}((u_1*_{L}u_4)*_{L}u_2))$
+                    by \auto{ring_distributive_right,ring_neg_product_left,
+                        ring_mul_type,ring_neg_type}.
+                $f_1(i)=(u_1*_{L}u_3)*_{L}u_2$ and
+                    $f_3(i)=(u_1*_{L}u_4)*_{L}u_2$ by
+                    \auto{ring_mul_associative_proposition,
+                        commutative_ring_mul_commutative,ring_mul_type}.
+                Follows by \auto.
+            \end{subproof}
+            Show that $f_4(k)=0_{L}$.
+            \begin{subproof}
+                Let $u_1=c(k)$, $u_2=\apply{\sigma(k)}{x}$, and
+                    $u_4=\apply{\sigma(k)}{y}$.
+                $u_1,u_2,u_4\in\carrier[L]$ by
+                    \auto{funs_type_apply,ring_hom_apply_type}.
+                $f_1(k)=u_1*_{L}(u_2*_{L}u_4)$ and
+                    $f_3(k)=u_4*_{L}(u_1*_{L}u_2)$ by
+                    \auto{logical_graph_on_domain_apply,ring_hom_mul}.
+                $f_1(k)=f_3(k)$ by
+                    \auto{ring_mul_associative_proposition,
+                        commutative_ring_mul_commutative,ring_mul_type}.
+                Follows by
+                    \auto{logical_graph_on_domain_apply,ring_sub_self,
+                        funs_type_apply}.
+            \end{subproof}
+            $\restrl{f_4}{k}=g$ by
+                \auto{funs_restrl,restrl_of_function_apply,funs_is_function,
+                    funs_elim,typed_functions_equal_from_agreement}.
+            $\AdditiveGroup{L}$ is a monoid and
+                for all $a,b\in\carrier[\AdditiveGroup{L}]$ we have
+                    $\mul[\AdditiveGroup{L}](a,b)=\mul[\AdditiveGroup{L}](b,a)$
+                by \obv{additive_group_is_exact_commutative_group,
+                    commutative_group,group_is_monoid,
+                    commutative_group_commutative}.
+            $\finiteSum{\AdditiveGroup{L}}{\suc{k}}{f_4}=
+                \finiteSum{\AdditiveGroup{L}}{k}{g}+_{L}f_4(k)=
+                \finiteSum{\AdditiveGroup{L}}{k}{g}$ by
+                \auto{finite_sum,monoid_finite_fold_fresh_adjoin,
+                    additive_group_fields,ring_finite_sum_type,
+                    ring_add_zero_right}.
+            Follows by \auto.
+        \end{subproof}
+        For every $i\in\Fin{k}$ we have $d(i)=0_{L}$ by \auto.
+        $d(j)=0_{L}$.
+        $\apply{\sigma(j)}{y}\in\carrier[L]$ and
+            $\apply{\sigma(k)}{y}\in\carrier[L]$ by
+            \auto{ring_hom_apply_type}.
+        $\apply{\sigma(j)}{y}+_{L}(-_{L}\apply{\sigma(k)}{y})\in\carrier[L]$ by
+            \obv{ring_neg_type,ring_add_type}.
+        Show that $\apply{\sigma(j)}{y}+_{L}(-_{L}\apply{\sigma(k)}{y})\neq 0_{L}$.
+        \begin{subproof}
+            Assume $\apply{\sigma(j)}{y}+_{L}(-_{L}\apply{\sigma(k)}{y})=0_{L}$.
+            $\apply{\sigma(k)}{y}+_{L}(-_{L}\apply{\sigma(k)}{y})=0_{L}$ by
+                \obv{ring_add_inverse_right}.
+            $\apply{\sigma(j)}{y}=\apply{\sigma(k)}{y}$ by
+                \auto{ring_add_cancel_right,ring_neg_type}.
+            Contradiction.
+        \end{subproof}
+        $c(j)=0_{L}$ by
+            \auto{integral_domain_no_zero_divisors,funs_type_apply}.
+        Contradiction.
+    \end{subproof}
+    Show that $c(k)=0_{L}$.
+    \begin{subproof}
+        Let $h=\graphOnDomainOp{\suc{k}}{i}{
+            c(i)*_{L}\apply{\sigma(i)}{1_{E}}}$.
+        $1_{E}\in\carrier[E]$ by \obv{ring_one_type}.
+        $h\in\funs{\suc{k}}{\carrier[L]}$ by
+            \auto{logical_graph_on_domain_type,funs_type_apply,
+                ring_hom_apply_type,ring_mul_type}.
+        $\finiteSum{\AdditiveGroup{L}}{\suc{k}}{h}=0_{L}$ by \auto.
+        For every $i\in\suc{k}\setminus\{k\}$ we have $h(i)=0_{L}$ by
+            \auto{setminus,singleton_iff,suc_iff,logical_graph_on_domain_apply,
+                ring_hom_apply_type,ring_mul_zero_left}.
+        $\finiteSum{\AdditiveGroup{L}}{\suc{k}}{h}=h(k)$ by
+            \auto{ring_finite_sum_single}.
+        $h(k)=c(k)*_{L}\apply{\sigma(k)}{1_{E}}=c(k)*_{L}1_{L}=c(k)$ by
+            \auto{logical_graph_on_domain_apply,ring_hom_one,funs_type_apply,
+                ring_mul_one_right_proposition}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{suc_iff}.
+\end{proof}
+
+\begin{theorem}[Dedekind's linear independence of characters]\label{dedekind_linear_independence_characters}
+    Suppose $E$ is a field and $L$ is a field and $k\in\naturals$.
+    Suppose $\sigma\in\funs{k}{\funs{\carrier[E]}{\carrier[L]}}$ and
+        (for every $i\in\Fin{k}$ we have $\sigma(i)$ is a ring homomorphism from $E$
+            to $L$) and
+        (for all $i,j\in\Fin{k}$ such that $\sigma(i)=\sigma(j)$ we have $i=j$).
+    Suppose $c\in\funs{k}{\carrier[L]}$ and
+        for every $x\in\carrier[E]$ we have
+            $\finiteSum{\AdditiveGroup{L}}{k}{
+                \graphOnDomainOp{k}{i}{
+                    c(i)*_{L}\apply{\sigma(i)}{x}}}=0_{L}$.
+    Then for every $i\in\Fin{k}$ we have $c(i)=0_{L}$.
+\end{theorem}
+\begin{proof}
+    Let $C=\{m\in\naturals\mid
+        \text{for every $\rho\in\funs{m}{\funs{\carrier[E]}{\carrier[L]}}$
+            such that
+            (for every $i\in\Fin{m}$ we have $\rho(i)$ is a ring homomorphism from
+                $E$ to $L$) and
+            (for all $i,j\in\Fin{m}$ such that $\rho(i)=\rho(j)$ we have $i=j$)
+            we have for every $b\in\funs{m}{\carrier[L]}$ such that
+            (for every $x\in\carrier[E]$ we have
+                $\finiteSum{\AdditiveGroup{L}}{m}{
+                    \graphOnDomainOp{m}{i}{
+                        b(i)*_{L}\apply{\rho(i)}{x}}}=0_{L}$)
+            we have for every $i\in\Fin{m}$ we have $b(i)=0_{L}$}\}$.
+    $\emptyset\in C$ by \auto{logical_separation_iff,omega_empty,emptyset}.
+    Show that for every $m\in C$ we have $\suc{m}\in C$.
+    \begin{subproof}
+        Fix $m\in C$.
+        $m\in\naturals$ and
+            (for every $\rho\in\funs{m}{\funs{\carrier[E]}{\carrier[L]}}$
+                such that
+                (for every $i\in\Fin{m}$ we have $\rho(i)$ is a ring homomorphism
+                    from $E$ to $L$) and
+                (for all $i,j\in\Fin{m}$ such that $\rho(i)=\rho(j)$ we have $i=j$)
+                we have for every $b\in\funs{m}{\carrier[L]}$ such that
+                (for every $x\in\carrier[E]$ we have
+                    $\finiteSum{\AdditiveGroup{L}}{m}{
+                        \graphOnDomainOp{m}{i}{
+                            b(i)*_{L}\apply{\rho(i)}{x}}}=0_{L}$)
+                we have for every $i\in\Fin{m}$ we have $b(i)=0_{L}$) by
+            \auto{logical_separation_iff}.
+        $\suc{m}\in\naturals$ by \obv{omega_successor}.
+        Show that for every $\rho\in\funs{\suc{m}}{\funs{\carrier[E]}{\carrier[L]}}$
+            such that
+            (for every $i\in\suc{m}$ we have $\rho(i)$ is a ring homomorphism
+                from $E$ to $L$) and
+            (for all $i,j\in\suc{m}$ such that $\rho(i)=\rho(j)$ we have $i=j$)
+            we have for every $b\in\funs{\suc{m}}{\carrier[L]}$ such that
+            (for every $x\in\carrier[E]$ we have
+                $\finiteSum{\AdditiveGroup{L}}{\suc{m}}{
+                    \graphOnDomainOp{\suc{m}}{i}{
+                        b(i)*_{L}\apply{\rho(i)}{x}}}=0_{L}$)
+            we have for every $i\in\suc{m}$ we have $b(i)=0_{L}$.
+        \begin{subproof}
+            Fix $\rho\in\funs{\suc{m}}{\funs{\carrier[E]}{\carrier[L]}}$.
+            Assume (for every $i\in\suc{m}$ we have $\rho(i)$ is a ring
+                homomorphism from $E$ to $L$) and
+                (for all $i,j\in\suc{m}$ such that $\rho(i)=\rho(j)$ we have
+                    $i=j$).
+            Fix $b\in\funs{\suc{m}}{\carrier[L]}$.
+            Assume for every $x\in\carrier[E]$ we have
+                $\finiteSum{\AdditiveGroup{L}}{\suc{m}}{
+                    \graphOnDomainOp{\suc{m}}{i}{
+                        b(i)*_{L}\apply{\rho(i)}{x}}}=0_{L}$.
+            Follows by \auto{dedekind_linear_independence_step}.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    Every natural number is an element of $C$ by \obv{omega_minimal}.
+    $k\in C$.
+    Follows by \auto{logical_separation_iff}.
+\end{proof}
+
+\subsection{Artin's theorem on fixed fields}
+
+\begin{lemma}[Linear map of a homogeneous system over a field]\label{artin_linear_system_kernel_nonzero}
+    Suppose $E$ is a field and $m\in\naturals$ and
+        $M\in\funs{m\times\suc{m}}{\carrier[E]}$.
+    Then there exists $a\in\funs{\suc{m}}{\carrier[E]}$ such that
+        (there exists $j\in\suc{m}$ such that $a(j)\neq 0_{E}$) and
+        (for every $i\in\Fin{m}$ we have
+            $\finiteSum{\AdditiveGroup{E}}{\suc{m}}{
+                \graphOnDomainOp{\suc{m}}{j}{
+                    a(j)*_{E}\apply{M}{(i,j)}}}=0_{E}$).
+\end{lemma}
+\begin{proof}
+    $E$ is a division ring and $E$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    $\suc{m}\in\naturals$ by \obv{omega_successor}.
+    $m$ is finite and $\suc{m}$ is finite by \obv{natural_number_is_finite}.
+    Let $U=\CoordinateModule{E}{\suc{m}}$ and $W=\CoordinateModule{E}{m}$.
+    $U$ is a left module over $E$ and $W$ is a left module over $E$ by
+        \obv{coordinate_module_is_module}.
+    $\carrier[U]=\funs{\suc{m}}{\carrier[E]}$ and
+        $\carrier[W]=\funs{m}{\carrier[E]}$ by
+        \obv{coordinate_module_carrier}.
+    $U$ has dimension $\suc{m}$ over $E$ and
+        $W$ has dimension $m$ over $E$ by
+        \obv{natural_coordinate_module_dimension}.
+    Let $T=\graphOnDomainOp{\carrier[U]}{a}{
+        \graphOnDomainOp{m}{i}{
+            \finiteSum{\AdditiveGroup{E}}{\suc{m}}{
+                \graphOnDomainOp{\suc{m}}{j}{
+                    a(j)*_{E}\apply{M}{(i,j)}}}}}$.
+    Show that $T\in\funs{\carrier[U]}{\carrier[W]}$ and
+        for every $a\in\carrier[U]$ we have for every $i\in\Fin{m}$ we have
+        $\apply{\apply{T}{a}}{i}=\finiteSum{\AdditiveGroup{E}}{\suc{m}}{
+            \graphOnDomainOp{\suc{m}}{j}{
+                a(j)*_{E}\apply{M}{(i,j)}}}$.
+    \begin{subproof}
+        Show that for every $a\in\carrier[U]$ we have
+            $\graphOnDomainOp{m}{i}{
+                \finiteSum{\AdditiveGroup{E}}{\suc{m}}{
+                    \graphOnDomainOp{\suc{m}}{j}{
+                        a(j)*_{E}\apply{M}{(i,j)}}}}\in\carrier[W]$.
+        \begin{subproof}
+            Fix $a\in\carrier[U]$.
+            Show that for every $i\in\Fin{m}$ we have
+                $\finiteSum{\AdditiveGroup{E}}{\suc{m}}{
+                    \graphOnDomainOp{\suc{m}}{j}{
+                        a(j)*_{E}\apply{M}{(i,j)}}}\in\carrier[E]$.
+            \begin{subproof}
+                Fix $i\in\Fin{m}$.
+                For every $j\in\suc{m}$ we have
+                    $a(j)*_{E}\apply{M}{(i,j)}\in\carrier[E]$ by
+                    \auto{funs_type_apply,times_tuple_intro,ring_mul_type}.
+                $\graphOnDomainOp{\suc{m}}{j}{
+                    a(j)*_{E}\apply{M}{(i,j)}}\in\funs{\suc{m}}{\carrier[E]}$
+                    by \auto{logical_graph_on_domain_type}.
+                Follows by \obv{ring_finite_sum_type}.
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type}.
+        \end{subproof}
+        $T\in\funs{\carrier[U]}{\carrier[W]}$ by
+            \auto{logical_graph_on_domain_type}.
+        Follows by \auto{logical_graph_on_domain_apply}.
+    \end{subproof}
+    Show that $T$ is a linear map from $U$ to $W$ over $E$.
+    \begin{subproof}
+        Show that for all $a,b\in\carrier[U]$ we have
+            $\apply{T}{\mul[U](a,b)}=\mul[W](\apply{T}{a},\apply{T}{b})$.
+        \begin{subproof}
+            Fix $a,b\in\carrier[U]$.
+            Let $u=\mul[U](a,b)$.
+            $U$ is a group and $W$ is a group by \obv{module_is_group}.
+            $u\in\carrier[U]$ by
+                \auto{group_is_monoid,monoid_is_magma,magma_welldef}.
+            $\apply{T}{a}\in\carrier[W]$ and $\apply{T}{b}\in\carrier[W]$ and
+                $\apply{T}{u}\in\carrier[W]$ by \obv{funs_type_apply}.
+            Let $v=\mul[W](\apply{T}{a},\apply{T}{b})$.
+            $v\in\carrier[W]$ by
+                \auto{group_is_monoid,monoid_is_magma,magma_welldef}.
+            Show that for every $i\in\Fin{m}$ we have $\apply{\apply{T}{u}}{i}=v(i)$.
+            \begin{subproof}
+                Fix $i\in\Fin{m}$.
+                Let $f_a=\graphOnDomainOp{\suc{m}}{j}{
+                    a(j)*_{E}\apply{M}{(i,j)}}$,
+                    $f_b=\graphOnDomainOp{\suc{m}}{j}{
+                    b(j)*_{E}\apply{M}{(i,j)}}$,
+                    and $f_u=\graphOnDomainOp{\suc{m}}{j}{
+                    u(j)*_{E}\apply{M}{(i,j)}}$.
+                $f_a,f_b,f_u\in\funs{\suc{m}}{\carrier[E]}$ by
+                    \auto{logical_graph_on_domain_type,funs_type_apply,
+                        times_tuple_intro,ring_mul_type}.
+                For every $j\in\suc{m}$ we have
+                    $f_u(j)=f_a(j)+_{E}f_b(j)$ by
+                    \auto{logical_graph_on_domain_apply,
+                        coordinate_module_add_coordinate,funs_type_apply,
+                        times_tuple_intro,ring_distributive_right}.
+                $\apply{\apply{T}{u}}{i}=
+                    \finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_u}$ and
+                    $\apply{\apply{T}{a}}{i}=
+                    \finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_a}$ and
+                    $\apply{\apply{T}{b}}{i}=
+                    \finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_b}$ by \auto.
+                $\finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_u}=
+                    \finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_a}+_{E}
+                    \finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_b}$ by
+                    \auto{ring_finite_sum_add_values}.
+                $v(i)=\apply{\apply{T}{a}}{i}+_{E}\apply{\apply{T}{b}}{i}$ by
+                    \auto{coordinate_module_add_coordinate}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Show that for every $s\in\carrier[E]$ we have for every $a\in\carrier[U]$
+            we have $\apply{T}{s\bullet_{U}a}=s\bullet_{W}\apply{T}{a}$.
+        \begin{subproof}
+            Fix $s\in\carrier[E]$.
+            Fix $a\in\carrier[U]$.
+            Let $u=s\bullet_{U}a$ and $v=s\bullet_{W}\apply{T}{a}$.
+            $u\in\carrier[U]$ and $\apply{T}{a},\apply{T}{u},v\in\carrier[W]$ by
+                \obv{module_scalar_type,funs_type_apply}.
+            Show that for every $i\in\Fin{m}$ we have $\apply{\apply{T}{u}}{i}=v(i)$.
+            \begin{subproof}
+                Fix $i\in\Fin{m}$.
+                Let $f_a=\graphOnDomainOp{\suc{m}}{j}{
+                    a(j)*_{E}\apply{M}{(i,j)}}$ and
+                    $f_u=\graphOnDomainOp{\suc{m}}{j}{
+                    u(j)*_{E}\apply{M}{(i,j)}}$.
+                $f_a,f_u\in\funs{\suc{m}}{\carrier[E]}$ by
+                    \auto{logical_graph_on_domain_type,funs_type_apply,
+                        times_tuple_intro,ring_mul_type}.
+                For every $j\in\suc{m}$ we have
+                    $f_u(j)=s*_{E}f_a(j)$ by
+                    \auto{logical_graph_on_domain_apply,
+                        coordinate_module_scalar_coordinate,funs_type_apply,
+                        times_tuple_intro,ring_mul_associative_proposition}.
+                $\apply{\apply{T}{u}}{i}=
+                    \finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_u}=
+                    s*_{E}\finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_a}=
+                    s*_{E}\apply{\apply{T}{a}}{i}=v(i)$ by
+                    \auto{ring_finite_sum_multiply_left_explicit,
+                        coordinate_module_scalar_coordinate}.
+                Follows.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \auto{linear_map_expanded_iff}.
+    \end{subproof}
+    Take $k,r$ such that $k\in\naturals$ and $r\in\naturals$ and
+        $\InducedSubmodule{E}{U}{\moduleKernel{T}{U}}$ has dimension $k$ over
+            $E$ and
+        $\InducedSubmodule{E}{W}{\moduleImage{T}{U}}$ has dimension $r$ over $E$
+        and $\suc{m}=k+r$ by \auto{finite_rank_nullity_dimensions_exist}.
+    $\moduleImage{T}{U}$ is a submodule of $W$ over $E$ by
+        \obv{module_image_is_submodule}.
+    Take a natural number $r_0$ such that
+        $\InducedSubmodule{E}{W}{\moduleImage{T}{U}}$ has dimension $r_0$ over
+            $E$ and $r_0\natLe m$ by \auto{finite_submodule_dimension_bound}.
+    $r=r_0$ by \obv{natural_dimension_unique}.
+    $r\natLe m$.
+    Show that $k\neq\emptyset$.
+    \begin{subproof}
+        Assume $k=\emptyset$.
+        $\suc{m}=r$ by \obv{num_addition_zero_left}.
+        $\suc{m}\natLe m$.
+        $m\in\suc{m}$ by \auto{suc_iff}.
+        $m\natLt m$ by \obv{subseteq}.
+        Contradiction by \obv{in_irrefl}.
+    \end{subproof}
+    Show that there exists $a\in\moduleKernel{T}{U}$ such that
+        $a\neq\vectorZero[U]$.
+    \begin{subproof}
+        Suppose not.
+        Show that $\moduleKernel{T}{U}=\{\vectorZero[U]\}$.
+        \begin{subproof}
+            $\moduleKernel{T}{U}$ is a submodule of $U$ over $E$ by
+                \obv{module_kernel_is_submodule}.
+            $\vectorZero[U]\in\moduleKernel{T}{U}$ by
+                \obv{submodule_zero}.
+            Follows by \auto{setext,singleton_iff}.
+        \end{subproof}
+        $\moduleKernel{T}{U}$ is a submodule of $U$ over $E$ by
+            \obv{module_kernel_is_submodule}.
+        Let $N=\InducedSubmodule{E}{U}{\moduleKernel{T}{U}}$.
+        $N$ is a left module over $E$ and $\carrier[N]=\moduleKernel{T}{U}$ by
+            \auto{induced_submodule_is_module,induced_submodule_carrier}.
+        $\vectorZero[N]=\vectorZero[U]$ by
+            \auto{induced_submodule_fields,subgroup_structure_neutral,
+                module_additive_group_fields,submodule}.
+        $\carrier[N]=\{\vectorZero[N]\}$.
+        $N$ has dimension $\emptyset$ over $E$ by
+            \obv{module_dimension_zero_iff}.
+        $0\in\naturals$ by notion.
+        $k=\emptyset$ by \obv{natural_dimension_unique}.
+        Contradiction.
+    \end{subproof}
+    Take $a\in\moduleKernel{T}{U}$ such that $a\neq\vectorZero[U]$.
+    $a\in\carrier[U]$ and $\apply{T}{a}=\vectorZero[W]$ by
+        \obv{module_kernel_iff}.
+    Show that there exists $j\in\suc{m}$ such that $a(j)\neq 0_{E}$.
+    \begin{subproof}
+        Suppose not.
+        For every $j\in\suc{m}$ we have $a(j)=\apply{\vectorZero[U]}{j}$ by
+            \auto{coordinate_module_zero_coordinate}.
+        $\vectorZero[U]\in\carrier[U]$ by \obv{vector_zero_type}.
+        $a=\vectorZero[U]$ by \obv{typed_functions_equal_from_agreement}.
+        Contradiction.
+    \end{subproof}
+    For every $i\in\Fin{m}$ we have
+        $\finiteSum{\AdditiveGroup{E}}{\suc{m}}{
+            \graphOnDomainOp{\suc{m}}{j}{
+                a(j)*_{E}\apply{M}{(i,j)}}}=
+            \apply{\apply{T}{a}}{i}=\apply{\vectorZero[W]}{i}=0_{E}$ by
+        \auto{coordinate_module_zero_coordinate}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Artin's bound on linearly independent families over a fixed field]\label{artin_no_longer_independent_family}
+    Suppose $E$ is a field and $m\in\naturals$ and $H$ has finite cardinality $m$.
+    Suppose for every $\sigma\in H$ we have
+        $\sigma$ is a ring isomorphism from $E$ to $E$.
+    Suppose $\identity{\carrier[E]}\in H$ and
+        (for all $\sigma,\tau\in H$ we have $\sigma\circ\tau\in H$) and
+        (for every $\sigma\in H$ we have $\converse{\sigma}\in H$).
+    Let $K=\FixedField{E}{H}$, $M=\InducedSubfield{E}{K}$, and
+        $V=\ExtensionVectorSpace{M}{E}{\identity{K}}$.
+    Then for every $u\in\funs{\suc{m}}{\carrier[E]}$ we have
+        $u$ is not linearly independent in $V$ over $M$ indexed by $\suc{m}$.
+\end{lemma}
+\begin{proof}
+    $E$ is a division ring and $E$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    For every $\sigma\in H$ we have $\sigma$ is a ring homomorphism from $E$ to
+        $E$ by \auto{ring_isomorphism}.
+    $K$ is a subfield of $E$ by \obv{fixed_field_is_subfield}.
+    $M$ is a field and $\carrier[M]=K$ and $M$ is a division ring and
+        $M$ is a ring by
+        \obv{induced_subfield_is_field,field_is_division_ring,
+            division_ring_is_ring}.
+    $\identity{K}$ is a field extension from $M$ to $E$ by
+        \obv{subfield_inclusion_is_field_extension}.
+    $V$ is a left module over $M$ and $\carrier[V]=\carrier[E]$ and
+        $\ModuleAdditiveGroup{V}=\AdditiveGroup{E}$ by
+        \obv{extension_vector_space_is_exact_left_module,
+            extension_vector_space_fields}.
+    $\suc{m}\in\naturals$ and $m$ is finite and $\suc{m}$ is finite by
+        \obv{omega_successor,natural_number_is_finite}.
+    Fix $u\in\funs{\suc{m}}{\carrier[E]}$.
+    Assume $u$ is linearly independent in $V$ over $M$ indexed by $\suc{m}$.
+    Take $e$ such that $e\in\bijections{m}{H}$ by \obv{finite_cardinality}.
+    $e\in\funs{m}{H}$ by \obv{bijections_to_funs}.
+    Let $A_0=\graphOnDomainOp{m\times\suc{m}}{p}{
+        \apply{e(\fst{p})}{u(\snd{p})}}$.
+    Show that $A_0\in\funs{m\times\suc{m}}{\carrier[E]}$ and
+        for every $i\in\Fin{m}$ we have for every $j\in\suc{m}$ we have
+            $\apply{A_0}{(i,j)}=\apply{e(i)}{u(j)}$.
+    \begin{subproof}
+        For every $p\in m\times\suc{m}$ we have
+            $\apply{e(\fst{p})}{u(\snd{p})}\in\carrier[E]$ by
+            \auto{fst_type,snd_type,funs_type_apply,ring_hom_apply_type}.
+        $A_0\in\funs{m\times\suc{m}}{\carrier[E]}$ by
+            \auto{logical_graph_on_domain_type}.
+        Follows by
+            \auto{times_tuple_intro,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+    \end{subproof}
+    Let $S_0=\{s\in\naturals\mid
+        \text{there exists $a\in\funs{\suc{m}}{\carrier[E]}$ such that
+            $\supportOn{\suc{m}}{a}{0_{E}}$ has finite cardinality $s$ and
+            $s\neq\emptyset$ and
+            for every $i\in\Fin{m}$ we have
+                $\finiteSum{\AdditiveGroup{E}}{\suc{m}}{
+                    \graphOnDomainOp{\suc{m}}{j}{
+                        a(j)*_{E}\apply{e(i)}{u(j)}}}=0_{E}$}\}$.
+    Show that $S_0$ is inhabited.
+    \begin{subproof}
+        Take $a_0\in\funs{\suc{m}}{\carrier[E]}$ such that
+            (there exists $j\in\suc{m}$ such that $a_0(j)\neq 0_{E}$) and
+            (for every $i\in\Fin{m}$ we have
+                $\finiteSum{\AdditiveGroup{E}}{\suc{m}}{
+                    \graphOnDomainOp{\suc{m}}{j}{
+                        a_0(j)*_{E}\apply{A_0}{(i,j)}}}=0_{E}$) by
+            \auto{artin_linear_system_kernel_nonzero}.
+        $\supportOn{\suc{m}}{a_0}{0_{E}}\subseteq\suc{m}$ by
+            \obv{support_on_subseteq}.
+        $\supportOn{\suc{m}}{a_0}{0_{E}}$ is finite by
+            \obv{subseteq_finite_is_finite}.
+        Take a natural number $s_0$ such that
+            $\supportOn{\suc{m}}{a_0}{0_{E}}$ has finite cardinality $s_0$ by
+            \auto{finite,finite_cardinality}.
+        $s_0\neq\emptyset$ by
+            \auto{finite_cardinality_zero_iff_emptyset,support_on_iff,emptyset}.
+        Show that for every $i\in\Fin{m}$ we have
+            $\graphOnDomainOp{\suc{m}}{j}{
+                a_0(j)*_{E}\apply{e(i)}{u(j)}}=
+            \graphOnDomainOp{\suc{m}}{j}{
+                a_0(j)*_{E}\apply{A_0}{(i,j)}}$.
+        \begin{subproof}
+            Fix $i\in\Fin{m}$.
+            Let $g_1=\graphOnDomainOp{\suc{m}}{j}{
+                a_0(j)*_{E}\apply{e(i)}{u(j)}}$ and
+                $g_2=\graphOnDomainOp{\suc{m}}{j}{
+                a_0(j)*_{E}\apply{A_0}{(i,j)}}$.
+            $g_1,g_2\in\funs{\suc{m}}{\carrier[E]}$ by
+                \auto{logical_graph_on_domain_type,funs_type_apply,
+                    times_tuple_intro,ring_hom_apply_type,ring_mul_type}.
+            For every $j\in\suc{m}$ we have $g_1(j)=g_2(j)$ by
+                \auto{logical_graph_on_domain_apply}.
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        $s_0\in S_0$ by \auto{logical_separation_iff}.
+        Follows by \auto.
+    \end{subproof}
+    $S_0\subseteq\naturals$ by \auto{subseteq,logical_separation_iff}.
+    For every $t\in S_0$ we have $t$ is an ordinal by
+        \auto{subseteq,natural_number_is_ordinal}.
+    Let $s=\inters{S_0}$.
+    $s\in S_0$ and for every $t\in S_0$ we have $s\natLe t$ by
+        \obv{inters_of_ordinals_elem,inters_of_ordinals_subseteq}.
+    $s\in\naturals$ by \obv{subseteq}.
+    Take $a_1\in\funs{\suc{m}}{\carrier[E]}$ such that
+        $\supportOn{\suc{m}}{a_1}{0_{E}}$ has finite cardinality $s$ and
+        $s\neq\emptyset$ and
+        for every $i\in\Fin{m}$ we have
+            $\finiteSum{\AdditiveGroup{E}}{\suc{m}}{
+                \graphOnDomainOp{\suc{m}}{j}{
+                    a_1(j)*_{E}\apply{e(i)}{u(j)}}}=0_{E}$ by
+        \auto{logical_separation_iff}.
+    Show that $\supportOn{\suc{m}}{a_1}{0_{E}}\neq\emptyset$.
+    \begin{subproof}
+        Assume $\supportOn{\suc{m}}{a_1}{0_{E}}=\emptyset$.
+        $\supportOn{\suc{m}}{a_1}{0_{E}}$ has finite cardinality $\emptyset$ by
+            \auto{finite_cardinality_zero_iff_emptyset}.
+        $s=\emptyset$ by \obv{finite_cardinality_unique,omega_empty}.
+        Contradiction.
+    \end{subproof}
+    Show that there exists $j_0$ such that
+        $j_0\in\supportOn{\suc{m}}{a_1}{0_{E}}$.
+    \begin{subproof}
+        Suppose not.
+        For every $x$ we have $x\in\supportOn{\suc{m}}{a_1}{0_{E}}$ iff
+            $x\in\emptyset$ by \auto{emptyset}.
+        $\supportOn{\suc{m}}{a_1}{0_{E}}=\emptyset$ by \obv{setext}.
+        Contradiction.
+    \end{subproof}
+    Take $j_0$ such that $j_0\in\supportOn{\suc{m}}{a_1}{0_{E}}$.
+    $j_0\in\suc{m}$ and $a_1(j_0)\neq 0_{E}$ by \obv{support_on_iff}.
+    Let $c_0=\ringInv[E](a_1(j_0))$.
+    $a_1(j_0)\in\carrier[E]$ and $c_0\in\carrier[E]$ and
+        $c_0*_{E}a_1(j_0)=1_{E}$ by
+        \obv{funs_type_apply,division_ring_inverse_type,
+            division_ring_inverse_left}.
+    $c_0\neq 0_{E}$ by
+        \auto{ring_mul_zero_left,division_ring_nontrivial}.
+    Let $a=\graphOnDomainOp{\suc{m}}{j}{c_0*_{E}a_1(j)}$.
+    $a\in\funs{\suc{m}}{\carrier[E]}$ and
+        for every $j\in\suc{m}$ we have $a(j)=c_0*_{E}a_1(j)$ by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,
+            funs_type_apply,ring_mul_type}.
+    $a(j_0)=1_{E}$ by \auto.
+    Show that $\supportOn{\suc{m}}{a}{0_{E}}=\supportOn{\suc{m}}{a_1}{0_{E}}$.
+    \begin{subproof}
+        $E$ is an integral domain by \obv{field_is_integral_domain}.
+        For every $j\in\suc{m}$ we have
+            $a(j)=0_{E}$ iff $a_1(j)=0_{E}$ by
+            \auto{funs_type_apply,integral_domain_no_zero_divisors,
+                ring_mul_zero_right}.
+        Follows by \auto{setext,support_on_iff}.
+    \end{subproof}
+    Show that for every $i\in\Fin{m}$ we have
+        $\finiteSum{\AdditiveGroup{E}}{\suc{m}}{
+            \graphOnDomainOp{\suc{m}}{j}{
+                a(j)*_{E}\apply{e(i)}{u(j)}}}=0_{E}$.
+    \begin{subproof}
+        Fix $i\in\Fin{m}$.
+        Let $f_1=\graphOnDomainOp{\suc{m}}{j}{
+            a_1(j)*_{E}\apply{e(i)}{u(j)}}$ and
+            $f_2=\graphOnDomainOp{\suc{m}}{j}{
+            a(j)*_{E}\apply{e(i)}{u(j)}}$.
+        $f_1,f_2\in\funs{\suc{m}}{\carrier[E]}$ by
+            \auto{logical_graph_on_domain_type,funs_type_apply,
+                ring_hom_apply_type,ring_mul_type}.
+        For every $j\in\suc{m}$ we have $f_2(j)=c_0*_{E}f_1(j)$ by
+            \auto{logical_graph_on_domain_apply,funs_type_apply,
+                ring_hom_apply_type,ring_mul_associative_proposition}.
+        $\finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_2}=
+            c_0*_{E}\finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_1}=
+            c_0*_{E}0_{E}=0_{E}$ by
+            \auto{ring_finite_sum_multiply_left_explicit,ring_mul_zero_right}.
+        Follows.
+    \end{subproof}
+    Show that for every $j\in\suc{m}$ we have $a(j)\in K$.
+    \begin{subproof}
+        Show that for every $\tau\in H$ we have for every $j\in\suc{m}$ we have
+            $\apply{\tau}{a(j)}=a(j)$.
+        \begin{subproof}
+            Fix $\tau\in H$.
+            $\tau$ is a ring isomorphism from $E$ to $E$ and
+                $\tau$ is a ring homomorphism from $E$ to $E$ and
+                $\converse{\tau}\in H$ by \auto{ring_isomorphism}.
+            Let $b=\graphOnDomainOp{\suc{m}}{j}{
+                \ringSub[E](a(j),\apply{\tau}{a(j)})}$.
+            $b\in\funs{\suc{m}}{\carrier[E]}$ and
+                for every $j\in\suc{m}$ we have
+                    $b(j)=\ringSub[E](a(j),\apply{\tau}{a(j)})$ by
+                \auto{logical_graph_on_domain_type,
+                    logical_graph_on_domain_apply,funs_type_apply,
+                    ring_hom_apply_type,ring_sub_type}.
+            Show that for every $i\in\Fin{m}$ we have
+                $\finiteSum{\AdditiveGroup{E}}{\suc{m}}{
+                    \graphOnDomainOp{\suc{m}}{j}{
+                        b(j)*_{E}\apply{e(i)}{u(j)}}}=0_{E}$.
+            \begin{subproof}
+                Fix $i\in\Fin{m}$.
+                Let $\rho=\converse{\tau}\circ e(i)$.
+                $\rho\in H$ by \auto{funs_type_apply}.
+                Take $i_1\in\Fin{m}$ such that $e(i_1)=\rho$ by
+                    \auto{bijections,surj,ran_iff,funs_elim,dom_intro,
+                        function_apply_intro}.
+                $\tau\circ e(i_1)=e(i)$ by
+                    \auto{circ_assoc,bijection_converse_circ,ring_isomorphism,
+                        funs_circ_id_left,funs_type_apply,ring_hom_type}.
+                Let $f_a=\graphOnDomainOp{\suc{m}}{j}{
+                    a(j)*_{E}\apply{e(i)}{u(j)}}$,
+                    $f_t=\graphOnDomainOp{\suc{m}}{j}{
+                    \apply{\tau}{a(j)}*_{E}\apply{e(i)}{u(j)}}$,
+                    $f_0=\graphOnDomainOp{\suc{m}}{j}{
+                    a(j)*_{E}\apply{e(i_1)}{u(j)}}$,
+                    and $f_b=\graphOnDomainOp{\suc{m}}{j}{
+                    b(j)*_{E}\apply{e(i)}{u(j)}}$.
+                $f_a,f_t,f_0,f_b\in\funs{\suc{m}}{\carrier[E]}$ by
+                    \auto{logical_graph_on_domain_type,funs_type_apply,
+                        ring_hom_apply_type,ring_mul_type}.
+                Show that $\tau\circ f_0=f_t$.
+                \begin{subproof}
+                    $\tau\in\funs{\carrier[E]}{\carrier[E]}$ by
+                        \obv{ring_hom_type}.
+                    $\tau\circ f_0\in\funs{\suc{m}}{\carrier[E]}$ by
+                        \obv{funs_circ}.
+                    $\tau$ is composable with $f_0$ and
+                        $\tau$ is composable with $e(i_1)$ by
+                        \auto{funs_ran,funs_elim,funs_type_apply,ring_hom_type}.
+                    Show that for every $j\in\suc{m}$ we have
+                        $\apply{\tau\circ f_0}{j}=f_t(j)$.
+                    \begin{subproof}
+                        Fix $j\in\suc{m}$.
+                        $a(j)\in\carrier[E]$ and $u(j)\in\carrier[E]$ and
+                            $\apply{e(i_1)}{u(j)}\in\carrier[E]$ by
+                            \auto{funs_type_apply,ring_hom_apply_type}.
+                        $\apply{\tau\circ f_0}{j}=
+                            \apply{\tau}{a(j)*_{E}\apply{e(i_1)}{u(j)}}$ by
+                            \auto{circ_apply,logical_graph_on_domain_apply,
+                                funs_is_function,funs_elim}.
+                        $\apply{\tau}{a(j)*_{E}\apply{e(i_1)}{u(j)}}=
+                            \apply{\tau}{a(j)}*_{E}
+                                \apply{\tau}{\apply{e(i_1)}{u(j)}}$ by
+                            \obv{ring_hom_mul}.
+                        $\apply{\tau}{\apply{e(i_1)}{u(j)}}=
+                            \apply{\tau\circ e(i_1)}{u(j)}=
+                            \apply{e(i)}{u(j)}$ by
+                            \auto{circ_apply,funs_is_function,funs_elim,
+                                funs_type_apply,ring_hom_type}.
+                        $f_t(j)=\apply{\tau}{a(j)}*_{E}\apply{e(i)}{u(j)}$ by
+                            \auto{logical_graph_on_domain_apply}.
+                        Follows by \auto.
+                    \end{subproof}
+                    Follows by \obv{typed_functions_equal_from_agreement}.
+                \end{subproof}
+                $\groupHom{\tau}{\AdditiveGroup{E}}{\AdditiveGroup{E}}$ by
+                    \obv{ring_hom_is_additive_group_hom}.
+                $\tau$ is a monoid homomorphism from $\AdditiveGroup{E}$ to
+                    $\AdditiveGroup{E}$ by \obv{group_hom_is_monoid_hom}.
+                $\AdditiveGroup{E}$ is a commutative group by
+                    \obv{additive_group_is_exact_commutative_group}.
+                For all $x,y\in\carrier[\AdditiveGroup{E}]$ we have
+                    $\mul[\AdditiveGroup{E}](x,y)=\mul[\AdditiveGroup{E}](y,x)$
+                    by \obv{commutative_group_commutative}.
+                $\finiteFold{\AdditiveGroup{E}}{\suc{m}}{f_0}=
+                    \finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_0}$ and
+                    $\finiteFold{\AdditiveGroup{E}}{\suc{m}}{f_t}=
+                    \finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_t}$ by
+                    \obv{finite_sum}.
+                $\apply{\tau}{\finiteFold{\AdditiveGroup{E}}{\suc{m}}{f_0}}=
+                    \finiteFold{\AdditiveGroup{E}}{\suc{m}}{\tau\circ f_0}$ by
+                    \auto{monoid_hom_preserves_finite_fold,
+                        additive_group_fields}.
+                $\finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_t}=
+                    \apply{\tau}{0_{E}}=0_{E}$ by \auto{ring_hom_zero}.
+                Show that for every $j\in\suc{m}$ we have
+                    $f_b(j)=\ringSub[E](f_a(j),f_t(j))$.
+                \begin{subproof}
+                    Fix $j\in\suc{m}$.
+                    Let $u_1=a(j)$, $u_2=\apply{\tau}{a(j)}$, and
+                        $u_3=\apply{e(i)}{u(j)}$.
+                    $u_1,u_2,u_3\in\carrier[E]$ by
+                        \auto{funs_type_apply,ring_hom_apply_type}.
+                    $f_a(j)=u_1*_{E}u_3$ and $f_t(j)=u_2*_{E}u_3$ and
+                        $f_b(j)=(u_1+_{E}(-_{E}u_2))*_{E}u_3$ by
+                        \auto{logical_graph_on_domain_apply,
+                            ring_sub_eq_add_neg}.
+                    $(u_1+_{E}(-_{E}u_2))*_{E}u_3=
+                        (u_1*_{E}u_3)+_{E}(-_{E}(u_2*_{E}u_3))$ by
+                        \auto{ring_distributive_right,ring_neg_product_left,
+                            ring_neg_type}.
+                    Follows by \auto{ring_sub_eq_add_neg,ring_mul_type}.
+                \end{subproof}
+                $\finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_b}=
+                    \ringSub[E](\finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_a},
+                        \finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_t})$ by
+                    \obv{ring_finite_sum_sub_values}.
+                $\finiteSum{\AdditiveGroup{E}}{\suc{m}}{f_b}=0_{E}$ by
+                    \auto{ring_sub_self,ring_zero_type}.
+                Follows.
+            \end{subproof}
+            Show that for every $j\in\suc{m}$ we have $b(j)=0_{E}$.
+            \begin{subproof}
+                Suppose not.
+                $\supportOn{\suc{m}}{b}{0_{E}}\subseteq\suc{m}$ by
+                    \obv{support_on_subseteq}.
+                $\supportOn{\suc{m}}{b}{0_{E}}$ is finite by
+                    \obv{subseteq_finite_is_finite}.
+                Take a natural number $t$ such that
+                    $\supportOn{\suc{m}}{b}{0_{E}}$ has finite cardinality $t$
+                    by \auto{finite,finite_cardinality}.
+                $t\neq\emptyset$ by
+                    \auto{finite_cardinality_zero_iff_emptyset,support_on_iff,
+                        emptyset}.
+                $t\in S_0$ by \auto{logical_separation_iff}.
+                $s\natLe t$ by \auto.
+                Show that
+                    $\supportOn{\suc{m}}{b}{0_{E}}\subseteq
+                        \supportOn{\suc{m}}{a}{0_{E}}\setminus\{j_0\}$.
+                \begin{subproof}
+                    $b(j_0)=0_{E}$ by
+                        \auto{ring_sub_self,ring_hom_one,ring_one_type}.
+                    For every $j\in\supportOn{\suc{m}}{b}{0_{E}}$ we have
+                        $j\in\supportOn{\suc{m}}{a}{0_{E}}$ and $j\neq j_0$ by
+                        \auto{support_on_iff,ring_sub_self,ring_hom_zero,
+                            ring_zero_type}.
+                    Follows by \auto{subseteq,setminus,singleton_iff}.
+                \end{subproof}
+                Take a natural number $t_0$ such that $s=\suc{t_0}$ by
+                    \auto{natural_zero_or_successor}.
+                $\supportOn{\suc{m}}{a}{0_{E}}\setminus\{j_0\}$ has finite
+                    cardinality $t_0$ by
+                    \auto{finite_cardinality_remove_element}.
+                $\supportOn{\suc{m}}{a}{0_{E}}\setminus\{j_0\}$ is finite by
+                    \obv{finite_cardinality_is_finite}.
+                $\card{\supportOn{\suc{m}}{b}{0_{E}}}\natLe
+                    \card{\supportOn{\suc{m}}{a}{0_{E}}\setminus\{j_0\}}$ by
+                    \obv{finite_subset_card_subseteq}.
+                $t\natLe t_0$ by \auto{finite_cardinality_iff_card}.
+                $\suc{t_0}\natLe t_0$ by \obv{subseteq_transitive}.
+                $t_0\in\suc{t_0}$ by \auto{suc_iff}.
+                $t_0\in t_0$ by \obv{subseteq}.
+                Contradiction by \obv{in_irrefl}.
+            \end{subproof}
+            For every $j\in\suc{m}$ we have $\apply{\tau}{a(j)}=a(j)$ by
+                \auto{ring_sub_eq_zero_iff,funs_type_apply,
+                    ring_hom_apply_type}.
+            Follows.
+        \end{subproof}
+        Follows by \auto{fixed_field_iff,funs_type_apply}.
+    \end{subproof}
+    $a\in\funs{\suc{m}}{\carrier[M]}$ by
+        \auto{funs_intro,funs_elim,funs_is_function,ran_iff,dom_intro,
+            function_apply_intro,subseteq}.
+    Take $i_0\in\Fin{m}$ such that $e(i_0)=\identity{\carrier[E]}$ by
+        \auto{bijections,surj,ran_iff,funs_elim,dom_intro,
+            function_apply_intro}.
+    Let $w=\graphOnDomainOp{\suc{m}}{j}{
+        a(j)*_{E}\apply{e(i_0)}{u(j)}}$.
+    $w\in\funs{\suc{m}}{\carrier[E]}$ by
+        \auto{logical_graph_on_domain_type,funs_type_apply,ring_hom_apply_type,
+            ring_mul_type}.
+    For every $j\in\suc{m}$ we have
+        $w(j)=a(j)\bullet_{V}u(j)$ by
+        \auto{logical_graph_on_domain_apply,funs_type_apply,id_apply,
+            extension_vector_space_scalar_apply}.
+    $\apply{\linearCombinationMap{M}{\suc{m}}{V}{u}}{a}=
+        \finiteSum{\AdditiveGroup{E}}{\suc{m}}{w}=0_{E}=\vectorZero[V]$ by
+        \auto{finite_linear_combination_expansion,
+            extension_vector_space_fields,ring_zero_type}.
+    For every $j\in\suc{m}$ we have $a(j)=0_{M}$ by
+        \auto{finite_indexed_linear_independence_iff_zero_coefficients}.
+    $1_{E}=a(j_0)=0_{M}=0_{E}$ by \obv{induced_subfield_is_field}.
+    Contradiction by \obv{division_ring_nontrivial}.
+\end{proof}
+
+\begin{lemma}[Reindexing invariance of a linear product of polynomials]\label{polynomial_linear_product_reindex}
+    Suppose $E$ is a field and $r\in\naturals$ and $v\in\funs{r}{\carrier[E]}$
+        and $\pi\in\bijections{r}{r}$.
+    Then $\PolynomialLinearProduct{E}{r}{v\circ\pi}=
+        \PolynomialLinearProduct{E}{r}{v}$.
+\end{lemma}
+\begin{proof}
+    $E$ is a commutative ring and $E$ is a division ring and $E$ is a ring by
+        \obv{field_is_commutative_ring,field_is_division_ring,
+            division_ring_is_ring}.
+    Let $P=\PolynomialRing{E}$.
+    $P$ is a commutative ring and $P$ is a ring by
+        \obv{polynomial_ring_is_commutative,polynomial_ring_is_exact}.
+    Show that for every $n\in\naturals$ we have for every
+        $w\in\funs{n}{\carrier[E]}$ we have
+        $\PolynomialLinearProduct{E}{n}{w}=
+            \finiteProduct{\MultiplicativeMonoid{P}}{n}{
+                \graphOnDomainOp{n}{i}{
+                    \PolynomialLinearFactor{E}{w(i)}}}$.
+    \begin{subproof}
+        Let $C=\{n\in\naturals\mid
+            \text{for every $w\in\funs{n}{\carrier[E]}$ we have
+                $\PolynomialLinearProduct{E}{n}{w}=
+                    \finiteProduct{\MultiplicativeMonoid{P}}{n}{
+                        \graphOnDomainOp{n}{i}{
+                            \PolynomialLinearFactor{E}{w(i)}}}$}\}$.
+        Show that $\emptyset\in C$.
+        \begin{subproof}
+            $0\in\naturals$ by notion.
+            For every $w\in\funs{\emptyset}{\carrier[E]}$ we have
+                $\graphOnDomainOp{\emptyset}{i}{
+                    \PolynomialLinearFactor{E}{w(i)}}\in
+                        \funs{\emptyset}{\carrier[P]}$ by
+                \auto{logical_graph_on_domain_type,emptyset}.
+            Follows by
+                \auto{logical_separation_iff,polynomial_linear_product_zero,
+                    ring_finite_product_empty}.
+        \end{subproof}
+        Show that for every $n\in C$ we have $\suc{n}\in C$.
+        \begin{subproof}
+            Fix $n\in C$.
+            $n\in\naturals$ by \auto{logical_separation_iff}.
+            $\suc{n}\in\naturals$ and $n$ is finite by
+                \obv{omega_successor,natural_number_is_finite}.
+            $n\in\suc{n}$ and $n\natLe\suc{n}$ and $n\notin n$ and
+                $\suc{n}=\cons{n}{n}$ by
+                \auto{suc_iff,subseteq,in_irrefl,setext,cons_iff}.
+            Show that for every $w\in\funs{\suc{n}}{\carrier[E]}$ we have
+                $\PolynomialLinearProduct{E}{\suc{n}}{w}=
+                    \finiteProduct{\MultiplicativeMonoid{P}}{\suc{n}}{
+                        \graphOnDomainOp{\suc{n}}{i}{
+                            \PolynomialLinearFactor{E}{w(i)}}}$.
+            \begin{subproof}
+                Fix $w\in\funs{\suc{n}}{\carrier[E]}$.
+                Let $w_0=\restrl{w}{n}$.
+                $w_0\in\funs{n}{\carrier[E]}$ by \obv{funs_restrl}.
+                Let $f=\graphOnDomainOp{\suc{n}}{i}{
+                    \PolynomialLinearFactor{E}{w(i)}}$ and
+                    $f_0=\graphOnDomainOp{n}{i}{
+                    \PolynomialLinearFactor{E}{w_0(i)}}$.
+                For every $a\in\carrier[E]$ we have
+                    $\PolynomialLinearFactor{E}{a}\in\carrier[P]$ by
+                    \auto{polynomial_linear_factor_monic,polynomial_is_monic,
+                        division_ring_nontrivial}.
+                $f\in\funs{\suc{n}}{\carrier[P]}$ and
+                    $f_0\in\funs{n}{\carrier[P]}$ by
+                    \auto{logical_graph_on_domain_type,funs_type_apply}.
+                $\restrl{f}{n}\in\funs{n}{\carrier[P]}$ by \obv{funs_restrl}.
+                For every $i\in\Fin{n}$ we have
+                    $\apply{\restrl{f}{n}}{i}=f(i)=
+                        \PolynomialLinearFactor{E}{w(i)}=
+                        \PolynomialLinearFactor{E}{w_0(i)}=f_0(i)$ by
+                    \auto{restrl_of_function_apply,funs_is_function,funs_elim,
+                        logical_graph_on_domain_apply,subseteq}.
+                $\restrl{f}{n}=f_0$ by
+                    \obv{typed_functions_equal_from_agreement}.
+                $f(n)=\PolynomialLinearFactor{E}{w(n)}$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $\finiteProduct{\MultiplicativeMonoid{P}}{n}{f_0}=
+                    \PolynomialLinearProduct{E}{n}{w_0}$ by
+                    \auto{logical_separation_iff}.
+                $\finiteProduct{\MultiplicativeMonoid{P}}{\suc{n}}{f}=
+                    \finiteProduct{\MultiplicativeMonoid{P}}{n}{f_0}*_{P}f(n)$
+                    by \auto{ring_finite_product_fresh_adjoin}.
+                $\PolynomialLinearProduct{E}{\suc{n}}{w}=
+                    \PolynomialLinearFactor{E}{w(n)}*_{P}
+                    \PolynomialLinearProduct{E}{n}{w_0}$ by
+                    \obv{polynomial_linear_product_successor}.
+                Follows by
+                    \auto{commutative_ring_mul_commutative,
+                        polynomial_linear_product_type_and_monic_degree,
+                        funs_type_apply}.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $C$ is an inductive set by \obv{inductive_set}.
+        Every natural number is an element of $C$ by \obv{omega_minimal}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $r$ is finite by \obv{natural_number_is_finite}.
+    Let $f=\graphOnDomainOp{r}{i}{
+        \PolynomialLinearFactor{E}{v(i)}}$ and
+        $g=\graphOnDomainOp{r}{i}{
+        \PolynomialLinearFactor{E}{\apply{v\circ\pi}{i}}}$.
+    $v\circ\pi\in\funs{r}{\carrier[E]}$ by
+        \obv{bijections_to_funs,funs_circ}.
+    For every $a\in\carrier[E]$ we have
+        $\PolynomialLinearFactor{E}{a}\in\carrier[P]$ by
+        \auto{polynomial_linear_factor_monic,polynomial_is_monic,
+            division_ring_nontrivial}.
+    $f\in\funs{r}{\carrier[P]}$ and $g\in\funs{r}{\carrier[P]}$ by
+        \auto{logical_graph_on_domain_type,funs_type_apply}.
+    $f\circ\pi\in\funs{r}{\carrier[P]}$ by
+        \obv{bijections_to_funs,funs_circ}.
+    $f$ is composable with $\pi$ and $v$ is composable with $\pi$ by
+        \auto{bijections_to_funs,funs_ran,funs_elim}.
+    For every $i\in\Fin{r}$ we have
+        $g(i)=\PolynomialLinearFactor{E}{\apply{v}{\apply{\pi}{i}}}=
+            \apply{f}{\apply{\pi}{i}}=\apply{f\circ\pi}{i}$ by
+        \auto{circ_apply,bijections_to_funs,funs_is_function,funs_elim,
+            funs_type_apply,logical_graph_on_domain_apply}.
+    $g=f\circ\pi$ by \obv{typed_functions_equal_from_agreement}.
+    $\finiteProduct{\MultiplicativeMonoid{P}}{r}{g}=
+        \finiteProduct{\MultiplicativeMonoid{P}}{r}{f}$ by
+        \auto{ring_finite_product_reindex}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Orbit polynomial over a finite automorphism fixed field splits]\label{artin_orbit_polynomial_splits}
+    Suppose $E$ is a field and $m\in\naturals$ and $H$ has finite cardinality $m$.
+    Suppose for every $\sigma\in H$ we have
+        $\sigma$ is a ring isomorphism from $E$ to $E$.
+    Suppose $\identity{\carrier[E]}\in H$ and
+        (for all $\sigma,\tau\in H$ we have $\sigma\circ\tau\in H$) and
+        (for every $\sigma\in H$ we have $\converse{\sigma}\in H$).
+    Let $K=\FixedField{E}{H}$ and $M=\InducedSubfield{E}{K}$.
+    Suppose $p$ is a minimal polynomial of $\alpha$ over $M$ in $E$ along
+        $\identity{K}$.
+    Then $p$ splits over $E$ along $\identity{K}$ from $M$.
+\end{lemma}
+\begin{proof}
+    $E$ is a commutative ring and $E$ is a division ring and $E$ is a ring by
+        \obv{field_is_commutative_ring,field_is_division_ring,
+            division_ring_is_ring}.
+    For every $\sigma\in H$ we have $\sigma$ is a ring homomorphism from $E$ to
+        $E$ by \auto{ring_isomorphism}.
+    $K$ is a subfield of $E$ by \obv{fixed_field_is_subfield}.
+    $M$ is a field and $\carrier[M]=K$ and $M$ is a division ring and
+        $M$ is a ring by
+        \obv{induced_subfield_is_field,field_is_division_ring,
+            division_ring_is_ring}.
+    $\identity{K}$ is a field extension from $M$ to $E$ by
+        \obv{subfield_inclusion_is_field_extension}.
+    $\alpha\in\carrier[E]$ and $p$ is monic over $M$ by
+        \obv{is_minimal_polynomial}.
+    Let $h_e=\graphOnDomainOp{H}{\sigma}{\apply{\sigma}{\alpha}}$.
+    $h_e\in\funs{H}{\carrier[E]}$ and
+        for every $\sigma\in H$ we have $\apply{h_e}{\sigma}=\apply{\sigma}{\alpha}$
+        by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,
+            ring_hom_apply_type}.
+    Let $R=\img{h_e}{H}$.
+    $H$ is finite by \obv{finite_cardinality_is_finite}.
+    $R$ is finite by
+        \auto{finite_function_image,funs_is_function,funs_elim,subseteq_refl}.
+    $R\subseteq\carrier[E]$ by
+        \auto{subseteq,img_iff,funs_elim,function_apply_intro,funs_type_apply}.
+    Take a natural number $r$ such that $R$ has finite cardinality $r$ by
+        \auto{finite,finite_cardinality}.
+    Take $v$ such that $v\in\bijections{r}{R}$ by \obv{finite_cardinality}.
+    $v\in\funs{r}{\carrier[E]}$ by
+        \auto{bijections_to_funs,funs_weaken_codom}.
+    Let $q=\PolynomialLinearProduct{E}{r}{v}$.
+    $q\in\carrier[\PolynomialRing{E}]$ and $q$ is monic over $E$ and
+        $\PolynomialNatDegree{E}{q}=r$ by
+        \obv{polynomial_linear_product_type_and_monic_degree}.
+    $q\in\funs{\naturals}{\carrier[E]}$ and
+        $\supportOn{\naturals}{q}{0_{E}}$ is finite by
+        \obv{polynomial_ring_member_iff}.
+    Show that for every $\tau\in H$ we have
+        $\polynomialChangeRing{E}{E}{\tau}{q}=q$.
+    \begin{subproof}
+        Fix $\tau\in H$.
+        $\tau$ is a ring isomorphism from $E$ to $E$ and
+            $\converse{\tau}\in H$ by \auto.
+        Let $w=\tau\circ v$.
+        $w\in\funs{r}{\carrier[E]}$ by \auto{ring_hom_type,funs_circ}.
+        Show that for every $y\in R$ we have
+            $\apply{\tau}{y}\in R$ and $\apply{\converse{\tau}}{y}\in R$.
+        \begin{subproof}
+            Fix $y\in R$.
+            Take $\sigma\in H$ such that $y=\apply{\sigma}{\alpha}$ by
+                \auto{img_iff,funs_elim,function_apply_intro}.
+            $\tau\circ\sigma\in H$ and $\converse{\tau}\circ\sigma\in H$ by
+                \auto.
+            $\tau$ is composable with $\sigma$ and
+                $\converse{\tau}$ is composable with $\sigma$ by
+                \auto{ring_isomorphism,ring_hom_type,
+                    bijection_converse_is_bijection,bijections_to_funs,
+                    funs_ran,funs_elim}.
+            $\apply{\tau}{y}=\apply{\tau\circ\sigma}{\alpha}$ and
+                $\apply{\converse{\tau}}{y}=
+                    \apply{\converse{\tau}\circ\sigma}{\alpha}$ by
+                \auto{circ_apply,ring_isomorphism,ring_hom_type,
+                    funs_is_function,funs_elim,
+                    bijection_converse_is_bijection,bijections_to_funs}.
+            Follows by
+                \auto{img_iff,funs_elim,function_apply_elim}.
+        \end{subproof}
+        Show that $w\in\bijections{r}{R}$.
+        \begin{subproof}
+            Show that $w$ is injective.
+            \begin{subproof}
+                $w$ is a function and $\dom{w}=r$ by
+                    \obv{funs_is_function,funs_elim}.
+                $\tau$ is injective and $v$ is injective by
+                    \auto{ring_isomorphism,bijections}.
+                $\tau$ is composable with $v$ by
+                    \auto{ring_hom_type,funs_ran,funs_elim}.
+                Show that for all $i_1,i_2\in r$ such that
+                    $\apply{w}{i_1}=\apply{w}{i_2}$ we have $i_1=i_2$.
+                \begin{subproof}
+                    Fix $i_1,i_2\in r$.
+                    Assume $\apply{w}{i_1}=\apply{w}{i_2}$.
+                    $\apply{\tau}{v(i_1)}=\apply{w}{i_1}=\apply{w}{i_2}=
+                        \apply{\tau}{v(i_2)}$ by
+                        \auto{circ_apply,ring_hom_type,funs_is_function,
+                            funs_elim}.
+                    $v(i_1)=v(i_2)$ by
+                        \auto{injective_function,ring_hom_type,funs_elim,
+                            funs_type_apply}.
+                    Follows by
+                        \auto{injective_function,bijections_to_funs,funs_elim}.
+                \end{subproof}
+                Follows by \auto{injective_function}.
+            \end{subproof}
+            Show that $\ran{w}=R$.
+            \begin{subproof}
+                Show that for every $y$ we have $y\in\ran{w}$ iff $y\in R$.
+                \begin{subproof}
+                    Fix $y$.
+                    Show that if $y\in\ran{w}$, then $y\in R$.
+                    \begin{subproof}
+                        Assume $y\in\ran{w}$.
+                        Take $i\in r$ such that $y=\apply{w}{i}$ by
+                            \auto{ran_iff,funs_elim,dom_intro,
+                                function_apply_intro}.
+                        $\tau$ is composable with $v$ by
+                            \auto{ring_hom_type,funs_ran,funs_elim}.
+                        $y=\apply{\tau}{v(i)}$ by
+                            \auto{circ_apply,ring_hom_type,funs_is_function,
+                                funs_elim}.
+                        $v(i)\in R$ by
+                            \auto{bijections_to_funs,funs_type_apply}.
+                        Follows by \auto.
+                    \end{subproof}
+                    Show that if $y\in R$, then $y\in\ran{w}$.
+                    \begin{subproof}
+                        Assume $y\in R$.
+                        Let $z=\apply{\converse{\tau}}{y}$.
+                        $z\in R$ by \auto.
+                        Take $i\in r$ such that $v(i)=z$ by
+                            \auto{bijections,surj,ran_iff,funs_elim,dom_intro,
+                                function_apply_intro}.
+                        $\tau$ is composable with $v$ and
+                            $\tau$ is composable with $\converse{\tau}$ by
+                            \auto{ring_isomorphism,ring_hom_type,
+                                bijection_converse_is_bijection,
+                                bijections_to_funs,funs_ran,funs_elim}.
+                        $y\in\carrier[E]$ by \obv{subseteq}.
+                        $\apply{w}{i}=\apply{\tau}{z}$ by
+                            \auto{circ_apply,ring_hom_type,funs_is_function,
+                                funs_elim}.
+                        $(y,z)\in\converse{\tau}$ by
+                            \auto{bijection_converse_is_bijection,
+                                bijections_to_funs,ring_isomorphism,funs_elim,
+                                function_apply_elim}.
+                        $(z,y)\in\tau$ by \obv{converse_iff}.
+                        $\apply{\tau}{z}=y$ by
+                            \auto{ring_hom_type,funs_elim,function_apply_intro}.
+                        $\apply{w}{i}=y$.
+                        Follows by
+                            \auto{ran_iff,funs_elim,function_apply_elim}.
+                    \end{subproof}
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \obv{setext}.
+            \end{subproof}
+            $w\in\funs{r}{R}$ by
+                \auto{function_exact_type_to_range,funs_is_function,funs_elim}.
+            $w\in\surj{r}{R}$ by \auto{fun_to_surj}.
+            Follows by \obv{bijections}.
+        \end{subproof}
+        Let $\pi=\converse{v}\circ w$.
+        $\pi\in\bijections{r}{r}$ by
+            \obv{bijection_converse_is_bijection,bijection_circ}.
+        $w=v\circ\pi$ by
+            \auto{circ_assoc,bijection_converse_circ,
+                bijection_converse_is_bijection,bijections_to_funs,
+                funs_circ_id_left}.
+        $\tau$ is a field extension from $E$ to $E$ by \obv{field_extension}.
+        $\polynomialChangeRing{E}{E}{\tau}{q}=
+            \PolynomialLinearProduct{E}{r}{w}$ by
+            \auto{polynomial_linear_product_change_ring}.
+        $\PolynomialLinearProduct{E}{r}{w}=
+            \PolynomialLinearProduct{E}{r}{v}$ by
+            \obv{polynomial_linear_product_reindex}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $j\in\naturals$ we have $\apply{q}{j}\in K$.
+    \begin{subproof}
+        Fix $j\in\naturals$.
+        $\apply{q}{j}\in\carrier[E]$ by \obv{funs_type_apply}.
+        For every $\tau\in H$ we have
+            $\apply{\tau}{\apply{q}{j}}=
+                \apply{\polynomialChangeRing{E}{E}{\tau}{q}}{j}=
+                \apply{q}{j}$ by
+            \auto{polynomial_change_ring_apply,ring_hom_type,ring_hom_zero}.
+        Follows by \obv{fixed_field_iff}.
+    \end{subproof}
+    Show that $q\in\funs{\naturals}{\carrier[M]}$.
+    \begin{subproof}
+        $q$ is a function and $\dom{q}=\naturals$ by
+            \obv{funs_is_function,funs_elim}.
+        $\ran{q}\subseteq K$ by
+            \auto{subseteq,ran_iff,dom_intro,function_apply_intro}.
+        $q\in\funs{\naturals}{\ran{q}}$ by
+            \auto{function_exact_type_to_range}.
+        Follows by \obv{funs_weaken_codom}.
+    \end{subproof}
+    $q\in\carrier[\PolynomialRing{M}]$ by
+        \auto{polynomial_ring_member_iff,induced_subfield_is_field}.
+    Show that $\polynomialChangeRing{M}{E}{\identity{K}}{q}=q$.
+    \begin{subproof}
+        Let $q_1=\polynomialChangeRing{M}{E}{\identity{K}}{q}$.
+        $q_1\in\funs{\naturals}{\carrier[E]}$ by
+            \auto{polynomial_change_ring_type,polynomial_ring_fields,
+                finitely_supported_functions_iff,field_extension_guards,
+                ring_hom_type,ring_hom_zero}.
+        For every $j\in\naturals$ we have
+            $\apply{q_1}{j}=\apply{\identity{K}}{\apply{q}{j}}=\apply{q}{j}$ by
+            \auto{polynomial_change_ring_apply,field_extension_guards,
+                ring_hom_type,ring_hom_zero,id_apply,funs_type_apply}.
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $\alpha=\apply{\identity{\carrier[E]}}{\alpha}\in R$ by
+        \auto{id_apply,img_iff,funs_elim,function_apply_elim}.
+    Take $i_0\in r$ such that $v(i_0)=\alpha$ by
+        \auto{bijections,surj,ran_iff,funs_elim,dom_intro,
+            function_apply_intro}.
+    $\polynomialEval{E}{q}{\alpha}=0_{E}$ by
+        \auto{polynomial_linear_product_eval_zero_iff}.
+    $\apply{\ExtensionEvalGraph{M}{E}{\identity{K}}{\alpha}}{q}=0_{E}$ by
+        \auto{polynomial_eval_eq_extension_eval}.
+    $p$ divides $q$ in $\PolynomialRing{M}$ by
+        \obv{minimal_polynomial_divides_iff}.
+    $q\neq 0_{\PolynomialRing{M}}$ by
+        \auto{polynomial_is_monic,polynomial_leading_coefficient_zero,
+            polynomial_ring_fields,induced_subfield_is_field,
+            division_ring_nontrivial}.
+    $\polynomialChangeRing{M}{E}{\identity{K}}{q}=
+        \PolynomialConstant{E}{1_{E}}*_{\PolynomialRing{E}}
+        \PolynomialLinearProduct{E}{r}{v}$ by
+        \auto{polynomial_constant_zero_and_one,ring_mul_one_left_proposition,
+            polynomial_ring_is_exact}.
+    $q$ splits over $E$ along $\identity{K}$ from $M$ by
+        \auto{polynomial_splits_over,ring_one_type,division_ring_nontrivial}.
+    $p\in\carrier[\PolynomialRing{M}]$ and $p\neq 0_{\PolynomialRing{M}}$ by
+        \auto{polynomial_is_monic,polynomial_leading_coefficient_zero,
+            polynomial_ring_fields,division_ring_nontrivial}.
+    Follows by \obv{polynomial_splits_divisor_splits}.
+\end{proof}
+
+\begin{theorem}[Artin's theorem on finite automorphism groups]\label{artin_fixed_field_theorem}
+    Suppose $E$ is a field and $m\in\naturals$ and $H$ has finite cardinality $m$.
+    Suppose for every $\sigma\in H$ we have
+        $\sigma$ is a ring isomorphism from $E$ to $E$.
+    Suppose $\identity{\carrier[E]}\in H$ and
+        (for all $\sigma,\tau\in H$ we have $\sigma\circ\tau\in H$) and
+        (for every $\sigma\in H$ we have $\converse{\sigma}\in H$).
+    Let $K=\FixedField{E}{H}$ and $M=\InducedSubfield{E}{K}$.
+    Then
+    \begin{enumerate}
+        \item $E$ has degree $m$ over $M$ along $\identity{K}$
+        \item $\identity{K}$ is a finite-degree extension from $M$ to $E$
+        \item $\carrier[\GaloisGroup{M}{E}{\identity{K}}]=H$
+        \item $\identity{K}$ is a normal extension from $M$ to $E$
+        \item $\identity{K}$ is a separable extension from $M$ to $E$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $E$ is a division ring and $E$ is a ring by
+        \obv{field_is_division_ring,division_ring_is_ring}.
+    For every $\sigma\in H$ we have $\sigma$ is a ring homomorphism from $E$ to
+        $E$ by \auto{ring_isomorphism}.
+    $K$ is a subfield of $E$ by \obv{fixed_field_is_subfield}.
+    $M$ is a field and $\carrier[M]=K$ and $M$ is a division ring and
+        $M$ is a ring by
+        \obv{induced_subfield_is_field,field_is_division_ring,
+            division_ring_is_ring}.
+    $\identity{K}$ is a field extension from $M$ to $E$ by
+        \obv{subfield_inclusion_is_field_extension}.
+    Let $V=\ExtensionVectorSpace{M}{E}{\identity{K}}$.
+    $V$ is a left module over $M$ and $\carrier[V]=\carrier[E]$ by
+        \obv{extension_vector_space_is_exact_left_module,
+            extension_vector_space_fields}.
+    Let $D=\{k\in\suc{m}\mid
+        \text{there exists $u\in\funs{k}{\carrier[E]}$ such that
+            $u$ is linearly independent in $V$ over $M$ indexed by $k$}\}$.
+    Show that $\emptyset\in D$.
+    \begin{subproof}
+        $\emptyset\subseteq m$ by \obv{emptyset_subseteq}.
+        $m$ is an ordinal and $\emptyset$ is an ordinal by
+            \obv{natural_number_is_ordinal,omega_empty}.
+        $\emptyset\in\suc{m}$ by
+            \auto{ordinal_subseteq_implies_elem_or_eq,suc_iff}.
+        $\emptyset\in\funs{\emptyset}{\carrier[E]}$ by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_elim,
+                setext,emptyset,ring_zero_type}.
+        $\emptyset$ is linearly independent in $V$ over $M$ indexed by
+            $\emptyset$ by
+            \auto{finite_indexed_linear_independence_iff_zero_coefficients,
+                natural_number_is_finite,omega_empty,emptyset}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $D\subseteq\suc{m}$ by \auto{subseteq,logical_separation_iff}.
+    $\suc{m}\in\naturals$ and $\suc{m}$ is finite by
+        \obv{omega_successor,natural_number_is_finite}.
+    $\suc{m}\subseteq\naturals$ by
+        \auto{omega_is_ordinal,natural_number_is_ordinal,
+            ordinal_elem_implies_subseteq}.
+    $D$ is finite and $D\subseteq\naturals$ and $D\neq\emptyset$ by
+        \auto{subseteq_finite_is_finite,subseteq_transitive,emptyset}.
+    Let $d=\NaturalFiniteMaximum{D}$.
+    $d\in D$ by \obv{natural_finite_maximum_member}.
+    $d\in\suc{m}$ and $d\in\naturals$ by
+        \auto{logical_separation_iff,subseteq}.
+    $d\natLe m$ by
+        \auto{suc_iff,natural_number_is_ordinal,ordinal_elem_implies_subseteq,
+            subseteq_refl}.
+    Take $u\in\funs{d}{\carrier[E]}$ such that
+        $u$ is linearly independent in $V$ over $M$ indexed by $d$ by
+        \auto{logical_separation_iff}.
+    Show that $\moduleSpan{M}{V}{\ran{u}}=\carrier[V]$.
+    \begin{subproof}
+        Suppose not.
+        $\moduleSpan{M}{V}{\ran{u}}\subseteq\carrier[V]$ by
+            \obv{module_span_subseteq_carrier}.
+        Show that there exists $z\in\carrier[E]$ such that
+            $z\notin\moduleSpan{M}{V}{\ran{u}}$.
+        \begin{subproof}
+            Suppose not.
+            $\carrier[V]\subseteq\moduleSpan{M}{V}{\ran{u}}$ by \auto{subseteq}.
+            $\moduleSpan{M}{V}{\ran{u}}=\carrier[V]$ by
+                \obv{subseteq_antisymmetric}.
+            Contradiction.
+        \end{subproof}
+        Take $z\in\carrier[E]$ such that $z\notin\moduleSpan{M}{V}{\ran{u}}$.
+        $d$ is finite and $d\notin d$ and $d\union\{d\}=\suc{d}$ by
+            \auto{natural_number_is_finite,in_irrefl,setext,union,
+                singleton_iff,suc_iff}.
+        Let $S=\graphOnDomainOp{\{d\}}{j}{z}$ and
+            $w=\apply{\functionJoin{d}{\{d\}}{\carrier[E]}}{(u,S)}$.
+        $\img{u}{d}=\ran{u}$ by \auto{img_dom,funs_elim}.
+        $w$ is linearly independent in $V$ over $M$ indexed by $\suc{d}$ by
+            \auto{finite_indexed_independent_append_iff_outside_span,
+                extension_vector_space_fields}.
+        $w\in\funs{\suc{d}}{\carrier[E]}$ by
+            \auto{indexed_module_linear_independence_guards,
+                extension_vector_space_fields}.
+        Show that $d\neq m$.
+        \begin{subproof}
+            Assume $d=m$.
+            $w\in\funs{\suc{m}}{\carrier[E]}$ and
+                $w$ is linearly independent in $V$ over $M$ indexed by
+                $\suc{m}$.
+            Contradiction by \obv{artin_no_longer_independent_family}.
+        \end{subproof}
+        $d$ is an ordinal and $m$ is an ordinal and $\suc{d}$ is an ordinal by
+            \obv{natural_number_is_ordinal,omega_successor}.
+        $d\natLt m$ by \auto{natural_le_iff_lt_or_eq}.
+        $\suc{d}\natLe m$ by
+            \auto{suc_iff,subseteq,ordinal_elem_implies_subseteq}.
+        $\suc{d}\in\suc{m}$ by
+            \auto{suc_iff,ordinal_subseteq_implies_elem_or_eq}.
+        $\suc{d}\in D$ by \auto{logical_separation_iff}.
+        $\suc{d}\natLe d$ by
+            \obv{natural_finite_maximum_upper_bound}.
+        $d\in\suc{d}$ by \auto{suc_iff}.
+        $d\natLt d$ by \obv{subseteq}.
+        Contradiction by \obv{in_irrefl}.
+    \end{subproof}
+    $\ran{\linearCombinationMap{M}{d}{V}{u}}=\carrier[V]$ by
+        \auto{indexed_family_span_eq_linear_combination_range,
+            extension_vector_space_fields}.
+    $\linearCombinationMap{M}{d}{V}{u}\in
+        \surj{\carrier[\FreeModule{M}{d}]}{\carrier[V]}$ by
+        \auto{linear_combination_map_linear,linear_map_type,funs_surj_iff,
+            extension_vector_space_fields}.
+    $\linearCombinationMap{M}{d}{V}{u}$ is a module surjection from
+        $\FreeModule{M}{d}$ to $V$ over $M$ by
+        \auto{module_surjection,linear_combination_map_linear,
+            extension_vector_space_fields}.
+    $u$ spans $V$ over $M$ indexed by $d$ by
+        \auto{indexed_module_spanning,extension_vector_space_fields}.
+    $u$ forms a basis of $V$ over $M$ indexed by $d$ by
+        \auto{indexed_module_basis_iff,extension_vector_space_fields}.
+    $V$ has dimension $d$ over $M$ by
+        \auto{indexed_basis_dimension,card_of_natural_number}.
+    $E$ has degree $d$ over $M$ along $\identity{K}$ by
+        \obv{field_extension_degree}.
+    $\identity{K}$ is a finite-degree extension from $M$ to $E$ by
+        \auto{finite_field_extension_iff_degree}.
+    Show that $H\subseteq\carrier[\GaloisGroup{M}{E}{\identity{K}}]$.
+    \begin{subproof}
+        Show that for every $\sigma\in H$ we have
+            $\sigma\in\carrier[\GaloisGroup{M}{E}{\identity{K}}]$.
+        \begin{subproof}
+            Fix $\sigma\in H$.
+            $\sigma$ is a ring isomorphism from $E$ to $E$ by \auto.
+            $\sigma\in\funs{\carrier[E]}{\carrier[E]}$ by
+                \obv{ring_isomorphism,ring_hom_type}.
+            $\sigma$ is composable with $\identity{K}$ by
+                \auto{id_elem_funs,funs_ran,funs_elim,subfield,
+                    subring_subseteq_carrier,subseteq_transitive}.
+            $\sigma\circ\identity{K}\in\funs{K}{\carrier[E]}$ and
+                $\identity{K}\in\funs{K}{\carrier[E]}$ by
+                \auto{id_elem_funs,funs_weaken_codom,funs_circ,subfield,
+                    subring_subseteq_carrier}.
+            For every $x\in K$ we have
+                $\apply{\sigma\circ\identity{K}}{x}=\apply{\sigma}{x}=x=
+                \apply{\identity{K}}{x}$ by
+                \auto{circ_apply,id_elem_funs,id_apply,funs_is_function,
+                    funs_elim,fixed_field_iff}.
+            $\sigma\circ\identity{K}=\identity{K}$ by
+                \obv{typed_functions_equal_from_agreement}.
+            Follows by \obv{galois_group_properties,galois_group_carrier_iff}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    Take a natural number $k$ such that
+        $\carrier[\GaloisGroup{M}{E}{\identity{K}}]$ has finite cardinality $k$
+        and $k\natLe d$ by \obv{galois_group_finite_card_le_degree}.
+    $H$ is finite and $\carrier[\GaloisGroup{M}{E}{\identity{K}}]$ is finite by
+        \obv{finite_cardinality_is_finite}.
+    $\card{H}\natLe\card{\carrier[\GaloisGroup{M}{E}{\identity{K}}]}$ by
+        \obv{finite_subset_card_subseteq}.
+    $m\natLe k$ by \auto{finite_cardinality_iff_card}.
+    $m\natLe d$ by \obv{subseteq_transitive}.
+    $d=m$ and $k=m$ by \obv{subseteq_antisymmetric}.
+    $\carrier[\GaloisGroup{M}{E}{\identity{K}}]=H$ by
+        \obv{finite_subset_same_cardinality}.
+    $\FieldHomSet{M}{E}{E}{\identity{K}}{\identity{K}}=H$ by
+        \obv{galois_group_carrier_eq_hom_set_finite}.
+    $\FieldHomSet{M}{E}{E}{\identity{K}}{\identity{K}}$ has finite
+        cardinality $m$.
+    $\card{\FieldHomSet{M}{E}{E}{\identity{K}}{\identity{K}}}=m$ by
+        \obv{finite_cardinality_iff_card}.
+    $\identity{K}$ is a separable extension from $M$ to $E$ by
+        \obv{field_hom_count_eq_degree_implies_separable}.
+    Show that $\identity{K}$ is a normal extension from $M$ to $E$.
+    \begin{subproof}
+        For every $\alpha\in\carrier[E]$ we have
+            $\alpha$ is algebraic over $M$ in $E$ along $\identity{K}$ by
+            \obv{finite_extension_element_algebraic}.
+        Show that for every $p\in\carrier[\PolynomialRing{M}]$ such that
+            $p$ is monic over $M$ and
+            $p$ is irreducible in the ring $\PolynomialRing{M}$ and
+            (there exists $\alpha\in\carrier[E]$ such that
+                $\apply{\ExtensionEvalGraph{M}{E}{\identity{K}}{\alpha}}{p}
+                    =0_{E}$)
+            we have $p$ splits over $E$ along $\identity{K}$ from $M$.
+        \begin{subproof}
+            Fix $p\in\carrier[\PolynomialRing{M}]$.
+            Assume $p$ is monic over $M$ and
+                $p$ is irreducible in the ring $\PolynomialRing{M}$ and
+                there exists $\alpha\in\carrier[E]$ such that
+                    $\apply{\ExtensionEvalGraph{M}{E}{\identity{K}}{\alpha}}{p}
+                        =0_{E}$.
+            Take $\alpha\in\carrier[E]$ such that
+                $\apply{\ExtensionEvalGraph{M}{E}{\identity{K}}{\alpha}}{p}
+                    =0_{E}$.
+            $p$ is a minimal polynomial of $\alpha$ over $M$ in $E$ along
+                $\identity{K}$ by \obv{is_minimal_polynomial}.
+            Follows by \obv{artin_orbit_polynomial_splits}.
+        \end{subproof}
+        Follows by \obv{is_normal_extension}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

@@ -1,0 +1,2982 @@
+\import{algebra/ring/noetherian-ring.tex}
+\import{algebra/ring/nakayama.tex}
+\import{algebra/ring/hilbert-basis.tex}
+\import{algebra/ring/chinese-remainder.tex}
+\import{algebra/ring/product.tex}
+\import{algebra/ring/local-ring.tex}
+\import{algebra/ring/nilpotent-complement-unit.tex}
+\import{algebra/ring/multiplication-notation.tex}
+\import{algebra/monoid/power.tex}
+\import{algebra/module/basic/scalar-cancellation.tex}
+\import{nat.tex}
+\import{nat/addition.tex}
+\import{nat/maximum.tex}
+\import{nat/natural-difference.tex}
+\import{nat/successor.tex}
+\import{ordinal.tex}
+\import{order/zorn.tex}
+\import{set/dependent-choice.tex}
+\import{set/finite.tex}
+\import{set/finite-ordinal.tex}
+\import{set/suc.tex}
+
+\section{Artinian modules, finite length, and the Akizuki-Hopkins theorem}
+
+A module is Artinian when every descending chain of submodules stabilizes, or
+equivalently when every nonempty family of submodules has a minimal element.
+The chain condition enjoys the same closure properties as the Noetherian
+condition: stability under submodules, quotients, short exact extensions,
+binary products, finitely generated modules over Artinian rings, and
+localization.
+
+A module has finite length precisely when it is both Noetherian and Artinian.
+In that case every composition series has the same length $\ModuleLength{R}{M}$
+(the Jordan--H\"older length theorem), and length is additive on short exact
+sequences.  For commutative rings the two chain conditions interact asymmetrically:
+the Akizuki--Hopkins theorem shows that a commutative ring is Artinian if and
+only if it is Noetherian and every prime ideal is maximal, and every commutative
+Artinian ring decomposes canonically as a finite direct product of Artinian
+local rings.
+
+\subsection{Artinian modules and rings}
+
+\begin{lemma}[Monotonicity of a descending sequence of sets]\label{descending_chain_monotone}
+    Let $c\in\funs{\naturals}{U}$.
+    Suppose for every $k\in\naturals$ we have $c(\suc{k})\subseteq c(k)$.
+    Let $n,m$ be natural numbers.
+    Suppose $n\natLe m$.
+    Then $c(m)\subseteq c(n)$.
+\end{lemma}
+\begin{proof}
+    Let $P=\{k\in\naturals\mid \text{if $n\natLe k$ then $c(k)\subseteq c(n)$}\}$.
+    Show that $0\in P$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that if $n\natLe 0$ then $c(0)\subseteq c(n)$.
+        \begin{subproof}
+            Assume $n\natLe 0$.
+            $n=0$ by \obv{subseteq_emptyset_iff}.
+            Follows by \obv{subseteq_refl}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $k\in P$ we have $\suc{k}\in P$.
+    \begin{subproof}
+        Fix $k\in P$.
+        $k\in\naturals$ by \auto.
+        $\suc{k}\in\naturals$ by \obv{omega_successor}.
+        Show that if $n\natLe\suc{k}$ then $c(\suc{k})\subseteq c(n)$.
+        \begin{subproof}
+            Assume $n\natLe\suc{k}$.
+            $n$ is an ordinal and $k$ is an ordinal and $\suc{k}$ is an ordinal by
+                \obv{natural_number_is_ordinal}.
+            $n=\suc{k}$ or $n\in\suc{k}$ by \auto{ordinal_subseteq_implies_elem_or_eq}.
+            \begin{byCase}
+            \caseOf{$n=\suc{k}$.}
+                Follows by \obv{subseteq_refl}.
+            \caseOf{$n\in\suc{k}$.}
+                $n\natLe k$ by
+                    \auto{suc_iff,ordinal_elem_implies_subseteq,subseteq_refl}.
+                $c(k)\subseteq c(n)$ by \auto.
+                $c(\suc{k})\subseteq c(k)$ by \auto.
+                Follows by \obv{subseteq_transitive}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $m\in P$ by \auto{omega_minimal,inductive_set,subseteq}.
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Artinian left module]\label{artinian_module}
+    % @doc Artinian left module over a ring `R` · every descending chain of submodules stabilizes
+    $M$ is an Artinian left module over $R$ iff
+    \begin{itemize}
+        \item $R$ is a ring
+        \item $M$ is a left module over $R$
+        \item for every $c\in\funs{\naturals}{\pow{\carrier[M]}}$ such that
+            (for every $n\in\naturals$ we have $c(n)$ is a submodule of $M$ over $R$ and
+                $c(\suc{n})\subseteq c(n)$)
+            there exists $N\in\naturals$ such that
+                for every $m\in\naturals$ such that $m\natGe N$ we have $c(m)=c(N)$
+    \end{itemize}.
+\end{definition}
+
+\begin{proposition}[Guards of an Artinian left module]\label{artinian_module_guards}
+    Suppose $M$ is an Artinian left module over $R$.
+    Then $R$ is a ring and $M$ is a left module over $R$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{artinian_module}.
+\end{proof}
+
+\begin{theorem}[Artinian module iff minimal element condition]\label{artinian_module_iff_minimal_condition}
+    Let $R$ be a ring and $M$ be a left module over $R$.
+    Then $M$ is an Artinian left module over $R$ iff
+        for every $F\subseteq\pow{\carrier[M]}$ such that
+            ($F\neq\emptyset$ and
+                for every $A\in F$ we have $A$ is a submodule of $M$ over $R$)
+            there exists $A\in F$ such that
+                for every $B\in F$ such that $B\subseteq A$ we have $B=A$.
+\end{theorem}
+\begin{proof}
+    Show that if $M$ is an Artinian left module over $R$ then
+        for every $F\subseteq\pow{\carrier[M]}$ such that
+            ($F\neq\emptyset$ and
+                for every $A\in F$ we have $A$ is a submodule of $M$ over $R$)
+            there exists $A\in F$ such that
+                for every $B\in F$ such that $B\subseteq A$ we have $B=A$.
+    \begin{subproof}
+        Assume $M$ is an Artinian left module over $R$.
+        Fix $F\subseteq\pow{\carrier[M]}$.
+        Assume $F\neq\emptyset$ and
+            for every $A\in F$ we have $A$ is a submodule of $M$ over $R$.
+        Show that it is not the case that
+            (it is not the case that there exists $A\in F$ such that
+                for every $B\in F$ such that $B\subseteq A$ we have $B=A$).
+        \begin{subproof}
+            Assume it is not the case that there exists $A\in F$ such that
+                for every $B\in F$ such that $B\subseteq A$ we have $B=A$.
+            Take $a_0$ such that $a_0\in F$ by \auto{setext,emptyset}.
+            Let $E=\{p\in F\times F\mid \text{$\snd{p}\subseteq\fst{p}$ and $\snd{p}\neq\fst{p}$}\}$.
+            $E\subseteq F\times F$ by \auto{subseteq}.
+            Show that for every $x\in F$ there exists $y\in F$ such that $(x,y)\in E$.
+            \begin{subproof}
+                Fix $x\in F$.
+                Show that it is not the case that
+                    (for every $y\in F$ such that $y\subseteq x$ we have $y=x$).
+                \begin{subproof}
+                    Assume for every $y\in F$ such that $y\subseteq x$ we have $y=x$.
+                    Contradiction by \auto.
+                \end{subproof}
+                Take $y\in F$ such that $y\subseteq x$ and $y\neq x$ by \auto.
+                $(x,y)\in F\times F$ by \obv{times_tuple_intro}.
+                $\fst{(x,y)}=x$ and $\snd{(x,y)}=y$ by \obv{fst_eq,snd_eq}.
+                $(x,y)\in E$ by \auto.
+                Follows by \auto.
+            \end{subproof}
+            Take $c\in\funs{\naturals}{F}$ such that $c(0)=a_0$ and
+                for every $n\in\naturals$ we have $(c(n),c(\suc{n}))\in E$ by
+                \auto{dependent_choice_sequence}.
+            $c\in\funs{\naturals}{\pow{\carrier[M]}}$ by \obv{funs_weaken_codom}.
+            Show that for every $n\in\naturals$ we have
+                $c(n)$ is a submodule of $M$ over $R$ and $c(\suc{n})\subseteq c(n)$ and
+                $c(\suc{n})\neq c(n)$.
+            \begin{subproof}
+                Fix $n\in\naturals$.
+                $c(n)\in F$ by \obv{funs_type_apply}.
+                $c(n)$ is a submodule of $M$ over $R$ by \auto.
+                $(c(n),c(\suc{n}))\in E$ by \auto.
+                $\fst{(c(n),c(\suc{n}))}=c(n)$ and $\snd{(c(n),c(\suc{n}))}=c(\suc{n})$ by
+                    \obv{fst_eq,snd_eq}.
+                Follows by \auto.
+            \end{subproof}
+            Take $N\in\naturals$ such that for every $m\in\naturals$ such that $m\natGe N$
+                we have $c(m)=c(N)$ by \auto{artinian_module}.
+            $\suc{N}\in\naturals$ by \obv{omega_successor}.
+            $N\natLe\suc{N}$ by \auto{subseteq,suc_iff}.
+            $c(\suc{N})=c(N)$ by \auto.
+            $c(\suc{N})\neq c(N)$ by \auto.
+            Contradiction.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that if
+        (for every $F\subseteq\pow{\carrier[M]}$ such that
+            ($F\neq\emptyset$ and
+                for every $A\in F$ we have $A$ is a submodule of $M$ over $R$)
+            there exists $A\in F$ such that
+                for every $B\in F$ such that $B\subseteq A$ we have $B=A$)
+        then $M$ is an Artinian left module over $R$.
+    \begin{subproof}
+        Assume for every $F\subseteq\pow{\carrier[M]}$ such that
+            ($F\neq\emptyset$ and
+                for every $A\in F$ we have $A$ is a submodule of $M$ over $R$)
+            there exists $A\in F$ such that
+                for every $B\in F$ such that $B\subseteq A$ we have $B=A$.
+        Show that for every $c\in\funs{\naturals}{\pow{\carrier[M]}}$ such that
+            (for every $n\in\naturals$ we have $c(n)$ is a submodule of $M$ over $R$ and
+                $c(\suc{n})\subseteq c(n)$)
+            there exists $N\in\naturals$ such that
+                for every $m\in\naturals$ such that $m\natGe N$ we have $c(m)=c(N)$.
+        \begin{subproof}
+            Fix $c\in\funs{\naturals}{\pow{\carrier[M]}}$.
+            Assume for every $n\in\naturals$ we have $c(n)$ is a submodule of $M$ over $R$ and
+                $c(\suc{n})\subseteq c(n)$.
+            Let $F=\ran{c}$.
+            $F\subseteq\pow{\carrier[M]}$ by \obv{funs_ran}.
+            $c$ is a function and $\dom{c}=\naturals$ by \obv{funs_elim}.
+            $0\in\naturals$ by notion.
+            $c(0)\in F$ by \auto{function_apply_elim,ran_iff}.
+            $F\neq\emptyset$ by \auto{emptyset}.
+            Show that for every $A\in F$ we have $A$ is a submodule of $M$ over $R$.
+            \begin{subproof}
+                Fix $A\in F$.
+                Take $n$ such that $(n,A)\in c$ by \obv{ran_iff}.
+                $n\in\naturals$ by \auto{dom_iff}.
+                $A=c(n)$ by \auto{function_apply_intro}.
+                Follows by \auto.
+            \end{subproof}
+            Take $A\in F$ such that for every $B\in F$ such that $B\subseteq A$ we have $B=A$
+                by \auto.
+            Take $N$ such that $(N,A)\in c$ by \obv{ran_iff}.
+            $N\in\naturals$ by \auto{dom_iff}.
+            $A=c(N)$ by \auto{function_apply_intro}.
+            Show that for every $m\in\naturals$ such that $m\natGe N$ we have $c(m)=c(N)$.
+            \begin{subproof}
+                Fix $m\in\naturals$.
+                Assume $m\natGe N$.
+                $c(m)\subseteq c(N)$ by \obv{descending_chain_monotone}.
+                $c(m)\in F$ by \auto{function_apply_elim,ran_iff}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{artinian_module}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Submodules of an Artinian module are Artinian]\label{artinian_module_submodule}
+    Suppose $M$ is an Artinian left module over $R$.
+    Suppose $N$ is a submodule of $M$ over $R$.
+    Then $\InducedSubmodule{R}{M}{N}$ is an Artinian left module over $R$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring and $M$ is a left module over $R$ by \obv{artinian_module_guards}.
+    Let $P=\InducedSubmodule{R}{M}{N}$.
+    $P$ is a left module over $R$ and $\carrier[P]=N$ by
+        \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+    $N\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+    Show that for every $c\in\funs{\naturals}{\pow{\carrier[P]}}$ such that
+        (for every $n\in\naturals$ we have $c(n)$ is a submodule of $P$ over $R$ and
+            $c(\suc{n})\subseteq c(n)$)
+        there exists $K\in\naturals$ such that
+            for every $m\in\naturals$ such that $m\natGe K$ we have $c(m)=c(K)$.
+    \begin{subproof}
+        Fix $c\in\funs{\naturals}{\pow{\carrier[P]}}$.
+        Assume for every $n\in\naturals$ we have $c(n)$ is a submodule of $P$ over $R$ and
+            $c(\suc{n})\subseteq c(n)$.
+        $\pow{\carrier[P]}\subseteq\pow{\carrier[M]}$ by
+            \auto{subseteq,powerset_intro,powerset_elim,subseteq_transitive}.
+        $c\in\funs{\naturals}{\pow{\carrier[M]}}$ by \obv{funs_weaken_codom}.
+        For every $n\in\naturals$ we have $c(n)$ is a submodule of $M$ over $R$ by
+            \auto{submodule_of_induced_submodule_in_ambient}.
+        Follows by \auto{artinian_module}.
+    \end{subproof}
+    Follows by \auto{artinian_module}.
+\end{proof}
+
+\begin{theorem}[Quotients of an Artinian module are Artinian]\label{artinian_module_quotient}
+    Suppose $M$ is an Artinian left module over $R$.
+    Suppose $N$ is a submodule of $M$ over $R$.
+    Then $\QuotientModule{R}{M}{N}$ is an Artinian left module over $R$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring and $M$ is a left module over $R$ by \obv{artinian_module_guards}.
+    Let $Q=\QuotientModule{R}{M}{N}$ and $q=\groupQuotientProjection{\ModuleAdditiveGroup{M}}{N}$.
+    $Q$ is a left module over $R$ by \obv{quotient_module_is_exact}.
+    $q$ is a linear map from $M$ to $Q$ over $R$ by \obv{quotient_module_projection_linear}.
+    Show that for every $c\in\funs{\naturals}{\pow{\carrier[Q]}}$ such that
+        (for every $n\in\naturals$ we have $c(n)$ is a submodule of $Q$ over $R$ and
+            $c(\suc{n})\subseteq c(n)$)
+        there exists $K\in\naturals$ such that
+            for every $m\in\naturals$ such that $m\natGe K$ we have $c(m)=c(K)$.
+    \begin{subproof}
+        Fix $c\in\funs{\naturals}{\pow{\carrier[Q]}}$.
+        Assume for every $n\in\naturals$ we have $c(n)$ is a submodule of $Q$ over $R$ and
+            $c(\suc{n})\subseteq c(n)$.
+        Let $d=\graphOnDomainOp{\naturals}{n}{\preimg{q}{c(n)}}$.
+        Show that for every $n\in\naturals$ we have
+            $\preimg{q}{c(n)}$ is a submodule of $M$ over $R$ and
+            $\preimg{q}{c(n)}\in\pow{\carrier[M]}$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $\preimg{q}{c(n)}$ is a submodule of $M$ over $R$ by
+                \auto{linear_map_submodule_preimage}.
+            $\preimg{q}{c(n)}\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+            Follows by \obv{powerset_intro}.
+        \end{subproof}
+        $d\in\funs{\naturals}{\pow{\carrier[M]}}$ by \auto{logical_graph_on_domain_type}.
+        Show that for every $n\in\naturals$ we have
+            $d(n)$ is a submodule of $M$ over $R$ and $d(\suc{n})\subseteq d(n)$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $\suc{n}\in\naturals$ by \obv{omega_successor}.
+            $d(n)=\preimg{q}{c(n)}$ and $d(\suc{n})=\preimg{q}{c(\suc{n})}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $d(\suc{n})\subseteq d(n)$ by \auto{preimg_subseteq}.
+            Follows by \auto.
+        \end{subproof}
+        Take $K\in\naturals$ such that for every $m\in\naturals$ such that $m\natGe K$
+            we have $d(m)=d(K)$ by \auto{artinian_module}.
+        Show that for every $m\in\naturals$ such that $m\natGe K$ we have $c(m)=c(K)$.
+        \begin{subproof}
+            Fix $m\in\naturals$.
+            Assume $m\natGe K$.
+            $d(m)=d(K)$.
+            $d(m)=\preimg{q}{c(m)}$ and $d(K)=\preimg{q}{c(K)}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $\img{q}{\preimg{q}{c(m)}}=c(m)$ and $\img{q}{\preimg{q}{c(K)}}=c(K)$ by
+                \auto{module_quotient_correspondence_image_preimage}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{artinian_module}.
+\end{proof}
+
+\begin{theorem}[Surjective images of an Artinian module are Artinian]\label{artinian_module_of_surjection}
+    Suppose $M$ is an Artinian left module over $R$.
+    Let $P$ be a left module over $R$.
+    Suppose $f$ is a module surjection from $M$ to $P$ over $R$.
+    Then $P$ is an Artinian left module over $R$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring and $M$ is a left module over $R$ by \obv{artinian_module_guards}.
+    $f$ is a linear map from $M$ to $P$ over $R$ by \obv{module_surjection_is_linear_map}.
+    $f\in\funs{\carrier[M]}{\carrier[P]}$ by \obv{linear_map_type}.
+    $f\in\surj{\carrier[M]}{\carrier[P]}$ by \obv{module_surjection_is_surj}.
+    Show that for every $c\in\funs{\naturals}{\pow{\carrier[P]}}$ such that
+        (for every $n\in\naturals$ we have $c(n)$ is a submodule of $P$ over $R$ and
+            $c(\suc{n})\subseteq c(n)$)
+        there exists $K\in\naturals$ such that
+            for every $m\in\naturals$ such that $m\natGe K$ we have $c(m)=c(K)$.
+    \begin{subproof}
+        Fix $c\in\funs{\naturals}{\pow{\carrier[P]}}$.
+        Assume for every $n\in\naturals$ we have $c(n)$ is a submodule of $P$ over $R$ and
+            $c(\suc{n})\subseteq c(n)$.
+        Let $d=\graphOnDomainOp{\naturals}{n}{\preimg{f}{c(n)}}$.
+        Show that for every $n\in\naturals$ we have
+            $\preimg{f}{c(n)}$ is a submodule of $M$ over $R$ and
+            $\preimg{f}{c(n)}\in\pow{\carrier[M]}$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $\preimg{f}{c(n)}$ is a submodule of $M$ over $R$ by
+                \auto{linear_map_submodule_preimage}.
+            $\preimg{f}{c(n)}\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+            Follows by \obv{powerset_intro}.
+        \end{subproof}
+        $d\in\funs{\naturals}{\pow{\carrier[M]}}$ by \auto{logical_graph_on_domain_type}.
+        Show that for every $n\in\naturals$ we have
+            $d(n)$ is a submodule of $M$ over $R$ and $d(\suc{n})\subseteq d(n)$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $\suc{n}\in\naturals$ by \obv{omega_successor}.
+            $d(n)=\preimg{f}{c(n)}$ and $d(\suc{n})=\preimg{f}{c(\suc{n})}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $d(\suc{n})\subseteq d(n)$ by \auto{preimg_subseteq}.
+            Follows by \auto.
+        \end{subproof}
+        Take $K\in\naturals$ such that for every $m\in\naturals$ such that $m\natGe K$
+            we have $d(m)=d(K)$ by \auto{artinian_module}.
+        $f$ is a function and $\dom{f}=\carrier[M]$ by \obv{funs_elim}.
+        $\ran{f}=\carrier[P]$ by \obv{ran_of_surj}.
+        Show that for every $m\in\naturals$ such that $m\natGe K$ we have $c(m)=c(K)$.
+        \begin{subproof}
+            Fix $m\in\naturals$.
+            Assume $m\natGe K$.
+            $d(m)=d(K)$.
+            $d(m)=\preimg{f}{c(m)}$ and $d(K)=\preimg{f}{c(K)}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $c(m)\subseteq\carrier[P]$ and $c(K)\subseteq\carrier[P]$ by
+                \auto{submodule_subseteq}.
+            Show that $\img{f}{\preimg{f}{c(m)}}=c(m)$ and $\img{f}{\preimg{f}{c(K)}}=c(K)$.
+            \begin{subproof}
+                Show that for every $y$ we have ($y\in\img{f}{\preimg{f}{c(m)}}$ iff $y\in c(m)$).
+                \begin{subproof}
+                    Fix $y$.
+                    Show that if $y\in\img{f}{\preimg{f}{c(m)}}$ then $y\in c(m)$.
+                    \begin{subproof}
+                        Assume $y\in\img{f}{\preimg{f}{c(m)}}$.
+                        Take $x\in\preimg{f}{c(m)}$ such that $(x,y)\in f$ by \obv{img_iff}.
+                        $x\in\carrier[M]$ by \auto{function_preimage_iff}.
+                        $y=f(x)$ by \auto{function_apply_intro}.
+                        Follows by \auto{function_preimage_iff}.
+                    \end{subproof}
+                    Show that if $y\in c(m)$ then $y\in\img{f}{\preimg{f}{c(m)}}$.
+                    \begin{subproof}
+                        Assume $y\in c(m)$.
+                        $y\in\carrier[P]$ by \obv{subseteq}.
+                        Take $x\in\carrier[M]$ such that $f(x)=y$ by \auto{surj_elim}.
+                        $x\in\preimg{f}{c(m)}$ by \auto{function_preimage_iff}.
+                        $(x,y)\in f$ by \auto{function_apply_elim}.
+                        Follows by \obv{img_elem_intro}.
+                    \end{subproof}
+                    Follows by \auto.
+                \end{subproof}
+                Show that for every $y$ we have ($y\in\img{f}{\preimg{f}{c(K)}}$ iff $y\in c(K)$).
+                \begin{subproof}
+                    Fix $y$.
+                    Show that if $y\in\img{f}{\preimg{f}{c(K)}}$ then $y\in c(K)$.
+                    \begin{subproof}
+                        Assume $y\in\img{f}{\preimg{f}{c(K)}}$.
+                        Take $x\in\preimg{f}{c(K)}$ such that $(x,y)\in f$ by \obv{img_iff}.
+                        $x\in\carrier[M]$ by \auto{function_preimage_iff}.
+                        $y=f(x)$ by \auto{function_apply_intro}.
+                        Follows by \auto{function_preimage_iff}.
+                    \end{subproof}
+                    Show that if $y\in c(K)$ then $y\in\img{f}{\preimg{f}{c(K)}}$.
+                    \begin{subproof}
+                        Assume $y\in c(K)$.
+                        $y\in\carrier[P]$ by \obv{subseteq}.
+                        Take $x\in\carrier[M]$ such that $f(x)=y$ by \auto{surj_elim}.
+                        $x\in\preimg{f}{c(K)}$ by \auto{function_preimage_iff}.
+                        $(x,y)\in f$ by \auto{function_apply_elim}.
+                        Follows by \obv{img_elem_intro}.
+                    \end{subproof}
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \obv{setext}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{artinian_module}.
+\end{proof}
+
+\begin{corollary}[Isomorphism invariance of Artinian modules]\label{artinian_module_iso_iff}
+    Let $R$ be a ring and $M,P$ be left modules over $R$.
+    Suppose $f$ is a module isomorphism from $M$ to $P$ over $R$.
+    Then $M$ is an Artinian left module over $R$ iff $P$ is an Artinian left module over $R$.
+\end{corollary}
+\begin{proof}
+    $f$ is a module surjection from $M$ to $P$ over $R$ by \obv{module_isomorphism_is_surjection}.
+    $\converse{f}$ is a module isomorphism from $P$ to $M$ over $R$ by \obv{module_isomorphism_converse}.
+    Hence $\converse{f}$ is a module surjection from $P$ to $M$ over $R$ by
+        \obv{module_isomorphism_is_surjection}.
+    Follows by \obv{artinian_module_of_surjection}.
+\end{proof}
+
+\begin{theorem}[Extension property for Artinian modules]\label{artinian_module_short_exact_iff}
+    Let $R$ be a ring and $M$ be a left module over $R$.
+    Suppose $N$ is a submodule of $M$ over $R$.
+    Then $M$ is an Artinian left module over $R$ iff
+        ($\InducedSubmodule{R}{M}{N}$ is an Artinian left module over $R$ and
+            $\QuotientModule{R}{M}{N}$ is an Artinian left module over $R$).
+\end{theorem}
+\begin{proof}
+    Show that if $M$ is an Artinian left module over $R$ then
+        $\InducedSubmodule{R}{M}{N}$ is an Artinian left module over $R$ and
+        $\QuotientModule{R}{M}{N}$ is an Artinian left module over $R$.
+    \begin{subproof}
+        Assume $M$ is an Artinian left module over $R$.
+        Follows by \obv{artinian_module_submodule,artinian_module_quotient}.
+    \end{subproof}
+    Show that if $\InducedSubmodule{R}{M}{N}$ is an Artinian left module over $R$ and
+        $\QuotientModule{R}{M}{N}$ is an Artinian left module over $R$,
+        then $M$ is an Artinian left module over $R$.
+    \begin{subproof}
+        Assume $\InducedSubmodule{R}{M}{N}$ is an Artinian left module over $R$ and
+            $\QuotientModule{R}{M}{N}$ is an Artinian left module over $R$.
+        Let $P=\InducedSubmodule{R}{M}{N}$ and $Q=\QuotientModule{R}{M}{N}$.
+        Let $q=\groupQuotientProjection{\ModuleAdditiveGroup{M}}{N}$.
+        $P$ is a left module over $R$ and $\carrier[P]=N$ by
+            \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+        $Q$ is a left module over $R$ by \obv{quotient_module_is_exact}.
+        $q$ is a linear map from $M$ to $Q$ over $R$ by
+            \obv{quotient_module_projection_linear}.
+        Show that for every $c\in\funs{\naturals}{\pow{\carrier[M]}}$ such that
+            (for every $k\in\naturals$ we have $c(k)$ is a submodule of $M$ over $R$ and
+                $c(\suc{k})\subseteq c(k)$)
+            there exists $K\in\naturals$ such that
+                for every $m\in\naturals$ such that $m\natGe K$ we have $c(m)=c(K)$.
+        \begin{subproof}
+            Fix $c\in\funs{\naturals}{\pow{\carrier[M]}}$.
+            Assume for every $k\in\naturals$ we have $c(k)$ is a submodule of $M$ over $R$ and
+                $c(\suc{k})\subseteq c(k)$.
+            Let $a=\graphOnDomainOp{\naturals}{k}{c(k)\inter N}$ and
+                $b=\graphOnDomainOp{\naturals}{k}{\img{q}{c(k)}}$.
+            Show that for every $k\in\naturals$ we have
+                $c(k)\inter N$ is a submodule of $P$ over $R$ and $c(k)\inter N\in\pow{\carrier[P]}$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                $c(k)\inter N$ is a submodule of $M$ over $R$ by \auto{submodule_intersection}.
+                $c(k)\inter N\subseteq N$ by \obv{inter_subseteq_right}.
+                $c(k)\inter N$ is a submodule of $P$ over $R$ by
+                    \auto{submodule_of_induced_submodule}.
+                Follows by \auto{powerset_intro}.
+            \end{subproof}
+            $a\in\funs{\naturals}{\pow{\carrier[P]}}$ by \auto{logical_graph_on_domain_type}.
+            Show that for every $k\in\naturals$ we have
+                $a(k)$ is a submodule of $P$ over $R$ and $a(\suc{k})\subseteq a(k)$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                $\suc{k}\in\naturals$ by \obv{omega_successor}.
+                $a(k)=c(k)\inter N$ and $a(\suc{k})=c(\suc{k})\inter N$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $a(\suc{k})\subseteq a(k)$ by \auto{subseteq,inter}.
+                Follows by \auto.
+            \end{subproof}
+            Show that for every $k\in\naturals$ we have
+                $\img{q}{c(k)}$ is a submodule of $Q$ over $R$ and
+                $\img{q}{c(k)}\in\pow{\carrier[Q]}$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                $\img{q}{c(k)}$ is a submodule of $Q$ over $R$ by
+                    \auto{linear_map_submodule_image}.
+                $\img{q}{c(k)}\subseteq\carrier[Q]$ by \obv{submodule_subseteq}.
+                Follows by \obv{powerset_intro}.
+            \end{subproof}
+            $b\in\funs{\naturals}{\pow{\carrier[Q]}}$ by \auto{logical_graph_on_domain_type}.
+            Show that for every $k\in\naturals$ we have
+                $b(k)$ is a submodule of $Q$ over $R$ and $b(\suc{k})\subseteq b(k)$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                $\suc{k}\in\naturals$ by \obv{omega_successor}.
+                $b(k)=\img{q}{c(k)}$ and $b(\suc{k})=\img{q}{c(\suc{k})}$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $b(\suc{k})\subseteq b(k)$ by \auto{img_subseteq}.
+                Follows by \auto.
+            \end{subproof}
+            Take $K_1\in\naturals$ such that for every $m\in\naturals$ such that $m\natGe K_1$
+                we have $a(m)=a(K_1)$ by \auto{artinian_module}.
+            Take $K_2\in\naturals$ such that for every $m\in\naturals$ such that $m\natGe K_2$
+                we have $b(m)=b(K_2)$ by \auto{artinian_module}.
+            Let $K=\naturalMax{K_1}{K_2}$.
+            $K\in\naturals$ by \obv{natural_max_type}.
+            $K_1\natLe K$ and $K_2\natLe K$ by
+                \obv{natural_max_upper_left,natural_max_upper_right}.
+            Show that for every $m\in\naturals$ such that $m\natGe K$ we have $c(m)=c(K)$.
+            \begin{subproof}
+                Fix $m\in\naturals$.
+                Assume $m\natGe K$.
+                $m\natGe K_1$ and $m\natGe K_2$ by \obv{subseteq_transitive}.
+                $a(m)=a(K_1)$ and $a(K)=a(K_1)$ and $b(m)=b(K_2)$ and $b(K)=b(K_2)$ by \auto.
+                $a(m)=c(m)\inter N$ and $a(K)=c(K)\inter N$ and
+                    $b(m)=\img{q}{c(m)}$ and $b(K)=\img{q}{c(K)}$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $c(m)\subseteq c(K)$ by \obv{descending_chain_monotone}.
+                $c(m)\inter N=c(K)\inter N$ and $\img{q}{c(m)}=\img{q}{c(K)}$ by \auto.
+                Follows by \auto{submodule_eq_of_inter_and_quotient_eq}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{artinian_module}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Short exact sequence characterization of Artinian modules]\label{artinian_module_short_exact_sequence_iff}
+    Let $R$ be a ring and $M_1,M_2,M_3$ be left modules over $R$.
+    Suppose $i$ is a linear map from $M_1$ to $M_2$ over $R$ and $i$ is injective.
+    Suppose $p$ is a module surjection from $M_2$ to $M_3$ over $R$.
+    Suppose $\moduleKernel{p}{M_2}=\moduleImage{i}{M_1}$.
+    Then $M_2$ is an Artinian left module over $R$ iff
+        ($M_1$ is an Artinian left module over $R$ and
+            $M_3$ is an Artinian left module over $R$).
+\end{theorem}
+\begin{proof}
+    Let $K=\moduleKernel{p}{M_2}$.
+    $p$ is a linear map from $M_2$ to $M_3$ over $R$ by \obv{module_surjection_is_linear_map}.
+    $K$ is a submodule of $M_2$ over $R$ by \obv{module_kernel_is_submodule_of_source}.
+    Let $J=\moduleImage{i}{M_1}$.
+    Show that $i$ is a module isomorphism from $M_1$ to $\InducedSubmodule{R}{M_2}{J}$ over $R$.
+    \begin{subproof}
+        $i$ is a module surjection from $M_1$ to $\InducedSubmodule{R}{M_2}{J}$ over $R$ by
+            \auto{module_image_corestriction_is_surjection}.
+        $i$ is a linear map from $M_1$ to $\InducedSubmodule{R}{M_2}{J}$ over $R$ by
+            \obv{module_surjection_is_linear_map}.
+        $i\in\surj{\carrier[M_1]}{\carrier[\InducedSubmodule{R}{M_2}{J}]}$ by
+            \obv{module_surjection_is_surj}.
+        $i\in\funs{\carrier[M_1]}{\carrier[\InducedSubmodule{R}{M_2}{J}]}$ by \obv{linear_map_type}.
+        $i\in\bijections{\carrier[M_1]}{\carrier[\InducedSubmodule{R}{M_2}{J}]}$ by
+            \auto{bijections,injective_function}.
+        Follows by \auto{module_isomorphism}.
+    \end{subproof}
+    Hence $M_1$ is an Artinian left module over $R$ iff
+        $\InducedSubmodule{R}{M_2}{K}$ is an Artinian left module over $R$ by
+        \auto{artinian_module_iso_iff,induced_submodule_is_exact}.
+    $\moduleImage{p}{M_2}=\carrier[M_3]$ by
+        \auto{module_surjection_is_surj,module_image,ran_of_surj,linear_map_type,funs_elim,img_dom}.
+    Take $g$ such that $g$ is a module isomorphism from $\QuotientModule{R}{M_2}{K}$ to
+        $\InducedSubmodule{R}{M_3}{\moduleImage{p}{M_2}}$ over $R$ by
+        \auto{module_quotient_by_kernel_isomorphic_to_image}.
+    Show that $\identity{\carrier[M_3]}$ is a module isomorphism from
+        $\InducedSubmodule{R}{M_3}{\carrier[M_3]}$ to $M_3$ over $R$.
+    \begin{subproof}
+        Let $B=\InducedSubmodule{R}{M_3}{\carrier[M_3]}$ and $e=\identity{\carrier[M_3]}$.
+        $\carrier[M_3]$ is a submodule of $M_3$ over $R$ by \obv{module_carrier_submodule}.
+        $B$ is a left module over $R$ and $\carrier[B]=\carrier[M_3]$ by
+            \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+        $e\in\bijections{\carrier[B]}{\carrier[M_3]}$ by \auto{id_elem_bijections}.
+        $e\in\funs{\carrier[B]}{\carrier[M_3]}$ by \obv{bijections_to_funs}.
+        Show that for all $x,y\in\carrier[B]$ we have
+            $e(\vectorAdd[B](x,y))=\vectorAdd[M_3](e(x),e(y))$.
+        \begin{subproof}
+            Fix $x,y\in\carrier[B]$.
+            $e(x)=x$ and $e(y)=y$ by \obv{id_apply}.
+            $\subgroup{\carrier[M_3]}{\ModuleAdditiveGroup{M_3}}$ by
+                \obv{submodule_additive_subgroup}.
+            $\vectorAdd[B](x,y)=\vectorAdd[M_3](x,y)$ by
+                \auto{induced_submodule_additive_group,subgroup_structure_mul_apply,
+                    module_additive_group_fields,module_additive_group_is_group}.
+            $\vectorAdd[M_3](x,y)\in\carrier[M_3]$ by
+                \auto{magma_welldef,module_is_group,group_is_monoid,monoid_is_magma}.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        Show that for all $a,x$ such that $a\in\carrier[R]$ and $x\in\carrier[B]$ we have
+            $e(a\bullet_{B}x)=a\bullet_{M_3}e(x)$.
+        \begin{subproof}
+            Fix $a,x$.
+            Assume $a\in\carrier[R]$ and $x\in\carrier[B]$.
+            $e(x)=x$ by \obv{id_apply}.
+            $a\bullet_{B}x=a\bullet_{M_3}x$ by
+                \auto{induced_submodule_scalar_apply}.
+            $a\bullet_{M_3}x\in\carrier[M_3]$ by \auto{module_scalar_type}.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        $e$ is a linear map from $B$ to $M_3$ over $R$ by \auto{linear_map_expanded_iff}.
+        Follows by \auto{module_isomorphism}.
+    \end{subproof}
+    $\identity{\carrier[M_3]}\circ g$ is a module isomorphism from
+        $\QuotientModule{R}{M_2}{K}$ to $M_3$ over $R$ by
+        \auto{module_isomorphism_composition}.
+    Hence $\QuotientModule{R}{M_2}{K}$ is an Artinian left module over $R$ iff
+        $M_3$ is an Artinian left module over $R$ by
+        \auto{artinian_module_iso_iff,quotient_module_is_exact}.
+    Follows by \auto{artinian_module_short_exact_iff}.
+\end{proof}
+
+\begin{theorem}[Binary product of Artinian modules is Artinian]\label{artinian_module_binary_product}
+    Suppose $M$ is an Artinian left module over $R$ and $N$ is an Artinian left module over $R$.
+    Then $\BinaryProductModule{R}{M}{N}$ is an Artinian left module over $R$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring and $M$ is a left module over $R$ and $N$ is a left module over $R$ by
+        \obv{artinian_module_guards}.
+    Let $A=\binaryFamily{M}{N}$, $C=\productMonoidCarrierFamily{2}{\moduleAdditiveGroupFamily{2}{A}}$, and $P=\BinaryProductModule{R}{M}{N}$.
+    Let $i=\dependentMediator{\carrier[M]}{2}{C}{
+        \binaryFamily{\identity{\carrier[M]}}{\carrier[M]\times\{\vectorZero[N]\}}}$.
+    Let $j=\dependentMediator{\carrier[N]}{2}{C}{
+        \binaryFamily{\carrier[N]\times\{\vectorZero[M]\}}{\identity{\carrier[N]}}}$.
+    Let $p_0=\dependentProjection{2}{C}{\emptyset}$ and
+        $p_1=\dependentProjection{2}{C}{1}$.
+    $P$ is a left module over $R$ by \obv{binary_product_module_is_exact}.
+    $i$ is a linear map from $M$ to $P$ over $R$ and $i$ is injective and
+        $j$ is a linear map from $N$ to $P$ over $R$ by
+        \auto{binary_product_module_injections_embeddings,binary_product_module_injections_linear_coordinates,
+            module_embedding_is_linear_map,module_embedding_injective}.
+    $p_0$ is a linear map from $P$ to $M$ over $R$ and
+        $p_1$ is a linear map from $P$ to $N$ over $R$ by
+        \auto{binary_product_module_projection_interfaces}.
+    $p_1\in\funs{\carrier[P]}{\carrier[N]}$ by \obv{linear_map_type}.
+    Show that for every $y\in\carrier[N]$ we have $p_1(j(y))=y$.
+    \begin{subproof}
+        Fix $y\in\carrier[N]$.
+        $j(y)\in\carrier[P]$ by \auto{linear_map_type,funs_type_apply}.
+        $p_1(j(y))=\apply{j(y)}{1}$ by \auto{binary_product_module_projection_interfaces}.
+        Follows by \auto{binary_product_module_injections_linear_coordinates}.
+    \end{subproof}
+    $p_1\in\surj{\carrier[P]}{\carrier[N]}$ by \auto{surj_intro,linear_map_type,funs_type_apply}.
+    $p_1$ is a module surjection from $P$ to $N$ over $R$ by \auto{module_surjection}.
+    Show that $\moduleKernel{p_1}{P}=\moduleImage{i}{M}$.
+    \begin{subproof}
+        Show that for every $z$ we have ($z\in\moduleKernel{p_1}{P}$ iff $z\in\moduleImage{i}{M}$).
+        \begin{subproof}
+            Fix $z$.
+            Show that if $z\in\moduleKernel{p_1}{P}$ then $z\in\moduleImage{i}{M}$.
+            \begin{subproof}
+                Assume $z\in\moduleKernel{p_1}{P}$.
+                $z\in\carrier[P]$ and $p_1(z)=\vectorZero[N]$ by
+                    \auto{module_kernel_iff}.
+                Let $x=p_0(z)$.
+                $x\in\carrier[M]$ by \auto{linear_map_type,funs_type_apply}.
+                $i(x)\in\carrier[P]$ by \auto{linear_map_type,funs_type_apply}.
+                $z(0)=x$ and $z(1)=\vectorZero[N]$ by
+                    \auto{binary_product_module_projection_interfaces}.
+                $\apply{i(x)}{0}=x$ and $\apply{i(x)}{1}=\vectorZero[N]$ by
+                    \auto{binary_product_module_injections_linear_coordinates}.
+                For every $k\in\Fin{2}$ we have $k=\emptyset$ or $k=1$ by \auto{suc_iff,emptyset}.
+                $i(x)=z$ by
+                    \auto{binary_product_module_projection_interfaces,dependent_product_extensionality}.
+                Follows by \auto{module_image_iff}.
+            \end{subproof}
+            Show that if $z\in\moduleImage{i}{M}$ then $z\in\moduleKernel{p_1}{P}$.
+            \begin{subproof}
+                Assume $z\in\moduleImage{i}{M}$.
+                Take $x\in\carrier[M]$ such that $z=i(x)$ by \auto{module_image_iff}.
+                $z\in\carrier[P]$ by \auto{linear_map_type,funs_type_apply}.
+                $p_1(z)=\apply{i(x)}{1}$ by \auto{binary_product_module_projection_interfaces}.
+                $\apply{i(x)}{1}=\vectorZero[N]$ by
+                    \auto{binary_product_module_injections_linear_coordinates}.
+                Follows by \auto{module_kernel_iff}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{setext}.
+    \end{subproof}
+    Follows by \auto{artinian_module_short_exact_sequence_iff}.
+\end{proof}
+
+\begin{theorem}[Sum of two Artinian submodules is Artinian]\label{artinian_module_submodule_sum}
+    Let $R$ be a ring and $M$ be a left module over $R$.
+    Suppose $A$ is a submodule of $M$ over $R$ and $B$ is a submodule of $M$ over $R$.
+    Suppose $\InducedSubmodule{R}{M}{A}$ is an Artinian left module over $R$ and
+        $\InducedSubmodule{R}{M}{B}$ is an Artinian left module over $R$.
+    Then $\InducedSubmodule{R}{M}{\submoduleSum{R}{M}{A}{B}}$ is an Artinian left module over $R$.
+\end{theorem}
+\begin{proof}
+    Let $S=\submoduleSum{R}{M}{A}{B}$.
+    $S$ is a submodule of $M$ over $R$ by \obv{submodule_sum_is_submodule}.
+    $B\subseteq S$ by \obv{submodule_sum_right}.
+    $B$ is a submodule of $\InducedSubmodule{R}{M}{S}$ over $R$ by
+        \obv{module_second_isomorphism_summand_submodule}.
+    $\InducedSubmodule{R}{\InducedSubmodule{R}{M}{S}}{B}=\InducedSubmodule{R}{M}{B}$ by
+        \obv{iterated_induced_submodule}.
+    $A\inter B$ is a submodule of $\InducedSubmodule{R}{M}{A}$ over $R$ by
+        \obv{module_second_isomorphism_intersection_submodule}.
+    $\QuotientModule{R}{\InducedSubmodule{R}{M}{A}}{A\inter B}$ is an Artinian left module over $R$ by
+        \auto{artinian_module_quotient}.
+    Take $g$ such that $g$ is a module isomorphism from
+        $\QuotientModule{R}{\InducedSubmodule{R}{M}{A}}{A\inter B}$ to
+        $\QuotientModule{R}{\InducedSubmodule{R}{M}{S}}{B}$ over $R$ by
+        \auto{module_second_isomorphism_theorem}.
+    Hence $\QuotientModule{R}{\InducedSubmodule{R}{M}{S}}{B}$ is an Artinian left module over $R$ by
+        \auto{artinian_module_iso_iff,quotient_module_is_exact,induced_submodule_is_exact}.
+    $\InducedSubmodule{R}{M}{S}$ is a left module over $R$ by \obv{induced_submodule_is_exact}.
+    Follows by \auto{artinian_module_short_exact_iff}.
+\end{proof}
+
+\begin{definition}[Artinian commutative ring]\label{artinian_ring}
+    % @doc Artinian commutative ring · commutative ring whose left regular module is Artinian
+    $R$ is an Artinian ring iff
+        $R$ is a commutative ring and $\LeftRegularModule{R}$ is an Artinian left module over $R$.
+\end{definition}
+
+\begin{proposition}[Guards of an Artinian ring]\label{artinian_ring_guards}
+    Suppose $R$ is an Artinian ring.
+    Then $R$ is a commutative ring and $R$ is a ring.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{artinian_ring,commutative_ring_is_ring}.
+\end{proof}
+
+\begin{theorem}[Artinian ring iff DCC on ideals]\label{artinian_ring_iff_dcc}
+    Let $R$ be a commutative ring.
+    Then $R$ is an Artinian ring iff
+        for every $c\in\funs{\naturals}{\pow{\carrier[R]}}$ such that
+            (for every $n\in\naturals$ we have $c(n)$ is an ideal of $R$ and
+                $c(\suc{n})\subseteq c(n)$)
+            there exists $N\in\naturals$ such that
+                for every $m\in\naturals$ such that $m\natGe N$ we have $c(m)=c(N)$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\LeftRegularModule{R}$ is a left module over $R$ and $\carrier[\LeftRegularModule{R}]=\carrier[R]$ by
+        \obv{left_regular_module_is_module,left_regular_module_carrier}.
+    For every set $I$ we have $I$ is an ideal of $R$ iff
+        $I$ is a submodule of $\LeftRegularModule{R}$ over $R$ by
+        \obv{ideal_iff_left_regular_submodule}.
+    Follows by \auto{artinian_ring,artinian_module}.
+\end{proof}
+
+\begin{theorem}[Artinian ring iff minimal element condition on ideals]\label{artinian_ring_iff_minimal_condition}
+    Let $R$ be a commutative ring.
+    Then $R$ is an Artinian ring iff
+        for every $F\subseteq\pow{\carrier[R]}$ such that
+            ($F\neq\emptyset$ and for every $I\in F$ we have $I$ is an ideal of $R$)
+            there exists $I\in F$ such that
+                for every $J\in F$ such that $J\subseteq I$ we have $J=I$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\LeftRegularModule{R}$ is a left module over $R$ and $\carrier[\LeftRegularModule{R}]=\carrier[R]$ by
+        \obv{left_regular_module_is_module,left_regular_module_carrier}.
+    For every set $I$ we have $I$ is an ideal of $R$ iff
+        $I$ is a submodule of $\LeftRegularModule{R}$ over $R$ by
+        \obv{ideal_iff_left_regular_submodule}.
+    Follows by \auto{artinian_ring,artinian_module_iff_minimal_condition}.
+\end{proof}
+
+\begin{corollary}[Every field is an Artinian ring]\label{field_is_artinian_ring}
+    Let $K$ be a field.
+    Then $K$ is an Artinian ring.
+\end{corollary}
+\begin{proof}
+    $K$ is a commutative ring and $K$ is a ring by
+        \obv{field_is_commutative_ring,commutative_ring_is_ring}.
+    Show that for every $F\subseteq\pow{\carrier[K]}$ such that
+        ($F\neq\emptyset$ and for every $I\in F$ we have $I$ is an ideal of $K$)
+        there exists $I\in F$ such that
+            for every $J\in F$ such that $J\subseteq I$ we have $J=I$.
+    \begin{subproof}
+        Fix $F\subseteq\pow{\carrier[K]}$.
+        Assume $F\neq\emptyset$ and for every $I\in F$ we have $I$ is an ideal of $K$.
+        \begin{byCase}
+        \caseOf{$\{\ringZero[K]\}\in F$.}
+            Show that for every $J\in F$ such that $J\subseteq\{\ringZero[K]\}$ we have
+                $J=\{\ringZero[K]\}$.
+            \begin{subproof}
+                Fix $J\in F$.
+                Assume $J\subseteq\{\ringZero[K]\}$.
+                $\ringZero[K]\in J$ by
+                    \auto{ideal,two_sided_ideal,left_ideal_additive_subgroup,
+                        subgroup_neutral,additive_group_fields}.
+                $\{\ringZero[K]\}\subseteq J$ by \auto{subseteq,singleton_iff}.
+                Follows by \obv{subseteq_antisymmetric}.
+            \end{subproof}
+            Follows by \auto.
+        \caseOf{$\{\ringZero[K]\}\notin F$.}
+            Take $I$ such that $I\in F$ by \auto{setext,emptyset}.
+            Show that for every $J\in F$ we have $J=\carrier[K]$.
+            \begin{subproof}
+                Fix $J\in F$.
+                $J\neq\{\ringZero[K]\}$ by \auto.
+                $J\subseteq\carrier[K]$ by \obv{ideal,two_sided_ideal,left_ideal_subseteq_carrier}.
+                $\ringZero[K]\in J$ by
+                    \auto{ideal,two_sided_ideal,left_ideal_additive_subgroup,
+                        subgroup_neutral,additive_group_fields}.
+                Take $a\in J$ such that $a\neq\ringZero[K]$ by \auto{setext,singleton_iff}.
+                $a\in\carrier[K]$ by \obv{subseteq}.
+                $K$ is a division ring by \obv{field_is_division_ring}.
+                $\ringInv[K](a)\in\carrier[K]$ and $\ringInv[K](a)*_{K}a=\ringOne[K]$ by
+                    \auto{division_ring_inverse_type,division_ring_inverse_left}.
+                $\ringOne[K]\in J$ by \auto{ideal,two_sided_ideal,left_ideal_expanded_iff}.
+                Follows by \auto{ideal,two_sided_ideal,left_ideal_contains_one_iff_full}.
+            \end{subproof}
+            Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{artinian_ring_iff_minimal_condition}.
+\end{proof}
+
+\begin{lemma}[Cyclic submodules over an Artinian ring are Artinian]\label{cyclic_submodule_artinian_over_artinian_ring}
+    Suppose $R$ is an Artinian ring.
+    Let $M$ be a left module over $R$ and $x\in\carrier[M]$.
+    Then $\InducedSubmodule{R}{M}{\moduleSpan{R}{M}{\{x\}}}$ is an Artinian left module over $R$.
+\end{lemma}
+\begin{proof}
+    $R$ is a commutative ring and $R$ is a ring by \obv{artinian_ring_guards}.
+    $\LeftRegularModule{R}$ is an Artinian left module over $R$ by \obv{artinian_ring}.
+    $\LeftRegularModule{R}$ is a left module over $R$ and
+        $\carrier[\LeftRegularModule{R}]=\carrier[R]$ by
+        \obv{left_regular_module_is_module,left_regular_module_carrier}.
+    Let $N=\moduleSpan{R}{M}{\{x\}}$ and $P=\InducedSubmodule{R}{M}{N}$.
+    $\{x\}\subseteq\carrier[M]$ by \auto{subseteq,singleton_iff}.
+    $N$ is a submodule of $M$ over $R$ by \obv{module_span_is_submodule}.
+    $P$ is a left module over $R$ and $\carrier[P]=N$ by
+        \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+    Let $f=\graphOnDomainOp{\carrier[R]}{r}{r\bullet_{M}x}$.
+    Show that for every $r\in\carrier[R]$ we have $r\bullet_{M}x\in N$.
+    \begin{subproof}
+        Fix $r\in\carrier[R]$.
+        $x\in N$ by \auto{module_span_contains_generators,subseteq,singleton_iff}.
+        Follows by \auto{submodule}.
+    \end{subproof}
+    $f\in\funs{\carrier[\LeftRegularModule{R}]}{\carrier[P]}$ by \auto{logical_graph_on_domain_type}.
+    Show that for all $r,s\in\carrier[\LeftRegularModule{R}]$ we have
+        $f(\vectorAdd[\LeftRegularModule{R}](r,s))=\vectorAdd[P](f(r),f(s))$.
+    \begin{subproof}
+        Fix $r,s\in\carrier[\LeftRegularModule{R}]$.
+        $r,s\in\carrier[R]$ by \auto.
+        $\vectorAdd[\LeftRegularModule{R}](r,s)=r+_{R}s$ by
+            \auto{left_regular_module_additive_group,additive_group_fields,module_additive_group_fields}.
+        $r+_{R}s\in\carrier[R]$ by \obv{ring_add_type}.
+        $f(r)=r\bullet_{M}x$ and $f(s)=s\bullet_{M}x$ and $f(r+_{R}s)=(r+_{R}s)\bullet_{M}x$ by
+            \auto{logical_graph_on_domain_apply}.
+        $f(r)\in N$ and $f(s)\in N$ by \obv{funs_type_apply}.
+        $\subgroup{N}{\ModuleAdditiveGroup{M}}$ by \obv{submodule_additive_subgroup}.
+        $\vectorAdd[P](f(r),f(s))=\vectorAdd[M](f(r),f(s))$ by
+            \auto{induced_submodule_additive_group,subgroup_structure_mul_apply,
+                module_additive_group_fields,module_additive_group_is_group}.
+        Follows by \auto{module_scalar_add_distributive}.
+    \end{subproof}
+    Show that for all $r,s$ such that $r\in\carrier[R]$ and $s\in\carrier[\LeftRegularModule{R}]$ we have
+        $f(r\bullet_{\LeftRegularModule{R}}s)=r\bullet_{P}f(s)$.
+    \begin{subproof}
+        Fix $r,s$.
+        Assume $r\in\carrier[R]$ and $s\in\carrier[\LeftRegularModule{R}]$.
+        $s\in\carrier[R]$ by \auto.
+        $r\bullet_{\LeftRegularModule{R}}s=r*_{R}s$ by \auto{left_regular_scalar_apply}.
+        $r*_{R}s\in\carrier[R]$ by \obv{ring_mul_type}.
+        $f(s)=s\bullet_{M}x$ and $f(r*_{R}s)=(r*_{R}s)\bullet_{M}x$ by
+            \auto{logical_graph_on_domain_apply}.
+        $f(s)\in N$ by \obv{funs_type_apply}.
+        $r\bullet_{P}f(s)=r\bullet_{M}(s\bullet_{M}x)$ by
+            \auto{induced_submodule_scalar_apply}.
+        Follows by \auto{module_scalar_associative}.
+    \end{subproof}
+    $f$ is a linear map from $\LeftRegularModule{R}$ to $P$ over $R$ by
+        \auto{linear_map_expanded_iff}.
+    Show that for every $y\in\carrier[P]$ there exists $a\in\carrier[\LeftRegularModule{R}]$ such that
+        $f(a)=y$.
+    \begin{subproof}
+        Fix $y\in\carrier[P]$.
+        $y\in N$.
+        $N\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+        $y\in\carrier[M]$ by \obv{subseteq}.
+        Take $a\in\carrier[R]$ such that $y=a\bullet_{M}x$ by
+            \auto{module_span_singleton_mem_elim}.
+        $f(a)=a\bullet_{M}x$ by \auto{logical_graph_on_domain_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $f\in\surj{\carrier[\LeftRegularModule{R}]}{\carrier[P]}$ by \auto{surj_intro}.
+    $f$ is a module surjection from $\LeftRegularModule{R}$ to $P$ over $R$ by
+        \obv{module_surjection}.
+    Follows by \obv{artinian_module_of_surjection}.
+\end{proof}
+
+\begin{theorem}[Finitely generated modules over an Artinian ring are Artinian]\label{finitely_generated_module_over_artinian_ring}
+    Suppose $R$ is an Artinian ring.
+    Let $M$ be a left module over $R$.
+    Suppose $M$ is finitely generated over $R$.
+    Then $M$ is an Artinian left module over $R$.
+\end{theorem}
+\begin{proof}
+    $R$ is a commutative ring and $R$ is a ring by \obv{artinian_ring_guards}.
+    Take $S$ such that $S\subseteq\carrier[M]$ and $S$ is finite and
+        $\moduleSpan{R}{M}{S}=\carrier[M]$ by \auto{finitely_generated_module}.
+    Let $C=\{A\in\pow{S}\mid
+        \text{$\InducedSubmodule{R}{M}{\moduleSpan{R}{M}{A}}$ is an Artinian left module over $R$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $\emptyset\in\pow{S}$ by \obv{powerset_bottom}.
+        $\emptyset\subseteq\carrier[M]$ by \obv{emptyset_subseteq}.
+        Let $Z=\moduleSpan{R}{M}{\emptyset}$ and $P=\InducedSubmodule{R}{M}{Z}$.
+        $Z=\{\vectorZero[M]\}$ by
+            \auto{module_span_empty,trivial_subgroup_carrier,module_additive_group_fields}.
+        $Z$ is a submodule of $M$ over $R$ by \obv{module_span_is_submodule}.
+        $P$ is a left module over $R$ and $\carrier[P]=\{\vectorZero[M]\}$ by
+            \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+        Show that for every $c\in\funs{\naturals}{\pow{\carrier[P]}}$ such that
+            (for every $n\in\naturals$ we have $c(n)$ is a submodule of $P$ over $R$ and
+                $c(\suc{n})\subseteq c(n)$)
+            there exists $K\in\naturals$ such that
+                for every $m\in\naturals$ such that $m\natGe K$ we have $c(m)=c(K)$.
+        \begin{subproof}
+            Fix $c\in\funs{\naturals}{\pow{\carrier[P]}}$.
+            Assume for every $n\in\naturals$ we have $c(n)$ is a submodule of $P$ over $R$ and
+                $c(\suc{n})\subseteq c(n)$.
+            Show that for every $n\in\naturals$ we have $c(n)=\{\vectorZero[M]\}$.
+            \begin{subproof}
+                Fix $n\in\naturals$.
+                $c(n)\subseteq\{\vectorZero[M]\}$ by \obv{submodule_subseteq}.
+                $\vectorZero[P]\in c(n)$ by \auto{submodule_expanded_iff}.
+                $\vectorZero[P]=\vectorZero[M]$ by
+                    \auto{induced_submodule_fields,subgroup_structure_neutral,
+                        module_additive_group_fields,module_additive_group_is_group,
+                        submodule_additive_subgroup}.
+                $\{\vectorZero[M]\}\subseteq c(n)$ by \auto{subseteq,singleton_iff}.
+                Follows by \obv{subseteq_antisymmetric}.
+            \end{subproof}
+            $0\in\naturals$ by notion.
+            Follows by \auto.
+        \end{subproof}
+        $P$ is an Artinian left module over $R$ by \auto{artinian_module}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $A,x$ such that $A\in C$ and $x\in S$ we have $\cons{x}{A}\in C$.
+    \begin{subproof}
+        Fix $A,x$.
+        Assume $A\in C$ and $x\in S$.
+        $A\subseteq S$ by \obv{powerset_elim}.
+        $\cons{x}{A}\subseteq S$ and $\cons{x}{A}\in\pow{S}$ by
+            \obv{cons_subseteq_intro,powerset_intro}.
+        $A\subseteq\carrier[M]$ and $x\in\carrier[M]$ by \obv{subseteq_transitive,subseteq}.
+        $\{x\}\subseteq\carrier[M]$ by \auto{subseteq,singleton_iff}.
+        $\cons{x}{A}=A\union\{x\}$ by \auto{setext,cons_iff,union_iff,singleton_iff}.
+        $\moduleSpan{R}{M}{\cons{x}{A}}
+            =\submoduleSum{R}{M}{\moduleSpan{R}{M}{A}}{\moduleSpan{R}{M}{\{x\}}}$ by
+            \auto{module_span_union_absorb}.
+        $\InducedSubmodule{R}{M}{\moduleSpan{R}{M}{A}}$ is an Artinian left module over $R$ by \auto.
+        $\InducedSubmodule{R}{M}{\moduleSpan{R}{M}{\{x\}}}$ is an Artinian left module over $R$ by
+            \obv{cyclic_submodule_artinian_over_artinian_ring}.
+        $\moduleSpan{R}{M}{A}$ is a submodule of $M$ over $R$ and
+            $\moduleSpan{R}{M}{\{x\}}$ is a submodule of $M$ over $R$ by
+            \obv{module_span_is_submodule}.
+        $\InducedSubmodule{R}{M}{\moduleSpan{R}{M}{\cons{x}{A}}}$ is an Artinian left module over $R$
+            by \auto{artinian_module_submodule_sum}.
+        Follows by \auto.
+    \end{subproof}
+    $S\in C$ by \obv{finite_induction}.
+    Hence $\InducedSubmodule{R}{M}{\carrier[M]}$ is an Artinian left module over $R$ by \auto.
+    Show that $\identity{\carrier[M]}$ is a module isomorphism from
+        $\InducedSubmodule{R}{M}{\carrier[M]}$ to $M$ over $R$.
+    \begin{subproof}
+        Let $B=\InducedSubmodule{R}{M}{\carrier[M]}$ and $e=\identity{\carrier[M]}$.
+        $\carrier[M]$ is a submodule of $M$ over $R$ by \obv{module_carrier_submodule}.
+        $B$ is a left module over $R$ and $\carrier[B]=\carrier[M]$ by
+            \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+        $e\in\bijections{\carrier[B]}{\carrier[M]}$ by \auto{id_elem_bijections}.
+        $e\in\funs{\carrier[B]}{\carrier[M]}$ by \obv{bijections_to_funs}.
+        Show that for all $u,v\in\carrier[B]$ we have
+            $e(\vectorAdd[B](u,v))=\vectorAdd[M](e(u),e(v))$.
+        \begin{subproof}
+            Fix $u,v\in\carrier[B]$.
+            $e(u)=u$ and $e(v)=v$ by \obv{id_apply}.
+            $\subgroup{\carrier[M]}{\ModuleAdditiveGroup{M}}$ by \obv{submodule_additive_subgroup}.
+            $\vectorAdd[B](u,v)=\vectorAdd[M](u,v)$ by
+                \auto{induced_submodule_additive_group,subgroup_structure_mul_apply,
+                    module_additive_group_fields,module_additive_group_is_group}.
+            $\vectorAdd[M](u,v)\in\carrier[M]$ by
+                \auto{magma_welldef,module_is_group,group_is_monoid,monoid_is_magma}.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        Show that for all $a,u$ such that $a\in\carrier[R]$ and $u\in\carrier[B]$ we have
+            $e(a\bullet_{B}u)=a\bullet_{M}e(u)$.
+        \begin{subproof}
+            Fix $a,u$.
+            Assume $a\in\carrier[R]$ and $u\in\carrier[B]$.
+            $e(u)=u$ by \obv{id_apply}.
+            $a\bullet_{B}u=a\bullet_{M}u$ by \auto{induced_submodule_scalar_apply}.
+            $a\bullet_{M}u\in\carrier[M]$ by \auto{module_scalar_type}.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        $e$ is a linear map from $B$ to $M$ over $R$ by \auto{linear_map_expanded_iff}.
+        Follows by \auto{module_isomorphism}.
+    \end{subproof}
+    Follows by \auto{artinian_module_iso_iff,induced_submodule_is_exact,module_carrier_submodule}.
+\end{proof}
+
+\begin{theorem}[Surjective images of an Artinian ring are Artinian]\label{artinian_ring_of_surjection}
+    Suppose $R$ is an Artinian ring.
+    Let $S$ be a commutative ring.
+    Suppose $f$ is a ring surjection from $R$ to $S$.
+    Then $S$ is an Artinian ring.
+\end{theorem}
+\begin{proof}
+    $R$ is a commutative ring and $R$ is a ring by \obv{artinian_ring_guards}.
+    $S$ is a ring by \obv{commutative_ring_is_ring}.
+    $f$ is a ring homomorphism from $R$ to $S$ by \obv{ring_surjection_is_hom}.
+    $f\in\funs{\carrier[R]}{\carrier[S]}$ by \obv{ring_hom_type}.
+    $f\in\surj{\carrier[R]}{\carrier[S]}$ by \obv{ring_surjection_is_surjection}.
+    Show that for every $c\in\funs{\naturals}{\pow{\carrier[S]}}$ such that
+        (for every $k\in\naturals$ we have $c(k)$ is an ideal of $S$ and $c(\suc{k})\subseteq c(k)$)
+        there exists $N\in\naturals$ such that
+            for every $m\in\naturals$ such that $m\natGe N$ we have $c(m)=c(N)$.
+    \begin{subproof}
+        Fix $c\in\funs{\naturals}{\pow{\carrier[S]}}$.
+        Assume for every $k\in\naturals$ we have $c(k)$ is an ideal of $S$ and
+            $c(\suc{k})\subseteq c(k)$.
+        Let $d=\graphOnDomainOp{\naturals}{k}{\preimg{f}{c(k)}}$.
+        Show that for every $k\in\naturals$ we have
+            $\preimg{f}{c(k)}$ is an ideal of $R$ and $\preimg{f}{c(k)}\in\pow{\carrier[R]}$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            $\preimg{f}{c(k)}$ is an ideal of $R$ by
+                \auto{ideal_contraction,ideal_contraction_is_ideal}.
+            $\preimg{f}{c(k)}\subseteq\carrier[R]$ by
+                \obv{ideal,two_sided_ideal,left_ideal_subseteq_carrier}.
+            Follows by \obv{powerset_intro}.
+        \end{subproof}
+        $d\in\funs{\naturals}{\pow{\carrier[R]}}$ by \auto{logical_graph_on_domain_type}.
+        Show that for every $k\in\naturals$ we have
+            $d(k)$ is an ideal of $R$ and $d(\suc{k})\subseteq d(k)$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            $\suc{k}\in\naturals$ by \obv{omega_successor}.
+            $d(k)=\preimg{f}{c(k)}$ and $d(\suc{k})=\preimg{f}{c(\suc{k})}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $d(\suc{k})\subseteq d(k)$ by \auto{preimg_subseteq}.
+            Follows by \auto.
+        \end{subproof}
+        Take $N\in\naturals$ such that for every $m\in\naturals$ such that $m\natGe N$
+            we have $d(m)=d(N)$ by \auto{artinian_ring_iff_dcc}.
+        $f$ is a function and $\dom{f}=\carrier[R]$ by \obv{funs_elim}.
+        $\ran{f}=\carrier[S]$ by \obv{ran_of_surj}.
+        Show that for every $m\in\naturals$ such that $m\natGe N$ we have $c(m)=c(N)$.
+        \begin{subproof}
+            Fix $m\in\naturals$.
+            Assume $m\natGe N$.
+            $d(m)=d(N)$.
+            $d(m)=\preimg{f}{c(m)}$ and $d(N)=\preimg{f}{c(N)}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $c(m)\subseteq\carrier[S]$ and $c(N)\subseteq\carrier[S]$ by
+                \auto{ideal,two_sided_ideal,left_ideal_subseteq_carrier}.
+            Show that $\img{f}{\preimg{f}{c(m)}}=c(m)$ and $\img{f}{\preimg{f}{c(N)}}=c(N)$.
+            \begin{subproof}
+                Show that for every $y$ we have ($y\in\img{f}{\preimg{f}{c(m)}}$ iff $y\in c(m)$).
+                \begin{subproof}
+                    Fix $y$.
+                    Show that if $y\in\img{f}{\preimg{f}{c(m)}}$ then $y\in c(m)$.
+                    \begin{subproof}
+                        Assume $y\in\img{f}{\preimg{f}{c(m)}}$.
+                        Take $x\in\preimg{f}{c(m)}$ such that $(x,y)\in f$ by \obv{img_iff}.
+                        $x\in\carrier[R]$ by \auto{function_preimage_iff}.
+                        $y=f(x)$ by \auto{function_apply_intro}.
+                        Follows by \auto{function_preimage_iff}.
+                    \end{subproof}
+                    Show that if $y\in c(m)$ then $y\in\img{f}{\preimg{f}{c(m)}}$.
+                    \begin{subproof}
+                        Assume $y\in c(m)$.
+                        $y\in\carrier[S]$ by \obv{subseteq}.
+                        Take $x\in\carrier[R]$ such that $f(x)=y$ by \auto{surj_elim}.
+                        $x\in\preimg{f}{c(m)}$ by \auto{function_preimage_iff}.
+                        $(x,y)\in f$ by \auto{function_apply_elim}.
+                        Follows by \obv{img_elem_intro}.
+                    \end{subproof}
+                    Follows by \auto.
+                \end{subproof}
+                Show that for every $y$ we have ($y\in\img{f}{\preimg{f}{c(N)}}$ iff $y\in c(N)$).
+                \begin{subproof}
+                    Fix $y$.
+                    Show that if $y\in\img{f}{\preimg{f}{c(N)}}$ then $y\in c(N)$.
+                    \begin{subproof}
+                        Assume $y\in\img{f}{\preimg{f}{c(N)}}$.
+                        Take $x\in\preimg{f}{c(N)}$ such that $(x,y)\in f$ by \obv{img_iff}.
+                        $x\in\carrier[R]$ by \auto{function_preimage_iff}.
+                        $y=f(x)$ by \auto{function_apply_intro}.
+                        Follows by \auto{function_preimage_iff}.
+                    \end{subproof}
+                    Show that if $y\in c(N)$ then $y\in\img{f}{\preimg{f}{c(N)}}$.
+                    \begin{subproof}
+                        Assume $y\in c(N)$.
+                        $y\in\carrier[S]$ by \obv{subseteq}.
+                        Take $x\in\carrier[R]$ such that $f(x)=y$ by \auto{surj_elim}.
+                        $x\in\preimg{f}{c(N)}$ by \auto{function_preimage_iff}.
+                        $(x,y)\in f$ by \auto{function_apply_elim}.
+                        Follows by \obv{img_elem_intro}.
+                    \end{subproof}
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \obv{setext}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{artinian_ring_iff_dcc}.
+\end{proof}
+
+\begin{corollary}[Quotients of an Artinian ring are Artinian]\label{artinian_ring_quotient}
+    Suppose $R$ is an Artinian ring.
+    Suppose $I$ is an ideal of $R$.
+    Then $\QuotientRing{R}{I}$ is an Artinian ring.
+\end{corollary}
+\begin{proof}
+    $R$ is a commutative ring by \obv{artinian_ring_guards}.
+    $I$ is a two-sided ideal of $R$ by \obv{ideal}.
+    $\QuotientRing{R}{I}$ is a commutative ring by \auto{quotient_ring_is_commutative}.
+    $\groupQuotientProjection{\AdditiveGroup{R}}{I}$ is a ring surjection from $R$ to
+        $\QuotientRing{R}{I}$ by \obv{quotient_ring_projection_surjective}.
+    Follows by \auto{artinian_ring_of_surjection}.
+\end{proof}
+
+\begin{corollary}[Isomorphism invariance of Artinian rings]\label{artinian_ring_iso_iff}
+    Let $R,S$ be commutative rings.
+    Suppose $f$ is a ring isomorphism from $R$ to $S$.
+    Then $R$ is an Artinian ring iff $S$ is an Artinian ring.
+\end{corollary}
+\begin{proof}
+    $f$ is a ring surjection from $R$ to $S$ by \obv{ring_isomorphism_is_surjection}.
+    $\converse{f}$ is a ring isomorphism from $S$ to $R$ by \obv{ring_isomorphism_converse}.
+    Hence $\converse{f}$ is a ring surjection from $S$ to $R$ by
+        \obv{ring_isomorphism_is_surjection}.
+    Follows by \obv{artinian_ring_of_surjection}.
+\end{proof}
+
+\begin{theorem}[Localization of an Artinian ring is Artinian]\label{artinian_ring_localization}
+    Suppose $R$ is an Artinian ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\Localization{R}{S}$ is an Artinian ring.
+\end{theorem}
+\begin{proof}
+    $R$ is a commutative ring and $R$ is a ring by \obv{artinian_ring_guards}.
+    Let $L=\Localization{R}{S}$ and $j=\LocMap{R}{S}$.
+    $L$ is a commutative ring by \obv{localization_is_commutative_ring}.
+    $j$ is a ring homomorphism from $R$ to $L$ by \obv{loc_map_is_ring_hom}.
+    Show that for every $c\in\funs{\naturals}{\pow{\carrier[L]}}$ such that
+        (for every $k\in\naturals$ we have $c(k)$ is an ideal of $L$ and $c(\suc{k})\subseteq c(k)$)
+        there exists $N\in\naturals$ such that
+            for every $m\in\naturals$ such that $m\natGe N$ we have $c(m)=c(N)$.
+    \begin{subproof}
+        Fix $c\in\funs{\naturals}{\pow{\carrier[L]}}$.
+        Assume for every $k\in\naturals$ we have $c(k)$ is an ideal of $L$ and
+            $c(\suc{k})\subseteq c(k)$.
+        Let $d=\graphOnDomainOp{\naturals}{k}{\IdealContraction{R}{L}{j}{c(k)}}$.
+        Show that for every $k\in\naturals$ we have
+            $\IdealContraction{R}{L}{j}{c(k)}$ is an ideal of $R$ and
+            $\IdealContraction{R}{L}{j}{c(k)}\in\pow{\carrier[R]}$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            $\IdealContraction{R}{L}{j}{c(k)}$ is an ideal of $R$ by
+                \auto{ideal_contraction_is_ideal}.
+            $\IdealContraction{R}{L}{j}{c(k)}\subseteq\carrier[R]$ by
+                \obv{ideal,two_sided_ideal,left_ideal_subseteq_carrier}.
+            Follows by \obv{powerset_intro}.
+        \end{subproof}
+        $d\in\funs{\naturals}{\pow{\carrier[R]}}$ by \auto{logical_graph_on_domain_type}.
+        Show that for every $k\in\naturals$ we have
+            $d(k)$ is an ideal of $R$ and $d(\suc{k})\subseteq d(k)$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            $\suc{k}\in\naturals$ by \obv{omega_successor}.
+            $d(k)=\IdealContraction{R}{L}{j}{c(k)}$ and
+                $d(\suc{k})=\IdealContraction{R}{L}{j}{c(\suc{k})}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $d(\suc{k})\subseteq d(k)$ by \auto{ideal_contraction_monotone}.
+            Follows by \auto.
+        \end{subproof}
+        Take $N\in\naturals$ such that for every $m\in\naturals$ such that $m\natGe N$
+            we have $d(m)=d(N)$ by \auto{artinian_ring_iff_dcc}.
+        Show that for every $m\in\naturals$ such that $m\natGe N$ we have $c(m)=c(N)$.
+        \begin{subproof}
+            Fix $m\in\naturals$.
+            Assume $m\natGe N$.
+            $d(m)=d(N)$.
+            $d(m)=\IdealContraction{R}{L}{j}{c(m)}$ and
+                $d(N)=\IdealContraction{R}{L}{j}{c(N)}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $\IdealExtension{R}{L}{j}{\IdealContraction{R}{L}{j}{c(m)}}=c(m)$ and
+                $\IdealExtension{R}{L}{j}{\IdealContraction{R}{L}{j}{c(N)}}=c(N)$ by
+                \auto{loc_ideal_contraction_extension_eq}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{artinian_ring_iff_dcc}.
+\end{proof}
+
+\begin{theorem}[Localization of an Artinian module is Artinian]\label{artinian_module_localization}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Suppose $M$ is an Artinian left module over $R$.
+    Then $\LocMod{R}{S}{M}$ is an Artinian left module over $\Localization{R}{S}$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring and $M$ is a left module over $R$ by \obv{artinian_module_guards}.
+    Let $L=\Localization{R}{S}$, $N=\LocMod{R}{S}{M}$, and $j_M=\LocModMap{R}{S}{M}$.
+    $L$ is a commutative ring and $L$ is a ring by
+        \obv{localization_is_commutative_ring,commutative_ring_is_ring}.
+    $N$ is a left module over $L$ by \obv{loc_mod_is_exact}.
+    Show that for every $c\in\funs{\naturals}{\pow{\carrier[N]}}$ such that
+        (for every $k\in\naturals$ we have $c(k)$ is a submodule of $N$ over $L$ and
+            $c(\suc{k})\subseteq c(k)$)
+        there exists $K\in\naturals$ such that
+            for every $m\in\naturals$ such that $m\natGe K$ we have $c(m)=c(K)$.
+    \begin{subproof}
+        Fix $c\in\funs{\naturals}{\pow{\carrier[N]}}$.
+        Assume for every $k\in\naturals$ we have $c(k)$ is a submodule of $N$ over $L$ and
+            $c(\suc{k})\subseteq c(k)$.
+        Let $d=\graphOnDomainOp{\naturals}{k}{\preimg{j_M}{c(k)}}$.
+        Show that for every $k\in\naturals$ we have
+            $\preimg{j_M}{c(k)}$ is a submodule of $M$ over $R$ and
+            $\preimg{j_M}{c(k)}\in\pow{\carrier[M]}$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            $\preimg{j_M}{c(k)}$ is a submodule of $M$ over $R$ by
+                \auto{loc_mod_submodule_contraction_determines}.
+            $\preimg{j_M}{c(k)}\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+            Follows by \obv{powerset_intro}.
+        \end{subproof}
+        $d\in\funs{\naturals}{\pow{\carrier[M]}}$ by \auto{logical_graph_on_domain_type}.
+        Show that for every $k\in\naturals$ we have
+            $d(k)$ is a submodule of $M$ over $R$ and $d(\suc{k})\subseteq d(k)$.
+        \begin{subproof}
+            Fix $k\in\naturals$.
+            $\suc{k}\in\naturals$ by \obv{omega_successor}.
+            $d(k)=\preimg{j_M}{c(k)}$ and $d(\suc{k})=\preimg{j_M}{c(\suc{k})}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $d(\suc{k})\subseteq d(k)$ by \auto{preimg_subseteq}.
+            Follows by \auto.
+        \end{subproof}
+        Take $K\in\naturals$ such that for every $m\in\naturals$ such that $m\natGe K$
+            we have $d(m)=d(K)$ by \auto{artinian_module}.
+        Show that for every $m\in\naturals$ such that $m\natGe K$ we have $c(m)=c(K)$.
+        \begin{subproof}
+            Fix $m\in\naturals$.
+            Assume $m\natGe K$.
+            $d(m)=d(K)$.
+            $d(m)=\preimg{j_M}{c(m)}$ and $d(K)=\preimg{j_M}{c(K)}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $c(m)\subseteq\carrier[N]$ and $c(K)\subseteq\carrier[N]$ by
+                \obv{submodule_subseteq}.
+            Show that for every $x$ we have ($x\in c(m)$ iff $x\in c(K)$).
+            \begin{subproof}
+                Fix $x$.
+                \begin{byCase}
+                \caseOf{$x\in\carrier[N]$.}
+                    Take $a,s$ such that $a\in\carrier[M]$ and $s\in S$ and
+                        $x=\LocModMk{R}{S}{M}{a}{s}$ by \auto{loc_mod_fields,loc_mod_carrier_iff}.
+                    $x\in c(m)$ iff $a\in\preimg{j_M}{c(m)}$ by
+                        \auto{loc_mod_submodule_contraction_determines}.
+                    $x\in c(K)$ iff $a\in\preimg{j_M}{c(K)}$ by
+                        \auto{loc_mod_submodule_contraction_determines}.
+                    Follows by \auto.
+                \caseOf{$x\notin\carrier[N]$.}
+                    $x\notin c(m)$ and $x\notin c(K)$ by \auto{subseteq}.
+                    Follows by \auto.
+                \end{byCase}
+            \end{subproof}
+            Follows by \obv{setext}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{artinian_module}.
+\end{proof}
+
+\subsection{Simple modules, composition series, and Jordan-Holder length}
+
+\begin{definition}[Simple left module]\label{simple_module}
+    % @doc simple (irreducible) left module over a ring `R` · nonzero module whose only submodules are `{0}` and the whole carrier
+    $M$ is a simple left module over $R$ iff
+    \begin{itemize}
+        \item $R$ is a ring
+        \item $M$ is a left module over $R$
+        \item $\carrier[M]\neq\{\vectorZero[M]\}$
+        \item for every $N$ such that $N$ is a submodule of $M$ over $R$ we have
+            $N=\{\vectorZero[M]\}$ or $N=\carrier[M]$
+    \end{itemize}.
+\end{definition}
+
+\begin{proposition}[Guards of a simple left module]\label{simple_module_guards}
+    Suppose $M$ is a simple left module over $R$.
+    Then $R$ is a ring and $M$ is a left module over $R$ and
+        $\carrier[M]\neq\{\vectorZero[M]\}$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{simple_module}.
+\end{proof}
+
+\begin{proposition}[Every simple module is both Noetherian and Artinian]\label{simple_module_is_noetherian_and_artinian}
+    Suppose $M$ is a simple left module over $R$.
+    Then $M$ is a Noetherian left module over $R$ and $M$ is an Artinian left module over $R$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring and $M$ is a left module over $R$ by \obv{simple_module_guards}.
+    Show that $M$ is a Noetherian left module over $R$.
+    \begin{subproof}
+        Show that for every $F\subseteq\pow{\carrier[M]}$ such that
+            ($F\neq\emptyset$ and
+                for every $A\in F$ we have $A$ is a submodule of $M$ over $R$)
+            there exists $A\in F$ such that
+                for every $B\in F$ such that $A\subseteq B$ we have $B=A$.
+        \begin{subproof}
+            Fix $F\subseteq\pow{\carrier[M]}$.
+            Assume $F\neq\emptyset$ and
+                for every $A\in F$ we have $A$ is a submodule of $M$ over $R$.
+            \begin{byCase}
+            \caseOf{$\carrier[M]\in F$.}
+                For every $B\in F$ such that $\carrier[M]\subseteq B$ we have $B=\carrier[M]$ by
+                    \auto{submodule_subseteq,subseteq_antisymmetric}.
+                Follows by \auto.
+            \caseOf{$\carrier[M]\notin F$.}
+                Take $A$ such that $A\in F$ by \auto{setext,emptyset}.
+                For every $B\in F$ we have $B=\{\vectorZero[M]\}$ by \auto{simple_module}.
+                Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{noetherian_module_iff_maximal_condition}.
+    \end{subproof}
+    Show that $M$ is an Artinian left module over $R$.
+    \begin{subproof}
+        Show that for every $F\subseteq\pow{\carrier[M]}$ such that
+            ($F\neq\emptyset$ and
+                for every $A\in F$ we have $A$ is a submodule of $M$ over $R$)
+            there exists $A\in F$ such that
+                for every $B\in F$ such that $B\subseteq A$ we have $B=A$.
+        \begin{subproof}
+            Fix $F\subseteq\pow{\carrier[M]}$.
+            Assume $F\neq\emptyset$ and
+                for every $A\in F$ we have $A$ is a submodule of $M$ over $R$.
+            \begin{byCase}
+            \caseOf{$\{\vectorZero[M]\}\in F$.}
+                Show that for every $B\in F$ such that $B\subseteq\{\vectorZero[M]\}$ we have
+                    $B=\{\vectorZero[M]\}$.
+                \begin{subproof}
+                    Fix $B\in F$.
+                    Assume $B\subseteq\{\vectorZero[M]\}$.
+                    $\vectorZero[M]\in B$ by \auto{submodule_expanded_iff}.
+                    $\{\vectorZero[M]\}\subseteq B$ by \auto{subseteq,singleton_iff}.
+                    Follows by \obv{subseteq_antisymmetric}.
+                \end{subproof}
+                Follows by \auto.
+            \caseOf{$\{\vectorZero[M]\}\notin F$.}
+                Take $A$ such that $A\in F$ by \auto{setext,emptyset}.
+                For every $B\in F$ we have $B=\carrier[M]$ by \auto{simple_module}.
+                Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{artinian_module_iff_minimal_condition}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Quotient simplicity criterion]\label{quotient_simple_iff_maximal_proper_submodule}
+    Let $R$ be a ring and $M$ be a left module over $R$.
+    Suppose $N$ is a submodule of $M$ over $R$.
+    Then $\QuotientModule{R}{M}{N}$ is a simple left module over $R$ iff
+        ($N\neq\carrier[M]$ and
+            for every $L$ such that
+                ($L$ is a submodule of $M$ over $R$ and $N\subseteq L$)
+                we have $L=N$ or $L=\carrier[M]$).
+\end{theorem}
+\begin{proof}
+    Let $Q=\QuotientModule{R}{M}{N}$ and $q=\groupQuotientProjection{\ModuleAdditiveGroup{M}}{N}$.
+    $Q$ is an exact left module over $R$ by \obv{quotient_module_is_exact}.
+    $q$ is a linear map from $M$ to $Q$ over $R$ by \obv{quotient_module_projection_linear}.
+    $q\in\surj{\carrier[M]}{\carrier[Q]}$ by \obv{quotient_module_projection_surjective}.
+    $\moduleKernel{q}{M}=N$ by \obv{quotient_module_projection_kernel}.
+    $q\in\funs{\carrier[M]}{\carrier[Q]}$ by \obv{linear_map_type}.
+    $q$ is a function and $\dom{q}=\carrier[M]$ by \obv{funs_elim}.
+    $\ran{q}=\carrier[Q]$ by \obv{ran_of_surj}.
+    $\img{q}{\carrier[M]}=\carrier[Q]$ by \auto{img_dom}.
+    Show that $\img{q}{N}=\{\vectorZero[Q]\}$.
+    \begin{subproof}
+        Show that for every $y$ we have ($y\in\img{q}{N}$ iff $y\in\{\vectorZero[Q]\}$).
+        \begin{subproof}
+            Fix $y$.
+            Show that if $y\in\img{q}{N}$ then $y\in\{\vectorZero[Q]\}$.
+            \begin{subproof}
+                Assume $y\in\img{q}{N}$.
+                Take $x\in N$ such that $(x,y)\in q$ by \obv{img_iff}.
+                $N\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+                $x\in\carrier[M]$ by \obv{subseteq}.
+                $y=q(x)$ by \auto{function_apply_intro}.
+                $q(x)=\vectorZero[Q]$ by \auto{module_kernel_iff}.
+                Follows by \auto{singleton_intro}.
+            \end{subproof}
+            Show that if $y\in\{\vectorZero[Q]\}$ then $y\in\img{q}{N}$.
+            \begin{subproof}
+                Assume $y\in\{\vectorZero[Q]\}$.
+                $y=\vectorZero[Q]$ by \obv{singleton_iff}.
+                $\vectorZero[M]\in N$ by \auto{submodule_expanded_iff}.
+                $\vectorZero[M]\in\carrier[M]$ by \obv{submodule_subseteq,subseteq}.
+                $q(\vectorZero[M])=\vectorZero[Q]$ by \auto{linear_map_zero}.
+                $(\vectorZero[M],\vectorZero[Q])\in q$ by \auto{function_apply_elim}.
+                Follows by \auto{img_elem_intro}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{setext}.
+    \end{subproof}
+    $\carrier[M]$ is a submodule of $M$ over $R$ by \obv{module_carrier_submodule}.
+    $N\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+    $\preimg{q}{\{\vectorZero[Q]\}}=N$ and $\preimg{q}{\carrier[Q]}=\carrier[M]$ by
+        \auto{module_quotient_correspondence_preimage_image,subseteq_refl}.
+    Show that if $Q$ is a simple left module over $R$ then
+        $N\neq\carrier[M]$ and
+        for every $L$ such that ($L$ is a submodule of $M$ over $R$ and $N\subseteq L$)
+            we have $L=N$ or $L=\carrier[M]$.
+    \begin{subproof}
+        Assume $Q$ is a simple left module over $R$.
+        $\carrier[Q]\neq\{\vectorZero[Q]\}$ by \obv{simple_module_guards}.
+        Show that $N\neq\carrier[M]$.
+        \begin{subproof}
+            Assume $N=\carrier[M]$.
+            $\img{q}{N}=\img{q}{\carrier[M]}$.
+            Contradiction.
+        \end{subproof}
+        Show that for every $L$ such that ($L$ is a submodule of $M$ over $R$ and $N\subseteq L$)
+            we have $L=N$ or $L=\carrier[M]$.
+        \begin{subproof}
+            Fix $L$.
+            Assume $L$ is a submodule of $M$ over $R$ and $N\subseteq L$.
+            $\img{q}{L}$ is a submodule of $Q$ over $R$ by \auto{linear_map_submodule_image}.
+            $\img{q}{L}=\{\vectorZero[Q]\}$ or $\img{q}{L}=\carrier[Q]$ by \auto{simple_module}.
+            $\preimg{q}{\img{q}{L}}=L$ by \auto{module_quotient_correspondence_preimage_image}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that if
+        ($N\neq\carrier[M]$ and
+            for every $L$ such that ($L$ is a submodule of $M$ over $R$ and $N\subseteq L$)
+                we have $L=N$ or $L=\carrier[M]$)
+        then $Q$ is a simple left module over $R$.
+    \begin{subproof}
+        Assume $N\neq\carrier[M]$ and
+            for every $L$ such that ($L$ is a submodule of $M$ over $R$ and $N\subseteq L$)
+                we have $L=N$ or $L=\carrier[M]$.
+        Show that $\carrier[Q]\neq\{\vectorZero[Q]\}$.
+        \begin{subproof}
+            Assume $\carrier[Q]=\{\vectorZero[Q]\}$.
+            $\preimg{q}{\carrier[Q]}=\preimg{q}{\{\vectorZero[Q]\}}$.
+            Contradiction.
+        \end{subproof}
+        Show that for every $A$ such that $A$ is a submodule of $Q$ over $R$ we have
+            $A=\{\vectorZero[Q]\}$ or $A=\carrier[Q]$.
+        \begin{subproof}
+            Fix $A$.
+            Assume $A$ is a submodule of $Q$ over $R$.
+            Let $L=\preimg{q}{A}$.
+            $L$ is a submodule of $M$ over $R$ by \auto{linear_map_submodule_preimage}.
+            $N\subseteq L$ by \auto{module_quotient_correspondence_preimage_contains_kernel}.
+            $L=N$ or $L=\carrier[M]$ by \auto.
+            $\img{q}{L}=A$ by \auto{module_quotient_correspondence_image_preimage}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{simple_module}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Composition series of a left module]\label{composition_series}
+    % @doc composition series of a left module `M` over `R` of length `n` · strictly ascending chain of `n+1` submodules from `{0}` to `carrier[M]` with simple successive quotients
+    $c$ is a composition series of $M$ over $R$ of length $n$ iff
+    \begin{itemize}
+        \item $R$ is a ring
+        \item $M$ is a left module over $R$
+        \item $n\in\naturals$
+        \item $c\in\funs{\suc{n}}{\pow{\carrier[M]}}$ and $c(0)=\{\vectorZero[M]\}$
+        \item $c(n)=\carrier[M]$
+        \item for every $k\in\suc{n}$ we have $c(k)$ is a submodule of $M$ over $R$
+        \item (for every $k\in n$ we have
+            \begin{itemize}
+                \item $c(k)\subseteq c(\suc{k})$
+                \item $c(k)\neq c(\suc{k})$
+                \item for every $L$ such that
+                    ($L$ is a submodule of $M$ over $R$ and $c(k)\subseteq L$ and $L\subseteq c(\suc{k})$)
+                    we have $L=c(k)$ or $L=c(\suc{k})$
+            \end{itemize})
+    \end{itemize}.
+\end{definition}
+
+\begin{proposition}[Successive quotients of a composition series are simple]\label{composition_series_quotient_simple}
+    Suppose $c$ is a composition series of $M$ over $R$ of length $n$.
+    Let $k\in n$.
+    Then $c(k)$ is a submodule of $\InducedSubmodule{R}{M}{c(\suc{k})}$ over $R$ and
+        $\QuotientModule{R}{\InducedSubmodule{R}{M}{c(\suc{k})}}{c(k)}$
+            is a simple left module over $R$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring and $M$ is a left module over $R$ and $n\in\naturals$ by
+        \obv{composition_series}.
+    $k\in\suc{n}$ by \auto{suc_iff}.
+    $n$ is an ordinal by \obv{natural_number_is_ordinal}.
+    $k$ is an ordinal by \obv{elem_of_ordinal_is_ordinal}.
+    $\suc{k}\natLe n$ by \obv{ordinal_suc_subseteq}.
+    $\suc{k}\in\suc{n}$ by \auto{suc_ordinal,ordinal_subseteq_implies_elem_or_eq,suc_iff}.
+    $c(k)$ is a submodule of $M$ over $R$ and $c(\suc{k})$ is a submodule of $M$ over $R$ by
+        \auto{composition_series}.
+    $c(k)\subseteq c(\suc{k})$ and $c(k)\neq c(\suc{k})$ by \auto{composition_series}.
+    Let $P=\InducedSubmodule{R}{M}{c(\suc{k})}$.
+    $P$ is a left module over $R$ and $\carrier[P]=c(\suc{k})$ by
+        \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+    $c(k)$ is a submodule of $P$ over $R$ by \auto{submodule_of_induced_submodule}.
+    Show that for every $L$ such that ($L$ is a submodule of $P$ over $R$ and $c(k)\subseteq L$)
+        we have $L=c(k)$ or $L=\carrier[P]$.
+    \begin{subproof}
+        Fix $L$.
+        Assume $L$ is a submodule of $P$ over $R$ and $c(k)\subseteq L$.
+        $L$ is a submodule of $M$ over $R$ by \obv{submodule_of_induced_submodule_in_ambient}.
+        $L\subseteq c(\suc{k})$ by \obv{submodule_subseteq}.
+        Follows by \auto{composition_series}.
+    \end{subproof}
+    Follows by \auto{quotient_simple_iff_maximal_proper_submodule}.
+\end{proof}
+
+\begin{definition}[Finite-length left module]\label{finite_length_module}
+    % @doc finite-length left module over a ring `R` · module admitting a composition series of some finite length `n in naturals`
+    $M$ has finite length over $R$ iff
+        there exists $n\in\naturals$ such that there exists $c$ such that
+            $c$ is a composition series of $M$ over $R$ of length $n$.
+\end{definition}
+
+\begin{definition}[Length of a module]\label{module_length}
+    % @doc Jordan-Holder length of a finite-length left module `M` over `R` · least natural length of a composition series of `M`, equal to the common length of all composition series
+    % @render \ell_{#1}(#2)
+    $\ModuleLength{R}{M}=
+        \inters{\{n\in\naturals\mid
+            \text{there exists $c$ such that
+                $c$ is a composition series of $M$ over $R$ of length $n$}\}}$.
+\end{definition}
+
+\begin{proposition}[Length specification for finite-length modules]\label{module_length_spec}
+    Suppose $M$ has finite length over $R$.
+    Let $l=\ModuleLength{R}{M}$.
+    Then
+    \begin{enumerate}
+        \item $l\in\naturals$
+        \item there exists $c$ such that $c$ is a composition series of $M$ over $R$ of length $l$
+        \item for every $n\in\naturals$ such that
+            (there exists $c$ such that $c$ is a composition series of $M$ over $R$ of length $n$)
+            we have $l\natLe n$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Let $S=\{n\in\naturals\mid
+        \text{there exists $c$ such that $c$ is a composition series of $M$ over $R$ of length $n$}\}$.
+    Take $n_0\in\naturals$ such that there exists $c$ such that
+        $c$ is a composition series of $M$ over $R$ of length $n_0$ by \obv{finite_length_module}.
+    $n_0\in S$ by \auto.
+    $S\neq\emptyset$ by \auto{emptyset}.
+    Show that for every $n\in S$ we have $n$ is an ordinal.
+    \begin{subproof}
+        Fix $n\in S$.
+        $n\in\naturals$ by \auto.
+        Follows by \obv{natural_number_is_ordinal}.
+    \end{subproof}
+    $l=\inters{S}$ by \obv{module_length}.
+    $l\in S$ by \auto{inters_of_ordinals_elem}.
+    $l\in\naturals$ by \auto.
+    For every $n\in S$ we have $l\natLe n$ by \auto{inters_of_ordinals_subseteq}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Extending a composition series by one simple quotient]\label{composition_series_append_step}
+    Let $R$ be a ring and $M$ be a left module over $R$.
+    Suppose $N$ is a submodule of $M$ over $R$.
+    Suppose $N\neq\carrier[M]$ and
+        for every $L$ such that ($L$ is a submodule of $M$ over $R$ and $N\subseteq L$)
+            we have $L=N$ or $L=\carrier[M]$.
+    Suppose $c$ is a composition series of $\InducedSubmodule{R}{M}{N}$ over $R$ of length $n$.
+    Then there exists $d$ such that $d$ is a composition series of $M$ over $R$ of length $\suc{n}$.
+\end{lemma}
+\begin{proof}
+    Let $P=\InducedSubmodule{R}{M}{N}$.
+    $P$ is a left module over $R$ and $\carrier[P]=N$ by
+        \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+    $n\in\naturals$ and $c\in\funs{\suc{n}}{\pow{\carrier[P]}}$ and
+        $c(0)=\{\vectorZero[P]\}$ and $c(n)=N$ by \obv{composition_series}.
+    $\suc{n}\in\naturals$ and $\natPlusTwo{n}\in\naturals$ by \obv{omega_successor}.
+    $\vectorZero[P]=\vectorZero[M]$ by
+        \auto{induced_submodule_fields,subgroup_structure_neutral,
+            module_additive_group_fields,module_additive_group_is_group,
+            submodule_additive_subgroup}.
+    $N\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+    $\carrier[M]$ is a submodule of $M$ over $R$ by \obv{module_carrier_submodule}.
+    Let $d=\graphOnDomainOp{\natPlusTwo{n}}{k}{\Apply{\logicalIfSetOp}{k=\suc{n},\carrier[M],c(k)}}$.
+    Show that for every $k\in\natPlusTwo{n}$ we have
+        $\Apply{\logicalIfSetOp}{k=\suc{n},\carrier[M],c(k)}\in\pow{\carrier[M]}$ and
+        $\Apply{\logicalIfSetOp}{k=\suc{n},\carrier[M],c(k)}$ is a submodule of $M$ over $R$.
+    \begin{subproof}
+        Fix $k\in\natPlusTwo{n}$.
+        $k=\suc{n}$ or $k\in\suc{n}$ by \obv{suc_iff}.
+        \begin{byCase}
+        \caseOf{$k=\suc{n}$.}
+            $\carrier[M]\in\pow{\carrier[M]}$ by \obv{powerset_intro,subseteq_refl}.
+            Follows by \auto{logical_if_set_true}.
+        \caseOf{$k\neq\suc{n}$.}
+            $k\in\suc{n}$ by \auto.
+            $c(k)$ is a submodule of $P$ over $R$ by \auto{composition_series}.
+            $c(k)$ is a submodule of $M$ over $R$ by \obv{submodule_of_induced_submodule_in_ambient}.
+            $c(k)\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+            $c(k)\in\pow{\carrier[M]}$ by \obv{powerset_intro}.
+            Follows by \auto{logical_if_set_false}.
+        \end{byCase}
+    \end{subproof}
+    $d\in\funs{\natPlusTwo{n}}{\pow{\carrier[M]}}$ by \auto{logical_graph_on_domain_type}.
+    For every $k\in\natPlusTwo{n}$ we have $d(k)$ is a submodule of $M$ over $R$ by
+        \auto{logical_graph_on_domain_apply}.
+    $0\neq\suc{n}$ by \auto{emptyset,suc_iff}.
+    $0\in\suc{n}$ by \auto{natural_number_is_ordinal,ordinal_empty_or_emptyset_elem,omega_empty,suc_iff}.
+    $0\in\natPlusTwo{n}$ and $\suc{n}\in\natPlusTwo{n}$ by \obv{suc_iff}.
+    $d(0)=\{\vectorZero[M]\}$ by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+    $d(\suc{n})=\carrier[M]$ by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+    Show that for every $k\in\suc{n}$ we have
+        $d(k)\subseteq d(\suc{k})$ and $d(k)\neq d(\suc{k})$ and
+        for every $L$ such that
+            ($L$ is a submodule of $M$ over $R$ and $d(k)\subseteq L$ and $L\subseteq d(\suc{k})$)
+            we have $L=d(k)$ or $L=d(\suc{k})$.
+    \begin{subproof}
+        Fix $k\in\suc{n}$.
+        $k\in\natPlusTwo{n}$ by \obv{suc_iff}.
+        $k$ is an ordinal and $n$ is an ordinal and $\suc{n}$ is an ordinal by
+            \obv{natural_number_is_ordinal,elem_of_ordinal_is_ordinal}.
+        $k\neq\suc{n}$ by \auto{in_irrefl}.
+        $d(k)=c(k)$ by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+        $k=n$ or $k\in n$ by \obv{suc_iff}.
+        \begin{byCase}
+        \caseOf{$k=n$.}
+            $d(k)=N$ and $d(\suc{k})=\carrier[M]$ by \auto.
+            Follows by \auto.
+        \caseOf{$k\in n$.}
+            $\suc{k}\natLe n$ by \obv{ordinal_suc_subseteq}.
+            $\suc{k}\in\suc{n}$ by \auto{suc_ordinal,ordinal_subseteq_implies_elem_or_eq,suc_iff}.
+            $\suc{k}\in\natPlusTwo{n}$ by \obv{suc_iff}.
+            $\suc{k}\neq\suc{n}$ by \auto{in_irrefl}.
+            $d(\suc{k})=c(\suc{k})$ by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+            $c(k)\subseteq c(\suc{k})$ and $c(k)\neq c(\suc{k})$ by \auto{composition_series}.
+            Show that for every $L$ such that
+                ($L$ is a submodule of $M$ over $R$ and $c(k)\subseteq L$ and $L\subseteq c(\suc{k})$)
+                we have $L=c(k)$ or $L=c(\suc{k})$.
+            \begin{subproof}
+                Fix $L$.
+                Assume $L$ is a submodule of $M$ over $R$ and $c(k)\subseteq L$ and $L\subseteq c(\suc{k})$.
+                $c(\suc{k})\subseteq N$ by \auto{composition_series,submodule_subseteq}.
+                $L\subseteq N$ by \obv{subseteq_transitive}.
+                $L$ is a submodule of $P$ over $R$ by \auto{submodule_of_induced_submodule}.
+                Follows by \auto{composition_series}.
+            \end{subproof}
+            Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    $d$ is a composition series of $M$ over $R$ of length $\suc{n}$ by \auto{composition_series}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Restricting a composition series to its penultimate term]\label{composition_series_prefix}
+    Let $R$ be a ring and $M$ be a left module over $R$.
+    Let $n\in\naturals$.
+    Suppose $c$ is a composition series of $M$ over $R$ of length $\suc{n}$.
+    Let $N=c(n)$ and $P=\InducedSubmodule{R}{M}{N}$.
+    Then
+    \begin{enumerate}
+        \item $N$ is a submodule of $M$ over $R$
+        \item $N\neq\carrier[M]$
+        \item $\QuotientModule{R}{M}{N}$ is a simple left module over $R$
+        \item $\restrl{c}{\suc{n}}$ is a composition series of $P$ over $R$ of length $n$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $\suc{n}\in\naturals$ and $\natPlusTwo{n}\in\naturals$ by \obv{omega_successor}.
+    $n\in\suc{n}$ and $n\in\natPlusTwo{n}$ by \obv{suc_iff}.
+    $N$ is a submodule of $M$ over $R$ by \auto{composition_series}.
+    $P$ is a left module over $R$ and $\carrier[P]=N$ by
+        \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+    $c(\suc{n})=\carrier[M]$ by \obv{composition_series}.
+    $N\subseteq\carrier[M]$ and $N\neq\carrier[M]$ by \auto{composition_series}.
+    Show that for every $L$ such that ($L$ is a submodule of $M$ over $R$ and $N\subseteq L$)
+        we have $L=N$ or $L=\carrier[M]$.
+    \begin{subproof}
+        Fix $L$.
+        Assume $L$ is a submodule of $M$ over $R$ and $N\subseteq L$.
+        $L\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+        Follows by \auto{composition_series}.
+    \end{subproof}
+    $\QuotientModule{R}{M}{N}$ is a simple left module over $R$ by
+        \auto{quotient_simple_iff_maximal_proper_submodule}.
+    Let $c'=\restrl{c}{\suc{n}}$.
+    $c\in\funs{\natPlusTwo{n}}{\pow{\carrier[M]}}$ by \obv{composition_series}.
+    $c$ is a function and $\dom{c}=\natPlusTwo{n}$ by \obv{funs_elim}.
+    $\suc{n}\natLe\natPlusTwo{n}$ by \auto{subseteq,suc_iff}.
+    Show that for every $k\in\suc{n}$ we have $c(k)\subseteq N$.
+    \begin{subproof}
+        Let $U=\{j\in\naturals\mid
+            \text{if $j\in\suc{n}$ then
+                for every $a\in\suc{n}$ such that $a\natLe j$ we have $c(a)\subseteq c(j)$}\}$.
+        Show that $0\in U$.
+        \begin{subproof}
+            $0\in\naturals$ by notion.
+            Show that if $0\in\suc{n}$ then
+                for every $a\in\suc{n}$ such that $a\natLe 0$ we have $c(a)\subseteq c(0)$.
+            \begin{subproof}
+                Assume $0\in\suc{n}$.
+                Fix $a\in\suc{n}$.
+                Assume $a\natLe 0$.
+                $a=0$ by \obv{subseteq_emptyset_iff}.
+                Follows by \obv{subseteq_refl}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Show that for every $j\in U$ we have $\suc{j}\in U$.
+        \begin{subproof}
+            Fix $j\in U$.
+            $j\in\naturals$ by \auto.
+            $\suc{j}\in\naturals$ by \obv{omega_successor}.
+            Show that if $\suc{j}\in\suc{n}$ then
+                for every $a\in\suc{n}$ such that $a\natLe\suc{j}$ we have
+                    $c(a)\subseteq c(\suc{j})$.
+            \begin{subproof}
+                Assume $\suc{j}\in\suc{n}$.
+                $j$ is an ordinal and $n$ is an ordinal and $\suc{j}$ is an ordinal and
+                    $\suc{n}$ is an ordinal by \obv{natural_number_is_ordinal}.
+                $j\in\suc{j}$ by \obv{suc_iff}.
+                $\suc{j}\natLe n$ by \auto{suc_iff,ordinal_elem_implies_subseteq,subseteq_refl}.
+                $j\in n$ by \auto{subseteq}.
+                $j\in\suc{n}$ by \obv{suc_iff}.
+                $c(j)\subseteq c(\suc{j})$ by \auto{composition_series}.
+                Fix $a\in\suc{n}$.
+                Assume $a\natLe\suc{j}$.
+                $a$ is an ordinal by \obv{elem_of_ordinal_is_ordinal}.
+                $a=\suc{j}$ or $a\in\suc{j}$ by \obv{ordinal_subseteq_implies_elem_or_eq}.
+                \begin{byCase}
+                \caseOf{$a=\suc{j}$.}
+                    Follows by \obv{subseteq_refl}.
+                \caseOf{$a\in\suc{j}$.}
+                    $a\natLe j$ by \auto{suc_iff,ordinal_elem_implies_subseteq,subseteq_refl}.
+                    $c(a)\subseteq c(j)$ by \auto.
+                    Follows by \obv{subseteq_transitive}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        $n\in U$ by \auto{omega_minimal,inductive_set,subseteq}.
+        Fix $k\in\suc{n}$.
+        $k$ is an ordinal and $n$ is an ordinal by
+            \obv{natural_number_is_ordinal,elem_of_ordinal_is_ordinal}.
+        $k\natLe n$ by \auto{suc_iff,ordinal_elem_implies_subseteq,subseteq_refl}.
+        Follows by \auto.
+    \end{subproof}
+    $c'\in\funs{\suc{n}}{\pow{\carrier[M]}}$ by \auto{funs_restrl}.
+    $c'$ is a function and $\dom{c'}=\suc{n}$ by \obv{funs_elim}.
+    Show that $\ran{c'}\subseteq\pow{\carrier[P]}$.
+    \begin{subproof}
+        Show that for every $y\in\ran{c'}$ we have $y\in\pow{\carrier[P]}$.
+        \begin{subproof}
+            Fix $y\in\ran{c'}$.
+            Take $k$ such that $(k,y)\in c'$ by \obv{ran_iff}.
+            $k\in\suc{n}$ by \auto{dom_iff}.
+            $y=c'(k)$ by \auto{function_apply_intro}.
+            $c'(k)=c(k)$ by \auto{restrl_of_function_apply}.
+            $c(k)\subseteq N$ by \auto.
+            Follows by \obv{powerset_intro}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $c'\in\funs{\suc{n}}{\pow{\carrier[P]}}$ by \obv{funs_codom_subseteq}.
+    $0\in\suc{n}$ by
+        \auto{natural_number_is_ordinal,ordinal_empty_or_emptyset_elem,omega_empty,suc_iff}.
+    $\vectorZero[P]=\vectorZero[M]$ by
+        \auto{induced_submodule_fields,subgroup_structure_neutral,
+            module_additive_group_fields,module_additive_group_is_group,
+            submodule_additive_subgroup}.
+    $c'(0)=\{\vectorZero[P]\}$ and $c'(n)=N$ by
+        \auto{restrl_of_function_apply,composition_series}.
+    Show that for every $k\in\suc{n}$ we have $c'(k)$ is a submodule of $P$ over $R$.
+    \begin{subproof}
+        Fix $k\in\suc{n}$.
+        $k\in\natPlusTwo{n}$ by \obv{suc_iff}.
+        $c'(k)=c(k)$ by \auto{restrl_of_function_apply}.
+        $c(k)$ is a submodule of $M$ over $R$ by \auto{composition_series}.
+        $c(k)\subseteq N$ by \auto.
+        Follows by \auto{submodule_of_induced_submodule}.
+    \end{subproof}
+    Show that for every $k\in n$ we have
+        $c'(k)\subseteq c'(\suc{k})$ and $c'(k)\neq c'(\suc{k})$ and
+        for every $L$ such that
+            ($L$ is a submodule of $P$ over $R$ and $c'(k)\subseteq L$ and $L\subseteq c'(\suc{k})$)
+            we have $L=c'(k)$ or $L=c'(\suc{k})$.
+    \begin{subproof}
+        Fix $k\in n$.
+        $k\in\suc{n}$ by \obv{suc_iff}.
+        $k\in\natPlusTwo{n}$ by \obv{suc_iff}.
+        $k$ is an ordinal and $n$ is an ordinal by
+            \obv{natural_number_is_ordinal,elem_of_ordinal_is_ordinal}.
+        $\suc{k}\natLe n$ by \obv{ordinal_suc_subseteq}.
+        $\suc{k}\in\suc{n}$ by \auto{suc_ordinal,ordinal_subseteq_implies_elem_or_eq,suc_iff}.
+        $\suc{k}\in\natPlusTwo{n}$ by \obv{suc_iff}.
+        $c'(k)=c(k)$ and $c'(\suc{k})=c(\suc{k})$ by \auto{restrl_of_function_apply}.
+        $c(k)\subseteq c(\suc{k})$ and $c(k)\neq c(\suc{k})$ by \auto{composition_series}.
+        Show that for every $L$ such that
+            ($L$ is a submodule of $P$ over $R$ and $c(k)\subseteq L$ and $L\subseteq c(\suc{k})$)
+            we have $L=c(k)$ or $L=c(\suc{k})$.
+        \begin{subproof}
+            Fix $L$.
+            Assume $L$ is a submodule of $P$ over $R$ and $c(k)\subseteq L$ and $L\subseteq c(\suc{k})$.
+            $L$ is a submodule of $M$ over $R$ by \obv{submodule_of_induced_submodule_in_ambient}.
+            Follows by \auto{composition_series}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $c'$ is a composition series of $P$ over $R$ of length $n$ by \auto{composition_series}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Submodule sum absorption when left is contained in right]\label{submodule_sum_eq_right_of_subseteq}
+    Let $R$ be a ring and $M$ be a left module over $R$.
+    Suppose $A$ is a submodule of $M$ over $R$ and $B$ is a submodule of $M$ over $R$.
+    Suppose $A\subseteq B$.
+    Then $\submoduleSum{R}{M}{A}{B}=B$.
+\end{lemma}
+\begin{proof}
+    $B\subseteq\submoduleSum{R}{M}{A}{B}$ by \obv{submodule_sum_right}.
+    Show that for every $x\in\submoduleSum{R}{M}{A}{B}$ we have $x\in B$.
+    \begin{subproof}
+        Fix $x\in\submoduleSum{R}{M}{A}{B}$.
+        Take $a\in A$ such that there exists $b\in B$ such that
+            $x=\vectorAdd[M](a,b)$ by \auto{submodule_sum_iff}.
+        Take $b\in B$ such that $x=\vectorAdd[M](a,b)$.
+        $a\in B$ by \obv{subseteq}.
+        Follows by \auto{submodule_expanded_iff}.
+    \end{subproof}
+    $\submoduleSum{R}{M}{A}{B}\subseteq B$ by \obv{subseteq}.
+    Follows by \obv{subseteq_antisymmetric}.
+\end{proof}
+
+\begin{theorem}[Finite length iff Noetherian and Artinian]\label{finite_length_iff_noetherian_and_artinian}
+    Let $R$ be a ring and $M$ be a left module over $R$.
+    Then $M$ has finite length over $R$ iff
+        ($M$ is a Noetherian left module over $R$ and $M$ is an Artinian left module over $R$).
+\end{theorem}
+\begin{proof}
+    Show that if $M$ has finite length over $R$ then
+        $M$ is a Noetherian left module over $R$ and $M$ is an Artinian left module over $R$.
+    \begin{subproof}
+        Let $W=\{n\in\naturals\mid
+            \text{for every $X$ such that $X$ is a left module over $R$ and
+                (there exists $c$ such that $c$ is a composition series of $X$ over $R$ of length $n$)
+                we have $X$ is a Noetherian left module over $R$ and $X$ is an Artinian left module over $R$}\}$.
+        Show that $0\in W$.
+        \begin{subproof}
+            $0\in\naturals$ by notion.
+            Show that for every $X$ such that $X$ is a left module over $R$ and
+                (there exists $c$ such that $c$ is a composition series of $X$ over $R$ of length $0$)
+                we have $X$ is a Noetherian left module over $R$ and $X$ is an Artinian left module over $R$.
+            \begin{subproof}
+                Fix $X$.
+                Assume $X$ is a left module over $R$ and
+                    there exists $c$ such that $c$ is a composition series of $X$ over $R$ of length $0$.
+                Take $c$ such that $c$ is a composition series of $X$ over $R$ of length $0$.
+                $\carrier[X]=\{\vectorZero[X]\}$ by \auto{composition_series}.
+                Show that for every $A$ such that $A$ is a submodule of $X$ over $R$ we have
+                    $A=\{\vectorZero[X]\}$.
+                \begin{subproof}
+                    Fix $A$.
+                    Assume $A$ is a submodule of $X$ over $R$.
+                    $A\subseteq\{\vectorZero[X]\}$ by \auto{submodule_subseteq}.
+                    $\vectorZero[X]\in A$ by \auto{submodule_expanded_iff}.
+                    $\{\vectorZero[X]\}\subseteq A$ by \auto{subseteq,singleton_iff}.
+                    Follows by \obv{subseteq_antisymmetric}.
+                \end{subproof}
+                $X$ is a Noetherian left module over $R$ by
+                    \auto{noetherian_module,omega_empty}.
+                $X$ is an Artinian left module over $R$ by
+                    \auto{artinian_module,omega_empty}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Show that for every $n\in W$ we have $\suc{n}\in W$.
+        \begin{subproof}
+            Fix $n\in W$.
+            $n\in\naturals$ by \auto.
+            $\suc{n}\in\naturals$ by \obv{omega_successor}.
+            Show that for every $X$ such that $X$ is a left module over $R$ and
+                (there exists $c$ such that $c$ is a composition series of $X$ over $R$ of length $\suc{n}$)
+                we have $X$ is a Noetherian left module over $R$ and $X$ is an Artinian left module over $R$.
+            \begin{subproof}
+                Fix $X$.
+                Assume $X$ is a left module over $R$ and
+                    there exists $c$ such that $c$ is a composition series of $X$ over $R$ of length $\suc{n}$.
+                Take $c$ such that $c$ is a composition series of $X$ over $R$ of length $\suc{n}$.
+                Let $N=c(n)$ and $P=\InducedSubmodule{R}{X}{N}$.
+                $N$ is a submodule of $X$ over $R$ and
+                    $\QuotientModule{R}{X}{N}$ is a simple left module over $R$ and
+                    $\restrl{c}{\suc{n}}$ is a composition series of $P$ over $R$ of length $n$ by
+                    \auto{composition_series_prefix}.
+                $P$ is a left module over $R$ by \obv{induced_submodule_is_exact}.
+                $\QuotientModule{R}{X}{N}$ is a Noetherian left module over $R$ and
+                    $\QuotientModule{R}{X}{N}$ is an Artinian left module over $R$ by
+                    \obv{simple_module_is_noetherian_and_artinian}.
+                $P$ is a Noetherian left module over $R$ and $P$ is an Artinian left module over $R$ by \auto.
+                Follows by \obv{noetherian_module_short_exact_iff,artinian_module_short_exact_iff}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Assume $M$ has finite length over $R$.
+        Take $n\in\naturals$ such that there exists $c$ such that
+            $c$ is a composition series of $M$ over $R$ of length $n$ by \obv{finite_length_module}.
+        $n\in W$ by \auto{omega_minimal,inductive_set,subseteq}.
+        Follows by \auto.
+    \end{subproof}
+    Show that if $M$ is a Noetherian left module over $R$ and $M$ is an Artinian left module over $R$
+        then $M$ has finite length over $R$.
+    \begin{subproof}
+        Assume $M$ is a Noetherian left module over $R$ and $M$ is an Artinian left module over $R$.
+        Let $B=\{N\in\pow{\carrier[M]}\mid
+            \text{$N$ is a submodule of $M$ over $R$ and
+                it is not the case that $\InducedSubmodule{R}{M}{N}$ has finite length over $R$}\}$.
+        Show that $B=\emptyset$.
+        \begin{subproof}
+            Show that it is not the case that $B\neq\emptyset$.
+            \begin{subproof}
+                Assume $B\neq\emptyset$.
+                $B\subseteq\pow{\carrier[M]}$ by \auto{subseteq}.
+                For every $A\in B$ we have $A$ is a submodule of $M$ over $R$ by \auto.
+                Take $N_0\in B$ such that for every $A\in B$ such that $A\subseteq N_0$ we have $A=N_0$
+                    by \auto{artinian_module_iff_minimal_condition}.
+                $N_0$ is a submodule of $M$ over $R$ by \auto.
+                Let $P_0=\InducedSubmodule{R}{M}{N_0}$.
+                $P_0$ is a left module over $R$ and $\carrier[P_0]=N_0$ by
+                    \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+                $\vectorZero[P_0]=\vectorZero[M]$ by
+                    \auto{induced_submodule_fields,subgroup_structure_neutral,
+                        module_additive_group_fields,module_additive_group_is_group,
+                        submodule_additive_subgroup}.
+                Show that $N_0\neq\{\vectorZero[M]\}$.
+                \begin{subproof}
+                    Assume $N_0=\{\vectorZero[M]\}$.
+                    Let $c_0=\graphOnDomainOp{\Fin{1}}{k}{\{\vectorZero[M]\}}$.
+                    $0\in\naturals$ and $1\in\naturals$ by \obv{omega_empty,omega_successor}.
+                    $N_0\in\pow{\carrier[P_0]}$ by \obv{powerset_intro,subseteq_refl}.
+                    $c_0\in\funs{\Fin{1}}{\pow{\carrier[P_0]}}$ by \auto{logical_graph_on_domain_type}.
+                    $0\in\Fin{1}$ by \obv{suc_iff}.
+                    $c_0(0)=\{\vectorZero[P_0]\}$ and $c_0(0)=\carrier[P_0]$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    For every $k\in\Fin{1}$ we have $c_0(k)$ is a submodule of $P_0$ over $R$ by
+                        \auto{logical_graph_on_domain_apply,module_carrier_submodule}.
+                    For every $k\in 0$ we have $c_0(k)\subseteq c_0(\suc{k})$ and $c_0(k)\neq c_0(\suc{k})$ and
+                        for every $L$ such that
+                            ($L$ is a submodule of $P_0$ over $R$ and $c_0(k)\subseteq L$ and $L\subseteq c_0(\suc{k})$)
+                            we have $L=c_0(k)$ or $L=c_0(\suc{k})$ by \auto{emptyset}.
+                    $c_0$ is a composition series of $P_0$ over $R$ of length $0$ by \auto{composition_series}.
+                    $P_0$ has finite length over $R$ by \auto{finite_length_module}.
+                    Contradiction.
+                \end{subproof}
+                Let $U=\{A\in\pow{\carrier[M]}\mid
+                    \text{$A$ is a submodule of $M$ over $R$ and $A\subseteq N_0$ and $A\neq N_0$}\}$.
+                $U\subseteq\pow{\carrier[M]}$ by \auto{subseteq}.
+                $\{\vectorZero[M]\}$ is a submodule of $M$ over $R$ by \auto{zero_submodule,trivial_subgroup_carrier,module_additive_group_fields}.
+                $\vectorZero[M]\in N_0$ by \auto{submodule_expanded_iff}.
+                $\{\vectorZero[M]\}\subseteq N_0$ by \auto{subseteq,singleton_iff}.
+                $\{\vectorZero[M]\}\in U$ by \auto{submodule_subseteq,powerset_intro}.
+                $U\neq\emptyset$ by \auto{emptyset}.
+                For every $A\in U$ we have $A$ is a submodule of $M$ over $R$ by \auto.
+                Take $N_1\in U$ such that for every $A\in U$ such that $N_1\subseteq A$ we have $A=N_1$
+                    by \auto{noetherian_module_iff_maximal_condition}.
+                $N_1$ is a submodule of $M$ over $R$ and $N_1\subseteq N_0$ and $N_1\neq N_0$ by \auto.
+                $N_1\notin B$ by \auto.
+                $N_1\in\pow{\carrier[M]}$ by \auto{submodule_subseteq,powerset_intro}.
+                $\InducedSubmodule{R}{M}{N_1}$ has finite length over $R$ by \auto.
+                $\InducedSubmodule{R}{P_0}{N_1}=\InducedSubmodule{R}{M}{N_1}$ by
+                    \auto{iterated_induced_submodule}.
+                Take $n\in\naturals$ such that there exists $c$ such that
+                    $c$ is a composition series of $\InducedSubmodule{R}{P_0}{N_1}$ over $R$ of length $n$
+                    by \auto{finite_length_module}.
+                Take $c$ such that
+                    $c$ is a composition series of $\InducedSubmodule{R}{P_0}{N_1}$ over $R$ of length $n$.
+                $N_1$ is a submodule of $P_0$ over $R$ by \auto{submodule_of_induced_submodule}.
+                Show that for every $L$ such that ($L$ is a submodule of $P_0$ over $R$ and $N_1\subseteq L$)
+                    we have $L=N_1$ or $L=\carrier[P_0]$.
+                \begin{subproof}
+                    Fix $L$.
+                    Assume $L$ is a submodule of $P_0$ over $R$ and $N_1\subseteq L$.
+                    $L$ is a submodule of $M$ over $R$ by \obv{submodule_of_induced_submodule_in_ambient}.
+                    $L\subseteq N_0$ by \obv{submodule_subseteq}.
+                    \begin{byCase}
+                    \caseOf{$L=N_0$.}
+                        Follows by \auto.
+                    \caseOf{$L\neq N_0$.}
+                        $L\in U$ by \auto{submodule_subseteq,powerset_intro}.
+                        Follows by \auto.
+                    \end{byCase}
+                \end{subproof}
+                Take $d$ such that $d$ is a composition series of $P_0$ over $R$ of length $\suc{n}$ by
+                    \auto{composition_series_append_step}.
+                $\suc{n}\in\naturals$ by \obv{omega_successor}.
+                $P_0$ has finite length over $R$ by \auto{finite_length_module}.
+                Contradiction.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        $\carrier[M]$ is a submodule of $M$ over $R$ and $\carrier[M]\in\pow{\carrier[M]}$ by
+            \obv{module_carrier_submodule,powerset_intro,subseteq_refl}.
+        $\carrier[M]\notin B$ by \auto{emptyset}.
+        $\InducedSubmodule{R}{M}{\carrier[M]}$ has finite length over $R$ by \auto.
+        Take $n\in\naturals$ such that there exists $c$ such that
+            $c$ is a composition series of $\InducedSubmodule{R}{M}{\carrier[M]}$ over $R$ of length $n$
+            by \obv{finite_length_module}.
+        Take $c$ such that
+            $c$ is a composition series of $\InducedSubmodule{R}{M}{\carrier[M]}$ over $R$ of length $n$.
+        Let $P=\InducedSubmodule{R}{M}{\carrier[M]}$.
+        $\carrier[P]=\carrier[M]$ by \obv{induced_submodule_carrier}.
+        $\vectorZero[P]=\vectorZero[M]$ by
+            \auto{induced_submodule_fields,subgroup_structure_neutral,
+                module_additive_group_fields,module_additive_group_is_group,
+                submodule_additive_subgroup}.
+        For every set $A$ we have $A$ is a submodule of $P$ over $R$ iff
+            $A$ is a submodule of $M$ over $R$ by
+            \auto{submodule_of_induced_submodule,submodule_of_induced_submodule_in_ambient,submodule_subseteq}.
+        $c$ is a composition series of $M$ over $R$ of length $n$ by \auto{composition_series}.
+        Follows by \auto{finite_length_module}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Modular intersection step for a simple interval]\label{composition_series_intersection_step}
+    Let $R$ be a ring and $M$ be a left module over $R$.
+    Suppose $A$ is a submodule of $M$ over $R$ and $B$ is a submodule of $M$ over $R$ and
+        $N$ is a submodule of $M$ over $R$.
+    Suppose $A\subseteq B$ and $A\neq B$ and
+        for every $L$ such that ($L$ is a submodule of $M$ over $R$ and $A\subseteq L$ and $L\subseteq B$)
+            we have $L=A$ or $L=B$.
+    Then $A\inter N=B\inter N$ or
+        ($A\inter N\neq B\inter N$ and
+            $\submoduleSum{R}{M}{A}{B\inter N}=B$ and
+            for every $K$ such that
+                ($K$ is a submodule of $M$ over $R$ and $A\inter N\subseteq K$ and $K\subseteq B\inter N$)
+                we have $K=A\inter N$ or $K=B\inter N$).
+\end{lemma}
+\begin{proof}
+    $A\inter N$ is a submodule of $M$ over $R$ and $B\inter N$ is a submodule of $M$ over $R$ by
+        \obv{submodule_intersection}.
+    $A\inter N\subseteq B\inter N$ by \auto{subseteq,inter}.
+    Let $S=\submoduleSum{R}{M}{A}{B\inter N}$.
+    $S$ is a submodule of $M$ over $R$ by \obv{submodule_sum_is_submodule}.
+    $A\subseteq S$ by \obv{submodule_sum_left}.
+    $B\inter N\subseteq B$ by \obv{inter_subseteq_left}.
+    Show that $S\subseteq B$.
+    \begin{subproof}
+        Show that for every $x\in S$ we have $x\in B$.
+        \begin{subproof}
+            Fix $x\in S$.
+            Take $a\in A$ such that there exists $u\in B\inter N$ such that
+                $x=\vectorAdd[M](a,u)$ by \auto{submodule_sum_iff}.
+            Take $u\in B\inter N$ such that $x=\vectorAdd[M](a,u)$.
+            $a\in B$ and $u\in B$ by \obv{subseteq}.
+            Follows by \auto{submodule_expanded_iff}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $S=A$ or $S=B$ by \auto.
+    \begin{byCase}
+    \caseOf{$S=A$.}
+        $B\inter N\subseteq S$ by \obv{submodule_sum_right}.
+        $B\inter N\subseteq A$ by \auto.
+        $B\inter N\subseteq A\inter N$ by \auto{subseteq,inter}.
+        $A\inter N=B\inter N$ by \obv{subseteq_antisymmetric}.
+        Follows by \auto.
+    \caseOf{$S=B$.}
+        Show that $A\inter N\neq B\inter N$.
+        \begin{subproof}
+            Assume $A\inter N=B\inter N$.
+            $B\inter N\subseteq A$ by \auto{inter_subseteq_left}.
+            Show that $S\subseteq A$.
+            \begin{subproof}
+                Show that for every $x\in S$ we have $x\in A$.
+                \begin{subproof}
+                    Fix $x\in S$.
+                    Take $a\in A$ such that there exists $u\in B\inter N$ such that
+                        $x=\vectorAdd[M](a,u)$ by \auto{submodule_sum_iff}.
+                    Take $u\in B\inter N$ such that $x=\vectorAdd[M](a,u)$.
+                    $u\in A$ by \obv{subseteq}.
+                    Follows by \auto{submodule_expanded_iff}.
+                \end{subproof}
+                Follows by \obv{subseteq}.
+            \end{subproof}
+            $B\subseteq A$ by \auto.
+            $A=B$ by \obv{subseteq_antisymmetric}.
+            Contradiction.
+        \end{subproof}
+        Show that for every $K$ such that
+            ($K$ is a submodule of $M$ over $R$ and $A\inter N\subseteq K$ and $K\subseteq B\inter N$)
+            we have $K=A\inter N$ or $K=B\inter N$.
+        \begin{subproof}
+            Fix $K$.
+            Assume $K$ is a submodule of $M$ over $R$ and $A\inter N\subseteq K$ and $K\subseteq B\inter N$.
+            Let $T=\submoduleSum{R}{M}{A}{K}$.
+            $T$ is a submodule of $M$ over $R$ by \obv{submodule_sum_is_submodule}.
+            $A\subseteq T$ by \obv{submodule_sum_left}.
+            $K\subseteq B$ by \obv{subseteq_transitive}.
+            Show that $T\subseteq B$.
+            \begin{subproof}
+                Show that for every $x\in T$ we have $x\in B$.
+                \begin{subproof}
+                    Fix $x\in T$.
+                    Take $a\in A$ such that there exists $k\in K$ such that
+                        $x=\vectorAdd[M](a,k)$ by \auto{submodule_sum_iff}.
+                    Take $k\in K$ such that $x=\vectorAdd[M](a,k)$.
+                    $a\in B$ and $k\in B$ by \obv{subseteq}.
+                    Follows by \auto{submodule_expanded_iff}.
+                \end{subproof}
+                Follows by \obv{subseteq}.
+            \end{subproof}
+            $T=A$ or $T=B$ by \auto.
+            \begin{byCase}
+            \caseOf{$T=A$.}
+                $K\subseteq T$ by \obv{submodule_sum_right}.
+                $K\subseteq A$ by \auto.
+                $K\subseteq N$ by \auto{inter_subseteq_right,subseteq_transitive}.
+                $K\subseteq A\inter N$ by \auto{subseteq,inter}.
+                $K=A\inter N$ by \obv{subseteq_antisymmetric}.
+                Follows by \auto.
+            \caseOf{$T=B$.}
+                Show that $B\inter N\subseteq K$.
+                \begin{subproof}
+                    Show that for every $x\in B\inter N$ we have $x\in K$.
+                    \begin{subproof}
+                        Fix $x\in B\inter N$.
+                        $x\in B$ and $x\in N$ by \obv{inter_elim_left,inter_elim_right}.
+                        $x\in T$ by \auto.
+                        Take $a\in A$ such that there exists $k\in K$ such that
+                            $x=\vectorAdd[M](a,k)$ by \auto{submodule_sum_iff}.
+                        Take $k\in K$ such that $x=\vectorAdd[M](a,k)$.
+                        $A\subseteq\carrier[M]$ and $K\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+                        $a\in\carrier[M]$ and $k\in\carrier[M]$ by \obv{subseteq}.
+                        $k\in N$ by \auto{inter_subseteq_right,subseteq_transitive,subseteq}.
+                        $\vectorNeg[M](k)\in N$ and $\vectorNeg[M](k)\in\carrier[M]$ by
+                            \auto{submodule_expanded_iff,group_inverse_type,module_is_group}.
+                        $\vectorAdd[M](x,\vectorNeg[M](k))\in N$ by \auto{submodule_expanded_iff}.
+                        $\vectorAdd[M](x,\vectorNeg[M](k))
+                            =\vectorAdd[M](a,\vectorAdd[M](k,\vectorNeg[M](k)))$ by
+                            \auto{monoid_assoc,group_is_monoid,module_is_group}.
+                        $\vectorAdd[M](k,\vectorNeg[M](k))=\vectorZero[M]$ by
+                            \auto{group_inverse_right,module_is_group}.
+                        $\vectorAdd[M](a,\vectorZero[M])=a$ by
+                            \auto{module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma}.
+                        $a\in N$ by \auto.
+                        $a\in A\inter N$ by \obv{inter_intro}.
+                        $a\in K$ by \obv{subseteq}.
+                        Follows by \auto{submodule_expanded_iff}.
+                    \end{subproof}
+                    Follows by \obv{subseteq}.
+                \end{subproof}
+                $K=B\inter N$ by \obv{subseteq_antisymmetric}.
+                Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto.
+    \end{byCase}
+\end{proof}
+
+\begin{lemma}[Submodules of a finite-length module have strictly shorter series when proper]\label{proper_submodule_shorter_composition_series}
+    Let $R$ be a ring and $n\in\naturals$.
+    Let $M$ be a left module over $R$.
+    Suppose there exists $c$ such that $c$ is a composition series of $M$ over $R$ of length $n$.
+    Suppose $N$ is a submodule of $M$ over $R$.
+    Then there exists $m\in\naturals$ such that
+        \begin{enumerate}
+            \item $m\natLe n$
+            \item if $N\neq\carrier[M]$ then $m\in n$
+            \item there exists $d$ such that
+                $d$ is a composition series of $\InducedSubmodule{R}{M}{N}$ over $R$ of length $m$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $W=\{k\in\naturals\mid
+        \text{for every $X$ such that $X$ is a left module over $R$ and
+            (there exists $c$ such that $c$ is a composition series of $X$ over $R$ of length $k$)
+            we have for every $Y$ such that $Y$ is a submodule of $X$ over $R$
+                there exists $m\in\naturals$ such that
+                    $m\natLe k$ and (if $Y\neq\carrier[X]$ then $m\in k$) and
+                    there exists $d$ such that
+                        $d$ is a composition series of $\InducedSubmodule{R}{X}{Y}$ over $R$ of length $m$}\}$.
+    Show that $0\in W$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that for every $X$ such that $X$ is a left module over $R$ and
+            (there exists $c$ such that $c$ is a composition series of $X$ over $R$ of length $0$)
+            we have for every $Y$ such that $Y$ is a submodule of $X$ over $R$
+                there exists $m\in\naturals$ such that
+                    $m\natLe 0$ and (if $Y\neq\carrier[X]$ then $m\in 0$) and
+                    there exists $d$ such that
+                        $d$ is a composition series of $\InducedSubmodule{R}{X}{Y}$ over $R$ of length $m$.
+        \begin{subproof}
+            Fix $X$.
+            Assume $X$ is a left module over $R$ and
+                there exists $c$ such that $c$ is a composition series of $X$ over $R$ of length $0$.
+            Take $c$ such that $c$ is a composition series of $X$ over $R$ of length $0$.
+            $\carrier[X]=\{\vectorZero[X]\}$ by \auto{composition_series}.
+            Fix $Y$.
+            Assume $Y$ is a submodule of $X$ over $R$.
+            $Y\subseteq\{\vectorZero[X]\}$ by \auto{submodule_subseteq}.
+            $\vectorZero[X]\in Y$ by \auto{submodule_expanded_iff}.
+            $\{\vectorZero[X]\}\subseteq Y$ by \auto{subseteq,singleton_iff}.
+            $Y=\carrier[X]$ by \auto{subseteq_antisymmetric}.
+            Let $P=\InducedSubmodule{R}{X}{Y}$.
+            $P$ is a left module over $R$ and $\carrier[P]=Y$ by
+                \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+            $\vectorZero[P]=\vectorZero[X]$ by
+                \auto{induced_submodule_fields,subgroup_structure_neutral,
+                    module_additive_group_fields,module_additive_group_is_group,
+                    submodule_additive_subgroup}.
+            $c$ is a composition series of $P$ over $R$ of length $0$ by
+                \auto{composition_series,submodule_of_induced_submodule,submodule_of_induced_submodule_in_ambient,submodule_subseteq}.
+            $0\natLe 0$ by \obv{subseteq_refl}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $k\in W$ we have $\suc{k}\in W$.
+    \begin{subproof}
+        Fix $k\in W$.
+        $k\in\naturals$ by \auto.
+        $\suc{k}\in\naturals$ by \obv{omega_successor}.
+        Show that for every $X$ such that $X$ is a left module over $R$ and
+            (there exists $c$ such that $c$ is a composition series of $X$ over $R$ of length $\suc{k}$)
+            we have for every $Y$ such that $Y$ is a submodule of $X$ over $R$
+                there exists $m\in\naturals$ such that
+                    $m\natLe\suc{k}$ and (if $Y\neq\carrier[X]$ then $m\in\suc{k}$) and
+                    there exists $d$ such that
+                        $d$ is a composition series of $\InducedSubmodule{R}{X}{Y}$ over $R$ of length $m$.
+        \begin{subproof}
+            Fix $X$.
+            Assume $X$ is a left module over $R$ and
+                there exists $c$ such that $c$ is a composition series of $X$ over $R$ of length $\suc{k}$.
+            Take $c$ such that $c$ is a composition series of $X$ over $R$ of length $\suc{k}$.
+            Let $A=c(k)$ and $P_A=\InducedSubmodule{R}{X}{A}$.
+            $A$ is a submodule of $X$ over $R$ and $A\neq\carrier[X]$ and
+                $\restrl{c}{\suc{k}}$ is a composition series of $P_A$ over $R$ of length $k$ by
+                \auto{composition_series_prefix}.
+            $P_A$ is a left module over $R$ and $\carrier[P_A]=A$ by
+                \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+            $k\in\suc{k}$ by \obv{suc_iff}.
+            $A\subseteq\carrier[X]$ and
+                for every $L$ such that ($L$ is a submodule of $X$ over $R$ and $A\subseteq L$ and $L\subseteq\carrier[X]$)
+                    we have $L=A$ or $L=\carrier[X]$ by \auto{composition_series}.
+            Fix $Y$.
+            Assume $Y$ is a submodule of $X$ over $R$.
+            $\carrier[X]$ is a submodule of $X$ over $R$ by \obv{module_carrier_submodule}.
+            $Y\subseteq\carrier[X]$ by \obv{submodule_subseteq}.
+            $\carrier[X]\inter Y=Y$ by \auto{setext,inter,subseteq}.
+            $A\inter Y$ is a submodule of $X$ over $R$ by \obv{submodule_intersection}.
+            $A\inter Y\subseteq A$ by \obv{inter_subseteq_left}.
+            $A\inter Y$ is a submodule of $P_A$ over $R$ by \auto{submodule_of_induced_submodule}.
+            Take $q\in\naturals$ such that
+                $q\natLe k$ and (if $A\inter Y\neq A$ then $q\in k$) and
+                there exists $d_0$ such that
+                    $d_0$ is a composition series of $\InducedSubmodule{R}{P_A}{A\inter Y}$ over $R$ of length $q$
+                by \auto.
+            Take $d_0$ such that
+                $d_0$ is a composition series of $\InducedSubmodule{R}{P_A}{A\inter Y}$ over $R$ of length $q$.
+            $\InducedSubmodule{R}{P_A}{A\inter Y}=\InducedSubmodule{R}{X}{A\inter Y}$ by
+                \auto{iterated_induced_submodule}.
+            $A\inter Y=Y$ or
+                ($A\inter Y\neq Y$ and
+                    $\submoduleSum{R}{X}{A}{Y}=\carrier[X]$ and
+                    for every $K$ such that
+                        ($K$ is a submodule of $X$ over $R$ and $A\inter Y\subseteq K$ and $K\subseteq Y$)
+                        we have $K=A\inter Y$ or $K=Y$) by
+                \auto{composition_series_intersection_step}.
+            \begin{byCase}
+            \caseOf{$A\inter Y=Y$.}
+                $q$ is an ordinal and $k$ is an ordinal and $\suc{k}$ is an ordinal by
+                    \obv{natural_number_is_ordinal}.
+                $q\in\suc{k}$ by \auto{suc_ordinal,ordinal_subseteq_implies_elem_or_eq,suc_iff}.
+                $q\natLe\suc{k}$ by \obv{ordinal_elem_implies_subseteq}.
+                Follows by \auto.
+            \caseOf{$A\inter Y\neq Y$ and
+                    $\submoduleSum{R}{X}{A}{Y}=\carrier[X]$ and
+                    for every $K$ such that
+                        ($K$ is a submodule of $X$ over $R$ and $A\inter Y\subseteq K$ and $K\subseteq Y$)
+                        we have $K=A\inter Y$ or $K=Y$.}
+                Let $P_Y=\InducedSubmodule{R}{X}{Y}$.
+                $P_Y$ is a left module over $R$ and $\carrier[P_Y]=Y$ by
+                    \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+                $A\inter Y\subseteq Y$ by \obv{inter_subseteq_right}.
+                $A\inter Y$ is a submodule of $P_Y$ over $R$ by \auto{submodule_of_induced_submodule}.
+                $\InducedSubmodule{R}{P_Y}{A\inter Y}=\InducedSubmodule{R}{X}{A\inter Y}$ by
+                    \auto{iterated_induced_submodule}.
+                Show that for every $L$ such that ($L$ is a submodule of $P_Y$ over $R$ and $A\inter Y\subseteq L$)
+                    we have $L=A\inter Y$ or $L=\carrier[P_Y]$.
+                \begin{subproof}
+                    Fix $L$.
+                    Assume $L$ is a submodule of $P_Y$ over $R$ and $A\inter Y\subseteq L$.
+                    $L$ is a submodule of $X$ over $R$ by \obv{submodule_of_induced_submodule_in_ambient}.
+                    $L\subseteq Y$ by \obv{submodule_subseteq}.
+                    Follows by \auto.
+                \end{subproof}
+                Take $d$ such that $d$ is a composition series of $P_Y$ over $R$ of length $\suc{q}$ by
+                    \auto{composition_series_append_step}.
+                $\suc{q}\in\naturals$ by \obv{omega_successor}.
+                $\suc{q}\natLe\suc{k}$ by \obv{natural_suc_subseteq_suc_iff}.
+                Show that if $Y\neq\carrier[X]$ then $\suc{q}\in\suc{k}$.
+                \begin{subproof}
+                    Assume $Y\neq\carrier[X]$.
+                    Show that $A\inter Y\neq A$.
+                    \begin{subproof}
+                        Assume $A\inter Y=A$.
+                        $A\subseteq Y$ by \auto{inter_subseteq_right}.
+                        $\submoduleSum{R}{X}{A}{Y}=Y$ by \obv{submodule_sum_eq_right_of_subseteq}.
+                        $Y=\carrier[X]$ by \auto.
+                        Contradiction.
+                    \end{subproof}
+                    $q\in k$ by \auto.
+                    $q$ is an ordinal and $k$ is an ordinal by \obv{natural_number_is_ordinal}.
+                    $\suc{q}\natLe k$ by \obv{ordinal_suc_subseteq}.
+                    Follows by \auto{suc_ordinal,ordinal_subseteq_implies_elem_or_eq,suc_iff}.
+                \end{subproof}
+                Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $n\in W$ by \auto{omega_minimal,inductive_set,subseteq}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Jordan-Holder length uniqueness]\label{jordan_holder_length_unique}
+    Suppose $c$ is a composition series of $M$ over $R$ of length $n$.
+    Then $M$ has finite length over $R$ and $n=\ModuleLength{R}{M}$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring and $M$ is a left module over $R$ and $n\in\naturals$ by \obv{composition_series}.
+    $M$ has finite length over $R$ by \auto{finite_length_module}.
+    $\ModuleLength{R}{M}\natLe n$ by \auto{module_length_spec}.
+    Show that for every $r\in\naturals$ we have for every $X$ such that $X$ is a left module over $R$ and
+        (there exists $d$ such that $d$ is a composition series of $X$ over $R$ of length $r$)
+        we have $r\natLe\ModuleLength{R}{X}$.
+    \begin{subproof}
+        Let $W=\{r\in\naturals\mid
+            \text{for every $X$ such that $X$ is a left module over $R$ and
+                (there exists $d$ such that $d$ is a composition series of $X$ over $R$ of length $r$)
+                we have $r\natLe\ModuleLength{R}{X}$}\}$.
+        Show that $0\in W$.
+        \begin{subproof}
+            $0\in\naturals$ by notion.
+            Follows by \auto{emptyset_subseteq}.
+        \end{subproof}
+        Show that for every $r\in W$ we have $\suc{r}\in W$.
+        \begin{subproof}
+            Fix $r\in W$.
+            $r\in\naturals$ by \auto.
+            $\suc{r}\in\naturals$ by \obv{omega_successor}.
+            Show that for every $X$ such that $X$ is a left module over $R$ and
+                (there exists $d$ such that $d$ is a composition series of $X$ over $R$ of length $\suc{r}$)
+                we have $\suc{r}\natLe\ModuleLength{R}{X}$.
+            \begin{subproof}
+                Fix $X$.
+                Assume $X$ is a left module over $R$ and
+                    there exists $d$ such that $d$ is a composition series of $X$ over $R$ of length $\suc{r}$.
+                Take $d$ such that $d$ is a composition series of $X$ over $R$ of length $\suc{r}$.
+                Let $N=d(r)$ and $P=\InducedSubmodule{R}{X}{N}$.
+                $N$ is a submodule of $X$ over $R$ and $N\neq\carrier[X]$ and
+                    $\restrl{d}{\suc{r}}$ is a composition series of $P$ over $R$ of length $r$ by
+                    \auto{composition_series_prefix}.
+                $P$ is a left module over $R$ and $\carrier[P]=N$ by
+                    \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+                $r\natLe\ModuleLength{R}{P}$ by \auto.
+                $X$ has finite length over $R$ by \auto{finite_length_module}.
+                Let $l=\ModuleLength{R}{X}$.
+                $l\in\naturals$ and there exists $e$ such that
+                    $e$ is a composition series of $X$ over $R$ of length $l$ by
+                    \auto{module_length_spec}.
+                Take $m\in\naturals$ such that $m\natLe l$ and $m\in l$ and
+                    there exists $f$ such that
+                        $f$ is a composition series of $P$ over $R$ of length $m$ by
+                    \auto{proper_submodule_shorter_composition_series}.
+                $P$ has finite length over $R$ by \auto{finite_length_module}.
+                $\ModuleLength{R}{P}\natLe m$ by \auto{module_length_spec}.
+                $r\natLe m$ by \obv{subseteq_transitive}.
+                $r$ is an ordinal and $m$ is an ordinal and $l$ is an ordinal by
+                    \obv{natural_number_is_ordinal}.
+                $m\natLe l$ by \obv{ordinal_elem_implies_subseteq}.
+                $r\in l$ by \auto{ordinal_subseteq_implies_elem_or_eq,transitiveset_iff_subseteq,ordinal,subseteq}.
+                Follows by \obv{ordinal_suc_subseteq}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Fix $r\in\naturals$.
+        $r\in W$ by \auto{omega_minimal,inductive_set,subseteq}.
+        Follows by \auto.
+    \end{subproof}
+    $n\natLe\ModuleLength{R}{M}$ by \auto.
+    Follows by \obv{subseteq_antisymmetric}.
+\end{proof}
+
+\begin{lemma}[Transporting a composition series across a module isomorphism]\label{composition_series_iso_transport}
+    Let $R$ be a ring and $M,P$ be left modules over $R$.
+    Suppose $f$ is a module isomorphism from $M$ to $P$ over $R$.
+    Suppose $c$ is a composition series of $M$ over $R$ of length $n$.
+    Then there exists $d$ such that $d$ is a composition series of $P$ over $R$ of length $n$.
+\end{lemma}
+\begin{proof}
+    $n\in\naturals$ and $c\in\funs{\suc{n}}{\pow{\carrier[M]}}$ by \obv{composition_series}.
+    $f$ is a linear map from $M$ to $P$ over $R$ and
+        $f\in\bijections{\carrier[M]}{\carrier[P]}$ by \obv{module_isomorphism}.
+    $\converse{f}$ is a module isomorphism from $P$ to $M$ over $R$ by
+        \obv{module_isomorphism_converse}.
+    $\converse{f}$ is a linear map from $P$ to $M$ over $R$ by \obv{module_isomorphism}.
+    $f\in\funs{\carrier[M]}{\carrier[P]}$ by \obv{linear_map_type}.
+    $f$ is a function and $\dom{f}=\carrier[M]$ and $\ran{f}=\carrier[P]$ by
+        \auto{bijections,funs_elim,ran_of_surj}.
+    Let $d=\graphOnDomainOp{\suc{n}}{k}{\img{f}{c(k)}}$.
+    Show that for every $A\subseteq\carrier[M]$ we have $\preimg{f}{\img{f}{A}}=A$.
+    \begin{subproof}
+        Fix $A\subseteq\carrier[M]$.
+        $f$ is injective by \obv{bijections}.
+        Show that for every $x$ we have ($x\in\preimg{f}{\img{f}{A}}$ iff $x\in A$).
+        \begin{subproof}
+            Fix $x$.
+            Show that if $x\in\preimg{f}{\img{f}{A}}$ then $x\in A$.
+            \begin{subproof}
+                Assume $x\in\preimg{f}{\img{f}{A}}$.
+                $x\in\carrier[M]$ and $f(x)\in\img{f}{A}$ by \auto{function_preimage_iff}.
+                Take $a\in A$ such that $(a,f(x))\in f$ by \obv{img_iff}.
+                $a\in\carrier[M]$ by \obv{subseteq}.
+                $f(a)=f(x)$ by \auto{function_apply_intro}.
+                $a=x$ by \auto{injective_function}.
+                Follows by \auto.
+            \end{subproof}
+            Show that if $x\in A$ then $x\in\preimg{f}{\img{f}{A}}$.
+            \begin{subproof}
+                Assume $x\in A$.
+                $x\in\carrier[M]$ by \obv{subseteq}.
+                $(x,f(x))\in f$ by \auto{function_apply_elim}.
+                $f(x)\in\img{f}{A}$ by \obv{img_elem_intro}.
+                Follows by \auto{function_preimage_iff}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{setext}.
+    \end{subproof}
+    Show that for every $B\subseteq\carrier[P]$ we have $\img{f}{\preimg{f}{B}}=B$.
+    \begin{subproof}
+        Fix $B\subseteq\carrier[P]$.
+        $f\in\surj{\carrier[M]}{\carrier[P]}$ by \obv{bijections}.
+        Show that for every $y$ we have ($y\in\img{f}{\preimg{f}{B}}$ iff $y\in B$).
+        \begin{subproof}
+            Fix $y$.
+            Show that if $y\in\img{f}{\preimg{f}{B}}$ then $y\in B$.
+            \begin{subproof}
+                Assume $y\in\img{f}{\preimg{f}{B}}$.
+                Take $x\in\preimg{f}{B}$ such that $(x,y)\in f$ by \obv{img_iff}.
+                $x\in\carrier[M]$ by \auto{function_preimage_iff}.
+                $y=f(x)$ by \auto{function_apply_intro}.
+                Follows by \auto{function_preimage_iff}.
+            \end{subproof}
+            Show that if $y\in B$ then $y\in\img{f}{\preimg{f}{B}}$.
+            \begin{subproof}
+                Assume $y\in B$.
+                $y\in\carrier[P]$ by \obv{subseteq}.
+                Take $x\in\carrier[M]$ such that $f(x)=y$ by \auto{surj_elim}.
+                $x\in\preimg{f}{B}$ by \auto{function_preimage_iff}.
+                $(x,y)\in f$ by \auto{function_apply_elim}.
+                Follows by \obv{img_elem_intro}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{setext}.
+    \end{subproof}
+    Show that for every $k\in\suc{n}$ we have
+        $\img{f}{c(k)}$ is a submodule of $P$ over $R$ and $\img{f}{c(k)}\in\pow{\carrier[P]}$.
+    \begin{subproof}
+        Fix $k\in\suc{n}$.
+        $c(k)$ is a submodule of $M$ over $R$ by \auto{composition_series}.
+        $\img{f}{c(k)}$ is a submodule of $P$ over $R$ by \auto{linear_map_submodule_image}.
+        $\img{f}{c(k)}\subseteq\carrier[P]$ by \obv{submodule_subseteq}.
+        Follows by \obv{powerset_intro}.
+    \end{subproof}
+    $d\in\funs{\suc{n}}{\pow{\carrier[P]}}$ by \auto{logical_graph_on_domain_type}.
+    For every $k\in\suc{n}$ we have $d(k)=\img{f}{c(k)}$ and $d(k)$ is a submodule of $P$ over $R$ by
+        \auto{logical_graph_on_domain_apply}.
+    $0\in\suc{n}$ and $n\in\suc{n}$ by
+        \auto{natural_number_is_ordinal,ordinal_empty_or_emptyset_elem,omega_empty,suc_iff}.
+    Show that $d(0)=\{\vectorZero[P]\}$.
+    \begin{subproof}
+        $d(0)=\img{f}{\{\vectorZero[M]\}}$ by \auto{composition_series}.
+        $\vectorZero[M]\in\carrier[M]$ by
+            \auto{module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+        $f(\vectorZero[M])=\vectorZero[P]$ by \auto{linear_map_zero}.
+        Show that for every $y$ we have ($y\in\img{f}{\{\vectorZero[M]\}}$ iff $y\in\{\vectorZero[P]\}$).
+        \begin{subproof}
+            Fix $y$.
+            Follows by \auto{img_iff,singleton_iff,function_apply_intro,function_apply_elim}.
+        \end{subproof}
+        Follows by \obv{setext}.
+    \end{subproof}
+    $d(n)=\carrier[P]$ by \auto{composition_series,img_dom}.
+    Show that for every $k\in n$ we have
+        $d(k)\subseteq d(\suc{k})$ and $d(k)\neq d(\suc{k})$ and
+        for every $L$ such that
+            ($L$ is a submodule of $P$ over $R$ and $d(k)\subseteq L$ and $L\subseteq d(\suc{k})$)
+            we have $L=d(k)$ or $L=d(\suc{k})$.
+    \begin{subproof}
+        Fix $k\in n$.
+        $k\in\suc{n}$ by \obv{suc_iff}.
+        $k$ is an ordinal and $n$ is an ordinal by
+            \obv{natural_number_is_ordinal,elem_of_ordinal_is_ordinal}.
+        $\suc{k}\natLe n$ by \obv{ordinal_suc_subseteq}.
+        $\suc{k}\in\suc{n}$ by \auto{suc_ordinal,ordinal_subseteq_implies_elem_or_eq,suc_iff}.
+        $c(k)\subseteq c(\suc{k})$ and $c(k)\neq c(\suc{k})$ by \auto{composition_series}.
+        $c(k)\subseteq\carrier[M]$ and $c(\suc{k})\subseteq\carrier[M]$ by
+            \auto{composition_series,submodule_subseteq}.
+        $d(k)\subseteq d(\suc{k})$ by \auto{img_subseteq}.
+        Show that $d(k)\neq d(\suc{k})$.
+        \begin{subproof}
+            Assume $d(k)=d(\suc{k})$.
+            $\preimg{f}{d(k)}=\preimg{f}{d(\suc{k})}$.
+            $c(k)=c(\suc{k})$ by \auto.
+            Contradiction.
+        \end{subproof}
+        Show that for every $L$ such that
+            ($L$ is a submodule of $P$ over $R$ and $d(k)\subseteq L$ and $L\subseteq d(\suc{k})$)
+            we have $L=d(k)$ or $L=d(\suc{k})$.
+        \begin{subproof}
+            Fix $L$.
+            Assume $L$ is a submodule of $P$ over $R$ and $d(k)\subseteq L$ and $L\subseteq d(\suc{k})$.
+            $L\subseteq\carrier[P]$ by \obv{submodule_subseteq}.
+            Let $K=\preimg{f}{L}$.
+            $K$ is a submodule of $M$ over $R$ by \auto{linear_map_submodule_preimage}.
+            $c(k)\subseteq K$ and $K\subseteq c(\suc{k})$ by \auto{preimg_subseteq}.
+            $K=c(k)$ or $K=c(\suc{k})$ by \auto{composition_series}.
+            $\img{f}{K}=L$ by \auto.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $d$ is a composition series of $P$ over $R$ of length $n$ by \auto{composition_series}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[Isomorphism invariance of module length]\label{module_length_iso_eq}
+    Let $R$ be a ring and $M,P$ be left modules over $R$.
+    Suppose $f$ is a module isomorphism from $M$ to $P$ over $R$.
+    Suppose $M$ has finite length over $R$.
+    Then $P$ has finite length over $R$ and $\ModuleLength{R}{M}=\ModuleLength{R}{P}$.
+\end{corollary}
+\begin{proof}
+    Let $l=\ModuleLength{R}{M}$.
+    $l\in\naturals$ and there exists $c$ such that
+        $c$ is a composition series of $M$ over $R$ of length $l$ by \obv{module_length_spec}.
+    Take $c$ such that $c$ is a composition series of $M$ over $R$ of length $l$.
+    Take $d$ such that $d$ is a composition series of $P$ over $R$ of length $l$ by
+        \auto{composition_series_iso_transport}.
+    Follows by \auto{jordan_holder_length_unique}.
+\end{proof}
+
+\begin{lemma}[Concatenating composition series of a submodule and quotient]\label{composition_series_concat}
+    Let $R$ be a ring and $M$ be a left module over $R$.
+    Suppose $N$ is a submodule of $M$ over $R$.
+    Suppose $c_1$ is a composition series of $\InducedSubmodule{R}{M}{N}$ over $R$ of length $a$.
+    Suppose $c_2$ is a composition series of $\QuotientModule{R}{M}{N}$ over $R$ of length $b$.
+    Then there exists $c$ such that $c$ is a composition series of $M$ over $R$ of length $a+b$.
+\end{lemma}
+\begin{proof}
+    Let $P=\InducedSubmodule{R}{M}{N}$, $Q=\QuotientModule{R}{M}{N}$, and
+        $q=\groupQuotientProjection{\ModuleAdditiveGroup{M}}{N}$.
+    $P$ is a left module over $R$ and $\carrier[P]=N$ by
+        \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+    $Q$ is a left module over $R$ by \obv{quotient_module_is_exact}.
+    $q$ is a linear map from $M$ to $Q$ over $R$ by \obv{quotient_module_projection_linear}.
+    $a\in\naturals$ and $b\in\naturals$ by \obv{composition_series}.
+    $a+b\in\naturals$ and $\suc{a+b}\in\naturals$ by \obv{num_addition_on_naturals,omega_successor}.
+    $\vectorZero[P]=\vectorZero[M]$ by
+        \auto{induced_submodule_fields,subgroup_structure_neutral,
+            module_additive_group_fields,module_additive_group_is_group,
+            submodule_additive_subgroup}.
+    $q\in\surj{\carrier[M]}{\carrier[Q]}$ by \obv{quotient_module_projection_surjective}.
+    $\moduleKernel{q}{M}=N$ by \obv{quotient_module_projection_kernel}.
+    $q\in\funs{\carrier[M]}{\carrier[Q]}$ by \obv{linear_map_type}.
+    $q$ is a function and $\dom{q}=\carrier[M]$ by \obv{funs_elim}.
+    Show that $\preimg{q}{\{\vectorZero[Q]\}}=N$ and $\preimg{q}{\carrier[Q]}=\carrier[M]$.
+    \begin{subproof}
+        Show that for every $x$ we have ($x\in\preimg{q}{\{\vectorZero[Q]\}}$ iff $x\in N$).
+        \begin{subproof}
+            Fix $x$.
+            $x\in\preimg{q}{\{\vectorZero[Q]\}}$ iff ($x\in\carrier[M]$ and $q(x)=\vectorZero[Q]$) by
+                \auto{function_preimage_iff,singleton_iff}.
+            Follows by \auto{module_kernel_iff}.
+        \end{subproof}
+        Show that for every $x$ we have ($x\in\preimg{q}{\carrier[Q]}$ iff $x\in\carrier[M]$).
+        \begin{subproof}
+            Fix $x$.
+            Follows by \auto{function_preimage_iff,funs_type_apply}.
+        \end{subproof}
+        Follows by \obv{setext}.
+    \end{subproof}
+    Let $c=\graphOnDomainOp{\suc{a+b}}{k}{\Apply{\logicalIfSetOp}{k\in\suc{a},c_1(k),\preimg{q}{c_2(\naturalDifference{k}{a})}}}$.
+    Show that for every $k\in\suc{a+b}$ such that $k\notin\suc{a}$ we have
+        $a\in k$ and $a\natLe k$ and $\naturalDifference{k}{a}\in\suc{b}$ and
+        $a+\naturalDifference{k}{a}=k$.
+    \begin{subproof}
+        Fix $k\in\suc{a+b}$.
+        Assume $k\notin\suc{a}$.
+        $k\in\naturals$ by
+            \auto{omega_successor,natural_number_is_ordinal,elem_of_ordinal_is_ordinal,
+                omega_is_ordinal,ordinal,transitiveset_iff_subseteq,subseteq}.
+        $k$ is an ordinal and $a$ is an ordinal and $b$ is an ordinal and
+            $a+b$ is an ordinal by \obv{natural_number_is_ordinal}.
+        $k\natLe a$ or $a\natLe k$ by \obv{ordinal_subseteq_or_subseteq}.
+        Show that $a\in k$.
+        \begin{subproof}
+            Show that it is not the case that $k\natLe a$.
+            \begin{subproof}
+                Assume $k\natLe a$.
+                $k\in\suc{a}$ by \auto{suc_ordinal,ordinal_subseteq_implies_elem_or_eq,suc_iff}.
+                Contradiction.
+            \end{subproof}
+            $a\natLe k$ by \auto.
+            $a\neq k$ by \auto{suc_iff}.
+            Follows by \auto{ordinal_subseteq_implies_elem_or_eq}.
+        \end{subproof}
+        $a\natLe k$ by \obv{ordinal_elem_implies_subseteq}.
+        Let $j=\naturalDifference{k}{a}$.
+        $j\in\naturals$ and $k=a+j$ by \auto{natural_difference_specification}.
+        $k\natLe a+b$ by \auto{suc_iff,ordinal_elem_implies_subseteq,subseteq_refl}.
+        $j$ is an ordinal by \obv{natural_number_is_ordinal}.
+        Show that $j\natLe b$.
+        \begin{subproof}
+            $j\natLe b$ or $b\natLe j$ by \obv{ordinal_subseteq_or_subseteq}.
+            \begin{byCase}
+            \caseOf{$j\natLe b$.}
+                Follows by \auto.
+            \caseOf{$b\natLe j$.}
+                $a+b\natLe a+j$ by \auto{natural_addition_subseteq_add_left}.
+                $a+b=a+j$ by \obv{subseteq_antisymmetric}.
+                $b=j$ by \auto{natural_addition_cancel_left}.
+                Follows by \obv{subseteq_refl}.
+            \end{byCase}
+        \end{subproof}
+        $j\in\suc{b}$ by \auto{suc_ordinal,ordinal_subseteq_implies_elem_or_eq,suc_iff}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $k\in\suc{a+b}$ we have
+        $\Apply{\logicalIfSetOp}{k\in\suc{a},c_1(k),\preimg{q}{c_2(\naturalDifference{k}{a})}}$ is a submodule of $M$ over $R$ and
+        $\Apply{\logicalIfSetOp}{k\in\suc{a},c_1(k),\preimg{q}{c_2(\naturalDifference{k}{a})}}\in\pow{\carrier[M]}$.
+    \begin{subproof}
+        Fix $k\in\suc{a+b}$.
+        \begin{byCase}
+        \caseOf{$k\in\suc{a}$.}
+            $c_1(k)$ is a submodule of $P$ over $R$ by \auto{composition_series}.
+            $c_1(k)$ is a submodule of $M$ over $R$ by \obv{submodule_of_induced_submodule_in_ambient}.
+            $c_1(k)\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+            $c_1(k)\in\pow{\carrier[M]}$ by \obv{powerset_intro}.
+            Follows by \auto{logical_if_set_true}.
+        \caseOf{$k\notin\suc{a}$.}
+            $\naturalDifference{k}{a}\in\suc{b}$ by \auto.
+            $c_2(\naturalDifference{k}{a})$ is a submodule of $Q$ over $R$ by \auto{composition_series}.
+            $\preimg{q}{c_2(\naturalDifference{k}{a})}$ is a submodule of $M$ over $R$ by
+                \auto{linear_map_submodule_preimage}.
+            $\preimg{q}{c_2(\naturalDifference{k}{a})}\subseteq\carrier[M]$ by \obv{submodule_subseteq}.
+            $\preimg{q}{c_2(\naturalDifference{k}{a})}\in\pow{\carrier[M]}$ by \obv{powerset_intro}.
+            Follows by \auto{logical_if_set_false}.
+        \end{byCase}
+    \end{subproof}
+    $c\in\funs{\suc{a+b}}{\pow{\carrier[M]}}$ by \auto{logical_graph_on_domain_type}.
+    For every $k\in\suc{a+b}$ we have $c(k)$ is a submodule of $M$ over $R$ by
+        \auto{logical_graph_on_domain_apply}.
+    $0\in\suc{a}$ and $0\in\suc{a+b}$ by
+        \auto{natural_number_is_ordinal,ordinal_empty_or_emptyset_elem,omega_empty,suc_iff}.
+    $c(0)=\{\vectorZero[M]\}$ by
+        \auto{logical_graph_on_domain_apply,logical_if_set_true,composition_series}.
+    $a+b\in\suc{a+b}$ by \obv{suc_iff}.
+    Show that $c(a+b)=\carrier[M]$.
+    \begin{subproof}
+        \begin{byCase}
+        \caseOf{$b=0$.}
+            $a+b=a$ by \obv{num_addition_zero_right}.
+            $a\in\suc{a}$ by \obv{suc_iff}.
+            $c(a+b)=c_1(a)$ by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+            $c_1(a)=N$ by \auto{composition_series}.
+            $\carrier[Q]=\{\vectorZero[Q]\}$ by \auto{composition_series}.
+            $N=\carrier[M]$ by \auto.
+            Follows by \auto.
+        \caseOf{$b\neq 0$.}
+            $0\in b$ by \auto{natural_nonzero_contains_zero}.
+            $0\in\naturals$ and $1\in\naturals$ by \obv{omega_empty,omega_successor}.
+            $b$ is an ordinal by \obv{natural_number_is_ordinal}.
+            $b\natGe 1$ by \obv{ordinal_suc_subseteq}.
+            $a+1\natLe a+b$ by \auto{natural_addition_subseteq_add_left}.
+            $a+1=\suc{a}$ by \auto{num_addition_successor_right,num_addition_zero_right}.
+            $\suc{a}\natLe a+b$ by \auto.
+            $a\in a+b$ by \obv{suc_subseteq_implies_in}.
+            $a\natLe a+b$ by \auto{ordinal_elem_implies_subseteq,natural_number_is_ordinal}.
+            Show that $a+b\notin\suc{a}$.
+            \begin{subproof}
+                Assume $a+b\in\suc{a}$.
+                $a+b\natLe a$ by
+                    \auto{suc_iff,ordinal_elem_implies_subseteq,subseteq_refl,natural_number_is_ordinal}.
+                $a\in a$ by \obv{subseteq}.
+                Contradiction by \obv{in_irrefl}.
+            \end{subproof}
+            $\naturalDifference{a+b}{a}=b$ by
+                \auto{natural_difference_specification,natural_addition_cancel_left}.
+            $c(a+b)=\preimg{q}{c_2(b)}$ by
+                \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+            $c_2(b)=\carrier[Q]$ by \auto{composition_series}.
+            Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Show that for every $k\in a+b$ we have
+        $c(k)\subseteq c(\suc{k})$ and $c(k)\neq c(\suc{k})$ and
+        for every $L$ such that
+            ($L$ is a submodule of $M$ over $R$ and $c(k)\subseteq L$ and $L\subseteq c(\suc{k})$)
+            we have $L=c(k)$ or $L=c(\suc{k})$.
+    \begin{subproof}
+        Fix $k\in a+b$.
+        $k\in\suc{a+b}$ by \obv{suc_iff}.
+        $k\in\naturals$ by
+            \auto{natural_number_is_ordinal,elem_of_ordinal_is_ordinal,
+                omega_is_ordinal,ordinal,transitiveset_iff_subseteq,subseteq}.
+        $k$ is an ordinal and $a$ is an ordinal and $a+b$ is an ordinal by
+            \obv{natural_number_is_ordinal}.
+        $\suc{k}\natLe a+b$ by \obv{ordinal_suc_subseteq}.
+        $\suc{k}\in\suc{a+b}$ by \auto{suc_ordinal,ordinal_subseteq_implies_elem_or_eq,suc_iff}.
+        \begin{byCase}
+        \caseOf{$k\in a$.}
+            $k\in\suc{a}$ by \obv{suc_iff}.
+            $\suc{k}\natLe a$ by \obv{ordinal_suc_subseteq}.
+            $\suc{k}\in\suc{a}$ by \auto{suc_ordinal,ordinal_subseteq_implies_elem_or_eq,suc_iff}.
+            $c(k)=c_1(k)$ and $c(\suc{k})=c_1(\suc{k})$ by
+                \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+            $c_1(k)\subseteq c_1(\suc{k})$ and $c_1(k)\neq c_1(\suc{k})$ by \auto{composition_series}.
+            Show that for every $L$ such that
+                ($L$ is a submodule of $M$ over $R$ and $c_1(k)\subseteq L$ and $L\subseteq c_1(\suc{k})$)
+                we have $L=c_1(k)$ or $L=c_1(\suc{k})$.
+            \begin{subproof}
+                Fix $L$.
+                Assume $L$ is a submodule of $M$ over $R$ and $c_1(k)\subseteq L$ and $L\subseteq c_1(\suc{k})$.
+                $c_1(\suc{k})\subseteq N$ by \auto{composition_series,submodule_subseteq}.
+                $L\subseteq N$ by \obv{subseteq_transitive}.
+                $L$ is a submodule of $P$ over $R$ by \auto{submodule_of_induced_submodule}.
+                Follows by \auto{composition_series}.
+            \end{subproof}
+            Follows by \auto.
+        \caseOf{$k\notin a$.}
+            $a\natLe k$ by \auto{ordinal_subseteq_or_subseteq,ordinal_subseteq_implies_elem_or_eq}.
+            Let $j=\naturalDifference{k}{a}$.
+            $j\in\naturals$ and $k=a+j$ by \auto{natural_difference_specification}.
+            $\suc{k}=a+\suc{j}$ by \obv{num_addition_successor_right}.
+            $\suc{k}\in\naturals$ and $\suc{j}\in\naturals$ by \obv{omega_successor}.
+            $a\natLe\suc{k}$ by \auto{subseteq,suc_iff,subseteq_transitive}.
+            $\naturalDifference{\suc{k}}{a}=\suc{j}$ by
+                \auto{natural_difference_specification,natural_addition_cancel_left}.
+            Show that $j\in b$.
+            \begin{subproof}
+                $j$ is an ordinal and $b$ is an ordinal by \obv{natural_number_is_ordinal}.
+                Show that it is not the case that $b\natLe j$.
+                \begin{subproof}
+                    Assume $b\natLe j$.
+                    $a+b\natLe a+j$ by \auto{natural_addition_subseteq_add_left}.
+                    $a+b\natLe k$ by \auto.
+                    $k\in k$ by \auto{subseteq}.
+                    Contradiction by \obv{in_irrefl}.
+                \end{subproof}
+                Follows by \auto{ordinal_subseteq_or_subseteq,ordinal_subseteq_implies_elem_or_eq}.
+            \end{subproof}
+            Show that $\suc{k}\notin\suc{a}$.
+            \begin{subproof}
+                Assume $\suc{k}\in\suc{a}$.
+                $\suc{k}\natLe a$ by
+                    \auto{suc_iff,ordinal_elem_implies_subseteq,subseteq_refl,suc_ordinal}.
+                $k\in\suc{k}$ by \obv{suc_iff}.
+                $k\in a$ by \obv{subseteq}.
+                Contradiction.
+            \end{subproof}
+            $c(\suc{k})=\preimg{q}{c_2(\suc{j})}$ by
+                \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+            Show that $c(k)=\preimg{q}{c_2(j)}$.
+            \begin{subproof}
+                \begin{byCase}
+                \caseOf{$k=a$.}
+                    $k\in\suc{a}$ by \obv{suc_iff}.
+                    $c(k)=c_1(a)$ by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                    $c_1(a)=N$ by \auto{composition_series}.
+                    $a+j=a+0$ by \auto{num_addition_zero_right}.
+                    $j=0$ by \auto{natural_addition_cancel_left,omega_empty}.
+                    $c_2(0)=\{\vectorZero[Q]\}$ by \auto{composition_series}.
+                    Follows by \auto.
+                \caseOf{$k\neq a$.}
+                    Show that $k\notin\suc{a}$.
+                    \begin{subproof}
+                        Assume $k\in\suc{a}$.
+                        $k\in a$ by \auto{suc_iff}.
+                        Contradiction.
+                    \end{subproof}
+                    Follows by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+                \end{byCase}
+            \end{subproof}
+            $j\in\suc{b}$ by \obv{suc_iff}.
+            $j$ is an ordinal and $b$ is an ordinal by \obv{natural_number_is_ordinal}.
+            $\suc{j}\natLe b$ by \obv{ordinal_suc_subseteq}.
+            $\suc{j}\in\suc{b}$ by \auto{suc_ordinal,ordinal_subseteq_implies_elem_or_eq,suc_iff}.
+            $c_2(j)$ is a submodule of $Q$ over $R$ and $c_2(\suc{j})$ is a submodule of $Q$ over $R$ and
+                $c_2(j)\subseteq c_2(\suc{j})$ and $c_2(j)\neq c_2(\suc{j})$ by
+                \auto{composition_series}.
+            $c(k)\subseteq c(\suc{k})$ by \auto{preimg_subseteq}.
+            Show that $c(k)\neq c(\suc{k})$.
+            \begin{subproof}
+                Assume $c(k)=c(\suc{k})$.
+                $\img{q}{c(k)}=\img{q}{c(\suc{k})}$.
+                $\img{q}{\preimg{q}{c_2(j)}}=c_2(j)$ and
+                    $\img{q}{\preimg{q}{c_2(\suc{j})}}=c_2(\suc{j})$ by
+                    \auto{module_quotient_correspondence_image_preimage}.
+                Contradiction.
+            \end{subproof}
+            Show that for every $L$ such that
+                ($L$ is a submodule of $M$ over $R$ and $c(k)\subseteq L$ and $L\subseteq c(\suc{k})$)
+                we have $L=c(k)$ or $L=c(\suc{k})$.
+            \begin{subproof}
+                Fix $L$.
+                Assume $L$ is a submodule of $M$ over $R$ and $c(k)\subseteq L$ and $L\subseteq c(\suc{k})$.
+                $N\subseteq c(k)$ by \auto{module_quotient_correspondence_preimage_contains_kernel}.
+                $N\subseteq L$ by \obv{subseteq_transitive}.
+                Let $U=\img{q}{L}$.
+                $U$ is a submodule of $Q$ over $R$ by \auto{linear_map_submodule_image}.
+                $\img{q}{c(k)}=c_2(j)$ and $\img{q}{c(\suc{k})}=c_2(\suc{j})$ by
+                    \auto{module_quotient_correspondence_image_preimage}.
+                $c_2(j)\subseteq U$ and $U\subseteq c_2(\suc{j})$ by \auto{img_subseteq}.
+                $U=c_2(j)$ or $U=c_2(\suc{j})$ by \auto{composition_series}.
+                $\preimg{q}{U}=L$ by \auto{module_quotient_correspondence_preimage_image}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    $c$ is a composition series of $M$ over $R$ of length $a+b$ by \auto{composition_series}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Additivity of module length on short exact sequences]\label{module_length_short_exact_additivity}
+    Let $R$ be a ring and $M_1,M_2,M_3$ be left modules over $R$.
+    Suppose $i$ is a linear map from $M_1$ to $M_2$ over $R$ and $i$ is injective.
+    Suppose $p$ is a module surjection from $M_2$ to $M_3$ over $R$.
+    Suppose $\moduleKernel{p}{M_2}=\moduleImage{i}{M_1}$.
+    Suppose $M_2$ has finite length over $R$.
+    Then $M_1$ has finite length over $R$ and $M_3$ has finite length over $R$ and
+        $\ModuleLength{R}{M_2}=\ModuleLength{R}{M_1}+\ModuleLength{R}{M_3}$.
+\end{theorem}
+\begin{proof}
+    $M_2$ is a Noetherian left module over $R$ and $M_2$ is an Artinian left module over $R$ by
+        \obv{finite_length_iff_noetherian_and_artinian}.
+    $M_1$ is a Noetherian left module over $R$ and $M_3$ is a Noetherian left module over $R$ by
+        \auto{noetherian_module_short_exact_sequence_iff}.
+    $M_1$ is an Artinian left module over $R$ and $M_3$ is an Artinian left module over $R$ by
+        \auto{artinian_module_short_exact_sequence_iff}.
+    $M_1$ has finite length over $R$ and $M_3$ has finite length over $R$ by
+        \obv{finite_length_iff_noetherian_and_artinian}.
+    Let $K=\moduleKernel{p}{M_2}$ and $J=\moduleImage{i}{M_1}$.
+    $p$ is a linear map from $M_2$ to $M_3$ over $R$ by \obv{module_surjection_is_linear_map}.
+    $K$ is a submodule of $M_2$ over $R$ by \obv{module_kernel_is_submodule_of_source}.
+    Show that $i$ is a module isomorphism from $M_1$ to $\InducedSubmodule{R}{M_2}{K}$ over $R$.
+    \begin{subproof}
+        $i$ is a module surjection from $M_1$ to $\InducedSubmodule{R}{M_2}{J}$ over $R$ by
+            \auto{module_image_corestriction_is_surjection}.
+        $i$ is a linear map from $M_1$ to $\InducedSubmodule{R}{M_2}{J}$ over $R$ by
+            \obv{module_surjection_is_linear_map}.
+        $i\in\surj{\carrier[M_1]}{\carrier[\InducedSubmodule{R}{M_2}{J}]}$ by
+            \obv{module_surjection_is_surj}.
+        $i\in\funs{\carrier[M_1]}{\carrier[\InducedSubmodule{R}{M_2}{J}]}$ by \obv{linear_map_type}.
+        $i\in\bijections{\carrier[M_1]}{\carrier[\InducedSubmodule{R}{M_2}{J}]}$ by
+            \auto{bijections,injective_function}.
+        Follows by \auto{module_isomorphism}.
+    \end{subproof}
+    $\InducedSubmodule{R}{M_2}{K}$ has finite length over $R$ and
+        $\ModuleLength{R}{M_1}=\ModuleLength{R}{\InducedSubmodule{R}{M_2}{K}}$ by
+        \auto{module_length_iso_eq,induced_submodule_is_exact}.
+    $\moduleImage{p}{M_2}=\carrier[M_3]$ by
+        \auto{module_surjection_is_surj,module_image,ran_of_surj,linear_map_type,funs_elim,img_dom}.
+    Take $g$ such that $g$ is a module isomorphism from $\QuotientModule{R}{M_2}{K}$ to
+        $\InducedSubmodule{R}{M_3}{\moduleImage{p}{M_2}}$ over $R$ by
+        \auto{module_quotient_by_kernel_isomorphic_to_image}.
+    Show that $\identity{\carrier[M_3]}$ is a module isomorphism from
+        $\InducedSubmodule{R}{M_3}{\carrier[M_3]}$ to $M_3$ over $R$.
+    \begin{subproof}
+        Let $B=\InducedSubmodule{R}{M_3}{\carrier[M_3]}$ and $e=\identity{\carrier[M_3]}$.
+        $\carrier[M_3]$ is a submodule of $M_3$ over $R$ by \obv{module_carrier_submodule}.
+        $B$ is a left module over $R$ and $\carrier[B]=\carrier[M_3]$ by
+            \obv{induced_submodule_is_exact,induced_submodule_carrier}.
+        $e\in\bijections{\carrier[B]}{\carrier[M_3]}$ by \auto{id_elem_bijections}.
+        $e\in\funs{\carrier[B]}{\carrier[M_3]}$ by \obv{bijections_to_funs}.
+        Show that for all $x,y\in\carrier[B]$ we have
+            $e(\vectorAdd[B](x,y))=\vectorAdd[M_3](e(x),e(y))$.
+        \begin{subproof}
+            Fix $x,y\in\carrier[B]$.
+            $e(x)=x$ and $e(y)=y$ by \obv{id_apply}.
+            $\subgroup{\carrier[M_3]}{\ModuleAdditiveGroup{M_3}}$ by
+                \obv{submodule_additive_subgroup}.
+            $\vectorAdd[B](x,y)=\vectorAdd[M_3](x,y)$ by
+                \auto{induced_submodule_additive_group,subgroup_structure_mul_apply,
+                    module_additive_group_fields,module_additive_group_is_group}.
+            $\vectorAdd[M_3](x,y)\in\carrier[M_3]$ by
+                \auto{magma_welldef,module_is_group,group_is_monoid,monoid_is_magma}.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        Show that for all $a,x$ such that $a\in\carrier[R]$ and $x\in\carrier[B]$ we have
+            $e(a\bullet_{B}x)=a\bullet_{M_3}e(x)$.
+        \begin{subproof}
+            Fix $a,x$.
+            Assume $a\in\carrier[R]$ and $x\in\carrier[B]$.
+            $e(x)=x$ by \obv{id_apply}.
+            $a\bullet_{B}x=a\bullet_{M_3}x$ by \auto{induced_submodule_scalar_apply}.
+            $a\bullet_{M_3}x\in\carrier[M_3]$ by \auto{module_scalar_type}.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        $e$ is a linear map from $B$ to $M_3$ over $R$ by \auto{linear_map_expanded_iff}.
+        Follows by \auto{module_isomorphism}.
+    \end{subproof}
+    $\identity{\carrier[M_3]}\circ g$ is a module isomorphism from
+        $\QuotientModule{R}{M_2}{K}$ to $M_3$ over $R$ by
+        \auto{module_isomorphism_composition}.
+    $\converse{\identity{\carrier[M_3]}\circ g}$ is a module isomorphism from
+        $M_3$ to $\QuotientModule{R}{M_2}{K}$ over $R$ by
+        \auto{module_isomorphism_converse}.
+    $\QuotientModule{R}{M_2}{K}$ has finite length over $R$ and
+        $\ModuleLength{R}{M_3}=\ModuleLength{R}{\QuotientModule{R}{M_2}{K}}$ by
+        \auto{module_length_iso_eq,quotient_module_is_exact}.
+    Let $a=\ModuleLength{R}{\InducedSubmodule{R}{M_2}{K}}$ and
+        $b=\ModuleLength{R}{\QuotientModule{R}{M_2}{K}}$.
+    Take $c_1$ such that $c_1$ is a composition series of $\InducedSubmodule{R}{M_2}{K}$ over $R$ of length $a$
+        by \auto{module_length_spec}.
+    Take $c_2$ such that $c_2$ is a composition series of $\QuotientModule{R}{M_2}{K}$ over $R$ of length $b$
+        by \auto{module_length_spec}.
+    Take $c$ such that $c$ is a composition series of $M_2$ over $R$ of length $a+b$ by
+        \auto{composition_series_concat}.
+    $a+b=\ModuleLength{R}{M_2}$ by \auto{jordan_holder_length_unique}.
+    Follows by \auto.
+\end{proof}

@@ -1,0 +1,2847 @@
+\import{analysis/norm/real-normed-space-frechet.tex}
+\import{cardinal/setminus.tex}
+\import{algebra/module/basic/finite-sum-identities.tex}
+\import{analysis/multivariable/higher-derivative-evaluation.tex}
+\import{analysis/frechet/bilinear.tex}
+\import{analysis/frechet/add.tex}
+\import{analysis/frechet/scale.tex}
+\import{analysis/frechet/constant.tex}
+\import{analysis/ck/chain.tex}
+\import{nat/binomial.tex}
+\import{nat/natural-difference.tex}
+\import{nat/addition-order.tex}
+\import{real/calculation.tex}
+
+\section{Higher-order Leibniz rule and higher-order chain rule}
+
+This section establishes the arbitrary-order Leibniz formula for continuous
+bilinear pairings of $C^k$ maps---both in its diagonal binomial form
+$D^k(B(f,g))(a)[h^k]=\sum_{j=0}^k\binom{k}{j}B(D^j f(a)[h^j],D^{k-j}g(a)[h^{k-j}])$
+and in its general multilinear subset-sum form over $\pow{k}$---together with
+higher-order chain rules for linear post-composition, affine pre-composition,
+general $C^{\suc{k}}$ composition recursion, and explicit second-order
+composition, plus bundled `real_normed_space` interfaces.
+
+\subsection{Finite sums of Frechet derivatives and open restriction}
+
+\begin{proposition}\label{iterated_frechet_derivative_restrict_open}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $k\in\naturals$.
+    Suppose $U\subseteq\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$ and
+        $U\in\opens[\metricTopology{\realNormMetric{M}{p}}]$.
+    Then $\iteratedFrechetDerivative{M}{p}{N}{q}{\restrl{f}{U}}{k}
+        =\restrl{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}{U}$.
+\end{proposition}
+\begin{proof}
+    Let $C=\{j\in\naturals\mid
+        \text{if $j\natLe k$, then
+            $\iteratedFrechetDerivative{M}{p}{N}{q}{\restrl{f}{U}}{j}
+                =\restrl{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}{U}$}\}$.
+    $0\in\naturals$ by notion.
+    $\emptyset\in C$ by \auto{iterated_frechet_derivative_zero}.
+    Show that for every $j\in C$ we have $\suc{j}\in C$.
+    \begin{subproof}
+        Fix $j\in C$.
+        $j\in\naturals$ and $\suc{j}\in\naturals$ by \auto{omega_successor}.
+        Show that if $\suc{j}\natLe k$, then
+            $\iteratedFrechetDerivative{M}{p}{N}{q}{\restrl{f}{U}}{\suc{j}}
+                =\restrl{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{j}}}{U}$.
+        \begin{subproof}
+            Assume $\suc{j}\natLe k$.
+            $j\natLe\suc{j}$ by \auto{subseteq,suc_iff}.
+            $j\natLe k$ by \obv{subseteq_transitive}.
+            Let $B_j=\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$ and
+                $r_j=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{j}$.
+            $r_j$ is a norm on $B_j$ by \obv{iterated_operator_space_norm_and_successor}.
+            Let $g_j=\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}$.
+            $\dom{g_j}\subseteq\carrier[M]$ and $g_j\in\funs{\dom{g_j}}{\carrier[B_j]}$ by
+                \obv{iterated_frechet_derivative_type}.
+            $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}\subseteq\dom{g_j}$ by
+                \auto{iterated_frechet_derivative_domain_mono}.
+            $U\subseteq\dom{g_j}$ by \obv{subseteq_transitive}.
+            $\iteratedFrechetDerivative{M}{p}{N}{q}{\restrl{f}{U}}{\suc{j}}
+                =\frechetDerivative{M}{p}{B_j}{r_j}{\restrl{g_j}{U}}$ and
+                $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{j}}
+                =\frechetDerivative{M}{p}{B_j}{r_j}{g_j}$ by
+                \auto{iterated_frechet_derivative_successor}.
+            $\frechetDerivative{M}{p}{B_j}{r_j}{\restrl{g_j}{U}}
+                =\restrl{\frechetDerivative{M}{p}{B_j}{r_j}{g_j}}{U}$ by
+                \auto{frechet_derivative_map_restrict_open}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    $k\in C$ by \obv{omega_minimal}.
+    $k\natLe k$ by \obv{subseteq_refl}.
+    Follows by \auto.
+\end{proof}
+
+The finite sums in this chapter are taken in the additive reduct
+$\ModuleAdditiveGroup{Q}$ of a module $Q$. The next lemma collects, once,
+the facts about that reduct which the finite-fold lemmas require.
+
+\begin{lemma}\label{frechet_derivative_at_finite_sum_natural}
+    Suppose $p$ is a norm on $M$ and $s$ is a norm on $Q$.
+    Suppose $U\subseteq\carrier[M]$ and $a\in U$ and
+        $U\in\neighbourhoods{a}{\metricTopology{\realNormMetric{M}{p}}}$.
+    Let $n\in\naturals$.
+    Let $F,L$ be sets.
+    Suppose for every $j\in n$ we have
+        $\dom{F(j)}=U$ and $F(j)\in\funs{U}{\carrier[Q]}$ and
+        $F(j)$ has Frechet derivative $L(j)$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$.
+    Let $S=\graphOnDomainOp{U}{x}{\finiteSum{\ModuleAdditiveGroup{Q}}{n}{
+            \graphOnDomainOp{n}{j}{\apply{F(j)}{x}}}}$.
+    Let $T=\graphOnDomainOp{\carrier[M]}{h}{\finiteSum{\ModuleAdditiveGroup{Q}}{n}{
+            \graphOnDomainOp{n}{j}{\apply{L(j)}{h}}}}$.
+    Then $S$ has Frechet derivative $T$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$.
+\end{lemma}
+\begin{proof}
+    $Q$ is a left module over $\RealField$ and $Q$ is a commutative group by notion.
+    Let $G=\ModuleAdditiveGroup{Q}$.
+    $G$ is a monoid and
+        (for all $x,y\in\carrier[G]$ we have $\mul[G](x,y)=\mul[G](y,x)$) and
+        $\carrier[G]=\carrier[Q]$ and
+        $\mul[G]=\mul[Q]$ and $\neutral[G]=\vectorZero[Q]$ by
+        \obv{module_additive_group_finite_sum_setup}.
+
+    Let $C=\{m\in\naturals\mid
+        \text{for all $F_0,L_0$ such that
+            (for every $j\in m$ we have $\dom{F_0(j)}=U$ and $F_0(j)\in\funs{U}{\carrier[Q]}$ and
+                $F_0(j)$ has Frechet derivative $L_0(j)$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$)
+            we have
+                $\graphOnDomainOp{U}{x}{\finiteSum{G}{m}{
+                        \graphOnDomainOp{m}{j}{\apply{F_0(j)}{x}}}}$
+                has Frechet derivative
+                $\graphOnDomainOp{\carrier[M]}{h}{\finiteSum{G}{m}{
+                        \graphOnDomainOp{m}{j}{\apply{L_0(j)}{h}}}}$
+                at $a$ from $M$ with norm $p$ to $Q$ with norm $s$}\}$.
+
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that for all $F_0,L_0$ such that
+            (for every $j\in\emptyset$ we have $\dom{F_0(j)}=U$ and $F_0(j)\in\funs{U}{\carrier[Q]}$ and
+                $F_0(j)$ has Frechet derivative $L_0(j)$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$)
+            we have
+                $\graphOnDomainOp{U}{x}{\finiteSum{G}{\emptyset}{
+                        \graphOnDomainOp{\emptyset}{j}{\apply{F_0(j)}{x}}}}$
+                has Frechet derivative
+                $\graphOnDomainOp{\carrier[M]}{h}{\finiteSum{G}{\emptyset}{
+                        \graphOnDomainOp{\emptyset}{j}{\apply{L_0(j)}{h}}}}$
+                at $a$ from $M$ with norm $p$ to $Q$ with norm $s$.
+        \begin{subproof}
+            Fix $F_0,L_0$.
+            Assume for every $j\in\emptyset$ we have $\dom{F_0(j)}=U$ and $F_0(j)\in\funs{U}{\carrier[Q]}$ and
+                $F_0(j)$ has Frechet derivative $L_0(j)$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$.
+            Let $S_0=\graphOnDomainOp{U}{x}{\finiteSum{G}{\emptyset}{
+                    \graphOnDomainOp{\emptyset}{j}{\apply{F_0(j)}{x}}}}$.
+            Let $T_0=\graphOnDomainOp{\carrier[M]}{h}{\finiteSum{G}{\emptyset}{
+                    \graphOnDomainOp{\emptyset}{j}{\apply{L_0(j)}{h}}}}$.
+            $\vectorZero[Q]\in\carrier[Q]$ by notion.
+            For every $x\in U$ we have
+                $\finiteSum{G}{\emptyset}{\graphOnDomainOp{\emptyset}{j}{\apply{F_0(j)}{x}}}
+                    =\vectorZero[Q]$ by
+                \auto{finite_sum_is_finite_fold,monoid_finite_fold_empty,
+                    logical_graph_on_domain_type,emptyset}.
+            $S_0\in\funs{U}{\carrier[Q]}$ and
+                $U\times\{\vectorZero[Q]\}\in\funs{U}{\carrier[Q]}$ by
+                \auto{logical_graph_on_domain_type,constant_graph_type,
+                    singleton_subset_intro,funs_weaken_codom}.
+            For every $x\in U$ we have $S_0(x)=\apply{U\times\{\vectorZero[Q]\}}{x}$ by
+                \auto{logical_graph_on_domain_apply,constant_graph_application}.
+            $S_0=U\times\{\vectorZero[Q]\}$ by \auto{typed_functions_equal_from_agreement}.
+            For every $h\in\carrier[M]$ we have
+                $\finiteSum{G}{\emptyset}{\graphOnDomainOp{\emptyset}{j}{\apply{L_0(j)}{h}}}
+                    =\vectorZero[Q]$ by
+                \auto{finite_sum_is_finite_fold,monoid_finite_fold_empty,
+                    logical_graph_on_domain_type,emptyset}.
+            $T_0\in\funs{\carrier[M]}{\carrier[Q]}$ and
+                $\carrier[M]\times\{\vectorZero[Q]\}\in\funs{\carrier[M]}{\carrier[Q]}$ by
+                \auto{logical_graph_on_domain_type,constant_graph_type,
+                    singleton_subset_intro,funs_weaken_codom}.
+            For every $h\in\carrier[M]$ we have $T_0(h)=\apply{\carrier[M]\times\{\vectorZero[Q]\}}{h}$ by
+                \auto{logical_graph_on_domain_apply,constant_graph_application}.
+            $T_0=\carrier[M]\times\{\vectorZero[Q]\}$ by \auto{typed_functions_equal_from_agreement}.
+            $U\subseteq U$ by \obv{subseteq_refl}.
+            $S_0$ has Frechet derivative $T_0$ at $a$ within $U$
+                from $M$ with norm $p$ to $Q$ with norm $s$ by
+                \auto{constant_map_has_frechet_derivative_within}.
+            $\dom{S_0}=U$ by \obv{funs}.
+            Follows by \auto{frechet_derivative_at_iff_neighbourhood}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $m\in C$ we have $\suc{m}\in C$.
+    \begin{subproof}
+        Fix $m\in C$.
+        $m\in\naturals$ and $\suc{m}\in\naturals$ by \auto{omega_successor}.
+        $m$ is finite by \obv{natural_number_is_finite}.
+        $m\notin m$ by \obv{in_irrefl}.
+        $\suc{m}=\cons{m}{m}$ by \obv{suc}.
+        $m\natLe\suc{m}$ by \auto{subseteq,suc_iff}.
+        Show that for all $F_0,L_0$ such that
+            (for every $j\in\suc{m}$ we have $\dom{F_0(j)}=U$ and $F_0(j)\in\funs{U}{\carrier[Q]}$ and
+                $F_0(j)$ has Frechet derivative $L_0(j)$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$)
+            we have
+                $\graphOnDomainOp{U}{x}{\finiteSum{G}{\suc{m}}{
+                        \graphOnDomainOp{\suc{m}}{j}{\apply{F_0(j)}{x}}}}$
+                has Frechet derivative
+                $\graphOnDomainOp{\carrier[M]}{h}{\finiteSum{G}{\suc{m}}{
+                        \graphOnDomainOp{\suc{m}}{j}{\apply{L_0(j)}{h}}}}$
+                at $a$ from $M$ with norm $p$ to $Q$ with norm $s$.
+        \begin{subproof}
+            Fix $F_0,L_0$.
+            Assume for every $j\in\suc{m}$ we have $\dom{F_0(j)}=U$ and $F_0(j)\in\funs{U}{\carrier[Q]}$ and
+                $F_0(j)$ has Frechet derivative $L_0(j)$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$.
+            For every $j\in m$ we have $j\in\suc{m}$ by \auto{suc_iff}.
+            Let $S_m=\graphOnDomainOp{U}{x}{\finiteSum{G}{m}{
+                    \graphOnDomainOp{m}{j}{\apply{F_0(j)}{x}}}}$.
+            Let $T_m=\graphOnDomainOp{\carrier[M]}{h}{\finiteSum{G}{m}{
+                    \graphOnDomainOp{m}{j}{\apply{L_0(j)}{h}}}}$.
+            Let $S'=\graphOnDomainOp{U}{x}{\finiteSum{G}{\suc{m}}{
+                    \graphOnDomainOp{\suc{m}}{j}{\apply{F_0(j)}{x}}}}$.
+            Let $T'=\graphOnDomainOp{\carrier[M]}{h}{\finiteSum{G}{\suc{m}}{
+                    \graphOnDomainOp{\suc{m}}{j}{\apply{L_0(j)}{h}}}}$.
+            $S_m$ has Frechet derivative $T_m$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$ by \auto.
+            $m\in\suc{m}$ by \obv{suc_intro_self}.
+            $F_0(m)$ has Frechet derivative $L_0(m)$ at $a$
+                from $M$ with norm $p$ to $Q$ with norm $s$ by \auto.
+            For every $x\in U$ we have
+                $\graphOnDomainOp{m}{j}{\apply{F_0(j)}{x}}\in\funs{m}{\carrier[G]}$ by
+                \auto{funs_type_apply,logical_graph_on_domain_type}.
+            For every $x\in U$ we have
+                $\finiteSum{G}{m}{\graphOnDomainOp{m}{j}{\apply{F_0(j)}{x}}}\in\carrier[Q]$ by
+                \auto{finite_sum_is_finite_fold,monoid_finite_fold_canonical}.
+            $S_m\in\funs{U}{\carrier[Q]}$ by \auto{logical_graph_on_domain_type}.
+            $\dom{S_m}=U$ by \obv{funs}.
+            $T_m\in\funs{\carrier[M]}{\carrier[Q]}$ and
+                $L_0(m)\in\funs{\carrier[M]}{\carrier[Q]}$ by
+                \auto{frechet_derivative_at_is_within,frechet_derivative_within_data,
+                    linear_map_type}.
+            $\dom{S_m}\inter\dom{F_0(m)}=U$ by \auto{inter_idempotent}.
+            $\moduleMapAdd{Q}{U}{S_m}{F_0(m)}$ has Frechet derivative
+                $\moduleMapAdd{Q}{\carrier[M]}{T_m}{L_0(m)}$ at $a$
+                from $M$ with norm $p$ to $Q$ with norm $s$ by
+                \auto{frechet_derivative_at_add}.
+
+            Show that $S'=\moduleMapAdd{Q}{U}{S_m}{F_0(m)}$.
+            \begin{subproof}
+                $\moduleMapAdd{Q}{U}{S_m}{F_0(m)}\in\funs{U}{\carrier[Q]}$ by
+                    \auto{module_map_add_type,funs_type_apply}.
+                Show that for every $x\in U$ we have
+                    $\finiteSum{G}{\suc{m}}{\graphOnDomainOp{\suc{m}}{j}{\apply{F_0(j)}{x}}}
+                        =\apply{\moduleMapAdd{Q}{U}{S_m}{F_0(m)}}{x}$ and
+                    $\apply{\moduleMapAdd{Q}{U}{S_m}{F_0(m)}}{x}\in\carrier[Q]$.
+                \begin{subproof}
+                    Fix $x\in U$.
+                    Let $u=\graphOnDomainOp{\suc{m}}{j}{\apply{F_0(j)}{x}}$ and
+                        $v=\graphOnDomainOp{m}{j}{\apply{F_0(j)}{x}}$.
+                    For every $j\in\suc{m}$ we have $\apply{F_0(j)}{x}\in\carrier[G]$ by
+                        \auto{funs_type_apply}.
+                    $u\in\funs{\suc{m}}{\carrier[G]}$ and $v\in\funs{m}{\carrier[G]}$ by
+                        \auto{logical_graph_on_domain_type}.
+                    $\restrl{u}{m}\in\funs{m}{\carrier[G]}$ by notion.
+                    $u$ is a function and $\dom{u}=\suc{m}$ by \auto{funs_is_function,funs_elim}.
+                    For every $j\in m$ we have $\apply{\restrl{u}{m}}{j}=u(j)=\apply{F_0(j)}{x}=v(j)$ by
+                        \auto{restrl_of_function_apply,logical_graph_on_domain_apply}.
+                    $\restrl{u}{m}=v$ by \auto{typed_functions_equal_from_agreement}.
+                    $u(m)=\apply{F_0(m)}{x}$ by \auto{logical_graph_on_domain_apply}.
+                    $\finiteSum{G}{\suc{m}}{u}=\vectorAdd[Q](\finiteSum{G}{m}{v},\apply{F_0(m)}{x})$ by
+                        \auto{finite_sum_is_finite_fold,monoid_finite_fold_fresh_adjoin}.
+                    $S_m(x)=\finiteSum{G}{m}{v}$ by \auto{logical_graph_on_domain_apply}.
+                    $S_m(x)\in\carrier[Q]$ and $\apply{F_0(m)}{x}\in\carrier[Q]$ by
+                        \obv{funs_type_apply}.
+                    $\apply{\moduleMapAdd{Q}{U}{S_m}{F_0(m)}}{x}=\vectorAdd[Q](S_m(x),\apply{F_0(m)}{x})$ by
+                        \auto{module_map_add_apply}.
+                    Follows by \auto{funs_type_apply}.
+                \end{subproof}
+                $S'\in\funs{U}{\carrier[Q]}$ and
+                    for every $x\in U$ we have $S'(x)=\apply{\moduleMapAdd{Q}{U}{S_m}{F_0(m)}}{x}$ by
+                    \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+
+            Show that $T'=\moduleMapAdd{Q}{\carrier[M]}{T_m}{L_0(m)}$.
+            \begin{subproof}
+                $\moduleMapAdd{Q}{\carrier[M]}{T_m}{L_0(m)}\in\funs{\carrier[M]}{\carrier[Q]}$ by
+                    \auto{module_map_add_type,funs_type_apply}.
+                Show that for every $h\in\carrier[M]$ we have
+                    $\finiteSum{G}{\suc{m}}{\graphOnDomainOp{\suc{m}}{j}{\apply{L_0(j)}{h}}}
+                        =\apply{\moduleMapAdd{Q}{\carrier[M]}{T_m}{L_0(m)}}{h}$ and
+                    $\apply{\moduleMapAdd{Q}{\carrier[M]}{T_m}{L_0(m)}}{h}\in\carrier[Q]$.
+                \begin{subproof}
+                    Fix $h\in\carrier[M]$.
+                    Let $u=\graphOnDomainOp{\suc{m}}{j}{\apply{L_0(j)}{h}}$ and
+                        $v=\graphOnDomainOp{m}{j}{\apply{L_0(j)}{h}}$.
+                    For every $j\in\suc{m}$ we have $L_0(j)\in\funs{\carrier[M]}{\carrier[Q]}$ and
+                        $\apply{L_0(j)}{h}\in\carrier[G]$ by
+                        \auto{frechet_derivative_at_is_within,frechet_derivative_within_data,
+                            linear_map_type,funs_type_apply}.
+                    $u\in\funs{\suc{m}}{\carrier[G]}$ and $v\in\funs{m}{\carrier[G]}$ by
+                        \auto{logical_graph_on_domain_type}.
+                    $\restrl{u}{m}\in\funs{m}{\carrier[G]}$ by notion.
+                    $u$ is a function and $\dom{u}=\suc{m}$ by \auto{funs_is_function,funs_elim}.
+                    For every $j\in m$ we have $\apply{\restrl{u}{m}}{j}=u(j)=\apply{L_0(j)}{h}=v(j)$ by
+                        \auto{restrl_of_function_apply,logical_graph_on_domain_apply}.
+                    $\restrl{u}{m}=v$ by \auto{typed_functions_equal_from_agreement}.
+                    $u(m)=\apply{L_0(m)}{h}$ by \auto{logical_graph_on_domain_apply}.
+                    $\finiteSum{G}{\suc{m}}{u}=\vectorAdd[Q](\finiteSum{G}{m}{v},\apply{L_0(m)}{h})$ by
+                        \auto{finite_sum_is_finite_fold,monoid_finite_fold_fresh_adjoin}.
+                    $T_m(h)=\finiteSum{G}{m}{v}$ by \auto{logical_graph_on_domain_apply}.
+                    $T_m(h)\in\carrier[Q]$ and $\apply{L_0(m)}{h}\in\carrier[Q]$ by notion.
+                    $\apply{\moduleMapAdd{Q}{\carrier[M]}{T_m}{L_0(m)}}{h}=\vectorAdd[Q](T_m(h),\apply{L_0(m)}{h})$ by
+                        \auto{module_map_add_apply}.
+                    Follows by \auto{funs_type_apply}.
+                \end{subproof}
+                $T'\in\funs{\carrier[M]}{\carrier[Q]}$ and
+                    for every $h\in\carrier[M]$ we have
+                        $T'(h)=\apply{\moduleMapAdd{Q}{\carrier[M]}{T_m}{L_0(m)}}{h}$ by
+                    \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    $C$ is an inductive set by \obv{inductive_set}.
+    $n\in C$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{module_finite_sum_pascal_combine}
+    Let $Q$ be a left module over $\RealField$.
+    Let $k\in\naturals$.
+    Let $w\in\funs{\natPlusTwo{k}}{\carrier[Q]}$.
+    Then $\vectorAdd[Q](\finiteSum{\ModuleAdditiveGroup{Q}}{\suc{k}}{\graphOnDomainOp{\suc{k}}{j}{\scalarMul[Q](\naturalChoose{k}{j},w(\suc{j}))}},\finiteSum{\ModuleAdditiveGroup{Q}}{\suc{k}}{\graphOnDomainOp{\suc{k}}{j}{\scalarMul[Q](\naturalChoose{k}{j},w(j))}})
+        =\finiteSum{\ModuleAdditiveGroup{Q}}{\natPlusTwo{k}}{\graphOnDomainOp{\natPlusTwo{k}}{j}{\scalarMul[Q](\naturalChoose{\suc{k}}{j},w(j))}}$.
+\end{lemma}
+\begin{proof}
+    Let $u_1=\graphOnDomainOp{\suc{k}}{j}{\scalarMul[Q](\naturalChoose{k}{j},w(\suc{j}))}$.
+    Let $u_2=\graphOnDomainOp{\suc{k}}{j}{\scalarMul[Q](\naturalChoose{k}{j},w(j))}$.
+    Let $u=\graphOnDomainOp{\natPlusTwo{k}}{j}{\scalarMul[Q](\naturalChoose{\suc{k}}{j},w(j))}$.
+    Let $G=\ModuleAdditiveGroup{Q}$.
+    $\suc{k}\in\naturals$ and $\natPlusTwo{k}\in\naturals$ by \auto{omega_successor}.
+    $k$ is finite and $\suc{k}$ is finite and $\natPlusTwo{k}$ is finite by
+        \obv{natural_number_is_finite}.
+    $Q$ is a commutative group by notion.
+    $G$ is a monoid and $G$ is a magma and
+        (for all $x,y\in\carrier[G]$ we have $\mul[G](x,y)=\mul[G](y,x)$) and
+        $\carrier[G]=\carrier[Q]$ and $\mul[G]=\mul[Q]$ and $\neutral[G]=\vectorZero[Q]$ by
+        \obv{module_additive_group_finite_sum_setup}.
+    $\RealField$ is a ring and $\carrier[\RealField]=\reals$ and
+        $\ringOne[\RealField]=1$ by
+        \auto{module_scalar_ring,real_field_carrier,real_field_one}.
+    For all $a,b\in\reals$ we have $\ringAdd[\RealField](a,b)=\realAdd{a}{b}$ by
+        \auto{real_field_addition}.
+
+    Show that for all $m,j,i$ such that $m\in\naturals$ and $j\in\natPlusTwo{k}$ and $i\in\natPlusTwo{k}$ we have
+        $\scalarMul[Q](\naturalChoose{m}{j},w(i))\in\carrier[Q]$.
+    \begin{subproof}
+        Fix $m,j,i$.
+        Assume $m\in\naturals$ and $j\in\natPlusTwo{k}$ and $i\in\natPlusTwo{k}$.
+        $\naturalChoose{m}{j}\in\naturals$ by \obv{natural_choose_type}.
+        $\naturalChoose{m}{j}\in\reals$ and $w(i)\in\carrier[Q]$ by notion.
+        Follows by notion.
+    \end{subproof}
+
+    Show that for every $j\in\suc{k}$ we have $j\in\natPlusTwo{k}$ and $\suc{j}\in\natPlusTwo{k}$.
+    \begin{subproof}
+        Fix $j\in\suc{k}$.
+        $j\in\naturals$ by \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq}.
+        $j\in\natPlusTwo{k}$ by \auto{suc_iff}.
+        $\suc{j}\natLe\suc{k}$ by \auto{ordinal_suc_subseteq,natural_number_is_ordinal}.
+        Follows by \auto{ordinal_subseteq_implies_elem_or_eq,natural_number_is_ordinal,omega_successor,suc_iff}.
+    \end{subproof}
+    For every $j\in\suc{k}$ we have
+        $\scalarMul[Q](\naturalChoose{k}{j},w(\suc{j}))\in\carrier[G]$ and
+        $\scalarMul[Q](\naturalChoose{k}{j},w(j))\in\carrier[G]$ by \auto.
+    For every $j\in\natPlusTwo{k}$ we have
+        $\scalarMul[Q](\naturalChoose{\suc{k}}{j},w(j))\in\carrier[G]$ by \auto.
+    $u_1\in\funs{\suc{k}}{\carrier[G]}$ by \auto{logical_graph_on_domain_type}.
+    $u_2\in\funs{\suc{k}}{\carrier[G]}$ by \auto{logical_graph_on_domain_type}.
+    $u\in\funs{\natPlusTwo{k}}{\carrier[G]}$ by \auto{logical_graph_on_domain_type}.
+
+    Let $e=\graphOnDomainOp{k}{i}{\suc{i}}$.
+    Let $A=\suc{k}\setminus\{\emptyset\}$.
+    Show that $e\in\bijections{k}{A}$ and (for every $i\in k$ we have $e(i)=\suc{i}$) and
+        $\suc{k}=\cons{\emptyset}{A}$ and $\emptyset\notin A$ and $A$ is finite.
+    \begin{subproof}
+        Show that for every $i\in k$ we have $\suc{i}\in A$.
+        \begin{subproof}
+            Fix $i\in k$.
+            $i\in\naturals$ by \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq}.
+            $\suc{i}\natLe k$ by \auto{ordinal_suc_subseteq,natural_number_is_ordinal}.
+            $\suc{i}\in\suc{k}$ by
+                \auto{ordinal_subseteq_implies_elem_or_eq,natural_number_is_ordinal,omega_successor,suc_iff}.
+            $\suc{i}\neq\emptyset$ by \obv{suc_neq_emptyset}.
+            Follows by \auto{setminus,singleton_iff}.
+        \end{subproof}
+        $e\in\funs{k}{A}$ and (for every $i\in k$ we have $e(i)=\suc{i}$) by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        $e$ is injective by \auto{injective_function,funs_is_function,funs_elim,suc_injective}.
+        Show that for every $y\in A$ there exists $i\in k$ such that $e(i)=y$.
+        \begin{subproof}
+            Fix $y\in A$.
+            $y\in\suc{k}$ and $y\neq\emptyset$ by \auto{setminus,singleton_iff}.
+            $y\in\naturals$ by \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq}.
+            Take a natural number $i$ such that $y=\suc{i}$ by \obv{natural_zero_or_successor}.
+            $i\in k$ by \auto{suc_iff,suc_injective,ordinal_transitivity,natural_number_is_ordinal,
+                suc_intro_self}.
+            Follows by \auto.
+        \end{subproof}
+        $e\in\bijections{k}{A}$ by \auto{bijections,surj,funs_elim}.
+        $\emptyset\in\suc{k}$ by \auto{natural_nonzero_contains_zero,suc_neq_emptyset}.
+        $\suc{k}=\cons{\emptyset}{A}$ and $\emptyset\notin A$ by
+            \auto{setext,cons_iff,setminus,singleton_iff}.
+        $A\subseteq\suc{k}$ by \auto{setminus_subseteq}.
+        $A$ is finite by \obv{subseteq_finite_is_finite}.
+        Follows by \auto.
+    \end{subproof}
+
+    Let $v_1=\restrl{u_1}{k}$ and $v_2=\restrl{u_2}{A}\circ e$.
+    Let $v=\restrl{\restrl{u}{\suc{k}}}{A}\circ e$.
+    $k\natLe\suc{k}$ and $\suc{k}\natLe\natPlusTwo{k}$ and $A\subseteq\suc{k}$ by
+        \auto{subseteq,suc_iff,setminus_subseteq}.
+    $u_1$ is a function and $u_2$ is a function and $u$ is a function and
+        $\dom{u_1}=\suc{k}$ and $\dom{u_2}=\suc{k}$ and
+        $\dom{u}=\natPlusTwo{k}$ by \auto{funs_is_function,funs_elim}.
+    $v_1\in\funs{k}{\carrier[G]}$ and
+        $\restrl{u_2}{A}\in\funs{A}{\carrier[G]}$ and
+        $\restrl{u}{\suc{k}}\in\funs{\suc{k}}{\carrier[G]}$ and
+        $\restrl{\restrl{u}{\suc{k}}}{A}\in\funs{A}{\carrier[G]}$ by notion.
+    $e\in\funs{k}{A}$ by \obv{bijections_to_funs}.
+    $v_2\in\funs{k}{\carrier[G]}$ and $v\in\funs{k}{\carrier[G]}$ by notion.
+
+    $k\notin k$ and $\suc{k}\notin\suc{k}$ by \obv{in_irrefl}.
+    $\suc{k}=\cons{k}{k}$ and $\natPlusTwo{k}=\cons{\suc{k}}{\suc{k}}$ by \obv{suc}.
+    $\finiteSum{G}{\suc{k}}{u_1}=\vectorAdd[Q](\finiteSum{G}{k}{v_1},u_1(k))$ by
+        \auto{finite_sum_is_finite_fold,monoid_finite_fold_fresh_adjoin}.
+    $\finiteSum{G}{\suc{k}}{u_2}=\vectorAdd[Q](\finiteSum{G}{A}{\restrl{u_2}{A}},u_2(\emptyset))$ by
+        \auto{finite_sum_is_finite_fold,monoid_finite_fold_fresh_adjoin}.
+    $\finiteSum{G}{A}{\restrl{u_2}{A}}=\finiteSum{G}{k}{v_2}$ by
+        \auto{finite_sum_is_finite_fold,monoid_finite_fold_bijective_reindex}.
+    $\finiteSum{G}{\natPlusTwo{k}}{u}
+        =\vectorAdd[Q](\finiteSum{G}{\suc{k}}{\restrl{u}{\suc{k}}},u(\suc{k}))$ by
+        \auto{finite_sum_is_finite_fold,monoid_finite_fold_fresh_adjoin}.
+    $\finiteSum{G}{\suc{k}}{\restrl{u}{\suc{k}}}
+        =\vectorAdd[Q](\finiteSum{G}{A}{\restrl{\restrl{u}{\suc{k}}}{A}},\apply{\restrl{u}{\suc{k}}}{\emptyset})$ by
+        \auto{finite_sum_is_finite_fold,monoid_finite_fold_fresh_adjoin}.
+    $\finiteSum{G}{A}{\restrl{\restrl{u}{\suc{k}}}{A}}=\finiteSum{G}{k}{v}$ by
+        \auto{finite_sum_is_finite_fold,monoid_finite_fold_bijective_reindex}.
+
+    Show that $\vectorAdd[Q](\finiteSum{G}{k}{v_1},\finiteSum{G}{k}{v_2})=\finiteSum{G}{k}{v}$.
+    \begin{subproof}
+        Let $p=\monoidPointwiseMul{G}{k}{v_1}{v_2}$.
+        $\vectorAdd[Q](\finiteSum{G}{k}{v_1},\finiteSum{G}{k}{v_2})=\finiteSum{G}{k}{p}$ by
+            \auto{finite_sum_is_finite_fold,monoid_finite_fold_pointwise_mul}.
+        $p\in\funs{k}{\carrier[G]}$ by \auto{monoid_pointwise_mul_type}.
+        Show that for every $i\in k$ we have $p(i)=v(i)$.
+        \begin{subproof}
+            Fix $i\in k$.
+            $i\in\naturals$ by \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq}.
+            $i\in\suc{k}$ and $\suc{i}\in A$ and $\suc{i}\in\suc{k}$ and $\suc{i}\in\natPlusTwo{k}$ by
+                \auto{suc_iff,funs_type_apply,subseteq}.
+            $v_1(i)=u_1(i)=\scalarMul[Q](\naturalChoose{k}{i},w(\suc{i}))$ by
+                \auto{restrl_of_function_apply,logical_graph_on_domain_apply}.
+            $e$ is a function and $\dom{e}=k$ and $\restrl{u_2}{A}$ is a function and
+                $\dom{\restrl{u_2}{A}}=A$ and $\restrl{\restrl{u}{\suc{k}}}{A}$ is a function and
+                $\dom{\restrl{\restrl{u}{\suc{k}}}{A}}=A$ and $\restrl{u}{\suc{k}}$ is a function and
+                $\dom{\restrl{u}{\suc{k}}}=\suc{k}$ by \auto{funs_is_function,funs_elim}.
+            $v_2(i)=\apply{\restrl{u_2}{A}}{e(i)}=u_2(\suc{i})
+                =\scalarMul[Q](\naturalChoose{k}{\suc{i}},w(\suc{i}))$ by
+                \auto{partial_composition_apply,restrl_of_function_apply,logical_graph_on_domain_apply}.
+            $v(i)=\apply{\restrl{\restrl{u}{\suc{k}}}{A}}{e(i)}
+                =\apply{\restrl{u}{\suc{k}}}{\suc{i}}$ by
+                \auto{partial_composition_apply,restrl_of_function_apply}.
+            $\apply{\restrl{u}{\suc{k}}}{\suc{i}}=u(\suc{i})
+                =\scalarMul[Q](\naturalChoose{\suc{k}}{\suc{i}},w(\suc{i}))$ by
+                \auto{restrl_of_function_apply,logical_graph_on_domain_apply}.
+            $p(i)=\vectorAdd[Q](v_1(i),v_2(i))$ by \auto{monoid_pointwise_mul_apply}.
+            $\naturalChoose{k}{i},\naturalChoose{k}{\suc{i}}\in\naturals$ by \obv{natural_choose_type}.
+            $\naturalChoose{k}{i},\naturalChoose{k}{\suc{i}}\in\reals$ and
+                $w(\suc{i})\in\carrier[Q]$ by notion.
+            $\naturalChoose{\suc{k}}{\suc{i}}=\naturalChoose{k}{i}+\naturalChoose{k}{\suc{i}}$ by
+                \auto{natural_choose_pascal}.
+            $\naturalChoose{\suc{k}}{\suc{i}}
+                =\realAdd{\naturalChoose{k}{i}}{\naturalChoose{k}{\suc{i}}}$ by
+                \auto{real_nat_add}.
+            Follows by \auto{module_scalar_add}.
+        \end{subproof}
+        $p=v$ by \auto{typed_functions_equal_from_agreement}.
+        Follows by \auto.
+    \end{subproof}
+
+    $k\in\suc{k}$ and $\suc{k}\in\natPlusTwo{k}$ and $\emptyset\in\suc{k}$ and $\emptyset\in\natPlusTwo{k}$ by
+        \auto{suc_intro_self,suc_iff,natural_nonzero_contains_zero,suc_neq_emptyset}.
+    $\naturalChoose{k}{k}=1$ and $\naturalChoose{\suc{k}}{\suc{k}}=1$ and
+        $\naturalChoose{k}{0}=1$ and $\naturalChoose{\suc{k}}{0}=1$ by
+        \auto{natural_choose_last,natural_choose_first}.
+    $u_1(k)=u(\suc{k})$ by \auto{logical_graph_on_domain_apply}.
+    $u_2(\emptyset)=\apply{\restrl{u}{\suc{k}}}{\emptyset}$ by
+        \auto{restrl_of_function_apply,logical_graph_on_domain_apply}.
+    $\finiteSum{G}{k}{v_1},\finiteSum{G}{k}{v_2},u_1(k),u_2(\emptyset)\in\carrier[Q]$ by
+        \auto{finite_sum_is_finite_fold,monoid_finite_fold_canonical,funs_type_apply}.
+    $Q$ is a monoid and $Q$ is a magma by notion.
+    Follows by \auto{monoid_assoc,commutative_group_commutative,magma_welldef}.
+\end{proof}
+
+\subsection{Higher-order diagonal Leibniz rule}
+
+\begin{theorem}[Higher-order diagonal Leibniz rule]
+\label{iterated_frechet_derivative_bilinear_diagonal}
+    Suppose $f$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Suppose $g$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $P$ with norm $r$.
+    Suppose $s$ is a norm on $Q$.
+    Suppose $B$ is a bilinear map from $N$ and $P$ to $Q$ over $\RealField$.
+    Suppose there exists $C\in\reals$ such that $C\realGe 0$ and
+        for all $u,v$ such that $u\in\carrier[N]$ and $v\in\carrier[P]$ we have
+            $s(B(u,v))\realLe\realMul{C}{\realMul{q(u)}{r(v)}}$.
+    Let $U=\dom{f}\inter\dom{g}$ and $H=B\circ\productPairing{U}{f}{g}$.
+    Then
+    \begin{enumerate}
+        \item $H$ is $k$ times continuously Frechet differentiable
+            from $M$ with norm $p$ to $Q$ with norm $s$
+        \item $\dom{\iteratedFrechetDerivative{M}{p}{Q}{s}{H}{k}}=U$
+        \item for all $a,h$ such that $a\in U$ and $h\in\carrier[M]$ we have
+            $\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}{H}{k}{a}{h}
+                =\finiteSum{\ModuleAdditiveGroup{Q}}{\suc{k}}{
+                    \graphOnDomainOp{\suc{k}}{j}{
+                        \scalarMul[Q](\naturalChoose{k}{j},
+                            B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                              \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{k}{j}}{a}{h}))}}$
+        \item for all $a_0,h_0,w$ such that $a_0\in U$ and $h_0\in\carrier[M]$ and
+            $w\in\funs{\suc{k}}{\carrier[Q]}$ and
+            (for every $j\in\suc{k}$ we have
+                $w(j)=\scalarMul[Q](\naturalChoose{k}{j},
+                    B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a_0}{h_0},
+                      \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{k}{j}}{a_0}{h_0}))$)
+            we have
+                $\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}{H}{k}{a_0}{h_0}
+                    =\finiteSum{\ModuleAdditiveGroup{Q}}{\suc{k}}{w}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $k\in\naturals$ and $p$ is a norm on $M$ and $q$ is a norm on $N$ and $r$ is a norm on $P$ and
+        $\dom{f}\subseteq\carrier[M]$ and $\dom{g}\subseteq\carrier[M]$ and
+        $f\in\funs{\dom{f}}{\carrier[N]}$ and $g\in\funs{\dom{g}}{\carrier[P]}$ by
+        \obv{cont_diff_data}.
+    $H$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $Q$ with norm $s$ by \auto{cont_diff_bilinear}.
+    For every $x\in U$ we have $f(x)\in\carrier[N]$ and $g(x)\in\carrier[P]$ by
+        \auto{inter,funs_type_apply}.
+    $H\in\funs{U}{\carrier[Q]}$ and $\dom{H}=U$ and $U\subseteq\carrier[M]$ by
+        \auto{bilinear_pointwise_graph_type,funs,inter,subseteq,subseteq_transitive}.
+    $k\natLe k$ by \obv{subseteq_refl}.
+    $\dom{\iteratedFrechetDerivative{M}{p}{Q}{s}{H}{k}}=U$ by
+        \auto{cont_diff_iterated_frechet_derivative}.
+
+    $Q$ is a left module over $\RealField$ and $Q$ is a commutative group and
+        $\RealField$ is a ring and $\carrier[\RealField]=\reals$ and
+        $\ringOne[\RealField]=1$ by
+        \auto{real_norm_module,module_is_commutative_group,module_scalar_ring,
+            real_field_carrier,real_field_one}.
+    Let $G=\ModuleAdditiveGroup{Q}$.
+    $G$ is a monoid and $G$ is a magma and
+        (for all $x,y\in\carrier[G]$ we have $\mul[G](x,y)=\mul[G](y,x)$) and
+        $\carrier[G]=\carrier[Q]$ and
+        $\mul[G]=\mul[Q]$ and $\neutral[G]=\vectorZero[Q]$ by
+        \obv{module_additive_group_finite_sum_setup}.
+
+    Show that for every $h\in\carrier[M]$ we have
+        for every $n\in\naturals$ such that $n\natLe k$ we have
+        for every $a\in U$ we have
+            $\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}{H}{n}{a}{h}
+                =\finiteSum{G}{\suc{n}}{
+                    \graphOnDomainOp{\suc{n}}{j}{
+                        \scalarMul[Q](\naturalChoose{n}{j},
+                            B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                              \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{n}{j}}{a}{h}))}}$.
+    \begin{subproof}
+        Fix $h\in\carrier[M]$.
+        Let $S=\{n\in\naturals\mid
+            \text{if $n\natLe k$, then for every $a\in U$ we have
+                $\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}{H}{n}{a}{h}
+                    =\finiteSum{G}{\suc{n}}{
+                        \graphOnDomainOp{\suc{n}}{j}{
+                            \scalarMul[Q](\naturalChoose{n}{j},
+                                B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                                  \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{n}{j}}{a}{h}))}}$}\}$.
+
+        Show that $\emptyset\in S$.
+        \begin{subproof}
+            $0\in\naturals$ by notion.
+            Show that if $\emptyset\subseteq k$, then for every $a\in U$ we have
+                $\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}{H}{\emptyset}{a}{h}
+                    =\finiteSum{G}{\Fin{1}}{
+                        \graphOnDomainOp{\Fin{1}}{j}{
+                            \scalarMul[Q](\naturalChoose{0}{j},
+                                B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                                  \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{0}{j}}{a}{h}))}}$.
+            \begin{subproof}
+                Assume $\emptyset\subseteq k$.
+                Fix $a\in U$.
+                $a\in\dom{f}$ and $a\in\dom{g}$ and $a\in\dom{H}$ by \auto{inter}.
+                $f(a)\in\carrier[N]$ and $g(a)\in\carrier[P]$ by \auto.
+                $\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}{H}{\emptyset}{a}{h}=H(a)$ by
+                    \auto{iterated_frechet_derivative_diagonal_low_orders}.
+                $H(a)=B(f(a),g(a))$ by \auto{bilinear_pointwise_graph_apply}.
+                $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\emptyset}{a}{h}=f(a)$ and
+                    $\iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\emptyset}{a}{h}=g(a)$ by
+                    \auto{iterated_frechet_derivative_diagonal_low_orders}.
+                $\naturalDifference{0}{0}=0$ and
+                    $\naturalChoose{0}{0}=1$ by
+                    \auto{natural_difference_zero,natural_choose_first}.
+                $B(f(a),g(a))\in\carrier[Q]$ by \auto{bilinear_map_apply_type}.
+                $\scalarMul[Q](1,B(f(a),g(a)))=B(f(a),g(a))$ by \auto{module_scalar_one}.
+                $1=\{\emptyset\}$ by \auto{suc,setext,cons_iff,singleton_iff,emptyset}.
+                Let $u=\graphOnDomainOp{\Fin{1}}{j}{
+                    \scalarMul[Q](\naturalChoose{0}{j},
+                        B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                          \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{0}{j}}{a}{h}))}$.
+                $u\in\funs{\{\emptyset\}}{\carrier[G]}$ and $u(0)=B(f(a),g(a))$ by
+                    \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,singleton_iff}.
+                Follows by \auto{finite_sum_is_finite_fold,monoid_finite_fold_singleton}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+
+        Show that for every $n\in S$ we have $\suc{n}\in S$.
+        \begin{subproof}
+            Fix $n\in S$.
+            $n\in\naturals$ and $\suc{n}\in\naturals$ by \auto{omega_successor}.
+            Show that if $\suc{n}\natLe k$, then for every $a\in U$ we have
+                $\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}{H}{\suc{n}}{a}{h}
+                    =\finiteSum{G}{\natPlusTwo{n}}{
+                        \graphOnDomainOp{\natPlusTwo{n}}{j}{
+                            \scalarMul[Q](\naturalChoose{\suc{n}}{j},
+                                B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                                  \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{\suc{n}}{j}}{a}{h}))}}$.
+            \begin{subproof}
+                Assume $\suc{n}\natLe k$.
+                $n\natLe\suc{n}$ by \auto{subseteq,suc_iff}.
+                $n\natLe k$ by \obv{subseteq_transitive}.
+                Fix $a\in U$.
+                $\emptyset\in\suc{n}$ by \auto{natural_nonzero_contains_zero,suc_neq_emptyset}.
+                $k\neq\emptyset$ by \auto{subseteq,emptyset}.
+                Take a natural number $k_0$ such that $k=\suc{k_0}$ by
+                    \obv{natural_zero_or_successor}.
+                $U\in\opens[\metricTopology{\realNormMetric{M}{p}}]$ by
+                    \auto{cont_diff_successor_domain_open}.
+                $U\subseteq\carrier[M]$ by \auto{inter,subseteq,subseteq_transitive}.
+                $U\in\neighbourhoods{a}{\metricTopology{\realNormMetric{M}{p}}}$ by
+                    \auto{neighbourhoods,metric_topology_carrier,real_norm_metric_fields,
+                        powerset_intro,subseteq_refl}.
+
+                $\dom{\iteratedFrechetDerivative{M}{p}{Q}{s}{H}{n}}=U$ and
+                    $\dom{\iteratedFrechetDerivative{M}{p}{Q}{s}{H}{\suc{n}}}=U$ by
+                    \auto{cont_diff_iterated_frechet_derivative}.
+                Let $E_H=\iteratedOperatorTupleEval{M}{p}{Q}{s}{n}{n\times\{h\}}$ and
+                    $S_H=E_H\circ\iteratedFrechetDerivative{M}{p}{Q}{s}{H}{n}$.
+                Let $L_H=E_H\circ\apply{\iteratedFrechetDerivative{M}{p}{Q}{s}{H}{\suc{n}}}{a}$.
+                $\dom{S_H}=U$ and $S_H\in\funs{U}{\carrier[Q]}$ and
+                    (for every $x\in U$ we have
+                        $S_H(x)=\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}{H}{n}{x}{h}$) and
+                    $S_H$ has Frechet derivative $L_H$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$ and
+                    $L_H(h)=\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}{H}{\suc{n}}{a}{h}$ by
+                    \auto{iterated_frechet_derivative_diagonal_derivative}.
+
+                Let $F=\graphOnDomainOp{\suc{n}}{j}{
+                    \moduleMapScale{Q}{U}{\naturalChoose{n}{j}}{
+                        B\circ\productPairing{U}{
+                            \iteratedOperatorTupleEval{M}{p}{N}{q}{j}{j\times\{h\}}
+                                \circ\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}{
+                            \iteratedOperatorTupleEval{M}{p}{P}{r}{\naturalDifference{n}{j}}{\naturalDifference{n}{j}\times\{h\}}
+                                \circ\iteratedFrechetDerivative{M}{p}{P}{r}{g}{\naturalDifference{n}{j}}}}}$.
+                Let $L=\graphOnDomainOp{\suc{n}}{j}{
+                    \moduleMapScale{Q}{\carrier[M]}{\naturalChoose{n}{j}}{
+                        \graphOnDomainOp{\carrier[M]}{v}{
+                            \vectorAdd[Q](
+                                B(\apply{\iteratedOperatorTupleEval{M}{p}{N}{q}{j}{j\times\{h\}}
+                                        \circ\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{j}}}{a}}{v},
+                                  \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{n}{j}}{a}{h}),
+                                B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                                  \apply{\iteratedOperatorTupleEval{M}{p}{P}{r}{\naturalDifference{n}{j}}{\naturalDifference{n}{j}\times\{h\}}
+                                        \circ\apply{\iteratedFrechetDerivative{M}{p}{P}{r}{g}{\suc{\naturalDifference{n}{j}}}}{a}}{v}))}}}$.
+
+                Show that for every $j\in\suc{n}$ we have
+                    $\dom{F(j)}=U$ and $F(j)\in\funs{U}{\carrier[Q]}$ and
+                    (for every $x\in U$ we have
+                        $\apply{F(j)}{x}=\scalarMul[Q](\naturalChoose{n}{j},
+                            B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{x}{h},
+                              \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{n}{j}}{x}{h}))$) and
+                    $F(j)$ has Frechet derivative $L(j)$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$ and
+                    $\apply{L(j)}{h}=\vectorAdd[Q](
+                        \scalarMul[Q](\naturalChoose{n}{j},
+                            B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{j}}{a}{h},
+                              \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{n}{j}}{a}{h})),
+                        \scalarMul[Q](\naturalChoose{n}{j},
+                            B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                              \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\suc{\naturalDifference{n}{j}}}{a}{h})))$.
+                \begin{subproof}
+                    Fix $j\in\suc{n}$.
+                    $j\in\naturals$ by \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq}.
+                    $j=n$ or $j\in n$ by \obv{suc_iff}.
+                    $j\natLe n$ by \auto{subseteq_refl,ordinal_elem_implies_subseteq,natural_number_is_ordinal}.
+                    $j\natLe k$ by \obv{subseteq_transitive}.
+                    $\suc{j}\natLe\suc{n}$ by \auto{ordinal_suc_subseteq,natural_number_is_ordinal,
+                        subseteq_refl,suc_iff}.
+                    $\suc{j}\natLe k$ by \obv{subseteq_transitive}.
+                    Let $m=\naturalDifference{n}{j}$.
+                    $m\in\naturals$ and $n=j+m$ by \obv{natural_difference_specification}.
+                    Show that $m\natLe n$ and $\suc{m}\natLe\suc{n}$.
+                    \begin{subproof}
+                        $j$ is a natural number and $m$ is a natural number.
+                        Show that $m\natLe n$.
+                        \begin{subproof}
+                            $0\in\naturals$ and $\emptyset\subseteq j$ by
+                                \auto{omega_empty,subseteq,emptyset}.
+                            $0+m\natLe j+m$ by \auto{natural_addition_subseteq_add_right}.
+                            $0+m=m$ by \obv{num_addition_zero_left}.
+                            Follows by \auto.
+                        \end{subproof}
+                        Follows by \auto{ordinal_suc_subseteq,natural_number_is_ordinal,
+                            subseteq_refl,suc_iff,ordinal_subseteq_implies_elem_or_eq}.
+                    \end{subproof}
+                    $m\natLe k$ and $\suc{m}\natLe k$ by \obv{subseteq_transitive}.
+                    $\suc{j}\in\naturals$ and $\suc{m}\in\naturals$ by \obv{omega_successor}.
+                    $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}=\dom{f}$ and
+                        $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{j}}}=\dom{f}$ and
+                        $\dom{\iteratedFrechetDerivative{M}{p}{P}{r}{g}{m}}=\dom{g}$ and
+                        $\dom{\iteratedFrechetDerivative{M}{p}{P}{r}{g}{\suc{m}}}=\dom{g}$ by
+                        \auto{cont_diff_iterated_frechet_derivative}.
+                    Let $u_f=\iteratedOperatorTupleEval{M}{p}{N}{q}{j}{j\times\{h\}}
+                        \circ\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}$.
+                    Let $u_g=\iteratedOperatorTupleEval{M}{p}{P}{r}{m}{m\times\{h\}}
+                        \circ\iteratedFrechetDerivative{M}{p}{P}{r}{g}{m}$.
+                    Let $L_f=\iteratedOperatorTupleEval{M}{p}{N}{q}{j}{j\times\{h\}}
+                        \circ\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{j}}}{a}$.
+                    Let $L_g=\iteratedOperatorTupleEval{M}{p}{P}{r}{m}{m\times\{h\}}
+                        \circ\apply{\iteratedFrechetDerivative{M}{p}{P}{r}{g}{\suc{m}}}{a}$.
+                    $a\in\dom{f}$ and $a\in\dom{g}$ by \auto{inter}.
+                    $\dom{u_f}=\dom{f}$ and $u_f\in\funs{\dom{f}}{\carrier[N]}$ and
+                        (for every $x\in\dom{f}$ we have
+                            $u_f(x)=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{x}{h}$) and
+                        $u_f$ has Frechet derivative $L_f$ at $a$ from $M$ with norm $p$ to $N$ with norm $q$ and
+                        $L_f(h)=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{j}}{a}{h}$ by
+                        \auto{iterated_frechet_derivative_diagonal_derivative}.
+                    $\dom{u_g}=\dom{g}$ and $u_g\in\funs{\dom{g}}{\carrier[P]}$ and
+                        (for every $x\in\dom{g}$ we have
+                            $u_g(x)=\iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{m}{x}{h}$) and
+                        $u_g$ has Frechet derivative $L_g$ at $a$ from $M$ with norm $p$ to $P$ with norm $r$ and
+                        $L_g(h)=\iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\suc{m}}{a}{h}$ by
+                        \auto{iterated_frechet_derivative_diagonal_derivative}.
+                    $L_f\in\funs{\carrier[M]}{\carrier[N]}$ and $L_g\in\funs{\carrier[M]}{\carrier[P]}$ by
+                        \auto{frechet_derivative_at_is_within,frechet_derivative_within_data,linear_map_type}.
+                    $u_f(a)=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h}$ and
+                        $u_g(a)=\iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{m}{a}{h}$ by \auto.
+                    $u_f(a)\in\carrier[N]$ and $u_g(a)\in\carrier[P]$ by \obv{funs_type_apply}.
+                    Let $K_0=B\circ\productPairing{U}{u_f}{u_g}$ and
+                        $T_0=\graphOnDomainOp{\carrier[M]}{v}{
+                            \vectorAdd[Q](
+                                B(L_f(v),\iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{m}{a}{h}),
+                                B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},L_g(v)))}$.
+                    $Q$ is a magma by notion.
+                    For every $v\in\carrier[M]$ we have
+                        $\vectorAdd[Q](
+                            B(L_f(v),\iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{m}{a}{h}),
+                            B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},L_g(v)))\in\carrier[Q]$ by
+                        \auto{funs_type_apply,bilinear_map_apply_type,magma_welldef}.
+                    $T_0\in\funs{\carrier[M]}{\carrier[Q]}$ and
+                        (for every $v\in\carrier[M]$ we have
+                            $T_0(v)=\vectorAdd[Q](B(L_f(v),u_g(a)),B(u_f(a),L_g(v)))$) by
+                        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+                    $K_0$ has Frechet derivative $T_0$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$ by
+                        \auto{frechet_derivative_at_bilinear}.
+                    For every $x\in U$ we have $u_f(x)\in\carrier[N]$ and $u_g(x)\in\carrier[P]$ by
+                        \auto{inter,funs_type_apply}.
+                    $K_0\in\funs{U}{\carrier[Q]}$ and $\dom{K_0}=U$ and
+                        (for every $x\in U$ we have $K_0(x)=B(u_f(x),u_g(x))$) by
+                        \auto{bilinear_pointwise_graph_type,funs,bilinear_pointwise_graph_apply}.
+                    Let $c=\naturalChoose{n}{j}$.
+                    $c\in\reals$ and $c\in\carrier[\RealField]$ by
+                        \auto{natural_choose_type,natural_is_real}.
+                    $F(j)=\moduleMapScale{Q}{U}{c}{K_0}$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    $L(j)=\moduleMapScale{Q}{\carrier[M]}{c}{T_0}$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    For every $x\in U$ we have $K_0(x)\in\carrier[Q]$ by \auto{funs_type_apply}.
+                    $F(j)\in\funs{U}{\carrier[Q]}$ by \auto{module_map_scale_type}.
+                    $\dom{F(j)}=U$ by \obv{funs}.
+                    Show that for every $x\in U$ we have
+                        $\apply{F(j)}{x}=\scalarMul[Q](\naturalChoose{n}{j},
+                            B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{x}{h},
+                              \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{n}{j}}{x}{h}))$.
+                    \begin{subproof}
+                        Fix $x\in U$.
+                        $x\in\dom{f}$ and $x\in\dom{g}$ by \auto{inter}.
+                        $\apply{F(j)}{x}=\scalarMul[Q](c,K_0(x))$ by \auto{module_map_scale_apply}.
+                        $K_0(x)=B(u_f(x),u_g(x))$ by \auto.
+                        $u_f(x)=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{x}{h}$ and
+                            $u_g(x)=\iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{m}{x}{h}$ by \auto.
+                        Follows by \auto.
+                    \end{subproof}
+                    $F(j)$ has Frechet derivative $L(j)$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$ by
+                        \auto{frechet_derivative_at_scale}.
+                    $T_0(h)\in\carrier[Q]$ by \obv{funs_type_apply}.
+                    $\apply{L(j)}{h}=\scalarMul[Q](c,T_0(h))$ by \auto{module_map_scale_apply}.
+                    $B(L_f(h),u_g(a))\in\carrier[Q]$ and $B(u_f(a),L_g(h))\in\carrier[Q]$ by
+                        \auto{funs_type_apply,bilinear_map_apply_type}.
+                    $\scalarMul[Q](c,\vectorAdd[Q](B(L_f(h),u_g(a)),B(u_f(a),L_g(h))))
+                        =\vectorAdd[Q](\scalarMul[Q](c,B(L_f(h),u_g(a))),
+                            \scalarMul[Q](c,B(u_f(a),L_g(h))))$ by
+                        \auto{module_scalar_vector_distributive}.
+                    $\apply{L(j)}{h}=\vectorAdd[Q](
+                        \scalarMul[Q](\naturalChoose{n}{j},
+                            B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{j}}{a}{h},
+                              \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{n}{j}}{a}{h})),
+                        \scalarMul[Q](\naturalChoose{n}{j},
+                            B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                              \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\suc{\naturalDifference{n}{j}}}{a}{h})))$ by
+                        \auto.
+                    Follows by \auto.
+                \end{subproof}
+
+                Let $S_{sum}=\graphOnDomainOp{U}{x}{\finiteSum{G}{\suc{n}}{
+                        \graphOnDomainOp{\suc{n}}{j}{\apply{F(j)}{x}}}}$.
+                Let $T_{sum}=\graphOnDomainOp{\carrier[M]}{v}{\finiteSum{G}{\suc{n}}{
+                        \graphOnDomainOp{\suc{n}}{j}{\apply{L(j)}{v}}}}$.
+                $S_{sum}$ has Frechet derivative $T_{sum}$ at $a$
+                    from $M$ with norm $p$ to $Q$ with norm $s$ by
+                    \auto{frechet_derivative_at_finite_sum_natural}.
+                Show that $S_H=S_{sum}$.
+                \begin{subproof}
+                    $\suc{n}$ is finite by \obv{natural_number_is_finite}.
+                    For every $x\in U$ we have
+                        $\graphOnDomainOp{\suc{n}}{j}{\apply{F(j)}{x}}\in\funs{\suc{n}}{\carrier[G]}$ by
+                        \auto{funs_type_apply,logical_graph_on_domain_type}.
+                    For every $x\in U$ we have
+                        $\finiteSum{G}{\suc{n}}{\graphOnDomainOp{\suc{n}}{j}{\apply{F(j)}{x}}}\in\carrier[Q]$ by
+                        \auto{finite_sum_is_finite_fold,monoid_finite_fold_canonical}.
+                    $S_{sum}\in\funs{U}{\carrier[Q]}$ by \auto{logical_graph_on_domain_type}.
+                    Show that for every $x\in U$ we have $S_H(x)=S_{sum}(x)$.
+                    \begin{subproof}
+                        Fix $x\in U$.
+                        Let $q_1=\graphOnDomainOp{\suc{n}}{j}{\apply{F(j)}{x}}$ and
+                            $q_2=\graphOnDomainOp{\suc{n}}{j}{
+                                \scalarMul[Q](\naturalChoose{n}{j},
+                                    B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{x}{h},
+                                      \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{n}{j}}{x}{h}))}$.
+                        For every $j\in\suc{n}$ we have $\apply{F(j)}{x}\in\carrier[Q]$ by
+                            \auto{funs_type_apply}.
+                        $q_1\in\funs{\suc{n}}{\carrier[Q]}$ and $q_2\in\funs{\suc{n}}{\carrier[Q]}$ by
+                            \auto{logical_graph_on_domain_type}.
+                        For every $j\in\suc{n}$ we have $q_1(j)=q_2(j)$ by
+                            \auto{logical_graph_on_domain_apply}.
+                        $q_1=q_2$ by \auto{typed_functions_equal_from_agreement}.
+                        $S_{sum}(x)=\finiteSum{G}{\suc{n}}{q_1}=\finiteSum{G}{\suc{n}}{q_2}$ by
+                            \auto{logical_graph_on_domain_apply}.
+                        $S_H(x)=\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}{H}{n}{x}{h}$ by \auto.
+                        $\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}{H}{n}{x}{h}=\finiteSum{G}{\suc{n}}{q_2}$ by
+                            \auto.
+                        Follows by \auto.
+                    \end{subproof}
+                    Follows by \auto{typed_functions_equal_from_agreement}.
+                \end{subproof}
+                $L_H=T_{sum}$ by \auto{frechet_derivative_at_unique}.
+                $L_H(h)=T_{sum}(h)=\finiteSum{G}{\suc{n}}{
+                    \graphOnDomainOp{\suc{n}}{j}{\apply{L(j)}{h}}}$ by
+                    \auto{logical_graph_on_domain_apply}.
+
+                Let $w=\graphOnDomainOp{\natPlusTwo{n}}{j}{
+                    B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                      \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{\suc{n}}{j}}{a}{h})}$.
+                Show that $w\in\funs{\natPlusTwo{n}}{\carrier[Q]}$ and
+                    for every $j\in\natPlusTwo{n}$ we have
+                        $w(j)=B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                          \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{\suc{n}}{j}}{a}{h})$.
+                \begin{subproof}
+                    Show that for every $j\in\natPlusTwo{n}$ we have
+                        $B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                          \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{\suc{n}}{j}}{a}{h})
+                            \in\carrier[Q]$.
+                    \begin{subproof}
+                        $\natPlusTwo{n}\in\naturals$ by \obv{omega_successor}.
+                        Fix $j\in\natPlusTwo{n}$.
+                        $j\in\naturals$ by \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq}.
+                        $j\natLe\suc{n}$ by
+                            \auto{suc_iff,subseteq_refl,ordinal_elem_implies_subseteq,natural_number_is_ordinal}.
+                        $j\natLe k$ by \obv{subseteq_transitive}.
+                        Let $m=\naturalDifference{\suc{n}}{j}$.
+                        $m\in\naturals$ and $\suc{n}=j+m$ by \obv{natural_difference_specification}.
+                        Show that $m\natLe\suc{n}$.
+                        \begin{subproof}
+                            $0\in\naturals$ and $\emptyset\subseteq j$ by
+                                \auto{omega_empty,subseteq,emptyset}.
+                            $0+m\natLe j+m$ by \auto{natural_addition_subseteq_add_right}.
+                            $0+m=m$ by \obv{num_addition_zero_left}.
+                            Follows by \auto.
+                        \end{subproof}
+                        $m\natLe k$ by \obv{subseteq_transitive}.
+                        $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}=\dom{f}$ and
+                            $\dom{\iteratedFrechetDerivative{M}{p}{P}{r}{g}{m}}=\dom{g}$ by
+                            \auto{cont_diff_iterated_frechet_derivative}.
+                        $a\in\dom{f}$ and $a\in\dom{g}$ by \auto{inter}.
+                        $\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h}\in\carrier[N]$ and
+                            $\iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{m}{a}{h}\in\carrier[P]$ by
+                            \auto{iterated_frechet_derivative_multilinear_basic}.
+                        Follows by \auto{bilinear_map_apply_type}.
+                    \end{subproof}
+                    Follows by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+                \end{subproof}
+
+                Let $u_1=\graphOnDomainOp{\suc{n}}{j}{\scalarMul[Q](\naturalChoose{n}{j},w(\suc{j}))}$.
+                Let $u_2=\graphOnDomainOp{\suc{n}}{j}{\scalarMul[Q](\naturalChoose{n}{j},w(j))}$.
+                Let $u=\graphOnDomainOp{\natPlusTwo{n}}{j}{\scalarMul[Q](\naturalChoose{\suc{n}}{j},w(j))}$.
+                Show that for every $j\in\suc{n}$ we have $j\in\natPlusTwo{n}$ and $\suc{j}\in\natPlusTwo{n}$.
+                \begin{subproof}
+                    Fix $j\in\suc{n}$.
+                    $j\in\naturals$ by \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq}.
+                    $j\in\natPlusTwo{n}$ by \auto{suc_iff}.
+                    $\suc{j}\natLe\suc{n}$ by \auto{ordinal_suc_subseteq,natural_number_is_ordinal}.
+                    Follows by \auto{ordinal_subseteq_implies_elem_or_eq,natural_number_is_ordinal,
+                        omega_successor,suc_iff}.
+                \end{subproof}
+                For every $j\in\suc{n}$ we have
+                    $\scalarMul[Q](\naturalChoose{n}{j},w(\suc{j}))\in\carrier[G]$ and
+                    $\scalarMul[Q](\naturalChoose{n}{j},w(j))\in\carrier[G]$ by
+                    \auto{natural_choose_type,natural_is_real,funs_type_apply,module_scalar_type}.
+                $u_1\in\funs{\suc{n}}{\carrier[G]}$ and $u_2\in\funs{\suc{n}}{\carrier[G]}$ by
+                    \auto{logical_graph_on_domain_type}.
+                Let $z=\graphOnDomainOp{\suc{n}}{j}{\apply{L(j)}{h}}$.
+                For every $j\in\suc{n}$ we have $\apply{L(j)}{h}\in\carrier[G]$ by
+                    \auto{frechet_derivative_at_is_within,frechet_derivative_within_data,
+                        linear_map_type,funs_type_apply}.
+                $z\in\funs{\suc{n}}{\carrier[G]}$ by \auto{logical_graph_on_domain_type}.
+                Show that $z=\monoidPointwiseMul{G}{\suc{n}}{u_1}{u_2}$.
+                \begin{subproof}
+                    $\monoidPointwiseMul{G}{\suc{n}}{u_1}{u_2}\in\funs{\suc{n}}{\carrier[G]}$ by
+                        \auto{monoid_pointwise_mul_type}.
+                    Show that for every $j\in\suc{n}$ we have
+                        $z(j)=\apply{\monoidPointwiseMul{G}{\suc{n}}{u_1}{u_2}}{j}$.
+                    \begin{subproof}
+                        Fix $j\in\suc{n}$.
+                        $j\in\naturals$ by \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq}.
+                        $j\natLe n$ by
+                            \auto{suc_iff,subseteq_refl,ordinal_elem_implies_subseteq,natural_number_is_ordinal}.
+                        $\naturalDifference{\suc{n}}{\suc{j}}=\naturalDifference{n}{j}$ and
+                            $\naturalDifference{\suc{n}}{j}=\suc{\naturalDifference{n}{j}}$ by
+                            \auto{natural_difference_successors,natural_difference_successor_left}.
+                        $u_1(j)=\scalarMul[Q](\naturalChoose{n}{j},w(\suc{j}))$ and
+                            $u_2(j)=\scalarMul[Q](\naturalChoose{n}{j},w(j))$ and
+                            $z(j)=\apply{L(j)}{h}$ by \auto{logical_graph_on_domain_apply}.
+                        $\apply{\monoidPointwiseMul{G}{\suc{n}}{u_1}{u_2}}{j}=\vectorAdd[Q](u_1(j),u_2(j))$ by
+                            \auto{monoid_pointwise_mul_apply}.
+                        Follows by \auto.
+                    \end{subproof}
+                    Follows by \auto{typed_functions_equal_from_agreement}.
+                \end{subproof}
+                $\suc{n}$ is finite by \obv{natural_number_is_finite}.
+                $\finiteSum{G}{\suc{n}}{z}
+                    =\vectorAdd[Q](\finiteSum{G}{\suc{n}}{u_1},\finiteSum{G}{\suc{n}}{u_2})$ by
+                    \auto{finite_sum_is_finite_fold,monoid_finite_fold_pointwise_mul}.
+                $\vectorAdd[Q](\finiteSum{G}{\suc{n}}{u_1},\finiteSum{G}{\suc{n}}{u_2})
+                    =\finiteSum{G}{\natPlusTwo{n}}{u}$ by
+                    \auto{module_finite_sum_pascal_combine}.
+                Show that $u=\graphOnDomainOp{\natPlusTwo{n}}{j}{
+                    \scalarMul[Q](\naturalChoose{\suc{n}}{j},
+                        B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                          \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{\suc{n}}{j}}{a}{h}))}$.
+                \begin{subproof}
+                    Let $u'=\graphOnDomainOp{\natPlusTwo{n}}{j}{
+                        \scalarMul[Q](\naturalChoose{\suc{n}}{j},
+                            B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                              \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{\suc{n}}{j}}{a}{h}))}$.
+                    For every $j\in\natPlusTwo{n}$ we have
+                        $\scalarMul[Q](\naturalChoose{\suc{n}}{j},w(j))\in\carrier[Q]$ by
+                        \auto{natural_choose_type,natural_is_real,funs_type_apply,module_scalar_type}.
+                    $u\in\funs{\natPlusTwo{n}}{\carrier[Q]}$ and
+                        $u'\in\funs{\natPlusTwo{n}}{\carrier[Q]}$ by
+                        \auto{logical_graph_on_domain_type}.
+                    For every $j\in\natPlusTwo{n}$ we have $u(j)=u'(j)$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    Follows by \auto{typed_functions_equal_from_agreement}.
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+
+        $S$ is an inductive set by \obv{inductive_set}.
+        Show that for every $n\in\naturals$ such that $n\natLe k$ we have
+            for every $a\in U$ we have
+                $\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}{H}{n}{a}{h}
+                    =\finiteSum{G}{\suc{n}}{
+                        \graphOnDomainOp{\suc{n}}{j}{
+                            \scalarMul[Q](\naturalChoose{n}{j},
+                                B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                                  \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{n}{j}}{a}{h}))}}$.
+        \begin{subproof}
+            Fix $n\in\naturals$.
+            $n\in S$ by \obv{omega_minimal}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $a,h,w$ such that
+        $a\in U$ and $h\in\carrier[M]$ and $w\in\funs{\suc{k}}{\carrier[Q]}$ and
+        (for every $j\in\suc{k}$ we have
+            $w(j)=\scalarMul[Q](\naturalChoose{k}{j},
+                B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                  \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{k}{j}}{a}{h}))$)
+        we have $\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}{H}{k}{a}{h}=\finiteSum{G}{\suc{k}}{w}$.
+    \begin{subproof}
+        Fix $a,h,w$.
+        Assume $a\in U$ and $h\in\carrier[M]$ and $w\in\funs{\suc{k}}{\carrier[Q]}$ and
+            for every $j\in\suc{k}$ we have
+                $w(j)=\scalarMul[Q](\naturalChoose{k}{j},
+                    B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                      \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{k}{j}}{a}{h}))$.
+        Let $w_0=\graphOnDomainOp{\suc{k}}{j}{
+            \scalarMul[Q](\naturalChoose{k}{j},
+                B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+                  \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{k}{j}}{a}{h}))}$.
+        For every $j\in\suc{k}$ we have $w(j)\in\carrier[Q]$ by \obv{funs_type_apply}.
+        $w_0\in\funs{\suc{k}}{\carrier[Q]}$ by \auto{logical_graph_on_domain_type}.
+        For every $j\in\suc{k}$ we have $w_0(j)=w(j)$ by \auto{logical_graph_on_domain_apply}.
+        $w_0=w$ by \auto{typed_functions_equal_from_agreement}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}\label{iterated_frechet_derivative_bilinear_diagonal_apply}
+    Suppose $f$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Suppose $g$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $P$ with norm $r$.
+    Suppose $s$ is a norm on $Q$.
+    Suppose $B$ is a bilinear map from $N$ and $P$ to $Q$ over $\RealField$.
+    Let $C\in\reals$.
+    Suppose $C\realGe 0$ and
+        for all $u,v$ such that $u\in\carrier[N]$ and $v\in\carrier[P]$ we have
+            $s(B(u,v))\realLe\realMul{C}{\realMul{q(u)}{r(v)}}$.
+    Let $a\in\dom{f}\inter\dom{g}$ and $h\in\carrier[M]$.
+    Let $w\in\funs{\suc{k}}{\carrier[Q]}$.
+    Suppose for every $j\in\suc{k}$ we have
+        $w(j)=\scalarMul[Q](\naturalChoose{k}{j},
+            B(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h},
+              \iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g}{\naturalDifference{k}{j}}{a}{h}))$.
+    Then $\iteratedFrechetDerivativeDiagonal{M}{p}{Q}{s}
+            {B\circ\productPairing{\dom{f}\inter\dom{g}}{f}{g}}{k}{a}{h}
+        =\finiteSum{\ModuleAdditiveGroup{Q}}{\suc{k}}{w}$.
+\end{corollary}
+\begin{proof}
+    There exists $C_0\in\reals$ such that $C_0\realGe 0$ and
+        for all $u,v$ such that $u\in\carrier[N]$ and $v\in\carrier[P]$ we have
+            $s(B(u,v))\realLe\realMul{C_0}{\realMul{q(u)}{r(v)}}$ by \auto.
+    Follows by \auto{iterated_frechet_derivative_bilinear_diagonal}.
+\end{proof}
+
+\subsection{General multilinear subset-sum Leibniz rule}
+
+For any subset $S\subseteq k$, the rank map $x\mapsto\card{S\inter x}$ is an
+order-preserving bijection $S\to\card{S}$, so its converse is the canonical
+increasing enumeration of $S$ and restricts any $k$-tuple $v$ to a
+$\card{S}$-tuple $v|_S$.
+
+\begin{definition}\label{subset_increasing_enum}
+    % @doc canonical increasing enumeration of a finite ordinal subset `S` from `card(S)` onto `S`
+    % @render \mathrm{enum}_{#1}
+    $\subsetIncreasingEnum{S}
+        =\converse{\graphOnDomainOp{S}{x}{\card{S\inter x}}}$.
+\end{definition}
+
+\begin{definition}\label{subset_tuple_restrict}
+    % @doc sub-tuple of `v` selected along the increasing enumeration of `S`
+    % @render #2|_{#1}
+    $\subsetTupleRestrict{S}{v}=v\circ\subsetIncreasingEnum{S}$.
+\end{definition}
+
+\begin{lemma}\label{subset_increasing_enum_properties}
+    Let $k\in\naturals$.
+    Then for every $S\subseteq k$ we have
+        \begin{enumerate}
+            \item $S$ is finite
+            \item $\card{S}\in\naturals$
+            \item $\subsetIncreasingEnum{S}\in\bijections{\card{S}}{S}$
+            \item $\subsetIncreasingEnum{\cons{k}{S}}=\cons{(\card{S},k)}{\subsetIncreasingEnum{S}}$
+            \item $\card{\cons{k}{S}}=\suc{\card{S}}$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $C=\{n\in\naturals\mid
+        \text{for every $S\subseteq n$ we have
+            $S$ is finite and $\card{S}\in\naturals$ and
+            $\subsetIncreasingEnum{S}\in\bijections{\card{S}}{S}$}\}$.
+
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that for every $S\subseteq\emptyset$ we have
+            $S$ is finite and $\card{S}\in\naturals$ and
+            $\subsetIncreasingEnum{S}\in\bijections{\card{S}}{S}$.
+        \begin{subproof}
+            Fix $S$.
+            Assume $S\subseteq\emptyset$.
+            $S=\emptyset$ by \obv{subseteq_emptyset_iff}.
+            $\emptyset$ is finite and $\card{\emptyset}=\emptyset$ by
+                \auto{natural_number_is_finite,card_of_natural_number}.
+            $\graphOnDomainOp{\emptyset}{x}{\card{\emptyset\inter x}}=\emptyset$ by
+                \auto{logical_graph_on_domain_type,empty_domain_function_space,singleton_iff}.
+            $\subsetIncreasingEnum{\emptyset}=\emptyset$ by
+                \auto{subset_increasing_enum,converse_emptyset}.
+            $\emptyset=\identity{\emptyset}$ by
+                \auto{id_elem_funs,empty_domain_function_space,singleton_iff}.
+            Follows by \auto{id_elem_bijections}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for all $n,S$ such that
+        $n\in\naturals$ and $S\subseteq n$ and
+        $S$ is finite and $\card{S}\in\naturals$ and
+        $\subsetIncreasingEnum{S}\in\bijections{\card{S}}{S}$ we have
+        $\card{\cons{n}{S}}=\suc{\card{S}}$ and
+        $\subsetIncreasingEnum{\cons{n}{S}}=\cons{(\card{S},n)}{\subsetIncreasingEnum{S}}$ and
+        $\subsetIncreasingEnum{\cons{n}{S}}\in\bijections{\suc{\card{S}}}{\cons{n}{S}}$.
+    \begin{subproof}
+        Fix $n,S$.
+        Assume $n\in\naturals$ and $S\subseteq n$ and $S$ is finite and $\card{S}\in\naturals$ and
+            $\subsetIncreasingEnum{S}\in\bijections{\card{S}}{S}$.
+        $n\notin S$ by \auto{subseteq,in_irrefl}.
+        Let $m=\card{S}$.
+        $S$ has finite cardinality $m$ by \auto{finite_cardinality_iff_card}.
+        $\cons{n}{S}$ has finite cardinality $\suc{m}$ by \auto{finite_cardinality_cons}.
+        $\card{\cons{n}{S}}=\suc{m}$ by \auto{finite_cardinality_iff_card,omega_successor}.
+        Let $r_0=\graphOnDomainOp{S}{x}{\card{S\inter x}}$ and
+            $r_1=\graphOnDomainOp{\cons{n}{S}}{x}{\card{\cons{n}{S}\inter x}}$.
+        $r_0\in\bijections{S}{m}$ by
+            \auto{subset_increasing_enum,bijection_converse_is_bijection,converse_converse_eq,
+                logical_graph_on_domain_function,funs_is_relation}.
+        Show that for every $x\in S$ we have $\cons{n}{S}\inter x=S\inter x$.
+        \begin{subproof}
+            Fix $x\in S$.
+            $x\in n$ by \obv{subseteq}.
+            Show that $n\notin x$.
+            \begin{subproof}
+                Suppose $n\in x$.
+                $n\in n$ by \auto{ordinal_transitivity,natural_number_is_ordinal}.
+                Contradiction by \obv{in_irrefl}.
+            \end{subproof}
+            Follows by \auto{setext,inter,cons_iff}.
+        \end{subproof}
+        Show that $\cons{n}{S}\inter n=S$.
+        \begin{subproof}
+            $n\notin n$ by \obv{in_irrefl}.
+            Follows by \auto{setext,inter,cons_iff,subseteq}.
+        \end{subproof}
+        Show that $r_1=\cons{(n,m)}{r_0}$.
+        \begin{subproof}
+            $r_0\in\funs{S}{m}$ by \obv{bijections_to_funs}.
+            $m\natLe\suc{m}$ by \auto{subseteq,suc_iff}.
+            $r_0\in\funs{S}{\suc{m}}$ by \obv{funs_weaken_codom}.
+            $m\in\suc{m}$ by \obv{suc_intro_self}.
+            $\cons{(n,m)}{r_0}\in\funs{\cons{n}{S}}{\suc{m}}$ by
+                \auto{extend_function_at_new_point}.
+            $\apply{\cons{(n,m)}{r_0}}{n}=m$ and
+                (for every $x\in S$ we have $\apply{\cons{(n,m)}{r_0}}{x}=r_0(x)$) by
+                \auto{funs_is_function,function_apply_intro,function_apply_elim,cons_iff,funs_elim}.
+            For every $x\in\cons{n}{S}$ we have
+                $\card{\cons{n}{S}\inter x}\in\suc{m}$ by
+                \auto{cons_iff,funs_type_apply,logical_graph_on_domain_apply,
+                    bijections_to_funs,subseteq}.
+            $r_1\in\funs{\cons{n}{S}}{\suc{m}}$ by \auto{logical_graph_on_domain_type}.
+            For every $x\in\cons{n}{S}$ we have $r_1(x)=\apply{\cons{(n,m)}{r_0}}{x}$ by
+                \auto{cons_iff,logical_graph_on_domain_apply}.
+            Follows by \auto{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        $m\notin m$ by \obv{in_irrefl}.
+        Show that $\converse{r_1}=\cons{(m,n)}{\converse{r_0}}$.
+        \begin{subproof}
+            Show that for every $z$ we have $z\in\converse{r_1}$ iff $z\in\cons{(m,n)}{\converse{r_0}}$.
+            \begin{subproof}
+                Fix $z$.
+                Show that if $z\in\converse{r_1}$, then $z\in\cons{(m,n)}{\converse{r_0}}$.
+                \begin{subproof}
+                    Assume $z\in\converse{r_1}$.
+                    Take $w\in r_1$ such that (there exist $x,y$ such that $w=(x,y)$) and
+                        $z=(\snd{w},\fst{w})$ by \auto{converse_relation}.
+                    $w=(n,m)$ or $w\in r_0$ by \obv{cons_iff}.
+                    \begin{byCase}
+                        \caseOf{$w=(n,m)$.}
+                            $z=(m,n)$ by \auto{fst_eq,snd_eq}.
+                            Follows by \obv{cons_iff}.
+                        \caseOf{$w\in r_0$.}
+                            $z\in\converse{r_0}$ by \auto{converse_relation}.
+                            Follows by \obv{cons_iff}.
+                    \end{byCase}
+                \end{subproof}
+                Show that if $z\in\cons{(m,n)}{\converse{r_0}}$, then $z\in\converse{r_1}$.
+                \begin{subproof}
+                    Assume $z\in\cons{(m,n)}{\converse{r_0}}$.
+                    $z=(m,n)$ or $z\in\converse{r_0}$ by \obv{cons_iff}.
+                    \begin{byCase}
+                        \caseOf{$z=(m,n)$.}
+                            $(n,m)\in r_1$ by \obv{cons_iff}.
+                            Follows by \auto{converse_relation,fst_eq,snd_eq}.
+                        \caseOf{$z\in\converse{r_0}$.}
+                            Take $w\in r_0$ such that (there exist $x,y$ such that $w=(x,y)$) and
+                                $z=(\snd{w},\fst{w})$ by \auto{converse_relation}.
+                            $w\in r_1$ by \obv{cons_iff}.
+                            Follows by \auto{converse_relation}.
+                    \end{byCase}
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{setext}.
+        \end{subproof}
+        $\subsetIncreasingEnum{\cons{n}{S}}=\cons{(m,n)}{\subsetIncreasingEnum{S}}$ by
+            \auto{subset_increasing_enum}.
+        Show that $\subsetIncreasingEnum{\cons{n}{S}}\in\bijections{\suc{m}}{\cons{n}{S}}$.
+        \begin{subproof}
+            Let $e_0=\subsetIncreasingEnum{S}$ and $e_1=\cons{(m,n)}{e_0}$.
+            $e_0\in\funs{m}{S}$ by \obv{bijections_to_funs}.
+            $S\subseteq\cons{n}{S}$ by \obv{subseteq_cons_right}.
+            $e_0\in\funs{m}{\cons{n}{S}}$ by \obv{funs_weaken_codom}.
+            $n\in\cons{n}{S}$ by \obv{cons_iff}.
+            $e_1\in\funs{\suc{m}}{\cons{n}{S}}$ and $e_1(m)=n$ and
+                (for every $i\in m$ we have $e_1(i)=e_0(i)$) by
+                \obv{tuple_append_type}.
+            $e_0$ is injective and $e_0\in\surj{m}{S}$ by \auto{bijections}.
+            Show that for all $a,b\in\suc{m}$ if $e_1(a)=e_1(b)$, then $a=b$.
+            \begin{subproof}
+                Fix $a,b\in\suc{m}$.
+                Assume $e_1(a)=e_1(b)$.
+                $a=m$ or $a\in m$ by \obv{suc_iff}.
+                $b=m$ or $b\in m$ by \obv{suc_iff}.
+                For every $i\in m$ we have $e_0(i)\in S$ by \obv{funs_type_apply}.
+                Follows by \auto{injective_function,funs_is_function,funs_elim}.
+            \end{subproof}
+            $e_1$ is injective by \auto{injective_function,funs_is_function,funs_elim}.
+            Show that for every $y\in\cons{n}{S}$ there exists $j\in\suc{m}$ such that $e_1(j)=y$.
+            \begin{subproof}
+                Fix $y\in\cons{n}{S}$.
+                $y=n$ or $y\in S$ by \obv{cons_iff}.
+                Follows by \auto{surj,suc_iff,suc_intro_self,funs_elim}.
+            \end{subproof}
+            Follows by \auto{bijections,surj,funs_elim}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $n\in C$ we have $\suc{n}\in C$.
+    \begin{subproof}
+        Fix $n\in C$.
+        $n\in\naturals$ and $\suc{n}\in\naturals$ by \auto{omega_successor}.
+        Show that for every $T\subseteq\suc{n}$ we have
+            $T$ is finite and $\card{T}\in\naturals$ and
+            $\subsetIncreasingEnum{T}\in\bijections{\card{T}}{T}$.
+        \begin{subproof}
+            Fix $T$.
+            Assume $T\subseteq\suc{n}$.
+            Let $S=T\inter n$.
+            $S\subseteq n$ by \auto{inter,subseteq}.
+            $S$ is finite and $\card{S}\in\naturals$ and
+                $\subsetIncreasingEnum{S}\in\bijections{\card{S}}{S}$ by \auto.
+            \begin{byCase}
+                \caseOf{$n\in T$.}
+                    $T=\cons{n}{S}$ by \auto{setext,cons_iff,inter,subseteq,suc_iff}.
+                    $T$ is finite by \auto{finite_cons}.
+                    Follows by \auto{omega_successor}.
+                \caseOf{$n\notin T$.}
+                    $T=S$ by \auto{setext,inter,subseteq,suc_iff}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    $C$ is an inductive set by \obv{inductive_set}.
+    $k\in C$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{subset_tuple_restrict_append}
+    Let $k\in\naturals$.
+    Suppose $S\subseteq k$.
+    Let $v\in\funs{k}{A}$ and $h\in A$.
+    Let $y=\cons{(k,h)}{v}$.
+    Then
+    \begin{enumerate}
+        \item $\subsetTupleRestrict{S}{v}\in\funs{\card{S}}{A}$
+        \item $\subsetTupleRestrict{S}{y}=\subsetTupleRestrict{S}{v}$
+        \item $\subsetTupleRestrict{\cons{k}{S}}{y}
+            =\cons{(\card{S},h)}{\subsetTupleRestrict{S}{v}}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $S$ is finite and $\card{S}\in\naturals$ and
+        $\subsetIncreasingEnum{S}\in\bijections{\card{S}}{S}$ and
+        $\subsetIncreasingEnum{\cons{k}{S}}=\cons{(\card{S},k)}{\subsetIncreasingEnum{S}}$ and
+        $\card{\cons{k}{S}}=\suc{\card{S}}$ by \obv{subset_increasing_enum_properties}.
+    $y\in\funs{\suc{k}}{A}$ and $y(k)=h$ and
+        (for every $i\in k$ we have $y(i)=v(i)$) by \obv{tuple_append_type}.
+    Let $e_0=\subsetIncreasingEnum{S}$ and $e_1=\subsetIncreasingEnum{\cons{k}{S}}$.
+    $e_0\in\funs{\card{S}}{S}$ and $e_0\in\funs{\card{S}}{k}$ and $e_0\in\funs{\card{S}}{\suc{k}}$ by
+        \auto{bijections_to_funs,funs_weaken_codom,subseteq,suc_iff}.
+    $\subsetTupleRestrict{S}{v}\in\funs{\card{S}}{A}$ and
+        $\subsetTupleRestrict{S}{y}\in\funs{\card{S}}{A}$ by
+        \auto{subset_tuple_restrict,funs_circ}.
+    For every $j\in\card{S}$ we have
+        $e_0(j)\in S$ and $e_0(j)\in k$ and
+        $\apply{\subsetTupleRestrict{S}{y}}{j}=y(e_0(j))=v(e_0(j))=\apply{\subsetTupleRestrict{S}{v}}{j}$ by
+        \auto{subset_tuple_restrict,funs_type_apply,subseteq,partial_composition_apply,
+            funs_is_function,funs_elim}.
+    $\subsetTupleRestrict{S}{y}=\subsetTupleRestrict{S}{v}$ by
+        \auto{typed_functions_equal_from_agreement}.
+
+    $\cons{k}{S}\subseteq\suc{k}$ by \auto{subseteq,cons_iff,suc_iff,suc_intro_self}.
+    $\suc{k}\in\naturals$ by \obv{omega_successor}.
+    $e_1\in\bijections{\suc{\card{S}}}{\cons{k}{S}}$ by \auto{subset_increasing_enum_properties}.
+    $e_1\in\funs{\suc{\card{S}}}{\suc{k}}$ by
+        \auto{bijections_to_funs,funs_weaken_codom}.
+    $\subsetTupleRestrict{\cons{k}{S}}{y}\in\funs{\suc{\card{S}}}{A}$ by
+        \auto{subset_tuple_restrict,funs_circ}.
+    Let $w=\cons{(\card{S},h)}{\subsetTupleRestrict{S}{v}}$.
+    $w\in\funs{\suc{\card{S}}}{A}$ and $w(\card{S})=h$ and
+        (for every $j\in\card{S}$ we have $w(j)=\apply{\subsetTupleRestrict{S}{v}}{j}$) by
+        \obv{tuple_append_type}.
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    $e_1(\card{S})=k$ and (for every $j\in\card{S}$ we have $e_1(j)=e_0(j)$) by
+        \auto{tuple_append_type}.
+    Show that for every $j\in\suc{\card{S}}$ we have
+        $\apply{\subsetTupleRestrict{\cons{k}{S}}{y}}{j}=w(j)$.
+    \begin{subproof}
+        Fix $j\in\suc{\card{S}}$.
+        $\apply{\subsetTupleRestrict{\cons{k}{S}}{y}}{j}=y(e_1(j))$ by
+            \auto{subset_tuple_restrict,partial_composition_apply,funs_is_function,
+                funs_elim,funs_type_apply}.
+        $j=\card{S}$ or $j\in\card{S}$ by \obv{suc_iff}.
+        \begin{byCase}
+            \caseOf{$j=\card{S}$.}
+                Follows by \auto.
+            \caseOf{$j\in\card{S}$.}
+                $e_0(j)\in k$ by \obv{funs_type_apply}.
+                Follows by \auto{subset_tuple_restrict,partial_composition_apply,
+                    funs_is_function,funs_elim}.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{lemma}\label{frechet_derivative_at_finite_sum_set}
+    Suppose $p$ is a norm on $M$ and $s$ is a norm on $Q$.
+    Suppose $U\subseteq\carrier[M]$ and $a\in U$ and
+        $U\in\neighbourhoods{a}{\metricTopology{\realNormMetric{M}{p}}}$.
+    Suppose $A$ is finite.
+    Let $F,L$ be sets.
+    Suppose for every $j\in A$ we have
+        $\dom{F(j)}=U$ and $F(j)\in\funs{U}{\carrier[Q]}$ and
+        $F(j)$ has Frechet derivative $L(j)$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$.
+    Let $S=\graphOnDomainOp{U}{x}{\finiteSum{\ModuleAdditiveGroup{Q}}{A}{
+            \graphOnDomainOp{A}{j}{\apply{F(j)}{x}}}}$.
+    Let $T=\graphOnDomainOp{\carrier[M]}{h}{\finiteSum{\ModuleAdditiveGroup{Q}}{A}{
+            \graphOnDomainOp{A}{j}{\apply{L(j)}{h}}}}$.
+    Then $S$ has Frechet derivative $T$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$.
+\end{lemma}
+\begin{proof}
+    $Q$ is a left module over $\RealField$ and $Q$ is a commutative group by notion.
+    Let $G=\ModuleAdditiveGroup{Q}$.
+    $G$ is a monoid and
+        (for all $x,y\in\carrier[G]$ we have $\mul[G](x,y)=\mul[G](y,x)$) and
+        $\carrier[G]=\carrier[Q]$ by
+        \obv{module_additive_group_finite_sum_setup}.
+    Take $n,e$ such that $n\in\naturals$ and $e\in\bijections{n}{A}$ by
+        \auto{finite_iff_has_enumeration,enumeration}.
+    $n$ is finite by \obv{natural_number_is_finite}.
+    $e\in\funs{n}{A}$ and $e$ is a function and $\dom{e}=n$ by
+        \auto{bijections_to_funs,funs_is_function,funs_elim}.
+    Let $F'=\graphOnDomainOp{n}{i}{F(e(i))}$ and
+        $L'=\graphOnDomainOp{n}{i}{L(e(i))}$.
+    For every $i\in n$ we have $e(i)\in A$ and $F'(i)=F(e(i))$ and $L'(i)=L(e(i))$ by
+        \auto{funs_type_apply,logical_graph_on_domain_apply}.
+    Let $S'=\graphOnDomainOp{U}{x}{\finiteSum{G}{n}{
+            \graphOnDomainOp{n}{i}{\apply{F'(i)}{x}}}}$.
+    Let $T'=\graphOnDomainOp{\carrier[M]}{h}{\finiteSum{G}{n}{
+            \graphOnDomainOp{n}{i}{\apply{L'(i)}{h}}}}$.
+    $S'$ has Frechet derivative $T'$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$ by
+        \auto{frechet_derivative_at_finite_sum_natural}.
+
+    Show that $S=S'$.
+    \begin{subproof}
+        Show that for every $x\in U$ we have
+            $\finiteSum{G}{A}{\graphOnDomainOp{A}{j}{\apply{F(j)}{x}}}
+                =\finiteSum{G}{n}{\graphOnDomainOp{n}{i}{\apply{F'(i)}{x}}}$ and
+            $\finiteSum{G}{A}{\graphOnDomainOp{A}{j}{\apply{F(j)}{x}}}\in\carrier[Q]$.
+        \begin{subproof}
+            Fix $x\in U$.
+            Let $u=\graphOnDomainOp{A}{j}{\apply{F(j)}{x}}$ and
+                $v=\graphOnDomainOp{n}{i}{\apply{F'(i)}{x}}$.
+            For every $j\in A$ we have $\apply{F(j)}{x}\in\carrier[G]$ by \auto{funs_type_apply}.
+            $u\in\funs{A}{\carrier[G]}$ and $v\in\funs{n}{\carrier[G]}$ by
+                \auto{logical_graph_on_domain_type}.
+            $u\circ e\in\funs{n}{\carrier[G]}$ by \obv{funs_circ}.
+            For every $i\in n$ we have $\apply{u\circ e}{i}=u(e(i))=\apply{F(e(i))}{x}=v(i)$ by
+                \auto{partial_composition_apply,funs_is_function,funs_elim,funs_type_apply,
+                    logical_graph_on_domain_apply}.
+            $u\circ e=v$ by \auto{typed_functions_equal_from_agreement}.
+            $\finiteSum{G}{A}{u}=\finiteSum{G}{n}{v}$ by
+                \auto{finite_sum_is_finite_fold,monoid_finite_fold_bijective_reindex}.
+            Follows by \auto{finite_sum_is_finite_fold,monoid_finite_fold_canonical}.
+        \end{subproof}
+        $S\in\funs{U}{\carrier[Q]}$ and $S'\in\funs{U}{\carrier[Q]}$ and
+            for every $x\in U$ we have $S(x)=S'(x)$ by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+
+    Show that $T=T'$.
+    \begin{subproof}
+        Show that for every $h\in\carrier[M]$ we have
+            $\finiteSum{G}{A}{\graphOnDomainOp{A}{j}{\apply{L(j)}{h}}}
+                =\finiteSum{G}{n}{\graphOnDomainOp{n}{i}{\apply{L'(i)}{h}}}$ and
+            $\finiteSum{G}{A}{\graphOnDomainOp{A}{j}{\apply{L(j)}{h}}}\in\carrier[Q]$.
+        \begin{subproof}
+            Fix $h\in\carrier[M]$.
+            Let $u=\graphOnDomainOp{A}{j}{\apply{L(j)}{h}}$ and
+                $v=\graphOnDomainOp{n}{i}{\apply{L'(i)}{h}}$.
+            For every $j\in A$ we have $L(j)\in\funs{\carrier[M]}{\carrier[Q]}$ and
+                $\apply{L(j)}{h}\in\carrier[G]$ by
+                \auto{frechet_derivative_at_is_within,frechet_derivative_within_data,
+                    linear_map_type,funs_type_apply}.
+            $u\in\funs{A}{\carrier[G]}$ and $v\in\funs{n}{\carrier[G]}$ by
+                \auto{logical_graph_on_domain_type}.
+            $u\circ e\in\funs{n}{\carrier[G]}$ by \obv{funs_circ}.
+            For every $i\in n$ we have $\apply{u\circ e}{i}=u(e(i))=\apply{L(e(i))}{h}=v(i)$ by
+                \auto{partial_composition_apply,funs_is_function,funs_elim,funs_type_apply,
+                    logical_graph_on_domain_apply}.
+            $u\circ e=v$ by \auto{typed_functions_equal_from_agreement}.
+            $\finiteSum{G}{A}{u}=\finiteSum{G}{n}{v}$ by
+                \auto{finite_sum_is_finite_fold,monoid_finite_fold_bijective_reindex}.
+            Follows by \auto{finite_sum_is_finite_fold,monoid_finite_fold_canonical}.
+        \end{subproof}
+        $T\in\funs{\carrier[M]}{\carrier[Q]}$ and $T'\in\funs{\carrier[M]}{\carrier[Q]}$ and
+            for every $h\in\carrier[M]$ we have $T(h)=T'(h)$ by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Partitioning subsets by the last element]\label{successor_power_set_partition}
+    Let $n\in\naturals$.
+    Let $A_1=\pow{n}$ and $A_2=\{T\in\pow{\suc{n}}\mid n\in T\}$.
+    Let $b=\graphOnDomainOp{A_1}{S}{\cons{n}{S}}$.
+    Then
+    \begin{enumerate}
+        \item $\pow{\suc{n}}=A_2\union A_1$
+        \item $A_2\inter A_1=\emptyset$
+        \item $A_2$ is finite
+        \item $b\in\bijections{A_1}{A_2}$
+        \item for every $S\in A_1$ we have $b(S)=\cons{n}{S}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $\suc{n}\in\naturals$ by \obv{omega_successor}.
+    Show that $\pow{\suc{n}}=A_2\union A_1$ and $A_2\inter A_1=\emptyset$.
+    \begin{subproof}
+        $n\natLe\suc{n}$ and $n\notin n$ and $n\in\suc{n}$ by
+            \auto{subseteq,suc_iff,in_irrefl,suc_intro_self}.
+        Show that for every $T$ we have $T\in\pow{\suc{n}}$ iff $T\in A_2\union A_1$.
+        \begin{subproof}
+            Fix $T$.
+            Show that if $T\in\pow{\suc{n}}$, then $T\in A_2\union A_1$.
+            \begin{subproof}
+                Assume $T\in\pow{\suc{n}}$.
+                $T\subseteq\suc{n}$ by \obv{powerset_elim}.
+                \begin{byCase}
+                    \caseOf{$n\in T$.}
+                        $T\in A_2$ by \auto{logical_separation_iff}.
+                        Follows by \auto{union}.
+                    \caseOf{$n\notin T$.}
+                        $T\subseteq n$ by \auto{subseteq,suc_iff}.
+                        $T\in A_1$ by \obv{powerset_intro}.
+                        Follows by \auto{union}.
+                \end{byCase}
+            \end{subproof}
+            Show that if $T\in A_2\union A_1$, then $T\in\pow{\suc{n}}$.
+            \begin{subproof}
+                Assume $T\in A_2\union A_1$.
+                $T\in A_2$ or $T\in A_1$ by \auto{union}.
+                \begin{byCase}
+                    \caseOf{$T\in A_2$.}
+                        Follows by \auto{logical_separation_iff}.
+                    \caseOf{$T\in A_1$.}
+                        $T\subseteq n$ by \obv{powerset_elim}.
+                        $T\subseteq\suc{n}$ by \obv{subseteq_transitive}.
+                        Follows by \obv{powerset_intro}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        $\pow{\suc{n}}=A_2\union A_1$ by \auto{setext}.
+        $A_2\inter A_1=\emptyset$ by
+            \auto{setext,inter,emptyset,logical_separation_iff,powerset_elim,subseteq,in_irrefl}.
+        Follows by \auto.
+    \end{subproof}
+    $\suc{n}$ is finite and $\pow{\suc{n}}$ is finite by
+        \obv{natural_number_is_finite,finite_powerset}.
+    $A_2\subseteq\pow{\suc{n}}$ by \auto{subseteq,logical_separation_iff}.
+    $A_2$ is finite by \obv{subseteq_finite_is_finite}.
+    Show that for every $S\in A_1$ we have $\cons{n}{S}\in A_2$.
+    \begin{subproof}
+        Fix $S\in A_1$.
+        $S\subseteq n$ by \obv{powerset_elim}.
+        $\cons{n}{S}\subseteq\suc{n}$ by \auto{subseteq,cons_iff,suc_iff,suc_intro_self}.
+        $\cons{n}{S}\in\pow{\suc{n}}$ and $n\in\cons{n}{S}$ by
+            \auto{powerset_intro,cons_iff}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    $b\in\funs{A_1}{A_2}$ and (for every $S\in A_1$ we have $b(S)=\cons{n}{S}$) by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    Show that for all $S_1,S_2\in A_1$ if $b(S_1)=b(S_2)$, then $S_1=S_2$.
+    \begin{subproof}
+        Fix $S_1,S_2\in A_1$.
+        Assume $b(S_1)=b(S_2)$.
+        $n\notin S_1$ and $n\notin S_2$ by \auto{powerset_elim,subseteq,in_irrefl}.
+        For every $x$ we have $x\in S_1$ iff $x\in S_2$ by
+            \auto{cons_iff}.
+        Follows by \auto{setext}.
+    \end{subproof}
+    $b$ is injective by \auto{injective_function,funs_is_function,funs_elim}.
+    Show that for every $T\in A_2$ there exists $S\in A_1$ such that $b(S)=T$.
+    \begin{subproof}
+        Fix $T\in A_2$.
+        Let $S=T\inter n$.
+        $S\in A_1$ by \auto{powerset_intro,inter,subseteq}.
+        $T=\cons{n}{S}$ by
+            \auto{setext,cons_iff,inter,logical_separation_iff,powerset_elim,subseteq,suc_iff}.
+        Follows by \auto.
+    \end{subproof}
+    $b\in\bijections{A_1}{A_2}$ by \auto{bijections,surj,funs_elim}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[General multilinear higher-order Leibniz rule]
+\label{iterated_frechet_derivative_bilinear_multilinear}
+    Suppose $f$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Suppose $g$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $P$ with norm $r$.
+    Suppose $s$ is a norm on $Q$.
+    Suppose $B$ is a bilinear map from $N$ and $P$ to $Q$ over $\RealField$.
+    Suppose there exists $C\in\reals$ such that $C\realGe 0$ and
+        for all $u,w$ such that $u\in\carrier[N]$ and $w\in\carrier[P]$ we have
+            $s(B(u,w))\realLe\realMul{C}{\realMul{q(u)}{r(w)}}$.
+    Let $U=\dom{f}\inter\dom{g}$ and $H=B\circ\productPairing{U}{f}{g}$.
+    Then for all $a,v$ such that $a\in U$ and $v\in\funs{k}{\carrier[M]}$ we have
+        $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{Q}{s}{H}{k}{a}}{v}
+            =\finiteSum{\ModuleAdditiveGroup{Q}}{\pow{k}}{
+                \graphOnDomainOp{\pow{k}}{S}{
+                    B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{S}}{a}}
+                            {\subsetTupleRestrict{S}{v}},
+                      \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{k\setminus S}}{a}}
+                            {\subsetTupleRestrict{k\setminus S}{v}})}}$.
+\end{theorem}
+\begin{proof}
+    $k\in\naturals$ and $p$ is a norm on $M$ and $q$ is a norm on $N$ and $r$ is a norm on $P$ and
+        $\dom{f}\subseteq\carrier[M]$ and $\dom{g}\subseteq\carrier[M]$ and
+        $f\in\funs{\dom{f}}{\carrier[N]}$ and $g\in\funs{\dom{g}}{\carrier[P]}$ by
+        \obv{cont_diff_data}.
+    $H$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $Q$ with norm $s$ by \auto{cont_diff_bilinear}.
+    For every $x\in U$ we have $f(x)\in\carrier[N]$ and $g(x)\in\carrier[P]$ by
+        \auto{inter,funs_type_apply}.
+    $H\in\funs{U}{\carrier[Q]}$ and $\dom{H}=U$ and $U\subseteq\carrier[M]$ by
+        \auto{bilinear_pointwise_graph_type,funs,inter,subseteq,subseteq_transitive}.
+    $Q$ is a left module over $\RealField$ and $Q$ is a commutative group by notion.
+    Let $G=\ModuleAdditiveGroup{Q}$.
+    $G$ is a monoid and $G$ is a magma and
+        (for all $x,y\in\carrier[G]$ we have $\mul[G](x,y)=\mul[G](y,x)$) and
+        $\carrier[G]=\carrier[Q]$ and
+        $\mul[G]=\mul[Q]$ and $\neutral[G]=\vectorZero[Q]$ by
+        \obv{module_additive_group_finite_sum_setup}.
+
+    Let $J=\{n\in\naturals\mid
+        \text{if $n\natLe k$, then for all $a,v$ such that $a\in U$ and $v\in\funs{n}{\carrier[M]}$ we have
+            $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{Q}{s}{H}{n}{a}}{v}
+                =\finiteSum{G}{\pow{n}}{
+                    \graphOnDomainOp{\pow{n}}{S}{
+                        B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{S}}{a}}
+                                {\subsetTupleRestrict{S}{v}},
+                          \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{n\setminus S}}{a}}
+                                {\subsetTupleRestrict{n\setminus S}{v}})}}$}\}$.
+
+    Show that $\emptyset\in J$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that if $\emptyset\subseteq k$, then for all $a,v$ such that
+            $a\in U$ and $v\in\funs{\emptyset}{\carrier[M]}$ we have
+            $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{Q}{s}{H}{\emptyset}{a}}{v}
+                =\finiteSum{G}{\pow{\emptyset}}{
+                    \graphOnDomainOp{\pow{\emptyset}}{S}{
+                        B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{S}}{a}}
+                                {\subsetTupleRestrict{S}{v}},
+                          \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{\emptyset\setminus S}}{a}}
+                                {\subsetTupleRestrict{\emptyset\setminus S}{v}})}}$.
+        \begin{subproof}
+            Assume $\emptyset\subseteq k$.
+            Fix $a,v$.
+            Assume $a\in U$ and $v\in\funs{\emptyset}{\carrier[M]}$.
+            $a\in\dom{f}$ and $a\in\dom{g}$ and $a\in\dom{H}$ by \auto{inter}.
+            $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{Q}{s}{H}{\emptyset}{a}}{v}
+                =H(a)=B(f(a),g(a))$ by
+                \auto{iterated_frechet_derivative_multilinear,iterated_frechet_derivative_zero,
+                    iterated_operator_to_multilinear_zero_apply,bilinear_pointwise_graph_apply,
+                    funs_type_apply}.
+            $\pow{\emptyset}=\{\emptyset\}$ by
+                \auto{setext,powerset_intro,powerset_elim,subseteq_emptyset_iff,singleton_iff}.
+            $\emptyset\setminus\emptyset=\emptyset$ by \auto{setext,setminus,emptyset}.
+            $\card{\emptyset}=\emptyset$ by \obv{card_of_natural_number}.
+            $\emptyset\subseteq\emptyset$ by \obv{subseteq_refl}.
+            $\subsetIncreasingEnum{\emptyset}\in\bijections{\emptyset}{\emptyset}$ by
+                \auto{subset_increasing_enum_properties}.
+            $\subsetTupleRestrict{\emptyset}{v}\in\funs{\emptyset}{\carrier[M]}$ by
+                \auto{subset_tuple_restrict,bijections_to_funs,funs_circ}.
+            $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\emptyset}{a}}
+                    {\subsetTupleRestrict{\emptyset}{v}}=f(a)$ and
+                $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\emptyset}{a}}
+                    {\subsetTupleRestrict{\emptyset}{v}}=g(a)$ by
+                \auto{iterated_frechet_derivative_multilinear,iterated_frechet_derivative_zero,
+                    iterated_operator_to_multilinear_zero_apply,funs_type_apply}.
+            $B(f(a),g(a))\in\carrier[G]$ by \auto{bilinear_map_apply_type}.
+            Let $u=\graphOnDomainOp{\pow{\emptyset}}{S}{
+                B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{S}}{a}}
+                        {\subsetTupleRestrict{S}{v}},
+                  \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{\emptyset\setminus S}}{a}}
+                        {\subsetTupleRestrict{\emptyset\setminus S}{v}})}$.
+            $u\in\funs{\{\emptyset\}}{\carrier[G]}$ and $u(0)=B(f(a),g(a))$ by
+                \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,singleton_iff}.
+            Follows by \auto{finite_sum_is_finite_fold,monoid_finite_fold_singleton}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $n\in J$ we have $\suc{n}\in J$.
+    \begin{subproof}
+        Fix $n\in J$.
+        $n\in\naturals$ and $\suc{n}\in\naturals$ by \auto{omega_successor}.
+        Show that if $\suc{n}\natLe k$, then for all $a,y$ such that
+            $a\in U$ and $y\in\funs{\suc{n}}{\carrier[M]}$ we have
+            $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{Q}{s}{H}{\suc{n}}{a}}{y}
+                =\finiteSum{G}{\pow{\suc{n}}}{
+                    \graphOnDomainOp{\pow{\suc{n}}}{T}{
+                        B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{T}}{a}}
+                                {\subsetTupleRestrict{T}{y}},
+                          \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{\suc{n}\setminus T}}{a}}
+                                {\subsetTupleRestrict{\suc{n}\setminus T}{y}})}}$.
+        \begin{subproof}
+            Assume $\suc{n}\natLe k$.
+            $n\natLe\suc{n}$ by \auto{subseteq,suc_iff}.
+            $n\natLe k$ by \obv{subseteq_transitive}.
+            Fix $a,y$.
+            Assume $a\in U$ and $y\in\funs{\suc{n}}{\carrier[M]}$.
+            Let $v=\restrl{y}{n}$ and $h=y(n)$.
+            $v\in\funs{n}{\carrier[M]}$ and $h\in\carrier[M]$ and $y=\cons{(n,h)}{v}$ by
+                \obv{tuple_split_eq_append}.
+
+            $\emptyset\in\suc{n}$ by \auto{natural_nonzero_contains_zero,suc_neq_emptyset}.
+            $k\neq\emptyset$ by \auto{subseteq,emptyset}.
+            Take a natural number $k_0$ such that $k=\suc{k_0}$ by
+                \obv{natural_zero_or_successor}.
+            $U\in\opens[\metricTopology{\realNormMetric{M}{p}}]$ by
+                \auto{cont_diff_successor_domain_open}.
+            $U\subseteq\carrier[M]$ by \auto{inter,subseteq,subseteq_transitive}.
+            $U\in\neighbourhoods{a}{\metricTopology{\realNormMetric{M}{p}}}$ by
+                \auto{neighbourhoods,metric_topology_carrier,real_norm_metric_fields,
+                    powerset_intro,subseteq_refl}.
+            $n$ is finite and $\pow{n}$ is finite by
+                \obv{natural_number_is_finite,finite_powerset}.
+
+            $\dom{\iteratedFrechetDerivative{M}{p}{Q}{s}{H}{n}}=U$ and
+                $\dom{\iteratedFrechetDerivative{M}{p}{Q}{s}{H}{\suc{n}}}=U$ by
+                \auto{cont_diff_iterated_frechet_derivative}.
+            Let $E_H=\iteratedOperatorTupleEval{M}{p}{Q}{s}{n}{v}$ and
+                $S_H=E_H\circ\iteratedFrechetDerivative{M}{p}{Q}{s}{H}{n}$.
+            Let $L_H=E_H\circ\apply{\iteratedFrechetDerivative{M}{p}{Q}{s}{H}{\suc{n}}}{a}$.
+            $\dom{S_H}=U$ and $S_H\in\funs{U}{\carrier[Q]}$ and
+                (for every $x\in U$ we have
+                    $S_H(x)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{Q}{s}{H}{n}{x}}{v}$) and
+                $S_H$ has Frechet derivative $L_H$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$ and
+                $L_H(h)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{Q}{s}{H}{\suc{n}}{a}}{y}$ by
+                \auto{iterated_frechet_derivative_tuple_eval_derivative}.
+
+            Let $F=\graphOnDomainOp{\pow{n}}{S}{
+                B\circ\productPairing{U}{
+                    \iteratedOperatorTupleEval{M}{p}{N}{q}{\card{S}}{\subsetTupleRestrict{S}{v}}
+                        \circ\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\card{S}}}{
+                    \iteratedOperatorTupleEval{M}{p}{P}{r}{\card{n\setminus S}}{\subsetTupleRestrict{n\setminus S}{v}}
+                        \circ\iteratedFrechetDerivative{M}{p}{P}{r}{g}{\card{n\setminus S}}}}$.
+            Let $L=\graphOnDomainOp{\pow{n}}{S}{
+                \graphOnDomainOp{\carrier[M]}{z}{
+                    \vectorAdd[Q](
+                        B(\apply{\iteratedOperatorTupleEval{M}{p}{N}{q}{\card{S}}{\subsetTupleRestrict{S}{v}}
+                                \circ\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{\card{S}}}}{a}}{z},
+                          \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{n\setminus S}}{a}}
+                                {\subsetTupleRestrict{n\setminus S}{v}}),
+                        B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{S}}{a}}
+                                {\subsetTupleRestrict{S}{v}},
+                          \apply{\iteratedOperatorTupleEval{M}{p}{P}{r}{\card{n\setminus S}}{\subsetTupleRestrict{n\setminus S}{v}}
+                                \circ\apply{\iteratedFrechetDerivative{M}{p}{P}{r}{g}{\suc{\card{n\setminus S}}}}{a}}{z}))}}$.
+
+            Show that for every $S\in\pow{n}$ we have
+                $\dom{F(S)}=U$ and $F(S)\in\funs{U}{\carrier[Q]}$ and
+                (for every $x\in U$ we have
+                    $\apply{F(S)}{x}=B(
+                        \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{S}}{x}}
+                            {\subsetTupleRestrict{S}{v}},
+                        \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{n\setminus S}}{x}}
+                            {\subsetTupleRestrict{n\setminus S}{v}})$) and
+                $F(S)$ has Frechet derivative $L(S)$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$ and
+                $\apply{L(S)}{h}=\vectorAdd[Q](
+                    B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{\cons{n}{S}}}{a}}
+                            {\subsetTupleRestrict{\cons{n}{S}}{y}},
+                      \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{\suc{n}\setminus\cons{n}{S}}}{a}}
+                            {\subsetTupleRestrict{\suc{n}\setminus\cons{n}{S}}{y}}),
+                    B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{S}}{a}}
+                            {\subsetTupleRestrict{S}{y}},
+                      \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{\suc{n}\setminus S}}{a}}
+                            {\subsetTupleRestrict{\suc{n}\setminus S}{y}}))$.
+            \begin{subproof}
+                Fix $S\in\pow{n}$.
+                $S\subseteq n$ and $n\setminus S\subseteq n$ by \auto{powerset_elim,setminus_subseteq}.
+                $S$ is finite and $\card{S}\in\naturals$ and $\card{\cons{n}{S}}=\suc{\card{S}}$ and
+                    $n\setminus S$ is finite and $\card{n\setminus S}\in\naturals$ and
+                    $\card{\cons{n}{n\setminus S}}=\suc{\card{n\setminus S}}$ by
+                    \obv{subset_increasing_enum_properties}.
+                Let $d_1=\card{S}$ and $d_2=\card{n\setminus S}$.
+                $d_2+d_1=\card{n}$ by \auto{card_setminus}.
+                $\card{n}=n$ by \obv{card_of_natural_number}.
+                $0\in\naturals$ and $\emptyset\subseteq d_1$ and $\emptyset\subseteq d_2$ by
+                    \auto{omega_empty,subseteq,emptyset}.
+                $d_1\natLe n$ and $d_2\natLe n$ by
+                    \auto{natural_addition_subseteq_add_right,natural_addition_subseteq_add_left,
+                        num_addition_zero_left,num_addition_zero_right}.
+                $\suc{d_1}\natLe\suc{n}$ and $\suc{d_2}\natLe\suc{n}$ by
+                    \auto{ordinal_suc_subseteq,natural_number_is_ordinal,subseteq_refl,
+                        suc_iff,ordinal_subseteq_implies_elem_or_eq}.
+                $d_1\natLe k$ and $\suc{d_1}\natLe k$ and
+                    $d_2\natLe k$ and $\suc{d_2}\natLe k$ by \obv{subseteq_transitive}.
+                $\suc{d_1}\in\naturals$ and $\suc{d_2}\in\naturals$ by \obv{omega_successor}.
+                $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{d_1}}=\dom{f}$ and
+                    $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{d_1}}}=\dom{f}$ and
+                    $\dom{\iteratedFrechetDerivative{M}{p}{P}{r}{g}{d_2}}=\dom{g}$ and
+                    $\dom{\iteratedFrechetDerivative{M}{p}{P}{r}{g}{\suc{d_2}}}=\dom{g}$ by
+                    \auto{cont_diff_iterated_frechet_derivative}.
+                $\subsetTupleRestrict{S}{v}\in\funs{d_1}{\carrier[M]}$ and
+                    $\subsetTupleRestrict{S}{y}=\subsetTupleRestrict{S}{v}$ and
+                    $\subsetTupleRestrict{\cons{n}{S}}{y}=\cons{(d_1,h)}{\subsetTupleRestrict{S}{v}}$ by
+                    \obv{subset_tuple_restrict_append}.
+                $\subsetTupleRestrict{n\setminus S}{v}\in\funs{d_2}{\carrier[M]}$ and
+                    $\subsetTupleRestrict{n\setminus S}{y}=\subsetTupleRestrict{n\setminus S}{v}$ and
+                    $\subsetTupleRestrict{\cons{n}{n\setminus S}}{y}
+                        =\cons{(d_2,h)}{\subsetTupleRestrict{n\setminus S}{v}}$ by
+                    \obv{subset_tuple_restrict_append}.
+                $n\notin S$ and $n\notin n$ and $n\in\suc{n}$ by
+                    \auto{subseteq,in_irrefl,suc_intro_self}.
+                $\suc{n}\setminus\cons{n}{S}=n\setminus S$ and
+                    $\suc{n}\setminus S=\cons{n}{n\setminus S}$ by
+                    \auto{setext,setminus,cons_iff,suc_iff}.
+                Let $u_f=\iteratedOperatorTupleEval{M}{p}{N}{q}{d_1}{\subsetTupleRestrict{S}{v}}
+                    \circ\iteratedFrechetDerivative{M}{p}{N}{q}{f}{d_1}$.
+                Let $u_g=\iteratedOperatorTupleEval{M}{p}{P}{r}{d_2}{\subsetTupleRestrict{n\setminus S}{v}}
+                    \circ\iteratedFrechetDerivative{M}{p}{P}{r}{g}{d_2}$.
+                Let $L_f=\iteratedOperatorTupleEval{M}{p}{N}{q}{d_1}{\subsetTupleRestrict{S}{v}}
+                    \circ\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{d_1}}}{a}$.
+                Let $L_g=\iteratedOperatorTupleEval{M}{p}{P}{r}{d_2}{\subsetTupleRestrict{n\setminus S}{v}}
+                    \circ\apply{\iteratedFrechetDerivative{M}{p}{P}{r}{g}{\suc{d_2}}}{a}$.
+                $a\in\dom{f}$ and $a\in\dom{g}$ by \auto{inter}.
+                $\dom{u_f}=\dom{f}$ and $u_f\in\funs{\dom{f}}{\carrier[N]}$ and
+                    (for every $x\in\dom{f}$ we have
+                        $u_f(x)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{d_1}{x}}
+                            {\subsetTupleRestrict{S}{v}}$) and
+                    $u_f$ has Frechet derivative $L_f$ at $a$ from $M$ with norm $p$ to $N$ with norm $q$ and
+                    $L_f(h)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\suc{d_1}}{a}}
+                        {\cons{(d_1,h)}{\subsetTupleRestrict{S}{v}}}$ by
+                    \auto{iterated_frechet_derivative_tuple_eval_derivative}.
+                $\dom{u_g}=\dom{g}$ and $u_g\in\funs{\dom{g}}{\carrier[P]}$ and
+                    (for every $x\in\dom{g}$ we have
+                        $u_g(x)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{d_2}{x}}
+                            {\subsetTupleRestrict{n\setminus S}{v}}$) and
+                    $u_g$ has Frechet derivative $L_g$ at $a$ from $M$ with norm $p$ to $P$ with norm $r$ and
+                    $L_g(h)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\suc{d_2}}{a}}
+                        {\cons{(d_2,h)}{\subsetTupleRestrict{n\setminus S}{v}}}$ by
+                    \auto{iterated_frechet_derivative_tuple_eval_derivative}.
+                $u_f(a)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{d_1}{a}}
+                        {\subsetTupleRestrict{S}{v}}$ and
+                    $u_g(a)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{d_2}{a}}
+                        {\subsetTupleRestrict{n\setminus S}{v}}$ by \auto.
+                $F(S)=B\circ\productPairing{U}{u_f}{u_g}$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $L(S)=\graphOnDomainOp{\carrier[M]}{z}{
+                    \vectorAdd[Q](
+                        B(L_f(z),\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{d_2}{a}}
+                            {\subsetTupleRestrict{n\setminus S}{v}}),
+                        B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{d_1}{a}}
+                            {\subsetTupleRestrict{S}{v}},L_g(z)))}$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $L_f\in\funs{\carrier[M]}{\carrier[N]}$ and $L_g\in\funs{\carrier[M]}{\carrier[P]}$ by
+                    \auto{frechet_derivative_at_is_within,frechet_derivative_within_data,linear_map_type}.
+                $u_f(a)\in\carrier[N]$ and $u_g(a)\in\carrier[P]$ by \obv{funs_type_apply}.
+                $Q$ is a magma by notion.
+                For every $z\in\carrier[M]$ we have
+                    $\vectorAdd[Q](
+                        B(L_f(z),\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{d_2}{a}}
+                            {\subsetTupleRestrict{n\setminus S}{v}}),
+                        B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{d_1}{a}}
+                            {\subsetTupleRestrict{S}{v}},L_g(z)))\in\carrier[Q]$ by
+                    \auto{funs_type_apply,bilinear_map_apply_type,magma_welldef}.
+                $L(S)\in\funs{\carrier[M]}{\carrier[Q]}$ and
+                    (for every $z\in\carrier[M]$ we have
+                        $\apply{L(S)}{z}=\vectorAdd[Q](B(L_f(z),u_g(a)),B(u_f(a),L_g(z)))$) by
+                    \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+                $\dom{u_f}\inter\dom{u_g}=U$ by \auto.
+                $F(S)$ has Frechet derivative $L(S)$ at $a$ from $M$ with norm $p$ to $Q$ with norm $s$ by
+                    \auto{frechet_derivative_at_bilinear}.
+                For every $x\in U$ we have $u_f(x)\in\carrier[N]$ and $u_g(x)\in\carrier[P]$ by
+                    \auto{inter,funs_type_apply}.
+                $F(S)\in\funs{U}{\carrier[Q]}$ by \auto{bilinear_pointwise_graph_type}.
+                $\dom{F(S)}=U$ by \obv{funs}.
+                Show that for every $x\in U$ we have
+                    $\apply{F(S)}{x}=B(
+                        \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{d_1}{x}}
+                            {\subsetTupleRestrict{S}{v}},
+                        \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{d_2}{x}}
+                            {\subsetTupleRestrict{n\setminus S}{v}})$.
+                \begin{subproof}
+                    Fix $x\in U$.
+                    $x\in\dom{f}$ and $x\in\dom{g}$ by \auto{inter}.
+                    $\apply{F(S)}{x}=B(u_f(x),u_g(x))$ by \auto{bilinear_pointwise_graph_apply}.
+                    $u_f(x)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{d_1}{x}}
+                            {\subsetTupleRestrict{S}{v}}$ and
+                        $u_g(x)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{d_2}{x}}
+                            {\subsetTupleRestrict{n\setminus S}{v}}$ by \auto.
+                    Follows by \auto.
+                \end{subproof}
+                $\apply{L(S)}{h}=\vectorAdd[Q](
+                    B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{\cons{n}{S}}}{a}}
+                            {\subsetTupleRestrict{\cons{n}{S}}{y}},
+                      \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{\suc{n}\setminus\cons{n}{S}}}{a}}
+                            {\subsetTupleRestrict{\suc{n}\setminus\cons{n}{S}}{y}}),
+                    B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{S}}{a}}
+                            {\subsetTupleRestrict{S}{y}},
+                      \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{\suc{n}\setminus S}}{a}}
+                            {\subsetTupleRestrict{\suc{n}\setminus S}{y}}))$ by \auto.
+                Follows by \auto.
+            \end{subproof}
+
+            Let $S_{sum}=\graphOnDomainOp{U}{x}{\finiteSum{G}{\pow{n}}{
+                    \graphOnDomainOp{\pow{n}}{S}{\apply{F(S)}{x}}}}$.
+            Let $T_{sum}=\graphOnDomainOp{\carrier[M]}{z}{\finiteSum{G}{\pow{n}}{
+                    \graphOnDomainOp{\pow{n}}{S}{\apply{L(S)}{z}}}}$.
+            $S_{sum}$ has Frechet derivative $T_{sum}$ at $a$
+                from $M$ with norm $p$ to $Q$ with norm $s$ by
+                \auto{frechet_derivative_at_finite_sum_set}.
+            Show that $S_H=S_{sum}$.
+            \begin{subproof}
+                For every $x\in U$ we have
+                    $\graphOnDomainOp{\pow{n}}{S}{\apply{F(S)}{x}}\in\funs{\pow{n}}{\carrier[G]}$ by
+                    \auto{funs_type_apply,logical_graph_on_domain_type}.
+                For every $x\in U$ we have
+                    $\finiteSum{G}{\pow{n}}{\graphOnDomainOp{\pow{n}}{S}{\apply{F(S)}{x}}}\in\carrier[Q]$ by
+                    \auto{finite_sum_is_finite_fold,monoid_finite_fold_canonical}.
+                $S_{sum}\in\funs{U}{\carrier[Q]}$ by \auto{logical_graph_on_domain_type}.
+                Show that for every $x\in U$ we have $S_H(x)=S_{sum}(x)$.
+                \begin{subproof}
+                    Fix $x\in U$.
+                    Let $q_1=\graphOnDomainOp{\pow{n}}{S}{\apply{F(S)}{x}}$ and
+                        $q_2=\graphOnDomainOp{\pow{n}}{S}{
+                            B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{S}}{x}}
+                                    {\subsetTupleRestrict{S}{v}},
+                              \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{n\setminus S}}{x}}
+                                    {\subsetTupleRestrict{n\setminus S}{v}})}$.
+                    For every $S\in\pow{n}$ we have $\apply{F(S)}{x}\in\carrier[G]$ by
+                        \auto{funs_type_apply}.
+                    $q_1\in\funs{\pow{n}}{\carrier[G]}$ and $q_2\in\funs{\pow{n}}{\carrier[G]}$ by
+                        \auto{logical_graph_on_domain_type}.
+                    For every $S\in\pow{n}$ we have $q_1(S)=q_2(S)$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    $q_1=q_2$ by \auto{typed_functions_equal_from_agreement}.
+                    $S_{sum}(x)=\finiteSum{G}{\pow{n}}{q_1}=\finiteSum{G}{\pow{n}}{q_2}$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    $S_H(x)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{Q}{s}{H}{n}{x}}{v}$ by \auto.
+                    $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{Q}{s}{H}{n}{x}}{v}
+                        =\finiteSum{G}{\pow{n}}{q_2}$ by \auto.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            $L_H=T_{sum}$ by \auto{frechet_derivative_at_unique}.
+            $L_H(h)=T_{sum}(h)=\finiteSum{G}{\pow{n}}{
+                \graphOnDomainOp{\pow{n}}{S}{\apply{L(S)}{h}}}$ by
+                \auto{logical_graph_on_domain_apply}.
+
+            Let $W=\graphOnDomainOp{\pow{\suc{n}}}{T}{
+                B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{T}}{a}}
+                        {\subsetTupleRestrict{T}{y}},
+                  \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{\suc{n}\setminus T}}{a}}
+                        {\subsetTupleRestrict{\suc{n}\setminus T}{y}})}$.
+            Show that $W\in\funs{\pow{\suc{n}}}{\carrier[G]}$ and
+                for every $T\in\pow{\suc{n}}$ we have
+                    $W(T)=B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{T}}{a}}
+                            {\subsetTupleRestrict{T}{y}},
+                      \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{\suc{n}\setminus T}}{a}}
+                            {\subsetTupleRestrict{\suc{n}\setminus T}{y}})$.
+            \begin{subproof}
+                Show that for every $T\in\pow{\suc{n}}$ we have
+                    $B(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{T}}{a}}
+                            {\subsetTupleRestrict{T}{y}},
+                      \apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{\suc{n}\setminus T}}{a}}
+                            {\subsetTupleRestrict{\suc{n}\setminus T}{y}})\in\carrier[Q]$.
+                \begin{subproof}
+                    Fix $T\in\pow{\suc{n}}$.
+                    $T\subseteq\suc{n}$ and $\suc{n}\setminus T\subseteq\suc{n}$ by
+                        \auto{powerset_elim,setminus_subseteq}.
+                    $\card{T}\in\naturals$ and $\card{\suc{n}\setminus T}\in\naturals$ and
+                        $T$ is finite and $\suc{n}$ is finite by
+                        \auto{subset_increasing_enum_properties,natural_number_is_finite}.
+                    $\card{\suc{n}\setminus T}+\card{T}=\card{\suc{n}}$ by \auto{card_setminus}.
+                    $\card{\suc{n}}=\suc{n}$ by \obv{card_of_natural_number}.
+                    $0\in\naturals$ and $\emptyset\subseteq\card{T}$ and
+                        $\emptyset\subseteq\card{\suc{n}\setminus T}$ by
+                        \auto{omega_empty,subseteq,emptyset}.
+                    $\card{T}\natLe\suc{n}$ and $\card{\suc{n}\setminus T}\natLe\suc{n}$ by
+                        \auto{natural_addition_subseteq_add_right,natural_addition_subseteq_add_left,
+                            num_addition_zero_left,num_addition_zero_right}.
+                    $\card{T}\natLe k$ and $\card{\suc{n}\setminus T}\natLe k$ by
+                        \auto{subseteq_transitive}.
+                    $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\card{T}}}=\dom{f}$ and
+                        $\dom{\iteratedFrechetDerivative{M}{p}{P}{r}{g}{\card{\suc{n}\setminus T}}}=\dom{g}$ by
+                        \auto{cont_diff_iterated_frechet_derivative}.
+                    $a\in\dom{f}$ and $a\in\dom{g}$ by \auto{inter}.
+                    $\subsetIncreasingEnum{T}\in\bijections{\card{T}}{T}$ and
+                        $\subsetIncreasingEnum{\suc{n}\setminus T}\in\bijections{\card{\suc{n}\setminus T}}{\suc{n}\setminus T}$ by
+                        \obv{subset_increasing_enum_properties}.
+                    $\subsetTupleRestrict{T}{y}\in\funs{\card{T}}{\carrier[M]}$ and
+                        $\subsetTupleRestrict{\suc{n}\setminus T}{y}\in\funs{\card{\suc{n}\setminus T}}{\carrier[M]}$ by
+                        \auto{subset_tuple_restrict,bijections_to_funs,funs_weaken_codom,funs_circ}.
+                    $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\card{T}}{a}}
+                            {\subsetTupleRestrict{T}{y}}\in\carrier[N]$ by
+                        \auto{iterated_frechet_derivative_multilinear_basic}.
+                    $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g}{\card{\suc{n}\setminus T}}{a}}
+                            {\subsetTupleRestrict{\suc{n}\setminus T}{y}}\in\carrier[P]$ by
+                        \auto{iterated_frechet_derivative_multilinear_basic}.
+                    Follows by \auto{bilinear_map_apply_type}.
+                \end{subproof}
+                Follows by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+            \end{subproof}
+
+            Let $A_1=\pow{n}$ and $A_2=\{T\in\pow{\suc{n}}\mid n\in T\}$.
+            Let $b=\graphOnDomainOp{A_1}{S}{\cons{n}{S}}$.
+            $\pow{\suc{n}}=A_2\union A_1$ and $A_2\inter A_1=\emptyset$ and
+                $A_2$ is finite and $b\in\bijections{A_1}{A_2}$ and
+                (for every $S\in A_1$ we have $b(S)=\cons{n}{S}$) by \obv{successor_power_set_partition}.
+
+            Let $w_1=\restrl{W}{A_2}\circ b$ and $w_2=\restrl{W}{A_1}$.
+            $A_1\subseteq\pow{\suc{n}}$ and $A_2\subseteq\pow{\suc{n}}$ by
+                \auto{subseteq,union}.
+            $\restrl{W}{A_2}\in\funs{A_2}{\carrier[G]}$ and
+                $w_2\in\funs{A_1}{\carrier[G]}$ by \obv{funs_restrl}.
+            $b\in\funs{A_1}{A_2}$ by \obv{bijections_to_funs}.
+            $w_1\in\funs{A_1}{\carrier[G]}$ by \obv{funs_circ}.
+            Let $z=\graphOnDomainOp{A_1}{S}{\apply{L(S)}{h}}$.
+            For every $S\in A_1$ we have $\apply{L(S)}{h}\in\carrier[G]$ by
+                \auto{frechet_derivative_at_is_within,frechet_derivative_within_data,
+                    linear_map_type,funs_type_apply}.
+            $z\in\funs{A_1}{\carrier[G]}$ by \auto{logical_graph_on_domain_type}.
+            Show that $z=\monoidPointwiseMul{G}{A_1}{w_1}{w_2}$.
+            \begin{subproof}
+                $\monoidPointwiseMul{G}{A_1}{w_1}{w_2}\in\funs{A_1}{\carrier[G]}$ by
+                    \auto{monoid_pointwise_mul_type}.
+                $W$ is a function and $\dom{W}=\pow{\suc{n}}$ and
+                    $\restrl{W}{A_2}$ is a function and $\dom{\restrl{W}{A_2}}=A_2$ and
+                    $b$ is a function and $\dom{b}=A_1$ by \auto{funs_is_function,funs_elim}.
+                Show that for every $S\in A_1$ we have
+                    $z(S)=\apply{\monoidPointwiseMul{G}{A_1}{w_1}{w_2}}{S}$.
+                \begin{subproof}
+                    Fix $S\in A_1$.
+                    $b(S)\in A_2$ and $b(S)\in\pow{\suc{n}}$ and $S\in\pow{\suc{n}}$ by
+                        \auto{funs_type_apply,subseteq}.
+                    $w_1(S)=\apply{\restrl{W}{A_2}}{b(S)}=W(\cons{n}{S})$ by
+                        \auto{partial_composition_apply,restrl_of_function_apply}.
+                    $w_2(S)=W(S)$ by \auto{restrl_of_function_apply}.
+                    $z(S)=\apply{L(S)}{h}=\vectorAdd[Q](W(\cons{n}{S}),W(S))$ by
+                        \auto{logical_graph_on_domain_apply}.
+                    $\apply{\monoidPointwiseMul{G}{A_1}{w_1}{w_2}}{S}=\vectorAdd[Q](w_1(S),w_2(S))$ by
+                        \auto{monoid_pointwise_mul_apply}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            $\finiteSum{G}{A_1}{z}=\vectorAdd[Q](\finiteSum{G}{A_1}{w_1},\finiteSum{G}{A_1}{w_2})$ by
+                \auto{finite_sum_is_finite_fold,monoid_finite_fold_pointwise_mul}.
+            $\finiteSum{G}{A_1}{w_1}=\finiteSum{G}{A_2}{\restrl{W}{A_2}}$ by
+                \auto{finite_sum_is_finite_fold,monoid_finite_fold_bijective_reindex}.
+            $A_2$ is disjoint from $A_1$ by \auto{disjoint,inter,emptyset}.
+            $\finiteSum{G}{\pow{\suc{n}}}{W}
+                =\vectorAdd[Q](\finiteSum{G}{A_2}{\restrl{W}{A_2}},\finiteSum{G}{A_1}{w_2})$ by
+                \auto{finite_sum_is_finite_fold,monoid_finite_fold_disjoint_union}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    $J$ is an inductive set by \obv{inductive_set}.
+    $k\in J$ by \obv{omega_minimal}.
+    $k\natLe k$ by \obv{subseteq_refl}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Higher-order chain rules and composition compatibility}
+
+\begin{theorem}[Higher derivatives under bounded linear post-composition]
+\label{iterated_frechet_derivative_linear_postcomp}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$ and $r$ is a norm on $P$.
+    Suppose $f$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Let $A\in\carrier[\BoundedLinearModule{N}{q}{P}{r}]$.
+    Then
+    \begin{enumerate}
+        \item $A\circ f$ is $k$ times continuously Frechet differentiable
+            from $M$ with norm $p$ to $P$ with norm $r$
+        \item $\dom{A\circ f}=\dom{f}$
+        \item for all $a,v$ such that $a\in\dom{f}$ and $v\in\funs{k}{\carrier[M]}$ we have
+            $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{A\circ f}{k}{a}}{v}
+                =A(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{k}{a}}{v})$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $k\in\naturals$ and $p$ is a norm on $M$ and $q$ is a norm on $N$ and
+        $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$ by
+        \obv{cont_diff_data}.
+    $A$ is $k$ times continuously Frechet differentiable
+        from $N$ with norm $q$ to $P$ with norm $r$ by \obv{bounded_linear_map_cont_diff}.
+    $A\circ f$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $P$ with norm $r$ by \auto{cont_diff_chain}.
+    $A$ is a linear map from $N$ to $P$ over $\RealField$ and
+        there exists $C\in\reals$ such that $C\realGe 0$ and
+            for every $u\in\carrier[N]$ we have $r(A(u))\realLe\realMul{C}{q(u)}$ by
+        \auto{bounded_linear_module_carrier_iff}.
+    $A\in\funs{\carrier[N]}{\carrier[P]}$ by \obv{linear_map_type}.
+    $A\circ f\in\funs{\dom{f}}{\carrier[P]}$ and $\dom{A\circ f}=\dom{f}$ by
+        \obv{funs_circ,funs}.
+    $A$ is a function and $f$ is a function and $\dom{A}=\carrier[N]$ by
+        \auto{funs_is_function,funs}.
+    For every $x\in\dom{f}$ we have $\apply{A\circ f}{x}=A(f(x))$ by
+        \auto{partial_composition_apply,funs_type_apply}.
+
+    Let $J=\{n\in\naturals\mid
+        \text{if $n\natLe k$, then for all $a,v$ such that $a\in\dom{f}$ and $v\in\funs{n}{\carrier[M]}$
+            we have
+            $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{A\circ f}{n}{a}}{v}
+                =A(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{n}{a}}{v})$}\}$.
+
+    Show that $\emptyset\in J$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that if $\emptyset\subseteq k$, then for all $a,v$ such that
+            $a\in\dom{f}$ and $v\in\funs{\emptyset}{\carrier[M]}$ we have
+            $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{A\circ f}{\emptyset}{a}}{v}
+                =A(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\emptyset}{a}}{v})$.
+        \begin{subproof}
+            Assume $\emptyset\subseteq k$.
+            Fix $a,v$.
+            Assume $a\in\dom{f}$ and $v\in\funs{\emptyset}{\carrier[M]}$.
+            $f(a)\in\carrier[N]$ and $\apply{A\circ f}{a}\in\carrier[P]$ by \obv{funs_type_apply}.
+            Follows by \auto{iterated_frechet_derivative_multilinear,iterated_frechet_derivative_zero,
+                iterated_operator_to_multilinear_zero_apply}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $n\in J$ we have $\suc{n}\in J$.
+    \begin{subproof}
+        Fix $n\in J$.
+        $n\in\naturals$ and $\suc{n}\in\naturals$ by \auto{omega_successor}.
+        Show that if $\suc{n}\natLe k$, then for all $a,y$ such that
+            $a\in\dom{f}$ and $y\in\funs{\suc{n}}{\carrier[M]}$ we have
+            $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{A\circ f}{\suc{n}}{a}}{y}
+                =A(\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\suc{n}}{a}}{y})$.
+        \begin{subproof}
+            Assume $\suc{n}\natLe k$.
+            $n\natLe\suc{n}$ by \auto{subseteq,suc_iff}.
+            $n\natLe k$ by \obv{subseteq_transitive}.
+            Fix $a,y$.
+            Assume $a\in\dom{f}$ and $y\in\funs{\suc{n}}{\carrier[M]}$.
+            Let $v=\restrl{y}{n}$ and $h=y(n)$.
+            $v\in\funs{n}{\carrier[M]}$ and $h\in\carrier[M]$ and $y=\cons{(n,h)}{v}$ by
+                \obv{tuple_split_eq_append}.
+            $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{n}}=\dom{f}$ and
+                $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{n}}}=\dom{f}$ and
+                $\dom{\iteratedFrechetDerivative{M}{p}{P}{r}{A\circ f}{n}}=\dom{f}$ and
+                $\dom{\iteratedFrechetDerivative{M}{p}{P}{r}{A\circ f}{\suc{n}}}=\dom{f}$ by
+                \auto{cont_diff_iterated_frechet_derivative}.
+            Let $E_1=\iteratedOperatorTupleEval{M}{p}{N}{q}{n}{v}$ and
+                $G_1=E_1\circ\iteratedFrechetDerivative{M}{p}{N}{q}{f}{n}$.
+            Let $E_2=\iteratedOperatorTupleEval{M}{p}{P}{r}{n}{v}$ and
+                $G_2=E_2\circ\iteratedFrechetDerivative{M}{p}{P}{r}{A\circ f}{n}$.
+            Let $L_1=E_1\circ\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{n}}}{a}$ and
+                $L_2=E_2\circ\apply{\iteratedFrechetDerivative{M}{p}{P}{r}{A\circ f}{\suc{n}}}{a}$.
+            $\dom{G_1}=\dom{f}$ and $G_1\in\funs{\dom{f}}{\carrier[N]}$ and
+                (for every $x\in\dom{f}$ we have
+                    $G_1(x)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{n}{x}}{v}$) and
+                $G_1$ has Frechet derivative $L_1$ at $a$ from $M$ with norm $p$ to $N$ with norm $q$ and
+                $L_1(h)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{N}{q}{f}{\suc{n}}{a}}{y}$ by
+                \auto{iterated_frechet_derivative_tuple_eval_derivative}.
+            $\dom{G_2}=\dom{f}$ and $G_2\in\funs{\dom{f}}{\carrier[P]}$ and
+                (for every $x\in\dom{f}$ we have
+                    $G_2(x)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{A\circ f}{n}{x}}{v}$) and
+                $G_2$ has Frechet derivative $L_2$ at $a$ from $M$ with norm $p$ to $P$ with norm $r$ and
+                $L_2(h)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{A\circ f}{\suc{n}}{a}}{y}$ by
+                \auto{iterated_frechet_derivative_tuple_eval_derivative}.
+            $A\circ G_1\in\funs{\dom{f}}{\carrier[P]}$ by \obv{funs_circ}.
+            For every $x\in\dom{f}$ we have $\apply{A\circ G_1}{x}=A(G_1(x))=G_2(x)$ by
+                \auto{partial_composition_apply,funs_is_function,funs_elim,funs_type_apply}.
+            $G_2=A\circ G_1$ by \auto{typed_functions_equal_from_agreement}.
+            $G_1(a)\in\carrier[N]$ by \obv{funs_type_apply}.
+            $A$ has Frechet derivative $A$ at $G_1(a)$ from $N$ with norm $q$ to $P$ with norm $r$ by
+                \auto{bounded_linear_map_has_frechet_derivative}.
+            $A\circ G_1$ has Frechet derivative $A\circ L_1$ at $a$
+                from $M$ with norm $p$ to $P$ with norm $r$ by
+                \auto{frechet_derivative_at_chain}.
+            $L_2=A\circ L_1$ by \auto{frechet_derivative_at_unique}.
+            $L_1\in\funs{\carrier[M]}{\carrier[N]}$ by
+                \auto{frechet_derivative_at_is_within,frechet_derivative_within_data,linear_map_type}.
+            $L_1(h)\in\carrier[N]$ by \obv{funs_type_apply}.
+            $L_2(h)=\apply{A\circ L_1}{h}=A(L_1(h))$ by
+                \auto{partial_composition_apply,funs_is_function,funs_elim}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    $J$ is an inductive set by \obv{inductive_set}.
+    $k\in J$ by \obv{omega_minimal}.
+    $k\natLe k$ by \obv{subseteq_refl}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[Post-composition of a diagonal derivative]
+\label{cont_diff_diagonal_linear_postcomp}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$ and $r$ is a norm on $P$.
+    Suppose $f$ is $j$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Let $A\in\carrier[\BoundedLinearModule{N}{q}{P}{r}]$.
+    Let $a\in\dom{f}$ and $h\in\carrier[M]$.
+    Then $\iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{A\circ f}{j}{a}{h}
+        =A(\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{j}{a}{h})$.
+\end{corollary}
+\begin{proof}
+    $j\times\{h\}\in\tuples{\carrier[M]}{j}$ by
+        \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom}.
+    Follows by \auto{iterated_frechet_derivative_linear_postcomp,iterated_frechet_derivative_diagonal}.
+\end{proof}
+
+\begin{theorem}[Higher derivatives under affine pre-composition]
+\label{iterated_frechet_derivative_affine_precomp}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$ and $r$ is a norm on $P$.
+    Let $a_0\in\carrier[N]$ and $L\in\carrier[\BoundedLinearModule{M}{p}{N}{q}]$.
+    Let $\alpha=\moduleMapAdd{N}{\carrier[M]}{\carrier[M]\times\{a_0\}}{L}$.
+    Suppose $g$ is $k$ times continuously Frechet differentiable
+        from $N$ with norm $q$ to $P$ with norm $r$.
+    Then
+    \begin{enumerate}
+        \item $\alpha$ is $k$ times continuously Frechet differentiable
+            from $M$ with norm $p$ to $N$ with norm $q$
+        \item $g\circ\alpha$ is $k$ times continuously Frechet differentiable
+            from $M$ with norm $p$ to $P$ with norm $r$
+        \item for all $x,v$ such that $x\in\dom{g\circ\alpha}$ and $v\in\funs{k}{\carrier[M]}$ we have
+            $L\circ v\in\funs{k}{\carrier[N]}$ and
+            $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g\circ\alpha}{k}{x}}{v}
+                =\apply{\iteratedFrechetDerivativeMultilinear{N}{q}{P}{r}{g}{k}{\alpha(x)}}{L\circ v}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $k\in\naturals$ and $\dom{g}\subseteq\carrier[N]$ and $g\in\funs{\dom{g}}{\carrier[P]}$ by
+        \obv{cont_diff_data}.
+    $N$ is a left module over $\RealField$ and $N$ is a group and $N$ is a unital magma by notion.
+    $\carrier[M]\times\{a_0\}$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$ and
+        $L$ is $k$ times continuously Frechet differentiable
+            from $M$ with norm $p$ to $N$ with norm $q$ by
+        \auto{constant_map_cont_diff,bounded_linear_map_cont_diff}.
+    $L$ is a linear map from $M$ to $N$ over $\RealField$ and
+        there exists $C\in\reals$ such that $C\realGe 0$ and
+            for every $h\in\carrier[M]$ we have $q(L(h))\realLe\realMul{C}{p(h)}$ by
+        \auto{bounded_linear_module_carrier_iff}.
+    $L\in\funs{\carrier[M]}{\carrier[N]}$ and $\dom{L}=\carrier[M]$ by
+        \auto{linear_map_type,funs}.
+    $\dom{\carrier[M]\times\{a_0\}}=\carrier[M]$ by
+        \auto{constant_graph_type,funs}.
+    $\dom{\carrier[M]\times\{a_0\}}\inter\dom{L}=\carrier[M]$ by \auto{inter_idempotent}.
+    $\alpha$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$ by \auto{cont_diff_add}.
+    $g\circ\alpha$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $P$ with norm $r$ by \auto{cont_diff_chain}.
+    $\alpha\in\funs{\carrier[M]}{\carrier[N]}$ and $\dom{\alpha}=\carrier[M]$ and
+        (for every $x\in\carrier[M]$ we have $\alpha(x)=\vectorAdd[N](a_0,L(x))$) by
+        \auto{module_map_add_type,funs,constant_graph_application,funs_type_apply,
+            module_map_add_apply}.
+    Show that for every $x\in\carrier[M]$ we have
+        $\alpha$ has Frechet derivative $L$ at $x$ from $M$ with norm $p$ to $N$ with norm $q$.
+    \begin{subproof}
+        Fix $x\in\carrier[M]$.
+        $\carrier[M]\times\{a_0\}$ has Frechet derivative $\carrier[M]\times\{\vectorZero[N]\}$ at $x$
+            from $M$ with norm $p$ to $N$ with norm $q$ by
+            \auto{constant_map_has_frechet_derivative}.
+        $L$ has Frechet derivative $L$ at $x$ from $M$ with norm $p$ to $N$ with norm $q$ by
+            \auto{bounded_linear_map_has_frechet_derivative}.
+        $\alpha$ has Frechet derivative
+            $\moduleMapAdd{N}{\carrier[M]}{\carrier[M]\times\{\vectorZero[N]\}}{L}$ at $x$
+            from $M$ with norm $p$ to $N$ with norm $q$ by
+            \auto{frechet_derivative_at_add}.
+        $\vectorZero[N]\in\carrier[N]$ by \obv{unitalmagma_type}.
+        $\moduleMapAdd{N}{\carrier[M]}{\carrier[M]\times\{\vectorZero[N]\}}{L}\in\funs{\carrier[M]}{\carrier[N]}$ by
+            \auto{module_map_add_type,constant_graph_application,funs_type_apply}.
+        For every $h\in\carrier[M]$ we have
+            $\apply{\moduleMapAdd{N}{\carrier[M]}{\carrier[M]\times\{\vectorZero[N]\}}{L}}{h}
+                =\vectorAdd[N](\vectorZero[N],L(h))=L(h)$ by
+            \auto{module_map_add_apply,constant_graph_application,funs_type_apply,
+                unitalmagma_left}.
+        $\moduleMapAdd{N}{\carrier[M]}{\carrier[M]\times\{\vectorZero[N]\}}{L}=L$ by
+            \auto{typed_functions_equal_from_agreement}.
+        Follows by \auto.
+    \end{subproof}
+
+    Let $U=\dom{g\circ\alpha}$.
+    $g$ is a function and $\alpha$ is a function and $L$ is a function by \obv{funs_is_function}.
+    For every $x\in U$ we have $x\in\carrier[M]$ and $\alpha(x)\in\dom{g}$ and
+        $\apply{g\circ\alpha}{x}=g(\alpha(x))$ by
+        \auto{partial_composition_domain_iff,partial_composition_apply}.
+    $g\circ\alpha\in\funs{U}{\carrier[P]}$ and $U\subseteq\carrier[M]$ by \obv{cont_diff_data}.
+
+    Let $J=\{n\in\naturals\mid
+        \text{if $n\natLe k$, then for all $x,v$ such that $x\in U$ and $v\in\funs{n}{\carrier[M]}$
+            we have
+            $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g\circ\alpha}{n}{x}}{v}
+                =\apply{\iteratedFrechetDerivativeMultilinear{N}{q}{P}{r}{g}{n}{\alpha(x)}}{L\circ v}$}\}$.
+
+    Show that $\emptyset\in J$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that if $\emptyset\subseteq k$, then for all $x,v$ such that
+            $x\in U$ and $v\in\funs{\emptyset}{\carrier[M]}$ we have
+            $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g\circ\alpha}{\emptyset}{x}}{v}
+                =\apply{\iteratedFrechetDerivativeMultilinear{N}{q}{P}{r}{g}{\emptyset}{\alpha(x)}}{L\circ v}$.
+        \begin{subproof}
+            Assume $\emptyset\subseteq k$.
+            Fix $x,v$.
+            Assume $x\in U$ and $v\in\funs{\emptyset}{\carrier[M]}$.
+            $L\circ v\in\funs{\emptyset}{\carrier[N]}$ by \obv{funs_circ}.
+            $\apply{g\circ\alpha}{x}\in\carrier[P]$ and $g(\alpha(x))\in\carrier[P]$ by
+                \obv{funs_type_apply}.
+            Follows by \auto{iterated_frechet_derivative_multilinear,iterated_frechet_derivative_zero,
+                iterated_operator_to_multilinear_zero_apply}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $n\in J$ we have $\suc{n}\in J$.
+    \begin{subproof}
+        Fix $n\in J$.
+        $n\in\naturals$ and $\suc{n}\in\naturals$ by \auto{omega_successor}.
+        Show that if $\suc{n}\natLe k$, then for all $x,y$ such that
+            $x\in U$ and $y\in\funs{\suc{n}}{\carrier[M]}$ we have
+            $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g\circ\alpha}{\suc{n}}{x}}{y}
+                =\apply{\iteratedFrechetDerivativeMultilinear{N}{q}{P}{r}{g}{\suc{n}}{\alpha(x)}}{L\circ y}$.
+        \begin{subproof}
+            Assume $\suc{n}\natLe k$.
+            $n\natLe\suc{n}$ by \auto{subseteq,suc_iff}.
+            $n\natLe k$ by \obv{subseteq_transitive}.
+            Fix $x,y$.
+            Assume $x\in U$ and $y\in\funs{\suc{n}}{\carrier[M]}$.
+            Let $v=\restrl{y}{n}$ and $h=y(n)$.
+            $v\in\funs{n}{\carrier[M]}$ and $h\in\carrier[M]$ and $y=\cons{(n,h)}{v}$ by
+                \obv{tuple_split_eq_append}.
+            $L\circ v\in\funs{n}{\carrier[N]}$ and $L\circ y\in\funs{\suc{n}}{\carrier[N]}$ by
+                \obv{funs_circ}.
+            Show that $L\circ y=\cons{(n,L(h))}{L\circ v}$.
+            \begin{subproof}
+                $L(h)\in\carrier[N]$ by \obv{funs_type_apply}.
+                Let $w=\cons{(n,L(h))}{L\circ v}$.
+                $w\in\funs{\suc{n}}{\carrier[N]}$ and $w(n)=L(h)$ and
+                    (for every $i\in n$ we have $w(i)=\apply{L\circ v}{i}$) by
+                    \obv{tuple_append_type}.
+                $y$ is a function and $\dom{y}=\suc{n}$ and $v$ is a function and $\dom{v}=n$ by
+                    \auto{funs_is_function,funs_elim}.
+                Show that for every $i\in\suc{n}$ we have $\apply{L\circ y}{i}=w(i)$.
+                \begin{subproof}
+                    Fix $i\in\suc{n}$.
+                    $y(i)\in\carrier[M]$ by \obv{funs_type_apply}.
+                    $\apply{L\circ y}{i}=L(y(i))$ by \auto{partial_composition_apply}.
+                    $i=n$ or $i\in n$ by \obv{suc_iff}.
+                    \begin{byCase}
+                        \caseOf{$i=n$.}
+                            Follows by \auto.
+                        \caseOf{$i\in n$.}
+                            $y(i)=v(i)$ by \auto{tuple_append_type}.
+                            $v(i)\in\carrier[M]$ by \obv{funs_type_apply}.
+                            $\apply{L\circ v}{i}=L(v(i))$ by \auto{partial_composition_apply}.
+                            Follows by \auto.
+                    \end{byCase}
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+
+            $\dom{\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ\alpha}{n}}=U$ and
+                $\dom{\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ\alpha}{\suc{n}}}=U$ and
+                $\dom{\iteratedFrechetDerivative{N}{q}{P}{r}{g}{n}}=\dom{g}$ and
+                $\dom{\iteratedFrechetDerivative{N}{q}{P}{r}{g}{\suc{n}}}=\dom{g}$ by
+                \auto{cont_diff_iterated_frechet_derivative}.
+            Let $E_1=\iteratedOperatorTupleEval{M}{p}{P}{r}{n}{v}$ and
+                $G_1=E_1\circ\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ\alpha}{n}$.
+            Let $E_2=\iteratedOperatorTupleEval{N}{q}{P}{r}{n}{L\circ v}$ and
+                $G_2=E_2\circ\iteratedFrechetDerivative{N}{q}{P}{r}{g}{n}$.
+            Let $T_1=E_1\circ\apply{\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ\alpha}{\suc{n}}}{x}$ and
+                $T_2=E_2\circ\apply{\iteratedFrechetDerivative{N}{q}{P}{r}{g}{\suc{n}}}{\alpha(x)}$.
+            $\dom{G_1}=U$ and $G_1\in\funs{U}{\carrier[P]}$ and
+                (for every $z\in U$ we have
+                    $G_1(z)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g\circ\alpha}{n}{z}}{v}$) and
+                $G_1$ has Frechet derivative $T_1$ at $x$ from $M$ with norm $p$ to $P$ with norm $r$ and
+                $T_1(h)=\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g\circ\alpha}{\suc{n}}{x}}{y}$ by
+                \auto{iterated_frechet_derivative_tuple_eval_derivative}.
+            $\dom{G_2}=\dom{g}$ and $G_2\in\funs{\dom{g}}{\carrier[P]}$ and
+                (for every $u\in\dom{g}$ we have
+                    $G_2(u)=\apply{\iteratedFrechetDerivativeMultilinear{N}{q}{P}{r}{g}{n}{u}}{L\circ v}$) and
+                $G_2$ has Frechet derivative $T_2$ at $\alpha(x)$ from $N$ with norm $q$ to $P$ with norm $r$ and
+                $T_2(L(h))=\apply{\iteratedFrechetDerivativeMultilinear{N}{q}{P}{r}{g}{\suc{n}}{\alpha(x)}}
+                    {\cons{(n,L(h))}{L\circ v}}$ by
+                \auto{iterated_frechet_derivative_tuple_eval_derivative,funs_type_apply}.
+            Show that $G_1=G_2\circ\alpha$.
+            \begin{subproof}
+                $G_2$ is a function by \obv{funs_is_function}.
+                For every $z$ we have $z\in\dom{G_2\circ\alpha}$ iff $z\in U$ by
+                    \auto{partial_composition_domain_iff}.
+                $\dom{G_2\circ\alpha}=U$ by \auto{setext}.
+                For every $z\in U$ we have $\apply{G_2\circ\alpha}{z}=G_2(\alpha(z))\in\carrier[P]$ by
+                    \auto{partial_composition_apply,funs_type_apply}.
+                $G_2\circ\alpha$ is a function by \obv{function_circ}.
+                $G_2\circ\alpha\in\funs{U}{\carrier[P]}$ by \auto{funs_intro}.
+                For every $z\in U$ we have $G_1(z)=\apply{G_2\circ\alpha}{z}$ by \auto.
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            $G_2\circ\alpha$ has Frechet derivative $T_2\circ L$ at $x$
+                from $M$ with norm $p$ to $P$ with norm $r$ by
+                \auto{frechet_derivative_at_chain}.
+            $T_1=T_2\circ L$ by \auto{frechet_derivative_at_unique}.
+            $T_2\in\funs{\carrier[N]}{\carrier[P]}$ by
+                \auto{frechet_derivative_at_is_within,frechet_derivative_within_data,linear_map_type}.
+            $T_1(h)=\apply{T_2\circ L}{h}=T_2(L(h))$ by
+                \auto{partial_composition_apply,funs_is_function,funs_elim,funs_type_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    $J$ is an inductive set by \obv{inductive_set}.
+    $k\in J$ by \obv{omega_minimal}.
+    $k\natLe k$ by \obv{subseteq_refl}.
+    Follows by \auto{funs_circ}.
+\end{proof}
+
+\begin{theorem}[Explicit higher-order chain rule recursion]
+\label{iterated_frechet_derivative_chain_recursion}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$ and $r$ is a norm on $P$.
+    Suppose $k\in\naturals$.
+    Suppose $f$ is $\suc{k}$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Suppose $g$ is $\suc{k}$ times continuously Frechet differentiable
+        from $N$ with norm $q$ to $P$ with norm $r$.
+    Let $B_{NP}=\BoundedLinearModule{N}{q}{P}{r}$ and $r_{NP}=\operatorNorm{N}{q}{P}{r}$.
+    Let $H=\frechetDerivative{N}{q}{P}{r}{g}\circ f$.
+    Then
+    \begin{enumerate}
+        \item $g\circ f$ is $\suc{k}$ times continuously Frechet differentiable
+            from $M$ with norm $p$ to $P$ with norm $r$
+        \item $H$ is $k$ times continuously Frechet differentiable
+            from $M$ with norm $p$ to $B_{NP}$ with norm $r_{NP}$
+        \item for all $a,h$ such that $a\in\dom{g\circ f}$ and $h\in\carrier[M]$ we have
+            $\iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g\circ f}{\suc{k}}{a}{h}
+                =\finiteSum{\ModuleAdditiveGroup{P}}{\suc{k}}{
+                    \graphOnDomainOp{\suc{k}}{j}{
+                        \scalarMul[P](\naturalChoose{k}{j},
+                            \apply{\iteratedFrechetDerivativeDiagonal{M}{p}{B_{NP}}{r_{NP}}{H}{j}{a}{h}}
+                                {\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\naturalDifference{\suc{k}}{j}}{a}{h}})}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $p$ is a norm on $M$ and $q$ is a norm on $N$ and $r$ is a norm on $P$ and
+        $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$ and
+        $\dom{g}\subseteq\carrier[N]$ and $g\in\funs{\dom{g}}{\carrier[P]}$ by
+        \obv{cont_diff_data}.
+    $g\circ f$ is $\suc{k}$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $P$ with norm $r$ by \auto{cont_diff_chain}.
+    Let $U=\dom{g\circ f}$.
+    $U\in\opens[\metricTopology{\realNormMetric{M}{p}}]$ by
+        \auto{cont_diff_successor_domain_open}.
+    $f$ is a function and $g$ is a function by \obv{funs_is_function}.
+    $U\subseteq\dom{f}$ by \auto{subseteq,partial_composition_domain_iff}.
+
+    Let $B_{MN}=\BoundedLinearModule{M}{p}{N}{q}$ and $r_{MN}=\operatorNorm{M}{p}{N}{q}$.
+    Let $B_{MP}=\BoundedLinearModule{M}{p}{P}{r}$ and $r_{MP}=\operatorNorm{M}{p}{P}{r}$.
+    $r_{NP}$ is a norm on $B_{NP}$ and $r_{MN}$ is a norm on $B_{MN}$ and $r_{MP}$ is a norm on $B_{MP}$ by
+        \obv{operator_norm_is_norm}.
+    Let $F=\frechetDerivative{M}{p}{N}{q}{f}$ and $G_0=\frechetDerivative{N}{q}{P}{r}{g}$.
+    $\dom{F}=\dom{f}$ and $F$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $B_{MN}$ with norm $r_{MN}$ and
+        $\dom{G_0}=\dom{g}$ and $G_0$ is $k$ times continuously Frechet differentiable
+        from $N$ with norm $q$ to $B_{NP}$ with norm $r_{NP}$ by
+        \auto{cont_diff_successor_derivative}.
+    $f$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$ by \obv{cont_diff_lower_successor}.
+    $H$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $B_{NP}$ with norm $r_{NP}$ by \auto{cont_diff_chain}.
+    $G_0$ is a function by \auto{cont_diff_data,funs_is_function}.
+    For every $x$ we have $x\in\dom{H}$ iff $x\in U$ by \auto{partial_composition_domain_iff}.
+    $\dom{H}=U$ by \auto{setext}.
+
+    Let $L=\restrl{F}{U}$.
+    $L$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $B_{MN}$ with norm $r_{MN}$ by \auto{cont_diff_restrict}.
+    $F\in\funs{\dom{f}}{\carrier[B_{MN}]}$ by \obv{cont_diff_data}.
+    $L\in\funs{U}{\carrier[B_{MN}]}$ and $\dom{L}=U$ by \auto{funs_restrl,funs}.
+    $\dom{H}\inter\dom{L}=U$ by \auto{inter_idempotent}.
+
+    Let $B=\operatorComposition{M}{p}{N}{q}{P}{r}$ and $K=B\circ\productPairing{U}{H}{L}$.
+    $B$ is a bilinear map from $B_{NP}$ and $B_{MN}$ to $B_{MP}$ over $\RealField$ by
+        \auto{operator_composition_is_bilinear}.
+    $1\in\reals$ and $0\realLe 1$ by
+        \auto{real_one_is_real,real_zero_lt_one,real_le_iff}.
+    For all $u,w$ such that $u\in\carrier[B_{NP}]$ and $w\in\carrier[B_{MN}]$ we have
+        $r_{MP}(B(u,w))\realLe\realMul{1}{\realMul{r_{NP}(u)}{r_{MN}(w)}}$ by
+        \auto{operator_composition_norm_bound}.
+    There exists $C\in\reals$ such that $C\realGe 0$ and
+        for all $u,w$ such that $u\in\carrier[B_{NP}]$ and $w\in\carrier[B_{MN}]$ we have
+            $r_{MP}(B(u,w))\realLe\realMul{C}{\realMul{r_{NP}(u)}{r_{MN}(w)}}$ by \auto.
+    $\dom{g\circ f}\subseteq\carrier[M]$ and $g\circ f\in\funs{\dom{g\circ f}}{\carrier[P]}$ and
+        $\dom{H}\subseteq\carrier[M]$ and $H\in\funs{\dom{H}}{\carrier[B_{NP}]}$ and
+        $\dom{L}\subseteq\carrier[M]$ and $L\in\funs{\dom{L}}{\carrier[B_{MN}]}$ by
+        \obv{cont_diff_data}.
+
+    Show that $\frechetDerivative{M}{p}{P}{r}{g\circ f}=K$.
+    \begin{subproof}
+        $f$ is continuously Frechet differentiable from $M$ with norm $p$ to $N$ with norm $q$ and
+            $g$ is continuously Frechet differentiable from $N$ with norm $q$ to $P$ with norm $r$ by
+            \auto{cont_diff_successor_iff}.
+        Let $D=\frechetDerivative{M}{p}{P}{r}{g\circ f}$.
+        $\dom{D}=U$ and $D\in\funs{U}{\carrier[B_{MP}]}$ by
+            \auto{cont_diff_successor_derivative,cont_diff_data}.
+        $H\in\funs{U}{\carrier[B_{NP}]}$ by \obv{cont_diff_data}.
+        For every $x\in U$ we have $H(x)\in\carrier[B_{NP}]$ and $L(x)\in\carrier[B_{MN}]$ by
+            \obv{funs_type_apply}.
+        $K\in\funs{U}{\carrier[B_{MP}]}$ by \auto{bilinear_pointwise_graph_type}.
+        $D$ is a function and $F$ is a function by \obv{funs_is_function}.
+        $D=\{(y,G_0(f(y))\circ F(y))\mid y\in U\}$ by
+            \auto{continuously_frechet_differentiable_chain}.
+        Show that for every $x\in U$ we have $D(x)=K(x)$.
+        \begin{subproof}
+            Fix $x\in U$.
+            $x\in\dom{f}$ and $f(x)\in\dom{g}$ by \auto{partial_composition_domain_iff}.
+            $L(x)=F(x)$ and $H(x)=G_0(f(x))$ by
+                \auto{restrl_of_function_apply,partial_composition_apply}.
+            $K(x)=B(H(x),L(x))=H(x)\circ L(x)$ by
+                \auto{bilinear_pointwise_graph_apply,operator_composition_apply}.
+            $(x,G_0(f(x))\circ F(x))\in D$ by \auto.
+            $D(x)=G_0(f(x))\circ F(x)$ by \obv{function_apply_intro}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+
+    Show that for all $a,h$ such that $a\in U$ and $h\in\carrier[M]$ we have
+        $\iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g\circ f}{\suc{k}}{a}{h}
+            =\finiteSum{\ModuleAdditiveGroup{P}}{\suc{k}}{
+                \graphOnDomainOp{\suc{k}}{j}{
+                    \scalarMul[P](\naturalChoose{k}{j},
+                        \apply{\iteratedFrechetDerivativeDiagonal{M}{p}{B_{NP}}{r_{NP}}{H}{j}{a}{h}}
+                            {\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\naturalDifference{\suc{k}}{j}}{a}{h}})}}$.
+    \begin{subproof}
+        Fix $a,h$.
+        Assume $a\in U$ and $h\in\carrier[M]$.
+        Let $E_0=\restrl{\functionEvaluation{\carrier[M]}{\carrier[P]}{h}}{\carrier[B_{MP}]}$.
+        $E_0$ is a linear map from $B_{MP}$ to $P$ over $\RealField$ and
+            (for every $T\in\carrier[B_{MP}]$ we have $E_0(T)=T(h)$) by
+            \auto{bounded_linear_evaluation_linear,bounded_linear_evaluation_data}.
+        $E_0\in\funs{\carrier[B_{MP}]}{\carrier[P]}$ and $E_0$ is a function and
+            $\dom{E_0}=\carrier[B_{MP}]$ by \auto{linear_map_type,funs_is_function,funs}.
+
+        Let $D=\frechetDerivative{M}{p}{P}{r}{g\circ f}$.
+        $\suc{k}\in\naturals$ by \obv{omega_successor}.
+        $\iteratedFrechetDerivative{M}{p}{B_{MP}}{r_{MP}}{D}{k}
+            =\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ f}{\suc{k}}$ by
+            \obv{iterated_frechet_derivative_shift}.
+        $\dom{\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ f}{\suc{k}}}=U$ by
+            \auto{cont_diff_iterated_frechet_derivative,subseteq_refl}.
+        $\apply{\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ f}{\suc{k}}}{a}
+            \in\carrier[\iteratedOperatorSpaceModule{M}{p}{P}{r}{\suc{k}}]$ by
+            \auto{iterated_frechet_derivative_type,funs_type_apply}.
+        $\iteratedFrechetDerivativeDiagonal{M}{p}{P}{r}{g\circ f}{\suc{k}}{a}{h}
+            =\apply{\iteratedFrechetDerivativeDiagonal{M}{p}{B_{MP}}{r_{MP}}{D}{k}{a}{h}}{h}$ by
+            \auto{iterated_frechet_derivative_diagonal,iterated_frechet_derivative_multilinear,
+                iterated_operator_to_multilinear_diagonal_shift}.
+
+        $D=B\circ\productPairing{\dom{H}\inter\dom{L}}{H}{L}$ by \auto.
+        $a\in\dom{H}\inter\dom{L}$ by \auto.
+        Let $u=\graphOnDomainOp{\suc{k}}{j}{
+            \scalarMul[B_{MP}](\naturalChoose{k}{j},
+                B(\iteratedFrechetDerivativeDiagonal{M}{p}{B_{NP}}{r_{NP}}{H}{j}{a}{h},
+                  \iteratedFrechetDerivativeDiagonal{M}{p}{B_{MN}}{r_{MN}}{L}{\naturalDifference{k}{j}}{a}{h}))}$.
+        $\RealField$ is a ring and $\carrier[\RealField]=\reals$ by
+            \auto{real_norm_module,module_scalar_ring,real_field_carrier}.
+        $B_{MP}$ is a left module over $\RealField$ and $P$ is a left module over $\RealField$ by
+            \obv{real_norm_module}.
+        Show that for every $j\in\suc{k}$ we have
+            $\iteratedFrechetDerivativeDiagonal{M}{p}{B_{NP}}{r_{NP}}{H}{j}{a}{h}\in\carrier[B_{NP}]$ and
+            $\iteratedFrechetDerivativeDiagonal{M}{p}{B_{MN}}{r_{MN}}{L}{\naturalDifference{k}{j}}{a}{h}
+                \in\carrier[B_{MN}]$ and
+            $\apply{\iteratedFrechetDerivativeDiagonal{M}{p}{B_{MN}}{r_{MN}}{L}{\naturalDifference{k}{j}}{a}{h}}{h}
+                =\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\naturalDifference{\suc{k}}{j}}{a}{h}$ and
+            $\scalarMul[B_{MP}](\naturalChoose{k}{j},
+                B(\iteratedFrechetDerivativeDiagonal{M}{p}{B_{NP}}{r_{NP}}{H}{j}{a}{h},
+                  \iteratedFrechetDerivativeDiagonal{M}{p}{B_{MN}}{r_{MN}}{L}{\naturalDifference{k}{j}}{a}{h}))
+                \in\carrier[B_{MP}]$.
+        \begin{subproof}
+            Fix $j\in\suc{k}$.
+            $j\in\naturals$ by \auto{naturals_is_transitive_set,transitiveset_iff_subseteq,subseteq}.
+            $j\natLe k$ by
+                \auto{suc_iff,subseteq_refl,ordinal_elem_implies_subseteq,natural_number_is_ordinal}.
+            Let $m=\naturalDifference{k}{j}$.
+            $m\in\naturals$ and $k=j+m$ by \obv{natural_difference_specification}.
+            Show that $m\natLe k$.
+            \begin{subproof}
+                $0\in\naturals$ and $\emptyset\subseteq j$ by
+                    \auto{omega_empty,subseteq,emptyset}.
+                $0+m\natLe j+m$ by \auto{natural_addition_subseteq_add_right}.
+                $0+m=m$ by \obv{num_addition_zero_left}.
+                Follows by \auto.
+            \end{subproof}
+            $\dom{\iteratedFrechetDerivative{M}{p}{B_{NP}}{r_{NP}}{H}{j}}=U$ and
+                $\dom{\iteratedFrechetDerivative{M}{p}{B_{MN}}{r_{MN}}{L}{m}}=U$ and
+                $\dom{\iteratedFrechetDerivative{M}{p}{B_{MN}}{r_{MN}}{F}{m}}=\dom{f}$ by
+                \auto{cont_diff_iterated_frechet_derivative}.
+            $\iteratedFrechetDerivativeDiagonal{M}{p}{B_{NP}}{r_{NP}}{H}{j}{a}{h}\in\carrier[B_{NP}]$ by
+                \auto{iterated_frechet_derivative_multilinear_basic}.
+            $\iteratedFrechetDerivativeDiagonal{M}{p}{B_{MN}}{r_{MN}}{L}{m}{a}{h}\in\carrier[B_{MN}]$ by
+                \auto{iterated_frechet_derivative_multilinear_basic}.
+            $\iteratedFrechetDerivative{M}{p}{B_{MN}}{r_{MN}}{L}{m}
+                =\restrl{\iteratedFrechetDerivative{M}{p}{B_{MN}}{r_{MN}}{F}{m}}{U}$ by
+                \auto{iterated_frechet_derivative_restrict_open}.
+            $\apply{\iteratedFrechetDerivative{M}{p}{B_{MN}}{r_{MN}}{L}{m}}{a}
+                =\apply{\iteratedFrechetDerivative{M}{p}{B_{MN}}{r_{MN}}{F}{m}}{a}$ by
+                \auto{restrl_of_function_apply,iterated_frechet_derivative_type,
+                    funs_is_function,funs_elim}.
+            $\iteratedFrechetDerivative{M}{p}{B_{MN}}{r_{MN}}{F}{m}
+                =\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{m}}$ by
+                \obv{iterated_frechet_derivative_shift}.
+            $\suc{m}\in\naturals$ by \obv{omega_successor}.
+            $\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{m}}}{a}
+                \in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{m}}]$ by
+                \auto{iterated_frechet_derivative_type,funs_type_apply,subseteq}.
+            $\apply{\iteratedFrechetDerivativeDiagonal{M}{p}{B_{MN}}{r_{MN}}{L}{m}{a}{h}}{h}
+                =\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\suc{m}}{a}{h}$ by
+                \auto{iterated_frechet_derivative_diagonal,iterated_frechet_derivative_multilinear,
+                    iterated_operator_to_multilinear_diagonal_shift}.
+            $\naturalDifference{\suc{k}}{j}=\suc{m}$ by \auto{natural_difference_successor_left}.
+            $\naturalChoose{k}{j}\in\reals$ by \auto{natural_choose_type,natural_is_real}.
+            Follows by \auto{bilinear_map_apply_type,module_scalar_type}.
+        \end{subproof}
+
+        $u\in\funs{\suc{k}}{\carrier[B_{MP}]}$ by \auto{logical_graph_on_domain_type}.
+        For every $j\in\suc{k}$ we have
+            $u(j)=\scalarMul[B_{MP}](\naturalChoose{k}{j},
+                B(\iteratedFrechetDerivativeDiagonal{M}{p}{B_{NP}}{r_{NP}}{H}{j}{a}{h},
+                  \iteratedFrechetDerivativeDiagonal{M}{p}{B_{MN}}{r_{MN}}{L}{\naturalDifference{k}{j}}{a}{h}))$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\iteratedFrechetDerivativeDiagonal{M}{p}{B_{MP}}{r_{MP}}
+            {B\circ\productPairing{\dom{H}\inter\dom{L}}{H}{L}}{k}{a}{h}
+            =\finiteSum{\ModuleAdditiveGroup{B_{MP}}}{\suc{k}}{u}$ by
+            \auto{iterated_frechet_derivative_bilinear_diagonal_apply}.
+        $\iteratedFrechetDerivativeDiagonal{M}{p}{B_{MP}}{r_{MP}}{D}{k}{a}{h}
+            =\finiteSum{\ModuleAdditiveGroup{B_{MP}}}{\suc{k}}{u}$ by \auto.
+        $u\in\funs{\suc{k}}{\carrier[\ModuleAdditiveGroup{B_{MP}}]}$ by
+            \auto{module_additive_group_fields}.
+        $\suc{k}$ is finite by \auto{omega_successor,natural_number_is_finite}.
+        $\finiteSum{\ModuleAdditiveGroup{B_{MP}}}{\suc{k}}{u}\in\carrier[B_{MP}]$ by
+            \auto{finite_sum_is_finite_fold,monoid_finite_fold_canonical,
+                module_additive_group_finite_sum_setup}.
+        $\apply{\finiteSum{\ModuleAdditiveGroup{B_{MP}}}{\suc{k}}{u}}{h}
+            =E_0(\finiteSum{\ModuleAdditiveGroup{B_{MP}}}{\suc{k}}{u})
+            =\finiteSum{\ModuleAdditiveGroup{P}}{\suc{k}}{E_0\circ u}$ by
+            \auto{linear_map_finite_sum}.
+        Let $w=\graphOnDomainOp{\suc{k}}{j}{
+            \scalarMul[P](\naturalChoose{k}{j},
+                \apply{\iteratedFrechetDerivativeDiagonal{M}{p}{B_{NP}}{r_{NP}}{H}{j}{a}{h}}
+                    {\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\naturalDifference{\suc{k}}{j}}{a}{h}})} $.
+        Show that $E_0\circ u=w$.
+        \begin{subproof}
+            $E_0\circ u\in\funs{\suc{k}}{\carrier[P]}$ by \obv{funs_circ}.
+            $u$ is a function and $\dom{u}=\suc{k}$ by \auto{funs_is_function,funs_elim}.
+            Show that for every $j\in\suc{k}$ we have
+                $\apply{E_0\circ u}{j}
+                    =\scalarMul[P](\naturalChoose{k}{j},
+                        \apply{\iteratedFrechetDerivativeDiagonal{M}{p}{B_{NP}}{r_{NP}}{H}{j}{a}{h}}
+                            {\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\naturalDifference{\suc{k}}{j}}{a}{h}})$ and
+                $\apply{E_0\circ u}{j}\in\carrier[P]$.
+            \begin{subproof}
+                Fix $j\in\suc{k}$.
+                Let $A_j=\iteratedFrechetDerivativeDiagonal{M}{p}{B_{NP}}{r_{NP}}{H}{j}{a}{h}$ and
+                    $C_j=\iteratedFrechetDerivativeDiagonal{M}{p}{B_{MN}}{r_{MN}}{L}{\naturalDifference{k}{j}}{a}{h}$.
+                $A_j\in\carrier[B_{NP}]$ and $C_j\in\carrier[B_{MN}]$ and
+                    $C_j(h)=\iteratedFrechetDerivativeDiagonal{M}{p}{N}{q}{f}{\naturalDifference{\suc{k}}{j}}{a}{h}$ by \auto.
+                $B(A_j,C_j)=A_j\circ C_j$ and $B(A_j,C_j)\in\carrier[B_{MP}]$ by
+                    \auto{operator_composition_apply,bilinear_map_apply_type}.
+                $A_j\in\funs{\carrier[N]}{\carrier[P]}$ and $C_j\in\funs{\carrier[M]}{\carrier[N]}$ by
+                    \auto{bounded_linear_module_carrier_iff,linear_map_type}.
+                $C_j(h)\in\carrier[N]$ by \obv{funs_type_apply}.
+                $\apply{B(A_j,C_j)}{h}=\apply{A_j\circ C_j}{h}=A_j(C_j(h))$ by
+                    \auto{partial_composition_apply,funs_is_function,funs_elim}.
+                $\naturalChoose{k}{j}\in\reals$ by \auto{natural_choose_type,natural_is_real}.
+                $u(j)=\scalarMul[B_{MP}](\naturalChoose{k}{j},B(A_j,C_j))$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $\apply{E_0\circ u}{j}=E_0(u(j))
+                    =\scalarMul[P](\naturalChoose{k}{j},E_0(B(A_j,C_j)))
+                    =\scalarMul[P](\naturalChoose{k}{j},A_j(C_j(h)))$ by
+                    \auto{partial_composition_apply,funs_type_apply,linear_map_scalar}.
+                Follows by \auto{funs_type_apply}.
+            \end{subproof}
+            $w\in\funs{\suc{k}}{\carrier[P]}$ and
+                for every $j\in\suc{k}$ we have $w(j)=\apply{E_0\circ u}{j}$ by
+                \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+            Follows by \auto{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[Explicit second-order chain rule]
+\label{iterated_frechet_derivative_chain_second_order}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$ and $r$ is a norm on $P$.
+    Suppose $f$ is $2$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Suppose $g$ is $2$ times continuously Frechet differentiable
+        from $N$ with norm $q$ to $P$ with norm $r$.
+    Let $a\in\dom{g\circ f}$ and $h_0,h_1\in\carrier[M]$.
+    Let $y=\cons{(1,h_1)}{\cons{(\emptyset,h_0)}{\emptyset}}$.
+    Then $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g\circ f}{2}{a}}{y}
+        =\vectorAdd[P](
+            \apply{\apply{\apply{\iteratedFrechetDerivative{N}{q}{P}{r}{g}{2}}{f(a)}}
+                    {\apply{\apply{\frechetDerivative{M}{p}{N}{q}{f}}{a}}{h_1}}}
+                {\apply{\apply{\frechetDerivative{M}{p}{N}{q}{f}}{a}}{h_0}},
+            \apply{\apply{\frechetDerivative{N}{q}{P}{r}{g}}{f(a)}}
+                {\apply{\apply{\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{2}}{a}}{h_1}}{h_0}})$.
+\end{corollary}
+\begin{proof}
+    $0\in\naturals$ and $1\in\naturals$ and $2\in\naturals$ by
+        \auto{omega_empty,omega_successor}.
+    $p$ is a norm on $M$ and $q$ is a norm on $N$ and $r$ is a norm on $P$ and
+        $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$ and
+        $\dom{g}\subseteq\carrier[N]$ and $g\in\funs{\dom{g}}{\carrier[P]}$ by
+        \obv{cont_diff_data}.
+    $g\circ f$ is $2$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $P$ with norm $r$ by \auto{cont_diff_chain}.
+    Let $U=\dom{g\circ f}$.
+    $f$ is a function and $g$ is a function by \obv{funs_is_function}.
+    $a\in\dom{f}$ and $f(a)\in\dom{g}$ and $U\subseteq\dom{f}$ by
+        \auto{subseteq,partial_composition_domain_iff}.
+    $U\in\opens[\metricTopology{\realNormMetric{M}{p}}]$ by
+        \auto{cont_diff_successor_domain_open}.
+
+    Let $B_{MN}=\BoundedLinearModule{M}{p}{N}{q}$ and $r_{MN}=\operatorNorm{M}{p}{N}{q}$.
+    Let $B_{NP}=\BoundedLinearModule{N}{q}{P}{r}$ and $r_{NP}=\operatorNorm{N}{q}{P}{r}$.
+    Let $B_{MP}=\BoundedLinearModule{M}{p}{P}{r}$ and $r_{MP}=\operatorNorm{M}{p}{P}{r}$.
+    $r_{MN}$ is a norm on $B_{MN}$ and $r_{NP}$ is a norm on $B_{NP}$ and $r_{MP}$ is a norm on $B_{MP}$ by
+        \obv{operator_norm_is_norm}.
+    Let $F=\frechetDerivative{M}{p}{N}{q}{f}$ and $G_0=\frechetDerivative{N}{q}{P}{r}{g}$.
+    Let $D=\frechetDerivative{M}{p}{P}{r}{g\circ f}$.
+    $\dom{F}=\dom{f}$ and $F$ is $1$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $B_{MN}$ with norm $r_{MN}$ and
+        $\dom{G_0}=\dom{g}$ and $G_0$ is $1$ times continuously Frechet differentiable
+        from $N$ with norm $q$ to $B_{NP}$ with norm $r_{NP}$ and
+        $\dom{D}=U$ and $D$ is $1$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $B_{MP}$ with norm $r_{MP}$ by
+        \auto{cont_diff_successor_derivative}.
+
+    Let $v_0=\cons{(\emptyset,h_0)}{\emptyset}$.
+    $\emptyset\in\funs{\emptyset}{\carrier[M]}$ by
+        \auto{empty_domain_function_space,singleton_iff}.
+    $v_0\in\tuples{\carrier[M]}{1}$ and $v_0(\emptyset)=h_0$ and
+        $y\in\tuples{\carrier[M]}{2}$ and $y(1)=h_1$ and
+        $\tuplePrefix{y}{1}=v_0$ by \obv{tuple_append_type}.
+
+    Let $E_D=\restrl{\functionEvaluation{\carrier[M]}{\carrier[P]}{h_0}}{\carrier[B_{MP}]}$ and
+        $K=E_D\circ D$.
+    $D$ has Frechet derivative $\apply{\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ f}{2}}{a}$
+        at $a$ from $M$ with norm $p$ to $B_{MP}$ with norm $r_{MP}$ by
+        \auto{iterated_frechet_derivative_successor,iterated_frechet_derivative_one,
+            iterated_operator_space_one_and_two,cont_diff_iterated_frechet_derivative,
+            subseteq_refl,frechet_derivative_map_apply_iff}.
+    $K$ has Frechet derivative
+        $E_D\circ\apply{\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ f}{2}}{a}$
+        at $a$ from $M$ with norm $p$ to $P$ with norm $r$ and
+        $\apply{E_D\circ\apply{\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ f}{2}}{a}}{h_1}
+            =\apply{\apply{\apply{\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ f}{2}}{a}}{h_1}}{h_0}$ by
+        \auto{frechet_derivative_at_derivative_evaluation}.
+
+    Let $H=G_0\circ f$ and $E_F=\restrl{\functionEvaluation{\carrier[M]}{\carrier[N]}{h_0}}{\carrier[B_{MN}]}$.
+    Let $u_F=E_F\circ F$ and $B_{ev}=\operatorJointEvaluation{N}{q}{P}{r}$.
+    Show that $K=B_{ev}\circ\productPairing{U}{H}{u_F}$ and $U=\dom{H}\inter\dom{u_F}$.
+    \begin{subproof}
+        $f$ is continuously Frechet differentiable from $M$ with norm $p$ to $N$ with norm $q$ and
+            $g$ is continuously Frechet differentiable from $N$ with norm $q$ to $P$ with norm $r$ by
+            \auto{cont_diff_successor_iff}.
+        $D=\{(x,G_0(f(x))\circ F(x))\mid x\in U\}$ by \auto{continuously_frechet_differentiable_chain}.
+        $\dom{K}=U$ and $K\in\funs{U}{\carrier[P]}$ and
+            (for every $x\in U$ we have $K(x)=\apply{D(x)}{h_0}$) by
+            \auto{frechet_derivative_evaluation_data}.
+        $\dom{u_F}=\dom{f}$ and $u_F\in\funs{\dom{f}}{\carrier[N]}$ and
+            (for every $x\in\dom{f}$ we have $u_F(x)=\apply{F(x)}{h_0}$) by
+            \auto{frechet_derivative_evaluation_data}.
+        $G_0\in\funs{\dom{g}}{\carrier[B_{NP}]}$ and $F\in\funs{\dom{f}}{\carrier[B_{MN}]}$ by
+            \obv{cont_diff_data}.
+        $G_0$ is a function and $D$ is a function by \auto{funs_is_function,cont_diff_data}.
+        For every $x$ we have $x\in\dom{H}$ iff $x\in U$ by \auto{partial_composition_domain_iff}.
+        $\dom{H}=U$ by \auto{setext}.
+        $\dom{H}\inter\dom{u_F}=U$ by \auto{setext,inter,subseteq}.
+        For every $x\in U$ we have $H(x)=G_0(f(x))\in\carrier[B_{NP}]$ and $u_F(x)\in\carrier[N]$ by
+            \auto{partial_composition_domain_iff,partial_composition_apply,funs_type_apply}.
+        $B_{ev}$ is a bilinear map from $B_{NP}$ and $N$ to $P$ over $\RealField$ by
+            \auto{operator_joint_evaluation_bilinear}.
+        $B_{ev}\circ\productPairing{U}{H}{u_F}\in\funs{U}{\carrier[P]}$ by
+            \auto{bilinear_pointwise_graph_type}.
+        Show that for every $x\in U$ we have $K(x)=\apply{B_{ev}\circ\productPairing{U}{H}{u_F}}{x}$.
+        \begin{subproof}
+            Fix $x\in U$.
+            $x\in\dom{f}$ by \obv{subseteq}.
+            $u_F(x)=\apply{F(x)}{h_0}$ by \auto.
+            $(x,G_0(f(x))\circ F(x))\in D$ by \auto.
+            $D(x)=G_0(f(x))\circ F(x)$ by \obv{function_apply_intro}.
+            $G_0(f(x))\in\funs{\carrier[N]}{\carrier[P]}$ and $F(x)\in\funs{\carrier[M]}{\carrier[N]}$ by
+                \auto{bounded_linear_module_carrier_iff,linear_map_type,subseteq,funs_type_apply}.
+            $K(x)=\apply{G_0(f(x))\circ F(x)}{h_0}=\apply{G_0(f(x))}{\apply{F(x)}{h_0}}$ by
+                \auto{partial_composition_apply,funs_is_function,funs_elim,funs_type_apply}.
+            $\apply{B_{ev}\circ\productPairing{U}{H}{u_F}}{x}=B_{ev}(H(x),u_F(x))=\apply{H(x)}{u_F(x)}$ by
+                \auto{bilinear_pointwise_graph_apply,operator_joint_evaluation_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+
+    $f$ has Frechet derivative $F(a)$ at $a$ from $M$ with norm $p$ to $N$ with norm $q$ by
+        \auto{frechet_derivative_map_apply_iff}.
+    $G_0$ has Frechet derivative $\apply{\iteratedFrechetDerivative{N}{q}{P}{r}{g}{2}}{f(a)}$
+        at $f(a)$ from $N$ with norm $q$ to $B_{NP}$ with norm $r_{NP}$ by
+        \auto{iterated_frechet_derivative_successor,iterated_frechet_derivative_one,
+            iterated_operator_space_one_and_two,cont_diff_iterated_frechet_derivative,
+            subseteq_refl,frechet_derivative_map_apply_iff}.
+    Let $L_H=\apply{\iteratedFrechetDerivative{N}{q}{P}{r}{g}{2}}{f(a)}\circ F(a)$.
+    $H$ has Frechet derivative $L_H$ at $a$ from $M$ with norm $p$ to $B_{NP}$ with norm $r_{NP}$ by
+        \auto{frechet_derivative_at_chain}.
+    $F$ has Frechet derivative $\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{2}}{a}$
+        at $a$ from $M$ with norm $p$ to $B_{MN}$ with norm $r_{MN}$ by
+        \auto{iterated_frechet_derivative_successor,iterated_frechet_derivative_one,
+            iterated_operator_space_one_and_two,cont_diff_iterated_frechet_derivative,
+            subseteq_refl,frechet_derivative_map_apply_iff}.
+    Let $L_F=E_F\circ\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{2}}{a}$.
+    $u_F$ has Frechet derivative $L_F$ at $a$ from $M$ with norm $p$ to $N$ with norm $q$ and
+        $L_F(h_1)=\apply{\apply{\apply{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{2}}{a}}{h_1}}{h_0}$ by
+        \auto{frechet_derivative_at_derivative_evaluation}.
+
+    $B_{ev}$ is a bilinear map from $B_{NP}$ and $N$ to $P$ over $\RealField$ and
+        $1\in\reals$ and $0\realLe 1$ and
+        (for all $u,w$ such that $u\in\carrier[B_{NP}]$ and $w\in\carrier[N]$ we have
+            $r(B_{ev}(u,w))\realLe\realMul{1}{\realMul{r_{NP}(u)}{q(w)}}$) by
+        \auto{operator_joint_evaluation_bilinear,operator_joint_evaluation_bound,
+            real_one_is_real,real_zero_lt_one,real_le_iff}.
+    $L_H\in\funs{\carrier[M]}{\carrier[B_{NP}]}$ and $L_F\in\funs{\carrier[M]}{\carrier[N]}$ by
+        \auto{frechet_derivative_at_is_within,frechet_derivative_within_data,linear_map_type}.
+    $H(a)=G_0(f(a))\in\carrier[B_{NP}]$ and $u_F(a)=\apply{F(a)}{h_0}\in\carrier[N]$ by
+        \auto{partial_composition_apply,funs_is_function,funs_elim,cont_diff_data,funs_type_apply,
+            frechet_derivative_evaluation_data}.
+    $P$ is a magma by notion.
+    For every $z\in\carrier[M]$ we have
+        $\vectorAdd[P](B_{ev}(L_H(z),u_F(a)),B_{ev}(H(a),L_F(z)))\in\carrier[P]$ by
+        \auto{funs_type_apply,bilinear_map_apply_type,magma_welldef}.
+    Let $T_K=\graphOnDomainOp{\carrier[M]}{z}{
+        \vectorAdd[P](B_{ev}(L_H(z),u_F(a)),B_{ev}(H(a),L_F(z)))}$.
+    $T_K\in\funs{\carrier[M]}{\carrier[P]}$ and
+        (for every $z\in\carrier[M]$ we have
+            $T_K(z)=\vectorAdd[P](B_{ev}(L_H(z),u_F(a)),B_{ev}(H(a),L_F(z)))$) by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    $K$ has Frechet derivative $T_K$ at $a$ from $M$ with norm $p$ to $P$ with norm $r$ by
+        \auto{frechet_derivative_at_bilinear}.
+    $E_D\circ\apply{\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ f}{2}}{a}=T_K$ by
+        \auto{frechet_derivative_at_unique}.
+    $F(a)\in\funs{\carrier[M]}{\carrier[N]}$ and
+        $\apply{\iteratedFrechetDerivative{N}{q}{P}{r}{g}{2}}{f(a)}
+            \in\funs{\carrier[N]}{\carrier[B_{NP}]}$ by
+        \auto{frechet_derivative_at_is_within,frechet_derivative_within_data,linear_map_type}.
+    $L_H(h_1)=\apply{\apply{\iteratedFrechetDerivative{N}{q}{P}{r}{g}{2}}{f(a)}}
+        {\apply{F(a)}{h_1}}$ by
+        \auto{partial_composition_apply,funs_is_function,funs_elim,funs_type_apply}.
+    $B_{ev}(L_H(h_1),u_F(a))=\apply{L_H(h_1)}{u_F(a)}$ and
+        $B_{ev}(H(a),L_F(h_1))=\apply{H(a)}{L_F(h_1)}$ by
+        \auto{operator_joint_evaluation_apply,funs_type_apply}.
+    $\dom{g\circ f}\subseteq\carrier[M]$ and $g\circ f\in\funs{\dom{g\circ f}}{\carrier[P]}$ by
+        \obv{cont_diff_data}.
+    $\dom{\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ f}{2}}=U$ by
+        \auto{cont_diff_iterated_frechet_derivative,subseteq_refl}.
+    Let $S=\apply{\iteratedFrechetDerivative{M}{p}{P}{r}{g\circ f}{2}}{a}$.
+    $S\in\carrier[\iteratedOperatorSpaceModule{M}{p}{P}{r}{2}]$ by
+        \auto{iterated_frechet_derivative_type,funs_type_apply}.
+    $S\in\carrier[\BoundedLinearModule{M}{p}{B_{MP}}{r_{MP}}]$ by
+        \auto{iterated_operator_space_norm_and_successor,iterated_operator_space_one_and_two}.
+    $S(h_1)\in\carrier[B_{MP}]$ by
+        \auto{bounded_linear_module_carrier_iff,linear_map_apply_type}.
+    $\apply{\iteratedFrechetDerivativeMultilinear{M}{p}{P}{r}{g\circ f}{2}{a}}{y}
+        =\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{P}{r}{1}}{S(h_1)}}{v_0}
+        =\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{P}{r}{\emptyset}}{\apply{S(h_1)}{h_0}}}{\restrl{v_0}{\emptyset}}
+        =\apply{S(h_1)}{h_0}$ by
+        \auto{iterated_frechet_derivative_multilinear,iterated_operator_to_multilinear_successor_apply,
+            iterated_operator_to_multilinear_zero_apply,iterated_operator_space_one_and_two,
+            bounded_linear_module_carrier_iff,linear_map_apply_type,tuple_split_eq_append}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[Bundled $C^k$ bilinear and chain stability on real normed spaces]
+\label{real_normed_space_cont_diff_bilinear_and_chain}
+    Let $E,F,G,Q$ be real normed spaces.
+    Then
+    \begin{enumerate}
+        \item for all $k,f,g,B$ such that
+            $f$ is $k$ times continuously Frechet differentiable from $E$ to $F$ and
+            $g$ is $k$ times continuously Frechet differentiable from $E$ to $G$ and
+            $B$ is a bilinear map from $F$ and $G$ to $Q$ over $\RealField$ and
+            there exists $C\in\reals$ such that $C\realGe 0$ and
+                for all $u,w$ such that $u\in\carrier[F]$ and $w\in\carrier[G]$ we have
+                    $\normValue{Q}{B(u,w)}\realLe\realMul{C}{\realMul{\normValue{F}{u}}{\normValue{G}{w}}}$
+            we have $B\circ\productPairing{\dom{f}\inter\dom{g}}{f}{g}$ is $k$ times
+                continuously Frechet differentiable from $E$ to $Q$
+        \item for all $k,f,g$ such that
+            $f$ is $k$ times continuously Frechet differentiable from $E$ to $F$ and
+            $g$ is $k$ times continuously Frechet differentiable from $F$ to $G$
+            we have $g\circ f$ is $k$ times continuously Frechet differentiable from $E$ to $G$
+    \end{enumerate}.
+\end{corollary}
+\begin{proof}
+    $\norm[E]$ is a norm on $E$ and $\norm[F]$ is a norm on $F$ and
+        $\norm[G]$ is a norm on $G$ and $\norm[Q]$ is a norm on $Q$ by
+        \obv{real_normed_space_is_norm}.
+    Follows by \auto{normed_cont_diff,cont_diff_bilinear,cont_diff_chain}.
+\end{proof}

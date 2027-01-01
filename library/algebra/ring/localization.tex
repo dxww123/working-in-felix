@@ -1,0 +1,1707 @@
+\import{algebra/ring.tex}
+\import{algebra/ring/power.tex}
+\import{algebra/ring/add-propositions.tex}
+\import{algebra/ring/mul-propositions.tex}
+\import{algebra/ring/subtraction.tex}
+\import{relation/quotient-lift.tex}
+\import{set/logical-graph.tex}
+\import{set/function-apply-congruence.tex}
+\import{function.tex}
+\import{algebra/ring/multiplication-notation.tex}
+
+\section{Localization of commutative rings}
+
+Localization formally inverts a multiplicatively closed subset $S$ of a
+commutative ring $R$.  Elements of $\Localization{R}{S}$ are equivalence classes
+of pairs $(a,s)\in\carrier[R]\times S$ under the cross-multiplication relation
+requiring a witness $u\in S$ such that $u(at)=u(bs)$ (equivalently,
+$u(ta-sb)=0$).  The extra witness $u$ makes the relation transitive in the
+presence of zero divisors and cleanly includes the degenerate case
+$\ringZero[R]\in S$, where the localization collapses to the zero ring.
+
+The operations are first defined on representative pairs and descended to the
+quotient by compatibility, yielding an exact commutative ring record
+$\Localization{R}{S}$ together with standard fraction arithmetic glue lemmas.
+
+\subsection{Multiplicative subsets}
+
+A multiplicative subset of a ring contains the multiplicative unit and is closed
+under multiplication (hence under all natural powers).
+
+\begin{definition}\label{multiplicative_subset}
+    % @doc multiplicative subset of a ring · subset `S` of `carrier[R]` containing `1_R` and closed under ring multiplication
+    $S$ is a multiplicative subset of $R$ iff
+        $R$ is a ring and
+        $S\subseteq\carrier[R]$ and
+        $\ringOne[R]\in S$ and
+        for all $s,t\in S$ we have $s*_{R}t\in S$.
+\end{definition}
+
+\begin{proposition}\label{multiplicative_subset_ring}
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $R$ is a ring.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{multiplicative_subset}.
+\end{proof}
+
+\begin{proposition}\label{multiplicative_subset_subseteq_carrier}
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $S\subseteq\carrier[R]$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{multiplicative_subset}.
+\end{proof}
+
+\begin{proposition}\label{multiplicative_subset_one}
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\ringOne[R]\in S$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{multiplicative_subset}.
+\end{proof}
+
+\begin{proposition}\label{multiplicative_subset_mul}
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $s,t\in S$.
+    Then $s*_{R}t\in S$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{multiplicative_subset}.
+\end{proof}
+
+\begin{proposition}\label{multiplicative_subset_power}
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $s\in S$ and $n$ be a natural number.
+    Then $\ringPower{R}{s}{n}\in S$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{multiplicative_subset_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $s\in\carrier[R]$ by \obv{subseteq}.
+    Let $C=\{k\in\naturals\mid \ringPower{R}{s}{k}\in S\}$.
+    $\ringPower{R}{s}{0}=\ringOne[R]$ by \obv{ring_power_zero}.
+    $\ringOne[R]\in S$ by \obv{multiplicative_subset_one}.
+    Hence $\emptyset\in C$ by \auto{omega_empty}.
+    Show that for every $k\in C$ we have $\suc{k}\in C$.
+    \begin{subproof}
+        Fix $k\in C$.
+        $k\in\naturals$ and $\ringPower{R}{s}{k}\in S$.
+        $\ringPower{R}{s}{\suc{k}}=\ringPower{R}{s}{k}*_{R}s$ by
+            \obv{ring_power_successor}.
+        $\ringPower{R}{s}{k}*_{R}s\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $\suc{k}\in\naturals$ by \obv{omega_successor}.
+        Follows by \auto.
+    \end{subproof}
+    Hence $C$ is an inductive set by \obv{inductive_set}.
+    Hence $n\in C$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Fraction pairs and the localization equivalence}
+
+\begin{definition}\label{loc_pairs}
+    % @doc set of numerator-denominator pairs for localization · Cartesian product `carrier[R] \times S`
+    % @render \mathrm{Pairs}(#1,#2)
+    $\locPairs{R}{S}=\carrier[R]\times S$.
+\end{definition}
+
+\begin{proposition}\label{loc_pairs_iff}
+    $p\in\locPairs{R}{S}$ iff
+        there exists $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $p=(a,s)$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{loc_pairs,times_elem_is_tuple,times_tuple_intro,
+        times_tuple_elim}.
+\end{proof}
+
+\begin{proposition}\label{loc_pair_intro}
+    Suppose $a\in\carrier[R]$ and $s\in S$.
+    Then $(a,s)\in\locPairs{R}{S}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{loc_pairs,times_tuple_intro}.
+\end{proof}
+
+\begin{definition}\label{loc_relation}
+    % @doc localization equivalence relation on `\locPairs{R}{S}` · pairs `(a,s)` and `(b,t)` are equivalent iff `u*(a*t) = u*(b*s)` for some `u in S`
+    % @render \sim_{#1,#2}
+    $\locRelation{R}{S}=
+        \{w\in\locPairs{R}{S}\times\locPairs{R}{S}\mid
+            \text{there exists $u\in S$ such that
+                $u*_{R}(\fst{\fst{w}}*_{R}\snd{\snd{w}})
+                    =u*_{R}(\fst{\snd{w}}*_{R}\snd{\fst{w}})$}\}$.
+\end{definition}
+
+\begin{proposition}\label{loc_relation_iff}
+    Suppose $a,b\in\carrier[R]$ and $s,t\in S$.
+    Then $(a,s)\mathrel{\locRelation{R}{S}}(b,t)$ iff
+        there exists $u\in S$ such that
+            $u*_{R}(a*_{R}t)=u*_{R}(b*_{R}s)$.
+\end{proposition}
+\begin{proof}
+    $(a,s)\in\locPairs{R}{S}$ and $(b,t)\in\locPairs{R}{S}$ by
+        \obv{loc_pair_intro}.
+    $((a,s),(b,t))\in\locPairs{R}{S}\times\locPairs{R}{S}$ by
+        \obv{times_tuple_intro}.
+    $\fst{((a,s),(b,t))}=(a,s)$ and $\snd{((a,s),(b,t))}=(b,t)$ by
+        \obv{fst_eq,snd_eq}.
+    $\fst{(a,s)}=a$ and $\snd{(a,s)}=s$ and
+        $\fst{(b,t)}=b$ and $\snd{(b,t)}=t$ by \obv{fst_eq,snd_eq}.
+    Follows by \auto{loc_relation}.
+\end{proof}
+
+\begin{theorem}\label{loc_relation_is_equivalence}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\locRelation{R}{S}$ is an equivalence on $\locPairs{R}{S}$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $\ringOne[R]\in S$ by \obv{multiplicative_subset_one}.
+    Let $A=\locPairs{R}{S}$ and $E=\locRelation{R}{S}$.
+    $E\subseteq A\times A$ by \auto{loc_relation,subseteq}.
+    Show that $E$ is reflexive on $A$.
+    \begin{subproof}
+        Show that for every $p\in A$ we have $p\mathrel{E}p$.
+        \begin{subproof}
+            Fix $p\in A$.
+            Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+                $p=(a,s)$ by \obv{loc_pairs_iff}.
+            Take $s\in S$ such that $p=(a,s)$.
+            $\ringOne[R]*_{R}(a*_{R}s)
+                =\ringOne[R]*_{R}(a*_{R}s)$.
+            Follows by \auto{loc_relation_iff}.
+        \end{subproof}
+        Follows by \obv{reflexive_on}.
+    \end{subproof}
+    Show that $E$ is symmetric.
+    \begin{subproof}
+        Show that for all $p,q$ such that $p\mathrel{E}q$ we have
+            $q\mathrel{E}p$.
+        \begin{subproof}
+            Fix $p,q$.
+            Assume $p\mathrel{E}q$.
+            $(p,q)\in A\times A$ by \obv{subseteq}.
+            $p\in A$ and $q\in A$ by \obv{times_tuple_elim}.
+            Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+                $p=(a,s)$ by \obv{loc_pairs_iff}.
+            Take $s\in S$ such that $p=(a,s)$.
+            Take $b\in\carrier[R]$ such that there exists $t\in S$ such that
+                $q=(b,t)$ by \obv{loc_pairs_iff}.
+            Take $t\in S$ such that $q=(b,t)$.
+            Take $u\in S$ such that
+                $u*_{R}(a*_{R}t)
+                    =u*_{R}(b*_{R}s)$ by \auto{loc_relation_iff}.
+            Follows by \auto{loc_relation_iff}.
+        \end{subproof}
+        Follows by \obv{symmetric}.
+    \end{subproof}
+    Show that $E$ is transitive.
+    \begin{subproof}
+        Show that for all $p,q,w$ such that $p\mathrel{E}q$ and $q\mathrel{E}w$
+            we have $p\mathrel{E}w$.
+        \begin{subproof}
+            Fix $p,q,w$.
+            Assume $p\mathrel{E}q$ and $q\mathrel{E}w$.
+            $(p,q)\in A\times A$ and $(q,w)\in A\times A$ by \obv{subseteq}.
+            $p,q,w\in A$ by \obv{times_tuple_elim}.
+            Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+                $p=(a,s)$ by \obv{loc_pairs_iff}.
+            Take $s\in S$ such that $p=(a,s)$.
+            Take $b\in\carrier[R]$ such that there exists $t\in S$ such that
+                $q=(b,t)$ by \obv{loc_pairs_iff}.
+            Take $t\in S$ such that $q=(b,t)$.
+            Take $c\in\carrier[R]$ such that there exists $r\in S$ such that
+                $w=(c,r)$ by \obv{loc_pairs_iff}.
+            Take $r\in S$ such that $w=(c,r)$.
+            Take $u_1\in S$ such that
+                $u_1*_{R}(a*_{R}t)
+                    =u_1*_{R}(b*_{R}s)$ by
+                \auto{loc_relation_iff}.
+            Take $u_2\in S$ such that
+                $u_2*_{R}(b*_{R}r)
+                    =u_2*_{R}(c*_{R}t)$ by
+                \auto{loc_relation_iff}.
+            $s,t,r,u_1,u_2\in\carrier[R]$ by \obv{subseteq}.
+            Let $u=(u_1*_{R}u_2)*_{R}t$.
+            $u_1*_{R}u_2\in S$ by \obv{multiplicative_subset_mul}.
+            $u\in S$ by \obv{multiplicative_subset_mul}.
+            $u\in\carrier[R]$ by \obv{subseteq}.
+            $u_2*_{R}r,u_1*_{R}s\in\carrier[R]$ by
+                \obv{ring_mul_type}.
+            $a*_{R}t,b*_{R}s,b*_{R}r,
+                c*_{R}t,a*_{R}r,c*_{R}s
+                \in\carrier[R]$ by \obv{ring_mul_type}.
+            $u_1*_{R}u_2\in\carrier[R]$ by \obv{ring_mul_type}.
+            \begin{align*}
+                (u*_{R}(a*_{R}r))
+                    &= ((u_1*_{R}u_2)*_{R}(t*_{R}(a*_{R}r)))
+                        \explanation{by \obv{ring_mul_associative_proposition}} \\
+                    &= ((u_1*_{R}u_2)*_{R}((a*_{R}t)*_{R}r))
+                        \explanation{by \auto{ring_mul_associative_proposition,
+                            commutative_ring_mul_commutative_proposition,
+                            ring_mul_type}} \\
+                    &= ((u_2*_{R}r)*_{R}(u_1*_{R}(a*_{R}t)))
+                        \explanation{by \auto{ring_mul_associative_proposition,
+                            commutative_ring_mul_commutative_proposition,
+                            ring_mul_type}}
+            \end{align*}
+            \begin{align*}
+                ((u_2*_{R}r)*_{R}(u_1*_{R}(b*_{R}s)))
+                    &= ((u_1*_{R}u_2)*_{R}(r*_{R}(b*_{R}s)))
+                        \explanation{by \auto{ring_mul_associative_proposition,
+                            commutative_ring_mul_commutative_proposition,
+                            ring_mul_type}} \\
+                    &= ((u_1*_{R}u_2)*_{R}(s*_{R}(b*_{R}r)))
+                        \explanation{by \auto{ring_mul_associative_proposition,
+                            commutative_ring_mul_commutative_proposition,
+                            ring_mul_type}} \\
+                    &= ((u_1*_{R}s)*_{R}(u_2*_{R}(b*_{R}r)))
+                        \explanation{by \auto{ring_mul_associative_proposition,
+                            commutative_ring_mul_commutative_proposition,
+                            ring_mul_type}}
+            \end{align*}
+            \begin{align*}
+                ((u_1*_{R}s)*_{R}(u_2*_{R}(c*_{R}t)))
+                    &= ((u_1*_{R}u_2)*_{R}(s*_{R}(c*_{R}t)))
+                        \explanation{by \auto{ring_mul_associative_proposition,
+                            commutative_ring_mul_commutative_proposition,
+                            ring_mul_type}} \\
+                    &= ((u_1*_{R}u_2)*_{R}(t*_{R}(c*_{R}s)))
+                        \explanation{by \auto{ring_mul_associative_proposition,
+                            commutative_ring_mul_commutative_proposition,
+                            ring_mul_type}} \\
+                    &= (u*_{R}(c*_{R}s))
+                        \explanation{by \obv{ring_mul_associative_proposition}}
+            \end{align*}
+            Hence $u*_{R}(a*_{R}r)
+                =u*_{R}(c*_{R}s)$ by \auto.
+            Follows by \auto{loc_relation_iff}.
+        \end{subproof}
+        Follows by \obv{transitive}.
+    \end{subproof}
+    Follows by definition.
+\end{proof}
+
+\begin{definition}\label{loc_carrier}
+    % @doc underlying carrier set of the localization `S^{-1}R` · quotient of `\locPairs{R}{S}` by `\locRelation{R}{S}`
+    % @render \mathrm{car}(#2^{-1}#1)
+    $\locCarrier{R}{S}=\quotient{\locPairs{R}{S}}{\locRelation{R}{S}}$.
+\end{definition}
+
+\begin{definition}\label{loc_mk}
+    % @doc fraction element `a/s` in the localization `S^{-1}R` · equivalence class of `(a,s)` in `\locCarrier{R}{S}`
+    % @render \frac{#3}{#4}
+    % @hide R S
+    $\LocMk{R}{S}{a}{s}=
+        \equivalenceClass{\locRelation{R}{S}}{(a,s)}$.
+\end{definition}
+
+\begin{proposition}\label{loc_mk_type}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a\in\carrier[R]$ and $s\in S$.
+    Then $\LocMk{R}{S}{a}{s}\in\locCarrier{R}{S}$.
+\end{proposition}
+\begin{proof}
+    $(a,s)\in\locPairs{R}{S}$ by \obv{loc_pair_intro}.
+    Follows by \auto{loc_mk,loc_carrier,quotient}.
+\end{proof}
+
+\begin{proposition}\label{loc_carrier_iff}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $x\in\locCarrier{R}{S}$ iff
+        there exists $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $x=\LocMk{R}{S}{a}{s}$.
+\end{proposition}
+\begin{proof}
+    Show that if $x\in\locCarrier{R}{S}$ then
+        there exists $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $x=\LocMk{R}{S}{a}{s}$.
+    \begin{subproof}
+        Assume $x\in\locCarrier{R}{S}$.
+        Take $p\in\locPairs{R}{S}$ such that
+            $x=\equivalenceClass{\locRelation{R}{S}}{p}$ by
+            \auto{loc_carrier,quotient}.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $p=(a,s)$ by \obv{loc_pairs_iff}.
+        Take $s\in S$ such that $p=(a,s)$.
+        Follows by \auto{loc_mk}.
+    \end{subproof}
+    Show that if there exists $a\in\carrier[R]$ such that there exists $s\in S$
+        such that $x=\LocMk{R}{S}{a}{s}$ then $x\in\locCarrier{R}{S}$.
+    \begin{subproof}
+        Assume there exists $a\in\carrier[R]$ such that there exists $s\in S$
+            such that $x=\LocMk{R}{S}{a}{s}$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $x=\LocMk{R}{S}{a}{s}$.
+        Take $s\in S$ such that $x=\LocMk{R}{S}{a}{s}$.
+        Follows by \auto{loc_mk_type}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{loc_mk_eq_cross_iff}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a,b\in\carrier[R]$ and $s,t\in S$.
+    Then $\LocMk{R}{S}{a}{s}=\LocMk{R}{S}{b}{t}$ iff
+        there exists $u\in S$ such that
+            $u*_{R}(a*_{R}t)=u*_{R}(b*_{R}s)$.
+\end{proposition}
+\begin{proof}
+    $\locRelation{R}{S}$ is an equivalence on $\locPairs{R}{S}$ by
+        \obv{loc_relation_is_equivalence}.
+    $(a,s)\in\locPairs{R}{S}$ and $(b,t)\in\locPairs{R}{S}$ by
+        \obv{loc_pair_intro}.
+    $\LocMk{R}{S}{a}{s}=\LocMk{R}{S}{b}{t}$ iff
+        $(a,s)\mathrel{\locRelation{R}{S}}(b,t)$ by
+        \auto{loc_mk,equiv_iff_equivclasses_eq}.
+    Follows by \auto{loc_relation_iff}.
+\end{proof}
+
+\begin{theorem}\label{loc_mk_eq_iff}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a,b\in\carrier[R]$ and $s,t\in S$.
+    Then $\LocMk{R}{S}{a}{s}=\LocMk{R}{S}{b}{t}$ iff
+        there exists $u\in S$ such that
+            $u*_{R}\ringSub[R](t*_{R}a,s*_{R}b)
+                =\ringZero[R]$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $s,t\in\carrier[R]$ by \obv{subseteq}.
+    $a*_{R}t=t*_{R}a$ and
+        $b*_{R}s=s*_{R}b$ by
+        \obv{commutative_ring_mul_commutative}.
+    $t*_{R}a,s*_{R}b\in\carrier[R]$ by \obv{ring_mul_type}.
+    Show that for every $u\in S$ we have
+        $u*_{R}(a*_{R}t)=u*_{R}(b*_{R}s)$ iff
+        $u*_{R}\ringSub[R](t*_{R}a,s*_{R}b)
+            =\ringZero[R]$.
+    \begin{subproof}
+        Fix $u\in S$.
+        $u\in\carrier[R]$ by \obv{subseteq}.
+        $u*_{R}\ringSub[R](t*_{R}a,s*_{R}b)
+            =\ringSub[R](u*_{R}(t*_{R}a),
+                u*_{R}(s*_{R}b))$ by
+            \auto{ring_sub_eq_add_neg,ring_distributive_left,
+                ring_neg_product_right,ring_neg_type}.
+        $u*_{R}(t*_{R}a),u*_{R}(s*_{R}b)
+            \in\carrier[R]$ by \obv{ring_mul_type}.
+        $\ringSub[R](u*_{R}(t*_{R}a),
+            u*_{R}(s*_{R}b))=\ringZero[R]$ iff
+            $u*_{R}(t*_{R}a)=u*_{R}(s*_{R}b)$
+            by \obv{ring_sub_eq_zero_iff}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{loc_mk_eq_cross_iff}.
+\end{proof}
+
+\begin{proposition}\label{loc_mk_cancel}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a\in\carrier[R]$ and $s,t\in S$.
+    Then $\LocMk{R}{S}{t*_{R}a}{t*_{R}s}=\LocMk{R}{S}{a}{s}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $s,t\in\carrier[R]$ by \obv{subseteq}.
+    $\ringOne[R]\in S$ by \obv{multiplicative_subset_one}.
+    $t*_{R}a\in\carrier[R]$ by \obv{ring_mul_type}.
+    $t*_{R}s\in S$ by \obv{multiplicative_subset_mul}.
+    $(t*_{R}a)*_{R}s=a*_{R}(t*_{R}s)$ by
+        \auto{ring_mul_associative_proposition,
+            commutative_ring_mul_commutative_proposition}.
+    Hence $\ringOne[R]*_{R}((t*_{R}a)*_{R}s)
+        =\ringOne[R]*_{R}(a*_{R}(t*_{R}s))$ by \auto.
+    Follows by \auto{loc_mk_eq_cross_iff}.
+\end{proof}
+
+\subsection{Descended ring operations}
+
+Addition, multiplication, and negation are lifted from representative pairs via
+the quotient descent lemmas, while zero and one are the classes of
+$(\ringZero[R],\ringOne[R])$ and $(\ringOne[R],\ringOne[R])$.
+
+\begin{definition}\label{loc_add_pair}
+    % @doc pair-level localization addition · maps `((a,s),(b,t))` to `(a*t + b*s, s*t)`
+    % @render +_{\mathrm{pair}}^{#1,#2}
+    $\locAddPair{R}{S}=
+        \Apply{\binaryGraphOnOp}{\locPairs{R}{S},\locPairs{R}{S},
+            \fun{p,q:\Set}{((\fst{p}*_{R}\snd{q})+_{R}(\fst{q}*_{R}\snd{p}),\snd{p}*_{R}\snd{q})}}$.
+\end{definition}
+
+\begin{proposition}\label{loc_add_pair_type}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\locAddPair{R}{S}\in
+        \funs{\locPairs{R}{S}\times\locPairs{R}{S}}{\locPairs{R}{S}}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    Show that for all $p,q\in\locPairs{R}{S}$ we have
+        $((\fst{p}*_{R}\snd{q})+_{R}(\fst{q}*_{R}\snd{p}),\snd{p}*_{R}\snd{q})
+            \in\locPairs{R}{S}$.
+    \begin{subproof}
+        Fix $p,q\in\locPairs{R}{S}$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $p=(a,s)$ by \obv{loc_pairs_iff}.
+        Take $s\in S$ such that $p=(a,s)$.
+        Take $b\in\carrier[R]$ such that there exists $t\in S$ such that
+            $q=(b,t)$ by \obv{loc_pairs_iff}.
+        Take $t\in S$ such that $q=(b,t)$.
+        $s,t\in\carrier[R]$ by \obv{subseteq}.
+        $(a*_{R}t)+_{R}(b*_{R}s)\in\carrier[R]$ by
+            \auto{ring_mul_type,ring_add_type}.
+        $s*_{R}t\in S$ by \obv{multiplicative_subset_mul}.
+        Follows by \auto{fst_eq,snd_eq,loc_pair_intro}.
+    \end{subproof}
+    Follows by \auto{loc_add_pair,logical_binary_graph_on_function}.
+\end{proof}
+
+\begin{proposition}\label{loc_add_pair_apply}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a,b\in\carrier[R]$ and $s,t\in S$.
+    Then
+        $\apply{\locAddPair{R}{S}}{((a,s),(b,t))}
+            =((a*_{R}t)+_{R}(b*_{R}s),
+                s*_{R}t)$.
+\end{proposition}
+\begin{proof}
+    $(a,s)\in\locPairs{R}{S}$ and $(b,t)\in\locPairs{R}{S}$ by
+        \obv{loc_pair_intro}.
+    $\fst{(a,s)}=a$ and $\snd{(a,s)}=s$ and
+        $\fst{(b,t)}=b$ and $\snd{(b,t)}=t$ by \obv{fst_eq,snd_eq}.
+    Follows by \auto{loc_add_pair,logical_binary_graph_on_apply}.
+\end{proof}
+
+\begin{definition}\label{loc_add_class}
+    % @doc quotient-projected localization addition on pairs
+    % @render +_{\mathrm{cls}}^{#1,#2}
+    $\locAddClass{R}{S}=
+        \quotientProjection{\locPairs{R}{S}}{\locRelation{R}{S}}
+            \circ\locAddPair{R}{S}$.
+\end{definition}
+
+\begin{proposition}\label{loc_add_class_type}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\locAddClass{R}{S}\in
+        \funs{\locPairs{R}{S}\times\locPairs{R}{S}}{\locCarrier{R}{S}}$.
+\end{proposition}
+\begin{proof}
+    $\locAddPair{R}{S}\in
+        \funs{\locPairs{R}{S}\times\locPairs{R}{S}}{\locPairs{R}{S}}$ by
+        \obv{loc_add_pair_type}.
+    $\quotientProjection{\locPairs{R}{S}}{\locRelation{R}{S}}\in
+        \funs{\locPairs{R}{S}}{\locCarrier{R}{S}}$ by
+        \auto{loc_relation_is_equivalence,quotient_projection_type,loc_carrier}.
+    Follows by \auto{loc_add_class,funs_circ}.
+\end{proof}
+
+\begin{proposition}\label{loc_add_class_apply}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a,b\in\carrier[R]$ and $s,t\in S$.
+    Then
+        $\apply{\locAddClass{R}{S}}{((a,s),(b,t))}
+            =\LocMk{R}{S}{(a*_{R}t)+_{R}(b*_{R}s)}
+                {s*_{R}t}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $s,t\in\carrier[R]$ by \obv{subseteq}.
+    Let $A=\locPairs{R}{S}$ and $E=\locRelation{R}{S}$.
+    $E$ is an equivalence on $A$ by \obv{loc_relation_is_equivalence}.
+    $(a,s),(b,t)\in A$ by \obv{loc_pair_intro}.
+    $((a,s),(b,t))\in A\times A$ by \obv{times_tuple_intro}.
+    $(a*_{R}t)+_{R}(b*_{R}s)\in\carrier[R]$ by
+        \auto{ring_mul_type,ring_add_type}.
+    $s*_{R}t\in S$ by \obv{multiplicative_subset_mul}.
+    $((a*_{R}t)+_{R}(b*_{R}s),s*_{R}t)\in A$ by
+        \obv{loc_pair_intro}.
+    $\apply{\locAddPair{R}{S}}{((a,s),(b,t))}
+        =((a*_{R}t)+_{R}(b*_{R}s),s*_{R}t)$ by
+        \obv{loc_add_pair_apply}.
+    $\apply{\locAddClass{R}{S}}{((a,s),(b,t))}
+        =\apply{\quotientProjection{A}{E}}
+            {(\apply{\locAddPair{R}{S}}{((a,s),(b,t))})}$ by
+        \auto{loc_add_class,circ_apply,loc_add_pair_type,
+            quotient_projection_type,funs_is_function,funs_ran,funs,subseteq}.
+    Follows by \auto{quotient_projection_apply,loc_mk}.
+\end{proof}
+
+\begin{lemma}\label{loc_mul_four_swap}
+    Let $R$ be a commutative ring.
+    Then for all $a,b,c,d\in\carrier[R]$ we have $(a*_{R}b)*_{R}(c*_{R}d)
+            =(a*_{R}c)*_{R}(b*_{R}d)$.
+\end{lemma}
+\begin{proof}
+    Fix $a,b,c,d\in\carrier[R]$.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    \begin{align*}
+        ((a*_{R}b)*_{R}(c*_{R}d))
+            &= (a*_{R}(b*_{R}(c*_{R}d)))
+                \explanation{by \auto{ring_mul_associative_proposition,ring_mul_type}} \\
+            &= (a*_{R}((b*_{R}c)*_{R}d))
+                \explanation{by \auto{ring_mul_associative_proposition,ring_mul_type}} \\
+            &= (a*_{R}((c*_{R}b)*_{R}d))
+                \explanation{by \auto{commutative_ring_mul_commutative_proposition}} \\
+            &= (a*_{R}(c*_{R}(b*_{R}d)))
+                \explanation{by \auto{ring_mul_associative_proposition,ring_mul_type}} \\
+            &= ((a*_{R}c)*_{R}(b*_{R}d))
+                \explanation{by \auto{ring_mul_associative_proposition,ring_mul_type}}
+    \end{align*}
+\end{proof}
+
+\begin{lemma}\label{loc_add_compatible_algebra}
+    Let $R$ be a commutative ring.
+    Suppose $a,a',s,s',u_1\in\carrier[R]$ and $u_1*_{R}(a*_{R}s')
+        =u_1*_{R}(a'*_{R}s)$.
+    Let $b,b',t,t',u_2\in\carrier[R]$.
+    Suppose $u_2*_{R}(b*_{R}t')
+        =u_2*_{R}(b'*_{R}t)$.
+    Then
+        $(u_1*_{R}u_2)*_{R}(((a*_{R}t)+_{R}(b*_{R}s))*_{R}(s'*_{R}t'))
+        =(u_1*_{R}u_2)*_{R}(((a'*_{R}t')+_{R}(b'*_{R}s'))*_{R}(s*_{R}t))$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $u=u_1*_{R}u_2$.
+    $u\in\carrier[R]$ by \obv{ring_mul_type}.
+    $a*_{R}t,b*_{R}s,a'*_{R}t',
+        b'*_{R}s',s*_{R}t,s'*_{R}t',
+        a*_{R}s',a'*_{R}s,t*_{R}t',
+        b*_{R}t',b'*_{R}t,s*_{R}s'
+        \in\carrier[R]$ by \obv{ring_mul_type}.
+    $(a*_{R}t)+_{R}(b*_{R}s),
+        (a'*_{R}t')+_{R}(b'*_{R}s')\in\carrier[R]$
+        by \obv{ring_add_type}.
+    \begin{align*}
+        (u*_{R}((a*_{R}t)*_{R}(s'*_{R}t')))
+            &= ((u_1*_{R}u_2)*_{R}((a*_{R}s')*_{R}(t*_{R}t')))
+                \explanation{by \obv{loc_mul_four_swap}} \\
+            &= ((u_1*_{R}(a*_{R}s'))*_{R}(u_2*_{R}(t*_{R}t')))
+                \explanation{by \obv{loc_mul_four_swap}} \\
+            &= (u_1*_{R}(a'*_{R}s))*_{R}(u_2*_{R}(t*_{R}t')) \\
+            &= ((u_1*_{R}u_2)*_{R}((a'*_{R}s)*_{R}(t*_{R}t')))
+                \explanation{by \obv{loc_mul_four_swap}} \\
+            &= ((u_1*_{R}u_2)*_{R}((a'*_{R}s)*_{R}(t'*_{R}t)))
+                \explanation{by \obv{commutative_ring_mul_commutative}} \\
+            &= (u*_{R}((a'*_{R}t')*_{R}(s*_{R}t)))
+                \explanation{by \obv{loc_mul_four_swap}}
+    \end{align*}
+    \begin{align*}
+        (u*_{R}((b*_{R}s)*_{R}(s'*_{R}t')))
+            &= ((u_1*_{R}u_2)*_{R}((s*_{R}b)*_{R}(s'*_{R}t')))
+                \explanation{by \obv{commutative_ring_mul_commutative}} \\
+            &= ((u_1*_{R}u_2)*_{R}((s*_{R}s')*_{R}(b*_{R}t')))
+                \explanation{by \obv{loc_mul_four_swap}} \\
+            &= ((u_1*_{R}(s*_{R}s'))*_{R}(u_2*_{R}(b*_{R}t')))
+                \explanation{by \obv{loc_mul_four_swap}} \\
+            &= (u_1*_{R}(s*_{R}s'))*_{R}(u_2*_{R}(b'*_{R}t)) \\
+            &= ((u_1*_{R}u_2)*_{R}((s*_{R}s')*_{R}(b'*_{R}t)))
+                \explanation{by \obv{loc_mul_four_swap}} \\
+            &= ((u_1*_{R}u_2)*_{R}((s'*_{R}s)*_{R}(b'*_{R}t)))
+                \explanation{by \obv{commutative_ring_mul_commutative}} \\
+            &= ((u_1*_{R}u_2)*_{R}((s'*_{R}b')*_{R}(s*_{R}t)))
+                \explanation{by \obv{loc_mul_four_swap}} \\
+            &= (u*_{R}((b'*_{R}s')*_{R}(s*_{R}t)))
+                \explanation{by \obv{commutative_ring_mul_commutative}}
+    \end{align*}
+    $u*_{R}(((a*_{R}t)+_{R}(b*_{R}s))*_{R}(s'*_{R}t'))
+        =(u*_{R}((a*_{R}t)*_{R}(s'*_{R}t')))+_{R}(u*_{R}((b*_{R}s)*_{R}(s'*_{R}t')))$
+        by \auto{ring_distributive_right,ring_distributive_left,
+            ring_mul_type}.
+    $u*_{R}(((a'*_{R}t')+_{R}(b'*_{R}s'))*_{R}(s*_{R}t))
+        =(u*_{R}((a'*_{R}t')*_{R}(s*_{R}t)))+_{R}(u*_{R}((b'*_{R}s')*_{R}(s*_{R}t)))$
+        by \auto{ring_distributive_right,ring_distributive_left,
+            ring_mul_type}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{loc_add_compatible}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $A=\locPairs{R}{S}$ and $E=\locRelation{R}{S}$.
+    Then $\quotientBinaryCompatible{\locAddClass{R}{S}}{A}{E}{A}{E}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    Show that for all $p,p'\in A$ we have for all $q,q'\in A$ such that
+        $p\mathrel{E}p'$ and $q\mathrel{E}q'$ we have
+        $\apply{\locAddClass{R}{S}}{(p,q)}=\apply{\locAddClass{R}{S}}{(p',q')}$.
+    \begin{subproof}
+        Fix $p,p'\in A$.
+        Fix $q,q'\in A$.
+        Assume $p\mathrel{E}p'$ and $q\mathrel{E}q'$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $p=(a,s)$ by \obv{loc_pairs_iff}.
+        Take $s\in S$ such that $p=(a,s)$.
+        Take $a'\in\carrier[R]$ such that there exists $s'\in S$ such that
+            $p'=(a',s')$ by \obv{loc_pairs_iff}.
+        Take $s'\in S$ such that $p'=(a',s')$.
+        Take $b\in\carrier[R]$ such that there exists $t\in S$ such that
+            $q=(b,t)$ by \obv{loc_pairs_iff}.
+        Take $t\in S$ such that $q=(b,t)$.
+        Take $b'\in\carrier[R]$ such that there exists $t'\in S$ such that
+            $q'=(b',t')$ by \obv{loc_pairs_iff}.
+        Take $t'\in S$ such that $q'=(b',t')$.
+        Take $u_1\in S$ such that
+            $u_1*_{R}(a*_{R}s')
+                =u_1*_{R}(a'*_{R}s)$ by \auto{loc_relation_iff}.
+        Take $u_2\in S$ such that
+            $u_2*_{R}(b*_{R}t')
+                =u_2*_{R}(b'*_{R}t)$ by \auto{loc_relation_iff}.
+        $s,s',t,t',u_1,u_2\in\carrier[R]$ by \obv{subseteq}.
+        $u_1*_{R}u_2\in S$ by \obv{multiplicative_subset_mul}.
+        $s*_{R}t,s'*_{R}t'\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $(a*_{R}t)+_{R}(b*_{R}s),
+            (a'*_{R}t')+_{R}(b'*_{R}s')\in\carrier[R]$
+            by \auto{ring_mul_type,ring_add_type}.
+        $(u_1*_{R}u_2)*_{R}(((a*_{R}t)+_{R}(b*_{R}s))*_{R}(s'*_{R}t'))
+            =(u_1*_{R}u_2)*_{R}(((a'*_{R}t')+_{R}(b'*_{R}s'))*_{R}(s*_{R}t))$ by \obv{loc_add_compatible_algebra}.
+        $\apply{\locAddClass{R}{S}}{((a,s),(b,t))}
+            =\LocMk{R}{S}{(a*_{R}t)+_{R}(b*_{R}s)}
+                {s*_{R}t}$ and
+            $\apply{\locAddClass{R}{S}}{((a',s'),(b',t'))}
+            =\LocMk{R}{S}{(a'*_{R}t')+_{R}(b'*_{R}s')}
+                {s'*_{R}t'}$ by \obv{loc_add_class_apply}.
+        Follows by \auto{loc_mk_eq_cross_iff}.
+    \end{subproof}
+    Follows by \auto{quotient_binary_compatible}.
+\end{proof}
+
+\begin{definition}\label{loc_add}
+    % @doc addition graph on the localization `S^{-1}R`
+    % @render +_{#2^{-1}#1}
+    $\locAdd{R}{S}=
+        \quotientBinaryDescent{\locAddClass{R}{S}}
+            {\locPairs{R}{S}}{\locRelation{R}{S}}
+            {\locPairs{R}{S}}{\locRelation{R}{S}}$.
+\end{definition}
+
+\begin{proposition}\label{loc_add_type}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\locAdd{R}{S}\in
+        \funs{\locCarrier{R}{S}\times\locCarrier{R}{S}}{\locCarrier{R}{S}}$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{loc_add,loc_relation_is_equivalence,loc_add_class_type,
+            loc_add_compatible,quotient_binary_descent_type,loc_carrier}.
+\end{proof}
+
+\begin{proposition}\label{loc_add_apply}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a,b\in\carrier[R]$ and $s,t\in S$.
+    Then
+        $\apply{\locAdd{R}{S}}{(\LocMk{R}{S}{a}{s},\LocMk{R}{S}{b}{t})}
+            =\LocMk{R}{S}{(a*_{R}t)+_{R}(b*_{R}s)}
+                {s*_{R}t}$.
+\end{proposition}
+\begin{proof}
+    $(a,s),(b,t)\in\locPairs{R}{S}$ by \obv{loc_pair_intro}.
+    $\apply{\locAdd{R}{S}}{(\LocMk{R}{S}{a}{s},\LocMk{R}{S}{b}{t})}
+        =\apply{\locAddClass{R}{S}}{((a,s),(b,t))}$ by
+        \auto{loc_add,loc_mk,loc_relation_is_equivalence,loc_add_class_type,
+            loc_add_compatible,quotient_binary_descent_apply}.
+    Follows by \auto{loc_add_class_apply}.
+\end{proof}
+
+\begin{definition}\label{loc_mul_pair}
+    % @doc pair-level localization multiplication · maps `((a,s),(b,t))` to `(a*b, s*t)`
+    % @render \cdot_{\mathrm{pair}}^{#1,#2}
+    $\locMulPair{R}{S}=
+        \Apply{\binaryGraphOnOp}{\locPairs{R}{S},\locPairs{R}{S},
+            \fun{p,q:\Set}{(\fst{p}*_{R}\fst{q},
+                \snd{p}*_{R}\snd{q})}}$.
+\end{definition}
+
+\begin{proposition}\label{loc_mul_pair_type}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\locMulPair{R}{S}\in
+        \funs{\locPairs{R}{S}\times\locPairs{R}{S}}{\locPairs{R}{S}}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Show that for all $p,q\in\locPairs{R}{S}$ we have
+        $(\fst{p}*_{R}\fst{q},\snd{p}*_{R}\snd{q})
+            \in\locPairs{R}{S}$.
+    \begin{subproof}
+        Fix $p,q\in\locPairs{R}{S}$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $p=(a,s)$ by \obv{loc_pairs_iff}.
+        Take $s\in S$ such that $p=(a,s)$.
+        Take $b\in\carrier[R]$ such that there exists $t\in S$ such that
+            $q=(b,t)$ by \obv{loc_pairs_iff}.
+        Take $t\in S$ such that $q=(b,t)$.
+        $a*_{R}b\in\carrier[R]$ by \obv{ring_mul_type}.
+        $s*_{R}t\in S$ by \obv{multiplicative_subset_mul}.
+        Follows by \auto{fst_eq,snd_eq,loc_pair_intro}.
+    \end{subproof}
+    Follows by \auto{loc_mul_pair,logical_binary_graph_on_function}.
+\end{proof}
+
+\begin{proposition}\label{loc_mul_pair_apply}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a,b\in\carrier[R]$ and $s,t\in S$.
+    Then
+        $\apply{\locMulPair{R}{S}}{((a,s),(b,t))}
+            =(a*_{R}b,s*_{R}t)$.
+\end{proposition}
+\begin{proof}
+    $(a,s),(b,t)\in\locPairs{R}{S}$ by \obv{loc_pair_intro}.
+    $\fst{(a,s)}=a$ and $\snd{(a,s)}=s$ and
+        $\fst{(b,t)}=b$ and $\snd{(b,t)}=t$ by \obv{fst_eq,snd_eq}.
+    Follows by \auto{loc_mul_pair,logical_binary_graph_on_apply}.
+\end{proof}
+
+\begin{definition}\label{loc_mul_class}
+    % @doc quotient-projected localization multiplication on pairs
+    % @render \cdot_{\mathrm{cls}}^{#1,#2}
+    $\locMulClass{R}{S}=
+        \quotientProjection{\locPairs{R}{S}}{\locRelation{R}{S}}
+            \circ\locMulPair{R}{S}$.
+\end{definition}
+
+\begin{proposition}\label{loc_mul_class_type}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\locMulClass{R}{S}\in
+        \funs{\locPairs{R}{S}\times\locPairs{R}{S}}{\locCarrier{R}{S}}$.
+\end{proposition}
+\begin{proof}
+    $\locMulPair{R}{S}\in
+        \funs{\locPairs{R}{S}\times\locPairs{R}{S}}{\locPairs{R}{S}}$ by
+        \obv{loc_mul_pair_type}.
+    $\quotientProjection{\locPairs{R}{S}}{\locRelation{R}{S}}\in
+        \funs{\locPairs{R}{S}}{\locCarrier{R}{S}}$ by
+        \auto{loc_relation_is_equivalence,quotient_projection_type,loc_carrier}.
+    Follows by \auto{loc_mul_class,funs_circ}.
+\end{proof}
+
+\begin{proposition}\label{loc_mul_class_apply}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a,b\in\carrier[R]$ and $s,t\in S$.
+    Then
+        $\apply{\locMulClass{R}{S}}{((a,s),(b,t))}
+            =\LocMk{R}{S}{a*_{R}b}{s*_{R}t}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $A=\locPairs{R}{S}$ and $E=\locRelation{R}{S}$.
+    $E$ is an equivalence on $A$ by \obv{loc_relation_is_equivalence}.
+    $(a,s),(b,t)\in A$ by \obv{loc_pair_intro}.
+    $((a,s),(b,t))\in A\times A$ by \obv{times_tuple_intro}.
+    $a*_{R}b\in\carrier[R]$ by \obv{ring_mul_type}.
+    $s*_{R}t\in S$ by \obv{multiplicative_subset_mul}.
+    $(a*_{R}b,s*_{R}t)\in A$ by \obv{loc_pair_intro}.
+    $\apply{\locMulPair{R}{S}}{((a,s),(b,t))}
+        =(a*_{R}b,s*_{R}t)$ by \obv{loc_mul_pair_apply}.
+    $\apply{\locMulClass{R}{S}}{((a,s),(b,t))}
+        =\apply{\quotientProjection{A}{E}}
+            {(\apply{\locMulPair{R}{S}}{((a,s),(b,t))})}$ by
+        \auto{loc_mul_class,circ_apply,loc_mul_pair_type,
+            quotient_projection_type,funs_is_function,funs_ran,funs,subseteq}.
+    Follows by \auto{quotient_projection_apply,loc_mk}.
+\end{proof}
+
+\begin{lemma}\label{loc_mul_compatible_algebra}
+    Let $R$ be a commutative ring.
+    Suppose $a,a',s,s',u_1\in\carrier[R]$ and $u_1*_{R}(a*_{R}s')
+        =u_1*_{R}(a'*_{R}s)$.
+    Let $b,b',t,t',u_2\in\carrier[R]$.
+    Suppose $u_2*_{R}(b*_{R}t')
+        =u_2*_{R}(b'*_{R}t)$.
+    Then
+        $(u_1*_{R}u_2)*_{R}((a*_{R}b)*_{R}(s'*_{R}t'))
+        =(u_1*_{R}u_2)*_{R}((a'*_{R}b')*_{R}(s*_{R}t))$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $u=u_1*_{R}u_2$.
+    $u\in\carrier[R]$ by \obv{ring_mul_type}.
+    \begin{align*}
+        (u*_{R}((a*_{R}b)*_{R}(s'*_{R}t')))
+            &= ((u_1*_{R}u_2)*_{R}((a*_{R}s')*_{R}(b*_{R}t')))
+                \explanation{by \auto{ring_mul_associative_proposition,
+                    commutative_ring_mul_commutative_proposition,
+                    ring_mul_type}} \\
+            &= ((u_1*_{R}(a*_{R}s'))*_{R}(u_2*_{R}(b*_{R}t')))
+                \explanation{by \auto{ring_mul_associative_proposition,
+                    commutative_ring_mul_commutative_proposition,
+                    ring_mul_type}}
+    \end{align*}
+    \begin{align*}
+        ((u_1*_{R}(a'*_{R}s))*_{R}(u_2*_{R}(b'*_{R}t)))
+            &= ((u_1*_{R}u_2)*_{R}((a'*_{R}s)*_{R}(b'*_{R}t)))
+                \explanation{by \auto{ring_mul_associative_proposition,
+                    commutative_ring_mul_commutative_proposition,
+                    ring_mul_type}} \\
+            &= (u*_{R}((a'*_{R}b')*_{R}(s*_{R}t)))
+                \explanation{by \auto{ring_mul_associative_proposition,
+                    commutative_ring_mul_commutative_proposition,
+                    ring_mul_type}}
+    \end{align*}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{loc_mul_compatible}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $A=\locPairs{R}{S}$ and $E=\locRelation{R}{S}$.
+    Then $\quotientBinaryCompatible{\locMulClass{R}{S}}{A}{E}{A}{E}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    Show that for all $p,p'\in A$ we have for all $q,q'\in A$ such that
+        $p\mathrel{E}p'$ and $q\mathrel{E}q'$ we have
+        $\apply{\locMulClass{R}{S}}{(p,q)}=\apply{\locMulClass{R}{S}}{(p',q')}$.
+    \begin{subproof}
+        Fix $p,p'\in A$.
+        Fix $q,q'\in A$.
+        Assume $p\mathrel{E}p'$ and $q\mathrel{E}q'$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $p=(a,s)$ by \obv{loc_pairs_iff}.
+        Take $s\in S$ such that $p=(a,s)$.
+        Take $a'\in\carrier[R]$ such that there exists $s'\in S$ such that
+            $p'=(a',s')$ by \obv{loc_pairs_iff}.
+        Take $s'\in S$ such that $p'=(a',s')$.
+        Take $b\in\carrier[R]$ such that there exists $t\in S$ such that
+            $q=(b,t)$ by \obv{loc_pairs_iff}.
+        Take $t\in S$ such that $q=(b,t)$.
+        Take $b'\in\carrier[R]$ such that there exists $t'\in S$ such that
+            $q'=(b',t')$ by \obv{loc_pairs_iff}.
+        Take $t'\in S$ such that $q'=(b',t')$.
+        Take $u_1\in S$ such that
+            $u_1*_{R}(a*_{R}s')
+                =u_1*_{R}(a'*_{R}s)$ by \auto{loc_relation_iff}.
+        Take $u_2\in S$ such that
+            $u_2*_{R}(b*_{R}t')
+                =u_2*_{R}(b'*_{R}t)$ by \auto{loc_relation_iff}.
+        $s,s',t,t',u_1,u_2\in\carrier[R]$ by \obv{subseteq}.
+        $u_1*_{R}u_2\in S$ by \obv{multiplicative_subset_mul}.
+        $s*_{R}t,s'*_{R}t'\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $a*_{R}b,a'*_{R}b'\in\carrier[R]$ by
+            \obv{ring_mul_type}.
+        $(u_1*_{R}u_2)*_{R}((a*_{R}b)*_{R}(s'*_{R}t'))
+            =(u_1*_{R}u_2)*_{R}((a'*_{R}b')*_{R}(s*_{R}t))$ by
+            \obv{loc_mul_compatible_algebra}.
+        $\apply{\locMulClass{R}{S}}{((a,s),(b,t))}
+            =\LocMk{R}{S}{a*_{R}b}{s*_{R}t}$ and
+            $\apply{\locMulClass{R}{S}}{((a',s'),(b',t'))}
+            =\LocMk{R}{S}{a'*_{R}b'}{s'*_{R}t'}$ by
+            \obv{loc_mul_class_apply}.
+        Follows by \auto{loc_mk_eq_cross_iff}.
+    \end{subproof}
+    Follows by \auto{quotient_binary_compatible}.
+\end{proof}
+
+\begin{definition}\label{loc_mul}
+    % @doc multiplication graph on the localization `S^{-1}R`
+    % @render \cdot_{#2^{-1}#1}
+    $\locMul{R}{S}=
+        \quotientBinaryDescent{\locMulClass{R}{S}}
+            {\locPairs{R}{S}}{\locRelation{R}{S}}
+            {\locPairs{R}{S}}{\locRelation{R}{S}}$.
+\end{definition}
+
+\begin{proposition}\label{loc_mul_type}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\locMul{R}{S}\in
+        \funs{\locCarrier{R}{S}\times\locCarrier{R}{S}}{\locCarrier{R}{S}}$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{loc_mul,loc_relation_is_equivalence,loc_mul_class_type,
+            loc_mul_compatible,quotient_binary_descent_type,loc_carrier}.
+\end{proof}
+
+\begin{proposition}\label{loc_mul_apply}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a,b\in\carrier[R]$ and $s,t\in S$.
+    Then
+        $\apply{\locMul{R}{S}}{(\LocMk{R}{S}{a}{s},\LocMk{R}{S}{b}{t})}
+            =\LocMk{R}{S}{a*_{R}b}{s*_{R}t}$.
+\end{proposition}
+\begin{proof}
+    $(a,s),(b,t)\in\locPairs{R}{S}$ by \obv{loc_pair_intro}.
+    $\apply{\locMul{R}{S}}{(\LocMk{R}{S}{a}{s},\LocMk{R}{S}{b}{t})}
+        =\apply{\locMulClass{R}{S}}{((a,s),(b,t))}$ by
+        \auto{loc_mul,loc_mk,loc_relation_is_equivalence,loc_mul_class_type,
+            loc_mul_compatible,quotient_binary_descent_apply}.
+    Follows by \auto{loc_mul_class_apply}.
+\end{proof}
+
+\begin{definition}\label{loc_neg_pair}
+    % @doc pair-level localization negation · maps `(a,s)` to `(-a, s)`
+    % @render -_{\mathrm{pair}}^{#1,#2}
+    $\locNegPair{R}{S}=
+        \Apply{\graphOnOp}{\locPairs{R}{S},\locPairs{R}{S},
+            \fun{p:\Set}{(-_{R}\fst{p},\snd{p})}}$.
+\end{definition}
+
+\begin{proposition}\label{loc_neg_pair_type}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\locNegPair{R}{S}\in\funs{\locPairs{R}{S}}{\locPairs{R}{S}}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Show that for every $p\in\locPairs{R}{S}$ we have
+        $(-_{R}\fst{p},\snd{p})\in\locPairs{R}{S}$.
+    \begin{subproof}
+        Fix $p\in\locPairs{R}{S}$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $p=(a,s)$ by \obv{loc_pairs_iff}.
+        Take $s\in S$ such that $p=(a,s)$.
+        $-_{R}a\in\carrier[R]$ by \obv{ring_neg_type}.
+        Follows by \auto{fst_eq,snd_eq,loc_pair_intro}.
+    \end{subproof}
+    Follows by \auto{loc_neg_pair,logical_graph_on_function}.
+\end{proof}
+
+\begin{proposition}\label{loc_neg_pair_apply}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a\in\carrier[R]$ and $s\in S$.
+    Then $\apply{\locNegPair{R}{S}}{(a,s)}=(-_{R}a,s)$.
+\end{proposition}
+\begin{proof}
+    $(a,s)\in\locPairs{R}{S}$ by \obv{loc_pair_intro}.
+    $\fst{(a,s)}=a$ and $\snd{(a,s)}=s$ by \obv{fst_eq,snd_eq}.
+    Follows by \auto{loc_neg_pair,logical_graph_on_apply}.
+\end{proof}
+
+\begin{definition}\label{loc_neg_class}
+    % @doc quotient-projected localization negation on pairs
+    % @render -_{\mathrm{cls}}^{#1,#2}
+    $\locNegClass{R}{S}=
+        \quotientProjection{\locPairs{R}{S}}{\locRelation{R}{S}}
+            \circ\locNegPair{R}{S}$.
+\end{definition}
+
+\begin{proposition}\label{loc_neg_class_type}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\locNegClass{R}{S}\in\funs{\locPairs{R}{S}}{\locCarrier{R}{S}}$.
+\end{proposition}
+\begin{proof}
+    $\locNegPair{R}{S}\in\funs{\locPairs{R}{S}}{\locPairs{R}{S}}$ by
+        \obv{loc_neg_pair_type}.
+    $\quotientProjection{\locPairs{R}{S}}{\locRelation{R}{S}}\in
+        \funs{\locPairs{R}{S}}{\locCarrier{R}{S}}$ by
+        \auto{loc_relation_is_equivalence,quotient_projection_type,loc_carrier}.
+    Follows by \auto{loc_neg_class,funs_circ}.
+\end{proof}
+
+\begin{proposition}\label{loc_neg_class_apply}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a\in\carrier[R]$ and $s\in S$.
+    Then $\apply{\locNegClass{R}{S}}{(a,s)}=\LocMk{R}{S}{-_{R}a}{s}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    Let $A=\locPairs{R}{S}$ and $E=\locRelation{R}{S}$.
+    $E$ is an equivalence on $A$ by \obv{loc_relation_is_equivalence}.
+    $(a,s)\in A$ by \obv{loc_pair_intro}.
+    $-_{R}a\in\carrier[R]$ by \obv{ring_neg_type}.
+    $(-_{R}a,s)\in A$ by \obv{loc_pair_intro}.
+    $\apply{\locNegPair{R}{S}}{(a,s)}=(-_{R}a,s)$ by
+        \obv{loc_neg_pair_apply}.
+    $\apply{\locNegClass{R}{S}}{(a,s)}
+        =\apply{\quotientProjection{A}{E}}{(\apply{\locNegPair{R}{S}}{(a,s)})}$
+        by \auto{loc_neg_class,circ_apply,loc_neg_pair_type,
+            quotient_projection_type,funs_is_function,funs_ran,funs,subseteq}.
+    Follows by \auto{quotient_projection_apply,loc_mk}.
+\end{proof}
+
+\begin{proposition}\label{loc_neg_compatible}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $A=\locPairs{R}{S}$ and $E=\locRelation{R}{S}$.
+    Then $\quotientCompatible{\locNegClass{R}{S}}{A}{E}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    Show that for all $p,q\in A$ such that $p\mathrel{E}q$ we have
+        $\apply{\locNegClass{R}{S}}{p}=\apply{\locNegClass{R}{S}}{q}$.
+    \begin{subproof}
+        Fix $p,q\in A$.
+        Assume $p\mathrel{E}q$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $p=(a,s)$ by \obv{loc_pairs_iff}.
+        Take $s\in S$ such that $p=(a,s)$.
+        Take $b\in\carrier[R]$ such that there exists $t\in S$ such that
+            $q=(b,t)$ by \obv{loc_pairs_iff}.
+        Take $t\in S$ such that $q=(b,t)$.
+        Take $u\in S$ such that
+            $u*_{R}(a*_{R}t)=u*_{R}(b*_{R}s)$
+            by \auto{loc_relation_iff}.
+        $s,t,u\in\carrier[R]$ by \obv{subseteq}.
+        $-_{R}a, -_{R}b\in\carrier[R]$ by \obv{ring_neg_type}.
+        $u*_{R}((-_{R}a)*_{R}t)
+            = -_{R}(u*_{R}(a*_{R}t))$ by
+            \auto{ring_neg_product_left,ring_neg_product_right,ring_mul_type}.
+        $u*_{R}((-_{R}b)*_{R}s)
+            = -_{R}(u*_{R}(b*_{R}s))$ by
+            \auto{ring_neg_product_left,ring_neg_product_right,ring_mul_type}.
+        Hence $u*_{R}((-_{R}a)*_{R}t)
+            =u*_{R}((-_{R}b)*_{R}s)$ by \auto.
+        $\apply{\locNegClass{R}{S}}{(a,s)}=\LocMk{R}{S}{-_{R}a}{s}$ and
+            $\apply{\locNegClass{R}{S}}{(b,t)}=\LocMk{R}{S}{-_{R}b}{t}$
+            by \obv{loc_neg_class_apply}.
+        Follows by \auto{loc_mk_eq_cross_iff}.
+    \end{subproof}
+    Follows by \auto{quotient_compatible}.
+\end{proof}
+
+\begin{definition}\label{loc_neg}
+    % @doc negation graph on the localization `S^{-1}R`
+    % @render -_{#2^{-1}#1}
+    $\locNeg{R}{S}=
+        \quotientDescent{\locNegClass{R}{S}}
+            {\locPairs{R}{S}}{\locRelation{R}{S}}$.
+\end{definition}
+
+\begin{proposition}\label{loc_neg_type}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\locNeg{R}{S}\in\funs{\locCarrier{R}{S}}{\locCarrier{R}{S}}$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{loc_neg,loc_relation_is_equivalence,loc_neg_class_type,
+            loc_neg_compatible,quotient_descent_type,loc_carrier}.
+\end{proof}
+
+\begin{proposition}\label{loc_neg_apply}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a\in\carrier[R]$ and $s\in S$.
+    Then $\apply{\locNeg{R}{S}}{\LocMk{R}{S}{a}{s}}
+        =\LocMk{R}{S}{-_{R}a}{s}$.
+\end{proposition}
+\begin{proof}
+    $(a,s)\in\locPairs{R}{S}$ by \obv{loc_pair_intro}.
+    $\apply{\locNeg{R}{S}}{\LocMk{R}{S}{a}{s}}
+        =\apply{\locNegClass{R}{S}}{(a,s)}$ by
+        \auto{loc_neg,loc_mk,loc_relation_is_equivalence,loc_neg_class_type,
+            loc_neg_compatible,quotient_descent_apply}.
+    Follows by \auto{loc_neg_class_apply}.
+\end{proof}
+
+\begin{definition}\label{loc_zero}
+    % @doc zero element of the localization `S^{-1}R` · class of `(0_R, 1_R)`
+    % @render 0_{#2^{-1}#1}
+    $\locZero{R}{S}=\LocMk{R}{S}{\ringZero[R]}{\ringOne[R]}$.
+\end{definition}
+
+\begin{definition}\label{loc_one}
+    % @doc unit element of the localization `S^{-1}R` · class of `(1_R, 1_R)`
+    % @render 1_{#2^{-1}#1}
+    $\locOne{R}{S}=\LocMk{R}{S}{\ringOne[R]}{\ringOne[R]}$.
+\end{definition}
+
+\subsection{The localization ring and fraction arithmetic}
+
+Packaging the descended operations gives an exact commutative ring
+$\Localization{R}{S}$.  The ring laws are inherited directly from the base
+commutative ring $R$, and the final propositions expose clean fraction
+arithmetic rules for downstream algebra.
+
+\begin{definition}\label{localization}
+    % @doc localization of a commutative ring `R` at a multiplicative subset `S` · exact commutative ring `S^{-1}R` with carrier `\locCarrier{R}{S}` and descended fraction operations
+    % @render #2^{-1}#1
+    $\Localization{R}{S}=\structure[ring]{
+        \carrier=\locCarrier{R}{S},
+        \ringAdd=\locAdd{R}{S},
+        \ringZero=\locZero{R}{S},
+        \ringNeg=\locNeg{R}{S},
+        \ringMul=\locMul{R}{S},
+        \ringOne=\locOne{R}{S}
+    }$.
+\end{definition}
+
+\begin{proposition}\label{localization_fields}
+    Let $L=\Localization{R}{S}$.
+    Then
+    \begin{enumerate}
+        \item $\carrier[L]=\locCarrier{R}{S}$
+        \item $\ringAdd[L]=\locAdd{R}{S}$
+        \item $\ringZero[L]=\locZero{R}{S}$
+        \item $\ringNeg[L]=\locNeg{R}{S}$
+        \item $\ringMul[L]=\locMul{R}{S}$
+        \item $\ringOne[L]=\locOne{R}{S}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{localization,ringaggregateprojection_carrier,
+            ringaggregateprojection_ringAdd,ringaggregateprojection_ringZero,
+            ringaggregateprojection_ringNeg,ringaggregateprojection_ringMul,
+            ringaggregateprojection_ringOne}.
+\end{proof}
+
+\begin{lemma}\label{loc_add_associative_cross}
+    Let $R$ be a commutative ring.
+    Then for all $a,b,c,s,t,r\in\carrier[R]$ we have
+        $((((a*_{R}t)+_{R}(b*_{R}s))*_{R}r)+_{R}(c*_{R}(s*_{R}t)))*_{R}(s*_{R}(t*_{R}r))
+        =((a*_{R}(t*_{R}r))+_{R}(((b*_{R}r)+_{R}(c*_{R}t))*_{R}s))*_{R}((s*_{R}t)*_{R}r)$.
+\end{lemma}
+\begin{proof}
+    Fix $a,b,c,s,t,r\in\carrier[R]$.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $a*_{R}t,b*_{R}s,b*_{R}r,c*_{R}t,
+        s*_{R}t,t*_{R}r\in\carrier[R]$ by \obv{ring_mul_type}.
+    $(s*_{R}t)*_{R}r=s*_{R}(t*_{R}r)$ by
+        \obv{ring_mul_associative_proposition}.
+    $((a*_{R}t)+_{R}(b*_{R}s))*_{R}r
+        =((a*_{R}t)*_{R}r)+_{R}((b*_{R}s)*_{R}r)$ by
+        \obv{ring_distributive_right_proposition}.
+    $((b*_{R}r)+_{R}(c*_{R}t))*_{R}s
+        =((b*_{R}r)*_{R}s)+_{R}((c*_{R}t)*_{R}s)$ by
+        \obv{ring_distributive_right_proposition}.
+    $(a*_{R}t)*_{R}r=a*_{R}(t*_{R}r)$ by
+        \obv{ring_mul_associative_proposition}.
+    $(b*_{R}s)*_{R}r=(b*_{R}r)*_{R}s$ by
+        \auto{ring_mul_associative_proposition,
+            commutative_ring_mul_commutative_proposition}.
+    $c*_{R}(s*_{R}t)=(c*_{R}t)*_{R}s$ by
+        \auto{ring_mul_associative_proposition,
+            commutative_ring_mul_commutative_proposition}.
+    Hence
+        $(((a*_{R}t)+_{R}(b*_{R}s))*_{R}r)+_{R}(c*_{R}(s*_{R}t))
+        =(a*_{R}(t*_{R}r))+_{R}(((b*_{R}r)+_{R}(c*_{R}t))*_{R}s)$ by
+        \auto{ring_add_associative_proposition,ring_mul_type}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{loc_distributive_left_cross}
+    Let $R$ be a commutative ring.
+    Then for all $a,b,c,s,t,r\in\carrier[R]$ we have
+        $(a*_{R}((b*_{R}r)+_{R}(c*_{R}t)))*_{R}((s*_{R}t)*_{R}(s*_{R}r))
+        =(((a*_{R}b)*_{R}(s*_{R}r))+_{R}((a*_{R}c)*_{R}(s*_{R}t)))*_{R}(s*_{R}(t*_{R}r))$.
+\end{lemma}
+\begin{proof}
+    Fix $a,b,c,s,t,r\in\carrier[R]$.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $b*_{R}r,c*_{R}t,s*_{R}t,s*_{R}r,
+        t*_{R}r,a*_{R}b,a*_{R}c\in\carrier[R]$ by
+        \obv{ring_mul_type}.
+    $(b*_{R}r)+_{R}(c*_{R}t)\in\carrier[R]$ by
+        \obv{ring_add_type}.
+    $(s*_{R}t)*_{R}(s*_{R}r)\in\carrier[R]$ and
+        $s*_{R}(t*_{R}r)\in\carrier[R]$ by \obv{ring_mul_type}.
+    $a*_{R}((b*_{R}r)+_{R}(c*_{R}t))
+        =(a*_{R}(b*_{R}r))+_{R}(a*_{R}(c*_{R}t))$ by
+        \obv{ring_distributive_left_proposition}.
+    $((a*_{R}(b*_{R}r))+_{R}(a*_{R}(c*_{R}t)))*_{R}((s*_{R}t)*_{R}(s*_{R}r))
+        =((a*_{R}(b*_{R}r))*_{R}((s*_{R}t)*_{R}(s*_{R}r)))+_{R}((a*_{R}(c*_{R}t))*_{R}((s*_{R}t)*_{R}(s*_{R}r)))$ by
+        \auto{ring_distributive_right_proposition,ring_mul_type}.
+    $(((a*_{R}b)*_{R}(s*_{R}r))+_{R}((a*_{R}c)*_{R}(s*_{R}t)))*_{R}(s*_{R}(t*_{R}r))
+        =(((a*_{R}b)*_{R}(s*_{R}r))*_{R}(s*_{R}(t*_{R}r)))+_{R}(((a*_{R}c)*_{R}(s*_{R}t))*_{R}(s*_{R}(t*_{R}r)))$ by
+        \auto{ring_distributive_right_proposition,ring_mul_type}.
+    $(a*_{R}(b*_{R}r))*_{R}((s*_{R}t)*_{R}(s*_{R}r))
+        =((a*_{R}b)*_{R}(s*_{R}r))*_{R}(s*_{R}(t*_{R}r))$ by
+        \auto{ring_mul_associative_proposition,
+            commutative_ring_mul_commutative_proposition,ring_mul_type}.
+    $(a*_{R}(c*_{R}t))*_{R}((s*_{R}t)*_{R}(s*_{R}r))
+        =((a*_{R}c)*_{R}(s*_{R}t))*_{R}(s*_{R}(t*_{R}r))$ by
+        \auto{ring_mul_associative_proposition,
+            commutative_ring_mul_commutative_proposition,ring_mul_type}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{localization_is_exact_ring}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\Localization{R}{S}$ is an exact ring.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $\ringZero[R],\ringOne[R]\in\carrier[R]$ by
+        \obv{ring_zero_type,ring_one_type}.
+    $\ringOne[R]\in S$ by \obv{multiplicative_subset_one}.
+    Let $L=\Localization{R}{S}$.
+    $\carrier[L]=\locCarrier{R}{S}$ and $\ringAdd[L]=\locAdd{R}{S}$ and
+        $\ringZero[L]=\locZero{R}{S}$ and $\ringNeg[L]=\locNeg{R}{S}$ and
+        $\ringMul[L]=\locMul{R}{S}$ and $\ringOne[L]=\locOne{R}{S}$ by
+        \obv{localization_fields}.
+    $\ringAdd[L]\in\funs{\carrier[L]\times\carrier[L]}{\carrier[L]}$ by
+        \auto{loc_add_type}.
+    $\ringMul[L]\in\funs{\carrier[L]\times\carrier[L]}{\carrier[L]}$ by
+        \auto{loc_mul_type}.
+    $\ringNeg[L]\in\funs{\carrier[L]}{\carrier[L]}$ by \auto{loc_neg_type}.
+    $\ringZero[L]\in\carrier[L]$ and $\ringOne[L]\in\carrier[L]$ by
+        \auto{loc_zero,loc_one,loc_mk_type}.
+
+    Show that for all $x,y\in\carrier[L]$ we have
+        $x+_{L}y=y+_{L}x$.
+    \begin{subproof}
+        Fix $x,y\in\carrier[L]$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $x=\LocMk{R}{S}{a}{s}$ by \auto{loc_carrier_iff}.
+        Take $s\in S$ such that $x=\LocMk{R}{S}{a}{s}$.
+        Take $b\in\carrier[R]$ such that there exists $t\in S$ such that
+            $y=\LocMk{R}{S}{b}{t}$ by \auto{loc_carrier_iff}.
+        Take $t\in S$ such that $y=\LocMk{R}{S}{b}{t}$.
+        $s,t\in\carrier[R]$ by \obv{subseteq}.
+        $x+_{L}y
+            =\LocMk{R}{S}{(a*_{R}t)+_{R}(b*_{R}s)}
+                {s*_{R}t}$ and
+            $y+_{L}x
+            =\LocMk{R}{S}{(b*_{R}s)+_{R}(a*_{R}t)}
+                {t*_{R}s}$ by \auto{loc_add_apply}.
+        $(a*_{R}t)+_{R}(b*_{R}s)
+            =(b*_{R}s)+_{R}(a*_{R}t)$ by
+            \auto{ring_add_commutative,ring_mul_type}.
+        $s*_{R}t=t*_{R}s$ by
+            \obv{commutative_ring_mul_commutative}.
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for all $x,y,z\in\carrier[L]$ we have
+        $x+_{L}(y+_{L}z)=(x+_{L}y)+_{L}z$.
+    \begin{subproof}
+        Fix $x,y,z\in\carrier[L]$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $x=\LocMk{R}{S}{a}{s}$ by \auto{loc_carrier_iff}.
+        Take $s\in S$ such that $x=\LocMk{R}{S}{a}{s}$.
+        Take $b\in\carrier[R]$ such that there exists $t\in S$ such that
+            $y=\LocMk{R}{S}{b}{t}$ by \auto{loc_carrier_iff}.
+        Take $t\in S$ such that $y=\LocMk{R}{S}{b}{t}$.
+        Take $c\in\carrier[R]$ such that there exists $r\in S$ such that
+            $z=\LocMk{R}{S}{c}{r}$ by \auto{loc_carrier_iff}.
+        Take $r\in S$ such that $z=\LocMk{R}{S}{c}{r}$.
+        $s,t,r\in\carrier[R]$ by \obv{subseteq}.
+        $s*_{R}t,t*_{R}r\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $(s*_{R}t)*_{R}r,s*_{R}(t*_{R}r)\in S$
+            by \obv{multiplicative_subset_mul}.
+        $(a*_{R}t)+_{R}(b*_{R}s)\in\carrier[R]$ and
+            $(b*_{R}r)+_{R}(c*_{R}t)\in\carrier[R]$ by
+            \auto{ring_mul_type,ring_add_type}.
+        $x+_{L}y
+            =\LocMk{R}{S}{(a*_{R}t)+_{R}(b*_{R}s)}
+                {s*_{R}t}$ and
+            $y+_{L}z
+            =\LocMk{R}{S}{(b*_{R}r)+_{R}(c*_{R}t)}
+                {t*_{R}r}$ by \auto{loc_add_apply}.
+        Hence $(x+_{L}y)+_{L}z
+            =\LocMk{R}{S}{
+                (((a*_{R}t)+_{R}(b*_{R}s))*_{R}r)+_{R}(c*_{R}(s*_{R}t))}
+                {(s*_{R}t)*_{R}r}$ by \auto{loc_add_apply}.
+        Hence $x+_{L}(y+_{L}z)
+            =\LocMk{R}{S}{
+                (a*_{R}(t*_{R}r))+_{R}(((b*_{R}r)+_{R}(c*_{R}t))*_{R}s)}
+                {s*_{R}(t*_{R}r)}$ by \auto{loc_add_apply}.
+        $(((a*_{R}t)+_{R}(b*_{R}s))*_{R}r)+_{R}(c*_{R}(s*_{R}t))\in\carrier[R]$ and
+            $(a*_{R}(t*_{R}r))+_{R}(((b*_{R}r)+_{R}(c*_{R}t))*_{R}s)
+                \in\carrier[R]$ by \auto{ring_mul_type,ring_add_type}.
+        $\ringOne[R]*_{R}(((((a*_{R}t)+_{R}(b*_{R}s))*_{R}r)+_{R}(c*_{R}(s*_{R}t)))*_{R}(s*_{R}(t*_{R}r)))
+            =\ringOne[R]*_{R}(((a*_{R}(t*_{R}r))+_{R}(((b*_{R}r)+_{R}(c*_{R}t))*_{R}s))*_{R}((s*_{R}t)*_{R}r))$ by
+            \auto{loc_add_associative_cross}.
+        Follows by \auto{loc_mk_eq_cross_iff}.
+    \end{subproof}
+
+    Show that for every $x\in\carrier[L]$ we have
+        $\ringZero[L]+_{L}x=x$.
+    \begin{subproof}
+        Fix $x\in\carrier[L]$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $x=\LocMk{R}{S}{a}{s}$ by \auto{loc_carrier_iff}.
+        Take $s\in S$ such that $x=\LocMk{R}{S}{a}{s}$.
+        $s\in\carrier[R]$ by \obv{subseteq}.
+        $\ringZero[L]+_{L}x
+            =\LocMk{R}{S}{
+                (\ringZero[R]*_{R}s)+_{R}(a*_{R}\ringOne[R])}
+                {\ringOne[R]*_{R}s}$ by
+            \auto{loc_zero,loc_add_apply}.
+        $(\ringZero[R]*_{R}s)+_{R}(a*_{R}\ringOne[R])=a$
+            by \auto{ring_mul_zero_left,ring_mul_one_right,ring_add_zero_left}.
+        $\ringOne[R]*_{R}s=s$ by \obv{ring_mul_one_left}.
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $x\in\carrier[L]$ we have
+        $(-_{L}x)+_{L}x=\ringZero[L]$.
+    \begin{subproof}
+        Fix $x\in\carrier[L]$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $x=\LocMk{R}{S}{a}{s}$ by \auto{loc_carrier_iff}.
+        Take $s\in S$ such that $x=\LocMk{R}{S}{a}{s}$.
+        $s\in\carrier[R]$ by \obv{subseteq}.
+        $-_{R}a\in\carrier[R]$ by \obv{ring_neg_type}.
+        $-_{L}x=\LocMk{R}{S}{-_{R}a}{s}$ by
+            \auto{loc_neg_apply}.
+        $(-_{L}x)+_{L}x
+            =\LocMk{R}{S}{
+                ((-_{R}a)*_{R}s)+_{R}(a*_{R}s)}
+                {s*_{R}s}$ by \auto{loc_add_apply}.
+        $((-_{R}a)*_{R}s)+_{R}(a*_{R}s)
+            =\ringZero[R]$ by
+            \auto{ring_distributive_right_proposition,ring_add_inverse_left,
+                ring_mul_zero_left}.
+        $s*_{R}s\in S$ by \obv{multiplicative_subset_mul}.
+        $s*_{R}s\in\carrier[R]$ by \obv{subseteq}.
+        $\LocMk{R}{S}{\ringZero[R]}{s*_{R}s}
+            =\LocMk{R}{S}{\ringZero[R]}{\ringOne[R]}$ by
+            \auto{loc_mk_eq_cross_iff,ring_mul_zero_left}.
+        Follows by \auto{loc_zero}.
+    \end{subproof}
+
+    Show that for all $x,y\in\carrier[L]$ we have
+        $x*_{L}y=y*_{L}x$.
+    \begin{subproof}
+        Fix $x,y\in\carrier[L]$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $x=\LocMk{R}{S}{a}{s}$ by \auto{loc_carrier_iff}.
+        Take $s\in S$ such that $x=\LocMk{R}{S}{a}{s}$.
+        Take $b\in\carrier[R]$ such that there exists $t\in S$ such that
+            $y=\LocMk{R}{S}{b}{t}$ by \auto{loc_carrier_iff}.
+        Take $t\in S$ such that $y=\LocMk{R}{S}{b}{t}$.
+        $s,t\in\carrier[R]$ by \obv{subseteq}.
+        $x*_{L}y=\LocMk{R}{S}{a*_{R}b}{s*_{R}t}$ and
+            $y*_{L}x=\LocMk{R}{S}{b*_{R}a}{t*_{R}s}$
+            by \auto{loc_mul_apply}.
+        $a*_{R}b=b*_{R}a$ and
+            $s*_{R}t=t*_{R}s$ by
+            \obv{commutative_ring_mul_commutative}.
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for all $x,y,z\in\carrier[L]$ we have
+        $x*_{L}(y*_{L}z)=(x*_{L}y)*_{L}z$.
+    \begin{subproof}
+        Fix $x,y,z\in\carrier[L]$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $x=\LocMk{R}{S}{a}{s}$ by \auto{loc_carrier_iff}.
+        Take $s\in S$ such that $x=\LocMk{R}{S}{a}{s}$.
+        Take $b\in\carrier[R]$ such that there exists $t\in S$ such that
+            $y=\LocMk{R}{S}{b}{t}$ by \auto{loc_carrier_iff}.
+        Take $t\in S$ such that $y=\LocMk{R}{S}{b}{t}$.
+        Take $c\in\carrier[R]$ such that there exists $r\in S$ such that
+            $z=\LocMk{R}{S}{c}{r}$ by \auto{loc_carrier_iff}.
+        Take $r\in S$ such that $z=\LocMk{R}{S}{c}{r}$.
+        $s,t,r\in\carrier[R]$ by \obv{subseteq}.
+        $a*_{R}b,b*_{R}c\in\carrier[R]$ by \obv{ring_mul_type}.
+        $s*_{R}t,t*_{R}r\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $x*_{L}(y*_{L}z)
+            =\LocMk{R}{S}{a*_{R}(b*_{R}c)}
+                {s*_{R}(t*_{R}r)}$ and
+            $(x*_{L}y)*_{L}z
+            =\LocMk{R}{S}{(a*_{R}b)*_{R}c}
+                {(s*_{R}t)*_{R}r}$ by \auto{loc_mul_apply}.
+        $a*_{R}(b*_{R}c)=(a*_{R}b)*_{R}c$ and
+            $s*_{R}(t*_{R}r)=(s*_{R}t)*_{R}r$ by
+            \obv{ring_mul_associative}.
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $x\in\carrier[L]$ we have
+        $\ringOne[L]*_{L}x=x$ and $x*_{L}\ringOne[L]=x$.
+    \begin{subproof}
+        Fix $x\in\carrier[L]$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $x=\LocMk{R}{S}{a}{s}$ by \auto{loc_carrier_iff}.
+        Take $s\in S$ such that $x=\LocMk{R}{S}{a}{s}$.
+        $s\in\carrier[R]$ by \obv{subseteq}.
+        $\ringOne[L]*_{L}x
+            =\LocMk{R}{S}{\ringOne[R]*_{R}a}{\ringOne[R]*_{R}s}$
+            and
+            $x*_{L}\ringOne[L]
+            =\LocMk{R}{S}{a*_{R}\ringOne[R]}{s*_{R}\ringOne[R]}$
+            by \auto{loc_one,loc_mul_apply}.
+        Follows by \auto{ring_mul_one_left,ring_mul_one_right}.
+    \end{subproof}
+
+    Show that for all $x,y,z\in\carrier[L]$ we have
+        $x*_{L}(y+_{L}z)
+            =(x*_{L}y)+_{L}(x*_{L}z)$.
+    \begin{subproof}
+        Fix $x,y,z\in\carrier[L]$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $x=\LocMk{R}{S}{a}{s}$ by \auto{loc_carrier_iff}.
+        Take $s\in S$ such that $x=\LocMk{R}{S}{a}{s}$.
+        Take $b\in\carrier[R]$ such that there exists $t\in S$ such that
+            $y=\LocMk{R}{S}{b}{t}$ by \auto{loc_carrier_iff}.
+        Take $t\in S$ such that $y=\LocMk{R}{S}{b}{t}$.
+        Take $c\in\carrier[R]$ such that there exists $r\in S$ such that
+            $z=\LocMk{R}{S}{c}{r}$ by \auto{loc_carrier_iff}.
+        Take $r\in S$ such that $z=\LocMk{R}{S}{c}{r}$.
+        $s,t,r\in\carrier[R]$ by \obv{subseteq}.
+        $t*_{R}r,s*_{R}t,s*_{R}r\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $s*_{R}(t*_{R}r),
+            (s*_{R}t)*_{R}(s*_{R}r)\in S$ by
+            \obv{multiplicative_subset_mul}.
+        $(b*_{R}r)+_{R}(c*_{R}t),
+            a*_{R}b,a*_{R}c\in\carrier[R]$ by
+            \auto{ring_mul_type,ring_add_type}.
+        $x*_{L}(y+_{L}z)
+            =\LocMk{R}{S}{
+                a*_{R}((b*_{R}r)+_{R}(c*_{R}t))}
+                {s*_{R}(t*_{R}r)}$ by
+            \auto{loc_add_apply,loc_mul_apply}.
+        $(x*_{L}y)+_{L}(x*_{L}z)
+            =\LocMk{R}{S}{
+                ((a*_{R}b)*_{R}(s*_{R}r))+_{R}((a*_{R}c)*_{R}(s*_{R}t))}
+                {(s*_{R}t)*_{R}(s*_{R}r)}$ by
+            \auto{loc_add_apply,loc_mul_apply}.
+        Let $p_1=a*_{R}((b*_{R}r)+_{R}(c*_{R}t))$.
+        Let $q_1=s*_{R}(t*_{R}r)$.
+        Let $p_2=((a*_{R}b)*_{R}(s*_{R}r))+_{R}((a*_{R}c)*_{R}(s*_{R}t))$.
+        Let $q_2=(s*_{R}t)*_{R}(s*_{R}r)$.
+        $p_1,p_2\in\carrier[R]$ by \auto{ring_mul_type,ring_add_type}.
+        $p_1*_{R}q_2=p_2*_{R}q_1$ by
+            \obv{loc_distributive_left_cross}.
+        Hence $\ringOne[R]*_{R}(p_1*_{R}q_2)
+            =\ringOne[R]*_{R}(p_2*_{R}q_1)$ by \auto.
+        Hence $\LocMk{R}{S}{p_1}{q_1}=\LocMk{R}{S}{p_2}{q_2}$ by
+            \auto{loc_mk_eq_cross_iff}.
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for all $x,y,z\in\carrier[L]$ we have
+        $(x+_{L}y)*_{L}z
+            =(x*_{L}z)+_{L}(y*_{L}z)$.
+    \begin{subproof}
+        Fix $x,y,z\in\carrier[L]$.
+        $x+_{L}y\in\carrier[L]$ by \auto{funs_type_apply,times_tuple_intro}.
+        $(x+_{L}y)*_{L}z=z*_{L}(x+_{L}y)$ by
+            \auto.
+        $z*_{L}(x+_{L}y)
+            =(z*_{L}x)+_{L}(z*_{L}y)$ by \auto.
+        $z*_{L}x=x*_{L}z$ and
+            $z*_{L}y=y*_{L}z$ by \auto.
+        Follows by \auto.
+    \end{subproof}
+
+    Hence $L$ is a ring by \auto{localization,ringaggregateexact,ring}.
+    Follows by \auto{localization,ringaggregateexact}.
+\end{proof}
+
+\begin{theorem}\label{localization_is_commutative_ring}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Then $\Localization{R}{S}$ is a commutative ring.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    Let $L=\Localization{R}{S}$.
+    $L$ is an exact ring by \obv{localization_is_exact_ring}.
+    Show that for all $x,y\in\carrier[L]$ we have
+        $x*_{L}y=y*_{L}x$.
+    \begin{subproof}
+        Fix $x,y\in\carrier[L]$.
+        Take $a\in\carrier[R]$ such that there exists $s\in S$ such that
+            $x=\LocMk{R}{S}{a}{s}$ by \auto{localization_fields,loc_carrier_iff}.
+        Take $s\in S$ such that $x=\LocMk{R}{S}{a}{s}$.
+        Take $b\in\carrier[R]$ such that there exists $t\in S$ such that
+            $y=\LocMk{R}{S}{b}{t}$ by \auto{localization_fields,loc_carrier_iff}.
+        Take $t\in S$ such that $y=\LocMk{R}{S}{b}{t}$.
+        $s,t\in\carrier[R]$ by \obv{subseteq}.
+        $x*_{L}y=\LocMk{R}{S}{a*_{R}b}{s*_{R}t}$ and
+            $y*_{L}x=\LocMk{R}{S}{b*_{R}a}{t*_{R}s}$
+            by \auto{localization_fields,loc_mul_apply}.
+        $a*_{R}b=b*_{R}a$ and
+            $s*_{R}t=t*_{R}s$ by
+            \obv{commutative_ring_mul_commutative}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{commutative_ring_intro}.
+\end{proof}
+
+\begin{proposition}\label{loc_mk_in_carrier}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $a\in\carrier[R]$ and $s\in S$.
+    Then $\LocMk{R}{S}{a}{s}\in\carrier[\Localization{R}{S}]$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{localization_fields,loc_mk_type}.
+\end{proof}
+
+\begin{proposition}\label{loc_mk_zero}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $s\in S$.
+    Then $\LocMk{R}{S}{\ringZero[R]}{s}=\ringZero[\Localization{R}{S}]$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $s\in\carrier[R]$ by \obv{subseteq}.
+    $\ringZero[R],\ringOne[R]\in\carrier[R]$ by
+        \obv{ring_zero_type,ring_one_type}.
+    $\ringOne[R]\in S$ by \obv{multiplicative_subset_one}.
+    $\ringOne[R]*_{R}(\ringZero[R]*_{R}\ringOne[R])
+        =\ringOne[R]*_{R}(\ringZero[R]*_{R}s)$ by
+        \auto{ring_mul_zero_left}.
+    Hence $\LocMk{R}{S}{\ringZero[R]}{s}
+        =\LocMk{R}{S}{\ringZero[R]}{\ringOne[R]}$ by \auto{loc_mk_eq_cross_iff}.
+    Follows by \auto{localization_fields,loc_zero}.
+\end{proof}
+
+\begin{proposition}\label{loc_mk_one}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $s\in S$.
+    Then $\LocMk{R}{S}{s}{s}=\ringOne[\Localization{R}{S}]$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $s\in\carrier[R]$ by \obv{subseteq}.
+    $\ringOne[R]\in\carrier[R]$ by \obv{ring_one_type}.
+    $\ringOne[R]\in S$ by \obv{multiplicative_subset_one}.
+    $\ringOne[R]*_{R}(s*_{R}\ringOne[R])
+        =\ringOne[R]*_{R}(\ringOne[R]*_{R}s)$ by
+        \auto{ring_mul_one_left,ring_mul_one_right}.
+    Hence $\LocMk{R}{S}{s}{s}=\LocMk{R}{S}{\ringOne[R]}{\ringOne[R]}$ by
+        \auto{loc_mk_eq_cross_iff}.
+    Follows by \auto{localization_fields,loc_one}.
+\end{proof}
+
+\begin{proposition}\label{loc_mk_add}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $L=\Localization{R}{S}$.
+    Let $a,b\in\carrier[R]$ and $s,t\in S$.
+    Then
+        $\LocMk{R}{S}{a}{s}+_{L}\LocMk{R}{S}{b}{t}
+            =\LocMk{R}{S}{(a*_{R}t)+_{R}(b*_{R}s)}
+                {s*_{R}t}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{localization_fields,loc_add_apply}.
+\end{proof}
+
+\begin{proposition}\label{loc_mk_add_same_denom}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $L=\Localization{R}{S}$.
+    Let $a,b\in\carrier[R]$ and $s\in S$.
+    Then
+        $\LocMk{R}{S}{a}{s}+_{L}\LocMk{R}{S}{b}{s}
+            =\LocMk{R}{S}{a+_{R}b}{s}$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $s\in\carrier[R]$ by \obv{subseteq}.
+    $a+_{R}b\in\carrier[R]$ by \obv{ring_add_type}.
+    $\LocMk{R}{S}{a}{s}+_{L}\LocMk{R}{S}{b}{s}
+        =\LocMk{R}{S}{(a*_{R}s)+_{R}(b*_{R}s)}
+            {s*_{R}s}$ by \obv{loc_mk_add}.
+    $(a*_{R}s)+_{R}(b*_{R}s)
+        =s*_{R}(a+_{R}b)$ by
+        \auto{ring_distributive_right,commutative_ring_mul_commutative}.
+    Follows by \auto{loc_mk_cancel}.
+\end{proof}
+
+\begin{proposition}\label{loc_mk_neg}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $L=\Localization{R}{S}$.
+    Let $a\in\carrier[R]$ and $s\in S$.
+    Then $-_{L}\LocMk{R}{S}{a}{s}=\LocMk{R}{S}{-_{R}a}{s}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{localization_fields,loc_neg_apply}.
+\end{proof}
+
+\begin{proposition}\label{loc_mk_mul}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $L=\Localization{R}{S}$.
+    Let $a,b\in\carrier[R]$ and $s,t\in S$.
+    Then
+        $\LocMk{R}{S}{a}{s}*_{L}\LocMk{R}{S}{b}{t}
+            =\LocMk{R}{S}{a*_{R}b}{s*_{R}t}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{localization_fields,loc_mul_apply}.
+\end{proof}
+
+\begin{proposition}\label{loc_mk_eq_zero_iff}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $L=\Localization{R}{S}$.
+    Let $a\in\carrier[R]$ and $s\in S$.
+    Then $\LocMk{R}{S}{a}{s}=\ringZero[L]$ iff
+        there exists $u\in S$ such that $u*_{R}a=\ringZero[R]$.
+\end{proposition}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $s\in\carrier[R]$ by \obv{subseteq}.
+    $\ringZero[R],\ringOne[R]\in\carrier[R]$ by
+        \obv{ring_zero_type,ring_one_type}.
+    $\ringOne[R]\in S$ by \obv{multiplicative_subset_one}.
+    $\ringZero[L]=\LocMk{R}{S}{\ringZero[R]}{\ringOne[R]}$ by
+        \auto{localization_fields,loc_zero}.
+    $\LocMk{R}{S}{a}{s}=\LocMk{R}{S}{\ringZero[R]}{\ringOne[R]}$ iff
+        there exists $u\in S$ such that
+            $u*_{R}(a*_{R}\ringOne[R])
+                =u*_{R}(\ringZero[R]*_{R}s)$ by
+        \obv{loc_mk_eq_cross_iff}.
+    $a*_{R}\ringOne[R]=a$ and
+        $\ringZero[R]*_{R}s=\ringZero[R]$ by
+        \obv{ring_mul_one_right,ring_mul_zero_left}.
+    For every $u\in S$ we have $u*_{R}\ringZero[R]=\ringZero[R]$ by
+        \auto{subseteq,ring_mul_zero_right}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{loc_trivial_iff_zero_mem}
+    Let $R$ be a commutative ring.
+    Suppose $S$ is a multiplicative subset of $R$.
+    Let $L=\Localization{R}{S}$.
+    Then $\ringZero[L]=\ringOne[L]$ iff $\ringZero[R]\in S$.
+\end{theorem}
+\begin{proof}
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $S\subseteq\carrier[R]$ by \obv{multiplicative_subset_subseteq_carrier}.
+    $\ringZero[R],\ringOne[R]\in\carrier[R]$ by
+        \obv{ring_zero_type,ring_one_type}.
+    $\ringOne[R]\in S$ by \obv{multiplicative_subset_one}.
+    $\ringOne[L]=\LocMk{R}{S}{\ringOne[R]}{\ringOne[R]}$ by
+        \auto{localization_fields,loc_one}.
+    $\ringOne[L]=\ringZero[L]$ iff
+        there exists $u\in S$ such that $u*_{R}\ringOne[R]=\ringZero[R]$
+        by \auto{loc_mk_eq_zero_iff}.
+    For every $u\in S$ we have $u*_{R}\ringOne[R]=u$ by
+        \auto{subseteq,ring_mul_one_right}.
+    Follows by \auto.
+\end{proof}

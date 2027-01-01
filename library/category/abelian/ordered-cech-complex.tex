@@ -1,0 +1,732 @@
+\import{combinatorics/ordered-simplices.tex}
+\import{algebra/group/alternating-sums.tex}
+\import{algebra/module/basic/alternating-sign.tex}
+\import{algebra/module/basic/product.tex}
+\import{category/abelian/z-chain-complex.tex}
+\import{category/abelian/ab-mod-categories.tex}
+
+\section{The ordered Čech complex of a system of modules}
+
+Attach a module to each increasing list of indices and a transition
+map to each face. A cochain chooses one element in each module. Its
+differential is the alternating sum of the images of its face values.
+The face identities pair equal terms with opposite signs in the
+second differential.
+
+\begin{definition}[Simplicial module system over a strict linear order]\label{is_simplicial_module_system}
+    % @doc family `(F, T)` of left `A`-modules on ordered simplices `\Delta^p_{I,R}` with commuting `A`-linear face transition maps
+    $F$ is a simplicial module system with transitions $T$ over $A$ on $I$ ordered by $R$ iff
+    \begin{itemize}
+        \item $A$ is a ring
+        \item $R$ is a strict linear order on $I$
+        \item $F$ is a function on $\naturals$
+        \item $T$ is a function on $\naturals$
+        \item for every $p\in\naturals$ we have
+            $\apply{F}{p}$ is a function on $\OrderedSimplices{I}{R}{p}$ and
+            for every $\alpha\in\OrderedSimplices{I}{R}{p}$ we have
+                $\apply{\apply{F}{p}}{\alpha}$ is a left module over $A$
+        \item for every $p\in\naturals$ we have
+            for every $\alpha\in\OrderedSimplices{I}{R}{\suc{p}}$ we have
+            for every $q\in\Fin{\suc{\suc{p}}}$ we have
+                $\apply{\apply{T}{p}}{(\alpha,q)}$ is a linear map from
+                    $\apply{\apply{F}{p}}{\SimplexFace{p}{q}{\alpha}}$ to
+                    $\apply{\apply{F}{\suc{p}}}{\alpha}$ over $A$
+        \item for every $p\in\naturals$ we have
+            for every $\alpha\in\OrderedSimplices{I}{R}{\suc{\suc{p}}}$ we have
+            for all $r_1,s\in\Fin{\suc{\suc{p}}}$ such that $r_1\natLe s$ we have
+                $\apply{\apply{T}{\suc{p}}}{(\alpha,\suc{s})}\circ
+                    \apply{\apply{T}{p}}{(\SimplexFace{\suc{p}}{\suc{s}}{\alpha},r_1)}=
+                \apply{\apply{T}{\suc{p}}}{(\alpha,r_1)}\circ
+                    \apply{\apply{T}{p}}{(\SimplexFace{\suc{p}}{r_1}{\alpha},s)}$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[Degree-p object of an ordered Čech complex]\label{ordered_cech_obj}
+    % @doc degree-`p` product module `\prod_{\alpha \in \Delta^p} F(p)(\alpha)` for `p \in \naturals`, and `0` for `p < 0`
+    % @render \mathrm{C}^{#5}(#4)
+    % @hide A I R
+    $\OrderedCechObj{A}{I}{R}{F}{p}=
+        \Apply{\logicalIfSetOp}{
+            p\in\naturals,
+            \ProductModule{A}{\OrderedSimplices{I}{R}{p}}{\apply{F}{p}},
+            \structure[left module over A]{
+                \carrier=\{\emptyset\},
+                \mul=(\{\emptyset\}\times\{\emptyset\})\times\{\emptyset\},
+                \neutral=\emptyset,
+                \groupInv=\{\emptyset\}\times\{\emptyset\},
+                \scalarMul=(\carrier[A]\times\{\emptyset\})\times\{\emptyset\}
+            }}$.
+\end{definition}
+
+\begin{definition}[Degree-p differential of an ordered Čech complex]\label{ordered_cech_diff}
+    % @doc alternating Čech coboundary map `d^p : C^p(F) -> C^{p+1}(F)` induced by face maps `T`
+    % @render d^{#6}_{#5}
+    % @hide A I R F
+    $\OrderedCechDiff{A}{I}{R}{F}{T}{p}=
+        \Apply{\logicalIfSetOp}{
+            p\in\naturals,
+            \graphOnDomainOp{\carrier[\OrderedCechObj{A}{I}{R}{F}{p}]}{\omega}{
+                \graphOnDomainOp{\OrderedSimplices{I}{R}{\suc{p}}}{\alpha}{
+                        \finiteSum{\ModuleAdditiveGroup{\apply{\apply{F}{\suc{p}}}{\alpha}}}{\suc{\suc{p}}}{
+                            \graphOnDomainOp{\suc{\suc{p}}}{q}{
+                                    \AltSign{\apply{\apply{F}{\suc{p}}}{\alpha}}{q}{
+                                        \apply{\apply{\apply{T}{p}}{(\alpha,q)}}{
+                                            \apply{\omega}{\SimplexFace{p}{q}{\alpha}}}}}}}},
+            \carrier[\OrderedCechObj{A}{I}{R}{F}{p}]\times\{\vectorZero[\OrderedCechObj{A}{I}{R}{F}{\ZSucc{p}}]\}}$.
+\end{definition}
+
+\begin{definition}[Ordered Čech cochain complex]\label{ordered_cech_complex}
+    % @doc Z-graded ordered Čech cochain complex of a simplicial module system `(F, T)`
+    % @render \mathrm{C}^{•}(#4,#5)
+    % @hide A I R
+    $\OrderedCechComplex{A}{I}{R}{F}{T}=
+        \CochainComplexOn{
+            \graphOnDomainOp{\Integers}{p}{\OrderedCechObj{A}{I}{R}{F}{p}}}{
+            \graphOnDomainOp{\Integers}{p}{\OrderedCechDiff{A}{I}{R}{F}{T}{p}}}$.
+\end{definition}
+
+\begin{theorem}[The alternating differential squares to zero]\label{ordered_cech_is_cochain_complex}
+    Suppose $F$ is a simplicial module system with transitions $T$ over $A$ on $I$ ordered by $R$.
+    Suppose $U$ is a module universe over $A$.
+    Suppose for every $p\in\naturals$ we have $\OrderedCechObj{A}{I}{R}{F}{p}\in U$.
+    Let $K=\OrderedCechComplex{A}{I}{R}{F}{T}$ and $B=\ModCat{U}{A}$.
+    Then
+    \begin{enumerate}
+        \item $K$ is a cochain complex in $B$
+        \item for every $p\in\naturals$ we have
+            \begin{itemize}
+                \item $\CochainAt{K}{p}=\OrderedCechObj{A}{I}{R}{F}{p}$
+                \item $\CochainD{K}{p}=\OrderedCechDiff{A}{I}{R}{F}{T}{p}$
+                \item for every $\omega\in\carrier[\CochainAt{K}{p}]$ we have for every $\alpha\in\OrderedSimplices{I}{R}{\suc{p}}$ we have
+                    $\apply{\apply{\CochainD{K}{p}}{\omega}}{\alpha}=
+                        \finiteSum{\ModuleAdditiveGroup{\apply{\apply{F}{\suc{p}}}{\alpha}}}{\suc{\suc{p}}}{
+                            \graphOnDomainOp{\suc{\suc{p}}}{q}{\AltSign{\apply{\apply{F}{\suc{p}}}{\alpha}}{q}{
+                                    \apply{\apply{\apply{T}{p}}{(\alpha,q)}}{\apply{\omega}{\SimplexFace{p}{q}{\alpha}}}}}}$
+            \end{itemize}
+        \item for every $p\in\Integers$ such that $p\notin\naturals$ we have
+            $\CochainAt{K}{p}=\ZeroModule{A}$ and
+            $\CochainD{K}{p}=\MorZero{B}{\CochainAt{K}{p}}{\CochainAt{K}{\ZSucc{p}}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $A$ is a ring and $R$ is a strict linear order on $I$ by \obv{is_simplicial_module_system}.
+    $B$ is a preadditive category by \obv{mod_cat_preadditive_class}.
+    $\cochainObj[K]=\graphOnDomainOp{\Integers}{p}{\OrderedCechObj{A}{I}{R}{F}{p}}$ and
+        $\cochainDiff[K]=\graphOnDomainOp{\Integers}{p}{\OrderedCechDiff{A}{I}{R}{F}{T}{p}}$ by \obv{ordered_cech_complex,cochain_complex_on_fields}.
+    For every $p\in\Integers$ we have
+        $\CochainAt{K}{p}=\OrderedCechObj{A}{I}{R}{F}{p}$ and
+        $\CochainD{K}{p}=\OrderedCechDiff{A}{I}{R}{F}{T}{p}$ by \auto{logical_graph_on_domain_apply}.
+    Show that for every $p\in\Integers$ we have $\CochainAt{K}{p}\in\catObj[B]$ and
+        $\CochainAt{K}{p}$ is a left module over $A$.
+    \begin{subproof}
+        Fix $p\in\Integers$.
+        \begin{byCase}
+            \caseOf{$p\in\naturals$.}
+                $\CochainAt{K}{p}=\ProductModule{A}{\OrderedSimplices{I}{R}{p}}{\apply{F}{p}}$ by \obv{ordered_cech_obj,logical_if_set_true}.
+                $\CochainAt{K}{p}$ is a left module over $A$ by \auto{is_simplicial_module_system,product_module_is_exact}.
+                Follows by \auto{mod_cat_fields,mod_cat_obj}.
+            \caseOf{$p\notin\naturals$.}
+                $\CochainAt{K}{p}=\ZeroModule{A}$ by \obv{ordered_cech_obj,zero_module,logical_if_set_false}.
+                Follows by \auto{zero_module_is_module,module_universe,mod_cat_fields,mod_cat_obj}.
+        \end{byCase}
+    \end{subproof}
+    $\cochainObj[K]\in\funs{\Integers}{\catObj[B]}$ by \auto{logical_graph_on_domain_type}.
+    $\cochainDiff[K]$ is a function on $\Integers$ by \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    Show that for every $p\in\Integers$ such that $p\notin\naturals$ we have
+        $\CochainD{K}{p}=\MorZero{B}{\CochainAt{K}{p}}{\CochainAt{K}{\ZSucc{p}}}$ and
+        $\CochainD{K}{p}\in\CatHom{B}{\CochainAt{K}{p}}{\CochainAt{K}{\ZSucc{p}}}$.
+    \begin{subproof}
+        Fix $p\in\Integers$.
+        Assume $p\notin\naturals$.
+        $\ZSucc{p}\in\Integers$ by \obv{z_succ_pred_laws}.
+        $\CochainD{K}{p}=\carrier[\CochainAt{K}{p}]\times\{\vectorZero[\CochainAt{K}{\ZSucc{p}}]\}$ by \obv{ordered_cech_diff,logical_if_set_false}.
+        $\CochainD{K}{p}=\MorZero{B}{\CochainAt{K}{p}}{\CochainAt{K}{\ZSucc{p}}}$ by \auto{mod_cat_ops,mod_cat_fields}.
+        $\HomGroup{B}{\CochainAt{K}{p}}{\CochainAt{K}{\ZSucc{p}}}$ is a commutative group and
+            $\carrier[\HomGroup{B}{\CochainAt{K}{p}}{\CochainAt{K}{\ZSucc{p}}}]=\CatHom{B}{\CochainAt{K}{p}}{\CochainAt{K}{\ZSucc{p}}}$ by \auto{hom_group,preadditive_hom_group_comm}.
+        Follows by \auto{mor_zero,commutative_group_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+    \end{subproof}
+    Show that for every $p\in\naturals$ we have
+    \begin{itemize}
+        \item $\CochainD{K}{p}\in\CatHom{B}{\CochainAt{K}{p}}{\CochainAt{K}{\ZSucc{p}}}$
+        \item for every $\omega\in\carrier[\CochainAt{K}{p}]$ we have for every $\alpha\in\OrderedSimplices{I}{R}{\suc{p}}$ we have
+            $\apply{\apply{\CochainD{K}{p}}{\omega}}{\alpha}=
+                \finiteSum{\ModuleAdditiveGroup{\apply{\apply{F}{\suc{p}}}{\alpha}}}{\suc{\suc{p}}}{
+                    \graphOnDomainOp{\suc{\suc{p}}}{q}{\AltSign{\apply{\apply{F}{\suc{p}}}{\alpha}}{q}{
+                            \apply{\apply{\apply{T}{p}}{(\alpha,q)}}{\apply{\omega}{\SimplexFace{p}{q}{\alpha}}}}}}$
+    \end{itemize}.
+    \begin{subproof}
+        Fix $p\in\naturals$.
+        $\ZSucc{p}=\suc{p}$ and $\suc{p}\in\naturals$ and $\suc{\suc{p}}\in\naturals$ by \obv{z_succ_natural,omega_successor}.
+        $p\in\Integers$ and $\suc{p}\in\Integers$ by \obv{natural_is_integer}.
+        $\suc{\suc{p}}$ is finite by \auto{id_elem_bijections,finite}.
+        Let $I_0=\OrderedSimplices{I}{R}{p}$ and $I_1=\OrderedSimplices{I}{R}{\suc{p}}$.
+        Let $C_0=\CochainAt{K}{p}$ and $C_1=\CochainAt{K}{\suc{p}}$.
+        Let $d=\CochainD{K}{p}$.
+        $C_0=\OrderedCechObj{A}{I}{R}{F}{p}$ and $C_1=\OrderedCechObj{A}{I}{R}{F}{\suc{p}}$ and
+            $d=\OrderedCechDiff{A}{I}{R}{F}{T}{p}$ by \auto.
+        $C_0=\ProductModule{A}{I_0}{\apply{F}{p}}$ and $C_1=\ProductModule{A}{I_1}{\apply{F}{\suc{p}}}$ by \obv{ordered_cech_obj,logical_if_set_true}.
+        Let $H_1=\productMonoidCarrierFamily{I_1}{\moduleAdditiveGroupFamily{I_1}{\apply{F}{\suc{p}}}}$.
+        $\carrier[C_1]=\dependentProduct{I_1}{H_1}$ by \auto{is_simplicial_module_system,product_module_carrier_dependent}.
+        Show that for every $\omega\in\carrier[C_0]$ we have $\apply{d}{\omega}\in\carrier[C_1]$ and
+            for every $\alpha\in I_1$ we have
+                $\apply{\apply{d}{\omega}}{\alpha}=
+                    \finiteSum{\ModuleAdditiveGroup{\apply{\apply{F}{\suc{p}}}{\alpha}}}{\suc{\suc{p}}}{
+                        \graphOnDomainOp{\suc{\suc{p}}}{q}{\AltSign{\apply{\apply{F}{\suc{p}}}{\alpha}}{q}{
+                                \apply{\apply{\apply{T}{p}}{(\alpha,q)}}{\apply{\omega}{\SimplexFace{p}{q}{\alpha}}}}}}$.
+        \begin{subproof}
+            Fix $\omega\in\carrier[C_0]$.
+            Let $v=\apply{d}{\omega}$.
+            $v=\graphOnDomainOp{I_1}{\alpha}{
+                \finiteSum{\ModuleAdditiveGroup{\apply{\apply{F}{\suc{p}}}{\alpha}}}{\suc{\suc{p}}}{
+                    \graphOnDomainOp{\suc{\suc{p}}}{q}{\AltSign{\apply{\apply{F}{\suc{p}}}{\alpha}}{q}{
+                        \apply{\apply{\apply{T}{p}}{(\alpha,q)}}{\apply{\omega}{\SimplexFace{p}{q}{\alpha}}}}}}}$ by \auto{ordered_cech_diff,logical_if_set_true,logical_graph_on_domain_apply}.
+            Show that for every $\alpha\in I_1$ we have $\apply{v}{\alpha}\in\apply{H_1}{\alpha}$.
+            \begin{subproof}
+                Fix $\alpha\in I_1$.
+                Let $N=\apply{\apply{F}{\suc{p}}}{\alpha}$ and $G_N=\ModuleAdditiveGroup{N}$.
+                $N$ is a left module over $A$ and $\apply{H_1}{\alpha}=\carrier[N]$ by \auto{is_simplicial_module_system,module_product_carrier_coordinate}.
+                Let $t=\graphOnDomainOp{\suc{\suc{p}}}{q}{\AltSign{N}{q}{
+                    \apply{\apply{\apply{T}{p}}{(\alpha,q)}}{\apply{\omega}{\SimplexFace{p}{q}{\alpha}}}}}$.
+                Show that $t\in\funs{\suc{\suc{p}}}{\carrier[N]}$.
+                \begin{subproof}
+                    Show that for every $q\in\Fin{\suc{\suc{p}}}$ we have
+                        $\AltSign{N}{q}{\apply{\apply{\apply{T}{p}}{(\alpha,q)}}{\apply{\omega}{\SimplexFace{p}{q}{\alpha}}}}\in\carrier[N]$.
+                    \begin{subproof}
+                        Fix $q\in\Fin{\suc{\suc{p}}}$.
+                        $q\in\naturals$ and $\SimplexFace{p}{q}{\alpha}\in I_0$ by \obv{nat_ordinal_order_helpers,simplex_face_props}.
+                        $\apply{\omega}{\SimplexFace{p}{q}{\alpha}}\in\carrier[\apply{\apply{F}{p}}{\SimplexFace{p}{q}{\alpha}}]$ by \auto{is_simplicial_module_system,product_module_carrier_dependent,dependent_product_coordinate,module_product_carrier_coordinate}.
+                        $\apply{\apply{\apply{T}{p}}{(\alpha,q)}}{\apply{\omega}{\SimplexFace{p}{q}{\alpha}}}\in\carrier[N]$ by \auto{is_simplicial_module_system,linear_map_apply_type}.
+                        Follows by \obv{module_is_commutative_group,alt_sign_laws}.
+                    \end{subproof}
+                    Follows by \auto{logical_graph_on_domain_type}.
+                \end{subproof}
+                $\apply{v}{\alpha}=\finiteSum{G_N}{\suc{\suc{p}}}{t}$ by \auto{logical_graph_on_domain_apply}.
+                Follows by \auto{finite_sum_is_finite_fold,monoid_finite_fold_canonical,module_additive_group_is_exact_commutative_group,commutative_group_is_group,group_is_monoid,commutative_group_commutative,module_additive_group_fields}.
+            \end{subproof}
+            $H_1$ is a function on $I_1$ by \auto{is_simplicial_module_system,product_monoid_carrier_family_type,module_additive_group_family_type,funs_is_function,funs}.
+            For every $\alpha\in I_1$ we have $\apply{v}{\alpha}\in\unions{\ran{H_1}}$ by \auto{indexed_family_member_union}.
+            $v\in\funs{I_1}{\unions{\ran{H_1}}}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+            $v\in\carrier[C_1]$ by \auto{dependent_product_iff,logical_graph_on_domain_function,funs_is_function,funs}.
+            Follows by \auto{logical_graph_on_domain_apply}.
+        \end{subproof}
+        $H_1$ is a function on $I_1$ by \auto{is_simplicial_module_system,product_monoid_carrier_family_type,module_additive_group_family_type,funs_is_function,funs}.
+        $d\in\funs{\carrier[C_0]}{\carrier[C_1]}$ by \auto{ordered_cech_diff,logical_if_set_true,logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        Show that for all $\omega_1,\omega_2\in\carrier[C_0]$ we have
+            $\apply{d}{\vectorAdd[C_0](\omega_1,\omega_2)}=\vectorAdd[C_1](\apply{d}{\omega_1},\apply{d}{\omega_2})$.
+        \begin{subproof}
+            Fix $\omega_1,\omega_2\in\carrier[C_0]$.
+            Show that for every $\alpha\in I_1$ we have
+                $\apply{\apply{d}{\vectorAdd[C_0](\omega_1,\omega_2)}}{\alpha}=
+                    \apply{\vectorAdd[C_1](\apply{d}{\omega_1},\apply{d}{\omega_2})}{\alpha}$.
+            \begin{subproof}
+                Fix $\alpha\in I_1$.
+                Let $N=\apply{\apply{F}{\suc{p}}}{\alpha}$ and $G_N=\ModuleAdditiveGroup{N}$.
+                $N$ is a left module over $A$ and $G_N$ is a commutative group and $G_N$ is a monoid and
+                    $\carrier[G_N]=\carrier[N]$ and $\mul[G_N]=\mul[N]$ by \auto{is_simplicial_module_system,module_additive_group_is_exact_commutative_group,commutative_group_is_group,group_is_monoid,module_additive_group_fields}.
+                Let $t_1=\graphOnDomainOp{\suc{\suc{p}}}{q}{\AltSign{N}{q}{
+                    \apply{\apply{\apply{T}{p}}{(\alpha,q)}}{\apply{\omega_1}{\SimplexFace{p}{q}{\alpha}}}}}$.
+                Let $t_2=\graphOnDomainOp{\suc{\suc{p}}}{q}{\AltSign{N}{q}{
+                    \apply{\apply{\apply{T}{p}}{(\alpha,q)}}{\apply{\omega_2}{\SimplexFace{p}{q}{\alpha}}}}}$.
+                Let $t_3=\graphOnDomainOp{\suc{\suc{p}}}{q}{\AltSign{N}{q}{
+                    \apply{\apply{\apply{T}{p}}{(\alpha,q)}}{\apply{\vectorAdd[C_0](\omega_1,\omega_2)}{\SimplexFace{p}{q}{\alpha}}}}}$.
+                Show that $t_1\in\funs{\suc{\suc{p}}}{\carrier[N]}$ and $t_2\in\funs{\suc{\suc{p}}}{\carrier[N]}$ and
+                    $t_3=\monoidPointwiseMul{G_N}{\suc{\suc{p}}}{t_1}{t_2}$.
+                \begin{subproof}
+                    Show that for every $q\in\Fin{\suc{\suc{p}}}$ we have
+                        $\apply{t_1}{q}\in\carrier[N]$ and $\apply{t_2}{q}\in\carrier[N]$ and
+                        $\apply{t_3}{q}=\mul[G_N](\apply{t_1}{q},\apply{t_2}{q})$.
+                    \begin{subproof}
+                        Fix $q\in\Fin{\suc{\suc{p}}}$.
+                        $q\in\naturals$ and $\SimplexFace{p}{q}{\alpha}\in I_0$ by \obv{nat_ordinal_order_helpers,simplex_face_props}.
+                        Let $\beta=\SimplexFace{p}{q}{\alpha}$ and $\psi=\apply{\apply{T}{p}}{(\alpha,q)}$.
+                        $\apply{\omega_1}{\beta}\in\carrier[\apply{\apply{F}{p}}{\beta}]$ and
+                            $\apply{\omega_2}{\beta}\in\carrier[\apply{\apply{F}{p}}{\beta}]$ by \auto{is_simplicial_module_system,product_module_carrier_dependent,dependent_product_coordinate,module_product_carrier_coordinate}.
+                        $\apply{\vectorAdd[C_0](\omega_1,\omega_2)}{\beta}=
+                            \vectorAdd[\apply{\apply{F}{p}}{\beta}](\apply{\omega_1}{\beta},\apply{\omega_2}{\beta})$ by \auto{is_simplicial_module_system,product_module_add_coordinate}.
+                        $\apply{\psi}{\apply{\vectorAdd[C_0](\omega_1,\omega_2)}{\beta}}=
+                            \vectorAdd[N](\apply{\psi}{\apply{\omega_1}{\beta}},\apply{\psi}{\apply{\omega_2}{\beta}})$ by \auto{is_simplicial_module_system,linear_map_addition}.
+                        $\apply{\psi}{\apply{\omega_1}{\beta}}\in\carrier[N]$ and
+                            $\apply{\psi}{\apply{\omega_2}{\beta}}\in\carrier[N]$ by \auto{is_simplicial_module_system,linear_map_apply_type}.
+                        $\apply{t_1}{q}=\AltSign{N}{q}{\apply{\psi}{\apply{\omega_1}{\beta}}}$ and
+                            $\apply{t_2}{q}=\AltSign{N}{q}{\apply{\psi}{\apply{\omega_2}{\beta}}}$ and
+                            $\apply{t_3}{q}=\AltSign{N}{q}{\vectorAdd[N](\apply{\psi}{\apply{\omega_1}{\beta}},\apply{\psi}{\apply{\omega_2}{\beta}})}$ by \auto{logical_graph_on_domain_apply}.
+                        Follows by \auto{module_is_commutative_group,alt_sign_laws}.
+                    \end{subproof}
+                    $t_1\in\funs{\suc{\suc{p}}}{\carrier[N]}$ and $t_2\in\funs{\suc{\suc{p}}}{\carrier[N]}$ and
+                        $t_3\in\funs{\suc{\suc{p}}}{\carrier[N]}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+                    Follows by \auto{monoid_pointwise_mul_type,monoid_pointwise_mul_apply,typed_functions_equal_from_agreement,monoid_is_magma}.
+                \end{subproof}
+                $\vectorAdd[C_0](\omega_1,\omega_2)\in\carrier[C_0]$ by \obv{module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+                $\apply{\apply{d}{\vectorAdd[C_0](\omega_1,\omega_2)}}{\alpha}=\finiteSum{G_N}{\suc{\suc{p}}}{t_3}$ by \auto.
+                $\apply{\vectorAdd[C_1](\apply{d}{\omega_1},\apply{d}{\omega_2})}{\alpha}=
+                    \mul[G_N](\finiteSum{G_N}{\suc{\suc{p}}}{t_1},\finiteSum{G_N}{\suc{\suc{p}}}{t_2})$ by \auto{is_simplicial_module_system,product_module_add_coordinate,funs_type_apply}.
+                $\finiteSum{G_N}{\suc{\suc{p}}}{t_3}=
+                    \mul[G_N](\finiteSum{G_N}{\suc{\suc{p}}}{t_1},\finiteSum{G_N}{\suc{\suc{p}}}{t_2})$ by \auto{finite_sum_is_finite_fold,monoid_finite_fold_pointwise_mul,commutative_group_commutative}.
+                Follows by \auto.
+            \end{subproof}
+            $\vectorAdd[C_0](\omega_1,\omega_2)\in\carrier[C_0]$ by \obv{module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+            $\apply{d}{\vectorAdd[C_0](\omega_1,\omega_2)}\in\carrier[C_1]$ and
+                $\vectorAdd[C_1](\apply{d}{\omega_1},\apply{d}{\omega_2})\in\carrier[C_1]$ by \auto{funs_type_apply,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+            Follows by \auto{dependent_product_extensionality}.
+        \end{subproof}
+        Show that for every $a\in\carrier[A]$ we have for every $\omega\in\carrier[C_0]$ we have
+            $\apply{d}{a\bullet_{C_0}\omega}=a\bullet_{C_1}\apply{d}{\omega}$.
+        \begin{subproof}
+            Fix $a\in\carrier[A]$.
+            Fix $\omega\in\carrier[C_0]$.
+            Show that for every $\alpha\in I_1$ we have
+                $\apply{\apply{d}{a\bullet_{C_0}\omega}}{\alpha}=\apply{a\bullet_{C_1}\apply{d}{\omega}}{\alpha}$.
+            \begin{subproof}
+                Fix $\alpha\in I_1$.
+                Let $N=\apply{\apply{F}{\suc{p}}}{\alpha}$ and $G_N=\ModuleAdditiveGroup{N}$.
+                $N$ is a left module over $A$ and $G_N$ is a commutative group and $G_N$ is a monoid and
+                    $\carrier[G_N]=\carrier[N]$ and $\mul[G_N]=\mul[N]$ and $\neutral[G_N]=\vectorZero[N]$ by \auto{is_simplicial_module_system,module_additive_group_is_exact_commutative_group,commutative_group_is_group,group_is_monoid,module_additive_group_fields}.
+                Let $t_1=\graphOnDomainOp{\suc{\suc{p}}}{q}{\AltSign{N}{q}{
+                    \apply{\apply{\apply{T}{p}}{(\alpha,q)}}{\apply{\omega}{\SimplexFace{p}{q}{\alpha}}}}}$.
+                Let $t_2=\graphOnDomainOp{\suc{\suc{p}}}{q}{\AltSign{N}{q}{
+                    \apply{\apply{\apply{T}{p}}{(\alpha,q)}}{\apply{a\bullet_{C_0}\omega}{\SimplexFace{p}{q}{\alpha}}}}}$.
+                Let $s_c=\graphOnDomainOp{\carrier[N]}{x}{a\bullet_{N}x}$.
+                $s_c\in\funs{\carrier[G_N]}{\carrier[G_N]}$ by \auto{logical_graph_on_domain_type,module_scalar_type}.
+                For all $x,y\in\carrier[G_N]$ we have $\apply{s_c}{\mul[G_N](x,y)}=\mul[G_N](\apply{s_c}{x},\apply{s_c}{y})$ by \auto{logical_graph_on_domain_apply,module_scalar_vector_distributive,monoid_is_magma,magma_welldef}.
+                $\apply{s_c}{\neutral[G_N]}=\neutral[G_N]$ by \auto{logical_graph_on_domain_apply,module_scalar_vector_zero,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+                $s_c$ is a monoid homomorphism from $G_N$ to $G_N$ by \auto{monoid_hom,magma_hom,monoid_is_magma}.
+                Show that $t_1\in\funs{\suc{\suc{p}}}{\carrier[N]}$ and $t_2=s_c\circ t_1$.
+                \begin{subproof}
+                    Show that for every $q\in\Fin{\suc{\suc{p}}}$ we have
+                        $\apply{t_1}{q}\in\carrier[N]$ and $\apply{t_2}{q}=a\bullet_{N}\apply{t_1}{q}$.
+                    \begin{subproof}
+                        Fix $q\in\Fin{\suc{\suc{p}}}$.
+                        $q\in\naturals$ and $\SimplexFace{p}{q}{\alpha}\in I_0$ by \obv{nat_ordinal_order_helpers,simplex_face_props}.
+                        Let $\beta=\SimplexFace{p}{q}{\alpha}$ and $\psi=\apply{\apply{T}{p}}{(\alpha,q)}$.
+                        $\apply{\omega}{\beta}\in\carrier[\apply{\apply{F}{p}}{\beta}]$ by \auto{is_simplicial_module_system,product_module_carrier_dependent,dependent_product_coordinate,module_product_carrier_coordinate}.
+                        $\apply{a\bullet_{C_0}\omega}{\beta}=a\bullet_{\apply{\apply{F}{p}}{\beta}}\apply{\omega}{\beta}$ by \auto{is_simplicial_module_system,product_module_scalar_coordinate}.
+                        $\apply{\psi}{\apply{a\bullet_{C_0}\omega}{\beta}}=a\bullet_{N}\apply{\psi}{\apply{\omega}{\beta}}$ by \auto{is_simplicial_module_system,linear_map_scalar}.
+                        Follows by \auto{logical_graph_on_domain_apply,is_simplicial_module_system,linear_map_apply_type,module_is_commutative_group,alt_sign_laws,alt_sign_hom_and_sum}.
+                    \end{subproof}
+                    $t_1\in\funs{\suc{\suc{p}}}{\carrier[N]}$ and $t_2\in\funs{\suc{\suc{p}}}{\carrier[N]}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,module_scalar_type}.
+                    Follows by \auto{funs_circ,monoid_hom_type,typed_functions_equal_from_agreement,circ_apply,funs_is_function,funs_elim,funs_ran,funs_type_apply,logical_graph_on_domain_apply}.
+                \end{subproof}
+                $a\bullet_{C_0}\omega\in\carrier[C_0]$ by \obv{module_scalar_type}.
+                $\apply{\apply{d}{a\bullet_{C_0}\omega}}{\alpha}=\finiteSum{G_N}{\suc{\suc{p}}}{t_2}$ by \auto.
+                $\apply{a\bullet_{C_1}\apply{d}{\omega}}{\alpha}=\apply{s_c}{\finiteSum{G_N}{\suc{\suc{p}}}{t_1}}$ by \auto{is_simplicial_module_system,product_module_scalar_coordinate,funs_type_apply,logical_graph_on_domain_apply,finite_sum_is_finite_fold,monoid_finite_fold_canonical,commutative_group_commutative}.
+                $\apply{s_c}{\finiteSum{G_N}{\suc{\suc{p}}}{t_1}}=\finiteSum{G_N}{\suc{\suc{p}}}{t_2}$ by \auto{finite_sum_is_finite_fold,monoid_hom_preserves_finite_fold,commutative_group_commutative}.
+                Follows by \auto.
+            \end{subproof}
+            $a\bullet_{C_0}\omega\in\carrier[C_0]$ by \obv{module_scalar_type}.
+            $\apply{d}{a\bullet_{C_0}\omega}\in\carrier[C_1]$ and $a\bullet_{C_1}\apply{d}{\omega}\in\carrier[C_1]$ by \auto{funs_type_apply,module_scalar_type}.
+            Follows by \auto{dependent_product_extensionality}.
+        \end{subproof}
+        $d$ is a linear map from $C_0$ to $C_1$ over $A$ by \auto{linear_map_expanded_iff}.
+        Follows by \auto{mod_cat_ops,mod_cat_fields}.
+    \end{subproof}
+    Show that for every $p\in\Integers$ we have
+        $\CatComp{B}{\CochainD{K}{\ZSucc{p}}}{\CochainD{K}{p}}=
+            \MorZero{B}{\CochainAt{K}{p}}{\CochainAt{K}{\ZSucc{\ZSucc{p}}}}$.
+    \begin{subproof}
+        Fix $p\in\Integers$.
+        $\ZSucc{p}\in\Integers$ and $\ZSucc{\ZSucc{p}}\in\Integers$ by \obv{z_succ_pred_laws}.
+        \begin{byCase}
+            \caseOf{$p\notin\naturals$.}
+                Follows by \obv{cat_comp_zero_right}.
+            \caseOf{$p\in\naturals$.}
+                $\ZSucc{p}=\suc{p}$ and $\ZSucc{\ZSucc{p}}=\suc{\suc{p}}$ and
+                    $\suc{p}\in\naturals$ and $\suc{\suc{p}}\in\naturals$ and $\suc{\suc{\suc{p}}}\in\naturals$ by \obv{z_succ_natural,omega_successor}.
+                Let $C_0=\CochainAt{K}{p}$ and $C_1=\CochainAt{K}{\suc{p}}$.
+                Let $C_2=\CochainAt{K}{\suc{\suc{p}}}$ and $I_2=\OrderedSimplices{I}{R}{\suc{\suc{p}}}$.
+                Let $d_0=\CochainD{K}{p}$ and $d_1=\CochainD{K}{\suc{p}}$.
+                $C_2=\ProductModule{A}{I_2}{\apply{F}{\suc{\suc{p}}}}$ by \obv{ordered_cech_obj,logical_if_set_true}.
+                Show that for every $\omega\in\carrier[C_0]$ we have $\apply{d_1}{\apply{d_0}{\omega}}=\vectorZero[C_2]$.
+                \begin{subproof}
+                    Fix $\omega\in\carrier[C_0]$.
+                    $\apply{d_0}{\omega}\in\carrier[C_1]$ and $\apply{d_1}{\apply{d_0}{\omega}}\in\carrier[C_2]$ and
+                        $\vectorZero[C_2]\in\carrier[C_2]$ by \auto{mod_cat_ops,mod_cat_fields,linear_map_apply_type,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+                    Show that for every $\alpha\in I_2$ we have
+                        $\apply{\apply{d_1}{\apply{d_0}{\omega}}}{\alpha}=\apply{\vectorZero[C_2]}{\alpha}$.
+                    \begin{subproof}
+                        Fix $\alpha\in I_2$.
+                        Let $N=\apply{\apply{F}{\suc{\suc{p}}}}{\alpha}$ and $G_N=\ModuleAdditiveGroup{N}$.
+                        $N$ is a left module over $A$ and $G_N$ is a commutative group and $G_N$ is a monoid and
+                            $\carrier[G_N]=\carrier[N]$ and $\neutral[G_N]=\vectorZero[N]$ by \auto{is_simplicial_module_system,module_additive_group_is_exact_commutative_group,commutative_group_is_group,group_is_monoid,module_additive_group_fields}.
+                        $\apply{\vectorZero[C_2]}{\alpha}=\vectorZero[N]$ by \auto{is_simplicial_module_system,product_module_fields,product_group_neutral_coordinate,module_additive_group_family_type,module_additive_group_family_apply,module_additive_group_fields}.
+                        Let $n=\suc{\suc{p}}$.
+                        $n$ is finite by \auto{id_elem_bijections,finite}.
+                        Let $H=\graphOnDomainOp{\suc{n}\times n}{w}{
+                            \apply{\apply{\apply{T}{\suc{p}}}{(\alpha,\fst{w})}}{
+                                \apply{\apply{\apply{T}{p}}{(\SimplexFace{\suc{p}}{\fst{w}}{\alpha},\snd{w})}}{
+                                    \apply{\omega}{\SimplexFace{p}{\snd{w}}{\SimplexFace{\suc{p}}{\fst{w}}{\alpha}}}}}}$.
+                        Show that $H\in\funs{\suc{n}\times n}{\carrier[G_N]}$ and
+                            for all $r_1,s\in\Fin{n}$ such that $r_1\natLe s$ we have
+                                $\apply{H}{(\suc{s},r_1)}=\apply{H}{(r_1,s)}$.
+                        \begin{subproof}
+                            Show that for every $w\in\suc{n}\times n$ we have $\apply{H}{w}\in\carrier[N]$.
+                            \begin{subproof}
+                                Fix $w\in\suc{n}\times n$.
+                                Take $r_2,r_1$ such that $r_2\in\Fin{\suc{n}}$ and $r_1\in\Fin{n}$ and $w=(r_2,r_1)$ by \obv{times}.
+                                $\fst{w}=r_2$ and $\snd{w}=r_1$ by \obv{fst_eq,snd_eq}.
+                                Let $\beta=\SimplexFace{\suc{p}}{r_2}{\alpha}$ and $\gamma=\SimplexFace{p}{r_1}{\beta}$.
+                                $\beta\in\OrderedSimplices{I}{R}{\suc{p}}$ and $\gamma\in\OrderedSimplices{I}{R}{p}$ by \obv{simplex_face_props}.
+                                $\apply{\omega}{\gamma}\in\carrier[\apply{\apply{F}{p}}{\gamma}]$ by \auto{is_simplicial_module_system,ordered_cech_obj,logical_if_set_true,product_module_carrier_dependent,dependent_product_coordinate,module_product_carrier_coordinate}.
+                                Follows by \auto{logical_graph_on_domain_apply,is_simplicial_module_system,linear_map_apply_type}.
+                            \end{subproof}
+                            $H\in\funs{\suc{n}\times n}{\carrier[G_N]}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+                            Show that for all $r_1,s\in\Fin{n}$ such that $r_1\natLe s$ we have
+                                $\apply{H}{(\suc{s},r_1)}=\apply{H}{(r_1,s)}$.
+                            \begin{subproof}
+                                Fix $r_1,s\in\Fin{n}$.
+                                Assume $r_1\natLe s$.
+                                $r_1\in\Fin{\suc{n}}$ and $\suc{s}\in\Fin{\suc{n}}$ by \obv{suc_iff,nat_ordinal_order_helpers}.
+                                Let $\gamma=\SimplexFace{p}{r_1}{\SimplexFace{\suc{p}}{\suc{s}}{\alpha}}$.
+                                $\gamma=\SimplexFace{p}{s}{\SimplexFace{\suc{p}}{r_1}{\alpha}}$ by \obv{simplex_face_simplicial_id}.
+                                $\gamma\in\OrderedSimplices{I}{R}{p}$ by \obv{simplex_face_props}.
+                                $\apply{\omega}{\gamma}\in\carrier[\apply{\apply{F}{p}}{\gamma}]$ by \auto{is_simplicial_module_system,ordered_cech_obj,logical_if_set_true,product_module_carrier_dependent,dependent_product_coordinate,module_product_carrier_coordinate}.
+                                $\apply{\apply{T}{\suc{p}}}{(\alpha,\suc{s})}\circ\apply{\apply{T}{p}}{(\SimplexFace{\suc{p}}{\suc{s}}{\alpha},r_1)}=
+                                    \apply{\apply{T}{\suc{p}}}{(\alpha,r_1)}\circ\apply{\apply{T}{p}}{(\SimplexFace{\suc{p}}{r_1}{\alpha},s)}$ by \auto{is_simplicial_module_system}.
+                                $\apply{H}{(\suc{s},r_1)}=
+                                    \apply{\apply{\apply{T}{\suc{p}}}{(\alpha,\suc{s})}\circ
+                                        \apply{\apply{T}{p}}{(\SimplexFace{\suc{p}}{\suc{s}}{\alpha},r_1)}}{\apply{\omega}{\gamma}}$ by \auto{logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq,is_simplicial_module_system,simplex_face_props,linear_map_type,circ_apply,funs_is_function,funs_elim,funs_ran}.
+                                Let $\phi_1=\apply{\apply{T}{\suc{p}}}{(\alpha,r_1)}$ and
+                                    $\phi_2=\apply{\apply{T}{p}}{(\SimplexFace{\suc{p}}{r_1}{\alpha},s)}$.
+                                $\apply{\phi_2}{\apply{\omega}{\gamma}}\in\carrier[\apply{\apply{F}{\suc{p}}}{\SimplexFace{\suc{p}}{r_1}{\alpha}}]$ by \auto{is_simplicial_module_system,simplex_face_props,linear_map_apply_type}.
+                                $\apply{H}{(r_1,s)}=\apply{\phi_1}{\apply{\phi_2}{\apply{\omega}{\gamma}}}$ by \auto{logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq}.
+                                $\apply{H}{(r_1,s)}=\apply{\phi_1\circ\phi_2}{\apply{\omega}{\gamma}}$ by \auto{is_simplicial_module_system,simplex_face_props,linear_map_type,circ_apply,funs_is_function,funs_elim,funs_ran}.
+                                Follows by \auto.
+                            \end{subproof}
+                            Follows by \auto.
+                        \end{subproof}
+                        Show that for every $r_2\in\Fin{\suc{n}}$ we have
+                            $\apply{\apply{\apply{T}{\suc{p}}}{(\alpha,r_2)}}{\apply{\apply{d_0}{\omega}}{\SimplexFace{\suc{p}}{r_2}{\alpha}}}=
+                                \finiteSum{G_N}{n}{\graphOnDomainOp{n}{r_1}{\AltSign{G_N}{r_1}{\apply{H}{(r_2,r_1)}}}}$.
+                        \begin{subproof}
+                            Fix $r_2\in\Fin{\suc{n}}$.
+                            Let $\beta=\SimplexFace{\suc{p}}{r_2}{\alpha}$ and $N_b=\apply{\apply{F}{\suc{p}}}{\beta}$.
+                            $\beta\in\OrderedSimplices{I}{R}{\suc{p}}$ and $N_b$ is a left module over $A$ by \auto{simplex_face_props,is_simplicial_module_system}.
+                            Let $\psi=\apply{\apply{T}{\suc{p}}}{(\alpha,r_2)}$.
+                            $\psi$ is a linear map from $N_b$ to $N$ over $A$ and
+                                $\groupHom{\psi}{\ModuleAdditiveGroup{N_b}}{G_N}$ and
+                                $\psi$ is a monoid homomorphism from $\ModuleAdditiveGroup{N_b}$ to $G_N$ by \auto{is_simplicial_module_system,linear_map_is_additive_group_hom,group_hom_is_monoid_hom}.
+                            Let $t_b=\graphOnDomainOp{n}{r_1}{\AltSign{N_b}{r_1}{
+                                \apply{\apply{\apply{T}{p}}{(\beta,r_1)}}{\apply{\omega}{\SimplexFace{p}{r_1}{\beta}}}}}$.
+                            Let $t_N=\graphOnDomainOp{n}{r_1}{\AltSign{G_N}{r_1}{\apply{H}{(r_2,r_1)}}}$.
+                            Show that $t_b\in\funs{n}{\carrier[N_b]}$ and $\psi\circ t_b=t_N$.
+                            \begin{subproof}
+                                Show that for every $r_1\in\Fin{n}$ we have
+                                    $\apply{t_b}{r_1}\in\carrier[N_b]$ and $\apply{\psi}{\apply{t_b}{r_1}}=\apply{t_N}{r_1}$.
+                                \begin{subproof}
+                                    Fix $r_1\in\Fin{n}$.
+                                    $r_1\in\naturals$ and $\SimplexFace{p}{r_1}{\beta}\in\OrderedSimplices{I}{R}{p}$ by \obv{nat_ordinal_order_helpers,simplex_face_props}.
+                                    $\apply{\omega}{\SimplexFace{p}{r_1}{\beta}}\in\carrier[\apply{\apply{F}{p}}{\SimplexFace{p}{r_1}{\beta}}]$ by \auto{is_simplicial_module_system,ordered_cech_obj,logical_if_set_true,product_module_carrier_dependent,dependent_product_coordinate,module_product_carrier_coordinate}.
+                                    $\apply{\apply{\apply{T}{p}}{(\beta,r_1)}}{\apply{\omega}{\SimplexFace{p}{r_1}{\beta}}}\in\carrier[N_b]$ by \auto{is_simplicial_module_system,linear_map_apply_type}.
+                                    $\apply{H}{(r_2,r_1)}=\apply{\psi}{\apply{\apply{\apply{T}{p}}{(\beta,r_1)}}{\apply{\omega}{\SimplexFace{p}{r_1}{\beta}}}}$ by \auto{logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq}.
+                                    $\apply{\psi}{\AltSign{N_b}{r_1}{\apply{\apply{\apply{T}{p}}{(\beta,r_1)}}{\apply{\omega}{\SimplexFace{p}{r_1}{\beta}}}}}=
+                                        \AltSign{G_N}{r_1}{\apply{H}{(r_2,r_1)}}$ by \auto{alt_sign_hom_and_sum,module_additive_group_is_exact_commutative_group,module_additive_group_fields,alt_sign}.
+                                    Follows by \auto{logical_graph_on_domain_apply,module_is_commutative_group,alt_sign_laws}.
+                                \end{subproof}
+                                $t_b\in\funs{n}{\carrier[N_b]}$ and $t_N\in\funs{n}{\carrier[G_N]}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,linear_map_apply_type}.
+                                Follows by \auto{funs_circ,linear_map_type,typed_functions_equal_from_agreement,circ_apply,funs_is_function,funs_elim,funs_ran,funs_type_apply}.
+                            \end{subproof}
+                            $\carrier[\ModuleAdditiveGroup{N_b}]=\carrier[N_b]$ and
+                                $\apply{\apply{d_0}{\omega}}{\beta}=\finiteSum{\ModuleAdditiveGroup{N_b}}{n}{t_b}$ by \auto{module_additive_group_fields}.
+                            $\apply{\psi}{\finiteSum{\ModuleAdditiveGroup{N_b}}{n}{t_b}}=\finiteSum{G_N}{n}{\psi\circ t_b}$ by \auto{finite_sum_is_finite_fold,monoid_hom_preserves_finite_fold,module_additive_group_is_exact_commutative_group,commutative_group_is_group,group_is_monoid,commutative_group_commutative}.
+                            Follows by \auto.
+                        \end{subproof}
+                        $\apply{d_0}{\omega}\in\carrier[C_1]$ by \auto{mod_cat_ops,mod_cat_fields,linear_map_apply_type}.
+                        Let $s_L=\graphOnDomainOp{\suc{n}}{r_2}{\AltSign{N}{r_2}{
+                            \apply{\apply{\apply{T}{\suc{p}}}{(\alpha,r_2)}}{\apply{\apply{d_0}{\omega}}{\SimplexFace{\suc{p}}{r_2}{\alpha}}}}}$.
+                        Let $s_R=\graphOnDomainOp{\suc{n}}{r_2}{\AltSign{G_N}{r_2}{
+                            \finiteSum{G_N}{n}{\graphOnDomainOp{n}{r_1}{\AltSign{G_N}{r_1}{\apply{H}{(r_2,r_1)}}}}}}$.
+                        $\apply{\apply{d_1}{\apply{d_0}{\omega}}}{\alpha}=\finiteSum{G_N}{\suc{n}}{s_L}$ by \auto.
+                        Show that $s_L=s_R$.
+                        \begin{subproof}
+                            Show that for every $r_2\in\Fin{\suc{n}}$ we have
+                                $\apply{s_L}{r_2}=\apply{s_R}{r_2}$ and $\apply{s_R}{r_2}\in\carrier[G_N]$.
+                            \begin{subproof}
+                                Fix $r_2\in\Fin{\suc{n}}$.
+                                $r_2\in\naturals$ by \obv{nat_ordinal_order_helpers}.
+                                Let $t_r=\graphOnDomainOp{n}{r_1}{\AltSign{G_N}{r_1}{\apply{H}{(r_2,r_1)}}}$.
+                                For every $r_1\in\Fin{n}$ we have $r_1\in\naturals$ and $(r_2,r_1)\in\suc{n}\times n$ by \auto{naturals_is_transitive_set,transitiveset,times_tuple_intro}.
+                                For every $r_1\in\Fin{n}$ we have $\AltSign{G_N}{r_1}{\apply{H}{(r_2,r_1)}}\in\carrier[G_N]$ by \auto{funs_type_apply,alt_sign_laws}.
+                                $t_r\in\funs{n}{\carrier[G_N]}$ by \auto{logical_graph_on_domain_type}.
+                                $\finiteSum{G_N}{n}{t_r}\in\carrier[G_N]$ by \auto{finite_sum_is_finite_fold,monoid_finite_fold_canonical,commutative_group_commutative}.
+                                $\apply{s_L}{r_2}=\AltSign{N}{r_2}{\finiteSum{G_N}{n}{t_r}}$ and
+                                    $\apply{s_R}{r_2}=\AltSign{G_N}{r_2}{\finiteSum{G_N}{n}{t_r}}$ by \auto{logical_graph_on_domain_apply}.
+                                $\AltSign{N}{r_2}{\finiteSum{G_N}{n}{t_r}}=\AltSign{G_N}{r_2}{\finiteSum{G_N}{n}{t_r}}$ by \obv{alt_sign,module_additive_group_fields}.
+                                Follows by \auto{alt_sign_laws}.
+                            \end{subproof}
+                            $s_L\in\funs{\suc{n}}{\carrier[G_N]}$ and $s_R\in\funs{\suc{n}}{\carrier[G_N]}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+                            Follows by \obv{typed_functions_equal_from_agreement}.
+                        \end{subproof}
+                        $\apply{\apply{d_1}{\apply{d_0}{\omega}}}{\alpha}=\finiteSum{G_N}{\suc{n}}{s_R}$ by \auto.
+                        Follows by \obv{alt_sign_simplicial_double_sum_zero}.
+                    \end{subproof}
+                    Let $H_2=\productMonoidCarrierFamily{\OrderedSimplices{I}{R}{\suc{\suc{p}}}}{
+                        \moduleAdditiveGroupFamily{\OrderedSimplices{I}{R}{\suc{\suc{p}}}}{\apply{F}{\suc{\suc{p}}}}}$.
+                    $H_2$ is a function on $\OrderedSimplices{I}{R}{\suc{\suc{p}}}$ and
+                        $\carrier[C_2]=\dependentProduct{\OrderedSimplices{I}{R}{\suc{\suc{p}}}}{H_2}$ by \auto{is_simplicial_module_system,ordered_cech_obj,logical_if_set_true,product_module_carrier_dependent,product_monoid_carrier_family_type,module_additive_group_family_type,funs_is_function,funs}.
+                    $\apply{d_1}{\apply{d_0}{\omega}}\in\carrier[C_2]$ and $\vectorZero[C_2]\in\carrier[C_2]$ by \auto{mod_cat_ops,mod_cat_fields,linear_map_apply_type,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+                    Follows by \auto{dependent_product_extensionality}.
+                \end{subproof}
+                $\CatComp{B}{d_1}{d_0}=d_1\circ d_0$ and $\MorZero{B}{C_0}{C_2}=\carrier[C_0]\times\{\vectorZero[C_2]\}$ by \auto{mod_cat_ops,mod_cat_fields}.
+                For every $\omega\in\carrier[C_0]$ we have
+                    $\apply{d_1\circ d_0}{\omega}=\apply{\carrier[C_0]\times\{\vectorZero[C_2]\}}{\omega}$ by \auto{mod_cat_ops,mod_cat_fields,linear_map_type,circ_apply,funs_is_function,funs_elim,funs_ran,constant_graph_application}.
+                Follows by \auto{mod_cat_ops,mod_cat_fields,linear_map_type,funs_circ,constant_graph_type,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type,funs_intro,funs_elim,constant_graph_application,typed_functions_equal_from_agreement}.
+        \end{byCase}
+    \end{subproof}
+    $K$ is a cochain complex record by \obv{ordered_cech_complex,cochain_complex_on_fields}.
+    $K$ is a cochain complex in $B$ by \auto{is_cochain_complex}.
+    For every $p\in\Integers$ such that $p\notin\naturals$ we have $\CochainAt{K}{p}=\ZeroModule{A}$ by \auto{ordered_cech_obj,zero_module,logical_if_set_false}.
+    Follows by \auto{natural_is_integer}.
+\end{proof}
+
+\subsection{Contraction by insertion}
+
+Inserting one vertex into each ordered list reverses one step of the
+differential. Terms involving a different vertex cancel in pairs.
+
+\begin{lemma}[A contracting homotopy by insertion]\label{ordered_cech_homotopy_step}
+    Suppose $F$ is a simplicial module system with transitions $T$ over $A$ on $I$ ordered by $R$.
+    Let $p\in\naturals$ and $k\in I$.
+    Let $c\in\carrier[A]$.
+    Let $C_0=\OrderedCechObj{A}{I}{R}{F}{p}$ and $C_1=\OrderedCechObj{A}{I}{R}{F}{\suc{p}}$.
+    Let $C_2=\OrderedCechObj{A}{I}{R}{F}{\suc{\suc{p}}}$.
+    Let $d_0=\OrderedCechDiff{A}{I}{R}{F}{T}{p}$ and $d_1=\OrderedCechDiff{A}{I}{R}{F}{T}{\suc{p}}$.
+    Let $\omega\in\carrier[C_1]$ and $u\in\carrier[C_0]$.
+    Suppose for every $\alpha\in\OrderedSimplices{I}{R}{p}$ we have
+    \begin{itemize}
+        \item if $k\in\ran{\alpha}$ then $\apply{u}{\alpha}=\vectorZero[\apply{\apply{F}{p}}{\alpha}]$
+        \item if $k\notin\ran{\alpha}$ then
+            $\apply{\apply{\apply{T}{p}}{(\SimplexInsert{I}{R}{p}{k}{\alpha},\SimplexInsertPos{I}{R}{p}{k}{\alpha})}}{\apply{u}{\alpha}}=
+                \AltSign{\apply{\apply{F}{\suc{p}}}{\SimplexInsert{I}{R}{p}{k}{\alpha}}}{\SimplexInsertPos{I}{R}{p}{k}{\alpha}}{
+                    c\bullet_{\apply{\apply{F}{\suc{p}}}{\SimplexInsert{I}{R}{p}{k}{\alpha}}}\apply{\omega}{\SimplexInsert{I}{R}{p}{k}{\alpha}}}$
+    \end{itemize}.
+    Then for every $\beta\in\OrderedSimplices{I}{R}{\suc{p}}$ we have
+    \begin{enumerate}
+        \item if $k\in\ran{\beta}$ then
+            $\apply{\apply{d_0}{u}}{\beta}=c\bullet_{\apply{\apply{F}{\suc{p}}}{\beta}}\apply{\omega}{\beta}$
+        \item if $k\notin\ran{\beta}$ and $\apply{\apply{d_1}{\omega}}{\SimplexInsert{I}{R}{\suc{p}}{k}{\beta}}=
+            \vectorZero[\apply{\apply{F}{\suc{\suc{p}}}}{\SimplexInsert{I}{R}{\suc{p}}{k}{\beta}}]$ then
+            $\apply{\apply{\apply{T}{\suc{p}}}{(\SimplexInsert{I}{R}{\suc{p}}{k}{\beta},\SimplexInsertPos{I}{R}{\suc{p}}{k}{\beta})}}{
+                \apply{\apply{d_0}{u}}{\beta}}=
+            \apply{\apply{\apply{T}{\suc{p}}}{(\SimplexInsert{I}{R}{\suc{p}}{k}{\beta},\SimplexInsertPos{I}{R}{\suc{p}}{k}{\beta})}}{
+                c\bullet_{\apply{\apply{F}{\suc{p}}}{\beta}}\apply{\omega}{\beta}}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $A$ is a ring and $R$ is a strict linear order on $I$ by \obv{is_simplicial_module_system}.
+    $\suc{p}\in\naturals$ and $\suc{\suc{p}}\in\naturals$ and $\suc{\suc{\suc{p}}}\in\naturals$ by \obv{omega_successor}.
+    $\suc{\suc{p}}$ is finite and $\suc{\suc{\suc{p}}}$ is finite by \auto{id_elem_bijections,finite}.
+    Let $S_0=\repl{\naturals}{\fun{j:\Set}{\OrderedCechObj{A}{I}{R}{F}{j}}}$.
+    Let $U=\ModUniverse{A}{S_0}$.
+    $S_0\in U$ and $U$ is a module universe over $A$ by \obv{every_set_in_module_universe}.
+    $U$ is \in-transitive by \obv{module_universe,cartesian_universe}.
+    For every $j\in\naturals$ we have $\OrderedCechObj{A}{I}{R}{F}{j}\in U$ by \auto{transitiveset}.
+    Fix $\beta\in\OrderedSimplices{I}{R}{\suc{p}}$.
+    Let $N=\apply{\apply{F}{\suc{p}}}{\beta}$ and $G_N=\ModuleAdditiveGroup{N}$.
+    $N$ is a left module over $A$ and $G_N$ is a commutative group and $G_N$ is a monoid and
+        $\carrier[G_N]=\carrier[N]$ and $\mul[G_N]=\mul[N]$ and $\neutral[G_N]=\vectorZero[N]$ by \auto{is_simplicial_module_system,module_additive_group_is_exact_commutative_group,commutative_group_is_group,group_is_monoid,module_additive_group_fields}.
+    $\apply{\omega}{\beta}\in\carrier[N]$ by \auto{is_simplicial_module_system,ordered_cech_obj,logical_if_set_true,product_module_carrier_dependent,dependent_product_coordinate,module_product_carrier_coordinate}.
+    Let $n=\suc{\suc{p}}$.
+    Let $t_u=\graphOnDomainOp{n}{q}{\AltSign{N}{q}{
+        \apply{\apply{\apply{T}{p}}{(\beta,q)}}{\apply{u}{\SimplexFace{p}{q}{\beta}}}}}$.
+    $\apply{\apply{d_0}{u}}{\beta}=\finiteSum{G_N}{n}{t_u}$ by \auto{ordered_cech_is_cochain_complex}.
+    Show that $t_u\in\funs{n}{\carrier[N]}$.
+    \begin{subproof}
+        Show that for every $q\in\Fin{n}$ we have $\apply{t_u}{q}\in\carrier[N]$.
+        \begin{subproof}
+            Fix $q\in\Fin{n}$.
+            $q\in\naturals$ and $\SimplexFace{p}{q}{\beta}\in\OrderedSimplices{I}{R}{p}$ by \obv{nat_ordinal_order_helpers,simplex_face_props}.
+            $\apply{u}{\SimplexFace{p}{q}{\beta}}\in\carrier[\apply{\apply{F}{p}}{\SimplexFace{p}{q}{\beta}}]$ by \auto{is_simplicial_module_system,ordered_cech_obj,logical_if_set_true,product_module_carrier_dependent,dependent_product_coordinate,module_product_carrier_coordinate}.
+            Follows by \auto{logical_graph_on_domain_apply,is_simplicial_module_system,linear_map_apply_type,module_is_commutative_group,alt_sign_laws}.
+        \end{subproof}
+        Follows by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    \end{subproof}
+    Show that if $k\in\ran{\beta}$ then $\apply{\apply{d_0}{u}}{\beta}=c\bullet_{N}\apply{\omega}{\beta}$.
+    \begin{subproof}
+        Assume $k\in\ran{\beta}$.
+        Take $q_0\in\Fin{n}$ such that
+        \begin{itemize}
+            \item $\apply{\beta}{q_0}=k$
+            \item $k\notin\ran{\SimplexFace{p}{q_0}{\beta}}$
+            \item $\SimplexInsertPos{I}{R}{p}{k}{\SimplexFace{p}{q_0}{\beta}}=q_0$
+            \item $\SimplexInsert{I}{R}{p}{k}{\SimplexFace{p}{q_0}{\beta}}=\beta$
+            \item for every $q\in\Fin{n}$ such that $q\neq q_0$ we have $k\in\ran{\SimplexFace{p}{q}{\beta}}$
+        \end{itemize} by \obv{simplex_insert_face_commute}.
+        $q_0\in\naturals$ by \obv{nat_ordinal_order_helpers}.
+        Show that for every $q\in n\setminus\{q_0\}$ we have $\apply{t_u}{q}=\vectorZero[N]$.
+        \begin{subproof}
+            Fix $q\in n\setminus\{q_0\}$.
+            $q\natLt n$ and $q\neq q_0$ by \auto{setminus,singleton_iff}.
+            $q\in\naturals$ and $\SimplexFace{p}{q}{\beta}\in\OrderedSimplices{I}{R}{p}$ and
+                $k\in\ran{\SimplexFace{p}{q}{\beta}}$ by \auto{nat_ordinal_order_helpers,simplex_face_props}.
+            $\apply{u}{\SimplexFace{p}{q}{\beta}}=\vectorZero[\apply{\apply{F}{p}}{\SimplexFace{p}{q}{\beta}}]$ by \auto.
+            $\apply{\apply{\apply{T}{p}}{(\beta,q)}}{\apply{u}{\SimplexFace{p}{q}{\beta}}}=\vectorZero[N]$ by \auto{is_simplicial_module_system,linear_map_zero}.
+            $\apply{t_u}{q}=\AltSign{N}{q}{\vectorZero[N]}$ by \auto{logical_graph_on_domain_apply}.
+            Follows by \obv{module_is_commutative_group,alt_sign_laws}.
+        \end{subproof}
+        $\apply{\apply{\apply{T}{p}}{(\beta,q_0)}}{\apply{u}{\SimplexFace{p}{q_0}{\beta}}}=
+            \AltSign{N}{q_0}{c\bullet_{N}\apply{\omega}{\beta}}$ by \auto{simplex_face_props}.
+        $\apply{t_u}{q_0}=\AltSign{N}{q_0}{\AltSign{N}{q_0}{c\bullet_{N}\apply{\omega}{\beta}}}$ by \auto{logical_graph_on_domain_apply}.
+        $\apply{t_u}{q_0}=c\bullet_{N}\apply{\omega}{\beta}$ by \auto{module_is_commutative_group,alt_sign_laws,module_scalar_type}.
+        $\{q_0\}\subseteq\Fin{n}$ and $\{q_0\}$ is finite by \obv{singleton_subset_intro,singleton_is_finite}.
+        $\finiteFold{G_N}{n}{t_u}=\finiteFold{G_N}{\{q_0\}}{\restrl{t_u}{\{q_0\}}}$ by \auto{monoid_finite_fold_neutral_extension,funs_restrl,commutative_group_commutative}.
+        $\restrl{t_u}{\{q_0\}}\in\funs{\{q_0\}}{\carrier[G_N]}$ by \obv{funs_restrl}.
+        $\finiteFold{G_N}{\{q_0\}}{\restrl{t_u}{\{q_0\}}}=\apply{\restrl{t_u}{\{q_0\}}}{q_0}$ by \auto{monoid_finite_fold_singleton,commutative_group_commutative}.
+        $\apply{\restrl{t_u}{\{q_0\}}}{q_0}=\apply{t_u}{q_0}$ by \auto{restrl_apply,singleton_intro}.
+        Follows by \auto{finite_sum_is_finite_fold}.
+    \end{subproof}
+    Show that if $k\notin\ran{\beta}$ then if
+        $\apply{\apply{d_1}{\omega}}{\SimplexInsert{I}{R}{\suc{p}}{k}{\beta}}=
+            \vectorZero[\apply{\apply{F}{\suc{\suc{p}}}}{\SimplexInsert{I}{R}{\suc{p}}{k}{\beta}}]$ then
+        $\apply{\apply{\apply{T}{\suc{p}}}{(\SimplexInsert{I}{R}{\suc{p}}{k}{\beta},\SimplexInsertPos{I}{R}{\suc{p}}{k}{\beta})}}{
+            \apply{\apply{d_0}{u}}{\beta}}=
+        \apply{\apply{\apply{T}{\suc{p}}}{(\SimplexInsert{I}{R}{\suc{p}}{k}{\beta},\SimplexInsertPos{I}{R}{\suc{p}}{k}{\beta})}}{
+            c\bullet_{N}\apply{\omega}{\beta}}$.
+    \begin{subproof}
+        Assume $k\notin\ran{\beta}$.
+        Assume $\apply{\apply{d_1}{\omega}}{\SimplexInsert{I}{R}{\suc{p}}{k}{\beta}}=
+            \vectorZero[\apply{\apply{F}{\suc{\suc{p}}}}{\SimplexInsert{I}{R}{\suc{p}}{k}{\beta}}]$.
+        Let $\delta=\SimplexInsert{I}{R}{\suc{p}}{k}{\beta}$ and $r=\SimplexInsertPos{I}{R}{\suc{p}}{k}{\beta}$.
+        $r\in\Fin{\suc{n}}$ and $\delta\in\OrderedSimplices{I}{R}{\suc{\suc{p}}}$ and $\SimplexFace{\suc{p}}{r}{\delta}=\beta$ by \obv{simplex_insert_pos_props,simplex_insert_props}.
+        $r\in\naturals$ and $r$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+        Let $W=\apply{\apply{F}{\suc{\suc{p}}}}{\delta}$ and $G_W=\ModuleAdditiveGroup{W}$.
+        $W$ is a left module over $A$ and $G_W$ is a commutative group and $G_W$ is a monoid and
+            $\carrier[G_W]=\carrier[W]$ and $\mul[G_W]=\mul[W]$ and $\neutral[G_W]=\vectorZero[W]$ by \auto{is_simplicial_module_system,module_additive_group_is_exact_commutative_group,commutative_group_is_group,group_is_monoid,module_additive_group_fields}.
+        Let $\psi=\apply{\apply{T}{\suc{p}}}{(\delta,r)}$.
+        $\psi$ is a linear map from $N$ to $W$ over $A$ and
+            $\groupHom{\psi}{G_N}{G_W}$ and $\psi$ is a monoid homomorphism from $G_N$ to $G_W$ by \auto{is_simplicial_module_system,linear_map_is_additive_group_hom,group_hom_is_monoid_hom}.
+        Let $g=\graphOnDomainOp{\suc{n}}{t}{
+            c\bullet_{W}\apply{\apply{\apply{T}{\suc{p}}}{(\delta,t)}}{\apply{\omega}{\SimplexFace{\suc{p}}{t}{\delta}}}}$.
+        Show that $g\in\funs{\suc{n}}{\carrier[G_W]}$.
+        \begin{subproof}
+            Show that for every $t\in\Fin{\suc{n}}$ we have $\apply{g}{t}\in\carrier[W]$.
+            \begin{subproof}
+                Fix $t\in\Fin{\suc{n}}$.
+                $\SimplexFace{\suc{p}}{t}{\delta}\in\OrderedSimplices{I}{R}{\suc{p}}$ by \obv{simplex_face_props}.
+                $\apply{\omega}{\SimplexFace{\suc{p}}{t}{\delta}}\in\carrier[\apply{\apply{F}{\suc{p}}}{\SimplexFace{\suc{p}}{t}{\delta}}]$ by \auto{is_simplicial_module_system,ordered_cech_obj,logical_if_set_true,product_module_carrier_dependent,dependent_product_coordinate,module_product_carrier_coordinate}.
+                Follows by \auto{logical_graph_on_domain_apply,is_simplicial_module_system,linear_map_apply_type,module_scalar_type}.
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        \end{subproof}
+        $\apply{g}{r}=\apply{\psi}{c\bullet_{N}\apply{\omega}{\beta}}$ by \auto{logical_graph_on_domain_apply,linear_map_scalar}.
+        Let $s_1=\graphOnDomainOp{\suc{n}}{t}{\AltSign{G_W}{t}{\apply{g}{t}}}$.
+        Let $s_c=\graphOnDomainOp{\carrier[W]}{x}{c\bullet_{W}x}$.
+        $s_c\in\funs{\carrier[G_W]}{\carrier[G_W]}$ by \auto{logical_graph_on_domain_type,module_scalar_type}.
+        For all $x,y\in\carrier[G_W]$ we have $\apply{s_c}{\mul[G_W](x,y)}=\mul[G_W](\apply{s_c}{x},\apply{s_c}{y})$ by \auto{logical_graph_on_domain_apply,module_scalar_vector_distributive,monoid_is_magma,magma_welldef}.
+        $\apply{s_c}{\neutral[G_W]}=\neutral[G_W]$ by \auto{logical_graph_on_domain_apply,module_scalar_vector_zero,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+        $s_c$ is a monoid homomorphism from $G_W$ to $G_W$ and $\groupHom{s_c}{G_W}{G_W}$ by \auto{monoid_hom,group_hom,magma_hom,monoid_is_magma}.
+        Let $t_w=\graphOnDomainOp{\suc{n}}{t}{\AltSign{W}{t}{
+            \apply{\apply{\apply{T}{\suc{p}}}{(\delta,t)}}{\apply{\omega}{\SimplexFace{\suc{p}}{t}{\delta}}}}}$.
+        $\apply{\apply{d_1}{\omega}}{\delta}=\finiteSum{G_W}{\suc{n}}{t_w}$ by \auto{ordered_cech_is_cochain_complex}.
+        Show that $t_w\in\funs{\suc{n}}{\carrier[W]}$ and $s_1=s_c\circ t_w$.
+        \begin{subproof}
+            Show that for every $t\in\Fin{\suc{n}}$ we have
+                $\apply{t_w}{t}\in\carrier[W]$ and $\apply{s_1}{t}=c\bullet_{W}\apply{t_w}{t}$.
+            \begin{subproof}
+                Fix $t\in\Fin{\suc{n}}$.
+                $t\in\naturals$ and $\SimplexFace{\suc{p}}{t}{\delta}\in\OrderedSimplices{I}{R}{\suc{p}}$ by \obv{nat_ordinal_order_helpers,simplex_face_props}.
+                Let $w_t=\apply{\apply{\apply{T}{\suc{p}}}{(\delta,t)}}{\apply{\omega}{\SimplexFace{\suc{p}}{t}{\delta}}}$.
+                $\apply{\omega}{\SimplexFace{\suc{p}}{t}{\delta}}\in\carrier[\apply{\apply{F}{\suc{p}}}{\SimplexFace{\suc{p}}{t}{\delta}}]$ by \auto{is_simplicial_module_system,ordered_cech_obj,logical_if_set_true,product_module_carrier_dependent,dependent_product_coordinate,module_product_carrier_coordinate}.
+                $w_t\in\carrier[W]$ by \auto{is_simplicial_module_system,linear_map_apply_type}.
+                $\apply{t_w}{t}=\AltSign{W}{t}{w_t}$ and $\apply{g}{t}=c\bullet_{W}w_t$ and
+                    $\apply{s_1}{t}=\AltSign{G_W}{t}{c\bullet_{W}w_t}$ by \auto{logical_graph_on_domain_apply}.
+                $\apply{t_w}{t}=\AltSign{G_W}{t}{w_t}$ and $\apply{t_w}{t}\in\carrier[W]$ by \obv{alt_sign,module_additive_group_fields,module_is_commutative_group,alt_sign_laws}.
+                $\apply{s_c}{\AltSign{G_W}{t}{w_t}}=\AltSign{G_W}{t}{\apply{s_c}{w_t}}$ by \auto{alt_sign_hom_and_sum}.
+                Follows by \auto{logical_graph_on_domain_apply}.
+            \end{subproof}
+            $t_w\in\funs{\suc{n}}{\carrier[W]}$ and $s_1\in\funs{\suc{n}}{\carrier[W]}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,module_scalar_type}.
+            $s_c\circ t_w\in\funs{\suc{n}}{\carrier[W]}$ by \auto{funs_circ}.
+            For every $t\in\Fin{\suc{n}}$ we have $\apply{s_1}{t}=\apply{s_c\circ t_w}{t}$ by \auto{circ_apply,funs_is_function,funs_elim,funs_ran,funs_type_apply,logical_graph_on_domain_apply}.
+            $s_1=s_c\circ t_w$ by \obv{typed_functions_equal_from_agreement}.
+            Follows by \auto.
+        \end{subproof}
+        $\finiteSum{G_W}{\suc{n}}{s_1}=\apply{s_c}{\finiteSum{G_W}{\suc{n}}{t_w}}$ by \auto{finite_sum_is_finite_fold,monoid_hom_preserves_finite_fold,commutative_group_commutative}.
+        $\finiteSum{G_W}{\suc{n}}{s_1}=\vectorZero[W]$ by \auto{logical_graph_on_domain_apply,module_scalar_vector_zero,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+        Let $s_2=\graphOnDomainOp{n}{q}{\AltSign{G_W}{q}{\Apply{\logicalIfSetOp}{
+            q\in r,\AltSign{G_W}{\natPred{r}}{\apply{g}{q}},\AltSign{G_W}{r}{\apply{g}{\suc{q}}}}}}$.
+        Show that $\psi\circ t_u=s_2$.
+        \begin{subproof}
+            Show that for every $q\in\Fin{n}$ we have $\apply{\psi}{\apply{t_u}{q}}=\apply{s_2}{q}$.
+            \begin{subproof}
+                Fix $q\in\Fin{n}$.
+                $q\in\naturals$ and $q$ is an ordinal by \obv{nat_ordinal_order_helpers,natural_number_is_ordinal}.
+                Let $\alpha=\SimplexFace{p}{q}{\beta}$.
+                $\alpha\in\OrderedSimplices{I}{R}{p}$ and $k\notin\ran{\alpha}$ by \obv{simplex_face_props,simplex_insert_face_commute}.
+                Let $r_q=\SimplexInsertPos{I}{R}{p}{k}{\alpha}$ and $\gamma=\SimplexInsert{I}{R}{p}{k}{\alpha}$.
+                $\gamma\in\OrderedSimplices{I}{R}{\suc{p}}$ and $r_q\natLt n$ by \obv{simplex_insert_props,simplex_insert_pos_props}.
+                $\apply{u}{\alpha}\in\carrier[\apply{\apply{F}{p}}{\alpha}]$ by \auto{is_simplicial_module_system,ordered_cech_obj,logical_if_set_true,product_module_carrier_dependent,dependent_product_coordinate,module_product_carrier_coordinate}.
+                Let $y_q=\apply{\apply{\apply{T}{p}}{(\beta,q)}}{\apply{u}{\alpha}}$.
+                $y_q\in\carrier[N]$ and $y_q\in\carrier[G_N]$ by \auto{is_simplicial_module_system,linear_map_apply_type}.
+                $\apply{t_u}{q}=\AltSign{N}{q}{y_q}$ by \auto{logical_graph_on_domain_apply}.
+                $\AltSign{N}{q}{y_q}=\AltSign{G_N}{q}{y_q}$ by \obv{alt_sign,module_additive_group_fields}.
+                $\apply{\psi}{\AltSign{G_N}{q}{y_q}}=\AltSign{G_W}{q}{\apply{\psi}{y_q}}$ by \auto{alt_sign_hom_and_sum}.
+                $\apply{\psi}{\apply{t_u}{q}}=\AltSign{G_W}{q}{\apply{\psi}{y_q}}$ by \auto.
+                $q\natLt r$ or $r\natLe q$ by \obv{ordinal_elem_or_subseteq}.
+                \begin{byCase}
+                    \caseOf{$q\natLt r$.}
+                        $r=\suc{r_q}$ and $r_q=\natPred{r}$ and $\SimplexFace{\suc{p}}{q}{\delta}=\gamma$ by \auto{simplex_insert_face_commute,nat_ordinal_order_helpers}.
+                        $q\natLe r_q$ and $q\in\Fin{\suc{n}}$ and $r_q\in\naturals$ by \obv{nat_ordinal_order_helpers,suc_iff}.
+                        Let $M_g=\apply{\apply{F}{\suc{p}}}{\gamma}$ and $\theta_0=\apply{\apply{T}{p}}{(\beta,q)}$.
+                        Let $\theta_1=\apply{\apply{T}{\suc{p}}}{(\delta,q)}$ and $\theta_2=\apply{\apply{T}{p}}{(\gamma,r_q)}$.
+                        $M_g$ is a left module over $A$ and $\apply{\omega}{\gamma}\in\carrier[M_g]$ by \auto{is_simplicial_module_system,ordered_cech_obj,logical_if_set_true,product_module_carrier_dependent,dependent_product_coordinate,module_product_carrier_coordinate}.
+                        $\theta_0$ is a linear map from $\apply{\apply{F}{p}}{\alpha}$ to $N$ over $A$ and
+                            $\theta_1$ is a linear map from $M_g$ to $W$ over $A$ and
+                            $\theta_2$ is a linear map from $\apply{\apply{F}{p}}{\alpha}$ to $M_g$ over $A$ by \auto{is_simplicial_module_system,simplex_insert_props}.
+                        $\psi\circ\theta_0=\theta_1\circ\theta_2$ by \auto{is_simplicial_module_system}.
+                        $\apply{\theta_2}{\apply{u}{\alpha}}=\AltSign{M_g}{r_q}{c\bullet_{M_g}\apply{\omega}{\gamma}}$ by \auto.
+                        $\apply{\psi\circ\theta_0}{\apply{u}{\alpha}}=\apply{\psi}{\apply{\theta_0}{\apply{u}{\alpha}}}$ by \auto{circ_apply,linear_map_type,linear_map_apply_type,funs_is_function,funs_elim,funs_ran}.
+                        $\apply{\theta_1\circ\theta_2}{\apply{u}{\alpha}}=\apply{\theta_1}{\apply{\theta_2}{\apply{u}{\alpha}}}$ by \auto{circ_apply,linear_map_type,linear_map_apply_type,funs_is_function,funs_elim,funs_ran}.
+                        $\apply{\psi}{\apply{\theta_0}{\apply{u}{\alpha}}}=\apply{\theta_1}{\apply{\theta_2}{\apply{u}{\alpha}}}$ by \auto.
+                        Let $G_g=\ModuleAdditiveGroup{M_g}$.
+                        $G_g$ is a commutative group and $\carrier[G_g]=\carrier[M_g]$ and
+                            $\groupHom{\theta_1}{G_g}{G_W}$ and
+                            $c\bullet_{M_g}\apply{\omega}{\gamma}\in\carrier[G_g]$ by \auto{is_simplicial_module_system,linear_map_is_additive_group_hom,module_scalar_type,module_additive_group_is_exact_commutative_group,module_additive_group_fields}.
+                        $\AltSign{M_g}{r_q}{c\bullet_{M_g}\apply{\omega}{\gamma}}=
+                            \AltSign{G_g}{r_q}{c\bullet_{M_g}\apply{\omega}{\gamma}}$ by \obv{alt_sign,module_additive_group_fields}.
+                        $\apply{\theta_1}{\AltSign{G_g}{r_q}{c\bullet_{M_g}\apply{\omega}{\gamma}}}=
+                            \AltSign{G_W}{r_q}{\apply{\theta_1}{c\bullet_{M_g}\apply{\omega}{\gamma}}}$ by \auto{alt_sign_hom_and_sum}.
+                        $\apply{\theta_1}{c\bullet_{M_g}\apply{\omega}{\gamma}}=c\bullet_{W}\apply{\theta_1}{\apply{\omega}{\gamma}}$ by \auto{is_simplicial_module_system,linear_map_scalar}.
+                        $c\bullet_{W}\apply{\theta_1}{\apply{\omega}{\gamma}}=\apply{g}{q}$ by \auto{logical_graph_on_domain_apply}.
+                        $\apply{\psi}{\apply{\theta_0}{\apply{u}{\alpha}}}=\AltSign{G_W}{\natPred{r}}{\apply{g}{q}}$ by \auto.
+                        Follows by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                    \caseOf{$r\natLe q$.}
+                        $q\notin\Fin{r}$ by \auto{subseteq,in_irrefl}.
+                        $r_q=r$ and $\SimplexFace{\suc{p}}{\suc{q}}{\delta}=\gamma$ by \obv{simplex_insert_face_commute}.
+                        $r\natLt n$ and $\suc{q}\in\Fin{\suc{n}}$ by \auto{nat_ordinal_order_helpers}.
+                        Let $M_g=\apply{\apply{F}{\suc{p}}}{\gamma}$ and $\theta_0=\apply{\apply{T}{p}}{(\beta,q)}$.
+                        Let $\theta_1=\apply{\apply{T}{\suc{p}}}{(\delta,\suc{q})}$ and $\theta_2=\apply{\apply{T}{p}}{(\gamma,r)}$.
+                        $M_g$ is a left module over $A$ and $\apply{\omega}{\gamma}\in\carrier[M_g]$ by \auto{is_simplicial_module_system,ordered_cech_obj,logical_if_set_true,product_module_carrier_dependent,dependent_product_coordinate,module_product_carrier_coordinate}.
+                        $\theta_0$ is a linear map from $\apply{\apply{F}{p}}{\alpha}$ to $N$ over $A$ and
+                            $\theta_1$ is a linear map from $M_g$ to $W$ over $A$ and
+                            $\theta_2$ is a linear map from $\apply{\apply{F}{p}}{\alpha}$ to $M_g$ over $A$ by \auto{is_simplicial_module_system,simplex_insert_props}.
+                        $\psi\circ\theta_0=\theta_1\circ\theta_2$ by \auto{is_simplicial_module_system}.
+                        $\apply{\theta_2}{\apply{u}{\alpha}}=\AltSign{M_g}{r}{c\bullet_{M_g}\apply{\omega}{\gamma}}$ by \auto.
+                        $\apply{\psi\circ\theta_0}{\apply{u}{\alpha}}=\apply{\psi}{\apply{\theta_0}{\apply{u}{\alpha}}}$ by \auto{circ_apply,linear_map_type,linear_map_apply_type,funs_is_function,funs_elim,funs_ran}.
+                        $\apply{\theta_1\circ\theta_2}{\apply{u}{\alpha}}=\apply{\theta_1}{\apply{\theta_2}{\apply{u}{\alpha}}}$ by \auto{circ_apply,linear_map_type,linear_map_apply_type,funs_is_function,funs_elim,funs_ran}.
+                        $\apply{\psi}{\apply{\theta_0}{\apply{u}{\alpha}}}=\apply{\theta_1}{\apply{\theta_2}{\apply{u}{\alpha}}}$ by \auto.
+                        Let $G_g=\ModuleAdditiveGroup{M_g}$.
+                        $G_g$ is a commutative group and $\carrier[G_g]=\carrier[M_g]$ and
+                            $\groupHom{\theta_1}{G_g}{G_W}$ and
+                            $c\bullet_{M_g}\apply{\omega}{\gamma}\in\carrier[G_g]$ by \auto{is_simplicial_module_system,linear_map_is_additive_group_hom,module_scalar_type,module_additive_group_is_exact_commutative_group,module_additive_group_fields}.
+                        $\AltSign{M_g}{r}{c\bullet_{M_g}\apply{\omega}{\gamma}}=
+                            \AltSign{G_g}{r}{c\bullet_{M_g}\apply{\omega}{\gamma}}$ by \obv{alt_sign,module_additive_group_fields}.
+                        $\apply{\theta_1}{\AltSign{G_g}{r}{c\bullet_{M_g}\apply{\omega}{\gamma}}}=
+                            \AltSign{G_W}{r}{\apply{\theta_1}{c\bullet_{M_g}\apply{\omega}{\gamma}}}$ by \auto{alt_sign_hom_and_sum}.
+                        $\apply{\theta_1}{c\bullet_{M_g}\apply{\omega}{\gamma}}=c\bullet_{W}\apply{\theta_1}{\apply{\omega}{\gamma}}$ by \auto{is_simplicial_module_system,linear_map_scalar}.
+                        $c\bullet_{W}\apply{\theta_1}{\apply{\omega}{\gamma}}=\apply{g}{\suc{q}}$ by \auto{logical_graph_on_domain_apply}.
+                        $\apply{\psi}{\apply{\theta_0}{\apply{u}{\alpha}}}=\AltSign{G_W}{r}{\apply{g}{\suc{q}}}$ by \auto.
+                        Follows by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+                \end{byCase}
+            \end{subproof}
+            For every $q\in\Fin{n}$ we have $\apply{s_2}{q}\in\carrier[W]$ by \auto{funs_type_apply,linear_map_apply_type}.
+            $\psi\circ t_u\in\funs{n}{\carrier[W]}$ and $s_2\in\funs{n}{\carrier[W]}$ by \auto{funs_circ,linear_map_type,logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+            For every $q\in\Fin{n}$ we have $\apply{\psi\circ t_u}{q}=\apply{s_2}{q}$ by \auto{circ_apply,linear_map_type,funs_is_function,funs_elim,funs_ran,funs_type_apply}.
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        $s_2\in\funs{n}{\carrier[G_W]}$ by \auto{funs_circ,linear_map_type}.
+        $\apply{\psi}{\apply{\apply{d_0}{u}}{\beta}}=\finiteSum{G_W}{n}{s_2}$ by \auto{finite_sum_is_finite_fold,monoid_hom_preserves_finite_fold,module_additive_group_is_exact_commutative_group,commutative_group_is_group,group_is_monoid,commutative_group_commutative}.
+        $\mul[G_W](\AltSign{G_W}{r}{\finiteSum{G_W}{\suc{n}}{s_1}},\finiteSum{G_W}{n}{s_2})=\apply{g}{r}$ by \auto{alt_sign_homotopy_sum_cancel}.
+        $\AltSign{G_W}{r}{\finiteSum{G_W}{\suc{n}}{s_1}}=\vectorZero[W]$ by \auto{alt_sign_laws,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+        $\finiteSum{G_W}{n}{s_2}\in\carrier[G_W]$ by \auto{finite_sum_is_finite_fold,monoid_finite_fold_canonical,commutative_group_commutative}.
+        Follows by \auto{monoid_is_unital_magma,unitalmagma_left}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

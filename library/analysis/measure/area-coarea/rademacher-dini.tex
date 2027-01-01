@@ -1,0 +1,913 @@
+\import{analysis/measure/area-coarea/lipschitz-extension.tex}
+\import{analysis/measure/area-coarea/rademacher-1d.tex}
+\import{euclidean/real-householder.tex}
+\import{euclidean/real-coordinate-cauchy-schwarz.tex}
+\import{euclidean/real-coordinate-euclidean-norm-metric.tex}
+\import{euclidean/real-coordinate-arbitrary-norm-heine-borel.tex}
+\import{analysis/measure/lebesgue/real-coordinate-isometry.tex}
+\import{analysis/measure/lebesgue/real-coordinate-lebesgue-singleton-integral.tex}
+\import{analysis/measure/lebesgue/real-coordinate-lebesgue-whole.tex}
+\import{analysis/measure/product/real-coordinate-fubini.tex}
+\import{analysis/measure/product/product-integral-tonelli.tex}
+\import{analysis/measure/integration/real/real-lebesgue-integral-bounded-support.tex}
+\import{analysis/measure/integration/real/real-lebesgue-integral-linearity.tex}
+\import{analysis/measure/integration/nonnegative/nonnegative-integral-zero.tex}
+\import{analysis/measure/measurability/real-closed-sublevels.tex}
+\import{analysis/measure/measurability/countable-fibres.tex}
+\import{analysis/measure/completion/complete-almost-everywhere.tex}
+\import{analysis/functional-analysis/regular-distribution-uniqueness.tex}
+\import{analysis/functional-analysis/classical-weak-derivative.tex}
+\import{analysis/functional-analysis/dilation-local-integrability.tex}
+\import{analysis/frechet/coordinate.tex}
+\import{analysis/frechet/constant.tex}
+\import{analysis/frechet/locality.tex}
+\import{analysis/frechet/real-coordinate-gradient.tex}
+\import{analysis/multivariable/component-criterion-iff.tex}
+\import{analysis/multivariable/locally-lipschitz-at.tex}
+\import{analysis/multivariable/directional-derivative.tex}
+\import{analysis/multivariable/partial-derivative.tex}
+\import{analysis/real/differentiation/derivative-rules/frechet-bridge.tex}
+\import{analysis/real/differentiation/derivative-rules/derivative-chain.tex}
+\import{topology/metric/metric-continuity.tex}
+\import{topology/real/real-density.tex}
+\import{topology/real/real-compact-absolute-bound.tex}
+\import{real/positive-scale.tex}
+\import{real/rationals.tex}
+\import{cardinal/countability.tex}
+
+\section{Upper Dini derivatives of Lipschitz functions}
+
+Following Evans and Gariepy (Chapter 3.1.2), we establish the dyadic-step upper
+Dini derivative $\overline{D}_v f$ for globally Lipschitz scalar functions
+$f:ℝ^I\to ℝ$ along a unit direction $v\in S^{I}$.  The upper Dini derivative
+is bounded and Borel measurable, and detects directional differentiability
+through the identity $\overline{D}_v f(x)+\overline{D}_v(-f)(x)=0$.
+
+\subsection{Finite maxima, finite pointwise sums, and upper Dini derivatives}
+
+\begin{lemma}[Maximum of a real family on an inhabited finite set]\label{real_finite_family_attains_max}
+    Suppose $F$ is finite and $F$ is inhabited.
+    Let $a\in\funs{F}{\reals}$.
+    Then there exists $i_0\in F$ such that for every $i\in F$ we have $a(i)\realLe a(i_0)$.
+\end{lemma}
+\begin{proof}
+    Let $P=\{W\in\pow{F}\mid\text{$W$ is finite and (if $W$ is inhabited then there exists $i_0\in W$ such that
+        for every $i\in W$ we have $a(i)\realLe a(i_0)$)}\}$.
+    $\emptyset\in P$ by \auto{powerset_bottom,emptyset_is_finite,emptyset,logical_separation_iff}.
+    Show that for every $W\in P$ for every $b\in F$ we have $\cons{b}{W}\in P$.
+    \begin{subproof}
+        Fix $W\in P$. Fix $b\in F$.
+        $W\subseteq F$ and $W$ is finite by \auto{logical_separation_iff,powerset_elim}.
+        $\cons{b}{W}\in\pow{F}$ and $\cons{b}{W}$ is finite by
+            \auto{cons_subseteq_intro,powerset_intro,finite_cons}.
+        \begin{byCase}
+        \caseOf{$W=\emptyset$.}
+            $b\in\cons{b}{W}$ and for every $i\in\cons{b}{W}$ we have $a(i)\realLe a(b)$ by
+                \auto{cons_left,cons_iff,emptyset,funs_type_apply,real_le_reflexive}.
+            Follows by \auto{logical_separation_iff}.
+        \caseOf{$W\neq\emptyset$.}
+            $W$ is inhabited by \auto{setext,emptyset}.
+            Take $i_1\in W$ such that for every $i\in W$ we have $a(i)\realLe a(i_1)$ by
+                \auto{logical_separation_iff}.
+            $a(b)\realLe a(i_1)$ or $a(i_1)\realLe a(b)$ by
+                \auto{subseteq,funs_type_apply,real_le_total}.
+            \begin{byCase}
+            \caseOf{$a(b)\realLe a(i_1)$.}
+                $i_1\in\cons{b}{W}$ and for every $i\in\cons{b}{W}$ we have $a(i)\realLe a(i_1)$ by
+                    \auto{cons_right,cons_iff}.
+                Follows by \auto{logical_separation_iff}.
+            \caseOf{$a(i_1)\realLe a(b)$.}
+                $b\in\cons{b}{W}$ and for every $i\in\cons{b}{W}$ we have $a(i)\realLe a(b)$ by
+                    \auto{cons_left,cons_iff,subseteq,funs_type_apply,real_le_reflexive,real_le_transitive}.
+                Follows by \auto{logical_separation_iff}.
+            \end{byCase}
+        \end{byCase}
+    \end{subproof}
+    $F\in P$ by \auto{finite_induction}.
+    Follows by \auto{logical_separation_iff}.
+\end{proof}
+
+\begin{lemma}[Continuity and measurability of finite pointwise sums]\label{real_finite_sum_continuous_and_measurable}
+    Suppose $I$ is finite.
+    Let $D$ be a set and $F\in\funs{I}{\funs{D}{\reals}}$.
+    Let $s=\graphOnDomainOp{D}{x}{
+        \finiteSum{\AdditiveGroup{\RealField}}{I}{\graphOnDomainOp{I}{i}{\apply{F(i)}{x}}}}$.
+    Then
+    \begin{enumerate}
+        \item $s\in\funs{D}{\reals}$
+        \item for every $T$ such that $T$ is a topological space we have
+            (if $\carrier[T]=D$ and
+                (for every $i\in I$ we have $F(i)$ is continuous from $T$ to $\RealTopology$)
+                then $s$ is continuous from $T$ to $\RealTopology$)
+        \item for every $Y$ such that $Y$ is a measurable space we have
+            (if $\carrier[Y]=D$ and
+                (for every $i\in I$ we have $F(i)$ is measurable from $Y$ to $\BorelSpace{\RealTopology}$)
+                then $s$ is measurable from $Y$ to $\BorelSpace{\RealTopology}$)
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $G=\AdditiveGroup{\RealField}$ and $B_1=\BorelSpace{\RealTopology}$.
+    $\RealField$ is a ring and $\carrier[\RealField]=\reals$ and $\ringZero[\RealField]=0$ by
+        \obv{real_field_is_ring,real_field_carrier,real_field_zero}.
+    $s\in\funs{D}{\reals}$ by
+        \auto{logical_graph_on_domain_type,real_additive_group_finite_sum_type,funs_type_apply}.
+    Let $P=\{W\in\pow{I}\mid\text{$W$ is finite and
+        (for every $T$ such that $T$ is a topological space we have
+            (if $\carrier[T]=D$ and
+                (for every $i\in W$ we have $F(i)$ is continuous from $T$ to $\RealTopology$)
+                then $\graphOnDomainOp{D}{x}{\finiteSum{G}{W}{\graphOnDomainOp{W}{i}{\apply{F(i)}{x}}}}$
+                    is continuous from $T$ to $\RealTopology$)) and
+        (for every $Y$ such that $Y$ is a measurable space we have
+            (if $\carrier[Y]=D$ and
+                (for every $i\in W$ we have $F(i)$ is measurable from $Y$ to $B_1$)
+                then $\graphOnDomainOp{D}{x}{\finiteSum{G}{W}{\graphOnDomainOp{W}{i}{\apply{F(i)}{x}}}}$
+                    is measurable from $Y$ to $B_1$))}\}$.
+    Show that $\emptyset\in P$.
+    \begin{subproof}
+        Let $z_0=\graphOnDomainOp{D}{x}{\finiteSum{G}{\emptyset}{\graphOnDomainOp{\emptyset}{i}{\apply{F(i)}{x}}}}$.
+        For every $x\in D$ we have $\graphOnDomainOp{\emptyset}{i}{\apply{F(i)}{x}}\in\funs{\emptyset}{\reals}$ by \auto{logical_graph_on_domain_type,emptyset}.
+        $z_0\in\funs{D}{\reals}$ and $D\times\{0\}\in\funs{D}{\reals}$ by \auto{logical_graph_on_domain_type,real_additive_group_finite_sum_type,emptyset_is_finite,constant_graph_type,singleton_iff,subseteq,funs_weaken_codom,real_zero_is_real}.
+        For every $x\in D$ we have $z_0(x)=\apply{D\times\{0\}}{x}$ by \auto{logical_graph_on_domain_apply,emptyset,emptyset_is_finite,ring_finite_sum_zero,real_field_zero,constant_graph_application}.
+        $z_0=D\times\{0\}$ by \obv{typed_functions_equal_from_agreement}.
+        Follows by \auto{powerset_bottom,emptyset_is_finite,logical_separation_iff,constant_graph_continuous,constant_graph_measurable,real_zero_is_real,borel_space_is_measurable_space,borel_space_carrier,real_topology_is_topological_space,real_topology_carrier}.
+    \end{subproof}
+    Show that for every $W\in P$ for every $a\in I$ we have $\cons{a}{W}\in P$.
+    \begin{subproof}
+        Fix $W\in P$. Fix $a\in I$.
+        $W\subseteq I$ and $W$ is finite and $F(a)\in\funs{D}{\reals}$ by \auto{logical_separation_iff,powerset_elim,funs_type_apply}.
+        $\cons{a}{W}\in\pow{I}$ and $\cons{a}{W}$ is finite and $\cons{a}{W}\subseteq I$ by \auto{cons_subseteq_intro,powerset_intro,finite_cons}.
+        \begin{byCase}
+        \caseOf{$a\in W$.}
+            $\cons{a}{W}=W$ by \auto{setext,cons_iff}.
+            Follows by \auto.
+        \caseOf{$a\notin W$.}
+            Let $s_W=\graphOnDomainOp{D}{x}{\finiteSum{G}{W}{\graphOnDomainOp{W}{i}{\apply{F(i)}{x}}}}$ and $s_1=\graphOnDomainOp{D}{x}{\finiteSum{G}{\cons{a}{W}}{\graphOnDomainOp{\cons{a}{W}}{i}{\apply{F(i)}{x}}}}$.
+            $\cons{a}{W}=\{a\}\union W$ and $\{a\}$ is finite and $\{a\}$ is disjoint from $W$ by \auto{setext,cons_iff,union_iff,singleton_iff,singleton_is_finite,disjoint,inter}.
+            For every $x\in D$ we have $\graphOnDomainOp{W}{i}{\apply{F(i)}{x}}\in\funs{W}{\reals}$ and $\graphOnDomainOp{\cons{a}{W}}{i}{\apply{F(i)}{x}}\in\funs{\cons{a}{W}}{\reals}$ by \auto{logical_graph_on_domain_type,funs_type_apply,subseteq}.
+            $s_W\in\funs{D}{\reals}$ and $s_1\in\funs{D}{\reals}$ and $\realMapAdd{D}{F(a)}{s_W}\in\funs{D}{\reals}$ by \auto{logical_graph_on_domain_type,real_additive_group_finite_sum_type,real_map_add_type}.
+            Show that $s_1=\realMapAdd{D}{F(a)}{s_W}$.
+            \begin{subproof}
+                Show that for every $x\in D$ we have $s_1(x)=\apply{\realMapAdd{D}{F(a)}{s_W}}{x}$.
+                \begin{subproof}
+                    Fix $x\in D$.
+                    Let $g_1=\graphOnDomainOp{\cons{a}{W}}{i}{\apply{F(i)}{x}}$ and $g_W=\graphOnDomainOp{W}{i}{\apply{F(i)}{x}}$.
+                    $\restrl{g_1}{W}\in\funs{W}{\reals}$ by \auto{funs_restrl,subseteq_cons_self}.
+                    For every $i\in W$ we have $\apply{\restrl{g_1}{W}}{i}=g_W(i)$ by \auto{restrl_of_function_apply,funs_is_function,funs,subseteq_cons_self,logical_graph_on_domain_apply,cons_iff}.
+                    $\restrl{g_1}{W}=g_W$ by \obv{typed_functions_equal_from_agreement}.
+                    $\restrl{g_1}{\{a\}}\in\funs{\{a\}}{\reals}$ and $\apply{\restrl{g_1}{\{a\}}}{a}=\apply{F(a)}{x}$ by \auto{funs_restrl,singleton_iff,cons_iff,subseteq,restrl_of_function_apply,funs_is_function,funs,logical_graph_on_domain_apply}.
+                    $\finiteSum{G}{\{a\}}{\restrl{g_1}{\{a\}}}=\apply{F(a)}{x}$ by \auto{ring_finite_sum_single,singleton_iff,setminus,funs_type_apply}.
+                    $\finiteSum{G}{\cons{a}{W}}{g_1}=\realAdd{\apply{F(a)}{x}}{\finiteSum{G}{W}{g_W}}$ by \auto{ring_finite_sum_union,real_additive_group_finite_sum_type,real_field_addition}.
+                    Follows by \auto{logical_graph_on_domain_apply,real_map_add_apply}.
+                \end{subproof}
+                Follows by \obv{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff,cons_iff,real_map_add_continuous,real_map_add_measurable}.
+        \end{byCase}
+    \end{subproof}
+    $I\in P$ by \auto{finite_induction}.
+    Follows by \auto{logical_separation_iff}.
+\end{proof}
+
+\begin{definition}[Dyadic-step upper Dini directional derivative]\label{lipschitz_upper_dini_derivative}
+    % @doc upper Dini directional derivative D̄_v f(x) = inf_{k ∈ ℕ} sup_{r ∈ 𝔻\{0}, |r| < 2^{-k}} (f(x+rv)-f(x))/r of a scalar map f : ℝ^I → ℝ along direction v
+    % @render (\accent{¯}{D}_{#3}#2)
+    % @hide I
+    Let $I$ be a set.
+    $\lipschitzUpperDini{I}{f}{v}=\graphOnDomainOp{\realVectors{I}}{x}{
+        \realNeg{\realSupremum{\repl{\naturals}{\fun{k:\Set}{
+            \realNeg{\realSupremum{\repl{\{r\in\realDyadics\mid r\neq 0\land\abs{r}\realLt\realEpsilon{k}\}}{
+                \fun{r:\Set}{\realDiv{f(\vectorAdd[\CoordinateModule{\RealField}{I}](x,\scalarMul[\CoordinateModule{\RealField}{I}](r,v)))\minus f(x)}{r}}}}}}}}}}$.
+\end{definition}
+
+\begin{lemma}[Upper Dini stages, Borel measurability, and real-step domination]\label{lipschitz_upper_dini_basic}
+    Suppose $I$ is finite.
+    Let $D=\realVectors{I}$, $M=\CoordinateModule{\RealField}{I}$, and $p=\realCoordinateEuclideanNorm{I}$.
+    Let $L\in\nonnegativeReals$, $f\in\funs{D}{\reals}$, and $v\in D$.
+    Suppose $p(v)=1$.
+    Suppose for all $x,y\in D$ we have $\abs{f(x)\minus f(y)}\realLe\realMul{L}{p(x-_{M}y)}$.
+    Let $g=\lipschitzUpperDini{I}{f}{v}$, $B_I=\BorelSpace{\RealCoordinateSpace{I}}$, and
+        $B_1=\BorelSpace{\RealTopology}$.
+    Then
+    \begin{enumerate}
+        \item $g\in\funs{D}{\reals}$ and $g$ is measurable from $B_I$ to $B_1$
+        \item for every $x\in D$ we have $\abs{g(x)}\realLe L$
+        \item for every $x\in D$ for every $b\in\reals$ we have
+            if (there exists $k\in\naturals$ such that
+                for every $r\in\realDyadics$ such that $r\neq 0$ and $\abs{r}\realLt\realEpsilon{k}$ we have
+                    $\realDiv{f(\vectorAdd[M](x,\scalarMul[M](r,v)))\minus f(x)}{r}\realLe b$)
+            then $g(x)\realLe b$
+        \item for every $x\in D$ for every $a\in\reals$ we have
+            if (for every $k\in\naturals$ there exists $t\in\reals$ such that
+                $t\neq 0$ and $\abs{t}\realLt\realEpsilon{k}$ and
+                $a\realLe\realDiv{f(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f(x)}{t}$)
+            then $a\realLe g(x)$
+        \item for every $x\in D$ for every $s\in\reals$ such that $g(x)\realLt s$
+            there exists $k\in\naturals$ such that
+                for every $t\in\reals$ such that $t\neq 0$ and $\abs{t}\realLt\realEpsilon{k}$ we have
+                    $\realDiv{f(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f(x)}{t}\realLt s$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $T=\RealCoordinateSpace{I}$.
+    $2=\realAdd{1}{1}$ by \obv{real_nat_two}.
+    $T$ is a topological space and $\carrier[T]=D$ and
+        $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ by
+        \obv{real_coordinate_space_is_topological_space,real_coordinate_space_carrier,
+            real_topology_is_topological_space,real_topology_carrier}.
+    $B_I$ is a measurable space and $\carrier[B_I]=D$ and
+        $\measurables[B_I]=\BorelSigmaAlgebra{T}$ and $B_1$ is a measurable space by
+        \obv{borel_space_is_measurable_space,borel_space_carrier,borel_space_measurables}.
+    $\RealField$ is a ring and $\carrier[\RealField]=\reals$ by
+        \obv{real_field_is_ring,real_field_carrier}.
+    $M$ is a left module over $\RealField$ and $\carrier[M]=D$ and $p$ is a norm on $M$ by
+        \obv{coordinate_module_is_module,real_coordinate_module_carrier,
+            real_coordinate_euclidean_norm_is_norm}.
+    $0,1,L\in\reals$ and $L\realGe 0$ and $0\realLt 1$ by
+        \auto{real_zero_is_real,real_one_is_real,nonnegative_reals_member_iff,real_zero_lt_one}.
+
+    % For every nonzero real step r, the difference quotient Q(r) is continuous and bounded by L.
+    Let $Q=\graphOnDomainOp{\reals\setminus\{0\}}{r}{
+        \graphOnDomainOp{D}{x}{
+            \realDiv{f(\vectorAdd[M](x,\scalarMul[M](r,v)))\minus f(x)}{r}}}$.
+    Show that for every $r\in\reals\setminus\{0\}$ we have
+        $Q(r)\in\funs{D}{\reals}$ and $Q(r)$ is continuous from $T$ to $\RealTopology$ and
+        for every $x\in D$ we have
+            $\apply{Q(r)}{x}=\realDiv{f(\vectorAdd[M](x,\scalarMul[M](r,v)))\minus f(x)}{r}$ and
+            $\abs{\apply{Q(r)}{x}}\realLe L$.
+    \begin{subproof}
+        Fix $r\in\reals\setminus\{0\}$.
+        $r\in\reals$ and $r\neq 0$ by \obv{setminus,singleton_iff}.
+        Let $h_r=\graphOnDomainOp{D}{x}{
+            \realDiv{f(\vectorAdd[M](x,\scalarMul[M](r,v)))\minus f(x)}{r}}$.
+        $Q(r)=h_r$ by \auto{logical_graph_on_domain_apply}.
+        Show that for every $x\in D$ we have
+            $\vectorAdd[M](x,\scalarMul[M](r,v))\in D$ and
+            $h_r(x)=\realDiv{f(\vectorAdd[M](x,\scalarMul[M](r,v)))\minus f(x)}{r}$ and
+            $h_r(x)\in\reals$ and $\abs{h_r(x)}\realLe L$.
+        \begin{subproof}
+            Fix $x\in D$.
+            Let $u=\scalarMul[M](r,v)$ and $y=\vectorAdd[M](x,u)$.
+            $u\in D$ and $y\in D$ by
+                \auto{module_scalar_type,real_coordinate_module_addition_graph,real_map_add_type}.
+            $h_r(x)=\realDiv{f(y)\minus f(x)}{r}$ and $h_r(x)\in\reals$ by
+                \auto{logical_graph_on_domain_apply,funs_type_apply,real_sub_closed,real_div_closed}.
+            $y-_{M}x=u$ by \auto{module_vector_subtraction_shift_iff,module_is_commutative_group,commutative_group_commutative}.
+            $p(y-_{M}x)=\abs{r}$ by \auto{real_norm_scalar,real_mul_one_right,real_abs_closed}.
+            $\abs{f(y)\minus f(x)}\realLe\realMul{L}{\abs{r}}$ by \auto.
+            $\abs{r}\realGt 0$ and $\abs{r}\neq 0$ by
+                \auto{real_abs_positive_iff,real_lt_irreflexive}.
+            $\abs{h_r(x)}=\realDiv{\abs{f(y)\minus f(x)}}{\abs{r}}$ by
+                \auto{real_abs_div,funs_type_apply,real_sub_closed}.
+            $\realDiv{\abs{f(y)\minus f(x)}}{\abs{r}}\realLe\realDiv{\realMul{L}{\abs{r}}}{\abs{r}}$ by
+                \auto{real_div_le_div_right,real_abs_closed,real_sub_closed,funs_type_apply,real_mul_closed}.
+            $\realDiv{\realMul{L}{\abs{r}}}{\abs{r}}=L$ by \auto{real_mul_div_cancel,real_abs_closed}.
+            Follows by \auto.
+        \end{subproof}
+        $h_r\in\funs{D}{\reals}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        Show that $h_r$ is continuous from $T$ to $\RealTopology$.
+        \begin{subproof}
+            Let $E_I=\RealCoordinateEuclideanMetric{I}$.
+            $E_I$ is a metric space and $\carrier[E_I]=D$ and $\metricTopology{E_I}=T$ by
+                \obv{real_coordinate_euclidean_metric_is_metric,real_coordinate_euclidean_metric_fields,
+                    real_coordinate_euclidean_metric_topology}.
+            $\RealMetric$ is a metric space and $\carrier[\RealMetric]=\reals$ and
+                $\metricTopology{\RealMetric}=\RealTopology$ by
+                \obv{real_metric_space,real_metric_carrier,real_topology}.
+            Let $K_r=\realDiv{\realMul{2}{L}}{\abs{r}}$.
+            $\abs{r}\realGt 0$ and $\abs{r}\neq 0$ and $K_r\in\reals$ and $K_r\realGe 0$ by
+                \auto{real_abs_positive_iff,real_lt_irreflexive,real_add_closed,real_mul_closed,
+                    real_abs_closed,real_div_closed,real_div_nonneg,real_mul_nonneg_nonneg,
+                    real_lt_implies_le,real_add_nonneg}.
+            Show that for all $x,y\in D$ we have
+                $\metricDistance[\RealMetric](h_r(x),h_r(y))\realLe\realMul{K_r}{\metricDistance[E_I](x,y)}$.
+            \begin{subproof}
+                Fix $x,y\in D$.
+                Let $u_r=\scalarMul[M](r,v)$, $x_r=\vectorAdd[M](x,u_r)$, and $y_r=\vectorAdd[M](y,u_r)$.
+                $u_r,x_r,y_r\in D$ by \auto{module_scalar_type,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+                $\vectorAdd[M](y_r,x-_{M}y)=x_r$ by \auto{module_vector_subtraction_shift_iff,module_vector_subtraction_type,module_is_commutative_group,commutative_group_commutative,module_is_group,group_is_monoid,monoid_assoc}.
+                $x_r-_{M}y_r=x-_{M}y$ by \auto{module_vector_subtraction_shift_iff,module_vector_subtraction_type,module_is_commutative_group,commutative_group_commutative}.
+                $\abs{f(x_r)\minus f(y_r)}\realLe\realMul{L}{p(x-_{M}y)}$ and $\abs{f(x)\minus f(y)}\realLe\realMul{L}{p(x-_{M}y)}$ by \auto.
+                $\realMul{r}{h_r(x)}=f(x_r)\minus f(x)$ and $\realMul{r}{h_r(y)}=f(y_r)\minus f(y)$ by
+                    \auto{logical_graph_on_domain_apply,funs_type_apply,real_sub_closed,real_div_cancel_left}.
+                $\realMul{r}{h_r(x)\minus h_r(y)}=(f(x_r)\minus f(x))\minus(f(y_r)\minus f(y))$ by
+                    \auto{funs_type_apply,real_sub_eq_add_neg,real_mul_distributive_left,
+                        real_mul_neg_right,real_neg_closed}.
+                $\realMul{r}{h_r(x)\minus h_r(y)}=(f(x_r)\minus f(y_r))\minus(f(x)\minus f(y))$ by
+                    \auto{funs_type_apply,real_sub_eq_add_neg,real_neg_additive,real_neg_involutive,
+                        real_add_associative,real_add_commutative,real_add_closed,real_neg_closed}.
+                $h_r(x)\minus h_r(y)=\realDiv{(f(x_r)\minus f(y_r))\minus(f(x)\minus f(y))}{r}$ by \auto{real_mul_div_cancel,real_mul_commutative,real_sub_closed,funs_type_apply}.
+                $\abs{(f(x_r)\minus f(y_r))\minus(f(x)\minus f(y))}\realLe\realAdd{\abs{f(x_r)\minus f(y_r)}}{\abs{f(x)\minus f(y)}}$ by \auto{real_abs_triangle,real_abs_neg,real_sub_eq_add_neg,funs_type_apply,real_sub_closed,real_neg_closed}.
+                $\realAdd{\abs{f(x_r)\minus f(y_r)}}{\abs{f(x)\minus f(y)}}\realLe\realAdd{\realMul{L}{p(x-_{M}y)}}{\realMul{L}{p(x-_{M}y)}}$ by \auto{real_add_le_both,real_mul_closed,real_norm_graph,funs_type_apply,module_vector_subtraction_type,real_abs_closed,real_sub_closed}.
+                $\realAdd{\realMul{L}{p(x-_{M}y)}}{\realMul{L}{p(x-_{M}y)}}=\realMul{\realMul{2}{L}}{p(x-_{M}y)}$ by \auto{real_mul_distributive_right,real_mul_one_left,real_mul_associative,real_mul_closed,real_add_closed,real_norm_graph,funs_type_apply,module_vector_subtraction_type}.
+                $\abs{h_r(x)\minus h_r(y)}
+                    =\realDiv{\abs{(f(x_r)\minus f(y_r))\minus(f(x)\minus f(y))}}{\abs{r}}$ by
+                    \auto{real_abs_div,funs_type_apply,real_sub_closed}.
+                $p(x-_{M}y)\in\reals$ by
+                    \auto{real_norm_graph,funs_type_apply,module_vector_subtraction_type,
+                        nonnegative_reals_subseteq_reals,subseteq}.
+                $\realDiv{\realMul{\realMul{2}{L}}{p(x-_{M}y)}}{\abs{r}}
+                    =\realMul{\realMul{\realMul{2}{L}}{p(x-_{M}y)}}{\realReciprocal{\abs{r}}}$ and
+                    $K_r=\realMul{\realMul{2}{L}}{\realReciprocal{\abs{r}}}$ by
+                    \auto{real_div_def,real_mul_closed,real_add_closed,real_abs_closed}.
+                $\realMul{\realMul{\realMul{2}{L}}{p(x-_{M}y)}}{\realReciprocal{\abs{r}}}
+                    =\realMul{\realMul{2}{L}}{\realMul{p(x-_{M}y)}{\realReciprocal{\abs{r}}}}$ and
+                    $\realMul{p(x-_{M}y)}{\realReciprocal{\abs{r}}}=\realMul{\realReciprocal{\abs{r}}}{p(x-_{M}y)}$ by
+                    \auto{real_mul_associative,real_mul_commutative,real_mul_closed,real_add_closed,
+                        real_reciprocal_closed,real_abs_closed}.
+                $\realDiv{\realMul{\realMul{2}{L}}{p(x-_{M}y)}}{\abs{r}}=\realMul{K_r}{p(x-_{M}y)}$ by
+                    \auto{real_mul_associative,real_mul_closed,real_add_closed,real_reciprocal_closed,
+                        real_abs_closed}.
+                $\abs{h_r(x)\minus h_r(y)}\realLe\realMul{K_r}{p(x-_{M}y)}$ by
+                    \auto{real_le_transitive,real_div_le_div_right,real_abs_closed,real_sub_closed,
+                        real_mul_closed,real_norm_graph,funs_type_apply,module_vector_subtraction_type,
+                        real_add_closed}.
+                Follows by
+                    \auto{real_metric_distance,real_coordinate_euclidean_metric_distance,real_sub_eq_add_neg}.
+            \end{subproof}
+            Follows by \auto{pseudometric_lipschitz_bound_continuous,metric_is_pseudometric_space}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    % Define the monotone stages U(k)(x) = sup_{r in D\{0}, |r| < 2^{-k}} Q(r)(x).
+    Let $U=\graphOnDomainOp{\naturals}{k}{
+        \graphOnDomainOp{D}{x}{
+            \realSupremum{\repl{\{r\in\realDyadics\mid r\neq 0\land\abs{r}\realLt\realEpsilon{k}\}}{
+                \fun{r:\Set}{\apply{Q(r)}{x}}}}}}$.
+    Show that for every $k\in\naturals$ we have
+        $U(k)\in\funs{D}{\reals}$ and $U(k)$ is measurable from $B_I$ to $B_1$ and
+        for every $x\in D$ we have
+            $\realNeg{L}\realLe\apply{U(k)}{x}$ and $\apply{U(k)}{x}\realLe L$ and
+            (for every $t\in\reals$ such that $t\neq 0$ and $\abs{t}\realLt\realEpsilon{k}$ we have
+                $\apply{Q(t)}{x}\realLe\apply{U(k)}{x}$) and
+            (for every $b\in\reals$ we have
+                $\apply{U(k)}{x}\realLe b$ iff
+                for every $r\in\realDyadics$ such that $r\neq 0$ and $\abs{r}\realLt\realEpsilon{k}$
+                    we have $\apply{Q(r)}{x}\realLe b$).
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        Let $R_k=\{r\in\realDyadics\mid r\neq 0\land\abs{r}\realLt\realEpsilon{k}\}$ and
+            $u_k=\graphOnDomainOp{D}{x}{\realSupremum{\repl{R_k}{\fun{r:\Set}{\apply{Q(r)}{x}}}}}$.
+        $U(k)=u_k$ by \auto{logical_graph_on_domain_apply}.
+        $R_k\subseteq\reals\setminus\{0\}$ by
+            \auto{subseteq,logical_separation_iff,real_dyadics_subset_reals,setminus,singleton_iff}.
+        $\realEpsilon{\suc{k}}\realLt\realEpsilon{k}$ by \auto{omega_successor,real_epsilon_is_real,real_epsilon_positive,real_epsilon_halving,real_add_lt_left,real_add_lt_right,real_add_zero_right}.
+        $\realEpsilon{\suc{k}}\in R_k$ by \auto{omega_successor,real_epsilon_in_dyadics,real_epsilon_is_real,real_epsilon_positive,real_lt_irreflexive,real_abs_of_nonneg,real_lt_implies_le,logical_separation_iff}.
+        Show that for every $x\in D$ we have
+            $u_k(x)\in\reals$ and $\realNeg{L}\realLe u_k(x)$ and $u_k(x)\realLe L$ and
+            (for every $t\in\reals$ such that $t\neq 0$ and $\abs{t}\realLt\realEpsilon{k}$ we have
+                $\apply{Q(t)}{x}\realLe u_k(x)$) and
+            (for every $b\in\reals$ we have
+                $u_k(x)\realLe b$ iff for every $r\in R_k$ we have $\apply{Q(r)}{x}\realLe b$).
+        \begin{subproof}
+            Fix $x\in D$.
+            Let $A=\repl{R_k}{\fun{r:\Set}{\apply{Q(r)}{x}}}$.
+            $A\subseteq\reals$ and $\apply{Q(\realEpsilon{\suc{k}})}{x}\in A$ by \auto{subseteq,logical_replacement_iff,funs_type_apply}.
+            For every $a\in A$ we have $\realNeg{L}\realLe a$ and $a\realLe L$ by \auto{logical_replacement_iff,subseteq,funs_type_apply,real_abs_le_iff,real_neg_le_reverses,real_neg_involutive,real_neg_closed}.
+            $u_k(x)=\realSupremum{A}$ by \auto{logical_graph_on_domain_apply}.
+            $u_k(x)\in\reals$ and (for every $a\in A$ we have $a\realLe u_k(x)$) and
+                (for every $b\in\reals$ such that (for every $a\in A$ we have $a\realLe b$) we have
+                    $u_k(x)\realLe b$) by
+                \auto{real_supremum_is_real,real_supremum_upper_bound,real_supremum_least}.
+            $u_k(x)\realLe L$ by \auto.
+            Take $a_0$ such that $a_0\in A$.
+            $\realNeg{L}\realLe u_k(x)$ by \auto{real_le_transitive,real_neg_closed,subseteq}.
+            For every $b\in\reals$ we have
+                $u_k(x)\realLe b$ iff for every $r\in R_k$ we have $\apply{Q(r)}{x}\realLe b$ by
+                \auto{logical_replacement_iff,logical_replacement_iff,real_le_transitive,subseteq}.
+            Show that for every $t\in\reals$ such that $t\neq 0$ and $\abs{t}\realLt\realEpsilon{k}$
+                we have $\apply{Q(t)}{x}\realLe u_k(x)$.
+            \begin{subproof}
+                Fix $t\in\reals$. Assume $t\neq 0$ and $\abs{t}\realLt\realEpsilon{k}$.
+                Suppose not.
+                $t\in\reals\setminus\{0\}$ by \obv{setminus,singleton_iff}.
+                $\apply{Q(t)}{x}\in\reals$ by \auto{funs_type_apply}.
+                $u_k(x)\realLt\apply{Q(t)}{x}$ by \auto{real_lt_trichotomy,real_le_iff}.
+                Let $e=\apply{Q(t)}{x}\minus u_k(x)$.
+                $e\in\reals$ and $e\realGt 0$ by \auto{real_sub_closed,real_sub_pos_iff}.
+                $\abs{t}\realGt 0$ and $\realEpsilon{k}\minus\abs{t}\realGt 0$ by
+                    \auto{real_abs_positive_iff,real_epsilon_is_real,real_abs_closed,real_sub_pos_iff}.
+                Take $d_1\in\reals$ such that $d_1\realGt 0$ and $d_1\realLe\abs{t}$ and
+                    $d_1\realLe\realEpsilon{k}\minus\abs{t}$ by
+                    \auto{real_positive_min2,real_abs_closed,real_sub_closed,real_epsilon_is_real}.
+                Let $A_t=\realAdd{\realAdd{L}{\abs{\apply{Q(t)}{x}}}}{1}$ and
+                    $d_2=\realDiv{\realMul{e}{\abs{t}}}{\realMul{2}{A_t}}$.
+                $A_t\in\reals$ and $A_t\realGt 0$ and $d_2\in\reals$ and $d_2\realGt 0$ and
+                    $\realDiv{d_1}{2}\realGt 0$ by
+                    \auto{real_abs_closed,real_abs_nonneg,real_add_closed,real_add_nonneg,
+                        real_add_nonneg_pos,real_mul_closed,real_mul_pos_pos,real_div_closed,
+                        real_div_positive,real_lt_implies_le}.
+                Take $d\in\reals$ such that $d\realGt 0$ and $d\realLe\realDiv{d_1}{2}$ and
+                    $d\realLe d_2$ by
+                    \auto{real_positive_min2,real_div_closed,real_add_closed}.
+                $t\realLt\realAdd{t}{d}$ by \auto{real_add_lt_right,real_add_zero_right}.
+                Take $r\in\realDyadics$ such that $t\realLt r$ and $r\realLt\realAdd{t}{d}$ by
+                    \auto{real_dyadic_between,real_add_closed}.
+                $r\in\reals$ by \auto{real_dyadics_subset_reals,subseteq}.
+                $r\minus t\in\reals$ and $r\minus t\realGt 0$ by \obv{real_sub_closed,real_sub_pos_iff}.
+                $r=\realAdd{t}{r\minus t}$ by \obv{real_sub_add_cancel_left}.
+                $r\minus t\realLt d$ by \obv{real_add_lt_cancel_left}.
+                $\abs{r\minus t}=r\minus t$ and $\abs{r\minus t}\realLt d$ by
+                    \auto{real_abs_of_nonneg,real_lt_implies_le}.
+                $\realAdd{\realDiv{d_1}{2}}{\realDiv{d_1}{2}}=d_1$ by
+                    \auto{real_mul_distributive_right,real_mul_one_left,real_div_cancel_left,
+                        real_div_closed,real_add_closed,real_add_nonneg_pos,real_lt_implies_le,real_lt_irreflexive}.
+                $\realDiv{d_1}{2}\realLt d_1$ by
+                    \auto{real_add_lt_right,real_add_zero_right,real_div_closed,real_div_positive,
+                        real_add_closed,real_add_nonneg_pos,real_lt_implies_le}.
+                $\abs{r\minus t}\realLt\realDiv{d_1}{2}$ and $\abs{r\minus t}\realLt d_1$ and $\abs{r\minus t}\realLt d_2$ by
+                    \auto{real_lt_le_transitive,real_lt_transitive,real_abs_closed,real_sub_closed,real_div_closed,real_add_closed}.
+                $t=\realAdd{r}{\realNeg{r\minus t}}$ by \auto{real_add_sub_cancel,real_sub_eq_add_neg}.
+                $\abs{r}\realLe\realAdd{\abs{t}}{\abs{r\minus t}}$ and
+                    $\abs{t}\realLe\realAdd{\abs{r}}{\abs{r\minus t}}$ by
+                    \auto{real_abs_triangle,real_abs_neg,real_sub_closed,real_neg_closed,real_abs_closed}.
+                $\abs{t},\abs{r},\abs{r\minus t},\realEpsilon{k}\in\reals$ by
+                    \obv{real_abs_closed,real_epsilon_is_real}.
+                $\abs{t}\minus\abs{r\minus t}\realLe\abs{r}$ by \obv{real_sub_le_iff_left}.
+                $\realEpsilon{k}\minus\abs{t}\in\reals$ and $\abs{t}\minus\abs{r\minus t}\in\reals$ by
+                    \obv{real_sub_closed}.
+                $\abs{r\minus t}\realLt\abs{t}$ and $\abs{r\minus t}\realLt\realEpsilon{k}\minus\abs{t}$ by
+                    \obv{real_lt_le_transitive}.
+                $\abs{t}\minus\abs{r\minus t}\realGt 0$ by \obv{real_sub_pos_iff}.
+                $\abs{r}\realGt 0$ by \obv{real_lt_le_transitive}.
+                $r\neq 0$ by \obv{real_abs_positive_iff}.
+                $\realAdd{\abs{t}}{\abs{r\minus t}}\realLt
+                    \realAdd{\abs{t}}{\realEpsilon{k}\minus\abs{t}}$ by \obv{real_add_lt_right}.
+                $\realAdd{\abs{t}}{\abs{r\minus t}}\realLt\realEpsilon{k}$ by \auto{real_sub_add_cancel_left}.
+                $\abs{r}\realLt\realEpsilon{k}$ by \auto{real_le_lt_transitive,real_add_closed}.
+                $r\in R_k$ and $r\in\reals\setminus\{0\}$ by \auto{logical_separation_iff,subseteq}.
+                Let $x_r=\vectorAdd[M](x,\scalarMul[M](r,v))$ and $x_t=\vectorAdd[M](x,\scalarMul[M](t,v))$.
+                $x_r,x_t\in D$ by \auto{module_scalar_type,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+                $\scalarMul[M](r,v)=\vectorAdd[M](\scalarMul[M](t,v),\scalarMul[M](r\minus t,v))$ by \auto{module_scalar_add_distributive,real_field_addition,real_sub_add_cancel,real_add_commutative,real_sub_closed}.
+                $\vectorAdd[M](x_t,\scalarMul[M](r\minus t,v))=x_r$ by \auto{module_is_group,group_is_monoid,monoid_assoc,module_scalar_type,real_sub_closed}.
+                $x_r-_{M}x_t=\scalarMul[M](r\minus t,v)$ by \auto{module_vector_subtraction_shift_iff,module_is_commutative_group,commutative_group_commutative,module_scalar_type,real_sub_closed}.
+                $p(x_r-_{M}x_t)=\abs{r\minus t}$ by \auto{real_norm_scalar,real_mul_one_right,real_abs_closed,real_sub_closed}.
+                $\abs{f(x_r)\minus f(x_t)}\realLe\realMul{L}{\abs{r\minus t}}$ by \auto.
+                $f(x_t)\minus f(x)=\realMul{t}{\apply{Q(t)}{x}}$ and $f(x_r)\minus f(x)=\realMul{r}{\apply{Q(r)}{x}}$ by \auto{real_div_cancel_left,funs_type_apply,real_sub_closed}.
+                $f(x_r),f(x_t),f(x),\apply{Q(r)}{x},\apply{Q(t)}{x}\in\reals$ by \auto{funs_type_apply}.
+                $\realAdd{f(x_r)\minus f(x_t)}{f(x_t)\minus f(x)}=f(x_r)\minus f(x)$ by
+                    \obv{real_subtraction_split_at_intermediate}.
+                $f(x_r)\minus f(x_t)=\realMul{r}{\apply{Q(r)}{x}}\minus\realMul{t}{\apply{Q(t)}{x}}$ by
+                    \auto{real_add_sub_cancel,real_sub_closed}.
+                $\realMul{r}{\apply{Q(r)}{x}},\realMul{r}{\apply{Q(t)}{x}},\realMul{t}{\apply{Q(t)}{x}}\in\reals$ by
+                    \obv{real_mul_closed}.
+                $\realMul{r}{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}=
+                    \realMul{r}{\apply{Q(r)}{x}}\minus\realMul{r}{\apply{Q(t)}{x}}$ by \obv{real_mul_sub_right}.
+                $\realMul{r\minus t}{\apply{Q(t)}{x}}=
+                    \realMul{r}{\apply{Q(t)}{x}}\minus\realMul{t}{\apply{Q(t)}{x}}$ by \obv{real_mul_sub_left}.
+                $\realAdd{\realMul{r}{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}}{\realMul{r\minus t}{\apply{Q(t)}{x}}}
+                    =f(x_r)\minus f(x_t)$ by \auto{real_subtraction_split_at_intermediate}.
+                $\realMul{r}{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}=(f(x_r)\minus f(x_t))\minus\realMul{r\minus t}{\apply{Q(t)}{x}}$ by
+                    \auto{real_add_sub_cancel,real_sub_closed}.
+                $\abs{\realMul{r}{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}}\realLe\realAdd{\abs{f(x_r)\minus f(x_t)}}{\abs{\realMul{r\minus t}{\apply{Q(t)}{x}}}}$ by
+                    \auto{real_abs_triangle,real_abs_neg,real_sub_eq_add_neg,funs_type_apply,real_sub_closed,real_mul_closed,real_neg_closed}.
+                $\abs{\realMul{r}{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}}=\realMul{\abs{r}}{\abs{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}}$ and
+                    $\abs{\realMul{r\minus t}{\apply{Q(t)}{x}}}=\realMul{\abs{r\minus t}}{\abs{\apply{Q(t)}{x}}}$ by
+                    \auto{real_abs_multiplicative,real_sub_closed,funs_type_apply}.
+                $\realAdd{\abs{f(x_r)\minus f(x_t)}}{\realMul{\abs{r\minus t}}{\abs{\apply{Q(t)}{x}}}}
+                    \realLe\realAdd{\realMul{L}{\abs{r\minus t}}}{\realMul{\abs{\apply{Q(t)}{x}}}{\abs{r\minus t}}}$ by
+                    \auto{real_add_le_left,real_mul_commutative,real_abs_closed,real_sub_closed,
+                        real_mul_closed,funs_type_apply}.
+                $\realMul{\abs{r}}{\abs{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}}\realLe\realMul{\realAdd{L}{\abs{\apply{Q(t)}{x}}}}{\abs{r\minus t}}$ by
+                    \auto{real_mul_distributive_right,real_le_transitive,real_abs_closed,
+                        real_sub_closed,real_mul_closed,real_add_closed,funs_type_apply}.
+                $\realAdd{\realDiv{\abs{t}}{2}}{\realDiv{\abs{t}}{2}}=\abs{t}$ and
+                    $\realDiv{d_1}{2}\realLe\realDiv{\abs{t}}{2}$ by
+                    \auto{real_mul_distributive_right,real_mul_one_left,real_div_cancel_left,real_div_le_div_right,
+                        real_div_closed,real_add_closed,real_add_nonneg_pos,real_lt_implies_le,real_lt_irreflexive,real_abs_closed}.
+                $\realDiv{\abs{t}}{2},\realDiv{d_1}{2}\in\reals$ by
+                    \auto{real_div_closed,real_add_closed}.
+                $\abs{r\minus t}\realLe\realDiv{\abs{t}}{2}$ by
+                    \auto{real_lt_le_transitive,real_lt_implies_le}.
+                $\realAdd{\abs{r}}{\abs{r\minus t}}\realLe\realAdd{\abs{r}}{\realDiv{\abs{t}}{2}}$ by
+                    \obv{real_add_le_right}.
+                $\realAdd{\realDiv{\abs{t}}{2}}{\realDiv{\abs{t}}{2}}\realLe
+                    \realAdd{\abs{r}}{\realDiv{\abs{t}}{2}}$ by
+                    \auto{real_le_transitive,real_add_closed}.
+                $\realDiv{\abs{t}}{2}\realLe\abs{r}$ by \obv{real_add_le_cancel_right}.
+                $\realMul{\realDiv{\abs{t}}{2}}{\abs{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}}\realLe\realMul{\abs{r}}{\abs{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}}$ and
+                    $\realMul{\realAdd{L}{\abs{\apply{Q(t)}{x}}}}{\abs{r\minus t}}\realLe\realMul{\realAdd{L}{\abs{\apply{Q(t)}{x}}}}{d_2}$ by
+                    \auto{real_nonneg_mul_le_left,real_nonneg_mul_le_right,real_lt_implies_le,real_abs_closed,real_abs_nonneg,real_sub_closed,real_add_closed,real_add_nonneg,real_div_closed,funs_type_apply}.
+                $\realMul{\realDiv{\abs{t}}{2}}{\abs{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}}\realLe\realMul{\realAdd{L}{\abs{\apply{Q(t)}{x}}}}{\abs{r\minus t}}$ by
+                    \auto{real_le_transitive,real_mul_closed,real_div_closed,real_add_closed,real_abs_closed,real_sub_closed,funs_type_apply}.
+                $\realMul{\realDiv{\abs{t}}{2}}{\abs{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}}\realLe\realMul{\realAdd{L}{\abs{\apply{Q(t)}{x}}}}{d_2}$ by
+                    \auto{real_le_transitive,real_mul_closed,real_div_closed,real_add_closed,real_abs_closed,real_sub_closed,funs_type_apply}.
+                $\realAdd{L}{\abs{\apply{Q(t)}{x}}}\realLt A_t$ by \auto{real_add_lt_right,real_add_zero_right,real_add_closed,real_abs_closed,funs_type_apply}.
+                $2\in\reals$ and $0\realLt 2$ and $2\neq 0$ by
+                    \auto{real_add_closed,real_add_nonneg_pos,real_lt_implies_le,real_lt_irreflexive}.
+                $\realMul{2}{A_t}\in\reals$ and $\realMul{2}{A_t}\neq 0$ by
+                    \auto{real_mul_closed,real_mul_pos_pos,real_lt_irreflexive}.
+                $\realMul{\realMul{2}{A_t}}{d_2}=\realMul{e}{\abs{t}}$ by
+                    \auto{real_div_cancel_left,real_mul_closed}.
+                $\realMul{2}{\realMul{A_t}{d_2}}=\realMul{e}{\abs{t}}$ by \auto{real_mul_associative}.
+                $\realMul{2}{\realDiv{\abs{t}}{2}}=\abs{t}$ by \obv{real_div_cancel_left}.
+                $\realMul{2}{\realMul{\realDiv{\abs{t}}{2}}{e}}=\realMul{e}{\abs{t}}$ by
+                    \auto{real_mul_associative,real_mul_commutative}.
+                $\realMul{A_t}{d_2}=\realMul{\realDiv{\abs{t}}{2}}{e}$ by
+                    \auto{real_mul_div_cancel,real_mul_commutative,real_mul_closed}.
+                $\realMul{\realAdd{L}{\abs{\apply{Q(t)}{x}}}}{d_2}\realLt\realMul{\realDiv{\abs{t}}{2}}{e}$ by \auto{real_pos_mul_lt_right,real_add_closed,real_abs_closed,funs_type_apply}.
+                $\realMul{\realDiv{\abs{t}}{2}}{\abs{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}}\realLt\realMul{\realDiv{\abs{t}}{2}}{e}$ by \auto{real_le_lt_transitive,real_mul_closed,real_div_closed,real_add_closed,real_abs_closed,real_sub_closed,funs_type_apply}.
+                Show that $\abs{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}\realLt e$.
+                \begin{subproof}
+                    Suppose not.
+                    $e\realLe\abs{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}$ by
+                        \auto{real_lt_iff_not_le,real_abs_closed,real_sub_closed,funs_type_apply}.
+                    $\realDiv{\abs{t}}{2}\in\reals$ and $\realDiv{\abs{t}}{2}\realGe 0$ by
+                        \auto{real_div_closed,real_div_positive,real_add_nonneg_pos,real_lt_implies_le,
+                            real_abs_closed,real_add_closed}.
+                    $\realMul{\realDiv{\abs{t}}{2}}{e}\realLe\realMul{\realDiv{\abs{t}}{2}}{\abs{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}}$ by
+                        \auto{real_nonneg_mul_le_left,real_abs_closed,real_sub_closed,funs_type_apply}.
+                    Contradiction by \auto{real_not_le_of_lt,real_mul_closed,real_abs_closed,real_sub_closed,funs_type_apply}.
+                \end{subproof}
+                $\realNeg{e}\realLt\apply{Q(r)}{x}\minus\apply{Q(t)}{x}$ by \auto{real_abs_lt_iff,real_neg_lt_reverses,real_neg_involutive,real_neg_closed,real_sub_closed,funs_type_apply}.
+                $\realAdd{\apply{Q(t)}{x}}{\realNeg{e}}\realLt\realAdd{\apply{Q(t)}{x}}{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}$ by
+                    \auto{real_add_lt_right,real_neg_closed,real_sub_closed,funs_type_apply}.
+                $\realAdd{u_k(x)}{e}=\apply{Q(t)}{x}$ by \obv{real_sub_add_cancel_left}.
+                $\realAdd{\apply{Q(t)}{x}}{\realNeg{e}}=u_k(x)$ by
+                    \auto{real_add_sub_cancel,real_sub_eq_add_neg}.
+                $\realAdd{\apply{Q(t)}{x}}{\apply{Q(r)}{x}\minus\apply{Q(t)}{x}}=\apply{Q(r)}{x}$ by
+                    \obv{real_sub_add_cancel_left}.
+                $u_k(x)\realLt\apply{Q(r)}{x}$ by \auto.
+                $\apply{Q(r)}{x}\realLe u_k(x)$ by \auto{logical_replacement_iff}.
+                Contradiction by \auto{real_not_le_of_lt,funs_type_apply}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        $u_k\in\funs{D}{\reals}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        Show that $u_k$ is measurable from $B_I$ to $B_1$.
+        \begin{subproof}
+            Show that for every $b\in\reals$ we have $\{x\in D\mid u_k(x)\realLe b\}\in\measurables[B_I]$.
+            \begin{subproof}
+                Fix $b\in\reals$.
+                Let $F_b=\repl{R_k}{\fun{r:\Set}{\preimg{Q(r)}{\realClosedLowerRay{b}}}}$.
+                $F_b$ is inhabited by \auto{logical_replacement_iff}.
+                For every $C\in F_b$ we have $C$ is closed in $T$ by \auto{logical_replacement_iff,subseteq,real_closed_lower_ray_is_closed,continuous_preimage_closed,is_closed_in}.
+                $\{x\in D\mid u_k(x)\realLe b\}=\inters{F_b}$ by
+                    \auto{setext,logical_separation_iff,inters_iff_forall,logical_replacement_iff,logical_replacement_iff,
+                        function_preimage_iff,funs_is_function,funs,funs_type_apply,
+                        real_closed_lower_ray_member_iff,subseteq}.
+                $\{x\in D\mid u_k(x)\realLe b\}$ is closed in $T$ by
+                    \auto{intersection_of_closed_is_closed_infinite,is_closed_in,closeds,subseteq}.
+                Follows by \auto{closed_is_borel,borel_set}.
+            \end{subproof}
+            Follows by \obv{measurable_real_iff_closed_sublevel_sets}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    % Prove properties of g = inf_k U(k) = - sup_k (-U(k)).
+    Show that for every $x\in D$ we have
+        $g(x)\in\reals$ and $\abs{g(x)}\realLe L$ and
+        (for every $k\in\naturals$ we have $g(x)\realLe\apply{U(k)}{x}$) and
+        (for every $t\in\reals$ we have
+            $g(x)\realLt t$ iff there exists $k\in\naturals$ such that $\apply{U(k)}{x}\realLt t$).
+    \begin{subproof}
+        Fix $x\in D$.
+        Let $S_x=\repl{\naturals}{\fun{k:\Set}{\realNeg{\apply{U(k)}{x}}}}$.
+        $S_x\subseteq\reals$ and $S_x$ is inhabited and
+            (for every $a\in S_x$ we have $\realNeg{L}\realLe a$ and $a\realLe L$) by
+            \auto{subseteq,logical_replacement_iff,logical_replacement_iff,omega_empty,funs_type_apply,
+                real_neg_closed,real_neg_le_reverses,real_neg_involutive}.
+        Let $s_x=\realSupremum{S_x}$.
+        $s_x\in\reals$ and (for every $a\in S_x$ we have $a\realLe s_x$) and
+            (for every $b\in\reals$ such that (for every $a\in S_x$ we have $a\realLe b$) we have
+                $s_x\realLe b$) by
+            \auto{real_supremum_is_real,real_supremum_upper_bound,real_supremum_least}.
+        Show that $S_x=\repl{\naturals}{\fun{k:\Set}{\realNeg{\realSupremum{\repl{\{r\in\realDyadics\mid r\neq 0\land\abs{r}\realLt\realEpsilon{k}\}}{\fun{r:\Set}{\realDiv{f(\vectorAdd[M](x,\scalarMul[M](r,v)))\minus f(x)}{r}}}}}}}$.
+        \begin{subproof}
+            Show that for every $k\in\naturals$ we have $\apply{U(k)}{x}=\realSupremum{\repl{\{r\in\realDyadics\mid r\neq 0\land\abs{r}\realLt\realEpsilon{k}\}}{\fun{r:\Set}{\realDiv{f(\vectorAdd[M](x,\scalarMul[M](r,v)))\minus f(x)}{r}}}}$.
+            \begin{subproof}
+                Fix $k\in\naturals$.
+                For every $r\in\{r\in\realDyadics\mid r\neq 0\land\abs{r}\realLt\realEpsilon{k}\}$ we have
+                    $\apply{Q(r)}{x}=\realDiv{f(\vectorAdd[M](x,\scalarMul[M](r,v)))\minus f(x)}{r}$ by
+                    \auto{logical_separation_iff,real_dyadics_subset_reals,subseteq,setminus,singleton_iff}.
+                $\repl{\{r\in\realDyadics\mid r\neq 0\land\abs{r}\realLt\realEpsilon{k}\}}{\fun{r:\Set}{\apply{Q(r)}{x}}}=\repl{\{r\in\realDyadics\mid r\neq 0\land\abs{r}\realLt\realEpsilon{k}\}}{\fun{r:\Set}{\realDiv{f(\vectorAdd[M](x,\scalarMul[M](r,v)))\minus f(x)}{r}}}$ by \auto{setext,logical_replacement_iff}.
+                Follows by \auto{logical_graph_on_domain_apply}.
+            \end{subproof}
+            Follows by \auto{setext,logical_replacement_iff}.
+        \end{subproof}
+        $g(x)=\realNeg{\realSupremum{S_x}}$ by \auto{lipschitz_upper_dini_derivative,logical_graph_on_domain_apply}.
+        $g(x)=\realNeg{s_x}$ by \auto.
+        $g(x)\in\reals$ and $\abs{g(x)}\realLe L$ by \auto{real_neg_closed,real_neg_le_reverses,real_neg_involutive,real_abs_le_iff,real_le_transitive,subseteq}.
+        For every $k\in\naturals$ we have $g(x)\realLe\apply{U(k)}{x}$ by \auto{logical_replacement_iff,real_neg_le_reverses,real_neg_involutive,funs_type_apply,real_neg_closed}.
+        Show that for every $t\in\reals$ we have $g(x)\realLt t$ iff there exists $k\in\naturals$ such that $\apply{U(k)}{x}\realLt t$.
+        \begin{subproof}
+            Fix $t\in\reals$.
+            $g(x)\realLt t$ iff $\realNeg{t}\realLt s_x$ by \auto{real_neg_lt_reverses,real_neg_involutive,real_neg_closed}.
+            $\realNeg{t}\realLt s_x$ iff there exists $a\in S_x$ such that $\realNeg{t}\realLt a$ by \auto{real_lt_iff_not_le,real_not_le_of_lt,real_le_transitive,real_neg_closed,subseteq}.
+            Follows by \auto{logical_replacement_iff,real_neg_lt_reverses,real_neg_involutive,real_neg_closed,funs_type_apply}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $g\in\funs{D}{\reals}$ by \auto{lipschitz_upper_dini_derivative,logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    Show that $g$ is measurable from $B_I$ to $B_1$.
+    \begin{subproof}
+        Show that for every $t\in\reals$ we have $\{x\in D\mid g(x)\realLt t\}\in\measurables[B_I]$.
+        \begin{subproof}
+            Fix $t\in\reals$.
+            Let $W=\graphOnDomainOp{\naturals}{k}{\{x\in D\mid\apply{U(k)}{x}\realLt t\}}$.
+            $W\in\funs{\naturals}{\measurables[B_I]}$ by \auto{logical_graph_on_domain_type,measurable_real_iff_sublevel_sets}.
+            Show that for every $x$ we have $x\in\{z\in D\mid g(z)\realLt t\}$ iff $x\in\unions{\ran{W}}$.
+            \begin{subproof}
+                Fix $x$.
+                $x\in\unions{\ran{W}}$ iff there exists $k\in\naturals$ such that $x\in W(k)$ by
+                    \auto{unions_iff,fun_ran_iff,funs_is_function,funs}.
+                For every $k\in\naturals$ we have $x\in W(k)$ iff ($x\in D$ and $\apply{U(k)}{x}\realLt t$) by
+                    \auto{logical_graph_on_domain_apply,logical_separation_iff}.
+                Follows by \auto{logical_separation_iff}.
+            \end{subproof}
+            $\{x\in D\mid g(x)\realLt t\}=\unions{\ran{W}}$ by \obv{setext}.
+            Follows by \obv{measurables_form_sigma_algebra,sigma_algebra_countable_union}.
+        \end{subproof}
+        Follows by \obv{measurable_real_iff_sublevel_sets}.
+    \end{subproof}
+    Show that for every $x\in D$ for every $b\in\reals$ we have (if there exists $k\in\naturals$ such that for every $r\in\realDyadics$ such that $r\neq 0$ and $\abs{r}\realLt\realEpsilon{k}$ we have $\realDiv{f(\vectorAdd[M](x,\scalarMul[M](r,v)))\minus f(x)}{r}\realLe b$ then $g(x)\realLe b$) and (if for every $k\in\naturals$ there exists $t\in\reals$ such that $t\neq 0$ and $\abs{t}\realLt\realEpsilon{k}$ and $b\realLe\realDiv{f(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f(x)}{t}$ then $b\realLe g(x)$).
+    \begin{subproof}
+        Fix $x\in D$. Fix $b\in\reals$.
+        If there exists $k\in\naturals$ such that for every $r\in\realDyadics$ such that $r\neq 0$ and $\abs{r}\realLt\realEpsilon{k}$ we have $\realDiv{f(\vectorAdd[M](x,\scalarMul[M](r,v)))\minus f(x)}{r}\realLe b$ then $g(x)\realLe b$ by \auto{real_le_transitive,real_dyadics_subset_reals,subseteq,setminus,singleton_iff,funs_type_apply}.
+        Show that if for every $k\in\naturals$ there exists $t\in\reals$ such that $t\neq 0$ and $\abs{t}\realLt\realEpsilon{k}$ and $b\realLe\realDiv{f(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f(x)}{t}$ then $b\realLe g(x)$.
+        \begin{subproof}
+            Assume for every $k\in\naturals$ there exists $t\in\reals$ such that $t\neq 0$ and $\abs{t}\realLt\realEpsilon{k}$ and $b\realLe\realDiv{f(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f(x)}{t}$.
+            Suppose not.
+            $g(x)\realLt b$ by \auto{real_lt_iff_not_le,funs_type_apply}.
+            Take $k\in\naturals$ such that $\apply{U(k)}{x}\realLt b$ by \auto.
+            Take $t\in\reals$ such that $t\neq 0$ and $\abs{t}\realLt\realEpsilon{k}$ and $b\realLe\realDiv{f(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f(x)}{t}$ by \auto.
+            $b\realLe\apply{U(k)}{x}$ by \auto{real_le_transitive,setminus,singleton_iff,funs_type_apply}.
+            Contradiction by \auto{real_not_le_of_lt,funs_type_apply}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $x\in D$ for every $s\in\reals$ such that $g(x)\realLt s$
+        there exists $k\in\naturals$ such that
+            for every $t\in\reals$ such that $t\neq 0$ and $\abs{t}\realLt\realEpsilon{k}$ we have
+                $\realDiv{f(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f(x)}{t}\realLt s$.
+    \begin{subproof}
+        Fix $x\in D$. Fix $s\in\reals$. Assume $g(x)\realLt s$.
+        Take $k\in\naturals$ such that $\apply{U(k)}{x}\realLt s$ by \auto.
+        For every $t\in\reals$ such that $t\neq 0$ and $\abs{t}\realLt\realEpsilon{k}$ we have
+            $\realDiv{f(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f(x)}{t}\realLt s$ by
+            \auto{real_le_lt_transitive,setminus,singleton_iff,funs_type_apply}.
+        Follows with witness $k$.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Borel measurability and derivative characterization of upper Dini derivatives]
+\label{lipschitz_upper_dini_properties}
+    Suppose $I$ is finite.
+    Let $D=\realVectors{I}$, $M=\CoordinateModule{\RealField}{I}$, and $p=\realCoordinateEuclideanNorm{I}$.
+    Let $L\in\nonnegativeReals$, $f\in\funs{D}{\reals}$, and $v\in D$.
+    Suppose $p(v)=1$.
+    Suppose for all $x,y\in D$ we have $\abs{f(x)\minus f(y)}\realLe\realMul{L}{p(x-_{M}y)}$.
+    Let $g=\lipschitzUpperDini{I}{f}{v}$ and $g_n=\lipschitzUpperDini{I}{\realMapNeg{D}{f}}{v}$.
+    Let $B_I=\BorelSpace{\RealCoordinateSpace{I}}$ and $B_1=\BorelSpace{\RealTopology}$.
+    Then
+    \begin{enumerate}
+        \item $g\in\funs{D}{\reals}$ and $g$ is measurable from $B_I$ to $B_1$
+        \item for every $x\in D$ we have $\abs{g(x)}\realLe L$
+        \item for every $x\in D$ for every $w\in\reals$ we have
+            ($f$ has directional derivative $w$ at $x$ in direction $v$
+                from $M$ with norm $p$ to $\LeftRegularModule{\RealField}$
+                with norm $\realMapAbs{\reals}{\identity{\reals}}$ iff
+            ($g(x)=w$ and $g_n(x)=\realNeg{w}$))
+        \item $\{x\in D\mid\text{there exists $w\in\reals$ such that $f$ has directional derivative $w$ at $x$
+            in direction $v$ from $M$ with norm $p$ to $\LeftRegularModule{\RealField}$
+            with norm $\realMapAbs{\reals}{\identity{\reals}}$}\}\in\measurables[B_I]$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $N=\LeftRegularModule{\RealField}$, $q_a=\realMapAbs{\reals}{\identity{\reals}}$, and
+        $f_n=\realMapNeg{D}{f}$.
+    $\RealField$ is a ring and $\carrier[\RealField]=\reals$ by
+        \obv{real_field_is_ring,real_field_carrier}.
+    $M$ is a left module over $\RealField$ and $\carrier[M]=D$ and $p$ is a norm on $M$ and
+        $q_a$ is a norm on $N$ by
+        \obv{coordinate_module_is_module,real_coordinate_module_carrier,
+            real_coordinate_euclidean_norm_is_norm,real_scalar_absolute_value_is_norm}.
+    $0,1,L\in\reals$ and $L\realGe 0$ by
+        \auto{real_zero_is_real,real_one_is_real,nonnegative_reals_member_iff}.
+    $f_n\in\funs{D}{\reals}$ by \obv{real_map_neg_type}.
+    Show that for all $x,y\in D$ we have $\abs{f_n(x)\minus f_n(y)}\realLe\realMul{L}{p(x-_{M}y)}$.
+    \begin{subproof}
+        Fix $x,y\in D$.
+        $f_n(x)\minus f_n(y)=\realNeg{f(x)\minus f(y)}$ by
+            \auto{real_map_neg_apply,real_sub_eq_add_neg,real_neg_additive,real_neg_involutive,
+                funs_type_apply,real_neg_closed}.
+        Follows by \auto{real_abs_neg,real_sub_closed,funs_type_apply}.
+    \end{subproof}
+    $g\in\funs{D}{\reals}$ and $g$ is measurable from $B_I$ to $B_1$ and
+        (for every $x\in D$ we have $\abs{g(x)}\realLe L$) and
+        $g_n\in\funs{D}{\reals}$ and $g_n$ is measurable from $B_I$ to $B_1$ by
+        \auto{lipschitz_upper_dini_basic}.
+
+    Show that for every $x\in D$ for every $w\in\reals$ we have
+        $f$ has directional derivative $w$ at $x$ in direction $v$
+            from $M$ with norm $p$ to $N$ with norm $q_a$ iff
+        ($g(x)=w$ and $g_n(x)=\realNeg{w}$).
+    \begin{subproof}
+        Fix $x\in D$. Fix $w\in\reals$.
+        Let $l=\affineLineMap{M}{x}{v}$ and $\gamma=f\circ l$.
+        $l\in\funs{\reals}{D}$ and $\gamma\in\funs{\reals}{\reals}$ and $\dom{\gamma}=\reals$ and
+            $\gamma(0)=f(x)$ and
+            (for every $t\in\reals$ we have $\gamma(t)=f(\vectorAdd[M](x,\scalarMul[M](t,v)))$) by
+            \auto{affine_line_map_type,funs_circ,funs,circ_apply,funs_is_function,funs_ran,
+                affine_line_map_apply,affine_line_map_at_zero}.
+        $f$ has directional derivative $w$ at $x$ in direction $v$
+            from $M$ with norm $p$ to $N$ with norm $q_a$ iff
+            $\gamma$ has real derivative $w$ at $0$ by
+            \auto{real_directional_derivative_iff_reals,funs,subseteq_refl}.
+        Show that for every $t\in\reals$ such that $t\neq 0$ we have
+            $\realDiv{f(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f(x)}{t}=\realDiv{\gamma(t)\minus f(x)}{t}$ and
+            $\realDiv{f_n(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f_n(x)}{t}=\realNeg{\realDiv{\gamma(t)\minus f(x)}{t}}$.
+        \begin{subproof}
+            Fix $t\in\reals$. Assume $t\neq 0$.
+            Let $x_t=\vectorAdd[M](x,\scalarMul[M](t,v))$.
+            $x_t\in D$ by \auto{module_scalar_type,real_coordinate_module_addition_graph,real_map_add_type}.
+            $f_n(x_t)\minus f_n(x)=\realNeg{\gamma(t)\minus f(x)}$ by
+                \auto{real_map_neg_apply,real_sub_eq_add_neg,real_neg_additive,real_neg_involutive,
+                    funs_type_apply,real_neg_closed}.
+            Follows by \auto{real_div_def,real_mul_neg_left,real_reciprocal_closed,real_sub_closed,funs_type_apply}.
+        \end{subproof}
+        Show that if $\gamma$ has real derivative $w$ at $0$ then
+            $g(x)=w$ and $g_n(x)=\realNeg{w}$.
+        \begin{subproof}
+            Assume $\gamma$ has real derivative $w$ at $0$.
+            Show that for every $e\in\reals$ such that $e\realGt 0$ we have
+                $g(x)\realLe\realAdd{w}{e}$ and $g_n(x)\realLe\realAdd{\realNeg{w}}{e}$ and
+                $w\minus e\realLe g(x)$ and $\realNeg{w}\minus e\realLe g_n(x)$.
+            \begin{subproof}
+                Fix $e\in\reals$. Assume $e\realGt 0$.
+                Take $d\in\reals$ such that $d\realGt 0$ and
+                    for every $t\in\reals$ such that $\abs{\realAdd{t}{\realNeg{0}}}\realLt d$ we have
+                        $\abs{\realAdd{\realAdd{\gamma(t)}{\realNeg{\gamma(0)}}}{\realNeg{\realMul{w}{\realAdd{t}{\realNeg{0}}}}}}
+                            \realLe\realMul{e}{\abs{\realAdd{t}{\realNeg{0}}}}$ by
+                    \auto{real_derivative_at_remainder}.
+                Show that for every $t\in\reals$ such that $t\neq 0$ and $\abs{t}\realLt d$ we have
+                    $\abs{\realDiv{\gamma(t)\minus f(x)}{t}\minus w}\realLe e$ and
+                    $w\minus e\realLe\realDiv{\gamma(t)\minus f(x)}{t}$ and
+                    $\realDiv{\gamma(t)\minus f(x)}{t}\realLe\realAdd{w}{e}$ and
+                    $\realNeg{w}\minus e\realLe\realNeg{\realDiv{\gamma(t)\minus f(x)}{t}}$ and
+                    $\realNeg{\realDiv{\gamma(t)\minus f(x)}{t}}\realLe\realAdd{\realNeg{w}}{e}$.
+                \begin{subproof}
+                    Fix $t\in\reals$. Assume $t\neq 0$ and $\abs{t}\realLt d$.
+                    $\abs{t}\realGt 0$ and $\abs{t}\neq 0$ by
+                        \auto{real_abs_positive_iff,real_lt_irreflexive}.
+                    $w=\realDiv{\realMul{w}{t}}{t}$ by \auto{real_mul_div_cancel}.
+                    $\realDiv{\gamma(t)\minus f(x)}{t}\minus w
+                        =\realDiv{(\gamma(t)\minus f(x))\minus\realMul{w}{t}}{t}$ by
+                        \auto{funs_type_apply,real_div_def,real_sub_eq_add_neg,real_mul_distributive_right,
+                            real_mul_neg_left,real_reciprocal_closed,real_mul_closed,real_sub_closed,real_neg_closed}.
+                    $\abs{\realDiv{\gamma(t)\minus f(x)}{t}\minus w}\realLe e$ by
+                        \auto{real_neg_zero,real_add_zero_right,real_abs_div,real_div_le_div_right,
+                            real_mul_div_cancel,real_abs_closed,real_sub_closed,real_mul_closed,
+                            funs_type_apply,real_sub_eq_add_neg}.
+                    Let $q=\realDiv{\gamma(t)\minus f(x)}{t}$.
+                    $q\in\reals$ and $q\minus w\realLe e$ and $\realNeg{q\minus w}\realLe e$ by
+                        \auto{real_div_closed,real_sub_closed,funs_type_apply,real_abs_le_iff}.
+                    $\realNeg{e}\realLe q\minus w$ by
+                        \auto{real_neg_le_reverses,real_neg_involutive,real_sub_closed,real_neg_closed}.
+                    $\realAdd{w}{\realNeg{e}}\realLe\realAdd{w}{q\minus w}$ and
+                        $\realAdd{q\minus w}{w}\realLe\realAdd{e}{w}$ by
+                        \auto{real_add_le_right,real_add_le_left,real_sub_closed,real_neg_closed}.
+                    $w\minus e\realLe q$ and $q\realLe\realAdd{w}{e}$ by
+                        \auto{real_sub_eq_add_neg,real_add_associative,real_add_commutative,
+                            real_add_inverse_right,real_add_zero_right,real_neg_closed}.
+                    Follows by
+                        \auto{real_neg_le_reverses,real_neg_additive,real_neg_involutive,real_sub_eq_add_neg,
+                            real_add_commutative,real_neg_closed,real_add_closed}.
+                \end{subproof}
+                Take $k\in\naturals$ such that $\realEpsilon{k}\realLt d$ by
+                    \obv{real_archimedean_epsilon}.
+                For every $r\in\realDyadics$ such that $r\neq 0$ and $\abs{r}\realLt\realEpsilon{k}$
+                    we have $\realDiv{f(\vectorAdd[M](x,\scalarMul[M](r,v)))\minus f(x)}{r}\realLe\realAdd{w}{e}$ and
+                        $\realDiv{f_n(\vectorAdd[M](x,\scalarMul[M](r,v)))\minus f_n(x)}{r}\realLe\realAdd{\realNeg{w}}{e}$ by
+                    \auto{real_dyadics_subset_reals,subseteq,real_lt_transitive,real_abs_closed,real_epsilon_is_real}.
+                $g(x)\realLe\realAdd{w}{e}$ by \auto{lipschitz_upper_dini_basic,real_add_closed}.
+                $g_n(x)\realLe\realAdd{\realNeg{w}}{e}$ by \auto{lipschitz_upper_dini_basic,real_add_closed,real_neg_closed}.
+                Show that for every $j\in\naturals$ there exists $t\in\reals$ such that
+                    $t\neq 0$ and $\abs{t}\realLt\realEpsilon{j}$ and
+                    $w\minus e\realLe\realDiv{f(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f(x)}{t}$ and
+                    $\realNeg{w}\minus e\realLe\realDiv{f_n(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f_n(x)}{t}$.
+                \begin{subproof}
+                    Fix $j\in\naturals$.
+                    Take $t_0\in\reals$ such that $t_0\realGt 0$ and $t_0\realLe d$ and
+                        $t_0\realLe\realEpsilon{j}$ by
+                        \auto{real_epsilon_is_real,real_epsilon_positive,real_positive_min2}.
+                    Take $m_j\in\naturals$ such that $\realEpsilon{m_j}\realLt t_0$ by
+                        \obv{real_archimedean_epsilon}.
+                    Let $t=\realEpsilon{m_j}$.
+                    $t\in\reals$ and $t\neq 0$ and $\abs{t}=t$ and $\abs{t}\realLt d$ and
+                        $\abs{t}\realLt\realEpsilon{j}$ by
+                        \auto{real_epsilon_is_real,real_epsilon_positive,real_lt_irreflexive,
+                            real_abs_of_nonneg,real_lt_implies_le,real_lt_le_transitive}.
+                    Follows with witness $t$.
+                \end{subproof}
+                $w\minus e\realLe g(x)$ by \auto{lipschitz_upper_dini_basic,real_sub_closed}.
+                $\realNeg{w}\minus e\realLe g_n(x)$ by \auto{lipschitz_upper_dini_basic,real_sub_closed,real_neg_closed}.
+                Follows by \auto.
+            \end{subproof}
+            Show that for every $e\in\reals$ such that $e\realGt 0$ we have
+                $w\realLe\realAdd{g(x)}{e}$ and $\realNeg{w}\realLe\realAdd{g_n(x)}{e}$.
+            \begin{subproof}
+                Fix $e\in\reals$. Assume $e\realGt 0$.
+                $\realAdd{w\minus e}{e}\realLe\realAdd{g(x)}{e}$ and
+                    $\realAdd{\realNeg{w}\minus e}{e}\realLe\realAdd{g_n(x)}{e}$ by
+                    \auto{real_add_le_left,real_sub_closed,real_neg_closed,funs_type_apply}.
+                Follows by \auto{real_sub_eq_add_neg,real_add_associative,real_add_inverse_left,
+                    real_add_zero_right,real_neg_closed,funs_type_apply}.
+            \end{subproof}
+            $g(x)\realLe w$ and $w\realLe g(x)$ and $g_n(x)\realLe\realNeg{w}$ and $\realNeg{w}\realLe g_n(x)$ by
+                \auto{funs_type_apply,real_neg_closed,real_le_of_forall_positive_add}.
+            Follows by \auto{real_le_antisymmetric,funs_type_apply,real_neg_closed}.
+        \end{subproof}
+        Show that if $g(x)=w$ and $g_n(x)=\realNeg{w}$ then $\gamma$ has real derivative $w$ at $0$.
+        \begin{subproof}
+            Assume $g(x)=w$ and $g_n(x)=\realNeg{w}$.
+            Show that for every $e\in\reals$ such that $e\realGt 0$ there exists $d\in\reals$
+                such that $d\realGt 0$ and
+                for every $t\in\reals$ such that $\abs{\realAdd{t}{\realNeg{0}}}\realLt d$ we have
+                    $\abs{\realAdd{\realAdd{\gamma(t)}{\realNeg{\gamma(0)}}}{\realNeg{\realMul{w}{\realAdd{t}{\realNeg{0}}}}}}
+                        \realLe\realMul{e}{\abs{\realAdd{t}{\realNeg{0}}}}$.
+            \begin{subproof}
+                Fix $e\in\reals$. Assume $e\realGt 0$.
+                $g(x)\realLt\realAdd{w}{e}$ and $g_n(x)\realLt\realAdd{\realNeg{w}}{e}$ by
+                    \auto{real_add_lt_right,real_add_zero_right,real_neg_closed}.
+                Take $k_1\in\naturals$ such that for every $t\in\reals$ such that $t\neq 0$ and
+                    $\abs{t}\realLt\realEpsilon{k_1}$ we have
+                        $\realDiv{f(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f(x)}{t}\realLt\realAdd{w}{e}$ by
+                    \auto{lipschitz_upper_dini_basic,real_add_closed}.
+                $g_n=\lipschitzUpperDini{I}{f_n}{v}$ by \auto.
+                Let $s_n=\realAdd{\realNeg{w}}{e}$.
+                $s_n\in\reals$ and $g_n(x)\realLt s_n$ by \auto{real_add_closed,real_neg_closed}.
+                Take $k_2\in\naturals$ such that for every $t\in\reals$ such that $t\neq 0$ and
+                    $\abs{t}\realLt\realEpsilon{k_2}$ we have
+                        $\realDiv{f_n(\vectorAdd[M](x,\scalarMul[M](t,v)))\minus f_n(x)}{t}\realLt s_n$ by
+                    \auto{lipschitz_upper_dini_basic}.
+                Take $d\in\reals$ such that $d\realGt 0$ and $d\realLe\realEpsilon{k_1}$ and
+                    $d\realLe\realEpsilon{k_2}$ by
+                    \auto{real_epsilon_is_real,real_epsilon_positive,real_positive_min2}.
+                Show that for every $t\in\reals$ such that $\abs{\realAdd{t}{\realNeg{0}}}\realLt d$ we have
+                    $\abs{\realAdd{\realAdd{\gamma(t)}{\realNeg{\gamma(0)}}}{\realNeg{\realMul{w}{\realAdd{t}{\realNeg{0}}}}}}
+                        \realLe\realMul{e}{\abs{\realAdd{t}{\realNeg{0}}}}$.
+                \begin{subproof}
+                    Fix $t\in\reals$. Assume $\abs{\realAdd{t}{\realNeg{0}}}\realLt d$.
+                    $\realAdd{t}{\realNeg{0}}=t$ by \obv{real_neg_zero,real_add_zero_right}.
+                    \begin{byCase}
+                    \caseOf{$t=0$.}
+                        Follows by
+                            \auto{funs_type_apply,real_mul_zero_right,real_neg_zero,real_add_inverse_right,
+                                real_add_zero_right,real_abs_zero,real_le_reflexive}.
+                    \caseOf{$t\neq 0$.}
+                        $\abs{t}\realLt\realEpsilon{k_1}$ and $\abs{t}\realLt\realEpsilon{k_2}$ by
+                            \auto{real_lt_le_transitive,real_abs_closed,real_epsilon_is_real}.
+                        Let $q=\realDiv{\gamma(t)\minus f(x)}{t}$.
+                        $q\in\reals$ and $q\realLt\realAdd{w}{e}$ and $\realNeg{q}\realLt\realAdd{\realNeg{w}}{e}$ by
+                            \auto{real_div_closed,real_sub_closed,funs_type_apply}.
+                        $\realAdd{q}{\realNeg{w}}\realLt\realAdd{\realAdd{w}{e}}{\realNeg{w}}$ and
+                            $\realAdd{\realNeg{q}}{w}\realLt\realAdd{\realAdd{\realNeg{w}}{e}}{w}$ by
+                            \auto{real_add_lt_left,real_neg_closed,real_add_closed}.
+                        $q\minus w\realLt e$ and $\realNeg{q\minus w}\realLt e$ by
+                            \auto{real_sub_eq_add_neg,real_neg_additive,real_neg_involutive,
+                                real_add_associative,real_add_commutative,real_add_inverse_right,
+                                real_add_zero_right,real_neg_closed}.
+                        $\abs{q\minus w}\realLt e$ by
+                            \auto{real_abs_lt_iff,real_sub_closed}.
+                        $\realMul{\abs{t}}{\abs{q\minus w}}\realLe\realMul{e}{\abs{t}}$ by
+                            \auto{real_nonneg_mul_le_left,real_abs_closed,real_abs_nonneg,
+                                real_lt_implies_le,real_mul_commutative,real_sub_closed}.
+                        Follows by
+                            \auto{real_abs_multiplicative,real_mul_distributive_left,real_sub_eq_add_neg,
+                                real_mul_neg_right,real_div_cancel_left,real_mul_commutative,
+                                funs_type_apply,real_sub_closed,real_div_closed,real_mul_closed}.
+                    \end{byCase}
+                \end{subproof}
+                Follows with witness $d$.
+            \end{subproof}
+            Follows by \auto{real_derivative_at_of_remainder,real_one_is_real,real_zero_lt_one,subseteq_refl}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    % The differentiability set is the Borel zero-level set of g + g_n.
+    Let $E=\{x\in D\mid\text{there exists $w\in\reals$ such that $f$ has directional derivative $w$ at $x$
+        in direction $v$ from $M$ with norm $p$ to $N$ with norm $q_a$}\}$.
+    Let $s=\realMapAdd{D}{g}{g_n}$.
+    $B_I$ is a measurable space and $\carrier[B_I]=D$ and $B_1$ is a measurable space and $\carrier[B_1]=\reals$ by \obv{real_coordinate_space_is_topological_space,real_coordinate_space_carrier,real_topology_is_topological_space,real_topology_carrier,borel_space_is_measurable_space,borel_space_carrier}.
+    $s\in\funs{D}{\reals}$ and $s$ is measurable from $B_I$ to $B_1$ by \obv{real_map_add_type,real_map_add_measurable}.
+    Show that for every $x\in D$ we have $x\in E$ iff $s(x)=0$.
+    \begin{subproof}
+        Fix $x\in D$.
+        $s(x)=\realAdd{g(x)}{g_n(x)}$ by \auto{real_map_add_apply}.
+        $s(x)=0$ iff $g_n(x)=\realNeg{g(x)}$ by
+            \auto{funs_type_apply,real_add_inverse_right,real_add_cancel_left,
+                real_add_zero_right,real_neg_closed}.
+        Follows by \auto{logical_separation_iff,funs_type_apply}.
+    \end{subproof}
+    $E=\preimg{s}{\{0\}}$ by
+        \auto{setext,logical_separation_iff,function_preimage_iff,funs_is_function,funs,singleton_iff}.
+    $\{0\}\in\measurables[B_1]$ by
+        \auto{real_singleton_is_closed,is_closed_in,closed_is_borel,borel_set,
+            borel_space_measurables,real_topology_is_topological_space}.
+    $E\in\measurables[B_I]$ by \obv{measurable_map}.
+    Follows by \auto.
+\end{proof}

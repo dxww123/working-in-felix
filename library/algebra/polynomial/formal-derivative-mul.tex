@@ -1,0 +1,919 @@
+\import{algebra/polynomial/formal-derivative.tex}
+\import{algebra/polynomial/polynomial-mul.tex}
+\import{algebra/polynomial/polynomial-add.tex}
+\import{algebra/polynomial/finite-support-closure.tex}
+\import{algebra/ring/natural.tex}
+\import{algebra/ring/finite-add.tex}
+\import{algebra/ring/finite-reindex.tex}
+\import{algebra/ring/finite-union.tex}
+\import{algebra/ring/finite-mul.tex}
+\import{algebra/ring/finite-zero-extension.tex}
+\import{logic/conditional.tex}
+\import{set/support.tex}
+\import{set/finitely-supported-function.tex}
+
+\section{Leibniz rule for the formal derivative}
+
+The formal derivative of a convolution is the sum of the two one-slot
+convolutions.  At coefficient $n$ the shifted pairs for $fg$ are compared with
+the derivative pair sets in two independent steps.  The left derivative sum
+is reindexed from its exact pair set onto its successor image in the target
+pair set, then zero-extended to the whole target; the right derivative sum is
+treated symmetrically.  The images contain every pair whose one-slot natural
+coefficient can be nonzero.  Pairs whose natural coefficient vanishes are
+covered by the zero extension, so no characteristic or zero-divisor
+assumption is used.  The public result is stated over a commutative ring.
+
+\begin{lemma}\label{polynomial_formal_derivative_vanishes_when_value_zero}
+    Let $R$ be a ring, $z=\ringZero[R]$, $f\in\funs{\naturals}{\carrier[R]}$, and $i\in\naturals$.
+    Suppose $\apply{f}{\suc{i}}=z$.
+    Then $\apply{\polynomialFormalDerivative{R}{f}}{i}=z$.
+\end{lemma}
+\begin{proof}
+    $\apply{\polynomialFormalDerivative{R}{f}}{i}
+        =\ringMul[R](\ringNatural{R}{\suc{i}},\apply{f}{\suc{i}})$ by
+        \auto{polynomial_formal_derivative_apply}.
+    $\ringMul[R](\ringNatural{R}{\suc{i}},\apply{f}{\suc{i}})=z$ by
+        \auto{ring_mul_zero_right,ring_natural_type,omega_successor}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{polynomial_formal_derivative_mul_left_image_witness}
+    Let $R$ be a commutative ring.
+    Let $f,g\in\funs{\naturals}{\carrier[R]}$ and $n\in \naturals$.
+    Suppose $i,b\in \naturals$ and $i+b=n$ and $\apply{\polynomialFormalDerivative{R}{f}}{i}\neq \ringZero[R]$ and $\apply{g}{b}\neq \ringZero[R]$.
+    Let $Q=\polynomialMulPairSet{R}{\polynomialFormalDerivative{R}{f}}{g}{n}$.
+    Let $e=\graphOnDomainOp{Q}{q}{(\suc{\fst{q}},\snd{q})}$.
+    Then $(\suc{i},b)\in\img{e}{Q}$.
+\end{lemma}
+\begin{proof}
+    Let $z=\ringZero[R]$.
+    Let $I=\naturals$.
+    Let $D_f=\polynomialFormalDerivative{R}{f}$.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $i\in\supportOn{I}{D_f}{z}$ and $b\in\supportOn{I}{g}{z}$ by
+        \auto{support_on_iff}.
+    $(i,b)\in\supportOn{I}{D_f}{z}\times\supportOn{I}{g}{z}$ by
+        \auto{times_tuple_intro}.
+    $(i,b)\in\polynomialMulPairSet{R}{D_f}{g}{n}$ by
+        \auto{polynomial_mul_pair_set_iff}.
+    Hence $(i,b)\in Q$ by \auto.
+    $\apply{e}{(i,b)}=(\suc{i},b)$ by
+        \auto{logical_graph_on_domain_apply,fst_eq,snd_eq}.
+    $Q\subseteq I\times I$ by \auto{polynomial_mul_pair_set_subset_naturals}.
+    $e\in\funs{Q}{I\times I}$ by
+        \auto{logical_graph_on_domain_type,omega_successor,fst_type,snd_type,
+            times_tuple_intro,subseteq}.
+    $e$ is a function and $\dom{e}=Q$ by \auto{funs_is_function,funs}.
+    $(i,b)\in\dom{e}$ by \auto.
+    $(\suc{i},b)=\Apply{\fun{q:\Set}{(\suc{\fst{q}},\snd{q})}}{(i,b)}$ by
+        \auto{fst_eq,snd_eq}.
+    $(\suc{i},b)\in\ran{\graphOnDomainOp{Q}{q}{(\suc{\fst{q}},\snd{q})}}$ by
+        \auto{logical_graph_on_domain_range}.
+    Hence $(\suc{i},b)\in\ran{e}$ by \auto.
+    $\img{e}{Q}=\ran{e}$ by \auto{img_dom}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{polynomial_formal_derivative_mul_left_part}
+    Let $R$ be a commutative ring, $A=\carrier[R]$, $z=\ringZero[R]$, and $I=\naturals$.
+    Suppose $f,g\in\funs{I}{A}$ and $\supportOn{I}{f}{z}$ and $\supportOn{I}{g}{z}$ are finite.
+    Let $n\in I$, and $D_f=\polynomialFormalDerivative{R}{f}$.
+    Let
+        $P=\polynomialMulPairSet{R}{f}{g}{\suc{n}}$,
+        $Q=\polynomialMulPairSet{R}{D_f}{g}{n}$,
+        $e=\graphOnDomainOp{Q}{q}{(\suc{\fst{q}},\snd{q})}$, and
+        $B=\img{e}{Q}$.
+    Let
+        $U=\graphOnDomainOp{P}{p}{\ringMul[R](\apply{f}{\fst{p}},
+                \apply{g}{\snd{p}})}$,
+        $T=\graphOnDomainOp{P}{p}{\ringMul[R](\ringNatural{R}{\fst{p}},
+                \apply{U}{p})}$,
+        $V=\graphOnDomainOp{Q}{q}{\ringMul[R](\apply{D_f}{\fst{q}},
+                \apply{g}{\snd{q}})}$,
+        $W=V\circ\converse{e}$, and
+        $F=\graphOnDomainOp{P}{p}{\Apply{\logicalIfSetOp}{
+                (p\in B),\apply{W}{p},z}}$.
+    Then $\finiteSum{\AdditiveGroup{R}}{P}{T}
+        =\apply{\polynomialMul{R}{D_f}{g}}{n}$.
+\end{lemma}
+\begin{proof}
+    Let $S_f=\supportOn{I}{f}{z}$,
+        $S_g=\supportOn{I}{g}{z}$, and
+        $S_D=\supportOn{I}{D_f}{z}$.
+    $\polynomialFormalDerivative{R}{f}
+        \in\funs{\naturals}{\carrier[R]}$ by
+        \auto{polynomial_formal_derivative_type,commutative_ring_is_ring}.
+    Hence $D_f\in\funs{I}{A}$ by \auto.
+    $f,g\in\funs{\naturals}{\carrier[R]}$ by \auto.
+    $\supportOn{\naturals}{f}{z}$ and
+        $\supportOn{\naturals}{g}{z}$ are finite by \auto.
+    $\supportOn{\naturals}{D_f}{z}$ is finite by
+        \auto{polynomial_formal_derivative_finite_support,
+            commutative_ring_is_ring}.
+    $S_D$ is finite by \auto{polynomial_formal_derivative_finite_support,commutative_ring_is_ring}.
+    $S_f$ is finite and $S_g$ is finite by \auto.
+    $S_D\subseteq I$ by \auto{support_on_subseteq}.
+    $S_f\subseteq I$ and $S_g\subseteq I$ by \auto{support_on_subseteq}.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\polynomialMulPairSet{R}{f}{g}{\suc{n}}$ is finite by
+        \auto{polynomial_mul_pair_set_finite,omega_successor,commutative_ring_is_ring}.
+    $\polynomialMulPairSet{R}{D_f}{g}{n}$ is finite by
+        \auto{polynomial_mul_pair_set_finite,omega_successor,commutative_ring_is_ring,
+            polynomial_formal_derivative_finite_support}.
+    Hence $P$ and $Q$ are finite by \auto.
+    $\polynomialMulPairSet{R}{f}{g}{\suc{n}}\subseteq\naturals\times\naturals$ by
+        \auto{polynomial_mul_pair_set_subset_naturals}.
+    Hence $P\subseteq I\times I$ by \auto.
+    Hence $P\subseteq\naturals\times\naturals$ by
+        \obv{polynomial_mul_pair_set_subset_naturals}.
+    $\graphOnDomainOp{\polynomialMulPairSet{R}{f}{g}{\suc{n}}}{p}{\ringMul[R](\apply{f}{\fst{p}},
+            \apply{g}{\snd{p}})}
+        \in\funs{\polynomialMulPairSet{R}{f}{g}{\suc{n}}}{\carrier[R]}$ by
+        \auto{polynomial_mul_summand_type,omega_successor,commutative_ring_is_ring}.
+    Hence $U\in\funs{P}{A}$ by \auto.
+    $\graphOnDomainOp{\polynomialMulPairSet{R}{D_f}{g}{n}}{q}{\ringMul[R](\apply{D_f}{\fst{q}},
+            \apply{g}{\snd{q}})}
+        \in\funs{\polynomialMulPairSet{R}{D_f}{g}{n}}{\carrier[R]}$ by
+        \auto{polynomial_mul_summand_type,omega_successor,commutative_ring_is_ring}.
+    Hence $V\in\funs{Q}{A}$ by \auto.
+    $\graphOnDomainOp{P}{p}{\ringMul[R](\ringNatural{R}{\fst{p}},
+            \apply{U}{p})}\in\funs{P}{A}$ by
+        \auto{logical_graph_on_domain_type,ring_mul_type,ring_natural_type,
+            funs_type_apply,fst_type,snd_type,subseteq}.
+    Hence $T\in\funs{P}{A}$ by \auto.
+    $\polynomialMulPairSet{R}{D_f}{g}{n}\subseteq\naturals\times\naturals$ by
+        \auto{polynomial_mul_pair_set_subset_naturals}.
+    Hence $Q\subseteq I\times I$ by \auto.
+    Hence $Q\subseteq\naturals\times\naturals$ by
+        \obv{polynomial_mul_pair_set_subset_naturals}.
+    For every $q\in Q$ we have
+        $(\suc{\fst{q}},\snd{q})\in I\times I$ by
+        \auto{omega_successor,fst_type,snd_type,times_tuple_intro,subseteq}.
+    $\graphOnDomainOp{Q}{q}{(\suc{\fst{q}},\snd{q})}
+        \in\funs{Q}{I\times I}$ by
+        \auto{logical_graph_on_domain_type}.
+    Hence $e\in\funs{Q}{I\times I}$ by \auto.
+    Show that $e$ is injective.
+    \begin{subproof}
+        Show that for all $q_1,q_2\in Q$ we have
+            $e(q_1)=e(q_2)\implies q_1=q_2$.
+        \begin{subproof}
+            Fix $q_1,q_2\in Q$.
+            Assume $e(q_1)=e(q_2)$.
+            $e(q_1)=(\suc{\fst{q_1}},\snd{q_1})$ and
+                $e(q_2)=(\suc{\fst{q_2}},\snd{q_2})$ by
+                \auto{logical_graph_on_domain_apply}.
+            Hence $\suc{\fst{q_1}}=\suc{\fst{q_2}}$ and
+                $\snd{q_1}=\snd{q_2}$ by \auto.
+            Hence $\fst{q_1}=\fst{q_2}$ by
+                \auto{suc_injective,fst_type,subseteq}.
+            Follows by \auto{times_elem_is_tuple,fst_eq,snd_eq,subseteq}.
+        \end{subproof}
+        Follows by \auto{injective_function,funs_elim}.
+    \end{subproof}
+    $\img{e}{Q}$ is finite by \auto{finite_typed_function_image}.
+    Hence $B$ is finite by \auto.
+    $e\in\bijections{Q}{B}$ by
+        \auto{injective_function_bijection_to_range,img_dom,funs,funs_is_function}.
+    $\converse{e}\in\bijections{B}{Q}$ by
+        \auto{bijection_converse_is_bijection}.
+    $\converse{e}\in\funs{B}{Q}$ by
+        \auto{bijections_to_funs}.
+    $W\in\funs{B}{A}$ by \auto{funs_circ}.
+
+    Show that $B\subseteq P$.
+    \begin{subproof}
+        Show that for every $p\in B$ we have $p\in P$.
+        \begin{subproof}
+            Fix $p\in B$.
+            Take $q\in Q$ such that $(q,p)\in e$ by \auto{img_iff,function_apply_elim,funs_is_function}.
+            $e(q)=p$ by \auto{function_apply_intro,funs_is_function}.
+            $e(q)=(\suc{\fst{q}},\snd{q})$ by
+                \auto{logical_graph_on_domain_apply}.
+            $q\in\polynomialMulPairSet{R}{D_f}{g}{n}$ by \auto.
+            $q\in S_D\times S_g$ and
+                $\fst{q}+\snd{q}=n$ by
+                \auto{polynomial_mul_pair_set_iff}.
+            $\fst{q}\in S_D$ and $\snd{q}\in S_g$ by
+                \auto{times_elem_is_tuple,times_tuple_elim,fst_eq,snd_eq}.
+            $\fst{q}\in\supportOn{I}{D_f}{z}$ by \auto.
+            $\apply{D_f}{\fst{q}}\neq z$ by \auto{support_on_iff}.
+            $\apply{D_f}{\fst{q}}
+                =\ringMul[R](\ringNatural{R}{\suc{\fst{q}}},
+                    \apply{f}{\suc{\fst{q}}})$ by
+                \auto{polynomial_formal_derivative_apply,support_on_subseteq,fst_type,snd_type,subseteq}.
+            Show that $\apply{f}{\suc{\fst{q}}}\neq z$.
+            \begin{subproof}
+                Suppose $\apply{f}{\suc{\fst{q}}}=z$.
+                Then $\apply{D_f}{\fst{q}}=z$ by
+                    \auto{polynomial_formal_derivative_vanishes_when_value_zero,
+                        fst_type,subseteq}.
+                Contradiction.
+            \end{subproof}
+            $\suc{\fst{q}}\in S_f$ by
+                \auto{support_on_iff,omega_successor}.
+            $(\suc{\fst{q}},\snd{q})\in S_f\times S_g$ by
+                \auto{times_tuple_intro}.
+            $\suc{\fst{q}}+\snd{q}=\suc{n}$ by
+                \auto{num_addition_successor_left,fst_type,snd_type,subseteq}.
+            $(\suc{\fst{q}},\snd{q})\in
+                \polynomialMulPairSet{R}{f}{g}{\suc{n}}$ by
+                \auto{polynomial_mul_pair_set_iff}.
+            Hence $p\in P$ by \auto.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+
+    Show that $F\in\funs{P}{A}$.
+    \begin{subproof}
+        Show that for every $p\in P$ we have
+            $\Apply{\logicalIfSetOp}{(p\in B),\apply{W}{p},z}\in A$.
+        \begin{subproof}
+            Fix $p\in P$.
+            \begin{byCase}
+                \caseOf{$p\in B$.}
+                    $\Apply{\logicalIfSetOp}{(p\in B),\apply{W}{p},z}
+                        =\apply{W}{p}$ by \auto{logical_if_set_true,logical_graph_on_domain_apply}.
+                    $\apply{W}{p}\in A$ by \auto{funs_type_apply}.
+                    Follows.
+                \caseOf{$p\notin B$.}
+                    $\Apply{\logicalIfSetOp}{(p\in B),\apply{W}{p},z}=z$ by
+                        \auto{logical_if_set_false,logical_graph_on_domain_apply}.
+                    $z\in A$ by \auto{ring_zero_type}.
+                    Follows.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{logical_graph_on_domain_type}.
+    \end{subproof}
+
+    Show that for every $p\in P$ we have $\apply{F}{p}=\apply{T}{p}$.
+    \begin{subproof}
+        Fix $p\in P$.
+        Let $a=\fst{p}$, and $b=\snd{p}$.
+        $p=(a,b)$ and $a,b\in I$ and $a+b=\suc{n}$ by
+            \auto{polynomial_mul_pair_set_iff,times_elem_is_tuple,times_tuple_elim,
+            fst_eq,snd_eq,subseteq}.
+        $a\in S_f$ and $b\in S_g$ by
+            \auto{polynomial_mul_pair_set_iff,times_elem_is_tuple,times_tuple_elim,
+            fst_eq,snd_eq,subseteq}.
+        $\apply{U}{p}=\ringMul[R](\apply{f}{a},\apply{g}{b})$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\apply{T}{p}=\ringMul[R](\ringNatural{R}{a},\apply{U}{p})$ by
+            \auto{logical_graph_on_domain_apply}.
+        \begin{byCase}
+            \caseOf{$p\in B$.}
+                Take $q\in Q$ such that $(q,p)\in e$ by \auto{img_iff,function_apply_elim,funs_is_function}.
+            $e(q)=p$ by \auto{function_apply_intro,funs_is_function}.
+                $a=\suc{\fst{q}}$ and $b=\snd{q}$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $q\in\polynomialMulPairSet{R}{D_f}{g}{n}$ by \auto.
+                $q\in S_D\times S_g$ and
+                    $\fst{q}+\snd{q}=n$ by
+                    \auto{polynomial_mul_pair_set_iff}.
+                $\apply{\converse{e}}{p}=q$ by
+                    \auto{converse_iff,function_apply_elim,
+                        function_apply_intro,bijection_converse_is_bijection,
+                        bijections_to_funs,funs_is_function}.
+                $V$ is composable with $\converse{e}$ by
+                    \auto{funs,funs_ran}.
+                $p\in\dom{\converse{e}}$ by \auto{funs}.
+                $\apply{W}{p}=\apply{V}{q}$ by \auto{circ_apply,funs_is_function,funs}.
+                $\apply{\graphOnDomainOp{Q}{r}{\ringMul[R](\apply{D_f}{\fst{r}},
+                        \apply{g}{\snd{r}})}}{q}
+                    =\ringMul[R](\apply{D_f}{\fst{q}},
+                        \apply{g}{\snd{q}})$ by
+                    \auto{logical_graph_on_domain_apply}.
+                Hence $\apply{V}{q}=\ringMul[R](\apply{D_f}{\fst{q}},
+                    \apply{g}{\snd{q}})$ by \auto.
+                $\apply{D_f}{\fst{q}}
+                    =\ringMul[R](\ringNatural{R}{\suc{\fst{q}}},
+                        \apply{f}{\suc{\fst{q}}})$ by
+                    \auto{polynomial_formal_derivative_apply,support_on_subseteq,fst_type,snd_type,subseteq}.
+                $\apply{F}{p}=\apply{W}{p}$ by
+                    \auto{logical_if_set_true,logical_graph_on_domain_apply}.
+                Let $u=\ringNatural{R}{a}$, $v=\apply{f}{a}$, and
+                    $w=\apply{g}{b}$.
+                $u\in A$ by \auto{ring_natural_type}.
+                $v,w\in A$ by \auto{funs_type_apply}.
+                $\ringMul[R](u,\ringMul[R](v,w))
+                    =\ringMul[R](\ringMul[R](u,v),w)$ by
+                    \auto{ring_mul_associative,ring_mul_type}.
+                Follows by \auto.
+            \caseOf{$p\notin B$.}
+                $\apply{F}{p}=z$ by \auto{logical_if_set_false,logical_graph_on_domain_apply}.
+                Show that $\apply{T}{p}=z$.
+                \begin{subproof}
+                    \begin{byCase}
+                        \caseOf{$a=\emptyset$.}
+                            $\ringNatural{R}{a}=z$ by
+                                \auto{ring_natural_zero}.
+                            Hence $\apply{T}{p}=z$ by
+                                \auto{ring_mul_zero_left,logical_graph_on_domain_apply,funs_type_apply}.
+                        \caseOf{$a\neq\emptyset$.}
+                            Take $i\in I$ such that $a=\suc{i}$ by
+                                \auto{natural_zero_or_successor}.
+                            $i+b=n$ by
+                                \auto{num_addition_successor_left,suc_injective}.
+                            Show that $\apply{D_f}{i}=z$.
+                            \begin{subproof}
+                                Suppose not.
+                                $\apply{f}{a}\neq z$ and $\apply{g}{b}\neq z$ by
+                                    \auto{support_on_iff}.
+                                Hence $p\in B$ by
+                                    \auto{polynomial_formal_derivative_mul_left_image_witness}.
+                                Contradiction.
+                            \end{subproof}
+                            $\apply{D_f}{i}
+                                =\ringMul[R](\ringNatural{R}{a},
+                                    \apply{f}{a})$ by
+                                \auto{polynomial_formal_derivative_apply,support_on_subseteq,fst_type,snd_type,subseteq}.
+                            Hence
+                                $\ringMul[R](\ringNatural{R}{a},
+                                    \apply{f}{a})=z$ by \auto.
+                            $\apply{T}{p}
+                                =\ringMul[R](\ringMul[R](\ringNatural{R}{a},
+                                    \apply{f}{a}),\apply{g}{b})$ by
+                                \auto{ring_mul_associative,ring_natural_type,funs_type_apply}.
+                            Hence $\apply{T}{p}=z$ by
+                                \auto{ring_mul_zero_left,funs_type_apply}.
+                    \end{byCase}
+                \end{subproof}
+                Follows.
+        \end{byCase}
+    \end{subproof}
+
+    For every $p\in P\setminus B$ we have $\apply{F}{p}=z$ by
+        \auto{logical_if_set_false,logical_graph_on_domain_apply,
+            setminus_elim_left,setminus_elim_right}.
+    $\finiteSum{\AdditiveGroup{R}}
+        {\polynomialMulPairSet{R}{D_f}{g}{n}}
+        {\graphOnDomainOp{\polynomialMulPairSet{R}{D_f}{g}{n}}{q}{\ringMul[R](\apply{D_f}{\fst{q}},
+                \apply{g}{\snd{q}})}}
+        =\apply{\polynomialMul{R}{D_f}{g}}{n}$ by
+        \auto{polynomial_mul_apply}.
+    Hence $\finiteSum{\AdditiveGroup{R}}{Q}{V}
+        =\apply{\polynomialMul{R}{D_f}{g}}{n}$ by \auto.
+    $\finiteSum{\AdditiveGroup{R}}{B}{W}
+        =\finiteSum{\AdditiveGroup{R}}{Q}{V}$ by
+        \auto{ring_finite_sum_reindex}.
+    $\finiteSum{\AdditiveGroup{R}}{P}{F}
+        =\finiteSum{\AdditiveGroup{R}}{B}{\restrl{F}{B}}$ by
+        \auto{ring_finite_sum_zero_extension}.
+    Show that $\restrl{F}{B}=W$.
+    \begin{subproof}
+        Show that for every $p\in B$ we have
+            $\apply{\restrl{F}{B}}{p}=\apply{W}{p}$.
+        \begin{subproof}
+            Fix $p\in B$.
+            $p\in P$ by \auto.
+            $\apply{\restrl{F}{B}}{p}=\apply{F}{p}$ by
+                \auto{restrl_of_function_apply,funs_is_function,funs}.
+            $\apply{F}{p}=\apply{W}{p}$ by
+                \auto{logical_if_set_true,logical_graph_on_domain_apply}.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement,funs_restrl}.
+    \end{subproof}
+    Hence $\finiteSum{\AdditiveGroup{R}}{P}{F}
+        =\finiteSum{\AdditiveGroup{R}}{B}{W}$ by \auto.
+    Hence $\finiteSum{\AdditiveGroup{R}}{P}{F}
+        =\finiteSum{\AdditiveGroup{R}}{Q}{V}$ by \auto.
+    Hence $\finiteSum{\AdditiveGroup{R}}{P}{F}
+        =\apply{\polynomialMul{R}{D_f}{g}}{n}$ by \auto.
+    Hence $\finiteSum{\AdditiveGroup{R}}{P}{T}
+        =\finiteSum{\AdditiveGroup{R}}{P}{F}$ by \auto{ring_finite_sum_congr}.
+    Follows.
+\end{proof}
+
+\begin{lemma}\label{polynomial_formal_derivative_mul_right_image_witness}
+    Let $R$ be a commutative ring.
+    Let $f,g\in\funs{\naturals}{\carrier[R]}$ and $n\in \naturals$.
+    Suppose $a,j\in \naturals$ and $a+j=n$ and $\apply{f}{a}\neq \ringZero[R]$ and $\apply{\polynomialFormalDerivative{R}{g}}{j}\neq \ringZero[R]$.
+    Let $Q=\polynomialMulPairSet{R}{f}{\polynomialFormalDerivative{R}{g}}{n}$.
+    Let $e=\graphOnDomainOp{Q}{q}{(\fst{q},\suc{\snd{q}})}$.
+    Then $(a,\suc{j})\in\img{e}{Q}$.
+\end{lemma}
+\begin{proof}
+    Let $z=\ringZero[R]$.
+    Let $I=\naturals$.
+    Let $D_g=\polynomialFormalDerivative{R}{g}$.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $a\in\supportOn{I}{f}{z}$ and $j\in\supportOn{I}{D_g}{z}$ by
+        \auto{support_on_iff}.
+    $(a,j)\in\supportOn{I}{f}{z}\times\supportOn{I}{D_g}{z}$ by
+        \auto{times_tuple_intro}.
+    $(a,j)\in\polynomialMulPairSet{R}{f}{D_g}{n}$ by
+        \auto{polynomial_mul_pair_set_iff}.
+    Hence $(a,j)\in Q$ by \auto.
+    $\apply{e}{(a,j)}=(a,\suc{j})$ by
+        \auto{logical_graph_on_domain_apply,fst_eq,snd_eq}.
+    $Q\subseteq I\times I$ by \auto{polynomial_mul_pair_set_subset_naturals}.
+    $e\in\funs{Q}{I\times I}$ by
+        \auto{logical_graph_on_domain_type,omega_successor,fst_type,snd_type,
+            times_tuple_intro,subseteq}.
+    $e$ is a function and $\dom{e}=Q$ by \auto{funs_is_function,funs}.
+    $(a,j)\in\dom{e}$ by \auto.
+    $(a,\suc{j})=\Apply{\fun{q:\Set}{(\fst{q},\suc{\snd{q}})}}{(a,j)}$ by
+        \auto{fst_eq,snd_eq}.
+    $(a,\suc{j})\in\ran{\graphOnDomainOp{Q}{q}{(\fst{q},\suc{\snd{q}})}}$ by
+        \auto{logical_graph_on_domain_range}.
+    Hence $(a,\suc{j})\in\ran{e}$ by \auto.
+    $\img{e}{Q}=\ran{e}$ by \auto{img_dom}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}\label{polynomial_formal_derivative_mul_right_part}
+    Let $R$ be a commutative ring, $A=\carrier[R]$, $z=\ringZero[R]$, and $I=\naturals$.
+    Suppose $f,g\in\funs{I}{A}$ and $\supportOn{I}{f}{z}$ and $\supportOn{I}{g}{z}$ are finite.
+    Let $n\in I$, and $D_g=\polynomialFormalDerivative{R}{g}$.
+    Let
+        $P=\polynomialMulPairSet{R}{f}{g}{\suc{n}}$,
+        $Q=\polynomialMulPairSet{R}{f}{D_g}{n}$,
+        $e=\graphOnDomainOp{Q}{q}{(\fst{q},\suc{\snd{q}})}$, and
+        $B=\img{e}{Q}$.
+    Let
+        $U=\graphOnDomainOp{P}{p}{\ringMul[R](\apply{f}{\fst{p}},
+                \apply{g}{\snd{p}})}$,
+        $T=\graphOnDomainOp{P}{p}{\ringMul[R](\ringNatural{R}{\snd{p}},
+                \apply{U}{p})}$,
+        $V=\graphOnDomainOp{Q}{q}{\ringMul[R](\apply{f}{\fst{q}},
+                \apply{D_g}{\snd{q}})}$,
+        $W=V\circ\converse{e}$, and
+        $F=\graphOnDomainOp{P}{p}{\Apply{\logicalIfSetOp}{
+                (p\in B),\apply{W}{p},z}}$.
+    Then $\finiteSum{\AdditiveGroup{R}}{P}{T}
+        =\apply{\polynomialMul{R}{f}{D_g}}{n}$.
+\end{lemma}
+\begin{proof}
+    Let $S_f=\supportOn{I}{f}{z}$,
+        $S_g=\supportOn{I}{g}{z}$, and
+        $S_D=\supportOn{I}{D_g}{z}$.
+    $\polynomialFormalDerivative{R}{g}
+        \in\funs{\naturals}{\carrier[R]}$ by
+        \auto{polynomial_formal_derivative_type,commutative_ring_is_ring}.
+    Hence $D_g\in\funs{I}{A}$ by \auto.
+    $f,g\in\funs{\naturals}{\carrier[R]}$ by \auto.
+    $\supportOn{\naturals}{f}{z}$ and
+        $\supportOn{\naturals}{g}{z}$ are finite by \auto.
+    $\supportOn{\naturals}{D_g}{z}$ is finite by
+        \auto{polynomial_formal_derivative_finite_support,
+            commutative_ring_is_ring}.
+    $S_D$ is finite by \auto{polynomial_formal_derivative_finite_support,commutative_ring_is_ring}.
+    $S_f$ is finite and $S_g$ is finite by \auto.
+    $S_D\subseteq I$ by \auto{support_on_subseteq}.
+    $S_f\subseteq I$ and $S_g\subseteq I$ by \auto{support_on_subseteq}.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $\polynomialMulPairSet{R}{f}{g}{\suc{n}}$ is finite by
+        \auto{polynomial_mul_pair_set_finite,omega_successor,commutative_ring_is_ring}.
+    $\polynomialMulPairSet{R}{f}{D_g}{n}$ is finite by
+        \auto{polynomial_mul_pair_set_finite,omega_successor,commutative_ring_is_ring,
+            polynomial_formal_derivative_finite_support}.
+    Hence $P$ and $Q$ are finite by \auto.
+    $\polynomialMulPairSet{R}{f}{g}{\suc{n}}\subseteq\naturals\times\naturals$ by
+        \auto{polynomial_mul_pair_set_subset_naturals}.
+    Hence $P\subseteq I\times I$ by \auto.
+    Hence $P\subseteq\naturals\times\naturals$ by
+        \obv{polynomial_mul_pair_set_subset_naturals}.
+    $\graphOnDomainOp{\polynomialMulPairSet{R}{f}{g}{\suc{n}}}{p}{\ringMul[R](\apply{f}{\fst{p}},
+            \apply{g}{\snd{p}})}
+        \in\funs{\polynomialMulPairSet{R}{f}{g}{\suc{n}}}{\carrier[R]}$ by
+        \auto{polynomial_mul_summand_type,omega_successor,commutative_ring_is_ring}.
+    Hence $U\in\funs{P}{A}$ by \auto.
+    $\graphOnDomainOp{\polynomialMulPairSet{R}{f}{D_g}{n}}{q}{\ringMul[R](\apply{f}{\fst{q}},
+            \apply{D_g}{\snd{q}})}
+        \in\funs{\polynomialMulPairSet{R}{f}{D_g}{n}}{\carrier[R]}$ by
+        \auto{polynomial_mul_summand_type,omega_successor,commutative_ring_is_ring}.
+    Hence $V\in\funs{Q}{A}$ by \auto.
+    $\graphOnDomainOp{P}{p}{\ringMul[R](\ringNatural{R}{\snd{p}},
+            \apply{U}{p})}\in\funs{P}{A}$ by
+        \auto{logical_graph_on_domain_type,ring_mul_type,ring_natural_type,
+            funs_type_apply,fst_type,snd_type,subseteq}.
+    Hence $T\in\funs{P}{A}$ by \auto.
+    $\polynomialMulPairSet{R}{f}{D_g}{n}\subseteq\naturals\times\naturals$ by
+        \auto{polynomial_mul_pair_set_subset_naturals}.
+    Hence $Q\subseteq I\times I$ by \auto.
+    Hence $Q\subseteq\naturals\times\naturals$ by
+        \obv{polynomial_mul_pair_set_subset_naturals}.
+    For every $q\in Q$ we have
+        $(\fst{q},\suc{\snd{q}})\in I\times I$ by
+        \auto{omega_successor,fst_type,snd_type,times_tuple_intro,subseteq}.
+    $\graphOnDomainOp{Q}{q}{(\fst{q},\suc{\snd{q}})}
+        \in\funs{Q}{I\times I}$ by
+        \auto{logical_graph_on_domain_type}.
+    Hence $e\in\funs{Q}{I\times I}$ by \auto.
+    Show that $e$ is injective.
+    \begin{subproof}
+        Show that for all $q_1,q_2\in Q$ we have
+            $e(q_1)=e(q_2)\implies q_1=q_2$.
+        \begin{subproof}
+            Fix $q_1,q_2\in Q$.
+            Assume $e(q_1)=e(q_2)$.
+            $e(q_1)=(\fst{q_1},\suc{\snd{q_1}})$ and
+                $e(q_2)=(\fst{q_2},\suc{\snd{q_2}})$ by
+                \auto{logical_graph_on_domain_apply}.
+            Hence $\fst{q_1}=\fst{q_2}$ and
+                $\suc{\snd{q_1}}=\suc{\snd{q_2}}$ by \auto.
+            Hence $\snd{q_1}=\snd{q_2}$ by
+                \auto{suc_injective,snd_type,subseteq}.
+            Follows by \auto{times_elem_is_tuple,fst_eq,snd_eq,subseteq}.
+        \end{subproof}
+        Follows by \auto{injective_function,funs_elim}.
+    \end{subproof}
+    $\img{e}{Q}$ is finite by \auto{finite_typed_function_image}.
+    Hence $B$ is finite by \auto.
+    $e\in\bijections{Q}{B}$ by
+        \auto{injective_function_bijection_to_range,img_dom,funs,funs_is_function}.
+    $\converse{e}\in\bijections{B}{Q}$ by
+        \auto{bijection_converse_is_bijection}.
+    $\converse{e}\in\funs{B}{Q}$ by
+        \auto{bijections_to_funs}.
+    $W\in\funs{B}{A}$ by \auto{funs_circ}.
+
+    Show that $B\subseteq P$.
+    \begin{subproof}
+        Show that for every $p\in B$ we have $p\in P$.
+        \begin{subproof}
+            Fix $p\in B$.
+            Take $q\in Q$ such that $(q,p)\in e$ by \auto{img_iff,function_apply_elim,funs_is_function}.
+            $e(q)=p$ by \auto{function_apply_intro,funs_is_function}.
+            $e(q)=(\fst{q},\suc{\snd{q}})$ by
+                \auto{logical_graph_on_domain_apply}.
+            $q\in\polynomialMulPairSet{R}{f}{D_g}{n}$ by \auto.
+            $q\in S_f\times S_D$ and
+                $\fst{q}+\snd{q}=n$ by
+                \auto{polynomial_mul_pair_set_iff}.
+            $\fst{q}\in S_f$ and $\snd{q}\in S_D$ by
+                \auto{times_elem_is_tuple,times_tuple_elim,fst_eq,snd_eq}.
+            $\snd{q}\in\supportOn{I}{D_g}{z}$ by \auto.
+            $\apply{D_g}{\snd{q}}\neq z$ by \auto{support_on_iff}.
+            $\apply{D_g}{\snd{q}}
+                =\ringMul[R](\ringNatural{R}{\suc{\snd{q}}},
+                    \apply{g}{\suc{\snd{q}}})$ by
+                \auto{polynomial_formal_derivative_apply,support_on_subseteq,fst_type,snd_type,subseteq}.
+            Show that $\apply{g}{\suc{\snd{q}}}\neq z$.
+            \begin{subproof}
+                Suppose $\apply{g}{\suc{\snd{q}}}=z$.
+                Then $\apply{D_g}{\snd{q}}=z$ by
+                    \auto{polynomial_formal_derivative_vanishes_when_value_zero,
+                        snd_type,subseteq}.
+                Contradiction.
+            \end{subproof}
+            $\suc{\snd{q}}\in S_g$ by
+                \auto{support_on_iff,omega_successor}.
+            $(\fst{q},\suc{\snd{q}})\in S_f\times S_g$ by
+                \auto{times_tuple_intro}.
+            $\fst{q}+\suc{\snd{q}}=\suc{n}$ by
+                \auto{num_addition_successor_right,fst_type,snd_type,subseteq}.
+            $(\fst{q},\suc{\snd{q}})\in
+                \polynomialMulPairSet{R}{f}{g}{\suc{n}}$ by
+                \auto{polynomial_mul_pair_set_iff}.
+            Hence $p\in P$ by \auto.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+
+    Show that $F\in\funs{P}{A}$.
+    \begin{subproof}
+        Show that for every $p\in P$ we have
+            $\Apply{\logicalIfSetOp}{(p\in B),\apply{W}{p},z}\in A$.
+        \begin{subproof}
+            Fix $p\in P$.
+            \begin{byCase}
+                \caseOf{$p\in B$.}
+                    $\Apply{\logicalIfSetOp}{(p\in B),\apply{W}{p},z}
+                        =\apply{W}{p}$ by \auto{logical_if_set_true,logical_graph_on_domain_apply}.
+                    $\apply{W}{p}\in A$ by \auto{funs_type_apply}.
+                    Follows.
+                \caseOf{$p\notin B$.}
+                    $\Apply{\logicalIfSetOp}{(p\in B),\apply{W}{p},z}=z$ by
+                        \auto{logical_if_set_false,logical_graph_on_domain_apply}.
+                    $z\in A$ by \auto{ring_zero_type}.
+                    Follows.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{logical_graph_on_domain_type}.
+    \end{subproof}
+
+    Show that for every $p\in P$ we have $\apply{F}{p}=\apply{T}{p}$.
+    \begin{subproof}
+        Fix $p\in P$.
+        Let $a=\fst{p}$, and $b=\snd{p}$.
+        $p=(a,b)$ and $a,b\in I$ and $a+b=\suc{n}$ by
+            \auto{polynomial_mul_pair_set_iff,times_elem_is_tuple,times_tuple_elim,
+            fst_eq,snd_eq,subseteq}.
+        $a\in S_f$ and $b\in S_g$ by
+            \auto{polynomial_mul_pair_set_iff,times_elem_is_tuple,times_tuple_elim,
+            fst_eq,snd_eq,subseteq}.
+        $\apply{U}{p}=\ringMul[R](\apply{f}{a},\apply{g}{b})$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\apply{T}{p}=\ringMul[R](\ringNatural{R}{b},\apply{U}{p})$ by
+            \auto{logical_graph_on_domain_apply}.
+        \begin{byCase}
+            \caseOf{$p\in B$.}
+                Take $q\in Q$ such that $(q,p)\in e$ by \auto{img_iff,function_apply_elim,funs_is_function}.
+            $e(q)=p$ by \auto{function_apply_intro,funs_is_function}.
+                $a=\fst{q}$ and $b=\suc{\snd{q}}$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $q\in\polynomialMulPairSet{R}{f}{D_g}{n}$ by \auto.
+                $q\in S_f\times S_D$ and
+                    $\fst{q}+\snd{q}=n$ by
+                    \auto{polynomial_mul_pair_set_iff}.
+                $\apply{\converse{e}}{p}=q$ by
+                    \auto{converse_iff,function_apply_elim,
+                        function_apply_intro,bijection_converse_is_bijection,
+                        bijections_to_funs,funs_is_function}.
+                $V$ is composable with $\converse{e}$ by
+                    \auto{funs,funs_ran}.
+                $p\in\dom{\converse{e}}$ by \auto{funs}.
+                $\apply{W}{p}=\apply{V}{q}$ by \auto{circ_apply,funs_is_function,funs}.
+                $\apply{\graphOnDomainOp{Q}{r}{\ringMul[R](\apply{f}{\fst{r}},
+                        \apply{D_g}{\snd{r}})}}{q}
+                    =\ringMul[R](\apply{f}{\fst{q}},
+                        \apply{D_g}{\snd{q}})$ by
+                    \auto{logical_graph_on_domain_apply}.
+                Hence $\apply{V}{q}=\ringMul[R](\apply{f}{\fst{q}},
+                    \apply{D_g}{\snd{q}})$ by \auto.
+                $\apply{D_g}{\snd{q}}
+                    =\ringMul[R](\ringNatural{R}{\suc{\snd{q}}},
+                        \apply{g}{\suc{\snd{q}}})$ by
+                    \auto{polynomial_formal_derivative_apply,support_on_subseteq,fst_type,snd_type,subseteq}.
+                $\apply{F}{p}=\apply{W}{p}$ by
+                    \auto{logical_if_set_true,logical_graph_on_domain_apply}.
+                Let $u=\ringNatural{R}{b}$, $v=\apply{g}{b}$, and
+                    $w=\apply{f}{a}$.
+                $u\in A$ by \auto{ring_natural_type}.
+                $v,w\in A$ by \auto{funs_type_apply}.
+                $\ringMul[R](w,\ringMul[R](u,v))
+                    =\ringMul[R](\ringMul[R](w,v),u)$ by
+                    \auto{ring_mul_associative,commutative_ring_mul_commutative}.
+                $\apply{F}{p}=\ringMul[R](w,\ringMul[R](u,v))$ by \auto.
+                $\apply{T}{p}=\ringMul[R](u,\ringMul[R](w,v))$ by
+                    \auto{logical_graph_on_domain_apply}.
+                $\ringMul[R](\ringMul[R](w,v),u)
+                    =\ringMul[R](u,\ringMul[R](w,v))$ by
+                    \auto{commutative_ring_mul_commutative,ring_mul_type}.
+                Follows by \auto.
+            \caseOf{$p\notin B$.}
+                $\apply{F}{p}=z$ by \auto{logical_if_set_false,logical_graph_on_domain_apply}.
+                Show that $\apply{T}{p}=z$.
+                \begin{subproof}
+                    \begin{byCase}
+                        \caseOf{$b=\emptyset$.}
+                            $\ringNatural{R}{b}=z$ by
+                                \auto{ring_natural_zero}.
+                            Hence $\apply{T}{p}=z$ by
+                                \auto{ring_mul_zero_left,logical_graph_on_domain_apply,funs_type_apply}.
+                        \caseOf{$b\neq\emptyset$.}
+                            Take $j\in I$ such that $b=\suc{j}$ by
+                                \auto{natural_zero_or_successor}.
+                            $a+j=n$ by
+                                \auto{num_addition_successor_right,suc_injective}.
+                            Show that $\apply{D_g}{j}=z$.
+                            \begin{subproof}
+                                Suppose not.
+                                $\apply{f}{a}\neq z$ and $\apply{g}{b}\neq z$ by
+                                    \auto{support_on_iff}.
+                                Hence $p\in B$ by
+                                    \auto{polynomial_formal_derivative_mul_right_image_witness}.
+                                Contradiction.
+                            \end{subproof}
+                            $\apply{D_g}{j}
+                                =\ringMul[R](\ringNatural{R}{b},
+                                    \apply{g}{b})$ by
+                                \auto{polynomial_formal_derivative_apply,support_on_subseteq,fst_type,snd_type,subseteq}.
+                            Hence
+                                $\ringMul[R](\ringNatural{R}{b},
+                                    \apply{g}{b})=z$ by \auto.
+                            $\apply{T}{p}
+                                =\ringMul[R](\apply{f}{a},
+                                    \ringMul[R](\ringNatural{R}{b},\apply{g}{b}))$ by
+                                \auto{ring_mul_associative,
+                                    commutative_ring_mul_commutative,
+                                    logical_graph_on_domain_apply,
+                                    ring_natural_type,funs_type_apply}.
+                            Hence $\apply{T}{p}=z$ by
+                                \auto{ring_mul_zero_right,funs_type_apply}.
+                    \end{byCase}
+                \end{subproof}
+                Follows.
+        \end{byCase}
+    \end{subproof}
+
+    For every $p\in P\setminus B$ we have $\apply{F}{p}=z$ by
+        \auto{logical_if_set_false,logical_graph_on_domain_apply,
+            setminus_elim_left,setminus_elim_right}.
+    $\finiteSum{\AdditiveGroup{R}}{Q}{V}
+        =\apply{\polynomialMul{R}{f}{D_g}}{n}$ by
+        \auto{polynomial_mul_apply}.
+    $\finiteSum{\AdditiveGroup{R}}{B}{W}
+        =\finiteSum{\AdditiveGroup{R}}{Q}{V}$ by
+        \auto{ring_finite_sum_reindex}.
+    $\finiteSum{\AdditiveGroup{R}}{P}{F}
+        =\finiteSum{\AdditiveGroup{R}}{B}{\restrl{F}{B}}$ by
+        \auto{ring_finite_sum_zero_extension}.
+    Show that $\restrl{F}{B}=W$.
+    \begin{subproof}
+        Show that for every $p\in B$ we have
+            $\apply{\restrl{F}{B}}{p}=\apply{W}{p}$.
+        \begin{subproof}
+            Fix $p\in B$.
+            $p\in P$ by \auto.
+            $\apply{\restrl{F}{B}}{p}=\apply{F}{p}$ by
+                \auto{restrl_of_function_apply,funs_is_function,funs}.
+            $\apply{F}{p}=\apply{W}{p}$ by
+                \auto{logical_if_set_true,logical_graph_on_domain_apply}.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement,funs_restrl}.
+    \end{subproof}
+    Hence $\finiteSum{\AdditiveGroup{R}}{P}{F}
+        =\apply{\polynomialMul{R}{f}{D_g}}{n}$ by \auto.
+    Hence $\finiteSum{\AdditiveGroup{R}}{P}{T}
+        =\finiteSum{\AdditiveGroup{R}}{P}{F}$ by \auto{ring_finite_sum_congr}.
+    Follows.
+\end{proof}
+
+\begin{lemma}\label{polynomial_formal_derivative_mul_left_sum}
+    Let $R$ be a commutative ring and $I=\naturals$.
+    Let $f,g\in\funs{I}{\carrier[R]}$.
+    Suppose $\supportOn{I}{f}{\ringZero[R]}$ and $\supportOn{I}{g}{\ringZero[R]}$ are finite.
+    Let $n\in I$, $D_f=\polynomialFormalDerivative{R}{f}$,
+        $P=\polynomialMulPairSet{R}{f}{g}{\suc{n}}$, and
+        $U=\graphOnDomainOp{P}{p}{\ringMul[R](\apply{f}{\fst{p}},
+                \apply{g}{\snd{p}})}$.
+    Let $T=\graphOnDomainOp{P}{p}{\ringMul[R](\ringNatural{R}{\fst{p}},\apply{U}{p})}$.
+    Then $\finiteSum{\AdditiveGroup{R}}{P}{T}
+        =\apply{\polynomialMul{R}{D_f}{g}}{n}$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{polynomial_formal_derivative_mul_left_part}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_formal_derivative_mul_right_sum}
+    Let $R$ be a commutative ring and $I=\naturals$.
+    Let $f,g\in\funs{I}{\carrier[R]}$.
+    Suppose $\supportOn{I}{f}{\ringZero[R]}$ and $\supportOn{I}{g}{\ringZero[R]}$ are finite.
+    Let $n\in I$, $D_g=\polynomialFormalDerivative{R}{g}$,
+        $P=\polynomialMulPairSet{R}{f}{g}{\suc{n}}$, and
+        $U=\graphOnDomainOp{P}{p}{\ringMul[R](\apply{f}{\fst{p}},
+                \apply{g}{\snd{p}})}$.
+    Let $T=\graphOnDomainOp{P}{p}{\ringMul[R](\ringNatural{R}{\snd{p}},\apply{U}{p})}$.
+    Then $\finiteSum{\AdditiveGroup{R}}{P}{T}
+        =\apply{\polynomialMul{R}{f}{D_g}}{n}$.
+\end{lemma}
+\begin{proof}
+    Follows by \auto{polynomial_formal_derivative_mul_right_part}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_formal_derivative_mul_coefficient}
+    Let $R$ be a commutative ring, $A=\carrier[R]$, $z=\ringZero[R]$, and $I=\naturals$.
+    Suppose $f,g\in\funs{I}{A}$ and $\supportOn{I}{f}{z}$ and $\supportOn{I}{g}{z}$ are finite.
+    Let $n\in I$, $D_f=\polynomialFormalDerivative{R}{f}$, and
+        $D_g=\polynomialFormalDerivative{R}{g}$.
+    Let
+        $P=\polynomialMulPairSet{R}{f}{g}{\suc{n}}$,
+        $U=\graphOnDomainOp{P}{p}{\ringMul[R](\apply{f}{\fst{p}},
+                \apply{g}{\snd{p}})}$,
+        $T_0=\graphOnDomainOp{P}{p}{\ringMul[R](\ringNatural{R}{\suc{n}},
+                \apply{U}{p})}$,
+        $T_1=\graphOnDomainOp{P}{p}{\ringMul[R](\ringNatural{R}{\fst{p}},
+                \apply{U}{p})}$, and
+        $T_2=\graphOnDomainOp{P}{p}{\ringMul[R](\ringNatural{R}{\snd{p}},
+                \apply{U}{p})}$.
+    Then
+        $\ringMul[R](\ringNatural{R}{\suc{n}},
+            \apply{\polynomialMul{R}{f}{g}}{\suc{n}})
+        =\ringAdd[R](
+            \apply{\polynomialMul{R}{D_f}{g}}{n},
+            \apply{\polynomialMul{R}{f}{D_g}}{n})$.
+\end{lemma}
+\begin{proof}
+    $\polynomialFormalDerivative{R}{f}
+        \in\funs{\naturals}{\carrier[R]}$ and
+        $\polynomialFormalDerivative{R}{g}
+        \in\funs{\naturals}{\carrier[R]}$ by
+        \auto{polynomial_formal_derivative_type,commutative_ring_is_ring}.
+    Hence $D_f,D_g\in\funs{I}{A}$ by \auto.
+    $f,g\in\funs{\naturals}{\carrier[R]}$ by \auto.
+    $\supportOn{\naturals}{f}{z}$ and
+        $\supportOn{\naturals}{g}{z}$ are finite by \auto.
+    $R$ is a ring by \obv{commutative_ring_is_ring}.
+    $n\in\naturals$ and $\suc{n}\in\naturals$ by \auto{omega_successor}.
+    $P$ is finite by \auto{polynomial_mul_pair_set_finite}.
+    $U\in\funs{P}{A}$ by \auto{polynomial_mul_summand_type}.
+    $P\subseteq I\times I$ by \auto{polynomial_mul_pair_set_subset_naturals}.
+    $T_0\in\funs{P}{A}$ by
+        \auto{logical_graph_on_domain_type,ring_mul_type,ring_natural_type,
+            funs_type_apply}.
+    $T_1\in\funs{P}{A}$ by
+        \auto{logical_graph_on_domain_type,ring_mul_type,ring_natural_type,
+            funs_type_apply,fst_type,subseteq}.
+    $T_2\in\funs{P}{A}$ by
+        \auto{logical_graph_on_domain_type,ring_mul_type,ring_natural_type,
+            funs_type_apply,snd_type,subseteq}.
+    $\apply{\polynomialMul{R}{f}{g}}{\suc{n}}
+        =\finiteSum{\AdditiveGroup{R}}{P}{U}$ by
+        \auto{polynomial_mul_apply}.
+    Show that for every $p\in P$ we have
+        $\apply{T_0}{p}=\ringMul[R](\ringNatural{R}{\suc{n}},
+            \apply{U}{p})$.
+    \begin{subproof}
+        Fix $p\in P$.
+        Follows by \auto{logical_graph_on_domain_apply}.
+    \end{subproof}
+    Hence
+        $\finiteSum{\AdditiveGroup{R}}{P}{T_0}
+            =\ringMul[R](\ringNatural{R}{\suc{n}},
+                \finiteSum{\AdditiveGroup{R}}{P}{U})$ by
+        \auto{ring_finite_sum_multiply_left_explicit,ring_natural_type}.
+    Show that for every $p\in P$ we have
+        $\apply{T_0}{p}
+            =\ringAdd[R](\apply{T_1}{p},\apply{T_2}{p})$.
+    \begin{subproof}
+        Fix $p\in P$.
+        Let $a=\fst{p}$, and $b=\snd{p}$.
+        $p=(a,b)$ and $a,b\in I$ and $a+b=\suc{n}$ by
+            \auto{polynomial_mul_pair_set_iff,times_elem_is_tuple,times_tuple_elim,
+            fst_eq,snd_eq,subseteq}.
+        $\ringNatural{R}{\suc{n}}
+            =\ringAdd[R](\ringNatural{R}{a},\ringNatural{R}{b})$ by
+            \auto{ring_natural_addition}.
+        $\apply{T_0}{p}
+            =\ringMul[R](\ringNatural{R}{\suc{n}},\apply{U}{p})$ and
+        $\apply{T_1}{p}
+            =\ringMul[R](\ringNatural{R}{a},\apply{U}{p})$ and
+        $\apply{T_2}{p}
+            =\ringMul[R](\ringNatural{R}{b},\apply{U}{p})$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{ring_distributive_right,ring_natural_type,funs_type_apply}.
+    \end{subproof}
+    Hence
+        $\finiteSum{\AdditiveGroup{R}}{P}{T_0}
+            =\ringAdd[R](
+                \finiteSum{\AdditiveGroup{R}}{P}{T_1},
+                \finiteSum{\AdditiveGroup{R}}{P}{T_2})$ by
+        \auto{ring_finite_sum_add_values}.
+    $\finiteSum{\AdditiveGroup{R}}{P}{T_1}
+        =\apply{\polynomialMul{R}{D_f}{g}}{n}$ by
+        \obv{polynomial_formal_derivative_mul_left_sum}.
+    $\finiteSum{\AdditiveGroup{R}}{P}{T_2}
+        =\apply{\polynomialMul{R}{f}{D_g}}{n}$ by
+        \obv{polynomial_formal_derivative_mul_right_sum}.
+    $\ringMul[R](\ringNatural{R}{\suc{n}},
+        \apply{\polynomialMul{R}{f}{g}}{\suc{n}})
+        =\finiteSum{\AdditiveGroup{R}}{P}{T_0}$ by \auto.
+    Hence $\ringMul[R](\ringNatural{R}{\suc{n}},
+        \apply{\polynomialMul{R}{f}{g}}{\suc{n}})
+        =\ringAdd[R](\finiteSum{\AdditiveGroup{R}}{P}{T_1},
+            \finiteSum{\AdditiveGroup{R}}{P}{T_2})$ by \auto.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}\label{polynomial_formal_derivative_mul}
+    Let $R$ be a commutative ring, $z=\ringZero[R]$, and $f,g\in\funs{\naturals}{\carrier[R]}$.
+    Suppose $\supportOn{\naturals}{f}{z}$ and
+        $\supportOn{\naturals}{g}{z}$ are finite.
+    Then
+        $\polynomialFormalDerivative{R}{\polynomialMul{R}{f}{g}}
+        =
+        \supportPointwiseBinary{\naturals}{\ringAdd[R]}
+            {\polynomialMul{R}{\polynomialFormalDerivative{R}{f}}{g}}
+            {\polynomialMul{R}{f}{\polynomialFormalDerivative{R}{g}}}$.
+\end{theorem}
+\begin{proof}
+    Let $A=\carrier[R]$.
+    Let $I=\naturals$.
+    $f,g\in\funs{I}{A}$ by \auto.
+    Let $D_f=\polynomialFormalDerivative{R}{f}$, $D_g=\polynomialFormalDerivative{R}{g}$, $D_{fg}=\polynomialFormalDerivative{R}{\polynomialMul{R}{f}{g}}$, $X=\polynomialMul{R}{D_f}{g}$, and $Y=\polynomialMul{R}{f}{D_g}$.
+    $\polynomialMul{R}{f}{g}\in\funs{I}{A}$ and
+        $X,Y\in\funs{I}{A}$ and
+        $D_{fg},D_f,D_g\in\funs{I}{A}$ by
+        \auto{polynomial_mul_type,polynomial_formal_derivative_type,
+            polynomial_formal_derivative_finite_support,commutative_ring_is_ring}.
+    $\ringAdd[R]\in\funs{A\times A}{A}$ by
+        \auto{ring_add_graph,commutative_ring_is_ring}.
+    Let $Z=\supportPointwiseBinary{\naturals}{\ringAdd[R]}{X}{Y}$.
+    $Z\in\funs{I}{A}$ by
+        \auto{support_pointwise_binary_type}.
+    Show that for every $n\in I$ we have
+        $\apply{D_{fg}}{n}=\apply{Z}{n}$.
+    \begin{subproof}
+        Fix $n\in I$.
+        $\apply{X}{n}
+            =\apply{\polynomialMul{R}{D_f}{g}}{n}$ and
+            $\apply{Y}{n}
+            =\apply{\polynomialMul{R}{f}{D_g}}{n}$ by \auto.
+        $\apply{Z}{n}
+            =\ringAdd[R](\apply{X}{n},\apply{Y}{n})$ by
+            \auto{polynomial_add_apply,commutative_ring_is_ring}.
+        $\apply{D_{fg}}{n}
+            =\ringMul[R](\ringNatural{R}{\suc{n}},
+                \apply{\polynomialMul{R}{f}{g}}{\suc{n}})$ by
+            \auto{polynomial_formal_derivative_apply,commutative_ring_is_ring,omega_successor}.
+        Hence $\apply{D_{fg}}{n}
+            =\ringAdd[R](
+                \apply{X}{n},\apply{Y}{n})$ by
+            \auto{polynomial_formal_derivative_mul_coefficient}.
+        Follows.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}

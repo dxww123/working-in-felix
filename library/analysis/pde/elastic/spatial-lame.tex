@@ -1,0 +1,239 @@
+\import{analysis/pde/elastic/lame-system.tex}
+\import{analysis/pde/elastic/stress-partial.tex}
+\import{analysis/frechet/gram-stress-linearization.tex}
+\import{algebra/ordered/finite-sums/linear-combination.tex}
+
+\section{The Lamé operator of a spatial displacement}
+
+The displacement gradient has three rows of scalar fields on spacetime.
+The row index selects a component of the displacement and the column
+index selects a spatial derivative. Evaluating these fields at a point
+gives the matrix added to the identity in the deformation gradient.
+
+\begin{abbreviation}[Rows of the spatial gradient]\label{spatial_gradient_rows}
+    % @doc the spatial partial derivatives of a displacement, arranged by component and then by direction
+    % @render \row{∇#1}
+    $\spatialGradientRows{u}=\graphOnDomainOp{\Fin{3}}{i}{
+        \graphOnDomainOp{\Fin{3}}{j}{\realCoordinatePartial{4}{u(i)}{j}}}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Trace of the spatial gradient]\label{spatial_gradient_trace}
+    % @doc the sum of the spatial derivatives of the corresponding displacement components
+    % @render \row{\mathrm{div}\,#1}
+    $\spatialGradientTrace{u}=\realFieldSum{\spatialMotionDomain{u}}{3}{
+        \graphOnDomainOp{\Fin{3}}{i}{\apply{\apply{\spatialGradientRows{u}}{i}}{i}}}$.
+\end{abbreviation}
+
+\begin{abbreviation}[The spatial gradient at a point]\label{spatial_gradient_at}
+    % @doc the matrix of spatial partial derivatives of u at the spacetime point x
+    % @render \row{∇#1(#2)}
+    $\spatialGradientAt{u}{x}=\Apply{\heteroBinaryGraphOnOp}{3,3,\fun{i,j:\Set}{
+        \apply{\realCoordinatePartial{4}{u(i)}{j}}{x}}}$.
+\end{abbreviation}
+
+\begin{lemma}[Entries of the gradient rows]\label{spatial_gradient_rows_data}
+    Let $G=\spatialGradientRows{u}$ and $i,j\in\Fin{3}$.
+    Then $\apply{G(i)}{j}=\realCoordinatePartial{4}{u(i)}{j}$.
+\end{lemma}
+\begin{proof}
+    $G(i)=\graphOnDomainOp{\Fin{3}}{l}{\realCoordinatePartial{4}{u(i)}{l}}$
+        by \auto{logical_graph_on_domain_apply}.
+    Follows by \auto{logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{lemma}[Velocity and gradient compatibility]\label{spatial_lame_kinematics}
+    Suppose $U\in\opens[\RealCoordinateSpace{4}]$.
+    Suppose for every $k\in\Fin{3}$ we have $u(k)$ is a twice continuously differentiable scalar field on $U$ in coordinates $4$.
+    Let $V=\spatialVelocity{u}$, $G=\spatialGradientRows{u}$, and $T=\spatialGradientTrace{u}$.
+    Then $V$ is compatible with gradient $G$ and trace $T$ on $U$ in coordinates $4$ with time $3$ and space $3$.
+\end{lemma}
+\begin{proof}
+    Let $A=\graphOnDomainOp{\Fin{3}}{i}{\apply{G(i)}{i}}$.
+    $\Fin{4}$ has time coordinate $3$ and spatial indices $\Fin{3}$ by \obv{three_dimensional_spacetime_coordinates}.
+    $\Fin{3}\subseteq\Fin{4}$ by \obv{three_dimensional_spacetime_coordinates}.
+    $\spatialMotionDomain{u}=U$ and $T=\realFieldSum{U}{3}{A}$ by \auto{spatial_motion_domains}.
+    For every $i\in\Fin{3}$ we have $u(i)\in\funs{U}{\reals}$ and $V(i)=\realCoordinatePartial{4}{u(i)}{3}$
+        by \auto{real_c1_scalar_field,logical_graph_on_domain_apply}.
+    For every $i\in\Fin{3}$ we have $G(i)=\graphOnDomainOp{\Fin{3}}{j}{\realCoordinatePartial{4}{u(i)}{j}}$
+        by \auto{logical_graph_on_domain_apply}.
+    For all $i,j\in\Fin{3}$ we have $\apply{G(i)}{j}=\realCoordinatePartial{4}{u(i)}{j}$ and $j\in\Fin{4}$
+        by \auto{spatial_gradient_rows_data,subseteq}.
+    For every $i\in\Fin{3}$ we have $V(i)$ is a continuously differentiable scalar field on $U$ in coordinates $4$
+        by \auto{real_c1_partials_iff_c2}.
+    For all $i,j\in\Fin{3}$ we have $\apply{G(i)}{j}$ is a continuously differentiable scalar field on $U$ in coordinates $4$ and
+        $\realCoordinatePartial{4}{\apply{G(i)}{j}}{3}=\realCoordinatePartial{4}{V(i)}{j}$
+        by \auto{real_c2_mixed_partial_graphs}.
+    For every $i\in\Fin{3}$ we have $\realCoordinatePartial{4}{u(i)}{3}\in\funs{U}{\reals}$ and
+        for every $j\in\Fin{3}$ we have $\realCoordinatePartial{4}{u(i)}{j}\in\funs{U}{\reals}$
+        by \auto{real_c1_scalar_field_partial,subseteq}.
+    For every $i\in\Fin{3}$ we have $G(i)\in\tuples{\funs{U}{\reals}}{3}$ by \auto{logical_graph_on_domain_type}.
+    $V\in\tuples{\funs{U}{\reals}}{3}$ and $G\in\funs{\Fin{3}}{\tuples{\funs{U}{\reals}}{3}}$
+        by \auto{logical_graph_on_domain_type}.
+    For every $x\in U$ we have for all $i,j\in\Fin{3}$ we have
+        $\apply{\realCoordinatePartial{4}{\apply{G(i)}{j}}{3}}{x}=\apply{\realCoordinatePartial{4}{V(i)}{j}}{x}$
+        by \auto.
+    Follows by \auto{lame_kinematics}.
+\end{proof}
+
+\begin{lemma}[The deformation gradient as an identity shift]\label{spatial_gradient_at_data}
+    Suppose $U\in\opens[\RealCoordinateSpace{4}]$.
+    Suppose for every $k\in\Fin{3}$ we have $u(k)$ is a twice continuously differentiable scalar field on $U$ in coordinates $4$.
+    Let $x\in U$, $G=\spatialGradientRows{u}$, $A=\spatialGradientAt{u}{x}$, and $F=\spatialDeformation{u}$.
+    Then $A\in\realMatrices{3}{3}$ and $F(x)=\realMapAdd{3\times 3}{\realIdMatrix{3}}{A}$ and
+        for all $i,j\in\Fin{3}$ we have $A((i,j))=\apply{\apply{G(i)}{j}}{x}$.
+\end{lemma}
+\begin{proof}
+    Let $D=3\times 3$, $Z=\realMatrices{3}{3}$, $E=\realIdMatrix{3}$, and $B=\realMapAdd{D}{E}{A}$.
+    $\Fin{3}$ is finite and $\Fin{3}\subseteq\Fin{4}$ by \obv{three_dimensional_spacetime_coordinates}.
+    For all $i,j\in\Fin{3}$ we have $\apply{G(i)}{j}=\realCoordinatePartial{4}{u(i)}{j}$ and
+        $\realCoordinatePartial{4}{u(i)}{j}\in\funs{U}{\reals}$
+        by \auto{spatial_gradient_rows_data,subseteq,real_c1_scalar_field_partial}.
+    For all $i,j\in\Fin{3}$ we have $\apply{\realCoordinatePartial{4}{u(i)}{j}}{x}\in\reals$
+        by \auto{funs_type_apply}.
+    $A\in Z$ by \auto{logical_heterogeneous_binary_graph_on_type}.
+    For all $i,j\in\Fin{3}$ we have $A((i,j))=\apply{\realCoordinatePartial{4}{u(i)}{j}}{x}$
+        by \auto{logical_heterogeneous_binary_graph_on_apply}.
+    $F\in\funs{U}{Z}$ and for all $i,j\in\Fin{3}$ we have
+        $\coordinateComponent{D}{F}{(i,j)}=\elasticAffinePartial{4}{U}{u(i)}{j}{\apply{\realBasis{3}{j}}{i}}$
+        by \obv{spatial_deformation_components}.
+    $\carrier[\CoordinateModule{\RealField}{D}]=Z$ by \obv{real_coordinate_module_carrier}.
+    $E\in Z$ by \auto{real_field_is_ring,real_field_carrier,determinant_identity_type}.
+    $F(x),B\in Z$ by \obv{funs_type_apply,real_map_add_type}.
+    Show that for every $d\in D$ we have $\apply{F(x)}{d}=B(d)$.
+    \begin{subproof}
+        Fix $d\in D$.
+        Take $i,j$ such that $i\in\Fin{3}$ and $j\in\Fin{3}$ and $d=(i,j)$ by \auto{times_elem_is_tuple}.
+        Let $e=\realBasis{3}{j}$, $c=e(i)$, and $a=\coordinateComponent{D}{F}{d}$.
+        $j\in\Fin{4}$ and $e\in\realVectors{3}$ and $c\in\reals$ by \auto{subseteq,real_basis_type,funs_type_apply}.
+        $\realMatVec{3}{3}{E}{e}=e$ by \obv{real_identity_matrix_action}.
+        $E(d)=c$ by \auto{real_matvec_basis_entry}.
+        $a=\elasticAffinePartial{4}{U}{u(i)}{j}{c}$ and $a(x)=\apply{F(x)}{d}$
+            by \auto{coordinate_component_apply_on}.
+        $a(x)=\realAdd{c}{\apply{\realCoordinatePartial{4}{u(i)}{j}}{x}}$
+            by \auto{elastic_affine_partial_compatibility}.
+        Follows by \auto{real_map_add_apply}.
+    \end{subproof}
+    $F(x),B\in\funs{D}{\reals}$ by \auto.
+    $F(x)=B$ by \auto{typed_functions_equal_from_agreement}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Divergence of the linearized stress}
+
+At the identity the stress derivative takes the symmetric part of a
+matrix. The divergence of the transpose of a displacement gradient is
+the gradient of its trace. This follows by commuting the two spatial
+derivatives in each summand.
+
+\begin{lemma}[Divergence of a spatial gradient column]\label{spatial_gradient_column_divergence}
+    Suppose $U\in\opens[\RealCoordinateSpace{4}]$.
+    Suppose for every $k\in\Fin{3}$ we have $u(k)$ is a twice continuously differentiable scalar field on $U$ in coordinates $4$.
+    Let $i\in\Fin{3}$, $G=\spatialGradientRows{u}$, and $T=\spatialGradientTrace{u}$.
+    Let $C=\graphOnDomainOp{\Fin{3}}{j}{\apply{G(j)}{i}}$.
+    Then (for every $j\in\Fin{3}$ we have $C(j)=\apply{G(j)}{i}$ and
+        $C(j)$ is a continuously differentiable scalar field on $U$ in coordinates $4$) and
+        for every $x\in U$ we have $\spatialRowDivergence{C}{x}=\apply{\realCoordinatePartial{4}{T}{i}}{x}$.
+\end{lemma}
+\begin{proof}
+    Let $A=\graphOnDomainOp{\Fin{3}}{j}{\apply{G(j)}{j}}$ and $V=\spatialVelocity{u}$.
+    $\Fin{4}$ is finite and $\Fin{3}\subseteq\Fin{4}$ by \obv{three_dimensional_spacetime_coordinates}.
+    $i\in\Fin{4}$ by \obv{subseteq}.
+    $V$ is compatible with gradient $G$ and trace $T$ on $U$ in coordinates $4$ with time $3$ and space $3$
+        by \obv{spatial_lame_kinematics}.
+    $T=\realFieldSum{U}{3}{A}$ and for every $j\in\Fin{3}$ we have for every $l\in\Fin{3}$ we have
+        $\apply{G(j)}{l}$ is a continuously differentiable scalar field on $U$ in coordinates $4$
+        by \auto{lame_kinematics}.
+    For every $j\in\Fin{3}$ we have $j\in\Fin{4}$ and $u(j)\in\funs{U}{\reals}$
+        by \auto{subseteq,real_c1_scalar_field}.
+    For every $j\in\Fin{3}$ we have $C(j)=\apply{G(j)}{i}$ and $A(j)=\apply{G(j)}{j}$
+        by \auto{logical_graph_on_domain_apply}.
+    For every $j\in\Fin{3}$ we have $\apply{G(j)}{i}=\realCoordinatePartial{4}{u(j)}{i}$ and
+        $A(j)=\realCoordinatePartial{4}{u(j)}{j}$ by \auto{spatial_gradient_rows_data}.
+    For every $j\in\Fin{3}$ we have
+        $\realCoordinatePartial{4}{\apply{G(j)}{i}}{j}=\realCoordinatePartial{4}{A(j)}{i}$
+        by \auto{real_c2_mixed_partial_graphs}.
+    For every $x\in U$ we have $\spatialRowDivergence{C}{x}=\apply{\realCoordinatePartial{4}{T}{i}}{x}$
+        by \auto{lame_column_divergence}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[One entry of the linearized stress]\label{spatial_linearized_stress_entry}
+    Let $Z\in\realMatrices{3}{3}$ and $i,j\in\Fin{3}$.
+    Let $Y=\apply{\realGramStressVariationMap{3}{\realIdMatrix{3}}}{Z}$.
+    Then $Y((i,j))\in\reals$ and
+        $Y((i,j))=\realAdd{\realMul{\realHalf}{Z((i,j))}}{\realMul{\realHalf}{Z((j,i))}}$.
+\end{lemma}
+\begin{proof}
+    Let $D=3\times 3$, $p=(i,j)$, $B=\realTranspose{3}{Z}$, and $A=\realMapAdd{D}{Z}{B}$.
+    $\Fin{3}$ is finite and $p,(j,i)\in D$ by \obv{three_dimensional_spacetime_coordinates,times_tuple_intro}.
+    $B,A\in\realMatrices{3}{3}$ by \auto{real_square_matrix_operations,real_map_add_type}.
+    $Y\in\realMatrices{3}{3}$ and $Y=\realMapHalf{D}{A}$ by \obv{real_gram_stress_variation_identity}.
+    $Y(p),Z(p),Z((j,i)),\realHalf\in\reals$ by \auto{funs_type_apply,real_half_is_real}.
+    $B(p)=Z((j,i))$ by \auto{determinant_transpose_apply,fst_eq,snd_eq}.
+    $A(p)=\realAdd{Z(p)}{Z((j,i))}$ and $Y(p)=\realMul{\realHalf}{A(p)}$
+        by \auto{real_map_add_apply,real_map_scale_apply}.
+    Follows by \auto{real_mul_distributive_left}.
+\end{proof}
+
+\begin{theorem}[Divergence of the linearized Gram stress]\label{spatial_linearized_stress_divergence}
+    Suppose $U\in\opens[\RealCoordinateSpace{4}]$.
+    Suppose for every $k\in\Fin{3}$ we have $u(k)$ is a twice continuously differentiable scalar field on $U$ in coordinates $4$.
+    Let $x\in U$, $i\in\Fin{3}$, $G=\spatialGradientRows{u}$, and $T=\spatialGradientTrace{u}$.
+    Let $W=\graphOnDomainOp{\Fin{3}}{j}{
+        \apply{\apply{\realGramStressVariationMap{3}{\realIdMatrix{3}}}{\spatialDeformationPartial{u}{j}{x}}}{(i,j)}}$.
+    Then
+    \begin{enumerate}
+        \item $W\in\realVectors{3}$
+        \item $\finiteSum{\AdditiveGroup{\RealField}}{\Fin{3}}{W}=
+            \realAdd{\realMul{\realHalf}{\spatialRowDivergence{G(i)}{x}}}
+                {\realMul{\realHalf}{\apply{\realCoordinatePartial{4}{T}{i}}{x}}}$
+        \item for every $j\in\Fin{3}$ we have
+            $W(j)=\apply{\apply{\realGramStressVariationMap{3}{\realIdMatrix{3}}}{\spatialDeformationPartial{u}{j}{x}}}{(i,j)}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\Fin{3}$ is finite and $\Fin{4}$ is finite and $\Fin{3}\subseteq\Fin{4}$ by \obv{three_dimensional_spacetime_coordinates}.
+    Let $V=\spatialVelocity{u}$.
+    $V$ is compatible with gradient $G$ and trace $T$ on $U$ in coordinates $4$ with time $3$ and space $3$
+        by \obv{spatial_lame_kinematics}.
+    For every $j\in\Fin{3}$ we have $\apply{G(i)}{j}$ is a continuously differentiable scalar field on $U$ in coordinates $4$
+        by \auto{lame_kinematics}.
+    Let $C=\graphOnDomainOp{\Fin{3}}{j}{\apply{G(j)}{i}}$.
+    (For every $j\in\Fin{3}$ we have $C(j)=\apply{G(j)}{i}$ and
+        $C(j)$ is a continuously differentiable scalar field on $U$ in coordinates $4$) and
+        $\spatialRowDivergence{C}{x}=\apply{\realCoordinatePartial{4}{T}{i}}{x}$
+        by \auto{spatial_gradient_column_divergence}.
+    Let $a=\graphOnDomainOp{\Fin{3}}{j}{\apply{\realCoordinatePartial{4}{\apply{G(i)}{j}}{j}}{x}}$ and $b=\graphOnDomainOp{\Fin{3}}{j}{\apply{\realCoordinatePartial{4}{C(j)}{j}}{x}}$.
+    $a,b\in\realVectors{3}$ by \obv{real_coordinate_divergence_data}.
+    For every $j\in\Fin{3}$ we have $a(j)=\apply{\realCoordinatePartial{4}{\apply{G(i)}{j}}{j}}{x}$ and
+        $b(j)=\apply{\realCoordinatePartial{4}{C(j)}{j}}{x}$ by \auto{real_coordinate_divergence_data}.
+    Let $D=\AdditiveGroup{\RealField}$.
+    $\finiteSum{D}{\Fin{3}}{a}=\spatialRowDivergence{G(i)}{x}$ and
+        $\finiteSum{D}{\Fin{3}}{b}=\spatialRowDivergence{C}{x}$ by \auto{real_coordinate_divergence}.
+    For every $j\in\Fin{3}$ we have $j\in\Fin{4}$ and $\spatialDeformationPartial{u}{j}{x}\in\realMatrices{3}{3}$
+        by \auto{subseteq,spatial_deformation_partial_data}.
+    Let $L=\realGramStressVariationMap{3}{\realIdMatrix{3}}$.
+    For every $j\in\Fin{3}$ we have $\apply{L(\spatialDeformationPartial{u}{j}{x})}{(i,j)}\in\reals$
+        by \auto{spatial_linearized_stress_entry}.
+    $W\in\realVectors{3}$ and for every $j\in\Fin{3}$ we have
+        $W(j)=\apply{L(\spatialDeformationPartial{u}{j}{x})}{(i,j)}$
+        by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    Show that for every $j\in\Fin{3}$ we have
+        $W(j)=\realAdd{\realMul{\realHalf}{a(j)}}{\realMul{\realHalf}{b(j)}}$.
+    \begin{subproof}
+        Fix $j\in\Fin{3}$.
+        Let $Z=\spatialDeformationPartial{u}{j}{x}$ and $Y=L(Z)$.
+        $j\in\Fin{4}$ and $Z\in\realMatrices{3}{3}$ by \auto.
+        $Z((i,j))=\apply{\realCoordinatePartial{4}{\realCoordinatePartial{4}{u(i)}{j}}{j}}{x}$ and
+            $Z((j,i))=\apply{\realCoordinatePartial{4}{\realCoordinatePartial{4}{u(j)}{i}}{j}}{x}$
+            by \auto{spatial_deformation_partial_data}.
+        $\apply{G(i)}{j}=\realCoordinatePartial{4}{u(i)}{j}$ and
+            $C(j)=\realCoordinatePartial{4}{u(j)}{i}$ by \auto{spatial_gradient_rows_data}.
+        $Z((i,j))=a(j)$ and $Z((j,i))=b(j)$ and $W(j)=Y((i,j))$ by \auto.
+        Follows by \auto{spatial_linearized_stress_entry}.
+    \end{subproof}
+    $\realHalf\in\reals$ by \obv{real_half_is_real}.
+    $\finiteSum{D}{\Fin{3}}{W}=\realAdd{\realMul{\realHalf}{\finiteSum{D}{\Fin{3}}{a}}}
+        {\realMul{\realHalf}{\finiteSum{D}{\Fin{3}}{b}}}$ by \obv{real_finite_sum_linear_combination}.
+    Follows by \auto.
+\end{proof}

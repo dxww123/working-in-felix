@@ -1,0 +1,1336 @@
+\import{category/abelian/ordered-cech-complex.tex}
+\import{category/abelian/module-cohomology-criteria.tex}
+\import{algebraic-geometry/cohomology/laurent-cech-prelims.tex}
+
+\section{Multigraded Laurent Čech cohomology of projective space}
+
+On a standard intersection, only the coordinates inverted there may
+have negative exponents. Grouping the coefficients by their exponent
+tuples separates the Čech differential into independent pieces. The
+degree-zero and top-degree calculations then reduce to the signs of
+the entries in each tuple.
+
+\begin{definition}[Laurent monomial exponents allowed to invert J]\label{laurent_exp}
+    % @doc set of exponent tuples `e : (n+1) -> ℤ` of sum `d` with `e(j) >= 0` for all `j \notin J`
+    % @render \mathrm{Exp}_{#1,#2}(#3)
+    $\LaurentExp{n}{d}{J}=
+        \{e\in\funs{\indicesThrough{n}}{\Integers}\mid
+            \IntSum{\suc{n}}{e}=d\land
+            (\forall j:\Set.\ j\in\indicesThrough{n}\implies(j\notin J\implies e(j)\realGe 0))\}$.
+\end{definition}
+
+\begin{definition}[Strictly negative Laurent monomial exponents]\label{neg_laurent_exp}
+    % @doc set of exponent tuples `e : (n+1) -> ℤ` of sum `d` with `e(j) < 0` for all `j \in \suc{n}`
+    % @render \mathrm{Exp}^{-}_{#1,#2}
+    $\NegLaurentExp{n}{d}=
+        \{e\in\funs{\indicesThrough{n}}{\Integers}\mid
+            \IntSum{\suc{n}}{e}=d\land
+            (\forall j:\Set.\ j\in\indicesThrough{n}\implies\apply{e}{j}\realLt 0)\}$.
+\end{definition}
+
+\begin{definition}[Degree-d Laurent module on a subset of coordinates]\label{laurent_deg_mod}
+    % @doc free `A`-module `\FreeModule{A}{\LaurentExp{n}{d}{J}}` modeling `(S_{x_J})_d`
+    % @render \mathrm{L}_{#1,#2,#3}(#4)
+    $\LaurentDegMod{A}{n}{d}{J}=\FreeModule{A}{\LaurentExp{n}{d}{J}}$.
+\end{definition}
+
+\begin{definition}[Degree-d homogeneous polynomial module]\label{poly_homog_mod}
+    % @doc free `A`-module of degree-`d` homogeneous polynomials in `n+1` variables
+    % @render \mathrm{P}_{#1,#2,#3}
+    $\PolyHomogMod{A}{n}{d}=\LaurentDegMod{A}{n}{d}{\emptyset}$.
+\end{definition}
+
+\begin{definition}[Degree-d negative Laurent module]\label{neg_laurent_mod}
+    % @doc free `A`-module of degree-`d` strictly negative Laurent monomials in `n+1` variables
+    % @render \mathrm{L}^{-}_{#1,#2,#3}
+    $\NegLaurentMod{A}{n}{d}=\FreeModule{A}{\NegLaurentExp{n}{d}}$.
+\end{definition}
+
+\begin{classification}[Homogeneous polynomial modules are left modules]\label{poly_homog_mod_is_module}
+    Let $A$ be a commutative ring.
+    Then $\PolyHomogMod{A}{n}{d}$ is a left module over $A$.
+\end{classification}
+\begin{proof}
+    Follows by \obv{poly_homog_mod,laurent_deg_mod,free_mod_props}.
+\end{proof}
+
+\begin{classification}[Negative Laurent modules are left modules]\label{neg_laurent_mod_is_module}
+    Let $A$ be a commutative ring.
+    Then $\NegLaurentMod{A}{n}{d}$ is a left module over $A$.
+\end{classification}
+\begin{proof}
+    Follows by \obv{neg_laurent_mod,free_mod_props}.
+\end{proof}
+
+\begin{definition}[Zero-extension inclusion between Laurent modules]\label{laurent_incl}
+    % @doc canonical `A`-linear inclusion `\LaurentDegMod{A}{n}{d}{J_1} -> \LaurentDegMod{A}{n}{d}{J_2}` for `J_1 \subseteq J_2`
+    % @render \iota^{\mathrm{L}}_{#4,#5}
+    % @hide A n d
+    $\LaurentIncl{A}{n}{d}{J_1}{J_2}=
+        \graphOnDomainOp{\carrier[\LaurentDegMod{A}{n}{d}{J_1}]}{x}{\graphOnDomainOp{\LaurentExp{n}{d}{J_2}}{e}{
+                \Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{J_1},\apply{x}{e},\ringZero[A]}}}$.
+\end{definition}
+
+\begin{definition}[Simplicial module family for the Laurent Čech complex]\label{laurent_fam}
+    % @doc family `(p, \alpha) |-> \LaurentDegMod{A}{n}{d}{\ran{\alpha}}` on ordered simplices of `\suc{n}`
+    % @render ℱ^{\mathrm{L}}_{#1,#2,#3}
+    $\LaurentFam{A}{n}{d}=
+        \graphOnDomainOp{\naturals}{p}{
+            \graphOnDomainOp{\OrderedSimplices{\indicesThrough{n}}{\FinStrictOrder{\indicesThrough{n}}}{p}}{\alpha}{
+                \LaurentDegMod{A}{n}{d}{\ran{\alpha}}}}$.
+\end{definition}
+
+\begin{definition}[Face transitions for the Laurent Čech complex]\label{laurent_trans}
+    % @doc face inclusion maps `\LaurentIncl{A}{n}{d}{\ran{\partial_q\alpha}}{\ran{\alpha}}`
+    % @render 𝒯^{\mathrm{L}}_{#1,#2,#3}
+    $\LaurentTrans{A}{n}{d}=
+        \graphOnDomainOp{\naturals}{p}{
+            \graphOnDomainOp{\OrderedSimplices{\indicesThrough{n}}{\FinStrictOrder{\indicesThrough{n}}}{\suc{p}}\times\suc{\suc{p}}}{w}{
+                \LaurentIncl{A}{n}{d}{\ran{\SimplexFace{p}{\snd{w}}{\fst{w}}}}{\ran{\fst{w}}}}}$.
+\end{definition}
+
+\begin{definition}[Multigraded Laurent Čech cochain complex]\label{laurent_cech_complex}
+    % @doc ordered Laurent Čech complex in degree `d` on projective `n`-space over `A`
+    % @render \mathrm{C}^{•}_{\mathrm{L}}(#1,#2,#3)
+    $\LaurentCechComplex{A}{n}{d}=
+        \OrderedCechComplex{A}{\suc{n}}{\FinStrictOrder{\indicesThrough{n}}}{\LaurentFam{A}{n}{d}}{\LaurentTrans{A}{n}{d}}$.
+\end{definition}
+
+\begin{proposition}[Laurent inclusions and simplicial module system structure]\label{laurent_is_simplicial_system}
+    Let $A$ be a commutative ring and $n\in\naturals$.
+    Let $d\in\Integers$.
+    Then
+    \begin{enumerate}
+        \item for all $J_1,J_2$ such that $J_1\subseteq J_2$ we have
+            \begin{itemize}
+                \item $\LaurentExp{n}{d}{J_1}\subseteq\LaurentExp{n}{d}{J_2}$
+                \item $\LaurentIncl{A}{n}{d}{J_1}{J_2}$ is a linear map from $\LaurentDegMod{A}{n}{d}{J_1}$ to
+                    $\LaurentDegMod{A}{n}{d}{J_2}$ over $A$
+                \item $\LaurentIncl{A}{n}{d}{J_1}{J_2}$ is injective
+                \item for every $x\in\carrier[\LaurentDegMod{A}{n}{d}{J_1}]$ we have for every $e\in\LaurentExp{n}{d}{J_2}$ we have
+                    $\apply{\apply{\LaurentIncl{A}{n}{d}{J_1}{J_2}}{x}}{e}=
+                        \Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{J_1},\apply{x}{e},\ringZero[A]}$
+            \end{itemize}
+        \item for all $J_1,J_2,J_3$ such that $J_1\subseteq J_2$ and $J_2\subseteq J_3$ we have
+            $\LaurentIncl{A}{n}{d}{J_2}{J_3}\circ\LaurentIncl{A}{n}{d}{J_1}{J_2}=\LaurentIncl{A}{n}{d}{J_1}{J_3}$
+        \item $\LaurentFam{A}{n}{d}$ is a simplicial module system with transitions $\LaurentTrans{A}{n}{d}$ over $A$ on $\suc{n}$ ordered by $\FinStrictOrder{\indicesThrough{n}}$
+        \item for every $p\in\naturals$ we have for every $\omega\in\carrier[\OrderedCechObj{A}{\suc{n}}{\FinStrictOrder{\indicesThrough{n}}}{\LaurentFam{A}{n}{d}}{p}]$
+            we have for every $\beta\in\OrderedSimplices{\indicesThrough{n}}{\FinStrictOrder{\indicesThrough{n}}}{\suc{p}}$
+            we have for every $e\in\LaurentExp{n}{d}{\ran{\beta}}$ we have
+               $\apply{\apply{\apply{\OrderedCechDiff{A}{\suc{n}}{\FinStrictOrder{\indicesThrough{n}}}{\LaurentFam{A}{n}{d}}{\LaurentTrans{A}{n}{d}}{p}}{\omega}}{\beta}}{e}=
+                   \finiteSum{\AdditiveGroup{A}}{\suc{\suc{p}}}{\graphOnDomainOp{\suc{\suc{p}}}{q}{
+                       \AltSign{\AdditiveGroup{A}}{q}{\Apply{\logicalIfSetOp}{
+                           e\in\LaurentExp{n}{d}{\ran{\SimplexFace{p}{q}{\beta}}},
+                           \apply{\apply{\omega}{\SimplexFace{p}{q}{\beta}}}{e},
+                           \ringZero[A]}}}}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $A$ is a ring and $\suc{n}\in\naturals$ and $\FinStrictOrder{\indicesThrough{n}}$ is a strict linear order on $\suc{n}$ by \obv{commutative_ring_is_ring,omega_successor,fin_strict_order_props,omega_empty}.
+    Show that for all $J_1,J_2$ such that $J_1\subseteq J_2$ we have
+    \begin{itemize}
+        \item $\LaurentExp{n}{d}{J_1}\subseteq\LaurentExp{n}{d}{J_2}$
+        \item $\LaurentIncl{A}{n}{d}{J_1}{J_2}$ is a linear map from $\LaurentDegMod{A}{n}{d}{J_1}$ to
+            $\LaurentDegMod{A}{n}{d}{J_2}$ over $A$
+        \item $\LaurentIncl{A}{n}{d}{J_1}{J_2}$ is injective
+        \item for every $x\in\carrier[\LaurentDegMod{A}{n}{d}{J_1}]$ we have for every $e\in\LaurentExp{n}{d}{J_2}$ we have
+            $\apply{\apply{\LaurentIncl{A}{n}{d}{J_1}{J_2}}{x}}{e}=
+                \Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{J_1},\apply{x}{e},\ringZero[A]}$
+    \end{itemize}.
+    \begin{subproof}
+        Fix $J_1,J_2$.
+        Assume $J_1\subseteq J_2$.
+        Let $E_1=\LaurentExp{n}{d}{J_1}$ and $E_2=\LaurentExp{n}{d}{J_2}$.
+        $E_1\subseteq E_2$ by \auto{laurent_exp,subseteq}.
+        Let $M_1=\LaurentDegMod{A}{n}{d}{J_1}$ and $M_2=\LaurentDegMod{A}{n}{d}{J_2}$.
+        $M_1$ is an exact left module over $A$ and $M_2$ is an exact left module over $A$ by \obv{laurent_deg_mod,free_mod_props}.
+        Let $\iota=\LaurentIncl{A}{n}{d}{J_1}{J_2}$.
+        Show that for every $x\in\carrier[M_1]$ we have
+            $\graphOnDomainOp{E_2}{e}{\Apply{\logicalIfSetOp}{e\in E_1,\apply{x}{e},\ringZero[A]}}\in\carrier[M_2]$.
+        \begin{subproof}
+            Fix $x\in\carrier[M_1]$.
+            Let $y=\graphOnDomainOp{E_2}{e}{\Apply{\logicalIfSetOp}{e\in E_1,\apply{x}{e},\ringZero[A]}}$.
+            $y\in\funs{E_2}{\carrier[A]}$ by \auto{logical_graph_on_domain_type,logical_if_set_true,logical_if_set_false,laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,funs_type_apply,ring_zero_type}.
+            $\supportOn{E_2}{y}{\ringZero[A]}\subseteq\supportOn{E_1}{x}{\ringZero[A]}$ by \auto{support_on_iff,subseteq,logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false}.
+            Follows by \auto{laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,subseteq_finite_is_finite}.
+        \end{subproof}
+        $\iota\in\funs{\carrier[M_1]}{\carrier[M_2]}$ by \auto{laurent_incl,logical_graph_on_domain_type}.
+        For every $x\in\carrier[M_1]$ we have $\apply{\iota}{x}\in\carrier[M_2]$ and
+            for every $e\in E_2$ we have $\apply{\apply{\iota}{x}}{e}=\Apply{\logicalIfSetOp}{e\in E_1,\apply{x}{e},\ringZero[A]}$ by \auto{laurent_incl,logical_graph_on_domain_apply,funs_type_apply}.
+        Show that for all $x_1,x_2\in\carrier[M_1]$ we have
+            $\apply{\iota}{\vectorAdd[M_1](x_1,x_2)}=\vectorAdd[M_2](\apply{\iota}{x_1},\apply{\iota}{x_2})$.
+        \begin{subproof}
+            Fix $x_1,x_2\in\carrier[M_1]$.
+            $\vectorAdd[M_1](x_1,x_2)\in\carrier[M_1]$ and $\vectorAdd[M_2](\apply{\iota}{x_1},\apply{\iota}{x_2})\in\carrier[M_2]$ by \auto{module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+            For every $e\in E_2$ we have
+                $\apply{\apply{\iota}{\vectorAdd[M_1](x_1,x_2)}}{e}=\apply{\vectorAdd[M_2](\apply{\iota}{x_1},\apply{\iota}{x_2})}{e}$ by \auto{laurent_deg_mod,free_mod_props,logical_if_set_true,logical_if_set_false,ring_add_zero_left,ring_zero_type}.
+            Follows by \auto{laurent_deg_mod,free_mod_props,finitely_supported_function_extensionality}.
+        \end{subproof}
+        Show that for every $a\in\carrier[A]$ we have for every $x\in\carrier[M_1]$ we have
+            $\apply{\iota}{a\bullet_{M_1}x}=a\bullet_{M_2}\apply{\iota}{x}$.
+        \begin{subproof}
+            Fix $a\in\carrier[A]$.
+            Fix $x\in\carrier[M_1]$.
+            $a\bullet_{M_1}x\in\carrier[M_1]$ and $a\bullet_{M_2}\apply{\iota}{x}\in\carrier[M_2]$ by \auto{module_scalar_type}.
+            For every $e\in E_2$ we have
+                $\apply{\apply{\iota}{a\bullet_{M_1}x}}{e}=\apply{a\bullet_{M_2}\apply{\iota}{x}}{e}$ by \auto{laurent_deg_mod,free_mod_props,logical_if_set_true,logical_if_set_false,ring_mul_zero_right,ring_zero_type}.
+            Follows by \auto{laurent_deg_mod,free_mod_props,finitely_supported_function_extensionality}.
+        \end{subproof}
+        $\iota$ is a linear map from $M_1$ to $M_2$ over $A$ by \auto{linear_map_expanded_iff}.
+        $\iota$ is injective by \auto{injective_function,linear_map_type,funs_is_function,funs_elim,function_apply_iff,laurent_deg_mod,free_mod_props,finitely_supported_function_extensionality,logical_if_set_true,subseteq}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $J_1,J_2,J_3$ such that $J_1\subseteq J_2$ and $J_2\subseteq J_3$ we have
+        $\LaurentIncl{A}{n}{d}{J_2}{J_3}\circ\LaurentIncl{A}{n}{d}{J_1}{J_2}=\LaurentIncl{A}{n}{d}{J_1}{J_3}$.
+    \begin{subproof}
+        Fix $J_1,J_2,J_3$.
+        Assume $J_1\subseteq J_2$ and $J_2\subseteq J_3$.
+        $J_1\subseteq J_3$ by \obv{subseteq_transitive}.
+        Let $\iota_{12}=\LaurentIncl{A}{n}{d}{J_1}{J_2}$ and $\iota_{23}=\LaurentIncl{A}{n}{d}{J_2}{J_3}$.
+        Let $\iota_{13}=\LaurentIncl{A}{n}{d}{J_1}{J_3}$.
+        $\iota_{12}\in\funs{\carrier[\LaurentDegMod{A}{n}{d}{J_1}]}{\carrier[\LaurentDegMod{A}{n}{d}{J_2}]}$ and
+            $\iota_{23}\in\funs{\carrier[\LaurentDegMod{A}{n}{d}{J_2}]}{\carrier[\LaurentDegMod{A}{n}{d}{J_3}]}$ and
+            $\iota_{13}\in\funs{\carrier[\LaurentDegMod{A}{n}{d}{J_1}]}{\carrier[\LaurentDegMod{A}{n}{d}{J_3}]}$ by \auto{linear_map_type}.
+        Show that for every $x\in\carrier[\LaurentDegMod{A}{n}{d}{J_1}]$ we have
+            $\apply{\iota_{23}\circ\iota_{12}}{x}=\apply{\iota_{13}}{x}$.
+        \begin{subproof}
+            Fix $x\in\carrier[\LaurentDegMod{A}{n}{d}{J_1}]$.
+            $\apply{\iota_{23}\circ\iota_{12}}{x}=\apply{\iota_{23}}{\apply{\iota_{12}}{x}}$ by \auto{circ_apply,funs_is_function,funs_elim,funs_ran,funs_type_apply}.
+            For every $e\in\LaurentExp{n}{d}{J_3}$ we have
+                $\apply{\apply{\iota_{23}}{\apply{\iota_{12}}{x}}}{e}=\apply{\apply{\iota_{13}}{x}}{e}$ by \auto{logical_if_set_true,logical_if_set_false,subseteq,funs_type_apply}.
+            Follows by \auto{laurent_deg_mod,free_mod_props,finitely_supported_function_extensionality,funs_type_apply}.
+        \end{subproof}
+        Follows by \auto{funs_circ,typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that $\LaurentFam{A}{n}{d}$ is a simplicial module system with transitions $\LaurentTrans{A}{n}{d}$ over $A$ on $\suc{n}$ ordered by $\FinStrictOrder{\indicesThrough{n}}$.
+    \begin{subproof}
+        Let $R=\FinStrictOrder{\indicesThrough{n}}$ and $F=\LaurentFam{A}{n}{d}$.
+        Let $T=\LaurentTrans{A}{n}{d}$.
+        $F$ is a function on $\naturals$ and $T$ is a function on $\naturals$ by \auto{laurent_fam,laurent_trans,logical_graph_on_domain_function,funs_is_function,funs_elim}.
+        For every $p\in\naturals$ we have $\apply{F}{p}$ is a function on $\OrderedSimplices{\indicesThrough{n}}{R}{p}$ and
+            for every $\alpha\in\OrderedSimplices{\indicesThrough{n}}{R}{p}$ we have $\apply{\apply{F}{p}}{\alpha}$ is a left module over $A$ by \auto{laurent_fam,logical_graph_on_domain_function,logical_graph_on_domain_apply,funs_is_function,funs_elim,laurent_deg_mod,free_mod_props}.
+        Show that for every $p\in\naturals$ we have for every $\alpha\in\OrderedSimplices{\indicesThrough{n}}{R}{\suc{p}}$ we have
+            for every $q\in\Fin{\suc{\suc{p}}}$ we have
+                $\apply{\apply{T}{p}}{(\alpha,q)}$ is a linear map from
+                    $\apply{\apply{F}{p}}{\SimplexFace{p}{q}{\alpha}}$ to $\apply{\apply{F}{\suc{p}}}{\alpha}$ over $A$.
+        \begin{subproof}
+            Fix $p\in\naturals$.
+            Fix $\alpha\in\OrderedSimplices{\indicesThrough{n}}{R}{\suc{p}}$.
+            Fix $q\in\Fin{\suc{\suc{p}}}$.
+            $\suc{p}\in\naturals$ and $q\in\naturals$ by \obv{omega_successor,nat_ordinal_order_helpers}.
+            $\SimplexFace{p}{q}{\alpha}\in\OrderedSimplices{\indicesThrough{n}}{R}{p}$ and
+                $\ran{\SimplexFace{p}{q}{\alpha}}\subseteq\ran{\alpha}$ by \auto{simplex_face_props}.
+            $\apply{\apply{T}{p}}{(\alpha,q)}=\LaurentIncl{A}{n}{d}{\ran{\SimplexFace{p}{q}{\alpha}}}{\ran{\alpha}}$ by \auto{laurent_trans,logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq}.
+            $\apply{\apply{F}{p}}{\SimplexFace{p}{q}{\alpha}}=\LaurentDegMod{A}{n}{d}{\ran{\SimplexFace{p}{q}{\alpha}}}$ and
+                $\apply{\apply{F}{\suc{p}}}{\alpha}=\LaurentDegMod{A}{n}{d}{\ran{\alpha}}$ by \auto{laurent_fam,logical_graph_on_domain_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Show that for every $p\in\naturals$ we have for every $\alpha\in\OrderedSimplices{\indicesThrough{n}}{R}{\suc{\suc{p}}}$ we have
+            for all $r_1,s\in\Fin{\suc{\suc{p}}}$ such that $r_1\natLe s$ we have
+                $\apply{\apply{T}{\suc{p}}}{(\alpha,\suc{s})}\circ\apply{\apply{T}{p}}{(\SimplexFace{\suc{p}}{\suc{s}}{\alpha},r_1)}=
+                 \apply{\apply{T}{\suc{p}}}{(\alpha,r_1)}\circ\apply{\apply{T}{p}}{(\SimplexFace{\suc{p}}{r_1}{\alpha},s)}$.
+        \begin{subproof}
+            Fix $p\in\naturals$.
+            Fix $\alpha\in\OrderedSimplices{\indicesThrough{n}}{R}{\suc{\suc{p}}}$.
+            Fix $r_1,s\in\Fin{\suc{\suc{p}}}$.
+            Assume $r_1\natLe s$.
+            $\suc{p}\in\naturals$ and $\suc{\suc{p}}\in\naturals$ and $r_1\in\naturals$ and $s\in\naturals$ and
+                $r_1\in\Fin{\suc{\suc{\suc{p}}}}$ and $\suc{s}\in\Fin{\suc{\suc{\suc{p}}}}$ by \auto{omega_successor,nat_ordinal_order_helpers,suc_iff}.
+            $\SimplexFace{\suc{p}}{\suc{s}}{\alpha}\in\OrderedSimplices{\indicesThrough{n}}{R}{\suc{p}}$ and
+                $\ran{\SimplexFace{\suc{p}}{\suc{s}}{\alpha}}\subseteq\ran{\alpha}$ and
+                $\SimplexFace{\suc{p}}{r_1}{\alpha}\in\OrderedSimplices{\indicesThrough{n}}{R}{\suc{p}}$ and
+                $\ran{\SimplexFace{\suc{p}}{r_1}{\alpha}}\subseteq\ran{\alpha}$ by \auto{simplex_face_props}.
+            $\SimplexFace{p}{r_1}{\SimplexFace{\suc{p}}{\suc{s}}{\alpha}}=\SimplexFace{p}{s}{\SimplexFace{\suc{p}}{r_1}{\alpha}}$ by \auto{simplex_face_simplicial_id}.
+            $\ran{\SimplexFace{p}{r_1}{\SimplexFace{\suc{p}}{\suc{s}}{\alpha}}}\subseteq\ran{\SimplexFace{\suc{p}}{\suc{s}}{\alpha}}$ and
+                $\ran{\SimplexFace{p}{s}{\SimplexFace{\suc{p}}{r_1}{\alpha}}}\subseteq\ran{\SimplexFace{\suc{p}}{r_1}{\alpha}}$ by \auto{simplex_face_props}.
+            $\apply{\apply{T}{\suc{p}}}{(\alpha,\suc{s})}=\LaurentIncl{A}{n}{d}{\ran{\SimplexFace{\suc{p}}{\suc{s}}{\alpha}}}{\ran{\alpha}}$ and
+                $\apply{\apply{T}{p}}{(\SimplexFace{\suc{p}}{\suc{s}}{\alpha},r_1)}=\LaurentIncl{A}{n}{d}{\ran{\SimplexFace{p}{r_1}{\SimplexFace{\suc{p}}{\suc{s}}{\alpha}}}}{\ran{\SimplexFace{\suc{p}}{\suc{s}}{\alpha}}}$ and
+                $\apply{\apply{T}{\suc{p}}}{(\alpha,r_1)}=\LaurentIncl{A}{n}{d}{\ran{\SimplexFace{\suc{p}}{r_1}{\alpha}}}{\ran{\alpha}}$ and
+                $\apply{\apply{T}{p}}{(\SimplexFace{\suc{p}}{r_1}{\alpha},s)}=\LaurentIncl{A}{n}{d}{\ran{\SimplexFace{p}{s}{\SimplexFace{\suc{p}}{r_1}{\alpha}}}}{\ran{\SimplexFace{\suc{p}}{r_1}{\alpha}}}$ by \auto{laurent_trans,logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{is_simplicial_module_system}.
+    \end{subproof}
+    Show that for every $p\in\naturals$ we have for every $\omega\in\carrier[\OrderedCechObj{A}{\suc{n}}{\FinStrictOrder{\indicesThrough{n}}}{\LaurentFam{A}{n}{d}}{p}]$
+        we have for every $\beta\in\OrderedSimplices{\indicesThrough{n}}{\FinStrictOrder{\indicesThrough{n}}}{\suc{p}}$
+        we have for every $e\in\LaurentExp{n}{d}{\ran{\beta}}$ we have
+            $\apply{\apply{\apply{\OrderedCechDiff{A}{\suc{n}}{\FinStrictOrder{\indicesThrough{n}}}{\LaurentFam{A}{n}{d}}{\LaurentTrans{A}{n}{d}}{p}}{\omega}}{\beta}}{e}=
+                \finiteSum{\AdditiveGroup{A}}{\suc{\suc{p}}}{\graphOnDomainOp{\suc{\suc{p}}}{q}{
+                    \AltSign{\AdditiveGroup{A}}{q}{\Apply{\logicalIfSetOp}{
+                        e\in\LaurentExp{n}{d}{\ran{\SimplexFace{p}{q}{\beta}}},
+                        \apply{\apply{\omega}{\SimplexFace{p}{q}{\beta}}}{e},
+                        \ringZero[A]}}}}$.
+    \begin{subproof}
+        Fix $p\in\naturals$.
+        Fix $\omega\in\carrier[\OrderedCechObj{A}{\suc{n}}{\FinStrictOrder{\indicesThrough{n}}}{\LaurentFam{A}{n}{d}}{p}]$.
+        Fix $\beta\in\OrderedSimplices{\indicesThrough{n}}{\FinStrictOrder{\indicesThrough{n}}}{\suc{p}}$.
+        Fix $e\in\LaurentExp{n}{d}{\ran{\beta}}$.
+        Let $R=\FinStrictOrder{\indicesThrough{n}}$ and $F=\LaurentFam{A}{n}{d}$.
+        Let $T=\LaurentTrans{A}{n}{d}$ and $M=\LaurentDegMod{A}{n}{d}{\ran{\beta}}$.
+        Let $S_0=\repl{\naturals}{\fun{j:\Set}{\OrderedCechObj{A}{\suc{n}}{R}{F}{j}}}$.
+        Let $U_0=\ModUniverse{A}{S_0}$.
+        $S_0\in U_0$ and $U_0$ is a module universe over $A$ by \obv{every_set_in_module_universe}.
+        $U_0$ is \in-transitive by \obv{module_universe,cartesian_universe}.
+        For every $j\in\naturals$ we have $\OrderedCechObj{A}{\suc{n}}{R}{F}{j}\in U_0$ by \auto{transitiveset}.
+        Let $G_M=\ModuleAdditiveGroup{M}$ and $G_A=\AdditiveGroup{A}$.
+        $M$ is an exact left module over $A$ by \auto{laurent_deg_mod,free_mod_props}.
+        $G_M$ is a commutative group and $G_M$ is a group and $G_M$ is a monoid and
+            $G_A$ is a commutative group and $G_A$ is a group and $G_A$ is a monoid and
+            $\carrier[G_M]=\carrier[M]$ and $\carrier[G_A]=\carrier[A]$ and
+            $\neutral[G_M]=\vectorZero[M]$ and $\neutral[G_A]=\ringZero[A]$ and
+            (for all $y_1,y_2\in\carrier[M]$ we have $\mul[G_M](y_1,y_2)=\vectorAdd[M](y_1,y_2)$) and
+            (for all $x_1,x_2\in\carrier[A]$ we have $\mul[G_A](x_1,x_2)=x_1+_{A}x_2$) by \auto{module_additive_group_is_exact_commutative_group,additive_group_is_exact_commutative_group,commutative_group_is_group,group_is_monoid,module_additive_group_fields,additive_group_fields}.
+        Let $e_v=\graphOnDomainOp{\carrier[M]}{y}{\apply{y}{e}}$.
+        $e_v\in\funs{\carrier[G_M]}{\carrier[G_A]}$ by \auto{logical_graph_on_domain_type,laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,funs_type_apply}.
+        Show that for all $y_1,y_2\in\carrier[G_M]$ we have $\apply{e_v}{\mul[G_M](y_1,y_2)}=\mul[G_A](\apply{e_v}{y_1},\apply{e_v}{y_2})$.
+        \begin{subproof}
+            Fix $y_1,y_2\in\carrier[G_M]$.
+            $y_1\in\carrier[M]$ and $y_2\in\carrier[M]$ and $\vectorAdd[M](y_1,y_2)\in\carrier[M]$ by \auto{module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+            $\apply{y_1}{e}\in\carrier[A]$ and $\apply{y_2}{e}\in\carrier[A]$ by \auto{laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,funs_type_apply}.
+            $\apply{e_v}{y_1}=\apply{y_1}{e}$ and $\apply{e_v}{y_2}=\apply{y_2}{e}$ and
+                $\apply{e_v}{\vectorAdd[M](y_1,y_2)}=\apply{\vectorAdd[M](y_1,y_2)}{e}$ by \auto{logical_graph_on_domain_apply}.
+            Follows by \auto{laurent_deg_mod,free_mod_props}.
+        \end{subproof}
+        $\apply{e_v}{\neutral[G_M]}=\neutral[G_A]$ by \auto{logical_graph_on_domain_apply,laurent_deg_mod,free_mod_props,constant_graph_application,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+        $e_v$ is a monoid homomorphism from $G_M$ to $G_A$ and $\groupHom{e_v}{G_M}{G_A}$ by \auto{monoid_hom,magma_hom,group_hom,monoid_is_magma}.
+        Let $t_M=\graphOnDomainOp{\suc{\suc{p}}}{q}{\AltSign{M}{q}{
+            \apply{\apply{\apply{T}{p}}{(\beta,q)}}{\apply{\omega}{\SimplexFace{p}{q}{\beta}}}}}$.
+        Let $t_A=\graphOnDomainOp{\suc{\suc{p}}}{q}{\AltSign{G_A}{q}{\Apply{\logicalIfSetOp}{
+            e\in\LaurentExp{n}{d}{\ran{\SimplexFace{p}{q}{\beta}}},\apply{\apply{\omega}{\SimplexFace{p}{q}{\beta}}}{e},\ringZero[A]}}}$.
+        $\apply{\apply{\OrderedCechDiff{A}{\suc{n}}{R}{F}{T}{p}}{\omega}}{\beta}=\finiteSum{G_M}{\suc{\suc{p}}}{t_M}$ by \auto{ordered_cech_is_cochain_complex,laurent_fam,logical_graph_on_domain_apply,omega_successor}.
+        Let $D_p=\OrderedSimplices{\indicesThrough{n}}{R}{p}$ and
+            $H_p=\productMonoidCarrierFamily{D_p}{\moduleAdditiveGroupFamily{D_p}{\apply{F}{p}}}$.
+        $H_p$ is a function on $D_p$ and $\carrier[\OrderedCechObj{A}{\suc{n}}{R}{F}{p}]=\dependentProduct{D_p}{H_p}$ by \auto{ordered_cech_obj,logical_if_set_true,is_simplicial_module_system,product_module_carrier_dependent,product_monoid_carrier_family_type,module_additive_group_family_type,funs_is_function,funs}.
+        Show that $t_M\in\funs{\suc{\suc{p}}}{\carrier[G_M]}$ and $e_v\circ t_M=t_A$.
+        \begin{subproof}
+            Show that for every $q\in\Fin{\suc{\suc{p}}}$ we have $\apply{t_M}{q}\in\carrier[M]$ and $\apply{e_v}{\apply{t_M}{q}}=\apply{t_A}{q}$.
+            \begin{subproof}
+                Fix $q\in\Fin{\suc{\suc{p}}}$.
+                $\suc{p}\in\naturals$ by \obv{omega_successor}.
+                $q\in\naturals$ and $\SimplexFace{p}{q}{\beta}\in\OrderedSimplices{\indicesThrough{n}}{R}{p}$ and
+                    $\ran{\SimplexFace{p}{q}{\beta}}\subseteq\ran{\beta}$ by \auto{nat_ordinal_order_helpers,simplex_face_props}.
+                Let $z_q=\apply{\apply{\apply{T}{p}}{(\beta,q)}}{\apply{\omega}{\SimplexFace{p}{q}{\beta}}}$.
+                $\apply{\apply{T}{p}}{(\beta,q)}=\LaurentIncl{A}{n}{d}{\ran{\SimplexFace{p}{q}{\beta}}}{\ran{\beta}}$ by \auto{laurent_trans,logical_graph_on_domain_apply,times_tuple_intro,fst_eq,snd_eq}.
+                $\apply{H_p}{\SimplexFace{p}{q}{\beta}}=\carrier[\LaurentDegMod{A}{n}{d}{\ran{\SimplexFace{p}{q}{\beta}}}]$ by \auto{is_simplicial_module_system,module_product_carrier_coordinate,laurent_fam,logical_graph_on_domain_apply}.
+                $\apply{\omega}{\SimplexFace{p}{q}{\beta}}\in\carrier[\LaurentDegMod{A}{n}{d}{\ran{\SimplexFace{p}{q}{\beta}}}]$ by \auto{dependent_product_coordinate}.
+                $z_q\in\carrier[M]$ and
+                    $\apply{z_q}{e}=\Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{\ran{\SimplexFace{p}{q}{\beta}}},
+                        \apply{\apply{\omega}{\SimplexFace{p}{q}{\beta}}}{e},\ringZero[A]}$ by \auto{linear_map_apply_type}.
+                $\apply{t_M}{q}=\AltSign{G_M}{q}{z_q}$ and $\apply{t_M}{q}\in\carrier[M]$ by \auto{logical_graph_on_domain_apply,alt_sign,module_additive_group_fields,alt_sign_laws}.
+                $\apply{e_v}{\AltSign{G_M}{q}{z_q}}=\AltSign{G_A}{q}{\apply{e_v}{z_q}}$ by \obv{alt_sign_hom_and_sum}.
+                Follows by \auto{logical_graph_on_domain_apply}.
+            \end{subproof}
+            $t_M\in\funs{\suc{\suc{p}}}{\carrier[G_M]}$ and $t_A\in\funs{\suc{\suc{p}}}{\carrier[G_A]}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,funs_type_apply}.
+            Follows by \auto{funs_circ,typed_functions_equal_from_agreement,circ_apply,funs_is_function,funs_elim,funs_ran}.
+        \end{subproof}
+        $\suc{\suc{p}}$ is finite by \auto{omega_successor,id_elem_bijections,finite}.
+        Follows by \auto{logical_graph_on_domain_apply,finite_sum_is_finite_fold,monoid_hom_preserves_finite_fold,monoid_finite_fold_canonical,commutative_group_commutative}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Contracting one monomial at a time}
+
+When an exponent is nonnegative, choose one such index and use it
+throughout the contraction for that monomial. Inserting this vertex
+pairs the terms with opposite signs. A monomial with only negative
+exponents has no such index and contributes in top degree.
+
+\begin{abbreviation}[A chosen nonnegative exponent index]\label{laurent_pivot}
+    % @doc An index j with nonnegative e(j), used only if such an index exists.
+    % @render \iota_{#1}(#2)
+    $\LaurentPivot{n}{e}=\Select[\Set]{\fun{j:\Set}{j\in\indicesThrough{n}\land e(j)\realGe 0}}$.
+\end{abbreviation}
+
+\begin{lemma}[Per-exponent contracting homotopy for the Laurent Čech complex]\label{laurent_cech_homotopy}
+    Let $A$ be a commutative ring and $n,p\in\naturals$.
+    Let $d\in\Integers$.
+    Let $R=\FinStrictOrder{\indicesThrough{n}}$ and $F=\LaurentFam{A}{n}{d}$.
+    Let $T=\LaurentTrans{A}{n}{d}$.
+    Let $C_0=\OrderedCechObj{A}{\suc{n}}{R}{F}{p}$ and $C_1=\OrderedCechObj{A}{\suc{n}}{R}{F}{\suc{p}}$.
+    Let $C_2=\OrderedCechObj{A}{\suc{n}}{R}{F}{\suc{\suc{p}}}$.
+    Let $d_0=\OrderedCechDiff{A}{\suc{n}}{R}{F}{T}{p}$ and $d_1=\OrderedCechDiff{A}{\suc{n}}{R}{F}{T}{\suc{p}}$.
+    Let $\omega\in\carrier[C_1]$.
+    Suppose $\apply{d_1}{\omega}=\vectorZero[C_2]$ and
+        for every $\beta\in\OrderedSimplices{\indicesThrough{n}}{R}{\suc{p}}$ we have for every $e\in\LaurentExp{n}{d}{\ran{\beta}}$ such that
+            $\apply{\apply{\omega}{\beta}}{e}\neq\ringZero[A]$
+        there exists $j\in\indicesThrough{n}$ such that $\apply{e}{j}\realGe 0$.
+    Then there exists $u\in\carrier[C_0]$ such that $\apply{d_0}{u}=\omega$.
+\end{lemma}
+\begin{proof}
+    $A$ is a ring and $R$ is a strict linear order on $\suc{n}$ and
+        $F$ is a simplicial module system with transitions $T$ over $A$ on $\suc{n}$ ordered by $R$ by \obv{commutative_ring_is_ring,fin_strict_order_props,laurent_is_simplicial_system}.
+    $\suc{n}\in\naturals$ and $\suc{p}\in\naturals$ and $\suc{\suc{p}}\in\naturals$ and $\suc{\suc{\suc{p}}}\in\naturals$ by \obv{omega_successor}.
+    Let $D_0=\OrderedSimplices{\indicesThrough{n}}{R}{p}$ and $D_1=\OrderedSimplices{\indicesThrough{n}}{R}{\suc{p}}$.
+    $D_0$ is finite and $D_1$ is finite by \obv{fin_strict_order_props}.
+    $C_0=\ProductModule{A}{D_0}{\apply{F}{p}}$ and $C_1=\ProductModule{A}{D_1}{\apply{F}{\suc{p}}}$ and
+        $C_2=\ProductModule{A}{\OrderedSimplices{\indicesThrough{n}}{R}{\suc{\suc{p}}}}{\apply{F}{\suc{\suc{p}}}}$ by \auto{ordered_cech_obj,logical_if_set_true}.
+    Let $H_0=\productMonoidCarrierFamily{D_0}{\moduleAdditiveGroupFamily{D_0}{\apply{F}{p}}}$ and
+        $H_1=\productMonoidCarrierFamily{D_1}{\moduleAdditiveGroupFamily{D_1}{\apply{F}{\suc{p}}}}$.
+    $H_0$ is a function on $D_0$ and $\carrier[C_0]=\dependentProduct{D_0}{H_0}$ and
+        $H_1$ is a function on $D_1$ and $\carrier[C_1]=\dependentProduct{D_1}{H_1}$ by \auto{is_simplicial_module_system,product_module_carrier_dependent,product_monoid_carrier_family_type,module_additive_group_family_type,funs_is_function,funs}.
+    For every $\gamma\in D_1$ we have $\apply{\omega}{\gamma}\in\carrier[\LaurentDegMod{A}{n}{d}{\ran{\gamma}}]$ by \auto{dependent_product_coordinate,module_product_carrier_coordinate,is_simplicial_module_system,laurent_fam,logical_graph_on_domain_apply}.
+    Let $G_A=\AdditiveGroup{A}$.
+    $G_A$ is a commutative group and $G_A$ is a group and $G_A$ is a monoid and
+        $\carrier[G_A]=\carrier[A]$ and $\neutral[G_A]=\ringZero[A]$ and
+        for all $x,y\in\carrier[A]$ we have $\mul[G_A](x,y)=x+_{A}y$ and $\mul[G_A](x,y)=\mul[G_A](y,x)$ by \obv{additive_group_is_exact_commutative_group,commutative_group_is_group,group_is_monoid,additive_group_fields,commutative_group_commutative}.
+    Let $S_w=\unions{\{\supportOn{\LaurentExp{n}{d}{\ran{\gamma}}}{\apply{\omega}{\gamma}}{\ringZero[A]}\mid \gamma\in D_1\}}$.
+    Let $f_w=\graphOnDomainOp{D_1}{\gamma}{\supportOn{\LaurentExp{n}{d}{\ran{\gamma}}}{\apply{\omega}{\gamma}}{\ringZero[A]}}$.
+    $\{\supportOn{\LaurentExp{n}{d}{\ran{\gamma}}}{\apply{\omega}{\gamma}}{\ringZero[A]}\mid \gamma\in D_1\}=
+        \img{f_w}{D_1}$ by \auto{setext,img_iff,logical_graph_on_domain_function,logical_graph_on_domain_apply,funs_is_function,funs_elim,function_apply_iff}.
+    $\img{f_w}{D_1}$ is finite by \auto{logical_graph_on_domain_function,funs_is_function,funs_elim,subseteq_refl,finite_function_image}.
+    For every $X\in\img{f_w}{D_1}$ we have $X$ is finite by \auto{img_iff,logical_graph_on_domain_function,logical_graph_on_domain_apply,funs_is_function,funs_elim,function_apply_iff,laurent_deg_mod,free_mod_props,finitely_supported_functions_iff}.
+    $S_w$ is finite by \obv{unions_of_finite_family_is_finite}.
+    Let $u=\graphOnDomainOp{D_0}{\alpha}{\graphOnDomainOp{\LaurentExp{n}{d}{\ran{\alpha}}}{e}{
+        \Apply{\logicalIfSetOp}{
+            (\exists j:\Set.\ j\in\indicesThrough{n}\land e(j)\realGe 0)\land
+            \LaurentPivot{n}{e}\notin\ran{\alpha},
+            \AltSign{G_A}{\SimplexInsertPos{\indicesThrough{n}}{R}{p}{\LaurentPivot{n}{e}}{\alpha}}{
+                \apply{\apply{\omega}{\SimplexInsert{\indicesThrough{n}}{R}{p}{\LaurentPivot{n}{e}}{\alpha}}}{e}},
+            \ringZero[A]}}}$.
+    Show that $u\in\carrier[C_0]$.
+    \begin{subproof}
+        Show that for every $\alpha\in D_0$ we have $\apply{u}{\alpha}\in\carrier[\LaurentDegMod{A}{n}{d}{\ran{\alpha}}]$.
+        \begin{subproof}
+            Fix $\alpha\in D_0$.
+            Let $u_a=\graphOnDomainOp{\LaurentExp{n}{d}{\ran{\alpha}}}{e}{\Apply{\logicalIfSetOp}{
+                    (\exists j:\Set.\ j\in\indicesThrough{n}\land e(j)\realGe 0)\land
+                    \LaurentPivot{n}{e}\notin\ran{\alpha},
+                    \AltSign{G_A}{\SimplexInsertPos{\indicesThrough{n}}{R}{p}{\LaurentPivot{n}{e}}{\alpha}}{
+                        \apply{\apply{\omega}{\SimplexInsert{\indicesThrough{n}}{R}{p}{\LaurentPivot{n}{e}}{\alpha}}}{e}},
+                    \ringZero[A]}}$.
+            $\apply{u}{\alpha}=u_a$ by \auto{logical_graph_on_domain_apply}.
+            Show that for every $e\in\LaurentExp{n}{d}{\ran{\alpha}}$ we have
+                $\apply{u_a}{e}\in\carrier[A]$ and (if $\apply{u_a}{e}\neq\ringZero[A]$ then $e\in S_w$).
+            \begin{subproof}
+                Fix $e\in\LaurentExp{n}{d}{\ran{\alpha}}$.
+                Let $k=\LaurentPivot{n}{e}$.
+                \begin{byCase}
+                    \caseOf{$(\exists j:\Set.\ j\in\indicesThrough{n}\land e(j)\realGe 0)\land k\notin\ran{\alpha}$.}
+                        $k\in\indicesThrough{n}$ and $e(k)\realGe 0$ by \auto.
+                        Let $\gamma=\SimplexInsert{\indicesThrough{n}}{R}{p}{k}{\alpha}$ and
+                            $r_0=\SimplexInsertPos{\indicesThrough{n}}{R}{p}{k}{\alpha}$.
+                        $\gamma\in D_1$ and $\ran{\alpha}\subseteq\ran{\gamma}$ and $r_0\in\suc{\suc{p}}$ and $r_0\in\naturals$ by \auto{simplex_insert_props,simplex_insert_pos_props,cons_iff,subseteq,nat_ordinal_order_helpers}.
+                        $e\in\LaurentExp{n}{d}{\ran{\gamma}}$ by \obv{laurent_is_simplicial_system,subseteq}.
+                        $\apply{\apply{\omega}{\gamma}}{e}\in\carrier[A]$ by \auto{laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,funs_type_apply}.
+                        $\apply{u_a}{e}=\AltSign{G_A}{r_0}{\apply{\apply{\omega}{\gamma}}{e}}$ by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                        $\apply{u_a}{e}\in\carrier[A]$ by \auto{alt_sign_laws}.
+                        If $\apply{u_a}{e}\neq\ringZero[A]$ then $\apply{\apply{\omega}{\gamma}}{e}\neq\ringZero[A]$ by \auto{alt_sign_laws}.
+                        If $\apply{u_a}{e}\neq\ringZero[A]$ then $e\in S_w$ by \auto{support_on_iff,unions_iff}.
+                        Follows by \auto.
+                    \caseOf{not $((\exists j:\Set.\ j\in\indicesThrough{n}\land e(j)\realGe 0)\land k\notin\ran{\alpha})$.}
+                        $\apply{u_a}{e}=\ringZero[A]$ by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+                        Follows by \obv{ring_zero_type}.
+                \end{byCase}
+            \end{subproof}
+            $u_a\in\funs{\LaurentExp{n}{d}{\ran{\alpha}}}{\carrier[A]}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+            $\supportOn{\LaurentExp{n}{d}{\ran{\alpha}}}{u_a}{\ringZero[A]}\subseteq S_w$ by \auto{support_on_iff,subseteq}.
+            Follows by \auto{laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,subseteq_finite_is_finite}.
+        \end{subproof}
+        For every $\alpha\in D_0$ we have $\apply{H_0}{\alpha}=\carrier[\LaurentDegMod{A}{n}{d}{\ran{\alpha}}]$ by \auto{is_simplicial_module_system,module_product_carrier_coordinate,laurent_fam,logical_graph_on_domain_apply}.
+        For every $\alpha\in D_0$ we have $\apply{u}{\alpha}\in\apply{H_0}{\alpha}$ and
+            $\apply{u}{\alpha}\in\unions{\ran{H_0}}$ by \auto{indexed_family_member_union}.
+        $u\in\funs{D_0}{\unions{\ran{H_0}}}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        Follows by \auto{dependent_product_iff}.
+    \end{subproof}
+    Show that $\apply{d_0}{u}=\omega$.
+    \begin{subproof}
+        Show that for every $\beta\in D_1$ we have for every $e\in\LaurentExp{n}{d}{\ran{\beta}}$ we have
+            $\apply{\apply{\apply{d_0}{u}}{\beta}}{e}=\apply{\apply{\omega}{\beta}}{e}$.
+        \begin{subproof}
+            Fix $\beta\in D_1$.
+            Fix $e\in\LaurentExp{n}{d}{\ran{\beta}}$.
+            Let $m_1=\suc{\suc{p}}$.
+            $m_1$ is finite and $\suc{m_1}$ is finite by \auto{id_elem_bijections,finite}.
+            Let $t_u=\graphOnDomainOp{m_1}{q}{\AltSign{G_A}{q}{\Apply{\logicalIfSetOp}{
+                e\in\LaurentExp{n}{d}{\ran{\SimplexFace{p}{q}{\beta}}},
+                \apply{\apply{u}{\SimplexFace{p}{q}{\beta}}}{e},\ringZero[A]}}}$.
+            $\apply{\apply{\apply{d_0}{u}}{\beta}}{e}=\finiteSum{G_A}{m_1}{t_u}$ by \auto{laurent_is_simplicial_system}.
+            \begin{byCase}
+                \caseOf{not $(\exists j:\Set.\ j\in\indicesThrough{n}\land e(j)\realGe 0)$.}
+                    $\apply{\apply{\omega}{\beta}}{e}=\ringZero[A]$ by \auto.
+                    For every $q\in\Fin{m_1}$ we have $\apply{t_u}{q}=\ringZero[A]$ by \auto{logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false,simplex_face_props,alt_sign_laws,nat_ordinal_order_helpers,ring_zero_type}.
+                    Follows by \auto{finite_sum_is_finite_fold,monoid_finite_fold_all_neutral,logical_graph_on_domain_type,logical_graph_on_domain_apply,ring_zero_type}.
+                \caseOf{$\exists j:\Set.\ j\in\indicesThrough{n}\land e(j)\realGe 0$.}
+                    Let $k=\LaurentPivot{n}{e}$.
+                    $k\in\indicesThrough{n}$ and $e(k)\realGe 0$ by \auto.
+                    \begin{byCase}
+                        \caseOf{$k\in\ran{\beta}$.}
+                            Take $q_0\in\Fin{m_1}$ such that
+                            \begin{itemize}
+                                \item $\apply{\beta}{q_0}=k$
+                                \item $k\notin\ran{\SimplexFace{p}{q_0}{\beta}}$
+                                \item $\SimplexInsertPos{\indicesThrough{n}}{R}{p}{k}{\SimplexFace{p}{q_0}{\beta}}=q_0$
+                                \item $\SimplexInsert{\indicesThrough{n}}{R}{p}{k}{\SimplexFace{p}{q_0}{\beta}}=\beta$
+                                \item for every $q\in\Fin{m_1}$ such that $q\neq q_0$ we have $k\in\ran{\SimplexFace{p}{q}{\beta}}$
+                            \end{itemize} by \obv{simplex_insert_face_commute}.
+                            $q_0\in\naturals$ and $\SimplexFace{p}{q_0}{\beta}\in D_0$ and
+                                $\ran{\beta}=\cons{k}{\ran{\SimplexFace{p}{q_0}{\beta}}}$ by \auto{nat_ordinal_order_helpers,simplex_face_props,simplex_insert_props}.
+                            $e\in\LaurentExp{n}{d}{\ran{\SimplexFace{p}{q_0}{\beta}}}$ by \auto{laurent_exp,setminus,cons_iff}.
+                            $\apply{\apply{u}{\SimplexFace{p}{q_0}{\beta}}}{e}=\AltSign{G_A}{q_0}{\apply{\apply{\omega}{\beta}}{e}}$ by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                            $\apply{\apply{\omega}{\beta}}{e}\in\carrier[A]$ by \auto{laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,funs_type_apply}.
+                            $\apply{t_u}{q_0}=\apply{\apply{\omega}{\beta}}{e}$ and $\apply{t_u}{q_0}\in\carrier[A]$ by \auto{logical_graph_on_domain_apply,logical_if_set_true,alt_sign_laws}.
+                            Show that for every $q\in\Fin{m_1}\setminus\{q_0\}$ we have $\apply{t_u}{q}=\ringZero[A]$.
+                            \begin{subproof}
+                                Fix $q\in\Fin{m_1}\setminus\{q_0\}$.
+                                $q\natLt m_1$ and $q\neq q_0$ and $q\in\naturals$ and $\SimplexFace{p}{q}{\beta}\in D_0$ and
+                                    $k\in\ran{\SimplexFace{p}{q}{\beta}}$ by \auto{setminus,singleton_iff,nat_ordinal_order_helpers,simplex_face_props}.
+                                If $e\in\LaurentExp{n}{d}{\ran{\SimplexFace{p}{q}{\beta}}}$ then
+                                    $\apply{\apply{u}{\SimplexFace{p}{q}{\beta}}}{e}=\ringZero[A]$ by \auto{logical_graph_on_domain_apply,logical_if_set_false}.
+                                Follows by \auto{logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false,alt_sign_laws,ring_zero_type}.
+                            \end{subproof}
+                            $t_u\in\funs{m_1}{\carrier[G_A]}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,setminus,singleton_iff,ring_zero_type}.
+                            $\finiteFold{G_A}{m_1}{t_u}=\finiteFold{G_A}{\{q_0\}}{\restrl{t_u}{\{q_0\}}}$ by \auto{monoid_finite_fold_neutral_extension,singleton_is_finite,singleton_subset_intro}.
+                            Follows by \auto{finite_sum_is_finite_fold,monoid_finite_fold_singleton,singleton_intro,singleton_subset_intro,funs_restrl,restrl_apply}.
+                        \caseOf{$k\notin\ran{\beta}$.}
+                            Let $\delta=\SimplexInsert{\indicesThrough{n}}{R}{\suc{p}}{k}{\beta}$ and
+                                $r=\SimplexInsertPos{\indicesThrough{n}}{R}{\suc{p}}{k}{\beta}$.
+                            $\delta\in\OrderedSimplices{\indicesThrough{n}}{R}{\suc{\suc{p}}}$ and $r\in\indicesThrough{m_1}$ and $r\in\naturals$ and
+                                $\SimplexFace{\suc{p}}{r}{\delta}=\beta$ and $e\in\LaurentExp{n}{d}{\ran{\delta}}$ by \auto{simplex_insert_props,simplex_insert_pos_props,laurent_is_simplicial_system,cons_iff,subseteq,nat_ordinal_order_helpers}.
+                            Let $g=\graphOnDomainOp{\suc{m_1}}{t}{\Apply{\logicalIfSetOp}{
+                                e\in\LaurentExp{n}{d}{\ran{\SimplexFace{\suc{p}}{t}{\delta}}},
+                                \apply{\apply{\omega}{\SimplexFace{\suc{p}}{t}{\delta}}}{e},\ringZero[A]}}$.
+                            For every $t\in\indicesThrough{m_1}$ we have $t\in\naturals$ and $\SimplexFace{\suc{p}}{t}{\delta}\in D_1$ by \auto{nat_ordinal_order_helpers,simplex_face_props}.
+                            Show that for every $t\in\indicesThrough{m_1}$ we have
+                                $\Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{\ran{\SimplexFace{\suc{p}}{t}{\delta}}},\apply{\apply{\omega}{\SimplexFace{\suc{p}}{t}{\delta}}}{e},\ringZero[A]}\in\carrier[A]$.
+                            \begin{subproof}
+                                Fix $t\in\indicesThrough{m_1}$.
+                                Follows by \auto{logical_if_set_true,logical_if_set_false,laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,funs_type_apply,ring_zero_type}.
+                            \end{subproof}
+                            $g\in\funs{\suc{m_1}}{\carrier[A]}$ by \auto{logical_graph_on_domain_type}.
+                            $\apply{g}{r}=\apply{\apply{\omega}{\beta}}{e}$ by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                            $\apply{\apply{d_1}{\omega}}{\delta}=\vectorZero[\apply{\apply{F}{\suc{\suc{p}}}}{\delta}]$ by \auto{is_simplicial_module_system,product_module_fields,product_group_neutral_coordinate,module_additive_group_family_type,module_additive_group_family_apply,module_additive_group_fields}.
+                            $\apply{\apply{\apply{d_1}{\omega}}{\delta}}{e}=\ringZero[A]$ by \auto{laurent_fam,logical_graph_on_domain_apply,laurent_deg_mod,free_mod_props,constant_graph_application}.
+                            Let $t_g=\graphOnDomainOp{\suc{m_1}}{t}{\AltSign{G_A}{t}{\apply{g}{t}}}$.
+                            Let $t_d=\graphOnDomainOp{\suc{m_1}}{t}{\AltSign{G_A}{t}{\Apply{\logicalIfSetOp}{
+                                e\in\LaurentExp{n}{d}{\ran{\SimplexFace{\suc{p}}{t}{\delta}}},
+                                \apply{\apply{\omega}{\SimplexFace{\suc{p}}{t}{\delta}}}{e},\ringZero[A]}}}$.
+                            $t_g\in\funs{\suc{m_1}}{\carrier[G_A]}$ and $t_d\in\funs{\suc{m_1}}{\carrier[G_A]}$ by \auto{logical_graph_on_domain_type,funs_type_apply,alt_sign_laws}.
+                            For every $t\in\indicesThrough{m_1}$ we have $\apply{t_g}{t}=\apply{t_d}{t}$ by \auto{logical_graph_on_domain_apply}.
+                            $t_g=t_d$ by \obv{typed_functions_equal_from_agreement}.
+                            $\apply{\apply{\apply{d_1}{\omega}}{\delta}}{e}=\finiteSum{G_A}{\suc{m_1}}{t_d}$ by \auto{laurent_is_simplicial_system}.
+                            $\finiteSum{G_A}{\suc{m_1}}{t_g}=\ringZero[A]$ by \auto.
+                            Let $t_h=\graphOnDomainOp{m_1}{q}{\AltSign{G_A}{q}{\Apply{\logicalIfSetOp}{
+                                q\in r,\AltSign{G_A}{\natPred{r}}{\apply{g}{q}},\AltSign{G_A}{r}{\apply{g}{\suc{q}}}}}}$.
+                            Show that $t_u=t_h$ and $t_h\in\funs{m_1}{\carrier[G_A]}$.
+                            \begin{subproof}
+                                Show that for every $q\in\Fin{m_1}$ we have $\apply{t_u}{q}=\apply{t_h}{q}$ and $\apply{t_h}{q}\in\carrier[A]$.
+                                \begin{subproof}
+                                    Fix $q\in\Fin{m_1}$.
+                                    $q\in\naturals$ and $q$ is an ordinal and $r$ is an ordinal and
+                                        $q\in\indicesThrough{m_1}$ and $\suc{q}\in\indicesThrough{m_1}$ by \auto{nat_ordinal_order_helpers,natural_number_is_ordinal,suc_iff}.
+                                    Let $\alpha=\SimplexFace{p}{q}{\beta}$ and $\gamma=\SimplexInsert{\indicesThrough{n}}{R}{p}{k}{\alpha}$.
+                                    Let $r_q=\SimplexInsertPos{\indicesThrough{n}}{R}{p}{k}{\alpha}$.
+                                    $\alpha\in D_0$ and $k\notin\ran{\alpha}$ and $\gamma\in D_1$ and $r_q\natLt m_1$ and $r_q\in\naturals$ and
+                                        ($e\in\LaurentExp{n}{d}{\ran{\alpha}}$ iff $e\in\LaurentExp{n}{d}{\ran{\gamma}}$) by \auto{simplex_face_props,simplex_insert_face_commute,simplex_insert_props,simplex_insert_pos_props,nat_ordinal_order_helpers,laurent_exp,cons_iff,setminus}.
+                                    $q\natLt r$ or $r\natLe q$ by \obv{ordinal_elem_or_subseteq}.
+                                    \begin{byCase}
+                                        \caseOf{$q\natLt r$.}
+                                            $r=\suc{r_q}$ and $\SimplexFace{\suc{p}}{q}{\delta}=\gamma$ by \auto{simplex_insert_face_commute}.
+                                            $r_q=\natPred{r}$ and $\natPred{r}\in\naturals$ by \auto{nat_ordinal_order_helpers}.
+                                            $\apply{g}{q}\in\carrier[A]$ and
+                                                $\apply{g}{q}=\Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{\ran{\gamma}},\apply{\apply{\omega}{\gamma}}{e},\ringZero[A]}$ by \auto{funs_type_apply,logical_graph_on_domain_apply}.
+                                            $\apply{t_h}{q}=\AltSign{G_A}{q}{\AltSign{G_A}{r_q}{\apply{g}{q}}}$ and $\apply{t_h}{q}\in\carrier[A]$ by \auto{logical_graph_on_domain_apply,logical_if_set_true,alt_sign_laws}.
+                                            If $e\in\LaurentExp{n}{d}{\ran{\alpha}}$ then $\apply{\apply{u}{\alpha}}{e}=\AltSign{G_A}{r_q}{\apply{g}{q}}$ by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                                            Follows by \auto{logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false,alt_sign_laws,ring_zero_type}.
+                                        \caseOf{$r\natLe q$.}
+                                            $q\notin\Fin{r}$ and $r_q=r$ and $\SimplexFace{\suc{p}}{\suc{q}}{\delta}=\gamma$ by \auto{subseteq,in_irrefl,simplex_insert_face_commute}.
+                                            $\apply{g}{\suc{q}}\in\carrier[A]$ and
+                                                $\apply{g}{\suc{q}}=\Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{\ran{\gamma}},\apply{\apply{\omega}{\gamma}}{e},\ringZero[A]}$ by \auto{funs_type_apply,logical_graph_on_domain_apply}.
+                                            $\apply{t_h}{q}=\AltSign{G_A}{q}{\AltSign{G_A}{r}{\apply{g}{\suc{q}}}}$ and $\apply{t_h}{q}\in\carrier[A]$ by \auto{logical_graph_on_domain_apply,logical_if_set_false,alt_sign_laws}.
+                                            If $e\in\LaurentExp{n}{d}{\ran{\alpha}}$ then $\apply{\apply{u}{\alpha}}{e}=\AltSign{G_A}{r}{\apply{g}{\suc{q}}}$ by \auto{logical_graph_on_domain_apply,logical_if_set_true}.
+                                            Follows by \auto{logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false,alt_sign_laws,ring_zero_type}.
+                                    \end{byCase}
+                                \end{subproof}
+                                $t_u\in\funs{m_1}{\carrier[G_A]}$ and $t_h\in\funs{m_1}{\carrier[G_A]}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+                                Follows by \obv{typed_functions_equal_from_agreement}.
+                            \end{subproof}
+                            $\mul[G_A](\AltSign{G_A}{r}{\finiteSum{G_A}{\suc{m_1}}{t_g}},\finiteSum{G_A}{m_1}{t_h})=\apply{g}{r}$ by \auto{alt_sign_homotopy_sum_cancel}.
+                            $\finiteSum{G_A}{m_1}{t_h}\in\carrier[G_A]$ by \auto{finite_sum_is_finite_fold,monoid_finite_fold_canonical}.
+                            Follows by \auto{alt_sign_laws,monoid_is_unital_magma,unitalmagma_left}.
+                    \end{byCase}
+            \end{byCase}
+        \end{subproof}
+        Let $S_0=\repl{\naturals}{\fun{j:\Set}{\OrderedCechObj{A}{\suc{n}}{R}{F}{j}}}$.
+        Let $U_0=\ModUniverse{A}{S_0}$.
+        $S_0\in U_0$ and $U_0$ is a module universe over $A$ and $U_0$ is \in-transitive by \obv{every_set_in_module_universe,module_universe,cartesian_universe}.
+        For every $j\in\naturals$ we have $\OrderedCechObj{A}{\suc{n}}{R}{F}{j}\in U_0$ by \auto{transitiveset}.
+        Let $K=\OrderedCechComplex{A}{\suc{n}}{R}{F}{T}$ and $B=\ModCat{U_0}{A}$.
+        $B$ is a preadditive category by \obv{mod_cat_preadditive_class}.
+        $K$ is a cochain complex in $B$ and $C_0=\CochainAt{K}{p}$ and $C_1=\CochainAt{K}{\suc{p}}$ and $d_0=\CochainD{K}{p}$ by \auto{ordered_cech_is_cochain_complex}.
+        $d_0$ is a linear map from $C_0$ to $C_1$ over $A$ by \auto{cochain_complex_props,z_succ_natural,natural_is_integer,mod_cat_ops,mod_cat_fields}.
+        $\apply{d_0}{u}\in\carrier[C_1]$ by \obv{linear_map_apply_type}.
+        For every $\beta\in D_1$ we have $\apply{\apply{d_0}{u}}{\beta}=\apply{\omega}{\beta}$ by \auto{dependent_product_coordinate,module_product_carrier_coordinate,is_simplicial_module_system,laurent_fam,logical_graph_on_domain_apply,laurent_deg_mod,free_mod_props,finitely_supported_function_extensionality}.
+        Follows by \auto{dependent_product_extensionality}.
+    \end{subproof}
+    Follows with witness $u$ by \auto.
+\end{proof}
+
+\begin{lemma}[Degree-zero augmentation and kernel identification for the Laurent Čech complex]\label{laurent_cech_deg_zero_aug}
+    Let $A$ be a commutative ring and $n\in\naturals$.
+    Let $d\in\Integers$.
+    Suppose $n\neq 0$ and $U$ is a module universe over $A$.
+    Let $K=\LaurentCechComplex{A}{n}{d}$ and $B=\ModCat{U}{A}$.
+    Suppose for every $j\in\naturals$ we have $\CochainAt{K}{j}\in U$ and $\PolyHomogMod{A}{n}{d}\in U$.
+    Then there exists $a_g\in\CatHom{B}{\PolyHomogMod{A}{n}{d}}{\CochainAt{K}{0}}$ such that
+        $a_g$ is injective and
+        $\moduleImage{a_g}{\PolyHomogMod{A}{n}{d}}=\moduleKernel{\CochainD{K}{0}}{\CochainAt{K}{0}}$.
+\end{lemma}
+\begin{proof}
+    $A$ is a ring and $\suc{n}\in\naturals$ and $\suc{n}\natGt 0$ and $1\in\indicesThrough{n}$ by \auto{commutative_ring_is_ring,omega_empty,omega_successor,natural_zero_or_successor,suc_iff,nat_ordinal_order_helpers,emptyset_subseteq}.
+    Let $R=\FinStrictOrder{\indicesThrough{n}}$ and $F=\LaurentFam{A}{n}{d}$.
+    Let $T=\LaurentTrans{A}{n}{d}$ and $I_0=\OrderedSimplices{\indicesThrough{n}}{R}{0}$.
+    Let $C_0=\CochainAt{K}{0}$ and $C_1=\CochainAt{K}{1}$.
+    Let $d_0=\CochainD{K}{0}$ and $P_d=\PolyHomogMod{A}{n}{d}$.
+    $R$ is a strict linear order on $\suc{n}$ and
+        $F$ is a simplicial module system with transitions $T$ over $A$ on $\suc{n}$ ordered by $R$ by \obv{fin_strict_order_props,laurent_is_simplicial_system}.
+    $B$ is a preadditive category by \obv{mod_cat_preadditive_class}.
+    For every $j\in\naturals$ we have $\OrderedCechObj{A}{\suc{n}}{R}{F}{j}\in U$ by \auto{laurent_cech_complex,ordered_cech_complex,cochain_complex_on_fields,logical_graph_on_domain_apply,natural_is_integer}.
+    $K$ is a cochain complex in $B$ and $C_0=\OrderedCechObj{A}{\suc{n}}{R}{F}{0}$ and
+        $C_1=\OrderedCechObj{A}{\suc{n}}{R}{F}{1}$ and $d_0=\OrderedCechDiff{A}{\suc{n}}{R}{F}{T}{0}$ by \auto{laurent_cech_complex,ordered_cech_is_cochain_complex,omega_empty,omega_successor}.
+    $C_0\in\catObj[B]$ and $C_1\in\catObj[B]$ and $d_0\in\CatHom{B}{C_0}{C_1}$ and
+        $d_0$ is a linear map from $C_0$ to $C_1$ over $A$ by \auto{cochain_complex_props,z_succ_natural,natural_is_integer,omega_empty,omega_successor,mod_cat_ops,mod_cat_fields}.
+    $P_d$ is an exact left module over $A$ and $C_0$ is a left module over $A$ and $C_1$ is a left module over $A$ by \auto{poly_homog_mod,laurent_deg_mod,free_mod_props,mod_cat_fields,mod_cat_obj}.
+    $C_0=\ProductModule{A}{I_0}{\apply{F}{0}}$ and
+        $C_1=\ProductModule{A}{\OrderedSimplices{\indicesThrough{n}}{R}{1}}{\apply{F}{1}}$ by \auto{ordered_cech_obj,logical_if_set_true,omega_empty,omega_successor}.
+    Let $H_0=\productMonoidCarrierFamily{I_0}{\moduleAdditiveGroupFamily{I_0}{\apply{F}{0}}}$.
+    $H_0$ is a function on $I_0$ and $\carrier[C_0]=\dependentProduct{I_0}{H_0}$ and
+        for every $\alpha\in I_0$ we have $\apply{H_0}{\alpha}=\carrier[\LaurentDegMod{A}{n}{d}{\ran{\alpha}}]$ by \auto{ordered_cech_obj,logical_if_set_true,omega_empty,is_simplicial_module_system,product_module_carrier_dependent,product_monoid_carrier_family_type,module_additive_group_family_type,module_product_carrier_coordinate,laurent_fam,logical_graph_on_domain_apply,funs_is_function,funs}.
+    Let $a_g=\graphOnDomainOp{\carrier[P_d]}{x}{\graphOnDomainOp{I_0}{\alpha}{
+        \apply{\LaurentIncl{A}{n}{d}{\emptyset}{\ran{\alpha}}}{x}}}$.
+    Show that $a_g\in\funs{\carrier[P_d]}{\carrier[C_0]}$.
+    \begin{subproof}
+        Show that for every $x\in\carrier[P_d]$ we have $\apply{a_g}{x}\in\carrier[C_0]$.
+        \begin{subproof}
+            Fix $x\in\carrier[P_d]$.
+            For every $\alpha\in I_0$ we have $\apply{\LaurentIncl{A}{n}{d}{\emptyset}{\ran{\alpha}}}{x}\in\apply{H_0}{\alpha}$ and
+                $\apply{\LaurentIncl{A}{n}{d}{\emptyset}{\ran{\alpha}}}{x}\in\unions{\ran{H_0}}$ by \auto{poly_homog_mod,emptyset_subseteq,laurent_is_simplicial_system,linear_map_apply_type,indexed_family_member_union}.
+            $\apply{a_g}{x}\in\funs{I_0}{\unions{\ran{H_0}}}$ by \auto{logical_graph_on_domain_apply,logical_graph_on_domain_type}.
+            Follows by \auto{logical_graph_on_domain_apply,dependent_product_iff}.
+        \end{subproof}
+        Follows by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    \end{subproof}
+    Show that $a_g$ is a linear map from $P_d$ to $C_0$ over $A$.
+    \begin{subproof}
+        Show that for all $x_1,x_2\in\carrier[P_d]$ we have
+            $\apply{a_g}{\vectorAdd[P_d](x_1,x_2)}=\vectorAdd[C_0](\apply{a_g}{x_1},\apply{a_g}{x_2})$.
+        \begin{subproof}
+            Fix $x_1,x_2\in\carrier[P_d]$.
+            $\vectorAdd[P_d](x_1,x_2)\in\carrier[P_d]$ by \auto{module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+            Show that for every $\alpha\in I_0$ we have
+                $\apply{\apply{a_g}{\vectorAdd[P_d](x_1,x_2)}}{\alpha}=\apply{\vectorAdd[C_0](\apply{a_g}{x_1},\apply{a_g}{x_2})}{\alpha}$.
+            \begin{subproof}
+                Fix $\alpha\in I_0$.
+                $\apply{\apply{a_g}{\vectorAdd[P_d](x_1,x_2)}}{\alpha}=\apply{\LaurentIncl{A}{n}{d}{\emptyset}{\ran{\alpha}}}{\vectorAdd[P_d](x_1,x_2)}$ and
+                    $\apply{\apply{a_g}{x_1}}{\alpha}=\apply{\LaurentIncl{A}{n}{d}{\emptyset}{\ran{\alpha}}}{x_1}$ and
+                    $\apply{\apply{a_g}{x_2}}{\alpha}=\apply{\LaurentIncl{A}{n}{d}{\emptyset}{\ran{\alpha}}}{x_2}$ by \auto{logical_graph_on_domain_apply}.
+                $\apply{\vectorAdd[C_0](\apply{a_g}{x_1},\apply{a_g}{x_2})}{\alpha}=
+                    \vectorAdd[\LaurentDegMod{A}{n}{d}{\ran{\alpha}}](\apply{\apply{a_g}{x_1}}{\alpha},\apply{\apply{a_g}{x_2}}{\alpha})$ by \auto{funs_type_apply,omega_empty,is_simplicial_module_system,laurent_fam,logical_graph_on_domain_apply,product_module_add_coordinate}.
+                Follows by \auto{poly_homog_mod,emptyset_subseteq,laurent_is_simplicial_system,linear_map_addition}.
+            \end{subproof}
+            Follows by \auto{dependent_product_extensionality,funs_type_apply,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+        \end{subproof}
+        Show that for every $a\in\carrier[A]$ we have for every $x\in\carrier[P_d]$ we have
+            $\apply{a_g}{a\bullet_{P_d}x}=a\bullet_{C_0}\apply{a_g}{x}$.
+        \begin{subproof}
+            Fix $a\in\carrier[A]$.
+            Fix $x\in\carrier[P_d]$.
+            $a\bullet_{P_d}x\in\carrier[P_d]$ by \auto{module_scalar_type}.
+            Show that for every $\alpha\in I_0$ we have
+                $\apply{\apply{a_g}{a\bullet_{P_d}x}}{\alpha}=\apply{a\bullet_{C_0}\apply{a_g}{x}}{\alpha}$.
+            \begin{subproof}
+                Fix $\alpha\in I_0$.
+                $\apply{\apply{a_g}{a\bullet_{P_d}x}}{\alpha}=\apply{\LaurentIncl{A}{n}{d}{\emptyset}{\ran{\alpha}}}{a\bullet_{P_d}x}$ and
+                    $\apply{\apply{a_g}{x}}{\alpha}=\apply{\LaurentIncl{A}{n}{d}{\emptyset}{\ran{\alpha}}}{x}$ by \auto{logical_graph_on_domain_apply}.
+                $\apply{a\bullet_{C_0}\apply{a_g}{x}}{\alpha}=
+                    a\bullet_{\LaurentDegMod{A}{n}{d}{\ran{\alpha}}}\apply{\apply{a_g}{x}}{\alpha}$ by \auto{funs_type_apply,omega_empty,is_simplicial_module_system,laurent_fam,logical_graph_on_domain_apply,product_module_scalar_coordinate}.
+                Follows by \auto{poly_homog_mod,emptyset_subseteq,laurent_is_simplicial_system,linear_map_scalar}.
+            \end{subproof}
+            Follows by \auto{dependent_product_extensionality,funs_type_apply,module_scalar_type}.
+        \end{subproof}
+        Follows by \auto{linear_map_expanded_iff}.
+    \end{subproof}
+    $a_g\in\CatHom{B}{P_d}{C_0}$ by \auto{mod_cat_ops,mod_cat_fields,mod_cat_obj,omega_empty}.
+    Show that for every $j\in\indicesThrough{n}$ we have $1\times\{j\}\in I_0$ and $\ran{1\times\{j\}}=\{j\}$.
+    \begin{subproof}
+        Fix $j\in\indicesThrough{n}$.
+        $1\times\{j\}\in\funs{1}{\{j\}}$ and $1\times\{j\}\in\funs{1}{\suc{n}}$ by \auto{constant_graph_type,funs_codom_subseteq,funs_ran,subseteq_transitive,singleton_subset_intro}.
+        $1\times\{j\}\in I_0$ by \auto{ordered_simplices,omega_empty,suc_iff,emptyset,in_irrefl}.
+        $\ran{1\times\{j\}}=\{j\}$ by \auto{setext,ran_iff,singleton_iff,funs_is_function,funs_elim,function_apply_iff,constant_graph_application,suc_iff,emptyset}.
+        Follows by \auto.
+    \end{subproof}
+    Show that $a_g$ is injective.
+    \begin{subproof}
+        Show that for all $x_1,x_2\in\carrier[P_d]$ such that $\apply{a_g}{x_1}=\apply{a_g}{x_2}$ we have $x_1=x_2$.
+        \begin{subproof}
+            Fix $x_1,x_2\in\carrier[P_d]$.
+            Assume $\apply{a_g}{x_1}=\apply{a_g}{x_2}$.
+            $\apply{\LaurentIncl{A}{n}{d}{\emptyset}{\{0\}}}{x_1}=\apply{\LaurentIncl{A}{n}{d}{\emptyset}{\{0\}}}{x_2}$ by \auto{logical_graph_on_domain_apply}.
+            Follows by \auto{poly_homog_mod,emptyset_subseteq,laurent_is_simplicial_system,injective_function,linear_map_type,funs_is_function,funs_elim,function_apply_iff}.
+        \end{subproof}
+        Follows by \auto{injective_function,linear_map_type,funs_is_function,funs_elim,function_apply_iff}.
+    \end{subproof}
+    Show that for every $x\in\carrier[P_d]$ we have $\apply{d_0}{\apply{a_g}{x}}=\vectorZero[C_1]$.
+    \begin{subproof}
+        Fix $x\in\carrier[P_d]$.
+        Let $I_1=\OrderedSimplices{\indicesThrough{n}}{R}{1}$ and
+            $H_1=\productMonoidCarrierFamily{I_1}{\moduleAdditiveGroupFamily{I_1}{\apply{F}{1}}}$.
+        $1\in\naturals$ by \obv{omega_empty,omega_successor}.
+        $H_1$ is a function on $I_1$ and $\carrier[C_1]=\dependentProduct{I_1}{H_1}$ and
+            for every $\beta\in I_1$ we have $\apply{H_1}{\beta}=\carrier[\LaurentDegMod{A}{n}{d}{\ran{\beta}}]$ by \auto{is_simplicial_module_system,product_module_carrier_dependent,product_monoid_carrier_family_type,module_additive_group_family_type,module_product_carrier_coordinate,laurent_fam,logical_graph_on_domain_apply,funs_is_function,funs}.
+        Show that for every $\beta\in I_1$ we have
+            $\apply{\apply{d_0}{\apply{a_g}{x}}}{\beta}=\apply{\vectorZero[C_1]}{\beta}$.
+        \begin{subproof}
+            Fix $\beta\in I_1$.
+            Let $M_b=\LaurentDegMod{A}{n}{d}{\ran{\beta}}$.
+            $\apply{d_0}{\apply{a_g}{x}}\in\carrier[C_1]$ by \auto{linear_map_apply_type}.
+            $\apply{\apply{d_0}{\apply{a_g}{x}}}{\beta}\in\carrier[M_b]$ by \auto{dependent_product_coordinate}.
+            $\apply{\vectorZero[C_1]}{\beta}=\vectorZero[M_b]$ by \auto{is_simplicial_module_system,product_module_fields,product_group_neutral_coordinate,module_additive_group_family_type,module_additive_group_family_apply,module_additive_group_fields,laurent_fam,logical_graph_on_domain_apply}.
+            Show that for every $e\in\LaurentExp{n}{d}{\ran{\beta}}$ we have
+                $\apply{\apply{\apply{d_0}{\apply{a_g}{x}}}{\beta}}{e}=\ringZero[A]$.
+            \begin{subproof}
+                Fix $e\in\LaurentExp{n}{d}{\ran{\beta}}$.
+                Let $t=\graphOnDomainOp{2}{q}{\AltSign{\AdditiveGroup{A}}{q}{\Apply{\logicalIfSetOp}{
+                    e\in\LaurentExp{n}{d}{\ran{\SimplexFace{0}{q}{\beta}}},
+                    \apply{\apply{\apply{a_g}{x}}{\SimplexFace{0}{q}{\beta}}}{e},\ringZero[A]}}}$.
+                $\apply{\apply{\apply{d_0}{\apply{a_g}{x}}}{\beta}}{e}=\finiteSum{\AdditiveGroup{A}}{2}{t}$ by \auto{laurent_is_simplicial_system,funs_type_apply,omega_empty,omega_successor}.
+                Let $c=\Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{\emptyset},\apply{x}{e},\ringZero[A]}$.
+                $c\in\carrier[A]$ by \auto{logical_if_set_true,logical_if_set_false,poly_homog_mod,laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,funs_type_apply,ring_zero_type}.
+                $2=\cons{1}{\{0\}}$ and $1\notin\{0\}$ and $0\in\Fin{2}$ and $1\in\Fin{2}$ by \auto{setext,cons_iff,singleton_iff,suc_iff,emptyset,suc_neq_emptyset,omega_empty,omega_successor}.
+                Show that for every $q\in\Fin{2}$ we have
+                    $\Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{\ran{\SimplexFace{0}{q}{\beta}}},
+                        \apply{\apply{\apply{a_g}{x}}{\SimplexFace{0}{q}{\beta}}}{e},\ringZero[A]}=c$.
+                \begin{subproof}
+                    Fix $q\in\Fin{2}$.
+                    $q\in\naturals$ and $\SimplexFace{0}{q}{\beta}\in I_0$ by \auto{omega_empty,omega_successor,nat_ordinal_order_helpers,simplex_face_props}.
+                    $\LaurentExp{n}{d}{\emptyset}\subseteq\LaurentExp{n}{d}{\ran{\SimplexFace{0}{q}{\beta}}}$ by \obv{emptyset_subseteq,laurent_is_simplicial_system}.
+                    $\apply{\apply{a_g}{x}}{\SimplexFace{0}{q}{\beta}}=\apply{\LaurentIncl{A}{n}{d}{\emptyset}{\ran{\SimplexFace{0}{q}{\beta}}}}{x}$ by \auto{logical_graph_on_domain_apply}.
+                    Follows by \auto{laurent_is_simplicial_system,emptyset_subseteq,poly_homog_mod,logical_if_set_true,logical_if_set_false,subseteq}.
+                \end{subproof}
+                $\apply{t}{0}=c$ and $\apply{t}{1}=\ringNeg[A](c)$ by \auto{logical_graph_on_domain_apply,omega_empty,omega_successor,alt_sign_laws,additive_group_fields,additive_group_is_exact_commutative_group,commutative_group_is_group}.
+                $t\in\funs{2}{\carrier[A]}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,suc_iff,emptyset,ring_neg_type,omega_empty,omega_successor}.
+                Follows by \auto{finite_sum_is_finite_fold,monoid_finite_fold_fresh_adjoin,monoid_finite_fold_singleton,singleton_is_finite,singleton_intro,singleton_subset_intro,funs_restrl,restrl_apply,additive_group_is_exact_commutative_group,commutative_group_is_group,group_is_monoid,commutative_group_commutative,additive_group_fields,group_inverse_right}.
+            \end{subproof}
+            Follows by \auto{laurent_deg_mod,free_mod_props,finitely_supported_function_extensionality,constant_graph_application,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+        \end{subproof}
+        Follows by \auto{dependent_product_extensionality,linear_map_apply_type,mod_cat_ops,mod_cat_fields,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+    \end{subproof}
+    Show that for every $\omega\in\carrier[C_0]$ such that $\apply{d_0}{\omega}=\vectorZero[C_1]$
+        there exists $x\in\carrier[P_d]$ such that $\apply{a_g}{x}=\omega$.
+    \begin{subproof}
+        Fix $\omega\in\carrier[C_0]$.
+        Assume $\apply{d_0}{\omega}=\vectorZero[C_1]$.
+        Show that for all $j,k\in\indicesThrough{n}$ such that $j\neq k$ we have for every $e\in\LaurentExp{n}{d}{\{j,k\}}$ we have
+            $\Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{\{j\}},\apply{\apply{\omega}{1\times\{j\}}}{e},\ringZero[A]}=
+             \Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{\{k\}},\apply{\apply{\omega}{1\times\{k\}}}{e},\ringZero[A]}$.
+        \begin{subproof}
+            Fix $j,k\in\indicesThrough{n}$.
+            Assume $j\neq k$.
+            Fix $e\in\LaurentExp{n}{d}{\{j,k\}}$.
+            Let $u_0=\Apply{\logicalIfSetOp}{j\natLt k,j,k}$ and $u_1=\Apply{\logicalIfSetOp}{j\natLt k,k,j}$.
+            $u_0\in\indicesThrough{n}$ and $u_1\in\indicesThrough{n}$ and $u_0\natLt u_1$ and $\{u_0,u_1\}=\{j,k\}$ by \auto{nat_ordinal_order_helpers,natural_number_is_ordinal,ordinal_elem_or_subseteq,subseteq_antisymmetric,logical_if_set_true,logical_if_set_false,setext,cons_iff,singleton_iff}.
+            $1\in\naturals$ and $2\in\naturals$ and $0\in\Fin{2}$ and $1\in\Fin{2}$ and $0\neq 1$ by \auto{omega_empty,omega_successor,suc_iff,suc_neq_emptyset}.
+            Let $\beta=\graphOnDomainOp{2}{r}{\Apply{\logicalIfSetOp}{r=0,u_0,u_1}}$.
+            $\beta\in\funs{2}{\suc{n}}$ and $\apply{\beta}{0}=u_0$ and $\apply{\beta}{1}=u_1$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false}.
+            $\beta\in\OrderedSimplices{\indicesThrough{n}}{R}{1}$ by \auto{ordered_simplices,fin_strict_order_props,omega_empty,suc_iff,emptyset,in_irrefl}.
+            For every $y$ we have $y\in\ran{\beta}$ iff $y=u_0$ or $y=u_1$ by \auto{ran_iff,funs_is_function,funs_elim,function_apply_iff,suc_iff,emptyset}.
+            $\ran{\beta}=\{u_0,u_1\}$ and $\ran{\beta}=\{j,k\}$ by \auto{setext,cons_iff,singleton_iff}.
+            $\SimplexFace{0}{0}{\beta}\in\funs{1}{\suc{n}}$ and $\SimplexFace{0}{1}{\beta}\in\funs{1}{\suc{n}}$ by \auto{simplex_face_props,ordered_simplices,omega_empty}.
+            $\apply{\SimplexFace{0}{0}{\beta}}{0}=u_1$ and $\apply{\SimplexFace{0}{1}{\beta}}{0}=u_0$ by \auto{simplex_face,logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false,suc_iff,emptyset,in_irrefl}.
+            $\SimplexFace{0}{0}{\beta}=1\times\{u_1\}$ and $\SimplexFace{0}{1}{\beta}=1\times\{u_0\}$ by \auto{constant_graph_type,funs_codom_subseteq,funs_ran,subseteq_transitive,singleton_subset_intro,constant_graph_application,typed_functions_equal_from_agreement,suc_iff,emptyset}.
+            $\apply{\omega}{1\times\{u_0\}}\in\carrier[\LaurentDegMod{A}{n}{d}{\{u_0\}}]$ and
+                $\apply{\omega}{1\times\{u_1\}}\in\carrier[\LaurentDegMod{A}{n}{d}{\{u_1\}}]$ by \auto{dependent_product_coordinate}.
+            Let $c_1=\Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{\{u_1\}},\apply{\apply{\omega}{1\times\{u_1\}}}{e},\ringZero[A]}$.
+            Let $c_0=\Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{\{u_0\}},\apply{\apply{\omega}{1\times\{u_0\}}}{e},\ringZero[A]}$.
+            $c_0\in\carrier[A]$ and $c_1\in\carrier[A]$ by \auto{logical_if_set_true,logical_if_set_false,laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,funs_type_apply,ring_zero_type}.
+            Let $t=\graphOnDomainOp{2}{q}{\AltSign{\AdditiveGroup{A}}{q}{\Apply{\logicalIfSetOp}{
+                e\in\LaurentExp{n}{d}{\ran{\SimplexFace{0}{q}{\beta}}},
+                \apply{\apply{\omega}{\SimplexFace{0}{q}{\beta}}}{e},\ringZero[A]}}}$.
+            $\apply{\apply{\apply{d_0}{\omega}}{\beta}}{e}=\finiteSum{\AdditiveGroup{A}}{2}{t}$ by \auto{laurent_is_simplicial_system,omega_empty}.
+            $\apply{\vectorZero[C_1]}{\beta}=\vectorZero[\LaurentDegMod{A}{n}{d}{\{j,k\}}]$ by \auto{is_simplicial_module_system,product_module_fields,product_group_neutral_coordinate,module_additive_group_family_type,module_additive_group_family_apply,module_additive_group_fields,laurent_fam,logical_graph_on_domain_apply}.
+            $\finiteSum{\AdditiveGroup{A}}{2}{t}=\ringZero[A]$ by \auto{laurent_deg_mod,free_mod_props,constant_graph_application}.
+            $2=\cons{1}{\{0\}}$ and $1\notin\{0\}$ by \auto{setext,cons_iff,singleton_iff,suc_iff,emptyset,suc_neq_emptyset}.
+            $\apply{t}{0}=c_1$ and $\apply{t}{1}=\ringNeg[A](c_0)$ by \auto{logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false,alt_sign_laws,additive_group_is_exact_commutative_group,commutative_group_is_group,additive_group_fields,omega_empty,omega_successor}.
+            $t\in\funs{2}{\carrier[A]}$ by \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,suc_iff,emptyset,omega_empty,omega_successor,ring_neg_type}.
+            $c_1+_{A}\ringNeg[A](c_0)=\ringZero[A]$ by \auto{finite_sum_is_finite_fold,monoid_finite_fold_fresh_adjoin,monoid_finite_fold_singleton,singleton_is_finite,singleton_intro,singleton_subset_intro,funs_restrl,restrl_apply,additive_group_is_exact_commutative_group,commutative_group_is_group,group_is_monoid,commutative_group_commutative,additive_group_fields}.
+            $\ringNeg[A](c_0)\in\carrier[A]$ and $\ringNeg[A](c_0)=\ringNeg[A](c_1)$ by \auto{additive_group_is_exact_commutative_group,commutative_group_is_group,additive_group_fields,ring_neg_type,group_inverse_unique_right}.
+            $c_1=c_0$ by \auto{additive_group_is_exact_commutative_group,commutative_group_is_group,additive_group_fields,group_inverse_involutive}.
+            Follows by \auto{logical_if_set_true,logical_if_set_false}.
+        \end{subproof}
+        $\apply{\omega}{1\times\{0\}}\in\carrier[\LaurentDegMod{A}{n}{d}{\{0\}}]$ and
+            $\LaurentExp{n}{d}{\emptyset}\subseteq\LaurentExp{n}{d}{\{0\}}$ by \auto{dependent_product_coordinate,emptyset_subseteq,laurent_is_simplicial_system}.
+        Let $x=\restrl{\apply{\omega}{1\times\{0\}}}{\LaurentExp{n}{d}{\emptyset}}$.
+        $x\in\funs{\LaurentExp{n}{d}{\emptyset}}{\carrier[A]}$ and
+            $\supportOn{\LaurentExp{n}{d}{\emptyset}}{x}{\ringZero[A]}\subseteq\supportOn{\LaurentExp{n}{d}{\{0\}}}{\apply{\omega}{1\times\{0\}}}{\ringZero[A]}$ by \auto{laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,funs_restrl,restrl_apply,support_on_iff,subseteq}.
+        $x\in\carrier[P_d]$ by \auto{poly_homog_mod,laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,subseteq_finite_is_finite}.
+        Show that for every $\alpha\in I_0$ we have $\apply{\apply{a_g}{x}}{\alpha}=\apply{\omega}{\alpha}$.
+        \begin{subproof}
+            Fix $\alpha\in I_0$.
+            Let $k=\apply{\alpha}{0}$.
+            $k\in\indicesThrough{n}$ by \auto{ordered_simplices,funs_type_apply,suc_intro_self,omega_empty}.
+            $\alpha=1\times\{k\}$ by \auto{ordered_simplices,constant_graph_type,funs_codom_subseteq,funs_ran,subseteq_transitive,singleton_subset_intro,constant_graph_application,typed_functions_equal_from_agreement,suc_iff,emptyset}.
+            $\ran{\alpha}=\{k\}$ by \auto.
+            Show that for every $e\in\LaurentExp{n}{d}{\{k\}}$ we have
+                $\apply{\apply{\apply{a_g}{x}}{\alpha}}{e}=\apply{\apply{\omega}{\alpha}}{e}$.
+            \begin{subproof}
+                Fix $e\in\LaurentExp{n}{d}{\{k\}}$.
+                $\apply{\apply{\apply{a_g}{x}}{\alpha}}{e}=
+                    \Apply{\logicalIfSetOp}{e\in\LaurentExp{n}{d}{\emptyset},\apply{\apply{\omega}{1\times\{0\}}}{e},\ringZero[A]}$ by \auto{logical_graph_on_domain_apply,laurent_is_simplicial_system,emptyset_subseteq,poly_homog_mod,restrl_apply,logical_if_set_true,logical_if_set_false}.
+                \begin{byCase}
+                    \caseOf{$e\in\LaurentExp{n}{d}{\emptyset}$.}
+                        \begin{byCase}
+                            \caseOf{$k=0$.}
+                                Follows by \auto{logical_if_set_true}.
+                            \caseOf{$k\neq 0$.}
+                                $e\in\LaurentExp{n}{d}{\{0\}}$ and $e\in\LaurentExp{n}{d}{\{0,k\}}$ by \auto{laurent_is_simplicial_system,emptyset_subseteq,subseteq,cons_iff,singleton_iff}.
+                                Follows by \auto{logical_if_set_true}.
+                        \end{byCase}
+                    \caseOf{$e\notin\LaurentExp{n}{d}{\emptyset}$.}
+                        Take $j\in\indicesThrough{n}$ such that $j\neq k$ and $e\notin\LaurentExp{n}{d}{\{j\}}$ by \auto{laurent_exp,singleton_iff,omega_empty,omega_successor,suc_neq_emptyset}.
+                        $\{k\}\subseteq\{j,k\}$ by \auto{subseteq,cons_iff,singleton_iff}.
+                        $e\in\LaurentExp{n}{d}{\{j,k\}}$ by \auto{laurent_is_simplicial_system,subseteq}.
+                        Follows by \auto{logical_if_set_true,logical_if_set_false}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto{laurent_deg_mod,free_mod_props,finitely_supported_function_extensionality,dependent_product_coordinate,funs_type_apply}.
+        \end{subproof}
+        $\apply{a_g}{x}=\omega$ by \auto{dependent_product_extensionality,funs_type_apply}.
+        Follows with witness $x$ by \auto.
+    \end{subproof}
+    Show that for every $\omega$ we have $\omega\in\moduleImage{a_g}{P_d}$ iff $\omega\in\moduleKernel{d_0}{C_0}$.
+    \begin{subproof}
+        Fix $\omega$.
+        Follows by \auto{module_image_iff,module_kernel_iff,linear_map_apply_type}.
+    \end{subproof}
+    $\moduleImage{a_g}{P_d}=\moduleKernel{d_0}{C_0}$ by \obv{setext}.
+    Follows with witness $a_g$ by \auto.
+\end{proof}
+
+\begin{lemma}[Top-degree projection and kernel identification for the Laurent Čech complex]\label{laurent_cech_top_deg_proj}
+    Let $A$ be a commutative ring and $n\in\naturals$.
+    Let $d\in\Integers$.
+    Suppose $n\neq 0$ and $U$ is a module universe over $A$.
+    Let $K=\LaurentCechComplex{A}{n}{d}$ and $B=\ModCat{U}{A}$.
+    Suppose for every $j\in\naturals$ we have $\CochainAt{K}{j}\in U$ and $\NegLaurentMod{A}{n}{d}\in U$.
+    Then there exists $p_r\in\CatHom{B}{\CochainAt{K}{n}}{\NegLaurentMod{A}{n}{d}}$ such that
+        $p_r\in\surj{\carrier[\CochainAt{K}{n}]}{\carrier[\NegLaurentMod{A}{n}{d}]}$ and
+        $\moduleKernel{p_r}{\CochainAt{K}{n}}=\moduleImage{\CochainD{K}{\ZPred{n}}}{\CochainAt{K}{\ZPred{n}}}$.
+\end{lemma}
+\begin{proof}
+    $A$ is a ring and $\suc{n}\in\naturals$ by \obv{commutative_ring_is_ring,omega_successor}.
+    Take $n_0\in\naturals$ such that $n=\suc{n_0}$ by \obv{natural_zero_or_successor}.
+    $\ZPred{n}=n_0$ by \auto{z_succ_natural,z_succ_pred_laws}.
+    Let $R=\FinStrictOrder{\indicesThrough{n}}$ and $F=\LaurentFam{A}{n}{d}$.
+    Let $T=\LaurentTrans{A}{n}{d}$.
+    Let $C_n=\CochainAt{K}{n}$ and $C_0=\CochainAt{K}{n_0}$.
+    Let $d_0=\CochainD{K}{n_0}$ and $N_d=\NegLaurentMod{A}{n}{d}$.
+    $R$ is a strict linear order on $\suc{n}$ and
+        $F$ is a simplicial module system with transitions $T$ over $A$ on $\suc{n}$ ordered by $R$ by \obv{fin_strict_order_props,laurent_is_simplicial_system}.
+    $B$ is a preadditive category by \obv{mod_cat_preadditive_class}.
+    For every $j\in\naturals$ we have $\OrderedCechObj{A}{\suc{n}}{R}{F}{j}\in U$ by \auto{laurent_cech_complex,ordered_cech_complex,cochain_complex_on_fields,logical_graph_on_domain_apply,natural_is_integer}.
+    $K$ is a cochain complex in $B$ and $C_n=\OrderedCechObj{A}{\suc{n}}{R}{F}{n}$ and
+        $C_0=\OrderedCechObj{A}{\suc{n}}{R}{F}{n_0}$ and $d_0=\OrderedCechDiff{A}{\suc{n}}{R}{F}{T}{n_0}$ by \auto{laurent_cech_complex,ordered_cech_is_cochain_complex}.
+    $C_n\in\catObj[B]$ and $C_0\in\catObj[B]$ and $d_0\in\CatHom{B}{C_0}{C_n}$ and
+        $d_0$ is a linear map from $C_0$ to $C_n$ over $A$ by \auto{cochain_complex_props,z_succ_natural,natural_is_integer,mod_cat_ops,mod_cat_fields}.
+    $C_n$ is a left module over $A$ and $C_0$ is a left module over $A$ and $N_d$ is an exact left module over $A$ by \auto{neg_laurent_mod,free_mod_props,mod_cat_fields,mod_cat_obj}.
+    Let $e_i=\identity{\suc{n}}$.
+    $\OrderedSimplices{\indicesThrough{n}}{R}{n}=\{e_i\}$ and $\ran{e_i}=\suc{n}$ by \obv{fin_strict_order_props,omega_successor,subseteq_refl,id_ran}.
+    $\NegLaurentExp{n}{d}\subseteq\LaurentExp{n}{d}{\suc{n}}$ by \auto{neg_laurent_exp,laurent_exp,subseteq}.
+    Let $H_n=\productMonoidCarrierFamily{\{e_i\}}{\moduleAdditiveGroupFamily{\{e_i\}}{\apply{F}{n}}}$.
+    $H_n$ is a function on $\{e_i\}$ and $\carrier[C_n]=\dependentProduct{\{e_i\}}{H_n}$ and
+        $\apply{H_n}{e_i}=\carrier[\LaurentDegMod{A}{n}{d}{\suc{n}}]$ and
+        $C_n=\ProductModule{A}{\{e_i\}}{\apply{F}{n}}$ by \auto{ordered_cech_obj,logical_if_set_true,is_simplicial_module_system,product_module_carrier_dependent,product_monoid_carrier_family_type,module_additive_group_family_type,module_product_carrier_coordinate,laurent_fam,logical_graph_on_domain_apply,singleton_intro,funs_is_function,funs}.
+    Let $p_r=\graphOnDomainOp{\carrier[C_n]}{\omega}{\restrl{\apply{\omega}{e_i}}{\NegLaurentExp{n}{d}}}$.
+    Show that $p_r\in\funs{\carrier[C_n]}{\carrier[N_d]}$.
+    \begin{subproof}
+        Show that for every $\omega\in\carrier[C_n]$ we have $\restrl{\apply{\omega}{e_i}}{\NegLaurentExp{n}{d}}\in\carrier[N_d]$.
+        \begin{subproof}
+            Fix $\omega\in\carrier[C_n]$.
+            $\apply{\omega}{e_i}\in\carrier[\LaurentDegMod{A}{n}{d}{\suc{n}}]$ by \auto{dependent_product_coordinate,singleton_intro}.
+            Let $r_w=\restrl{\apply{\omega}{e_i}}{\NegLaurentExp{n}{d}}$.
+            $r_w\in\funs{\NegLaurentExp{n}{d}}{\carrier[A]}$ and
+                $\supportOn{\NegLaurentExp{n}{d}}{r_w}{\ringZero[A]}\subseteq\supportOn{\LaurentExp{n}{d}{\suc{n}}}{\apply{\omega}{e_i}}{\ringZero[A]}$ by \auto{laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,funs_restrl,restrl_apply,support_on_iff,subseteq}.
+            Follows by \auto{laurent_deg_mod,neg_laurent_mod,free_mod_props,finitely_supported_functions_iff,subseteq_finite_is_finite}.
+        \end{subproof}
+        Follows by \auto{logical_graph_on_domain_type}.
+    \end{subproof}
+    Show that $p_r$ is a linear map from $C_n$ to $N_d$ over $A$.
+    \begin{subproof}
+        Show that for all $\omega_1,\omega_2\in\carrier[C_n]$ we have
+            $\apply{p_r}{\vectorAdd[C_n](\omega_1,\omega_2)}=\vectorAdd[N_d](\apply{p_r}{\omega_1},\apply{p_r}{\omega_2})$.
+        \begin{subproof}
+            Fix $\omega_1,\omega_2\in\carrier[C_n]$.
+            $\vectorAdd[C_n](\omega_1,\omega_2)\in\carrier[C_n]$ and
+                $\apply{\vectorAdd[C_n](\omega_1,\omega_2)}{e_i}=\vectorAdd[\LaurentDegMod{A}{n}{d}{\suc{n}}](\apply{\omega_1}{e_i},\apply{\omega_2}{e_i})$ by \auto{ordered_cech_obj,logical_if_set_true,is_simplicial_module_system,laurent_fam,logical_graph_on_domain_apply,product_module_add_coordinate,singleton_intro,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+            For every $e\in\NegLaurentExp{n}{d}$ we have
+                $\apply{\apply{p_r}{\vectorAdd[C_n](\omega_1,\omega_2)}}{e}=\apply{\vectorAdd[N_d](\apply{p_r}{\omega_1},\apply{p_r}{\omega_2})}{e}$ by \auto{logical_graph_on_domain_apply,restrl_apply,laurent_deg_mod,neg_laurent_mod,free_mod_props,dependent_product_coordinate,singleton_intro,funs_type_apply,subseteq}.
+            Follows by \auto{neg_laurent_mod,free_mod_props,finitely_supported_function_extensionality,funs_type_apply,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+        \end{subproof}
+        Show that for every $a\in\carrier[A]$ we have for every $\omega\in\carrier[C_n]$ we have
+            $\apply{p_r}{a\bullet_{C_n}\omega}=a\bullet_{N_d}\apply{p_r}{\omega}$.
+        \begin{subproof}
+            Fix $a\in\carrier[A]$.
+            Fix $\omega\in\carrier[C_n]$.
+            $a\bullet_{C_n}\omega\in\carrier[C_n]$ and
+                $\apply{a\bullet_{C_n}\omega}{e_i}=a\bullet_{\LaurentDegMod{A}{n}{d}{\suc{n}}}\apply{\omega}{e_i}$ by \auto{ordered_cech_obj,logical_if_set_true,is_simplicial_module_system,laurent_fam,logical_graph_on_domain_apply,product_module_scalar_coordinate,singleton_intro,module_scalar_type}.
+            $\apply{\omega}{e_i}\in\carrier[\LaurentDegMod{A}{n}{d}{\suc{n}}]$ and
+                $\apply{a\bullet_{C_n}\omega}{e_i}\in\carrier[\LaurentDegMod{A}{n}{d}{\suc{n}}]$ by \auto{dependent_product_coordinate,singleton_intro}.
+            For every $e\in\NegLaurentExp{n}{d}$ we have
+                $\apply{\apply{p_r}{a\bullet_{C_n}\omega}}{e}=\apply{a\bullet_{N_d}\apply{p_r}{\omega}}{e}$ by \auto{logical_graph_on_domain_apply,restrl_apply,laurent_deg_mod,neg_laurent_mod,free_mod_props,finitely_supported_functions_iff,funs_type_apply,subseteq}.
+            Follows by \auto{neg_laurent_mod,free_mod_props,finitely_supported_function_extensionality,funs_type_apply,module_scalar_type}.
+        \end{subproof}
+        Follows by \auto{linear_map_expanded_iff}.
+    \end{subproof}
+    $p_r\in\CatHom{B}{C_n}{N_d}$ by \auto{mod_cat_ops,mod_cat_fields,mod_cat_obj}.
+    Show that for every $y\in\carrier[N_d]$ there exists $\omega\in\carrier[C_n]$ such that $\apply{p_r}{\omega}=y$.
+    \begin{subproof}
+        Fix $y\in\carrier[N_d]$.
+        Let $g=\graphOnDomainOp{\LaurentExp{n}{d}{\suc{n}}}{e}{\Apply{\logicalIfSetOp}{
+            e\in\NegLaurentExp{n}{d},\apply{y}{e},\ringZero[A]}}$.
+        $g\in\funs{\LaurentExp{n}{d}{\suc{n}}}{\carrier[A]}$ and
+            $\supportOn{\LaurentExp{n}{d}{\suc{n}}}{g}{\ringZero[A]}\subseteq\supportOn{\NegLaurentExp{n}{d}}{y}{\ringZero[A]}$ by \auto{neg_laurent_mod,free_mod_props,finitely_supported_functions_iff,logical_graph_on_domain_type,logical_graph_on_domain_apply,logical_if_set_true,logical_if_set_false,funs_type_apply,ring_zero_type,support_on_iff,subseteq}.
+        $g\in\carrier[\LaurentDegMod{A}{n}{d}{\suc{n}}]$ by \auto{neg_laurent_mod,laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,subseteq_finite_is_finite}.
+        Let $\omega=\{e_i\}\times\{g\}$.
+        $g\in\apply{H_n}{e_i}$ and $g\in\unions{\ran{H_n}}$ by \auto{singleton_intro,indexed_family_member_union}.
+        $\omega\in\funs{\{e_i\}}{\unions{\ran{H_n}}}$ and $\apply{\omega}{e_i}=g$ by \auto{constant_graph_type,funs_codom_subseteq,funs_ran,subseteq_transitive,singleton_subset_intro,constant_graph_application,singleton_intro}.
+        $\omega\in\carrier[C_n]$ by \auto{dependent_product_iff,singleton_iff}.
+        For every $e\in\NegLaurentExp{n}{d}$ we have $\apply{\apply{p_r}{\omega}}{e}=\apply{y}{e}$ by \auto{logical_graph_on_domain_apply,restrl_apply,logical_if_set_true,subseteq}.
+        $\apply{p_r}{\omega}=y$ by \auto{neg_laurent_mod,free_mod_props,finitely_supported_function_extensionality,funs_type_apply}.
+        Follows with witness $\omega$ by \auto.
+    \end{subproof}
+    $p_r\in\surj{\carrier[C_n]}{\carrier[N_d]}$ by \auto{surj,linear_map_type,funs_is_function,funs_elim,function_apply_iff}.
+    Show that for every $u\in\carrier[C_0]$ we have $\apply{p_r}{\apply{d_0}{u}}=\vectorZero[N_d]$.
+    \begin{subproof}
+        Fix $u\in\carrier[C_0]$.
+        Show that for every $e\in\NegLaurentExp{n}{d}$ we have $\apply{\apply{p_r}{\apply{d_0}{u}}}{e}=\ringZero[A]$.
+        \begin{subproof}
+            Fix $e\in\NegLaurentExp{n}{d}$.
+            Let $t=\graphOnDomainOp{\indicesThrough{n}}{q}{\AltSign{\AdditiveGroup{A}}{q}{\Apply{\logicalIfSetOp}{
+                e\in\LaurentExp{n}{d}{\ran{\SimplexFace{n_0}{q}{e_i}}},
+                \apply{\apply{u}{\SimplexFace{n_0}{q}{e_i}}}{e},\ringZero[A]}}}$.
+            $e\in\LaurentExp{n}{d}{\ran{e_i}}$ by \obv{subseteq}.
+            $\apply{\apply{\apply{d_0}{u}}{e_i}}{e}=\finiteSum{\AdditiveGroup{A}}{\suc{n}}{t}$ by \auto{laurent_is_simplicial_system,singleton_intro}.
+            Show that for every $q\in\indicesThrough{n}$ we have $e\notin\LaurentExp{n}{d}{\ran{\SimplexFace{n_0}{q}{e_i}}}$.
+            \begin{subproof}
+                Fix $q\in\indicesThrough{n}$.
+                Take $q_0\in\indicesThrough{n}$ such that $\apply{e_i}{q_0}=q$ and $q\notin\ran{\SimplexFace{n_0}{q_0}{e_i}}$ by \auto{simplex_insert_face_commute,singleton_intro,id_ran}.
+                $q_0=q$ by \auto{id_apply}.
+                $q\notin\ran{\SimplexFace{n_0}{q}{e_i}}$ by \auto.
+                $\apply{e}{q}\realLt 0$ and $\apply{e}{q}\in\Integers$ by \auto{neg_laurent_exp,funs_type_apply}.
+                Follows by \auto{laurent_exp,setminus,real_le_iff_not_lt,integer_is_real,real_zero_is_real}.
+            \end{subproof}
+            For every $q\in\indicesThrough{n}$ we have $\apply{t}{q}=\ringZero[A]$ by \auto{logical_graph_on_domain_apply,logical_if_set_false,alt_sign_laws,nat_ordinal_order_helpers,additive_group_is_exact_commutative_group,commutative_group_is_group,additive_group_fields,ring_zero_type}.
+            $\suc{n}$ is finite and $t\in\funs{\indicesThrough{n}}{\carrier[A]}$ by \auto{id_elem_bijections,finite,logical_graph_on_domain_type,logical_graph_on_domain_apply,ring_zero_type}.
+            $\finiteSum{\AdditiveGroup{A}}{\suc{n}}{t}=\ringZero[A]$ by \auto{finite_sum_is_finite_fold,monoid_finite_fold_all_neutral,additive_group_is_exact_commutative_group,commutative_group_is_group,group_is_monoid,commutative_group_commutative,additive_group_fields}.
+            Follows by \auto{logical_graph_on_domain_apply,restrl_apply,linear_map_apply_type,mod_cat_ops,mod_cat_fields}.
+        \end{subproof}
+        Follows by \auto{neg_laurent_mod,free_mod_props,finitely_supported_function_extensionality,constant_graph_application,linear_map_apply_type,mod_cat_ops,mod_cat_fields,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+    \end{subproof}
+    Show that for every $\omega\in\carrier[C_n]$ such that $\apply{p_r}{\omega}=\vectorZero[N_d]$
+        there exists $u\in\carrier[C_0]$ such that $\apply{d_0}{u}=\omega$.
+    \begin{subproof}
+        Fix $\omega\in\carrier[C_n]$.
+        Assume $\apply{p_r}{\omega}=\vectorZero[N_d]$.
+        $\OrderedSimplices{\indicesThrough{n}}{R}{\suc{n}}=\emptyset$ by \auto{fin_strict_order_props,omega_successor,subseteq_refl}.
+        Let $C_s=\OrderedCechObj{A}{\suc{n}}{R}{F}{\suc{n}}$ and
+            $H_s=\productMonoidCarrierFamily{\emptyset}{\moduleAdditiveGroupFamily{\emptyset}{\apply{F}{\suc{n}}}}$.
+        $C_s=\CochainAt{K}{\suc{n}}$ and $\OrderedCechDiff{A}{\suc{n}}{R}{F}{T}{n}=\CochainD{K}{n}$ and
+            $C_s$ is a left module over $A$ and $\OrderedCechDiff{A}{\suc{n}}{R}{F}{T}{n}$ is a linear map from $C_n$ to $C_s$ over $A$ by \auto{laurent_cech_complex,ordered_cech_is_cochain_complex,cochain_complex_props,z_succ_natural,natural_is_integer,mod_cat_fields,mod_cat_obj,mod_cat_ops}.
+        $H_s$ is a function on $\emptyset$ and $\carrier[C_s]=\dependentProduct{\emptyset}{H_s}$ by \auto{ordered_cech_obj,logical_if_set_true,omega_successor,is_simplicial_module_system,product_module_carrier_dependent,product_monoid_carrier_family_type,module_additive_group_family_type,funs_is_function,funs}.
+        $\apply{\OrderedCechDiff{A}{\suc{n}}{R}{F}{T}{n}}{\omega}=\vectorZero[C_s]$ by \auto{dependent_product_extensionality,emptyset,linear_map_apply_type,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+        Show that for every $\beta\in\OrderedSimplices{\indicesThrough{n}}{R}{n}$ we have
+            for every $e\in\LaurentExp{n}{d}{\ran{\beta}}$ such that $\apply{\apply{\omega}{\beta}}{e}\neq\ringZero[A]$
+            there exists $j\in\indicesThrough{n}$ such that $\apply{e}{j}\realGe 0$.
+        \begin{subproof}
+            Fix $\beta\in\OrderedSimplices{\indicesThrough{n}}{R}{n}$.
+            Fix $e\in\LaurentExp{n}{d}{\ran{\beta}}$.
+            Assume $\apply{\apply{\omega}{\beta}}{e}\neq\ringZero[A]$.
+            $\beta=e_i$ by \obv{singleton_iff}.
+            Suppose not.
+            For every $j\in\indicesThrough{n}$ we have $\apply{e}{j}\realLt 0$ by \auto{laurent_exp,funs_type_apply,real_le_iff_not_lt,integer_is_real,real_zero_is_real}.
+            $e\in\NegLaurentExp{n}{d}$ by \auto{laurent_exp,neg_laurent_exp}.
+            $\apply{\apply{\omega}{e_i}}{e}=\ringZero[A]$ by \auto{logical_graph_on_domain_apply,restrl_apply,neg_laurent_mod,free_mod_props,constant_graph_application}.
+            Contradiction by \auto.
+        \end{subproof}
+        Follows by \auto{laurent_cech_homotopy}.
+    \end{subproof}
+    Show that for every $\omega$ we have $\omega\in\moduleKernel{p_r}{C_n}$ iff $\omega\in\moduleImage{d_0}{C_0}$.
+    \begin{subproof}
+        Fix $\omega$.
+        Follows by \auto{module_kernel_iff,module_image_iff,linear_map_apply_type}.
+    \end{subproof}
+    $\moduleKernel{p_r}{C_n}=\moduleImage{d_0}{C_0}$ by \obv{setext}.
+    Follows with witness $p_r$ by \auto.
+\end{proof}
+
+\begin{theorem}[Complete multigraded Laurent Čech cohomology of projective n-space]\label{laurent_cech_cohomology_exact}
+    Let $A$ be a commutative ring and $n\in\naturals$.
+    Let $d\in\Integers$.
+    Suppose $U$ is a module universe over $A$.
+    Let $K=\LaurentCechComplex{A}{n}{d}$ and $B=\ModCat{U}{A}$.
+    Suppose $\LeftRegularModule{A}\in U$ and $\PolyHomogMod{A}{n}{d}\in U$ and $\NegLaurentMod{A}{n}{d}\in U$.
+    Suppose for every $p\in\naturals$ we have
+        $\OrderedCechObj{A}{\suc{n}}{\FinStrictOrder{\indicesThrough{n}}}{\LaurentFam{A}{n}{d}}{p}\in U$.
+    Then
+    \begin{enumerate}
+        \item $K$ is a cochain complex in $B$
+        \item if $n=0$ then
+            (for all $H,Z,k,q$ such that
+                $q$ is a cohomology projection to $H$ of $K$ at $0$ through $k$ from $Z$ in $B$
+             there exists $u$ such that
+                $u$ is an isomorphism from $\LeftRegularModule{A}$ to $H$ in $B$ and
+                $u$ is a module isomorphism from $\LeftRegularModule{A}$ to $H$ over $A$) and
+            (for every $i\in\Integers$ such that $i\neq 0$ we have
+             for all $H,Z,k,q$ such that
+                $q$ is a cohomology projection to $H$ of $K$ at $i$ through $k$ from $Z$ in $B$
+             we have $H$ is a zero object in $B$)
+        \item if $n\neq 0$ then
+            (for all $H,Z,k,q$ such that
+                $q$ is a cohomology projection to $H$ of $K$ at $0$ through $k$ from $Z$ in $B$
+             there exists $u$ such that
+                $u$ is an isomorphism from $\PolyHomogMod{A}{n}{d}$ to $H$ in $B$ and
+                $u$ is a module isomorphism from $\PolyHomogMod{A}{n}{d}$ to $H$ over $A$ and
+                (if $d\realLt 0$ then $H$ is a zero object in $B$)) and
+            (for every $i\in\Integers$ such that $i\neq 0$ and $i\neq n$ we have
+             for all $H,Z,k,q$ such that
+                $q$ is a cohomology projection to $H$ of $K$ at $i$ through $k$ from $Z$ in $B$
+             we have $H$ is a zero object in $B$) and
+            (for all $H,Z,k,q$ such that
+                $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$ from $Z$ in $B$
+             there exists $u$ such that
+                $u$ is an isomorphism from $H$ to $\NegLaurentMod{A}{n}{d}$ in $B$ and
+                $u$ is a module isomorphism from $H$ to $\NegLaurentMod{A}{n}{d}$ over $A$)
+        \item if $d=\ZPred{\realNeg{n}}$ then
+            for all $H,Z,k,q$ such that
+                $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$ from $Z$ in $B$
+            there exists $u$ such that
+                $u$ is an isomorphism from $H$ to $\LeftRegularModule{A}$ in $B$ and
+                $u$ is a module isomorphism from $H$ to $\LeftRegularModule{A}$ over $A$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $A$ is a ring and $\suc{n}\in\naturals$ and $n\in\Integers$ by \obv{commutative_ring_is_ring,omega_successor,natural_is_integer}.
+    Let $R=\FinStrictOrder{\indicesThrough{n}}$ and $F=\LaurentFam{A}{n}{d}$.
+    Let $T=\LaurentTrans{A}{n}{d}$.
+    $R$ is a strict linear order on $\suc{n}$ and $B$ is a preadditive category by \obv{fin_strict_order_props,mod_cat_preadditive_class}.
+    $F$ is a simplicial module system with transitions $T$ over $A$ on $\suc{n}$ ordered by $R$ by \obv{laurent_is_simplicial_system}.
+    For every $j\in\naturals$ we have $\OrderedCechObj{A}{\suc{n}}{R}{F}{j}\in U$ by \auto{laurent_cech_complex,ordered_cech_complex,cochain_complex_on_fields,logical_graph_on_domain_apply,natural_is_integer}.
+    $K$ is a cochain complex in $B$ and for every $j\in\naturals$ we have $\CochainAt{K}{j}\in U$ by \auto{laurent_cech_complex,ordered_cech_is_cochain_complex}.
+    Show that for every $i\in\Integers$ such that $i\notin\naturals$ or ($i\in\naturals$ and $i\natGe\suc{n}$) we have
+        for all $H,Z,k,q$ such that
+            $q$ is a cohomology projection to $H$ of $K$ at $i$ through $k$ from $Z$ in $B$
+        we have $H$ is a zero object in $B$.
+    \begin{subproof}
+        Fix $i\in\Integers$.
+        Assume $i\notin\naturals$ or ($i\in\naturals$ and $i\natGe\suc{n}$).
+        Let $M_1=\CochainAt{K}{i}$.
+        Show that for every $x\in\carrier[M_1]$ we have $x=\vectorZero[M_1]$.
+        \begin{subproof}
+            \begin{byCase}
+                \caseOf{$i\notin\naturals$.}
+                    $M_1=\ZeroModule{A}$ by \auto{laurent_cech_complex,ordered_cech_is_cochain_complex}.
+                    Follows by \auto{zero_module_is_module,zero_module_carrier,singleton_iff,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+                \caseOf{$i\in\naturals$ and $i\natGe\suc{n}$.}
+                    $\OrderedSimplices{\indicesThrough{n}}{R}{i}=\emptyset$ by \auto{fin_strict_order_props}.
+                    Let $H_i=\productMonoidCarrierFamily{\emptyset}{\moduleAdditiveGroupFamily{\emptyset}{\apply{F}{i}}}$.
+                    $H_i$ is a function on $\emptyset$ and $\carrier[M_1]=\dependentProduct{\emptyset}{H_i}$ by \auto{laurent_cech_complex,ordered_cech_is_cochain_complex,ordered_cech_obj,logical_if_set_true,is_simplicial_module_system,product_module_carrier_dependent,product_monoid_carrier_family_type,module_additive_group_family_type,funs_is_function,funs}.
+                    Follows by \auto{dependent_product_extensionality,emptyset,cochain_complex_props,mod_cat_fields,mod_cat_obj,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+            \end{byCase}
+        \end{subproof}
+        Let $M_0=\CochainAt{K}{\ZPred{i}}$ and $M_2=\CochainAt{K}{\ZSucc{i}}$.
+        $\CochainD{K}{\ZPred{i}}$ is a linear map from $M_0$ to $M_1$ over $A$ and
+            $\CochainD{K}{i}$ is a linear map from $M_1$ to $M_2$ over $A$ and
+            $M_0$ is a left module over $A$ and $M_1$ is a left module over $A$ by \auto{cochain_complex_props,z_succ_pred_laws,mod_cat_ops,mod_cat_fields,mod_cat_obj}.
+        Show that for every $x$ we have $x\in\moduleKernel{\CochainD{K}{i}}{M_1}$ iff $x\in\moduleImage{\CochainD{K}{\ZPred{i}}}{M_0}$.
+        \begin{subproof}
+            Fix $x$.
+            $\vectorZero[M_0]\in\carrier[M_0]$ and $\vectorZero[M_1]\in\carrier[M_1]$ and
+                $\apply{\CochainD{K}{\ZPred{i}}}{\vectorZero[M_0]}=\vectorZero[M_1]$ and
+                $\apply{\CochainD{K}{i}}{\vectorZero[M_1]}=\vectorZero[M_2]$ by \auto{linear_map_zero,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+            Follows by \auto{module_kernel_iff,module_image_iff,linear_map_apply_type}.
+        \end{subproof}
+        $\moduleKernel{\CochainD{K}{i}}{M_1}=\moduleImage{\CochainD{K}{\ZPred{i}}}{\CochainAt{K}{\ZPred{i}}}$ by \obv{setext}.
+        Follows by \auto{mod_cat_cohomology_criteria}.
+    \end{subproof}
+    Show that if $n=0$ then
+        (for all $H,Z,k,q$ such that
+            $q$ is a cohomology projection to $H$ of $K$ at $0$ through $k$ from $Z$ in $B$
+         there exists $u$ such that
+            $u$ is an isomorphism from $\LeftRegularModule{A}$ to $H$ in $B$ and
+            $u$ is a module isomorphism from $\LeftRegularModule{A}$ to $H$ over $A$) and
+        (for every $i\in\Integers$ such that $i\neq 0$ we have
+         for all $H,Z,k,q$ such that
+            $q$ is a cohomology projection to $H$ of $K$ at $i$ through $k$ from $Z$ in $B$
+         we have $H$ is a zero object in $B$).
+    \begin{subproof}
+        Assume $n=0$.
+        For every $i\in\Integers$ such that $i\neq 0$ we have $i\notin\naturals$ or ($i\in\naturals$ and $i\natGe 1$) by \auto{natural_zero_or_successor,suc_iff,emptyset,subseteq,natural_number_is_ordinal,ordinal_elem_or_subseteq}.
+        $\OrderedSimplices{1}{R}{0}=\{\identity{1}\}$ and $\OrderedSimplices{1}{R}{1}=\emptyset$ by \auto{fin_strict_order_props,omega_empty,omega_successor,subseteq_refl}.
+        $\ran{\identity{1}}=1$ by \obv{id_ran}.
+        Show that $\LaurentExp{0}{d}{1}=\{1\times\{d\}\}$.
+        \begin{subproof}
+            $1\times\{d\}\in\funs{1}{\Integers}$ and $\apply{1\times\{d\}}{0}=d$ by \auto{constant_graph_type,funs_codom_subseteq,funs_ran,subseteq_transitive,singleton_subset_intro,constant_graph_application,suc_intro_self}.
+            $1\times\{d\}\in\LaurentExp{0}{d}{1}$ by \auto{laurent_exp,int_sum_props,omega_empty,omega_successor}.
+            For every $e\in\LaurentExp{0}{d}{1}$ we have $e=1\times\{d\}$ by \auto{laurent_exp,int_sum_props,typed_functions_equal_from_agreement,constant_graph_application,suc_iff,emptyset,omega_empty,omega_successor}.
+            Follows by \auto{setext,singleton_iff}.
+        \end{subproof}
+        Let $C_0=\CochainAt{K}{0}$ and $C_1=\CochainAt{K}{1}$.
+        Let $H_0=\productMonoidCarrierFamily{\{\identity{1}\}}{\moduleAdditiveGroupFamily{\{\identity{1}\}}{\apply{F}{0}}}$.
+        $C_0=\OrderedCechObj{A}{1}{R}{F}{0}$ and $C_0=\ProductModule{A}{\{\identity{1}\}}{\apply{F}{0}}$ and
+            $C_0$ is a left module over $A$ and $C_1=\OrderedCechObj{A}{1}{R}{F}{1}$ and
+            $C_1=\ProductModule{A}{\emptyset}{\apply{F}{1}}$ and $C_1$ is a left module over $A$ by \auto{laurent_cech_complex,ordered_cech_is_cochain_complex,ordered_cech_obj,logical_if_set_true,omega_empty,omega_successor,cochain_complex_props,natural_is_integer,mod_cat_fields,mod_cat_obj}.
+        $H_0$ is a function on $\{\identity{1}\}$ and $\carrier[C_0]=\dependentProduct{\{\identity{1}\}}{H_0}$ and
+            $\apply{H_0}{\identity{1}}=\carrier[\LaurentDegMod{A}{0}{d}{1}]$ by \auto{omega_empty,is_simplicial_module_system,product_module_carrier_dependent,product_monoid_carrier_family_type,module_additive_group_family_type,module_product_carrier_coordinate,laurent_fam,logical_graph_on_domain_apply,singleton_intro,funs_is_function,funs}.
+        Let $\psi=\graphOnDomainOp{\carrier[\LeftRegularModule{A}]}{a}{
+            \{\identity{1}\}\times\{\pointMass{\{1\times\{d\}\}}{\carrier[A]}{\ringZero[A]}{1\times\{d\}}{a}\}}$.
+        Show that $\psi\in\funs{\carrier[\LeftRegularModule{A}]}{\carrier[C_0]}$.
+        \begin{subproof}
+            Show that for every $a\in\carrier[\LeftRegularModule{A}]$ we have
+                $\{\identity{1}\}\times\{\pointMass{\{1\times\{d\}\}}{\carrier[A]}{\ringZero[A]}{1\times\{d\}}{a}\}\in\carrier[C_0]$.
+            \begin{subproof}
+                Fix $a\in\carrier[\LeftRegularModule{A}]$.
+                $a\in\carrier[A]$ by \obv{left_regular_module_carrier}.
+                Let $p_a=\pointMass{\{1\times\{d\}\}}{\carrier[A]}{\ringZero[A]}{1\times\{d\}}{a}$.
+                $p_a\in\apply{H_0}{\identity{1}}$ and $p_a\in\unions{\ran{H_0}}$ by \auto{laurent_deg_mod,free_mod_props,singleton_intro,ring_zero_type,indexed_family_member_union}.
+                $\{\identity{1}\}\times\{p_a\}\in\funs{\{\identity{1}\}}{\unions{\ran{H_0}}}$ by \auto{constant_graph_type,funs_codom_subseteq,funs_ran,subseteq_transitive,singleton_subset_intro}.
+                Follows by \auto{dependent_product_iff,constant_graph_application,singleton_iff}.
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type}.
+        \end{subproof}
+        Show that for all $a_1,a_2\in\carrier[\LeftRegularModule{A}]$ we have
+            $\apply{\psi}{\vectorAdd[\LeftRegularModule{A}](a_1,a_2)}=\vectorAdd[C_0](\apply{\psi}{a_1},\apply{\psi}{a_2})$.
+        \begin{subproof}
+            Fix $a_1,a_2\in\carrier[\LeftRegularModule{A}]$.
+            $a_1\in\carrier[A]$ and $a_2\in\carrier[A]$ and $\vectorAdd[\LeftRegularModule{A}](a_1,a_2)=a_1+_{A}a_2$ and
+                $a_1+_{A}a_2\in\carrier[\LeftRegularModule{A}]$ by \auto{left_regular_module_carrier,left_regular_module_fields,additive_group_fields,ring_add_type}.
+            $\apply{\psi}{a_1}\in\carrier[C_0]$ and $\apply{\psi}{a_2}\in\carrier[C_0]$ and
+                $\apply{\psi}{a_1+_{A}a_2}\in\carrier[C_0]$ and
+                $\vectorAdd[C_0](\apply{\psi}{a_1},\apply{\psi}{a_2})\in\carrier[C_0]$ by \auto{funs_type_apply,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+            $\apply{\apply{\psi}{a_1}}{\identity{1}}=\pointMass{\{1\times\{d\}\}}{\carrier[A]}{\ringZero[A]}{1\times\{d\}}{a_1}$ and
+                $\apply{\apply{\psi}{a_2}}{\identity{1}}=\pointMass{\{1\times\{d\}\}}{\carrier[A]}{\ringZero[A]}{1\times\{d\}}{a_2}$ and
+                $\apply{\apply{\psi}{a_1+_{A}a_2}}{\identity{1}}=\pointMass{\{1\times\{d\}\}}{\carrier[A]}{\ringZero[A]}{1\times\{d\}}{a_1+_{A}a_2}$ by \auto{logical_graph_on_domain_apply,constant_graph_application,singleton_intro}.
+            $\apply{\vectorAdd[C_0](\apply{\psi}{a_1},\apply{\psi}{a_2})}{\identity{1}}=
+                \vectorAdd[\LaurentDegMod{A}{0}{d}{1}](\apply{\apply{\psi}{a_1}}{\identity{1}},\apply{\apply{\psi}{a_2}}{\identity{1}})$ by \auto{omega_empty,is_simplicial_module_system,laurent_fam,logical_graph_on_domain_apply,product_module_add_coordinate,singleton_intro}.
+            For every $e\in\{1\times\{d\}\}$ we have
+                $\apply{\apply{\apply{\psi}{a_1+_{A}a_2}}{\identity{1}}}{e}=\apply{\apply{\vectorAdd[C_0](\apply{\psi}{a_1},\apply{\psi}{a_2})}{\identity{1}}}{e}$ by \auto{singleton_iff,laurent_deg_mod,free_mod_props,point_mass_selected,ring_zero_type,ring_add_type}.
+            $\apply{\apply{\psi}{a_1+_{A}a_2}}{\identity{1}}=\apply{\vectorAdd[C_0](\apply{\psi}{a_1},\apply{\psi}{a_2})}{\identity{1}}$ by \auto{dependent_product_coordinate,singleton_intro,laurent_deg_mod,free_mod_props,finitely_supported_function_extensionality}.
+            Follows by \auto{dependent_product_extensionality,singleton_iff}.
+        \end{subproof}
+        Show that for every $r\in\carrier[A]$ we have for every $a\in\carrier[\LeftRegularModule{A}]$ we have
+            $\apply{\psi}{r\bullet_{\LeftRegularModule{A}}a}=r\bullet_{C_0}\apply{\psi}{a}$.
+        \begin{subproof}
+            Fix $r\in\carrier[A]$.
+            Fix $a\in\carrier[\LeftRegularModule{A}]$.
+            $a\in\carrier[A]$ and $r\bullet_{\LeftRegularModule{A}}a=r*_{A}a$ and
+                $r*_{A}a\in\carrier[\LeftRegularModule{A}]$ by \auto{left_regular_module_carrier,left_regular_scalar_apply,ring_mul_type}.
+            $\apply{\psi}{a}\in\carrier[C_0]$ and $\apply{\psi}{r*_{A}a}\in\carrier[C_0]$ and
+                $r\bullet_{C_0}\apply{\psi}{a}\in\carrier[C_0]$ by \auto{funs_type_apply,module_scalar_type}.
+            $\apply{\apply{\psi}{a}}{\identity{1}}=\pointMass{\{1\times\{d\}\}}{\carrier[A]}{\ringZero[A]}{1\times\{d\}}{a}$ and
+                $\apply{\apply{\psi}{r*_{A}a}}{\identity{1}}=\pointMass{\{1\times\{d\}\}}{\carrier[A]}{\ringZero[A]}{1\times\{d\}}{r*_{A}a}$ by \auto{logical_graph_on_domain_apply,constant_graph_application,singleton_intro}.
+            $\apply{r\bullet_{C_0}\apply{\psi}{a}}{\identity{1}}=
+                r\bullet_{\LaurentDegMod{A}{0}{d}{1}}\apply{\apply{\psi}{a}}{\identity{1}}$ by \auto{omega_empty,is_simplicial_module_system,laurent_fam,logical_graph_on_domain_apply,product_module_scalar_coordinate,singleton_intro}.
+            For every $e\in\{1\times\{d\}\}$ we have
+                $\apply{\apply{\apply{\psi}{r*_{A}a}}{\identity{1}}}{e}=\apply{\apply{r\bullet_{C_0}\apply{\psi}{a}}{\identity{1}}}{e}$ by \auto{singleton_iff,laurent_deg_mod,free_mod_props,point_mass_selected,ring_zero_type,ring_mul_type}.
+            $\apply{\apply{\psi}{r*_{A}a}}{\identity{1}}=\apply{r\bullet_{C_0}\apply{\psi}{a}}{\identity{1}}$ by \auto{dependent_product_coordinate,singleton_intro,laurent_deg_mod,free_mod_props,finitely_supported_function_extensionality}.
+            Follows by \auto{dependent_product_extensionality,singleton_iff}.
+        \end{subproof}
+        $\LeftRegularModule{A}\in\catObj[B]$ and $\psi$ is a linear map from $\LeftRegularModule{A}$ to $C_0$ over $A$ and
+            $\psi\in\CatHom{B}{\LeftRegularModule{A}}{C_0}$ by \auto{left_regular_module_is_exact,linear_map_expanded_iff,mod_cat_ops,mod_cat_fields,mod_cat_obj,omega_empty,cochain_complex_props,natural_is_integer}.
+        $\psi$ is injective by \auto{injective_function,linear_map_type,funs_is_function,funs_elim,function_apply_iff,logical_graph_on_domain_apply,constant_graph_application,point_mass_selected,singleton_intro,left_regular_module_carrier,ring_zero_type,mod_cat_ops,mod_cat_fields}.
+        Show that for every $\omega\in\carrier[C_0]$ there exists $a\in\carrier[\LeftRegularModule{A}]$ such that $\apply{\psi}{a}=\omega$.
+        \begin{subproof}
+            Fix $\omega\in\carrier[C_0]$.
+            Let $a=\apply{\apply{\omega}{\identity{1}}}{1\times\{d\}}$.
+            $a\in\carrier[\LeftRegularModule{A}]$ and $a\in\carrier[A]$ by \auto{dependent_product_coordinate,singleton_intro,laurent_deg_mod,free_mod_props,finitely_supported_functions_iff,funs_type_apply,left_regular_module_carrier}.
+            For every $e\in\{1\times\{d\}\}$ we have $\apply{\apply{\apply{\psi}{a}}{\identity{1}}}{e}=\apply{\apply{\omega}{\identity{1}}}{e}$ by \auto{singleton_iff,logical_graph_on_domain_apply,constant_graph_application,singleton_intro,point_mass_selected,ring_zero_type}.
+            $\apply{\apply{\psi}{a}}{\identity{1}}=\apply{\omega}{\identity{1}}$ by \auto{dependent_product_coordinate,singleton_intro,funs_type_apply,laurent_deg_mod,free_mod_props,finitely_supported_function_extensionality}.
+            $\apply{\psi}{a}=\omega$ by \auto{dependent_product_extensionality,funs_type_apply,singleton_iff}.
+            Follows with witness $a$ by \auto.
+        \end{subproof}
+        Show that for every $\omega$ we have $\omega\in\moduleImage{\psi}{\LeftRegularModule{A}}$ iff $\omega\in\carrier[C_0]$.
+        \begin{subproof}
+            Fix $\omega$.
+            Follows by \auto{module_image_iff,funs_type_apply}.
+        \end{subproof}
+        $\moduleImage{\psi}{\LeftRegularModule{A}}=\carrier[C_0]$ by \obv{setext}.
+        $\CochainD{K}{\ZPred{0}}=\MorZero{B}{\CochainAt{K}{\ZPred{0}}}{C_0}$ by \auto{laurent_cech_complex,ordered_cech_is_cochain_complex,z_succ_pred_laws,z_succ_natural,suc_neq_emptyset,omega_empty,natural_is_integer}.
+        Let $H_1=\productMonoidCarrierFamily{\emptyset}{\moduleAdditiveGroupFamily{\emptyset}{\apply{F}{1}}}$.
+        $H_1$ is a function on $\emptyset$ and $\carrier[C_1]=\dependentProduct{\emptyset}{H_1}$ by \auto{omega_empty,omega_successor,is_simplicial_module_system,product_module_carrier_dependent,product_monoid_carrier_family_type,module_additive_group_family_type,funs_is_function,funs}.
+        $\CochainD{K}{0}$ is a linear map from $C_0$ to $C_1$ over $A$ by \auto{cochain_complex_props,z_succ_natural,omega_empty,natural_is_integer,mod_cat_ops,mod_cat_fields}.
+        Show that for every $\omega$ we have $\omega\in\moduleKernel{\CochainD{K}{0}}{C_0}$ iff $\omega\in\carrier[C_0]$.
+        \begin{subproof}
+            Fix $\omega$.
+            If $\omega\in\carrier[C_0]$ then $\apply{\CochainD{K}{0}}{\omega}=\vectorZero[C_1]$ by \auto{dependent_product_extensionality,emptyset,linear_map_apply_type,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+            Follows by \auto{module_kernel_iff}.
+        \end{subproof}
+        $\moduleKernel{\CochainD{K}{0}}{C_0}=\carrier[C_0]$ by \obv{setext}.
+        Follows by \auto{mod_cat_cohomology_criteria,omega_empty,natural_is_integer}.
+    \end{subproof}
+    Show that if $n\neq 0$ then
+        (for all $H,Z,k,q$ such that
+            $q$ is a cohomology projection to $H$ of $K$ at $0$ through $k$ from $Z$ in $B$
+         there exists $u$ such that
+            $u$ is an isomorphism from $\PolyHomogMod{A}{n}{d}$ to $H$ in $B$ and
+            $u$ is a module isomorphism from $\PolyHomogMod{A}{n}{d}$ to $H$ over $A$ and
+            (if $d\realLt 0$ then $H$ is a zero object in $B$)) and
+        (for every $i\in\Integers$ such that $i\neq 0$ and $i\neq n$ we have
+         for all $H,Z,k,q$ such that
+            $q$ is a cohomology projection to $H$ of $K$ at $i$ through $k$ from $Z$ in $B$
+         we have $H$ is a zero object in $B$) and
+        (for all $H,Z,k,q$ such that
+            $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$ from $Z$ in $B$
+         there exists $u$ such that
+            $u$ is an isomorphism from $H$ to $\NegLaurentMod{A}{n}{d}$ in $B$ and
+            $u$ is a module isomorphism from $H$ to $\NegLaurentMod{A}{n}{d}$ over $A$).
+    \begin{subproof}
+        Assume $n\neq 0$.
+        Take $n_0\in\naturals$ such that $n=\suc{n_0}$ by \obv{natural_zero_or_successor}.
+        $\suc{n}\natGt 0$ and $1\in\indicesThrough{n}$ and $0\neq 1$ by \auto{omega_empty,omega_successor,suc_neq_emptyset,suc_iff,nat_ordinal_order_helpers,emptyset_subseteq}.
+        Show that for all $H,Z,k,q$ such that
+            $q$ is a cohomology projection to $H$ of $K$ at $0$ through $k$ from $Z$ in $B$
+            there exists $u$ such that
+                $u$ is an isomorphism from $\PolyHomogMod{A}{n}{d}$ to $H$ in $B$ and
+                $u$ is a module isomorphism from $\PolyHomogMod{A}{n}{d}$ to $H$ over $A$ and
+                (if $d\realLt 0$ then $H$ is a zero object in $B$).
+        \begin{subproof}
+            Let $C_0=\CochainAt{K}{0}$ and $d_0=\CochainD{K}{0}$.
+            Let $P_d=\PolyHomogMod{A}{n}{d}$.
+            Take $a_g\in\CatHom{B}{P_d}{C_0}$ such that $a_g$ is injective and
+                $\moduleImage{a_g}{P_d}=\moduleKernel{d_0}{C_0}$ by \auto{laurent_cech_deg_zero_aug}.
+            $\CochainD{K}{\ZPred{0}}=\MorZero{B}{\CochainAt{K}{\ZPred{0}}}{C_0}$ by \auto{laurent_cech_complex,ordered_cech_is_cochain_complex,z_succ_pred_laws,z_succ_natural,suc_neq_emptyset,omega_empty,natural_is_integer}.
+            $P_d\in\catObj[B]$ by \auto{poly_homog_mod,laurent_deg_mod,free_mod_props,mod_cat_fields,mod_cat_obj}.
+            Show that if $d\realLt 0$ then $\LaurentExp{n}{d}{\emptyset}=\emptyset$.
+            \begin{subproof}
+                Assume $d\realLt 0$.
+                For every $e$ we have $e\notin\LaurentExp{n}{d}{\emptyset}$ by \auto{laurent_exp,int_sum_props,emptyset,real_le_iff_not_lt,integer_is_real,real_zero_is_real}.
+                Follows by \auto{setext,emptyset}.
+            \end{subproof}
+            Fix $H,Z,k,q$.
+            Assume $q$ is a cohomology projection to $H$ of $K$ at $0$ through $k$ from $Z$ in $B$.
+            Take $u$ such that
+                $u$ is an isomorphism from $P_d$ to $H$ in $B$ and
+                $u$ is a module isomorphism from $P_d$ to $H$ over $A$ by \auto{mod_cat_cohomology_criteria,omega_empty,natural_is_integer}.
+            Show that if $d\realLt 0$ then $H$ is a zero object in $B$.
+            \begin{subproof}
+                Assume $d\realLt 0$.
+                For every $y\in\carrier[P_d]$ we have $y=\vectorZero[P_d]$ by \auto{poly_homog_mod,laurent_deg_mod,free_mod_props,finitely_supported_function_extensionality,emptyset}.
+                For every $x\in\carrier[H]$ we have $x=\vectorZero[H]$ by \auto{module_isomorphism_is_bijection,bijections_surj,surj,module_isomorphism_is_linear_map,linear_map_zero,funs_is_function,funs_elim,function_apply_iff}.
+                $H\in\catObj[B]$ by \auto{cat_is_iso,cat_is_inverse,mod_cat_preadditive_class,preadditive_is_category}.
+                Follows by \auto{mod_cat_cohomology_criteria,omega_empty,natural_is_integer}.
+            \end{subproof}
+            Follows with witness $u$ by \auto.
+        \end{subproof}
+        Show that for every $i\in\Integers$ such that $i\neq 0$ and $i\neq n$ we have
+            for all $H,Z,k,q$ such that
+                $q$ is a cohomology projection to $H$ of $K$ at $i$ through $k$ from $Z$ in $B$
+            we have $H$ is a zero object in $B$.
+        \begin{subproof}
+            Fix $i\in\Integers$.
+            Assume $i\neq 0$ and $i\neq n$.
+            \begin{byCase}
+                \caseOf{$i\notin\naturals$ or ($i\in\naturals$ and $i\natGe\suc{n}$).}
+                    Follows by \auto.
+                \caseOf{$i\in\naturals$ and not $(i\natGe\suc{n})$.}
+                    Take $p\in\naturals$ such that $i=\suc{p}$ by \obv{natural_zero_or_successor}.
+                    $i\natLt n$ by \auto{natural_order_trichotomy,natural_successor_le_iff}.
+                    For every $\beta\in\OrderedSimplices{\indicesThrough{n}}{R}{i}$
+                        there exists $j\in\indicesThrough{n}$ such that $j\notin\ran{\beta}$
+                        by \obv{ordered_simplex_omits_vertex}.
+                    $\ZPred{i}=p$ and $\ZSucc{i}=\suc{i}$ and $\suc{i}\in\naturals$ by \auto{z_succ_natural,z_succ_pred_laws,omega_successor}.
+                    $\CochainAt{K}{p}=\OrderedCechObj{A}{\suc{n}}{R}{F}{p}$ and
+                        $\CochainAt{K}{i}=\OrderedCechObj{A}{\suc{n}}{R}{F}{\suc{p}}$ and
+                        $\CochainAt{K}{\ZSucc{i}}=\OrderedCechObj{A}{\suc{n}}{R}{F}{\suc{\suc{p}}}$ and
+                        $\CochainD{K}{p}=\OrderedCechDiff{A}{\suc{n}}{R}{F}{T}{p}$ and
+                        $\CochainD{K}{i}=\OrderedCechDiff{A}{\suc{n}}{R}{F}{T}{\suc{p}}$ by \auto{laurent_cech_complex,ordered_cech_is_cochain_complex}.
+                    Show that for every $\omega\in\carrier[\CochainAt{K}{i}]$ such that $\apply{\CochainD{K}{i}}{\omega}=\vectorZero[\CochainAt{K}{\ZSucc{i}}]$
+                        there exists $u\in\carrier[\CochainAt{K}{p}]$ such that $\apply{\CochainD{K}{p}}{u}=\omega$.
+                    \begin{subproof}
+                        Fix $\omega\in\carrier[\CochainAt{K}{i}]$.
+                        Assume $\apply{\CochainD{K}{i}}{\omega}=\vectorZero[\CochainAt{K}{\ZSucc{i}}]$.
+                        For every $\beta\in\OrderedSimplices{\indicesThrough{n}}{R}{\suc{p}}$ we have for every $e\in\LaurentExp{n}{d}{\ran{\beta}}$
+                            there exists $j\in\indicesThrough{n}$ such that $\apply{e}{j}\realGe 0$ by \auto{laurent_exp}.
+                        Follows by \auto{laurent_cech_homotopy}.
+                    \end{subproof}
+                    $\CochainD{K}{p}$ is a linear map from $\CochainAt{K}{p}$ to $\CochainAt{K}{i}$ over $A$ and
+                        $\CochainD{K}{i}$ is a linear map from $\CochainAt{K}{i}$ to $\CochainAt{K}{\ZSucc{i}}$ over $A$ and
+                        $\CochainD{K}{i}\circ\CochainD{K}{p}=\carrier[\CochainAt{K}{p}]\times\{\vectorZero[\CochainAt{K}{\ZSucc{i}}]\}$ by \auto{cochain_complex_props,z_succ_natural,natural_is_integer,mod_cat_ops,mod_cat_fields}.
+                    Show that for every $\omega$ we have $\omega\in\moduleKernel{\CochainD{K}{i}}{\CochainAt{K}{i}}$ iff
+                        $\omega\in\moduleImage{\CochainD{K}{p}}{\CochainAt{K}{p}}$.
+                    \begin{subproof}
+                        Fix $\omega$.
+                        For every $u\in\carrier[\CochainAt{K}{p}]$ we have $\apply{\CochainD{K}{i}}{\apply{\CochainD{K}{p}}{u}}=\vectorZero[\CochainAt{K}{\ZSucc{i}}]$ by \auto{linear_map_type,circ_apply,funs_is_function,funs_elim,funs_ran,funs_type_apply,constant_graph_application}.
+                        Follows by \auto{module_kernel_iff,module_image_iff,linear_map_apply_type}.
+                    \end{subproof}
+                    $\moduleKernel{\CochainD{K}{i}}{\CochainAt{K}{i}}=\moduleImage{\CochainD{K}{\ZPred{i}}}{\CochainAt{K}{\ZPred{i}}}$ by \auto{setext}.
+                    Follows by \auto{mod_cat_cohomology_criteria}.
+            \end{byCase}
+        \end{subproof}
+        Show that for all $H,Z,k,q$ such that
+            $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$ from $Z$ in $B$
+            there exists $u$ such that
+                $u$ is an isomorphism from $H$ to $\NegLaurentMod{A}{n}{d}$ in $B$ and
+                $u$ is a module isomorphism from $H$ to $\NegLaurentMod{A}{n}{d}$ over $A$.
+        \begin{subproof}
+            Let $C_n=\CochainAt{K}{n}$ and $N_d=\NegLaurentMod{A}{n}{d}$.
+            Let $C_s=\CochainAt{K}{\ZSucc{n}}$.
+            $N_d\in\catObj[B]$ by \auto{neg_laurent_mod,free_mod_props,mod_cat_fields,mod_cat_obj}.
+            Take $p_r\in\CatHom{B}{C_n}{N_d}$ such that $p_r\in\surj{\carrier[C_n]}{\carrier[N_d]}$ and
+                $\moduleKernel{p_r}{C_n}=\moduleImage{\CochainD{K}{\ZPred{n}}}{\CochainAt{K}{\ZPred{n}}}$ by \auto{laurent_cech_top_deg_proj}.
+            $\OrderedSimplices{\indicesThrough{n}}{R}{\suc{n}}=\emptyset$ by \auto{fin_strict_order_props,omega_successor,subseteq_refl}.
+            $\ZSucc{n}=\suc{n}$ and $C_s=\OrderedCechObj{A}{\suc{n}}{R}{F}{\suc{n}}$ and
+                $C_s=\ProductModule{A}{\emptyset}{\apply{F}{\suc{n}}}$ and $C_s$ is a left module over $A$ by \auto{z_succ_natural,laurent_cech_complex,ordered_cech_is_cochain_complex,ordered_cech_obj,logical_if_set_true,omega_successor,cochain_complex_props,natural_is_integer,mod_cat_fields,mod_cat_obj}.
+            Let $H_s=\productMonoidCarrierFamily{\emptyset}{\moduleAdditiveGroupFamily{\emptyset}{\apply{F}{\suc{n}}}}$.
+            $H_s$ is a function on $\emptyset$ and $\carrier[C_s]=\dependentProduct{\emptyset}{H_s}$ by \auto{omega_successor,is_simplicial_module_system,product_module_carrier_dependent,product_monoid_carrier_family_type,module_additive_group_family_type,funs_is_function,funs}.
+            $C_n\in\catObj[B]$ and $C_s\in\catObj[B]$ and $\CochainD{K}{n}\in\CatHom{B}{C_n}{C_s}$ by \auto{cochain_complex_props,natural_is_integer}.
+            $\CochainD{K}{n}\in\funs{\carrier[C_n]}{\carrier[C_s]}$ by \auto{mod_cat_ops,mod_cat_fields,linear_map_type}.
+            $\MorZero{B}{C_n}{C_s}=\carrier[C_n]\times\{\vectorZero[C_s]\}$ and
+                $\MorZero{B}{C_n}{C_s}\in\funs{\carrier[C_n]}{\carrier[C_s]}$ by \auto{mod_cat_ops,mod_cat_fields,constant_graph_type,funs_codom_subseteq,funs_ran,subseteq_transitive,singleton_subset_intro,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+            For every $x\in\carrier[C_n]$ we have $\apply{\CochainD{K}{n}}{x}=\apply{\MorZero{B}{C_n}{C_s}}{x}$ by \auto{dependent_product_extensionality,emptyset,funs_type_apply,constant_graph_application,module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+            $\CochainD{K}{n}=\MorZero{B}{C_n}{C_s}$ by \obv{typed_functions_equal_from_agreement}.
+            Follows by \auto{mod_cat_cohomology_criteria}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that if $d=\ZPred{\realNeg{n}}$ then
+        for all $H,Z,k,q$ such that
+            $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$ from $Z$ in $B$
+        there exists $u$ such that
+            $u$ is an isomorphism from $H$ to $\LeftRegularModule{A}$ in $B$ and
+            $u$ is a module isomorphism from $H$ to $\LeftRegularModule{A}$ over $A$.
+    \begin{subproof}
+        Assume $d=\ZPred{\realNeg{n}}$.
+        $\realAdd{n}{1}=\suc{n}$ by \auto{z_succ_natural}.
+        $d=\realNeg{\suc{n}}$ by \auto{integer_is_real,real_one_is_real,real_neg_closed,real_sub_eq_add_neg,real_neg_additive}.
+        \begin{byCase}
+            \caseOf{$n=0$.}
+                Fix $H,Z,k,q$.
+                Assume $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$ from $Z$ in $B$.
+                Take $u_0$ such that $u_0$ is an isomorphism from $\LeftRegularModule{A}$ to $H$ in $B$ by \auto.
+                Take $u$ such that $u$ is an isomorphism from $H$ to $\LeftRegularModule{A}$ in $B$ by \auto{cat_is_iso,cat_is_inverse,mod_cat_preadditive_class,preadditive_is_category}.
+                $H\in\catObj[B]$ and $\LeftRegularModule{A}\in\catObj[B]$ and $u\in\CatHom{B}{H}{\LeftRegularModule{A}}$ by \auto{cat_is_iso,cat_is_inverse,mod_cat_preadditive_class,preadditive_is_category}.
+                Follows with witness $u$ by \auto{mod_cat_mono_epi_iso,mod_cat_fields}.
+            \caseOf{$n\neq 0$.}
+                Let $e_0=\suc{n}\times\{\realNeg{1}\}$.
+                Show that $\NegLaurentExp{n}{\realNeg{\suc{n}}}=\{e_0\}$.
+                \begin{subproof}
+                    $\realNeg{1}\in\Integers$ and $\realNeg{1}\realLt 0$ by \auto{integer_one,integer_neg_closed,real_zero_is_real,real_one_is_real,real_neg_closed,real_neg_lt_iff,real_neg_zero,real_zero_lt_one}.
+                    $e_0\in\funs{\indicesThrough{n}}{\Integers}$ and for every $j\in\indicesThrough{n}$ we have $\apply{e_0}{j}=\realNeg{1}$ by \auto{constant_graph_type,funs_codom_subseteq,funs_ran,subseteq_transitive,singleton_subset_intro,constant_graph_application}.
+                    $e_0\in\NegLaurentExp{n}{\realNeg{\suc{n}}}$ by \auto{neg_laurent_exp,int_sum_props}.
+                    For every $e\in\NegLaurentExp{n}{\realNeg{\suc{n}}}$ we have $e=e_0$ by \auto{neg_laurent_exp,int_sum_props,typed_functions_equal_from_agreement}.
+                    Follows by \auto{setext,singleton_iff}.
+                \end{subproof}
+                $\NegLaurentMod{A}{n}{d}=\FreeModule{A}{\{e_0\}}$ by \auto{neg_laurent_mod}.
+                Let $\theta=\graphOnDomainOp{\carrier[\NegLaurentMod{A}{n}{d}]}{x}{\apply{x}{e_0}}$.
+                $\theta$ is a module isomorphism from $\NegLaurentMod{A}{n}{d}$ to $\LeftRegularModule{A}$ over $A$ by \auto{free_mod_props}.
+                $\NegLaurentMod{A}{n}{d}\in\catObj[B]$ and $\LeftRegularModule{A}\in\catObj[B]$ and
+                    $\theta\in\CatHom{B}{\NegLaurentMod{A}{n}{d}}{\LeftRegularModule{A}}$ by \auto{neg_laurent_mod,free_mod_props,left_regular_module_is_exact,module_isomorphism_is_linear_map,mod_cat_ops,mod_cat_fields,mod_cat_obj}.
+                $\theta$ is an isomorphism from $\NegLaurentMod{A}{n}{d}$ to $\LeftRegularModule{A}$ in $B$ by \auto{mod_cat_mono_epi_iso,mod_cat_fields}.
+                Fix $H,Z,k,q$.
+                Assume $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$ from $Z$ in $B$.
+                Take $u_1$ such that $u_1$ is an isomorphism from $H$ to $\NegLaurentMod{A}{n}{d}$ in $B$ by \auto.
+                Let $u=\CatComp{B}{\theta}{u_1}$.
+                Follows with witness $u$ by \auto{cat_iso_comp,mod_cat_preadditive_class,preadditive_is_category,mod_cat_mono_epi_iso,cat_is_iso,cat_is_inverse}.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

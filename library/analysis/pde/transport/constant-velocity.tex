@@ -1,0 +1,523 @@
+\import{real/field.tex}
+\import{algebra/module/basic/linear-map.tex}
+\import{analysis/multivariable/affine-line-properties.tex}
+\import{analysis/real/differentiation/mean-value/bounded-derivative.tex}
+\import{algebra/ordered/finite-sums/split-term.tex}
+\import{set/function-coordinate.tex}
+\import{set/logical-graph.tex}
+\import{analysis/multivariable/fields/scalar-field.tex}
+\import{analysis/multivariable/fields/scalar-field-algebra.tex}
+\import{analysis/pde/stationary-fields.tex}
+\import{analysis/pde/spacetime-lines.tex}
+\import{analysis/pde/conservation-law.tex}
+\import{analysis/pde/conservation-fluxes.tex}
+\import{analysis/pde/field-estimates.tex}
+
+\section{Constant-velocity transport fluxes and characteristics}
+
+\subsection{Transport flux in several dimensions}
+
+Given a fixed velocity vector, the flux in each spatial direction
+is that component of velocity times the transported field.
+The coordinate set of the velocity need not include time.
+
+\begin{definition}[Flux of a transported scalar]\label{real_transport_flux}
+    % @doc Family of fluxes $v_j f$ for a fixed velocity $v$ with coordinates in $J$.
+    % @render \mathrm{flux}_{#1}(#2,#3)
+    $\realTransportFlux{J}{v}{f}=
+        \graphOnDomainOp{J}{j}{\realMapScale{\dom{f}}{v(j)}{f}}$.
+\end{definition}
+
+\begin{proposition}[Transport flux components]\label{real_transport_flux_data}
+    Let $v\in\funs{J}{\reals}$ and $f\in\funs{U}{\reals}$.
+    Let $F=\realTransportFlux{J}{v}{f}$.
+    Then $F\in\funs{J}{\funs{U}{\reals}}$ and
+        for every $j\in J$ we have $F(j)=\realMapScale{U}{v(j)}{f}$ and
+            for every $x\in U$ we have $\apply{F(j)}{x}=\realMul{v(j)}{f(x)}$.
+\end{proposition}
+\begin{proof}
+    $\dom{f}=U$ by \obv{funs_elim}.
+    For every $j\in J$ we have $v(j)\in\reals$ and $\realMapScale{U}{v(j)}{f}\in\funs{U}{\reals}$
+        by \auto{funs_type_apply,real_map_scale_type}.
+    $F\in\funs{J}{\funs{U}{\reals}}$ by \auto{real_transport_flux,logical_graph_on_domain_type}.
+    For every $j\in J$ we have $F(j)=\realMapScale{U}{v(j)}{f}$
+        by \auto{real_transport_flux,logical_graph_on_domain_apply}.
+    Follows by \auto{real_map_scale_apply}.
+\end{proof}
+
+\begin{theorem}[Transport flux as a vector field]\label{real_transport_flux_vector}
+    Let $v\in\funs{J}{\reals}$ and $f\in\funs{U}{\reals}$.
+    Let $F=\realTransportFlux{J}{v}{f}$.
+    Let $m=\realComponentFamily{U}{F}$.
+    Then $m\in\funs{U}{\funs{J}{\reals}}$ and $\realComponentFamily{J}{m}=F$ and
+        for every $x\in U$ we have $m(x)=\realMapScale{J}{f(x)}{v}$.
+\end{theorem}
+\begin{proof}
+    $F\in\funs{J}{\funs{U}{\reals}}$ by \obv{real_transport_flux_data}.
+    $m\in\funs{U}{\funs{J}{\reals}}$ and $\realComponentFamily{J}{m}=F$
+        by \obv{real_component_family_data,real_component_family_involution}.
+    Show that for every $x\in U$ we have $m(x)=\realMapScale{J}{f(x)}{v}$.
+    \begin{subproof}
+        Fix $x\in U$.
+        Let $w=\realMapScale{J}{f(x)}{v}$.
+        $f(x)\in\reals$ and $m(x),w\in\funs{J}{\reals}$ by \auto{funs_type_apply,real_map_scale_type}.
+        For every $j\in J$ we have $\apply{m(x)}{j}=\apply{F(j)}{x}$ and
+            $\apply{F(j)}{x}=\realMul{v(j)}{f(x)}$ by \auto{real_component_family_data,real_transport_flux_data}.
+        For every $j\in J$ we have $w(j)=\realMul{f(x)}{v(j)}$ by \auto{real_map_scale_apply}.
+        For every $j\in J$ we have $\apply{m(x)}{j}=w(j)$ by \auto{funs_type_apply,real_mul_commutative}.
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Derivatives of a transport flux]\label{real_transport_flux_partials}
+    Suppose $f$ is a continuously differentiable scalar field on $U$ in coordinates $I$.
+    Let $v\in\funs{J}{\reals}$ and $F=\realTransportFlux{J}{v}{f}$.
+    Let $j\in J$.
+    Then $F(j)$ is a continuously differentiable scalar field on $U$ in coordinates $I$ and
+        for every $i\in I$ we have for every $x\in U$ we have
+            $\apply{\realCoordinatePartial{I}{F(j)}{i}}{x}
+                =\realMul{v(j)}{\apply{\realCoordinatePartial{I}{f}{i}}{x}}$.
+\end{theorem}
+\begin{proof}
+    $f\in\funs{U}{\reals}$ and $v(j)\in\reals$ by \obv{real_c1_scalar_field,funs_type_apply}.
+    $F(j)=\realMapScale{U}{v(j)}{f}$ by \auto{real_transport_flux_data}.
+    Follows by \auto{real_c1_partial_scale}.
+\end{proof}
+
+\subsection{Transport of the mass flux}
+
+Every component of a transport flux is itself transported by the
+same velocity. This gives a second conservation law for each
+momentum component of a fluid with uniform velocity.
+
+\begin{lemma}[Identifying a prescribed flux vector]\label{real_transport_flux_identification}
+    Let $v\in\funs{J}{\reals}$ and $f\in\funs{U}{\reals}$.
+    Let $F=\realTransportFlux{J}{v}{f}$.
+    Let $m\in\funs{U}{\funs{J}{\reals}}$.
+    Suppose for every $x\in U$ we have $m(x)=\realMapScale{J}{f(x)}{v}$.
+    Then $\realComponentFamily{J}{m}=F$.
+\end{lemma}
+\begin{proof}
+    Let $n=\realComponentFamily{U}{F}$.
+    $n\in\funs{U}{\funs{J}{\reals}}$ and $\realComponentFamily{J}{n}=F$ and
+        for every $x\in U$ we have $n(x)=\realMapScale{J}{f(x)}{v}$ by \obv{real_transport_flux_vector}.
+    For every $x\in U$ we have $m(x)=n(x)$ by \auto.
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{theorem}[Every flux component also satisfies transport]\label{real_transport_flux_conservation}
+    Suppose $I$ is finite.
+    Let $v\in\funs{J}{\reals}$ and $F=\realTransportFlux{J}{v}{f}$.
+    Suppose $f$ is a conserved field with flux $F$ on $U$ in coordinates $I$ with time $t$ and space $J$.
+    Let $i\in J$ and $G=\realTransportFlux{J}{v}{F(i)}$.
+    Then $F(i)$ is a conserved field with flux $G$ on $U$ in coordinates $I$ with time $t$ and space $J$.
+\end{theorem}
+\begin{proof}
+    $f\in\funs{U}{\reals}$ and $F\in\funs{J}{\funs{U}{\reals}}$
+        by \auto{classical_scalar_conservation_law,real_c1_scalar_field}.
+    $F(i)\in\funs{U}{\reals}$ and $v(i),0\in\reals$ by \obv{funs_type_apply,real_zero_is_real}.
+    $G\in\funs{J}{\funs{U}{\reals}}$ by \obv{real_transport_flux_data}.
+    For every $x\in U$ we have $\apply{F(i)}{x}=\realMul{v(i)}{f(x)}$ and $\apply{F(i)}{x}\in\reals$
+        by \auto{real_transport_flux_data,funs_type_apply}.
+    For every $x\in U$ we have $\apply{F(i)}{x}=\realAdd{\realMul{v(i)}{f(x)}}{0}$
+        by \auto{real_add_zero_right}.
+    Show that for every $j\in J$ there exists $d\in\reals$ such that for every $x\in U$ we have
+        $\apply{G(j)}{x}=\realAdd{\realMul{v(i)}{\apply{F(j)}{x}}}{d}$.
+    \begin{subproof}
+        Fix $j\in J$.
+        $v(j)\in\reals$ and $G(j)\in\funs{U}{\reals}$ by \obv{funs_type_apply}.
+        Show that for every $x\in U$ we have $\apply{G(j)}{x}=\realMul{v(i)}{\apply{F(j)}{x}}$.
+        \begin{subproof}
+            Fix $x\in U$.
+            $f(x)\in\reals$ by \obv{funs_type_apply}.
+            $\apply{G(j)}{x}=\realMul{v(j)}{\apply{F(i)}{x}}$ and
+                $\apply{F(j)}{x}=\realMul{v(j)}{f(x)}$ by \auto{real_transport_flux_data}.
+            $\apply{G(j)}{x}=\realMul{\realMul{v(j)}{v(i)}}{f(x)}$ by \auto{real_mul_associative}.
+            $\realMul{v(i)}{\apply{F(j)}{x}}=\realMul{\realMul{v(i)}{v(j)}}{f(x)}$
+                by \auto{real_mul_associative}.
+            Follows by \auto{real_mul_commutative}.
+        \end{subproof}
+        Follows with witness $0$ by \auto{funs_type_apply,real_add_zero_right}.
+    \end{subproof}
+    Follows by \auto{affine_scalar_conservation_law}.
+\end{proof}
+
+\subsection{The differential in the transport direction}
+
+Adjoin a unit time component to a spatial velocity vector.
+Applying the differential of a scalar field to this spacetime
+direction gives the time derivative plus the spatial divergence
+of its transport flux. The time coordinate may be any member of
+the finite coordinate set.
+
+\begin{theorem}[The transport operator in conservative form]\label{real_transport_differential}
+    Suppose $f$ is a continuously differentiable scalar field on $U$ in coordinates $I$.
+    Let $t\in I$ and $J=I\setminus\{t\}$.
+    Let $v\in\funs{J}{\reals}$ and $w\in\funs{I}{\reals}$.
+    Suppose $w(t)=1$ and for every $j\in J$ we have $w(j)=v(j)$.
+    Let $F=\realTransportFlux{J}{v}{f}$.
+    Let $M=\CoordinateModule{\RealField}{I}$ and $p=\realCoordinateMaxNorm{I}$.
+    Let $N=\LeftRegularModule{\RealField}$ and $q=\realMapAbs{\reals}{\identity{\reals}}$.
+    Let $x\in U$ and $D=\frechetDerivative{M}{p}{N}{q}{f}$.
+    Then $\apply{D(x)}{w}=\realAdd{\apply{\realCoordinatePartial{I}{f}{t}}{x}}
+        {\realCoordinateDivergence{I}{J}{F}{x}}$.
+\end{theorem}
+\begin{proof}
+    $I$ is finite and $J\subseteq I$ by \obv{real_c1_scalar_field,setminus_subseteq}.
+    Let $g=\coordinateGradient{I}{M}{p}{q}{f}{x}$ and $h=\realMapMul{I}{w}{g}$.
+    $g\in\funs{I}{\reals}$ and $\apply{D(x)}{w}=\realCoordinateDot{I}{w}{g}$ and
+        for every $i\in I$ we have $g(i)=\apply{\realCoordinatePartial{I}{f}{i}}{x}$
+        by \auto{real_c1_scalar_field_gradient}.
+    $h\in\funs{I}{\reals}$ and for every $i\in I$ we have $h(i)=\realMul{w(i)}{g(i)}$
+        by \auto{real_map_mul_type,real_map_mul_apply}.
+    $g(t)\in\reals$ by \obv{funs_type_apply}.
+    $h(t)=\apply{\realCoordinatePartial{I}{f}{t}}{x}$ by \auto{real_mul_one_left}.
+    For every $j\in J$ we have $F(j)$ is a continuously differentiable scalar field on $U$ in coordinates $I$
+        by \auto{real_transport_flux_partials}.
+    Let $u=\graphOnDomainOp{J}{j}{\apply{\realCoordinatePartial{I}{F(j)}{j}}{x}}$.
+    $u\in\funs{J}{\reals}$ and for every $j\in J$ we have
+        $u(j)=\apply{\realCoordinatePartial{I}{F(j)}{j}}{x}$ by \auto{real_coordinate_divergence_data}.
+    Show that for every $j\in J$ we have $u(j)=h(j)$.
+    \begin{subproof}
+        Fix $j\in J$.
+        $j\in I$ by \auto{subseteq}.
+        $u(j)=\realMul{v(j)}{\apply{\realCoordinatePartial{I}{f}{j}}{x}}$
+            by \auto{real_transport_flux_partials}.
+        Follows by \auto.
+    \end{subproof}
+    Let $G=\AdditiveGroup{\RealField}$.
+    $\finiteSum{G}{I}{h}=\realAdd{h(t)}{\finiteSum{G}{J}{u}}$ by \auto{real_finite_sum_split_term}.
+    $\apply{D(x)}{w}=\finiteSum{G}{I}{h}$ and $\realCoordinateDivergence{I}{J}{F}{x}=\finiteSum{G}{J}{u}$
+        by \auto{real_coordinate_dot,real_coordinate_divergence}.
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[A vanishing differential in one direction]\label{real_transport_differential_iff}
+    Suppose $f$ is a continuously differentiable scalar field on $U$ in coordinates $I$.
+    Let $t\in I$ and $J=I\setminus\{t\}$.
+    Let $v\in\funs{J}{\reals}$ and $w\in\funs{I}{\reals}$.
+    Suppose $w(t)=1$ and for every $j\in J$ we have $w(j)=v(j)$.
+    Let $F=\realTransportFlux{J}{v}{f}$.
+    Let $M=\CoordinateModule{\RealField}{I}$ and $p=\realCoordinateMaxNorm{I}$.
+    Let $N=\LeftRegularModule{\RealField}$ and $q=\realMapAbs{\reals}{\identity{\reals}}$.
+    Let $D=\frechetDerivative{M}{p}{N}{q}{f}$.
+    Then $f$ is a conserved field with flux $F$ on $U$ in coordinates $I$ with time $t$ and space $J$
+        iff for every $x\in U$ we have $\apply{D(x)}{w}=0$.
+\end{corollary}
+\begin{proof}
+    $I$ is finite and $f\in\funs{U}{\reals}$ by \obv{real_c1_scalar_field}.
+    $F\in\funs{J}{\funs{U}{\reals}}$ by \obv{real_transport_flux_data}.
+    For every $j\in J$ we have $F(j)$ is a continuously differentiable scalar field on $U$ in coordinates $I$
+        by \auto{real_transport_flux_partials}.
+    For every $x\in U$ we have $\apply{D(x)}{w}=\realAdd{\apply{\realCoordinatePartial{I}{f}{t}}{x}}
+        {\realCoordinateDivergence{I}{J}{F}{x}}$ by \auto{real_transport_differential}.
+    Follows by \auto{classical_scalar_conservation_law}.
+\end{proof}
+
+\subsection{Characteristics of a constant velocity field}
+
+A field satisfying mass transport is constant on each trajectory.
+The result holds in any finite number of spatial dimensions, with
+any one of the coordinates selected as time.
+
+\begin{theorem}[Derivative along a trajectory]\label{real_transport_trajectory_derivative}
+    Let $t\in I$ and $J=I\setminus\{t\}$.
+    Let $v\in\funs{J}{\reals}$ and $w\in\funs{I}{\reals}$.
+    Suppose $w(t)=1$ and for every $j\in J$ we have $w(j)=v(j)$.
+    Let $T\in\reals$ and $U=\realSpacetimeStrip{I}{t}{T}$.
+    Let $V=\realOpenSymmetricInterval{T}$.
+    Let $u\in\funs{I}{\reals}$.
+    Suppose $u(t)=0$.
+    Let $M=\CoordinateModule{\RealField}{I}$ and $L=\affineLineMap{M}{u}{w}$.
+    Let $F=\realTransportFlux{J}{v}{f}$.
+    Suppose $f$ is a continuously differentiable scalar field on $U$ in coordinates $I$.
+    Let $s\in V$ and $x=L(s)$.
+    Then $f\circ L$ has real derivative
+        $\realAdd{\apply{\realCoordinatePartial{I}{f}{t}}{x}}{\realCoordinateDivergence{I}{J}{F}{x}}$ at $s$.
+\end{theorem}
+\begin{proof}
+    $I$ is finite and $f\in\funs{U}{\reals}$ by \obv{real_c1_scalar_field}.
+    $f$ is a function by \obv{funs_is_function}.
+    $s\in\reals$ and $x\in U$
+        by \auto{real_open_symmetric_interval,real_open_interval_member_iff,real_spacetime_trajectory_trace}.
+    Let $p=\realCoordinateMaxNorm{I}$ and $N=\LeftRegularModule{\RealField}$.
+    Let $q=\realMapAbs{\reals}{\identity{\reals}}$ and $D=\frechetDerivative{M}{p}{N}{q}{f}$.
+    $p$ is a norm on $M$ by \obv{real_coordinate_max_norm_is_norm}.
+    $M$ is a left module over $\RealField$ and $u,w\in\carrier[M]$
+        by \auto{real_norm_module,real_coordinate_module_carrier}.
+    $f$ has Frechet derivative $D(x)$ at $x$ from $M$ with norm $p$ to $N$ with norm $q$
+        by \obv{real_c1_scalar_field_derivative}.
+    $f\circ L$ has real derivative $\apply{D(x)}{w}$ at $s$ by \obv{affine_line_real_derivative}.
+    $\apply{D(x)}{w}=\realAdd{\apply{\realCoordinatePartial{I}{f}{t}}{x}}
+        {\realCoordinateDivergence{I}{J}{F}{x}}$ by \auto{real_transport_differential}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Constancy along each characteristic]\label{real_transport_trajectory_constant}
+    Suppose $I$ is finite.
+    Let $t\in I$ and $J=I\setminus\{t\}$.
+    Let $v\in\funs{J}{\reals}$ and $w\in\funs{I}{\reals}$.
+    Suppose $w(t)=1$ and for every $j\in J$ we have $w(j)=v(j)$.
+    Let $T\in\reals$ and $U=\realSpacetimeStrip{I}{t}{T}$.
+    Let $V=\realOpenSymmetricInterval{T}$.
+    Let $u\in\funs{I}{\reals}$.
+    Suppose $u(t)=0$.
+    Let $M=\CoordinateModule{\RealField}{I}$ and $L=\affineLineMap{M}{u}{w}$.
+    Let $F=\realTransportFlux{J}{v}{f}$.
+    Suppose $f$ is a conserved field with flux $F$ on $U$ in coordinates $I$ with time $t$ and space $J$.
+    Then for all $a,b\in V$ we have $L(a),L(b)\in U$ and $f(L(a))=f(L(b))$.
+\end{theorem}
+\begin{proof}
+    $f$ is a continuously differentiable scalar field on $U$ in coordinates $I$
+        by \obv{classical_scalar_conservation_law}.
+    $f\in\funs{U}{\reals}$ by \obv{real_c1_scalar_field}.
+    Let $h=f\circ L$.
+    $h\in\funs{V}{\reals}$ and for every $s\in V$ we have $L(s)\in U$ and $h(s)=f(L(s))$
+        by \auto{real_spacetime_trajectory_trace}.
+    Show that for every $s\in V$ we have $h$ has real derivative $0$ at $s$.
+    \begin{subproof}
+        Fix $s\in V$.
+        Let $x=L(s)$.
+        $x\in U$ by \auto.
+        $\realAdd{\apply{\realCoordinatePartial{I}{f}{t}}{x}}{\realCoordinateDivergence{I}{J}{F}{x}}=0$
+            by \auto{classical_scalar_conservation_law}.
+        $h$ has real derivative $\realAdd{\apply{\realCoordinatePartial{I}{f}{t}}{x}}{\realCoordinateDivergence{I}{J}{F}{x}}$ at $s$
+            by \auto{real_transport_trajectory_derivative}.
+        Follows by \auto.
+    \end{subproof}
+    $\realNeg{T}\in\reals$ and $V=\realOpenInterval{\realNeg{T}}{T}$
+        by \obv{real_neg_closed,real_open_symmetric_interval}.
+    For all $a,b\in V$ we have $h(a)=h(b)$ by \auto{real_open_interval_zero_derivative_constant}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{The initial position on a transport line}
+
+Subtracting elapsed time times velocity from spatial position
+gives the point of departure at time zero. The map is defined on
+the full spacetime coordinate space. Its values have only spatial
+coordinates.
+
+\begin{definition}[Initial position for a prescribed velocity]\label{real_transport_foot}
+    % @doc Initial spatial position along the line of velocity $v$ in spacetime coordinates $I$ with time $t$.
+    % @render \mathrm{foot}_{#1,#2}(#3)
+    $\realTransportFoot{I}{t}{v}=
+        \graphOnDomainOp{\funs{I}{\reals}}{x}{
+            \graphOnDomainOp{I\setminus\{t\}}{j}{x(j)\minus\realMul{x(t)}{v(j)}}}$.
+\end{definition}
+
+\begin{proposition}[Coordinates of the initial position]\label{real_transport_foot_data}
+    Let $t\in I$ and $J=I\setminus\{t\}$.
+    Let $v\in\funs{J}{\reals}$ and $A=\realTransportFoot{I}{t}{v}$.
+    Then $A\in\funs{\funs{I}{\reals}}{\funs{J}{\reals}}$ and for every $x\in \funs{I}{\reals}$ we have
+        for every $j\in J$ we have $\apply{A(x)}{j}=x(j)\minus\realMul{x(t)}{v(j)}$.
+\end{proposition}
+\begin{proof}
+    Let $X=\funs{I}{\reals}$.
+    Let $Y=\funs{J}{\reals}$.
+    $J\subseteq I$ by \obv{setminus_subseteq}.
+    Show that for every $x\in X$ we have
+        $\graphOnDomainOp{J}{j}{x(j)\minus\realMul{x(t)}{v(j)}}\in Y$.
+    \begin{subproof}
+        Fix $x\in X$.
+        $x(t)\in\reals$ by \obv{funs_type_apply}.
+        For every $j\in J$ we have $x(j),v(j)\in\reals$ by \auto{subseteq,funs_type_apply}.
+        For every $j\in J$ we have $x(j)\minus\realMul{x(t)}{v(j)}\in\reals$
+            by \auto{real_mul_closed,real_sub_closed}.
+        Follows by \auto{logical_graph_on_domain_type}.
+    \end{subproof}
+    $A\in\funs{X}{Y}$ by \auto{real_transport_foot,logical_graph_on_domain_type}.
+    For every $x\in X$ we have $A(x)=\graphOnDomainOp{J}{j}{x(j)\minus\realMul{x(t)}{v(j)}}$
+        by \auto{real_transport_foot,logical_graph_on_domain_apply}.
+    Follows by \auto{logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{theorem}[The initial slice and the transport direction]\label{real_transport_foot_initial}
+    Let $t\in I$ and $J=I\setminus\{t\}$.
+    Let $v\in\funs{J}{\reals}$.
+    Let $w=\apply{\functionInsertion{I}{\reals}{t}{1}}{v}$.
+    Then
+    \begin{enumerate}
+        \item $\functionInsertion{I}{\reals}{t}{0}\in\funs{\funs{J}{\reals}}{\funs{I}{\reals}}$
+        \item $w\in \funs{I}{\reals}$
+        \item $w(t)=1$
+        \item for every $j\in J$ we have $w(j)=v(j)$
+        \item $\apply{\realTransportFoot{I}{t}{v}}{w}=\realZeroMap{J}$
+        \item for every $y\in \funs{J}{\reals}$ we have
+            $\apply{\realTransportFoot{I}{t}{v}}{\apply{\functionInsertion{I}{\reals}{t}{0}}{y}}=y$ and $\apply{\apply{\functionInsertion{I}{\reals}{t}{0}}{y}}{t}=0$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $A=\realTransportFoot{I}{t}{v}$.
+    Let $B=\functionInsertion{I}{\reals}{t}{0}$.
+    Let $X=\funs{I}{\reals}$.
+    Let $Y=\funs{J}{\reals}$.
+    $A\in\funs{X}{Y}$ by \obv{real_transport_foot_data}.
+    $0,1\in\reals$ by notion.
+    $B\in\funs{Y}{X}$ and $w\in X$ by \auto{function_insertion_type,funs_type_apply}.
+    $w(t)=1$ and for every $j\in J$ we have $w(j)=v(j)$
+        by \auto{function_insertion_selected_coordinate,function_insertion_other_coordinate}.
+    Let $z=\realZeroMap{J}$.
+    $A(w),z\in Y$ by \obv{funs_type_apply,real_zero_map_type}.
+    Show that for every $j\in J$ we have $\apply{A(w)}{j}=z(j)$.
+    \begin{subproof}
+        Fix $j\in J$.
+        $v(j)\in\reals$ and $z(j)=0$ by \obv{funs_type_apply,real_zero_map_apply}.
+        $\apply{A(w)}{j}=v(j)\minus\realMul{1}{v(j)}$ by \auto{real_transport_foot_data}.
+        Follows by \auto{real_mul_one_left,real_add_inverse_right}.
+    \end{subproof}
+    $A(w)=z$ by \obv{typed_functions_equal_from_agreement}.
+    Show that for every $y\in Y$ we have $A(B(y))=y$ and $\apply{B(y)}{t}=0$.
+    \begin{subproof}
+        Fix $y\in Y$.
+        Let $u=B(y)$.
+        $u\in X$ and $A(u)\in Y$ by \auto{funs_type_apply}.
+        $u(t)=0$ and for every $j\in J$ we have $u(j)=y(j)$
+            by \auto{function_insertion_selected_coordinate,function_insertion_other_coordinate}.
+        Show that for every $j\in J$ we have $\apply{A(u)}{j}=y(j)$.
+        \begin{subproof}
+            Fix $j\in J$.
+            $y(j),v(j)\in\reals$ by \obv{funs_type_apply}.
+            $\apply{A(u)}{j}=y(j)\minus\realMul{0}{v(j)}$ by \auto{real_transport_foot_data}.
+            Follows by \auto{real_mul_zero_left,real_sub_zero_right}.
+        \end{subproof}
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Unique departure point for a given arrival]\label{real_transport_foot_trajectory_iff}
+    Suppose $t\in I$ and $v\in\funs{I\setminus\{t\}}{\reals}$.
+    Let $w=\apply{\functionInsertion{I}{\reals}{t}{1}}{v}$.
+    Let $y\in \funs{I\setminus\{t\}}{\reals}$.
+    Let $L=\affineLineMap{\CoordinateModule{\RealField}{I}}{\apply{\functionInsertion{I}{\reals}{t}{0}}{y}}{w}$.
+    Let $x\in \funs{I}{\reals}$.
+    Then $L(x(t))=x$ iff $y=\apply{\realTransportFoot{I}{t}{v}}{x}$.
+\end{theorem}
+\begin{proof}
+    Let $J=I\setminus\{t\}$.
+    Let $A=\realTransportFoot{I}{t}{v}$.
+    Let $X=\funs{I}{\reals}$.
+    Let $Y=\funs{J}{\reals}$.
+    $A\in\funs{X}{Y}$ by \obv{real_transport_foot_data}.
+    Let $B=\functionInsertion{I}{\reals}{t}{0}$.
+    Let $u=B(y)$.
+    $B\in\funs{Y}{X}$ and $w\in X$ and $w(t)=1$ and
+        (for every $j\in J$ we have $w(j)=v(j)$) and $u(t)=0$
+        by \auto{real_transport_foot_initial}.
+    Let $s=x(t)$.
+    $u\in X$ and $s\in\reals$ and $A(x)\in Y$ by \obv{funs_type_apply}.
+    $0\in\reals$ by notion.
+    For every $j\in J$ we have $u(j)=y(j)$ by \auto{function_insertion_other_coordinate}.
+    $L\in\funs{\reals}{X}$ and $\apply{L(s)}{t}=s$ and
+        for every $i\in I$ we have $\apply{L(s)}{i}=\realAdd{u(i)}{\realMul{s}{w(i)}}$
+        by \auto{real_spacetime_trajectory}.
+    $L(s)\in X$ by \obv{funs_type_apply}.
+    Show that for every $j\in J$ we have $\apply{L(s)}{j}=x(j)$ iff $y(j)=\apply{A(x)}{j}$.
+    \begin{subproof}
+        Fix $j\in J$.
+        $j\in I$ by \auto{setminus}.
+        Let $d=\realMul{s}{v(j)}$.
+        $x(j),y(j),d\in\reals$ by \auto{funs_type_apply,real_mul_closed}.
+        $\apply{L(s)}{j}=\realAdd{y(j)}{d}$ and $\apply{A(x)}{j}=x(j)\minus d$ by \auto{real_transport_foot_data}.
+        $\realAdd{y(j)}{d}\minus d=y(j)$ and $\realAdd{x(j)\minus d}{d}=x(j)$
+            by \auto{real_add_sub_cancel,real_sub_add_cancel}.
+        Follows by \auto.
+    \end{subproof}
+    If $L(s)=x$ then $y=A(x)$ by \auto{typed_functions_equal_from_agreement}.
+    If $y=A(x)$ then for every $i\in I$ we have $\apply{L(s)}{i}=x(i)$ by \auto{setminus,singleton_iff}.
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\subsection{Linearity of the initial position map}
+
+For fixed velocity, the initial position depends linearly on all
+spacetime coordinates. The spatial coordinate vectors keep their
+directions under this map.
+
+\begin{theorem}[Linearity in space and time]\label{real_transport_foot_linear}
+    Let $t\in I$ and $J=I\setminus\{t\}$.
+    Let $v\in\funs{J}{\reals}$.
+    Let $N=\CoordinateModule{\RealField}{J}$.
+    Then $\realTransportFoot{I}{t}{v}$ is a linear map from $\CoordinateModule{\RealField}{I}$ to $N$ over $\RealField$.
+\end{theorem}
+\begin{proof}
+    Let $A=\realTransportFoot{I}{t}{v}$.
+    Let $X=\funs{I}{\reals}$.
+    Let $Y=\funs{J}{\reals}$.
+    Let $M=\CoordinateModule{\RealField}{I}$.
+    $\RealField$ is a ring and $\carrier[\RealField]=\reals$ by \obv{real_field_is_ring,real_field_carrier}.
+    $M$ is a left module over $\RealField$ and $N$ is a left module over $\RealField$
+        by \obv{coordinate_module_is_module}.
+    $\carrier[M]=X$ and $\carrier[N]=Y$ by \obv{real_coordinate_module_carrier}.
+    $A\in\funs{X}{Y}$ by \obv{real_transport_foot_data}.
+    $J\subseteq I$ by \obv{setminus_subseteq}.
+    Show that for all $x,y\in\carrier[M]$ we have $A(\vectorAdd[M](x,y))=\vectorAdd[N](A(x),A(y))$.
+    \begin{subproof}
+        Fix $x,y\in\carrier[M]$.
+        Let $z=\vectorAdd[M](x,y)$ and $b=\vectorAdd[N](A(x),A(y))$.
+        $x,y,z\in X$ and $A(x),A(y),A(z),b\in Y$ by \auto{vector_add_type,funs_type_apply}.
+        $z(t)=\realAdd{x(t)}{y(t)}$ by \obv{real_coordinate_module_addition}.
+        $x(t),y(t)\in\reals$ by \obv{funs_type_apply}.
+        Show that for every $j\in J$ we have $\apply{A(z)}{j}=b(j)$.
+        \begin{subproof}
+            Fix $j\in J$.
+            $j\in I$ by \auto{subseteq}.
+            $x(j),y(j),v(j)\in\reals$ by \obv{funs_type_apply}.
+            Let $c=\realMul{x(t)}{v(j)}$ and $d=\realMul{y(t)}{v(j)}$.
+            $c,d\in\reals$ by \obv{real_mul_closed}.
+            $\realMul{z(t)}{v(j)}=\realAdd{c}{d}$ by \auto{real_mul_distributive_right}.
+            $z(j)=\realAdd{x(j)}{y(j)}$ and $b(j)=\realAdd{\apply{A(x)}{j}}{\apply{A(y)}{j}}$
+                by \auto{real_coordinate_module_addition}.
+            $\apply{A(z)}{j}=\realAdd{x(j)}{y(j)}\minus\realAdd{c}{d}$ and
+                $b(j)=\realAdd{x(j)\minus c}{y(j)\minus d}$ by \auto{real_transport_foot_data}.
+            Follows by \auto{real_sub_interchange_pairs}.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that for all $a,x$ such that $a\in\carrier[\RealField]$ and $x\in\carrier[M]$ we have
+        $A(\scalarMul[M](a,x))=\scalarMul[N](a,A(x))$.
+    \begin{subproof}
+        Fix $a,x$.
+        Assume $a\in\carrier[\RealField]$ and $x\in\carrier[M]$.
+        Let $z=\scalarMul[M](a,x)$ and $b=\scalarMul[N](a,A(x))$.
+        $a\in\reals$ and $x,z\in X$ and $A(x),A(z),b\in Y$ by \auto{module_scalar_type,funs_type_apply}.
+        $z(t)=\realMul{a}{x(t)}$ and $x(t)\in\reals$ by \obv{real_coordinate_module_scalar_multiplication,funs_type_apply}.
+        Show that for every $j\in J$ we have $\apply{A(z)}{j}=b(j)$.
+        \begin{subproof}
+            Fix $j\in J$.
+            $j\in I$ by \auto{subseteq}.
+            $x(j),v(j)\in\reals$ by \obv{funs_type_apply}.
+            Let $c=\realMul{x(t)}{v(j)}$.
+            $c\in\reals$ by \obv{real_mul_closed}.
+            $\realMul{z(t)}{v(j)}=\realMul{a}{c}$ by \auto{real_mul_associative}.
+            $z(j)=\realMul{a}{x(j)}$ and $b(j)=\realMul{a}{\apply{A(x)}{j}}$
+                by \auto{real_coordinate_module_scalar_multiplication}.
+            $\apply{A(z)}{j}=\realMul{a}{x(j)}\minus\realMul{a}{c}$ and
+                $b(j)=\realMul{a}{x(j)\minus c}$ by \auto{real_transport_foot_data}.
+            Follows by \auto{real_mul_sub_right}.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto{linear_map_expanded_iff}.
+\end{proof}
+
+\begin{corollary}[The spatial coordinate directions]\label{real_transport_foot_basis}
+    Suppose $I$ is finite.
+    Let $t\in I$ and $J=I\setminus\{t\}$.
+    Let $v\in\funs{J}{\reals}$ and $A=\realTransportFoot{I}{t}{v}$.
+    Let $Y=\funs{J}{\reals}$.
+    Let $j\in J$.
+    Then $A(\freeBasisVector{\RealField}{I}{j})=\freeBasisVector{\RealField}{J}{j}$.
+\end{corollary}
+\begin{proof}
+    Let $B=\functionInsertion{I}{\reals}{t}{0}$ and
+        $w=\apply{\functionInsertion{I}{\reals}{t}{1}}{v}$.
+    Let $e=\freeBasisVector{\RealField}{J}{j}$ and $N=\CoordinateModule{\RealField}{J}$.
+    $\RealField$ is a ring and $\carrier[N]=Y$ by \obv{real_field_is_ring,real_coordinate_module_carrier}.
+    $e\in Y$ by \auto{coordinate_basis_vector_type}.
+    $B(e)=\freeBasisVector{\RealField}{I}{j}$ by \auto{real_initial_embedding_linear}.
+    $A(B(e))=e$ by \auto{real_transport_foot_initial}.
+    Follows by \auto.
+\end{proof}

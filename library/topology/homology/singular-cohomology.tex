@@ -1,0 +1,2475 @@
+\import{algebra/module/basic/hom-composition.tex}
+\import{topology/homology/singular-chain-complex.tex}
+
+\section{Singular cochain complexes, singular cohomology, and functoriality}
+
+For every topological space $X$, natural degree $n$, and abelian group
+$G$, we define the singular $n$-cochain module
+$C^n(X;G) = \mathrm{Hom}_{\mathbb{Z}}(C_n(X), G)$,
+the coboundary homomorphism
+$\delta^n : C^n(X;G) \to C^{n+1}(X;G)$,
+the $\mathbb{Z}$-graded cochain complex $C^\bullet(X;G)$,
+and the singular cohomology module $H^n(X;G)$.
+We verify $\delta^{n+1} \circ \delta^n = 0$, bridge $C^\bullet(X;G)$
+directly to abelian cochain complexes, and establish contravariant functoriality
+$f^* : H^n(Y;G) \to H^n(X;G)$ for continuous maps
+and homeomorphisms.
+
+\subsection{From nonnegative cochain complexes to complexes in the module category}
+
+Every $\naturals$-indexed cochain complex $(K^k,\delta^k:K^k\to K^{\suc{k}})_{k\in\naturals}$
+of left $R$-modules embeds canonically as a $\Integers$-graded cochain complex
+concentrated in nonnegative degrees via $E^k=K^k$ and $d_E^k=\delta^k$,
+with $\ZeroModule{R}$ in negative degrees.
+
+\begin{definition}[Objects of a nonnegative cochain complex]\label{cohom_z_obj}
+    % @doc Z-indexed object family placing `K(k)` in degree `k` and the zero `R`-module in negative degrees
+    % @render \mathrm{Obj}^{•}_{#1}(#2)
+    Let $R$ be a ring.
+    $\CohomZObj{R}{K}=
+        \repl{\naturals}{\fun{k:\Set}{(k,K(k))}}
+        \union
+        \repl{\naturals}{\fun{k:\Set}{(\realNeg{\suc{k}},\ZeroModule{R})}}$.
+\end{definition}
+
+\begin{definition}[Differentials of a nonnegative cochain complex]\label{cohom_z_diff}
+    % @doc Z-indexed differential family placing `d(k) : K(k) -> K(k+1)` at degree `k` and zero maps in negative degrees
+    % @render \mathrm{Diff}^{•}_{#1}(#2,#3)
+    Let $R$ be a ring.
+    $\CohomZDiff{R}{K}{d}=
+        \repl{\naturals}{\fun{k:\Set}{(k,d(k))}}
+        \union
+        \{(\realNeg{1},\carrier[\ZeroModule{R}]\times\{\vectorZero[K(0)]\})\}
+        \union
+        \repl{\naturals}{\fun{k:\Set}{
+            (\realNeg{\natPlusTwo{k}},
+             \carrier[\ZeroModule{R}]\times\{\vectorZero[\ZeroModule{R}]\})}}$.
+\end{definition}
+
+\begin{definition}[Integer grading of a cochain complex]\label{cohom_z_complex}
+    % @doc Z-graded cochain complex record associated to an N-indexed cochain complex `(K, d)` of `R`-modules
+    % @render \mathrm{Coch}_{#1}(#2,#3)
+    Let $R$ be a ring.
+    $\CohomZComplex{R}{K}{d}=\CochainComplexOn{\CohomZObj{R}{K}}{\CohomZDiff{R}{K}{d}}$.
+\end{definition}
+
+\begin{definition}[Integer grading of a cochain map]\label{cohom_z_map}
+    % @doc Z-indexed cochain map family placing `f(k)` in degree `k` and identity on `\ZeroModule{R}` in negative degrees
+    % @render \row{#2}^{•}
+    % @hide R
+    Let $R$ be a ring.
+    $\CohomZMap{R}{f}=
+        \repl{\naturals}{\fun{k:\Set}{(k,f(k))}}
+        \union
+        \repl{\naturals}{\fun{k:\Set}{
+            (\realNeg{\suc{k}},\identity{\carrier[\ZeroModule{R}]})}}$.
+\end{definition}
+
+\begin{definition}[Integer grading of a cochain homotopy]\label{cohom_z_homotopy}
+    % @doc Z-indexed cochain homotopy family placing `s(k) : K(k+1) -> L(k)` in degree `k+1` and zero maps in nonpositive degrees
+    % @render \row{#3}^{•-1}
+    % @hide R K
+    Let $R$ be a ring.
+    $\CohomZHomotopy{R}{K}{s}=
+        \repl{\naturals}{\fun{k:\Set}{(\suc{k},s(k))}}
+        \union
+        \{(0,\carrier[K(0)]\times\{\vectorZero[\ZeroModule{R}]\})\}
+        \union
+        \repl{\naturals}{\fun{k:\Set}{
+            (\realNeg{\suc{k}},
+             \carrier[\ZeroModule{R}]\times\{\vectorZero[\ZeroModule{R}]\})}}$.
+\end{definition}
+
+\begin{theorem}[Extending a nonnegative cochain complex by zero]\label{cohom_z_complex_props}
+    Let $R$ be a ring.
+    Suppose $U$ is a module universe over $R$.
+    Suppose $K$ is a function on $\naturals$ and $d$ is a function on $\naturals$.
+    Suppose for every $k\in\naturals$ we have
+        $K(k)\in\ModCatObj{U}{R}$ and $d(k)$ is a linear map from $K(k)$ to $K(\suc{k})$ over $R$.
+    Suppose for every $k\in\naturals$ we have
+        for every $x\in\carrier[K(k)]$
+        we have $\apply{d(\suc{k})}{\apply{d(k)}{x}}=\vectorZero[K(\natPlusTwo{k})]$.
+    Let $E=\CohomZComplex{R}{K}{d}$.
+    Then
+    \begin{enumerate}
+        \item $E$ is a cochain complex in $\ModCat{U}{R}$
+        \item for every $k\in\naturals$ we have
+            $\CochainAt{E}{k}=K(k)$ and
+            $\CochainAt{E}{\realNeg{\suc{k}}}=\ZeroModule{R}$ and
+            $\CochainD{E}{k}=d(k)$ and
+            $\CochainD{E}{\realNeg{\natPlusTwo{k}}}=
+                \carrier[\ZeroModule{R}]\times\{\vectorZero[\ZeroModule{R}]\}$
+        \item $\CochainD{E}{\realNeg{1}}=
+            \carrier[\ZeroModule{R}]\times\{\vectorZero[K(0)]\}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $A=\ModCat{U}{R}$.
+    $A$ is an abelian category and $A$ is a preadditive category by
+        \obv{mod_cat_abelian_class,abelian_is_additive, additive_is_preadditive}.
+    $\ZeroModule{R}\in\ModCatObj{U}{R}$ by
+        \auto{module_universe,zero_module_is_module,mod_cat_obj, logical_separation_iff}.
+    $0\in\naturals$ and $1\in\naturals$ by \obv{omega_empty,omega_successor}.
+    $E$ is a cochain complex record and $\cochainObj[E]=\CohomZObj{R}{K}$ and
+        $\cochainDiff[E]=\CohomZDiff{R}{K}{d}$ by \obv{cohom_z_complex,cochain_complex_on_fields}.
+    For all $k,j\in\naturals$ we have
+        $k\neq\realNeg{\suc{j}}$ by
+        \auto{omega_successor,suc_neq_emptyset,
+            real_neg_zero,integer_normal_form_signs_disjoint,
+            integer_negative_normal_form_injective}.
+    Show that $\cochainObj[E]\in\funs{\Integers}{\catObj[A]}$ and
+        for every $k\in\naturals$ we have
+        $\CochainAt{E}{k}=K(k)$ and
+        $\CochainAt{E}{\realNeg{\suc{k}}}=\ZeroModule{R}$.
+    \begin{subproof}
+        Let $F=\cochainObj[E]$.
+        Let $F_1=\repl{\naturals}{\fun{k:\Set}{(k,K(k))}}$ and
+            $F_2=\repl{\naturals}{\fun{k:\Set}{(\realNeg{\suc{k}},\ZeroModule{R})}}$.
+        $F=F_1\union F_2$ by \obv{cohom_z_obj}.
+        $F$ is a relation by \auto{relation,union_iff,logical_replacement_iff}.
+        Show that $F$ is right-unique.
+        \begin{subproof}
+            Show that for all $x,y_1,y_2$ such that $(x,y_1)\in F$ and
+                $(x,y_2)\in F$ we have $y_1=y_2$.
+            \begin{subproof}
+                Fix $x,y_1,y_2$.
+                Assume $(x,y_1)\in F$ and $(x,y_2)\in F$.
+                $((x,y_1)\in F_1\lor (x,y_1)\in F_2)$ and
+                    $((x,y_2)\in F_1\lor (x,y_2)\in F_2)$ by \obv{union_iff}.
+                \begin{byCase}
+                    \caseOf{$(x,y_1)\in F_1$ and $(x,y_2)\in F_1$.}
+                        Take $k_1\in\naturals$ such that
+                            $(x,y_1)=(k_1,K(k_1))$ by \auto.
+                        Take $k_2\in\naturals$ such that
+                            $(x,y_2)=(k_2,K(k_2))$ by \auto.
+                        $k_1=k_2$ by
+                            \auto{pair_eq_iff}.
+                        Follows by \auto{pair_eq_iff}.
+                    \caseOf{$(x,y_1)\in F_2$ and $(x,y_2)\in F_2$.}
+                        Follows by \auto{pair_eq_iff}.
+                    \caseOf{$(x,y_1)\in F_1$ and $(x,y_2)\in F_2$.}
+                        Follows by \auto{pair_eq_iff}.
+                    \caseOf{$(x,y_1)\in F_2$ and $(x,y_2)\in F_1$.}
+                        Follows by \auto{pair_eq_iff}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \obv{rightunique}.
+        \end{subproof}
+        $F$ is a function by \auto.
+        Show that $\dom{F}=\Integers$.
+        \begin{subproof}
+            Show that for every $x$ we have
+                $x\in\dom{F}$ iff $x\in\Integers$.
+            \begin{subproof}
+                Fix $x$.
+                Show that if $x\in\dom{F}$, then $x\in\Integers$.
+                \begin{subproof}
+                    Assume $x\in\dom{F}$.
+                    Take $y$ such that $(x,y)\in F$ by \obv{dom_iff}.
+                    $(x,y)\in F_1$ or $(x,y)\in F_2$ by \obv{union_iff}.
+                    Follows by \auto{pair_eq_iff,natural_is_integer,
+                            omega_successor,z_neg_succ_pred}.
+                \end{subproof}
+                Show that if $x\in\Integers$, then $x\in\dom{F}$.
+                \begin{subproof}
+                    Assume $x\in\Integers$.
+                    Take $m\in\naturals$ such that
+                        $x=m$ or
+                        ($m\neq 0$ and $x=\realNeg{m}$) by
+                        \obv{integer_canonical_normal_form}.
+                    \begin{byCase}
+                        \caseOf{$x=m$.}
+                            $(x,K(m))\in F$ by \auto{union_iff}.
+                            Follows by \auto{dom_iff}.
+                        \caseOf{$m\neq 0$ and $x=\realNeg{m}$.}
+                            Take $k\in\naturals$ such that $m=\suc{k}$ by
+                                \obv{natural_zero_or_successor}.
+                            $(x,\ZeroModule{R})\in F$ by \auto{union_iff}.
+                            Follows by \auto{dom_iff}.
+                    \end{byCase}
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            Follows by \obv{setext}.
+        \end{subproof}
+        Show that for every $x\in\Integers$ we have $F(x)\in\catObj[A]$.
+        \begin{subproof}
+            Fix $x\in\Integers$.
+            $(x,F(x))\in F$ by \auto{function_apply_elim}.
+            $(x,F(x))\in F_1$ or $(x,F(x))\in F_2$ by \obv{union_iff}.
+            Follows by \auto{pair_eq_iff,mod_cat_fields}.
+        \end{subproof}
+        $F\in\funs{\Integers}{\catObj[A]}$ by \obv{funs_intro}.
+        For every $k\in\naturals$ we have
+            $\CochainAt{E}{k}=K(k)$ and
+            $\CochainAt{E}{\realNeg{\suc{k}}}=\ZeroModule{R}$
+            by \auto{union_iff,function_apply_intro}.
+        Follows by \auto.
+    \end{subproof}
+    Show that $\cochainDiff[E]$ is a function on $\Integers$ and
+        (for every $k\in\naturals$ we have
+            $\CochainD{E}{k}=d(k)$ and
+            $\CochainD{E}{\realNeg{\natPlusTwo{k}}}=
+                \carrier[\ZeroModule{R}]\times\{\vectorZero[\ZeroModule{R}]\}$)
+        and $\CochainD{E}{\realNeg{1}}=
+            \carrier[\ZeroModule{R}]\times\{\vectorZero[K(0)]\}$.
+    \begin{subproof}
+        Let $G=\cochainDiff[E]$.
+        Let $G_1=\repl{\naturals}{\fun{k:\Set}{(k,d(k))}}$,
+            $G_2=\{(\realNeg{1},
+                \carrier[\ZeroModule{R}]\times\{\vectorZero[K(0)]\})\}$, and
+            $G_3=\repl{\naturals}{\fun{k:\Set}{
+                (\realNeg{\natPlusTwo{k}},
+                 \carrier[\ZeroModule{R}]\times\{\vectorZero[\ZeroModule{R}]\})}}$.
+        $G=(G_1\union G_2)\union G_3$ by \obv{cohom_z_diff}.
+        $G$ is a relation by \auto{relation,union_iff,singleton_iff,logical_replacement_iff}.
+        For every $k\in\naturals$ we have
+            $\realNeg{\natPlusTwo{k}}\neq
+                \realNeg{1}$ by
+            \auto{omega_successor,suc_neq_emptyset,suc_injective, natural_number_is_ordinal,
+                integer_negative_normal_form_injective}.
+        Show that $G$ is right-unique.
+        \begin{subproof}
+            Show that for all $x,y_1,y_2$ such that $(x,y_1)\in G$ and
+                $(x,y_2)\in G$ we have $y_1=y_2$.
+            \begin{subproof}
+                Fix $x,y_1,y_2$.
+                Assume $(x,y_1)\in G$ and $(x,y_2)\in G$.
+                $((x,y_1)\in G_1\lor (x,y_1)\in G_2\lor (x,y_1)\in G_3)$ and
+                    $((x,y_2)\in G_1\lor (x,y_2)\in G_2\lor (x,y_2)\in G_3)$ by \obv{union_iff}.
+                \begin{byCase}
+                    \caseOf{$(x,y_1)\in G_1$ and $(x,y_2)\in G_1$.}
+                        Take $k_1\in\naturals$ such that
+                            $(x,y_1)=(k_1,d(k_1))$ by \auto.
+                        Take $k_2\in\naturals$ such that
+                            $(x,y_2)=(k_2,d(k_2))$ by \auto.
+                        $k_1=k_2$ by
+                            \auto{pair_eq_iff}.
+                        Follows by \auto{pair_eq_iff}.
+                    \caseOf{$(x,y_1)\in G_2$ and $(x,y_2)\in G_2$.}
+                        Follows by \auto{singleton_iff,pair_eq_iff}.
+                    \caseOf{$(x,y_1)\in G_3$ and $(x,y_2)\in G_3$.}
+                        Follows by \auto{pair_eq_iff}.
+                    \caseOf{$(x,y_1)\in G_1$ and $(x,y_2)\in G_2$.}
+                        Follows by \auto{singleton_iff,pair_eq_iff}.
+                    \caseOf{$(x,y_1)\in G_2$ and $(x,y_2)\in G_1$.}
+                        Follows by \auto{singleton_iff,pair_eq_iff}.
+                    \caseOf{$(x,y_1)\in G_1$ and $(x,y_2)\in G_3$.}
+                        Follows by \auto{pair_eq_iff,omega_successor}.
+                    \caseOf{$(x,y_1)\in G_3$ and $(x,y_2)\in G_1$.}
+                        Follows by \auto{pair_eq_iff,omega_successor}.
+                    \caseOf{$(x,y_1)\in G_2$ and $(x,y_2)\in G_3$.}
+                        Follows by \auto{singleton_iff,pair_eq_iff}.
+                    \caseOf{$(x,y_1)\in G_3$ and $(x,y_2)\in G_2$.}
+                        Follows by \auto{singleton_iff,pair_eq_iff}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \obv{rightunique}.
+        \end{subproof}
+        $G$ is a function by \auto.
+        Show that $\dom{G}=\Integers$.
+        \begin{subproof}
+            Show that for every $x$ we have
+                $x\in\dom{G}$ iff $x\in\Integers$.
+            \begin{subproof}
+                Fix $x$.
+                Show that if $x\in\dom{G}$, then $x\in\Integers$.
+                \begin{subproof}
+                    Assume $x\in\dom{G}$.
+                    Take $y$ such that $(x,y)\in G$ by \obv{dom_iff}.
+                    $(x,y)\in G_1$ or $(x,y)\in G_2$ or $(x,y)\in G_3$ by \obv{union_iff}.
+                    Follows by \auto{pair_eq_iff,singleton_iff,
+                            natural_is_integer,omega_successor, z_neg_succ_pred}.
+                \end{subproof}
+                Show that if $x\in\Integers$, then $x\in\dom{G}$.
+                \begin{subproof}
+                    Assume $x\in\Integers$.
+                    Take $m\in\naturals$ such that
+                        $x=m$ or
+                        ($m\neq 0$ and $x=\realNeg{m}$) by
+                        \obv{integer_canonical_normal_form}.
+                    \begin{byCase}
+                        \caseOf{$x=m$.}
+                            $(x,d(m))\in G$ by \auto{union_iff}.
+                            Follows by \auto{dom_iff}.
+                        \caseOf{$m\neq 0$ and $x=\realNeg{m}$.}
+                            Take $k\in\naturals$ such that $m=\suc{k}$ by
+                                \obv{natural_zero_or_successor}.
+                            \begin{byCase}
+                                \caseOf{$k=0$.}
+                                    $(x,\carrier[\ZeroModule{R}]\times
+                                        \{\vectorZero[K(0)]\})\in G$ by
+                                        \auto{union_iff,singleton_iff}.
+                                    Follows by \auto{dom_iff}.
+                                \caseOf{$k\neq 0$.}
+                                    Take $r\in\naturals$ such that $k=\suc{r}$
+                                        by \obv{natural_zero_or_successor}.
+                                    $(x,\carrier[\ZeroModule{R}]\times
+                                        \{\vectorZero[\ZeroModule{R}]\})\in G$
+                                        by \auto{union_iff}.
+                                    Follows by \auto{dom_iff}.
+                            \end{byCase}
+                    \end{byCase}
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            Follows by \obv{setext}.
+        \end{subproof}
+        For every $k\in\naturals$ we have
+            $\CochainD{E}{k}=d(k)$ and
+            $\CochainD{E}{\realNeg{\natPlusTwo{k}}}=
+                \carrier[\ZeroModule{R}]\times\{\vectorZero[\ZeroModule{R}]\}$
+            and $\CochainD{E}{\realNeg{1}}=
+                \carrier[\ZeroModule{R}]\times\{\vectorZero[K(0)]\}$ by
+            \auto{union_iff,singleton_iff,function_apply_intro}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $n\in\Integers$ we have
+        $\CochainD{E}{n}\in
+            \CatHom{A}{\CochainAt{E}{n}}{\CochainAt{E}{\ZSucc{n}}}$ and
+        $\CatComp{A}{\CochainD{E}{\ZSucc{n}}}{\CochainD{E}{n}}=
+            \MorZero{A}{\CochainAt{E}{n}}{\CochainAt{E}{\ZSucc{\ZSucc{n}}}}$.
+    \begin{subproof}
+        Fix $n\in\Integers$.
+        Take $m\in\naturals$ such that
+            $n=m$ or
+            ($m\neq 0$ and $n=\realNeg{m}$) by
+            \obv{integer_canonical_normal_form}.
+        \begin{byCase}
+            \caseOf{$n=m$.}
+                $\ZSucc{n}=\suc{m}$ and
+                    $\ZSucc{\ZSucc{n}}=\natPlusTwo{m}$ by
+                    \auto{z_succ_natural,omega_successor}.
+                $\CochainAt{E}{n}=K(m)$ and $\CochainAt{E}{\ZSucc{n}}=K(\suc{m})$ and
+                    $\CochainAt{E}{\ZSucc{\ZSucc{n}}}=K(\natPlusTwo{m})$ and
+                    $\CochainD{E}{n}=d(m)$ and $\CochainD{E}{\ZSucc{n}}=d(\suc{m})$ by
+                    \auto{omega_successor}.
+                $\CochainD{E}{n}\in\CatHom{A}{K(m)}{K(\suc{m})}$ and $\CochainD{E}{\ZSucc{n}}\in
+                        \CatHom{A}{K(\suc{m})}{K(\natPlusTwo{m})}$ by
+                    \auto{mod_cat_ops,mod_cat_fields,omega_successor}.
+                $d(\suc{m})\circ d(m)\in
+                        \funs{\carrier[K(m)]}{\carrier[K(\natPlusTwo{m})]}$ and
+                    $\carrier[K(m)]\times\{\vectorZero[K(\natPlusTwo{m})]\}\in
+                        \funs{\carrier[K(m)]}{\carrier[K(\natPlusTwo{m})]}$ by
+                    \auto{linear_map_type,funs_circ,constant_graph_type,
+                        funs_weaken_codom,subseteq,singleton_iff,mod_cat_obj,
+                        logical_separation_iff,module_is_group,group_is_monoid,
+                        monoid_is_unital_magma,unitalmagma_type,omega_successor}.
+                For every $x\in\carrier[K(m)]$ we have
+                    $\apply{d(\suc{m})\circ d(m)}{x}=
+                        \apply{d(\suc{m})}{\apply{d(m)}{x}}=
+                        \vectorZero[K(\natPlusTwo{m})]=
+                        \apply{\carrier[K(m)]\times
+                            \{\vectorZero[K(\natPlusTwo{m})]\}}{x}$ by
+                    \auto{linear_map_composition_apply,
+                        constant_graph_application,omega_successor}.
+                $d(\suc{m})\circ d(m)=
+                    \carrier[K(m)]\times\{\vectorZero[K(\natPlusTwo{m})]\}$ by
+                    \obv{typed_functions_equal_from_agreement}.
+                Follows by \auto{mod_cat_ops,mod_cat_fields,omega_successor}.
+            \caseOf{$m\neq 0$ and $n=\realNeg{m}$.}
+                Take $k\in\naturals$ such that $m=\suc{k}$ by \obv{natural_zero_or_successor}.
+                $\CochainAt{E}{n}=\ZeroModule{R}$ by \auto.
+                \begin{byCase}
+                    \caseOf{$k=0$.}
+                        $n=\realNeg{1}$ and
+                            $\ZSucc{n}=0=0$ and
+                            $\ZSucc{\ZSucc{n}}=1$ by
+                            \auto{z_neg_succ_pred,z_succ_natural}.
+                        $\CochainAt{E}{\ZSucc{n}}=K(0)$ and
+                            $\CochainAt{E}{\ZSucc{\ZSucc{n}}}=K(1)$ and
+                            $\CochainD{E}{\ZSucc{n}}=d(0)$ by \auto.
+                        $\CochainD{E}{n}=\MorZero{A}{\ZeroModule{R}}{K(0)}$ and
+                            $\CochainD{E}{\ZSucc{n}}\in\CatHom{A}{K(0)}{K(1)}$
+                            by \auto{mod_cat_ops,mod_cat_fields}.
+                        Follows by \auto{mor_zero_mem_any,cat_comp_zero_right,
+                                mod_cat_fields,preadditive_is_category}.
+                    \caseOf{$k\neq 0$.}
+                        Take $r\in\naturals$ such that $k=\suc{r}$ by
+                            \obv{natural_zero_or_successor}.
+                        $n=\realNeg{\natPlusTwo{r}}$ and
+                            $\ZSucc{n}=\realNeg{\suc{r}}$ by
+                            \auto{z_neg_succ_pred,omega_successor}.
+                        $\CochainAt{E}{\ZSucc{n}}=\ZeroModule{R}$ and $\CochainD{E}{n}=
+                                \MorZero{A}{\ZeroModule{R}}{\ZeroModule{R}}$ by
+                            \auto{mod_cat_ops,mod_cat_fields, zero_module_is_module}.
+                        Show that
+                            $\CochainD{E}{\ZSucc{n}}\in
+                                \CatHom{A}{\ZeroModule{R}}{
+                                    \CochainAt{E}{\ZSucc{\ZSucc{n}}}}$.
+                        \begin{subproof}
+                            \begin{byCase}
+                                \caseOf{$r=0$.}
+                                    $\ZSucc{n}=\realNeg{1}$
+                                        and $\ZSucc{\ZSucc{n}}=0$
+                                        by \auto{z_neg_succ_pred}.
+                                    $\CochainAt{E}{\ZSucc{\ZSucc{n}}}=K(0)$ and
+                                        $\CochainD{E}{\ZSucc{n}}=
+                                            \MorZero{A}{\ZeroModule{R}}{K(0)}$
+                                        by \auto{mod_cat_ops,mod_cat_fields}.
+                                    Follows by \auto{mor_zero_mem_any,mod_cat_fields}.
+                                \caseOf{$r\neq 0$.}
+                                    Take $j\in\naturals$ such that $r=\suc{j}$
+                                        by \obv{natural_zero_or_successor}.
+                                    $\ZSucc{n}=
+                                            \realNeg{\natPlusTwo{j}}$
+                                        and $\ZSucc{\ZSucc{n}}=
+                                            \realNeg{\suc{j}}$
+                                        by \auto{z_neg_succ_pred,omega_successor}.
+                                    $\CochainAt{E}{\ZSucc{\ZSucc{n}}}=
+                                            \ZeroModule{R}$ and $\CochainD{E}{\ZSucc{n}}=
+                                            \MorZero{A}{\ZeroModule{R}}{
+                                                \ZeroModule{R}}$ by
+                                        \auto{mod_cat_ops,mod_cat_fields, zero_module_is_module}.
+                                    Follows by \auto{mor_zero_mem_any,mod_cat_fields}.
+                            \end{byCase}
+                        \end{subproof}
+                        $\CochainAt{E}{\ZSucc{\ZSucc{n}}}\in\catObj[A]$ by
+                            \auto{z_succ_pred_laws,funs_type_apply}.
+                        Follows by \auto{mor_zero_mem_any,cat_comp_zero_right,
+                                mod_cat_fields,preadditive_is_category}.
+                \end{byCase}
+        \end{byCase}
+    \end{subproof}
+    $E$ is a cochain complex in $A$ by \auto{is_cochain_complex}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Cochain maps in the module category]\label{cohom_z_map_props}
+    Let $R$ be a ring.
+    Suppose $U$ is a module universe over $R$.
+    Let $A=\ModCat{U}{R}$.
+    Suppose $K_1$ is a function on $\naturals$ and $d_1$ is a function on $\naturals$
+        and $K_2$ is a function on $\naturals$ and $d_2$ is a function on $\naturals$.
+    Suppose for every $k\in\naturals$ we have
+    \begin{enumerate}
+        \item $K_1(k)\in\ModCatObj{U}{R}$
+        \item $K_2(k)\in\ModCatObj{U}{R}$
+        \item $d_1(k)$ is a linear map from $K_1(k)$ to $K_1(\suc{k})$ over $R$
+        \item $d_2(k)$ is a linear map from $K_2(k)$ to $K_2(\suc{k})$ over $R$
+    \end{enumerate}.
+    Suppose for every $k\in\naturals$ we have
+        (for every $x\in\carrier[K_1(k)]$ we have
+            $\apply{d_1(\suc{k})}{\apply{d_1(k)}{x}}=\vectorZero[K_1(\natPlusTwo{k})]$)
+        and (for every $x\in\carrier[K_2(k)]$ we have
+            $\apply{d_2(\suc{k})}{\apply{d_2(k)}{x}}=\vectorZero[K_2(\natPlusTwo{k})]$).
+    Let $E_1=\CohomZComplex{R}{K_1}{d_1}$ and $E_2=\CohomZComplex{R}{K_2}{d_2}$.
+    Then
+        for every $f$ such that
+            $f$ is a function on $\naturals$ and (for every $k\in\naturals$ we have
+                $f(k)$ is a linear map from $K_1(k)$ to $K_2(k)$ over $R$) and
+            (for every $k\in\naturals$ we have
+                $d_2(k)\circ f(k)=f(\suc{k})\circ d_1(k)$)
+         we have
+            $\CohomZMap{R}{f}$ is a cochain map from $E_1$ to $E_2$ in $A$ and
+            for every $k\in\naturals$ we have
+                $\apply{\CohomZMap{R}{f}}{k}=f(k)$.
+\end{theorem}
+\begin{proof}
+    $A$ is an abelian category and $A$ is a preadditive category by
+        \obv{mod_cat_abelian_class,abelian_is_additive, additive_is_preadditive}.
+    $\ZeroModule{R}\in\ModCatObj{U}{R}$ by
+        \auto{module_universe,zero_module_is_module,mod_cat_obj, logical_separation_iff}.
+    $0\in\naturals$ and $1\in\naturals$ by \obv{omega_empty,omega_successor}.
+    $E_1$ is a cochain complex in $A$ and $E_2$ is a cochain complex in $A$ by
+        \obv{cohom_z_complex_props}.
+    For all $k,j\in\naturals$ we have
+        $k\neq\realNeg{\suc{j}}$ by
+        \auto{omega_successor,suc_neq_emptyset,
+            real_neg_zero,integer_normal_form_signs_disjoint,
+            integer_negative_normal_form_injective}.
+    Show that for every $f$ such that
+        $f$ is a function on $\naturals$ and (for every $k\in\naturals$ we have
+            $f(k)$ is a linear map from $K_1(k)$ to $K_2(k)$ over $R$) and
+        (for every $k\in\naturals$ we have
+            $d_2(k)\circ f(k)=f(\suc{k})\circ d_1(k)$)
+        we have
+            $\CohomZMap{R}{f}$ is a cochain map from $E_1$ to $E_2$ in $A$ and
+            for every $k\in\naturals$ we have
+                $\apply{\CohomZMap{R}{f}}{k}=f(k)$.
+    \begin{subproof}
+        Fix $f$.
+        Assume $f$ is a function on $\naturals$ and (for every $k\in\naturals$ we have
+                $f(k)$ is a linear map from $K_1(k)$ to $K_2(k)$ over $R$) and
+            (for every $k\in\naturals$ we have
+                $d_2(k)\circ f(k)=f(\suc{k})\circ d_1(k)$).
+        Let $F=\CohomZMap{R}{f}$.
+        Let $F_1=\repl{\naturals}{\fun{k:\Set}{(k,f(k))}}$ and
+            $F_2=\repl{\naturals}{\fun{k:\Set}{
+                (\realNeg{\suc{k}},\identity{\carrier[\ZeroModule{R}]})}}$.
+        $F=F_1\union F_2$ by \obv{cohom_z_map}.
+        $F$ is a relation by \auto{relation,union_iff,logical_replacement_iff}.
+        Show that $F$ is right-unique.
+        \begin{subproof}
+            Show that for all $x,y_1,y_2$ such that $(x,y_1)\in F$ and
+                $(x,y_2)\in F$ we have $y_1=y_2$.
+            \begin{subproof}
+                Fix $x,y_1,y_2$.
+                Assume $(x,y_1)\in F$ and $(x,y_2)\in F$.
+                $((x,y_1)\in F_1\lor (x,y_1)\in F_2)$ and
+                    $((x,y_2)\in F_1\lor (x,y_2)\in F_2)$ by \obv{union_iff}.
+                \begin{byCase}
+                    \caseOf{$(x,y_1)\in F_1$ and $(x,y_2)\in F_1$.}
+                        Take $k_1\in\naturals$ such that
+                            $(x,y_1)=(k_1,f(k_1))$ by \auto.
+                        Take $k_2\in\naturals$ such that
+                            $(x,y_2)=(k_2,f(k_2))$ by \auto.
+                        $k_1=k_2$ by
+                            \auto{pair_eq_iff}.
+                        Follows by \auto{pair_eq_iff}.
+                    \caseOf{$(x,y_1)\in F_2$ and $(x,y_2)\in F_2$.}
+                        Follows by \auto{pair_eq_iff}.
+                    \caseOf{$(x,y_1)\in F_1$ and $(x,y_2)\in F_2$.}
+                        Follows by \auto{pair_eq_iff}.
+                    \caseOf{$(x,y_1)\in F_2$ and $(x,y_2)\in F_1$.}
+                        Follows by \auto{pair_eq_iff}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \obv{rightunique}.
+        \end{subproof}
+        $F$ is a function by \auto.
+        Show that $\dom{F}=\Integers$.
+        \begin{subproof}
+            Show that for every $x$ we have
+                $x\in\dom{F}$ iff $x\in\Integers$.
+            \begin{subproof}
+                Fix $x$.
+                Show that if $x\in\dom{F}$, then $x\in\Integers$.
+                \begin{subproof}
+                    Assume $x\in\dom{F}$.
+                    Take $y$ such that $(x,y)\in F$ by \obv{dom_iff}.
+                    $(x,y)\in F_1$ or $(x,y)\in F_2$ by \obv{union_iff}.
+                    Follows by \auto{pair_eq_iff,natural_is_integer,
+                            omega_successor,z_neg_succ_pred}.
+                \end{subproof}
+                Show that if $x\in\Integers$, then $x\in\dom{F}$.
+                \begin{subproof}
+                    Assume $x\in\Integers$.
+                    Take $m\in\naturals$ such that
+                        $x=m$ or
+                        ($m\neq 0$ and $x=\realNeg{m}$) by
+                        \obv{integer_canonical_normal_form}.
+                    \begin{byCase}
+                        \caseOf{$x=m$.}
+                            $(x,f(m))\in F$ by \auto{union_iff}.
+                            Follows by \auto{dom_iff}.
+                        \caseOf{$m\neq 0$ and $x=\realNeg{m}$.}
+                            Take $k\in\naturals$ such that $m=\suc{k}$ by
+                                \obv{natural_zero_or_successor}.
+                            $(x,\identity{\carrier[\ZeroModule{R}]})\in F$ by \auto{union_iff}.
+                            Follows by \auto{dom_iff}.
+                    \end{byCase}
+                \end{subproof}
+                Follows by \auto.
+            \end{subproof}
+            Follows by \obv{setext}.
+        \end{subproof}
+        For every $k\in\naturals$ we have
+            $\apply{F}{k}=f(k)$ and
+            $\apply{F}{\realNeg{\suc{k}}}=
+                \identity{\carrier[\ZeroModule{R}]}$ by \auto{union_iff,function_apply_intro}.
+        Show that for every $n\in\Integers$ we have
+            $\apply{F}{n}\in\CatHom{A}{\CochainAt{E_1}{n}}{\CochainAt{E_2}{n}}$
+            and $\CatComp{A}{\CochainD{E_2}{n}}{\apply{F}{n}}=
+                \CatComp{A}{\apply{F}{\ZSucc{n}}}{\CochainD{E_1}{n}}$.
+        \begin{subproof}
+            Fix $n\in\Integers$.
+            Take $m\in\naturals$ such that
+                $n=m$ or
+                ($m\neq 0$ and $n=\realNeg{m}$) by
+                \obv{integer_canonical_normal_form}.
+            \begin{byCase}
+                \caseOf{$n=m$.}
+                    $\ZSucc{n}=\suc{m}$ by \obv{z_succ_natural}.
+                    $\CochainAt{E_1}{n}=K_1(m)$ and $\CochainAt{E_2}{n}=K_2(m)$ and
+                        $\CochainAt{E_1}{\ZSucc{n}}=K_1(\suc{m})$ and
+                        $\CochainAt{E_2}{\ZSucc{n}}=K_2(\suc{m})$ and
+                        $\CochainD{E_1}{n}=d_1(m)$ and $\CochainD{E_2}{n}=d_2(m)$ by
+                        \auto{cohom_z_complex_props,omega_successor}.
+                    $\apply{F}{n}=f(m)$ and $\apply{F}{\ZSucc{n}}=f(\suc{m})$ by
+                        \auto{omega_successor}.
+                    Follows by \auto{mod_cat_ops,mod_cat_fields,omega_successor}.
+                \caseOf{$m\neq 0$ and $n=\realNeg{m}$.}
+                    Take $k\in\naturals$ such that $m=\suc{k}$ by \obv{natural_zero_or_successor}.
+                    $\CochainAt{E_1}{n}=\ZeroModule{R}$ and $\CochainAt{E_2}{n}=\ZeroModule{R}$ and
+                        $\apply{F}{n}=\CatId{A}{\ZeroModule{R}}$ by
+                        \auto{cohom_z_complex_props,mod_cat_ops,mod_cat_fields}.
+                    \begin{byCase}
+                        \caseOf{$k=0$.}
+                            $n=\realNeg{1}$ and
+                                $\ZSucc{n}=0$ by
+                                \auto{z_neg_succ_pred}.
+                            $\CochainAt{E_1}{\ZSucc{n}}=K_1(0)$ and
+                                $\CochainAt{E_2}{\ZSucc{n}}=K_2(0)$ by
+                                \auto{cohom_z_complex_props,omega_empty}.
+                            $\apply{F}{\ZSucc{n}}=f(0)$ by \auto{omega_empty}.
+                            $f(0)\in\CatHom{A}{K_1(0)}{K_2(0)}$ by
+                                \auto{mod_cat_ops,mod_cat_fields,omega_empty}.
+                            $\CochainD{E_1}{n}=
+                                    \carrier[\ZeroModule{R}]\times
+                                        \{\vectorZero[K_1(0)]\}$ and $\CochainD{E_2}{n}=
+                                    \carrier[\ZeroModule{R}]\times
+                                        \{\vectorZero[K_2(0)]\}$ by \auto{cohom_z_complex_props}.
+                            $\CochainD{E_1}{n}=\MorZero{A}{\ZeroModule{R}}{K_1(0)}$
+                                and $\CochainD{E_2}{n}=\MorZero{A}{\ZeroModule{R}}{K_2(0)}$
+                                by \auto{mod_cat_ops,mod_cat_fields,omega_empty}.
+                            Follows by \auto{cat_id_mem,cat_comp_id,cat_comp_zero_right,
+                                    mor_zero_mem_any,mod_cat_fields, preadditive_is_category}.
+                        \caseOf{$k\neq 0$.}
+                            Take $r\in\naturals$ such that $k=\suc{r}$ by
+                                \obv{natural_zero_or_successor}.
+                            $n=\realNeg{\natPlusTwo{r}}$ and
+                                $\ZSucc{n}=\realNeg{\suc{r}}$
+                                by \auto{z_neg_succ_pred,omega_successor}.
+                            $\CochainAt{E_1}{\ZSucc{n}}=\ZeroModule{R}$ and
+                                $\CochainAt{E_2}{\ZSucc{n}}=\ZeroModule{R}$ and $\CochainD{E_1}{n}=
+                                    \carrier[\ZeroModule{R}]\times
+                                        \{\vectorZero[\ZeroModule{R}]\}$ and $\CochainD{E_2}{n}=
+                                    \carrier[\ZeroModule{R}]\times
+                                        \{\vectorZero[\ZeroModule{R}]\}$ by
+                                \auto{cohom_z_complex_props}.
+                            $\apply{F}{\ZSucc{n}}=\CatId{A}{\ZeroModule{R}}$ and
+                                $\CochainD{E_1}{n}=
+                                    \MorZero{A}{\ZeroModule{R}}{\ZeroModule{R}}$
+                                and $\CochainD{E_2}{n}=
+                                    \MorZero{A}{\ZeroModule{R}}{\ZeroModule{R}}$
+                                by \auto{mod_cat_ops,mod_cat_fields, zero_module_is_module}.
+                            Follows by \auto{cat_id_mem,cat_comp_id,cat_id_comp,
+                                    mor_zero_mem_any,mod_cat_fields, preadditive_is_category}.
+                    \end{byCase}
+            \end{byCase}
+        \end{subproof}
+        $F$ is a cochain map from $E_1$ to $E_2$ in $A$ by \auto{is_cochain_map}.
+        Follows by \auto.
+    \end{subproof}
+\end{proof}
+
+\begin{theorem}[Cochain homotopies in the module category]\label{cohom_z_homotopy_props}
+    Let $R$ be a ring.
+    Suppose $U$ is a module universe over $R$.
+    Let $A=\ModCat{U}{R}$.
+    Suppose $K_1$ is a function on $\naturals$ and $d_1$ is a function on $\naturals$
+        and $K_2$ is a function on $\naturals$ and $d_2$ is a function on $\naturals$.
+    Suppose for every $k\in\naturals$ we have
+    \begin{enumerate}
+        \item $K_1(k)\in\ModCatObj{U}{R}$
+        \item $K_2(k)\in\ModCatObj{U}{R}$
+        \item $d_1(k)$ is a linear map from $K_1(k)$ to $K_1(\suc{k})$ over $R$
+        \item $d_2(k)$ is a linear map from $K_2(k)$ to $K_2(\suc{k})$ over $R$
+    \end{enumerate}.
+    Suppose for every $k\in\naturals$ we have
+        (for every $x\in\carrier[K_1(k)]$ we have
+            $\apply{d_1(\suc{k})}{\apply{d_1(k)}{x}}=\vectorZero[K_1(\natPlusTwo{k})]$)
+        and (for every $x\in\carrier[K_2(k)]$ we have
+            $\apply{d_2(\suc{k})}{\apply{d_2(k)}{x}}=\vectorZero[K_2(\natPlusTwo{k})]$).
+    Let $E_1=\CohomZComplex{R}{K_1}{d_1}$ and $E_2=\CohomZComplex{R}{K_2}{d_2}$.
+    Suppose $\CohomZMap{R}{f}$ is a cochain map from $E_1$ to $E_2$ in $A$ and
+        $\CohomZMap{R}{g}$ is a cochain map from $E_1$ to $E_2$ in $A$.
+    Suppose $f$ is a function on $\naturals$ and $g$ is a function on $\naturals$
+        and $s$ is a function on $\naturals$.
+    Suppose for every $k\in\naturals$ we have
+        $s(k)$ is a linear map from $K_1(\suc{k})$ to $K_2(k)$ over $R$.
+    Suppose for every $x\in\carrier[K_1(0)]$ we have
+        $\apply{f(0)}{x}-_{K_2(0)}\apply{g(0)}{x}=
+            \apply{s(0)}{\apply{d_1(0)}{x}}$.
+    Suppose for every $k\in\naturals$ we have
+        for every $x\in\carrier[K_1(\suc{k})]$ we have
+            $\apply{f(\suc{k})}{x}-_{K_2(\suc{k})}\apply{g(\suc{k})}{x}=
+                \vectorAdd[K_2(\suc{k})](
+                    \apply{d_2(k)}{\apply{s(k)}{x}},
+                    \apply{s(\suc{k})}{\apply{d_1(\suc{k})}{x}})$.
+    Then $\CohomZHomotopy{R}{K_1}{s}$ is a cochain homotopy from
+        $\CohomZMap{R}{f}$ to $\CohomZMap{R}{g}$ between $E_1$ and $E_2$ in $A$.
+\end{theorem}
+\begin{proof}
+    $A$ is an abelian category and $A$ is a preadditive category by
+        \obv{mod_cat_abelian_class,abelian_is_additive, additive_is_preadditive}.
+    $\ZeroModule{R}\in\ModCatObj{U}{R}$ by
+        \auto{module_universe,zero_module_is_module,mod_cat_obj, logical_separation_iff}.
+    $0\in\naturals$ and $1\in\naturals$ by \obv{omega_empty,omega_successor}.
+    $E_1$ is a cochain complex in $A$ and $E_2$ is a cochain complex in $A$ by
+        \obv{cohom_z_complex_props}.
+    For every $k\in\naturals$ we have $\CochainAt{E_1}{k}=K_1(k)$ and
+        $\CochainAt{E_1}{\realNeg{\suc{k}}}=\ZeroModule{R}$ and
+        $\CochainD{E_1}{k}=d_1(k)$ by \obv{cohom_z_complex_props}.
+    For every $k\in\naturals$ we have $\CochainAt{E_2}{k}=K_2(k)$ and
+        $\CochainAt{E_2}{\realNeg{\suc{k}}}=\ZeroModule{R}$ and
+        $\CochainD{E_2}{k}=d_2(k)$ by \obv{cohom_z_complex_props}.
+    Let $S=\CohomZHomotopy{R}{K_1}{s}$.
+    Let $S_1=\repl{\naturals}{\fun{k:\Set}{(\suc{k},s(k))}}$,
+        $S_2=\{(0,\carrier[K_1(0)]\times\{\vectorZero[\ZeroModule{R}]\})\}$, and
+        $S_3=\repl{\naturals}{\fun{k:\Set}{
+            (\realNeg{\suc{k}},
+             \carrier[\ZeroModule{R}]\times\{\vectorZero[\ZeroModule{R}]\})}}$.
+    $S=(S_1\union S_2)\union S_3$ by \obv{cohom_z_homotopy}.
+    $S$ is a relation by \auto{relation,union_iff,singleton_iff,logical_replacement_iff}.
+    For all $k,j\in\naturals$ we have
+        $\suc{k}\neq 0$ and
+        $\realNeg{\suc{k}}\neq 0$ and
+        $\suc{k}\neq\realNeg{\suc{j}}$ by
+        \auto{omega_successor,suc_neq_emptyset,
+            real_neg_zero,integer_normal_form_signs_disjoint,
+            integer_negative_normal_form_injective}.
+    Show that $S$ is right-unique.
+    \begin{subproof}
+        Show that for all $x,y_1,y_2$ such that $(x,y_1)\in S$ and
+            $(x,y_2)\in S$ we have $y_1=y_2$.
+        \begin{subproof}
+            Fix $x,y_1,y_2$.
+            Assume $(x,y_1)\in S$ and $(x,y_2)\in S$.
+            $((x,y_1)\in S_1\lor (x,y_1)\in S_2\lor (x,y_1)\in S_3)$ and
+                $((x,y_2)\in S_1\lor (x,y_2)\in S_2\lor (x,y_2)\in S_3)$ by \obv{union_iff}.
+            \begin{byCase}
+                \caseOf{$(x,y_1)\in S_1$ and $(x,y_2)\in S_1$.}
+                    Take $k_1\in\naturals$ such that
+                        $(x,y_1)=(\suc{k_1},s(k_1))$ by \auto.
+                    Take $k_2\in\naturals$ such that
+                        $(x,y_2)=(\suc{k_2},s(k_2))$ by \auto.
+                    $\suc{k_1}=\suc{k_2}$ by \auto{pair_eq_iff,omega_successor}.
+                    $k_1=k_2$ by \auto{suc_injective,natural_number_is_ordinal}.
+                    Follows by \auto{pair_eq_iff}.
+                \caseOf{$(x,y_1)\in S_2$ and $(x,y_2)\in S_2$.}
+                    Follows by \auto{singleton_iff,pair_eq_iff}.
+                \caseOf{$(x,y_1)\in S_3$ and $(x,y_2)\in S_3$.}
+                    Follows by \auto{pair_eq_iff}.
+                \caseOf{$(x,y_1)\in S_1$ and $(x,y_2)\in S_2$.}
+                    Follows by \auto{singleton_iff,pair_eq_iff}.
+                \caseOf{$(x,y_1)\in S_2$ and $(x,y_2)\in S_1$.}
+                    Follows by \auto{singleton_iff,pair_eq_iff}.
+                \caseOf{$(x,y_1)\in S_1$ and $(x,y_2)\in S_3$.}
+                    Follows by \auto{pair_eq_iff}.
+                \caseOf{$(x,y_1)\in S_3$ and $(x,y_2)\in S_1$.}
+                    Follows by \auto{pair_eq_iff}.
+                \caseOf{$(x,y_1)\in S_2$ and $(x,y_2)\in S_3$.}
+                    Follows by \auto{singleton_iff,pair_eq_iff}.
+                \caseOf{$(x,y_1)\in S_3$ and $(x,y_2)\in S_2$.}
+                    Follows by \auto{singleton_iff,pair_eq_iff}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \obv{rightunique}.
+    \end{subproof}
+    $S$ is a function by \auto.
+    Show that $\dom{S}=\Integers$.
+    \begin{subproof}
+        Show that for every $x$ we have
+            $x\in\dom{S}$ iff $x\in\Integers$.
+        \begin{subproof}
+            Fix $x$.
+            Show that if $x\in\dom{S}$, then $x\in\Integers$.
+            \begin{subproof}
+                Assume $x\in\dom{S}$.
+                Take $y$ such that $(x,y)\in S$ by \obv{dom_iff}.
+                $(x,y)\in S_1$ or $(x,y)\in S_2$ or $(x,y)\in S_3$ by \obv{union_iff}.
+                Follows by \auto{pair_eq_iff,singleton_iff,integer_zero,
+                        natural_is_integer,omega_successor, z_neg_succ_pred}.
+            \end{subproof}
+            Show that if $x\in\Integers$, then $x\in\dom{S}$.
+            \begin{subproof}
+                Assume $x\in\Integers$.
+                Take $m\in\naturals$ such that
+                    $x=m$ or
+                    ($m\neq 0$ and $x=\realNeg{m}$) by
+                    \obv{integer_canonical_normal_form}.
+                \begin{byCase}
+                    \caseOf{$x=m$ and $m=0$.}
+                        $x=0$ by \auto.
+                        $(x,\carrier[K_1(0)]\times\{\vectorZero[\ZeroModule{R}]\})\in S$
+                            by \auto{union_iff,singleton_iff}.
+                        Follows by \auto{dom_iff}.
+                    \caseOf{$x=m$ and $m\neq 0$.}
+                        Take $k\in\naturals$ such that $m=\suc{k}$ by
+                            \obv{natural_zero_or_successor}.
+                        $(x,s(k))\in S$ by \auto{union_iff}.
+                        Follows by \auto{dom_iff}.
+                    \caseOf{$m\neq 0$ and $x=\realNeg{m}$.}
+                        Take $k\in\naturals$ such that $m=\suc{k}$ by
+                            \obv{natural_zero_or_successor}.
+                        $(x,\carrier[\ZeroModule{R}]\times
+                            \{\vectorZero[\ZeroModule{R}]\})\in S$ by \auto{union_iff}.
+                        Follows by \auto{dom_iff}.
+                \end{byCase}
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{setext}.
+    \end{subproof}
+    For every $k\in\naturals$ we have
+        $\apply{S}{\suc{k}}=s(k)$ and
+        $\apply{S}{\realNeg{\suc{k}}}=
+            \carrier[\ZeroModule{R}]\times\{\vectorZero[\ZeroModule{R}]\}$ and
+        $\apply{S}{0}=
+            \carrier[K_1(0)]\times\{\vectorZero[\ZeroModule{R}]\}$ by
+        \auto{union_iff,singleton_iff,function_apply_intro}.
+    Show that for every $n\in\Integers$ we have
+        $\apply{S}{n}\in
+            \CatHom{A}{\CochainAt{E_1}{n}}{\CochainAt{E_2}{\ZPred{n}}}$ and
+        $\MorSub{A}{\CochainAt{E_1}{n}}{\CochainAt{E_2}{n}}{
+            \apply{\CohomZMap{R}{f}}{n}}{\apply{\CohomZMap{R}{g}}{n}}=
+            \MorAdd{A}{\CochainAt{E_1}{n}}{\CochainAt{E_2}{n}}{
+                \CatComp{A}{\CochainD{E_2}{\ZPred{n}}}{\apply{S}{n}}}{
+                \CatComp{A}{\apply{S}{\ZSucc{n}}}{\CochainD{E_1}{n}}}$.
+    \begin{subproof}
+        Fix $n\in\Integers$.
+        Take $m\in\naturals$ such that
+            $n=m$ or
+            ($m\neq 0$ and $n=\realNeg{m}$) by
+            \obv{integer_canonical_normal_form}.
+        \begin{byCase}
+            \caseOf{$n=m$ and $m=0$.}
+                $n=0=0$ and
+                    $\ZPred{n}=\realNeg{1}$ and
+                    $\ZSucc{n}=1$ by
+                    \auto{z_neg_succ_pred,z_succ_natural}.
+                $\CochainAt{E_1}{n}=K_1(0)$ and $\CochainAt{E_2}{n}=K_2(0)$ and
+                    $\CochainAt{E_2}{\ZPred{n}}=\ZeroModule{R}$ and
+                    $\CochainAt{E_1}{\ZSucc{n}}=K_1(1)$ by \auto{cohom_z_complex_props}.
+                $\CochainD{E_2}{\ZPred{n}}=\carrier[\ZeroModule{R}]\times\{\vectorZero[K_2(0)]\}$ by
+                    \auto{cohom_z_complex_props}.
+                $K_1(0),K_2(0)\in\ModCatObj{U}{R}$ by \auto.
+                $\CochainD{E_1}{n}=d_1(0)$ and $\CochainD{E_2}{\ZPred{n}}=
+                        \MorZero{A}{\ZeroModule{R}}{K_2(0)}$ and
+                    $\apply{S}{n}=\MorZero{A}{K_1(0)}{\ZeroModule{R}}$ and
+                    $\apply{S}{\ZSucc{n}}=s(0)$ by
+                    \auto{mod_cat_ops}.
+                $\apply{\CohomZMap{R}{f}}{n}=f(0)$ and $\apply{\CohomZMap{R}{g}}{n}=g(0)$ by
+                    \auto{cohom_z_map,union_iff,function_apply_intro, is_cochain_map}.
+                $\apply{S}{n}\in\CatHom{A}{K_1(0)}{\ZeroModule{R}}$ and
+                    $\CatComp{A}{\CochainD{E_2}{\ZPred{n}}}{\apply{S}{n}}=
+                        \MorZero{A}{K_1(0)}{K_2(0)}$ by
+                    \auto{mor_zero_mem_any,cat_comp_zero_left,mod_cat_fields,
+                        preadditive_is_category}.
+                $d_1(0)\in\CatHom{A}{K_1(0)}{K_1(1)}$ and $s(0)\in\CatHom{A}{K_1(1)}{K_2(0)}$ and
+                    $f(0),g(0)\in\CatHom{A}{K_1(0)}{K_2(0)}$ and
+                    $\CatComp{A}{s(0)}{d_1(0)}\in\CatHom{A}{K_1(0)}{K_2(0)}$ by
+                    \auto{is_cochain_map,mod_cat_ops,mod_cat_fields,
+                        cat_comp_mem,preadditive_is_category}.
+                Let $L=\MorSub{A}{K_1(0)}{K_2(0)}{f(0)}{g(0)}$ and $R_0=\MorAdd{A}{K_1(0)}{K_2(0)}{
+                        \MorZero{A}{K_1(0)}{K_2(0)}}{
+                        \CatComp{A}{s(0)}{d_1(0)}}$.
+                $R_0=\CatComp{A}{s(0)}{d_1(0)}=s(0)\circ d_1(0)$ by
+                    \auto{mor_add_laws,mod_cat_ops,mod_cat_fields}.
+                $L\in\funs{\carrier[K_1(0)]}{\carrier[K_2(0)]}$ and
+                    $R_0\in\funs{\carrier[K_1(0)]}{\carrier[K_2(0)]}$ by
+                    \auto{mor_sub,mor_group_mem,mod_cat_ops,mod_cat_fields, linear_map_type}.
+                Show that for every $x\in\carrier[K_1(0)]$ we have $L(x)=R_0(x)$.
+                \begin{subproof}
+                    Fix $x\in\carrier[K_1(0)]$.
+                    $L(x)=\apply{f(0)}{x}-_{K_2(0)}\apply{g(0)}{x}$ by
+                        \auto{mor_sub,mor_group_mem,mod_cat_ops,mod_cat_fields}.
+                    $R_0(x)=\apply{s(0)}{\apply{d_1(0)}{x}}$ by
+                        \auto{linear_map_composition_apply,mod_cat_ops, mod_cat_fields}.
+                    Follows by \auto.
+                \end{subproof}
+                $L=R_0$ by \obv{typed_functions_equal_from_agreement}.
+                Follows by \auto.
+            \caseOf{$n=m$ and $m\neq 0$.}
+                Take $k\in\naturals$ such that $m=\suc{k}$ by \obv{natural_zero_or_successor}.
+                $n=\suc{k}$ and $\ZPred{n}=k$ and
+                    $\ZSucc{n}=\natPlusTwo{k}$ by
+                    \auto{z_succ_natural,z_succ_pred_laws,omega_successor}.
+                $\suc{k},\natPlusTwo{k}\in\naturals$ by notion.
+                $K_1(\suc{k}),K_2(\suc{k}),K_1(\natPlusTwo{k}),K_2(k)\in\ModCatObj{U}{R}$ by \auto.
+                $\CochainAt{E_1}{n}=K_1(\suc{k})$ and $\CochainAt{E_2}{n}=K_2(\suc{k})$ and
+                    $\CochainAt{E_2}{\ZPred{n}}=K_2(k)$ and
+                    $\CochainAt{E_1}{\ZSucc{n}}=K_1(\natPlusTwo{k})$ by
+                    \auto.
+                $\CochainD{E_1}{n}=d_1(\suc{k})$ and $\CochainD{E_2}{\ZPred{n}}=d_2(k)$ and
+                    $\apply{S}{n}=s(k)$ and $\apply{S}{\ZSucc{n}}=s(\suc{k})$ by
+                    \auto.
+                $\apply{\CohomZMap{R}{f}}{n}=f(\suc{k})$ and
+                    $\apply{\CohomZMap{R}{g}}{n}=g(\suc{k})$ by
+                    \auto{cohom_z_map,union_iff,function_apply_intro,
+                        is_cochain_map,omega_successor}.
+                $\apply{S}{n}\in\CatHom{A}{K_1(\suc{k})}{K_2(k)}$ and $\apply{S}{\ZSucc{n}}\in
+                        \CatHom{A}{K_1(\natPlusTwo{k})}{K_2(\suc{k})}$ and
+                    $d_1(\suc{k})\in\CatHom{A}{K_1(\suc{k})}{K_1(\natPlusTwo{k})}$
+                    and $d_2(k)\in\CatHom{A}{K_2(k)}{K_2(\suc{k})}$ and $f(\suc{k}),g(\suc{k})\in
+                        \CatHom{A}{K_1(\suc{k})}{K_2(\suc{k})}$ by
+                    \auto{is_cochain_map,mod_cat_ops,mod_cat_fields, omega_successor}.
+                Let $L=\MorSub{A}{K_1(\suc{k})}{K_2(\suc{k})}{f(\suc{k})}{
+                    g(\suc{k})}$ and $R_0=\MorAdd{A}{K_1(\suc{k})}{K_2(\suc{k})}{
+                        \CatComp{A}{d_2(k)}{s(k)}}{
+                        \CatComp{A}{s(\suc{k})}{d_1(\suc{k})}}$.
+                $\CatComp{A}{d_2(k)}{s(k)}\in
+                        \CatHom{A}{K_1(\suc{k})}{K_2(\suc{k})}$ and
+                    $\CatComp{A}{s(\suc{k})}{d_1(\suc{k})}\in
+                        \CatHom{A}{K_1(\suc{k})}{K_2(\suc{k})}$ by
+                    \auto{cat_comp_mem,mod_cat_fields,preadditive_is_category, omega_successor}.
+                $L\in\CatHom{A}{K_1(\suc{k})}{K_2(\suc{k})}$ and
+                    $R_0\in\CatHom{A}{K_1(\suc{k})}{K_2(\suc{k})}$ by
+                    \auto{mor_sub,mor_group_mem,mod_cat_fields,omega_successor}.
+                $L\in\funs{\carrier[K_1(\suc{k})]}{\carrier[K_2(\suc{k})]}$ and
+                    $R_0\in\funs{\carrier[K_1(\suc{k})]}{\carrier[K_2(\suc{k})]}$
+                    by \auto{mod_cat_ops,mod_cat_fields,linear_map_type, omega_successor}.
+                Show that for every $x\in\carrier[K_1(\suc{k})]$ we have
+                    $L(x)=R_0(x)$.
+                \begin{subproof}
+                    Fix $x\in\carrier[K_1(\suc{k})]$.
+                    Let $M=K_1(\suc{k})$ and $N=K_2(\suc{k})$.
+                    Let $g_0=\MorNeg{A}{M}{N}{g(\suc{k})}$.
+                    $g_0\in\CatHom{A}{M}{N}$ by \auto{mor_group_mem,mod_cat_fields}.
+                    $L=\MorAdd{A}{M}{N}{f(\suc{k})}{g_0}$ by \obv{mor_sub}.
+                    $L(x)=\vectorAdd[N](\apply{f(\suc{k})}{x},g_0(x))$ and
+                        $g_0(x)=\vectorNeg[N](\apply{g(\suc{k})}{x})$ by \auto{mod_cat_ops}.
+                    $L(x)=\apply{f(\suc{k})}{x}-_{K_2(\suc{k})}\apply{g(\suc{k})}{x}$
+                        by \auto.
+                    Let $v=\CatComp{A}{d_2(k)}{s(k)}$ and
+                        $w=\CatComp{A}{s(\suc{k})}{d_1(\suc{k})}$.
+                    $R_0(x)=\vectorAdd[N](v(x),w(x))$ by \auto{mod_cat_ops}.
+                    $v=d_2(k)\circ s(k)$ and $w=s(\suc{k})\circ d_1(\suc{k})$ by
+                        \auto{mod_cat_ops}.
+                    $R_0(x)=\vectorAdd[K_2(\suc{k})](
+                        \apply{d_2(k)}{\apply{s(k)}{x}},
+                        \apply{s(\suc{k})}{\apply{d_1(\suc{k})}{x}})$ by
+                        \auto{linear_map_composition_apply,omega_successor}.
+                    Follows by \auto.
+                \end{subproof}
+                $L=R_0$ by \obv{typed_functions_equal_from_agreement}.
+                Follows by \auto.
+            \caseOf{$m\neq 0$ and $n=\realNeg{m}$.}
+                Take $k\in\naturals$ such that $m=\suc{k}$ by \obv{natural_zero_or_successor}.
+                $n=\realNeg{\suc{k}}$ and
+                    $\ZPred{n}=\realNeg{\natPlusTwo{k}}$ by
+                    \auto{z_neg_succ_pred,omega_successor}.
+                $\suc{k}\in\naturals$ by notion.
+                $\CochainAt{E_1}{n}=\ZeroModule{R}$ and $\CochainAt{E_2}{n}=\ZeroModule{R}$ and
+                    $\CochainAt{E_2}{\ZPred{n}}=\ZeroModule{R}$ by
+                    \auto.
+                $\apply{S}{n}=\carrier[\ZeroModule{R}]\times
+                    \{\vectorZero[\ZeroModule{R}]\}$ by \auto.
+                $\apply{S}{n}=\MorZero{A}{\ZeroModule{R}}{\ZeroModule{R}}$ by
+                    \auto{mod_cat_ops,mod_cat_fields,zero_module_is_module}.
+                $\apply{S}{n}\in\CatHom{A}{\ZeroModule{R}}{\ZeroModule{R}}$ by
+                    \auto{mor_zero_mem_any,mod_cat_fields}.
+                $\ZeroModule{R}$ is a zero object in $A$ and
+                    $\ZeroModule{R}$ is a terminal object in $A$ by
+                    \obv{mod_cat_is_additive,is_zero_object}.
+                $\apply{\CohomZMap{R}{f}}{n}\in
+                        \CatHom{A}{\ZeroModule{R}}{\ZeroModule{R}}$ and
+                    $\apply{\CohomZMap{R}{g}}{n}\in
+                        \CatHom{A}{\ZeroModule{R}}{\ZeroModule{R}}$ and
+                    $\CochainD{E_2}{\ZPred{n}}\in
+                        \CatHom{A}{\ZeroModule{R}}{\ZeroModule{R}}$ and $\CochainD{E_1}{n}\in
+                        \CatHom{A}{\ZeroModule{R}}{\CochainAt{E_1}{\ZSucc{n}}}$
+                    by \auto{is_cochain_map,cochain_complex_props, z_succ_pred_laws}.
+                Show that
+                    $\apply{S}{\ZSucc{n}}\in
+                        \CatHom{A}{\CochainAt{E_1}{\ZSucc{n}}}{\ZeroModule{R}}$.
+                \begin{subproof}
+                    \begin{byCase}
+                        \caseOf{$k=0$.}
+                            $\ZSucc{n}=0=0$ by
+                                \auto{z_neg_succ_pred}.
+                            $\CochainAt{E_1}{\ZSucc{n}}=K_1(0)$ and $\apply{S}{\ZSucc{n}}=
+                                    \MorZero{A}{K_1(0)}{\ZeroModule{R}}$ by
+                                \auto{cohom_z_complex_props,mod_cat_ops, mod_cat_fields}.
+                            Follows by \auto{mor_zero_mem_any,mod_cat_fields}.
+                        \caseOf{$k\neq 0$.}
+                            Take $r\in\naturals$ such that $k=\suc{r}$ by
+                                \obv{natural_zero_or_successor}.
+                            $\ZSucc{n}=\realNeg{\suc{r}}$ by
+                                \auto{z_neg_succ_pred,omega_successor}.
+                            $\CochainAt{E_1}{\ZSucc{n}}=\ZeroModule{R}$ by
+                                \auto{cohom_z_complex_props}.
+                            $\apply{S}{\ZSucc{n}}=\carrier[\ZeroModule{R}]\times
+                                \{\vectorZero[\ZeroModule{R}]\}$ by \auto.
+                            $\apply{S}{\ZSucc{n}}=
+                                \MorZero{A}{\ZeroModule{R}}{\ZeroModule{R}}$ by
+                                \auto{mod_cat_ops,mod_cat_fields, zero_module_is_module}.
+                            Follows by \auto{mor_zero_mem_any,mod_cat_fields}.
+                    \end{byCase}
+                \end{subproof}
+                $\CochainAt{E_1}{\ZSucc{n}}\in\catObj[A]$ by
+                    \auto{cochain_complex_props,z_succ_pred_laws}.
+                $\CatComp{A}{\CochainD{E_2}{\ZPred{n}}}{\apply{S}{n}}\in
+                        \CatHom{A}{\ZeroModule{R}}{\ZeroModule{R}}$ and
+                    $\CatComp{A}{\apply{S}{\ZSucc{n}}}{\CochainD{E_1}{n}}\in
+                        \CatHom{A}{\ZeroModule{R}}{\ZeroModule{R}}$ by
+                    \auto{cat_comp_mem,mod_cat_fields,preadditive_is_category}.
+                $\MorSub{A}{\ZeroModule{R}}{\ZeroModule{R}}{
+                        \apply{\CohomZMap{R}{f}}{n}}{
+                        \apply{\CohomZMap{R}{g}}{n}}\in
+                        \CatHom{A}{\ZeroModule{R}}{\ZeroModule{R}}$ and
+                    $\MorAdd{A}{\ZeroModule{R}}{\ZeroModule{R}}{
+                        \CatComp{A}{\CochainD{E_2}{\ZPred{n}}}{\apply{S}{n}}}{
+                        \CatComp{A}{\apply{S}{\ZSucc{n}}}{\CochainD{E_1}{n}}}\in
+                        \CatHom{A}{\ZeroModule{R}}{\ZeroModule{R}}$ by
+                    \auto{mor_sub,mor_group_mem,mod_cat_fields}.
+                Follows by \auto{cat_terminal_obj,mod_cat_fields}.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{is_cochain_homotopy}.
+\end{proof}
+
+\subsection{Singular cochains, coboundary, and singular cohomology}
+
+\begin{definition}[Singular cochain module]\label{singular_cochain_module}
+    % @doc singular `n`-cochain `ℤ`-module `C^n(X; G) = Hom_ℤ(C_n(X), G)`
+    % @render C^{#2}(#1;#3)
+    $\SingularCochainModule{X}{n}{G}=
+        \InducedSubmodule{\IntegerRing}{
+            \ProductModule{\IntegerRing}{\carrier[\SingularChainModule{X}{n}]}{
+                \carrier[\SingularChainModule{X}{n}]\times\{G\}}}{
+            \{f\in\funs{\carrier[\SingularChainModule{X}{n}]}{\carrier[G]}\mid
+                \text{$f$ is a linear map from $\SingularChainModule{X}{n}$ to
+                    $G$ over $\IntegerRing$}\}}$.
+\end{definition}
+
+\begin{lemma}[Singular cochain module as Hom module]\label{singular_cochain_module_eq_hom}
+    Let $X$ be a topological space, $n\in\naturals$, and $G$ be a left module
+        over $\IntegerRing$.
+    Suppose $\SingularChainModule{X}{n}$ is a left module over $\IntegerRing$.
+    Then $\SingularCochainModule{X}{n}{G}=
+        \HomModule{\IntegerRing}{\SingularChainModule{X}{n}}{G}$.
+\end{lemma}
+\begin{proof}
+    $\IntegerRing$ is a ring by \obv{integer_ring_is_ring}.
+    Let $C=\SingularChainModule{X}{n}$.
+    Let $P=\ProductModule{\IntegerRing}{\carrier[C]}{\carrier[C]\times\{G\}}$.
+    Let $S=\{f\in\funs{\carrier[C]}{\carrier[G]}\mid
+        \text{$f$ is a linear map from $C$ to $G$ over $\IntegerRing$}\}$.
+    $S=\linearMapSet{\IntegerRing}{C}{G}$ by \obv{linear_map_set}.
+    $\SingularCochainModule{X}{n}{G}=\InducedSubmodule{\IntegerRing}{P}{S}$ by
+        \obv{singular_cochain_module}.
+    $\HomModule{\IntegerRing}{C}{G}=\InducedSubmodule{\IntegerRing}{P}{
+        \linearMapSet{\IntegerRing}{C}{G}}$ by \obv{hom_module}.
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Singular coboundary operator]\label{singular_coboundary}
+    % @doc singular coboundary homomorphism `δ^n : C^n(X; G) -> C^{n+1}(X; G)` given by precomposition with `∂_{n+1}`
+    % @render \delta^{#2}_{#1,#3}
+    $\SingularCoboundary{X}{n}{G}=
+        \HomPrecomp{\IntegerRing}{
+            \SingularChainModule{X}{\suc{n}}}{
+            \SingularChainModule{X}{n}}{G}{
+            \SingularBoundarySuc{X}{n}}$.
+\end{definition}
+
+\begin{definition}[Singular cochain complex of a topological space]\label{singular_cochain_complex}
+    % @doc `ℤ`-graded cochain complex in `\ModCat{U}{\IntegerRing}` representing the singular cochain complex `C^•(X; G)`
+    % @render C^{•}(#1;#2)
+    $\SingularCochainComplex{X}{G}=
+        \CohomZComplex{\IntegerRing}{
+            \graphOnDomainOp{\naturals}{k}{
+                \SingularCochainModule{X}{k}{G}}}{
+            \graphOnDomainOp{\naturals}{k}{
+                \SingularCoboundary{X}{k}{G}}}$.
+\end{definition}
+
+\begin{definition}[Singular cohomology with coefficients]\label{singular_cohomology}
+    % @doc `n`-th singular cohomology `ℤ`-module `H^n(X; G) = ker(δ^n) / im(δ^{n-1})`
+    % @render \mathrm{H}^{#2}(#1;#3)
+    $\SingularCohomology{X}{n}{G}=
+        \ModComplexCohom{\IntegerRing}{
+            \choice{\{M\in\{\ZeroModule{\IntegerRing}\}\union
+                \repl{\naturals}{\fun{k:\Set}{\SingularCochainModule{X}{k}{G}}}\mid
+                \text{($n=0$ and $M=\ZeroModule{\IntegerRing}$) or
+                (there exists $k\in\naturals$ such that $n=\suc{k}$ and
+                    $M=\SingularCochainModule{X}{k}{G}$)}\}}}{
+            \SingularCochainModule{X}{n}{G}}{
+            \SingularCochainModule{X}{\suc{n}}{G}}{
+            \choice{\{h\in
+                \{\carrier[\ZeroModule{\IntegerRing}]\times
+                    \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}\}\union
+                \repl{\naturals}{\fun{k:\Set}{\SingularCoboundary{X}{k}{G}}}\mid
+                \text{($n=0$ and $h=\carrier[\ZeroModule{\IntegerRing}]\times
+                        \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}$) or
+                (there exists $k\in\naturals$ such that $n=\suc{k}$ and
+                    $h=\SingularCoboundary{X}{k}{G}$)}\}}}{
+            \SingularCoboundary{X}{n}{G}}$.
+\end{definition}
+
+\begin{proposition}[Linearity and square-zero law for the singular coboundary]\label{singular_coboundary_props}
+    Let $X$ be a topological space, $n\in\naturals$, and $G$ be a left module
+        over $\IntegerRing$.
+    Then
+    \begin{enumerate}
+        \item $\SingularCochainModule{X}{n}{G}$ is an exact left module over $\IntegerRing$
+        \item $\SingularCoboundary{X}{n}{G}$ is a linear map from $\SingularCochainModule{X}{n}{G}$ to
+            $\SingularCochainModule{X}{\suc{n}}{G}$ over $\IntegerRing$
+        \item for every $\phi\in\carrier[\SingularCochainModule{X}{n}{G}]$ we have
+            $\apply{\SingularCoboundary{X}{n}{G}}{\phi}=
+                \phi\circ\SingularBoundarySuc{X}{n}$
+        \item for every $\phi\in\carrier[\SingularCochainModule{X}{n}{G}]$ we have
+            $\apply{\SingularCoboundary{X}{\suc{n}}{G}}{
+                \apply{\SingularCoboundary{X}{n}{G}}{\phi}}=
+                \vectorZero[\SingularCochainModule{X}{\natPlusTwo{n}}{G}]$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\IntegerRing$ is a commutative ring and $\IntegerRing$ is a ring by
+        \obv{integer_ring_is_commutative_ring,integer_ring_is_ring}.
+    $\suc{n}\in\naturals$ and $\natPlusTwo{n}\in\naturals$ by \obv{omega_successor}.
+    $\SingularChainModule{X}{n}$ is a left module over $\IntegerRing$ and
+        $\SingularChainModule{X}{\suc{n}}$ is a left module over $\IntegerRing$
+        and $\SingularChainModule{X}{\natPlusTwo{n}}$ is a left module over $\IntegerRing$ by
+        \obv{singular_chain_module_is_module}.
+    $\SingularCochainModule{X}{n}{G}=
+            \HomModule{\IntegerRing}{\SingularChainModule{X}{n}}{G}$ and
+        $\SingularCochainModule{X}{\suc{n}}{G}=
+            \HomModule{\IntegerRing}{\SingularChainModule{X}{\suc{n}}}{G}$ and
+        $\SingularCochainModule{X}{\natPlusTwo{n}}{G}=
+            \HomModule{\IntegerRing}{\SingularChainModule{X}{\natPlusTwo{n}}}{G}$
+        by \obv{singular_cochain_module_eq_hom}.
+    $\SingularCochainModule{X}{n}{G}$ is an exact left module over $\IntegerRing$
+        by \auto{hom_module_is_exact}.
+    $\SingularCochainModule{X}{\suc{n}}{G}$ is an exact left module over
+        $\IntegerRing$ by \auto{hom_module_is_exact}.
+    $\SingularCochainModule{X}{\natPlusTwo{n}}{G}$ is an exact left module over
+        $\IntegerRing$ by \auto{hom_module_is_exact}.
+    $\SingularBoundarySuc{X}{n}$ is a linear map from
+        $\SingularChainModule{X}{\suc{n}}$ to $\SingularChainModule{X}{n}$ over $\IntegerRing$ and
+        $\SingularBoundarySuc{X}{\suc{n}}$ is a linear map from
+        $\SingularChainModule{X}{\natPlusTwo{n}}$ to
+        $\SingularChainModule{X}{\suc{n}}$ over $\IntegerRing$ by
+        \obv{singular_boundary_suc_props}.
+    $\SingularCoboundary{X}{n}{G}$ is a linear map from $\SingularCochainModule{X}{n}{G}$ to
+        $\SingularCochainModule{X}{\suc{n}}{G}$ over $\IntegerRing$ and
+        (for every $\phi\in\carrier[\SingularCochainModule{X}{n}{G}]$ we have
+            $\apply{\SingularCoboundary{X}{n}{G}}{\phi}=
+                \phi\circ\SingularBoundarySuc{X}{n}$) and
+        (for every $\psi\in\carrier[\SingularCochainModule{X}{\suc{n}}{G}]$ we
+            have
+            $\apply{\SingularCoboundary{X}{\suc{n}}{G}}{\psi}=
+                \psi\circ\SingularBoundarySuc{X}{\suc{n}}$) by
+        \auto{singular_coboundary,singular_cochain_module_eq_hom,hom_precomp_linear}.
+    Show that for every $\phi\in\carrier[\SingularCochainModule{X}{n}{G}]$ we
+        have
+        $\apply{\SingularCoboundary{X}{\suc{n}}{G}}{
+            \apply{\SingularCoboundary{X}{n}{G}}{\phi}}=
+            \vectorZero[\SingularCochainModule{X}{\natPlusTwo{n}}{G}]$.
+    \begin{subproof}
+        Fix $\phi\in\carrier[\SingularCochainModule{X}{n}{G}]$.
+        $\phi$ is a linear map from $\SingularChainModule{X}{n}$ to $G$ over $\IntegerRing$ by
+            \obv{singular_cochain_module_eq_hom,hom_module_carrier_iff}.
+        Let $\psi=\apply{\SingularCoboundary{X}{n}{G}}{\phi}$ and
+            $\chi=\apply{\SingularCoboundary{X}{\suc{n}}{G}}{\psi}$.
+        $\psi\in\carrier[\SingularCochainModule{X}{\suc{n}}{G}]$ by \obv{linear_map_apply_type}.
+        $\psi=\phi\circ\SingularBoundarySuc{X}{n}$ and
+            $\chi=\psi\circ\SingularBoundarySuc{X}{\suc{n}}$ by \auto.
+        Let $z=\vectorZero[\SingularCochainModule{X}{\natPlusTwo{n}}{G}]$.
+        $z=\carrier[\SingularChainModule{X}{\natPlusTwo{n}}]\times
+            \{\vectorZero[G]\}$ by \obv{singular_cochain_module_eq_hom,hom_module_zero}.
+        $\chi\in\funs{\carrier[\SingularChainModule{X}{\natPlusTwo{n}}]}{
+                \carrier[G]}$ and $z\in\funs{\carrier[\SingularChainModule{X}{\natPlusTwo{n}}]}{
+                \carrier[G]}$ by
+            \auto{linear_map_composition,linear_map_type,hom_module_carrier_iff,
+                vector_zero_type,singular_cochain_module_eq_hom}.
+        Show that for every
+            $x\in\carrier[\SingularChainModule{X}{\natPlusTwo{n}}]$ we have
+            $\chi(x)=z(x)$.
+        \begin{subproof}
+            Fix $x\in\carrier[\SingularChainModule{X}{\natPlusTwo{n}}]$.
+            $\apply{\SingularBoundarySuc{X}{\suc{n}}}{x}\in
+                \carrier[\SingularChainModule{X}{\suc{n}}]$ by \obv{linear_map_apply_type}.
+            $\chi(x)=\phi(\apply{\SingularBoundarySuc{X}{n}}{
+                \apply{\SingularBoundarySuc{X}{\suc{n}}}{x}})=
+                \phi(\vectorZero[\SingularChainModule{X}{n}])=
+                \vectorZero[G]=z(x)$ by \auto{linear_map_composition_apply,linear_map_composition,
+                    singular_boundary_squared_zero,linear_map_zero, constant_graph_application}.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Explicit and categorical singular cohomology]\label{singular_cohomology_props}
+    Let $X$ be a topological space, $n\in\naturals$, and $G$ be a left module
+        over $\IntegerRing$.
+    Then
+    \begin{enumerate}
+        \item ($\SingularCohomology{X}{n}{G}$ is an exact left module over $\IntegerRing$)
+        \item (if $n=0$ then
+            $\SingularCohomology{X}{0}{G}=
+                \ModComplexCohom{\IntegerRing}{
+                    \ZeroModule{\IntegerRing}}{
+                    \SingularCochainModule{X}{0}{G}}{
+                    \SingularCochainModule{X}{1}{G}}{
+                    \carrier[\ZeroModule{\IntegerRing}]\times
+                        \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}}{
+                    \SingularCoboundary{X}{0}{G}}$)
+        \item (for every $k\in\naturals$ such that $n=\suc{k}$ we have
+            $\SingularCohomology{X}{\suc{k}}{G}=
+                \ModComplexCohom{\IntegerRing}{
+                    \SingularCochainModule{X}{k}{G}}{
+                    \SingularCochainModule{X}{\suc{k}}{G}}{
+                    \SingularCochainModule{X}{\natPlusTwo{k}}{G}}{
+                    \SingularCoboundary{X}{k}{G}}{
+                    \SingularCoboundary{X}{\suc{k}}{G}}$)
+        \item (for every $U$ such that
+               $U$ is a module universe over $\IntegerRing$ and for every $k\in\naturals$ we have
+                   $\SingularCochainModule{X}{k}{G}\in\ModCatObj{U}{\IntegerRing}$
+            we have
+               $\SingularCochainComplex{X}{G}$ is a cochain complex in
+                   $\ModCat{U}{\IntegerRing}$ and there exist $Z,k_0,q$ such that
+                   $q$ is a cohomology projection to $\SingularCohomology{X}{n}{G}$ of
+                       $\SingularCochainComplex{X}{G}$ at $n$
+                       through $k_0$ from $Z$ in $\ModCat{U}{\IntegerRing}$)
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\IntegerRing$ is a ring by \obv{integer_ring_is_ring}.
+    $0\in\naturals$ and $1\in\naturals$ by \obv{omega_empty,omega_successor}.
+    Show that if $n=0$ then
+        $\SingularCohomology{X}{0}{G}=
+            \ModComplexCohom{\IntegerRing}{
+                \ZeroModule{\IntegerRing}}{
+                \SingularCochainModule{X}{0}{G}}{
+                \SingularCochainModule{X}{1}{G}}{
+                \carrier[\ZeroModule{\IntegerRing}]\times
+                    \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}}{
+                \SingularCoboundary{X}{0}{G}}$.
+    \begin{subproof}
+        Assume $n=0$.
+        For every $k\in\naturals$ we have $0\neq\suc{k}$ by \obv{suc_neq_emptyset}.
+        Let $S_M=\{M\in\{\ZeroModule{\IntegerRing}\}\union
+            \repl{\naturals}{\fun{k:\Set}{\SingularCochainModule{X}{k}{G}}}\mid
+            \text{($n=0$ and $M=\ZeroModule{\IntegerRing}$) or
+            (there exists $k\in\naturals$ such that $n=\suc{k}$ and
+                $M=\SingularCochainModule{X}{k}{G}$)}\}$.
+        Let $S_h=\{h\in
+            \{\carrier[\ZeroModule{\IntegerRing}]\times
+                \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}\}\union
+            \repl{\naturals}{\fun{k:\Set}{\SingularCoboundary{X}{k}{G}}}\mid
+            \text{($n=0$ and $h=\carrier[\ZeroModule{\IntegerRing}]\times
+                    \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}$) or
+            (there exists $k\in\naturals$ such that $n=\suc{k}$ and
+                $h=\SingularCoboundary{X}{k}{G}$)}\}$.
+        $S_M=\{\ZeroModule{\IntegerRing}\}$ and $S_h=\{\carrier[\ZeroModule{\IntegerRing}]\times
+                \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}\}$ by
+            \auto{setext,logical_separation_iff,singleton_iff,union_iff}.
+        $\choice{S_M}=\ZeroModule{\IntegerRing}$ and
+            $\choice{S_h}=\carrier[\ZeroModule{\IntegerRing}]\times
+                \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}$ by
+            \auto{choice_member,singleton_iff}.
+        Follows by \auto{singular_cohomology}.
+    \end{subproof}
+    Show that for every $k\in\naturals$ such that $n=\suc{k}$ we have
+        $\SingularCohomology{X}{\suc{k}}{G}=
+            \ModComplexCohom{\IntegerRing}{
+                \SingularCochainModule{X}{k}{G}}{
+                \SingularCochainModule{X}{\suc{k}}{G}}{
+                \SingularCochainModule{X}{\natPlusTwo{k}}{G}}{
+                \SingularCoboundary{X}{k}{G}}{
+                \SingularCoboundary{X}{\suc{k}}{G}}$.
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        Assume $n=\suc{k}$.
+        $n\neq 0$ by \obv{suc_neq_emptyset}.
+        For every $r\in\naturals$ such that $\suc{k}=\suc{r}$ we have $r=k$ by
+            \auto{suc_injective,natural_number_is_ordinal}.
+        Let $S_M=\{M\in\{\ZeroModule{\IntegerRing}\}\union
+            \repl{\naturals}{\fun{r:\Set}{\SingularCochainModule{X}{r}{G}}}\mid
+            \text{($n=0$ and $M=\ZeroModule{\IntegerRing}$) or
+            (there exists $r\in\naturals$ such that $n=\suc{r}$ and
+                $M=\SingularCochainModule{X}{r}{G}$)}\}$.
+        Let $S_h=\{h\in
+            \{\carrier[\ZeroModule{\IntegerRing}]\times
+                \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}\}\union
+            \repl{\naturals}{\fun{r:\Set}{\SingularCoboundary{X}{r}{G}}}\mid
+            \text{($n=0$ and $h=\carrier[\ZeroModule{\IntegerRing}]\times
+                    \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}$) or
+            (there exists $r\in\naturals$ such that $n=\suc{r}$ and
+                $h=\SingularCoboundary{X}{r}{G}$)}\}$.
+        $\SingularCochainModule{X}{k}{G}\in
+                \repl{\naturals}{\fun{r:\Set}{\SingularCochainModule{X}{r}{G}}}$
+            and $\SingularCoboundary{X}{k}{G}\in
+                \repl{\naturals}{\fun{r:\Set}{\SingularCoboundary{X}{r}{G}}}$
+            by \auto{logical_replacement_iff}.
+        $S_M=\{\SingularCochainModule{X}{k}{G}\}$ and $S_h=\{\SingularCoboundary{X}{k}{G}\}$ by
+            \auto{setext,logical_separation_iff,singleton_iff,union_iff}.
+        $\choice{S_M}=\SingularCochainModule{X}{k}{G}$ and
+            $\choice{S_h}=\SingularCoboundary{X}{k}{G}$ by \auto{choice_member,singleton_iff}.
+        Follows by \auto{singular_cohomology}.
+    \end{subproof}
+    Show that $\SingularCohomology{X}{n}{G}$ is an exact left module over $\IntegerRing$.
+    \begin{subproof}
+        \begin{byCase}
+            \caseOf{$n=0$.}
+                $\ZeroModule{\IntegerRing}$ is a left module over $\IntegerRing$
+                    and $\SingularCochainModule{X}{0}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCochainModule{X}{1}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCoboundary{X}{0}{G}$ is a linear map from
+                        $\SingularCochainModule{X}{0}{G}$ to
+                        $\SingularCochainModule{X}{1}{G}$ over $\IntegerRing$
+                    and $\carrier[\ZeroModule{\IntegerRing}]\times
+                        \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}$ is a
+                        linear map from $\ZeroModule{\IntegerRing}$ to
+                        $\SingularCochainModule{X}{0}{G}$ over $\IntegerRing$ by
+                    \auto{singular_coboundary_props,zero_module_is_module,
+                        constant_zero_graph_linear_map}.
+                For every $x\in\carrier[\ZeroModule{\IntegerRing}]$ we have
+                    $\apply{\SingularCoboundary{X}{0}{G}}{
+                        \apply{\carrier[\ZeroModule{\IntegerRing}]\times
+                            \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}}{x}}=
+                        \vectorZero[\SingularCochainModule{X}{1}{G}]$ by
+                    \auto{constant_graph_application,linear_map_zero}.
+                Follows by \auto{mod_complex_cohom_is_cohomology}.
+            \caseOf{$n\neq 0$.}
+                Take $k\in\naturals$ such that $n=\suc{k}$ by \obv{natural_zero_or_successor}.
+                Follows by \auto{mod_complex_cohom_is_cohomology,
+                        singular_coboundary_props,omega_successor}.
+        \end{byCase}
+    \end{subproof}
+    Show that for every $U$ such that
+        $U$ is a module universe over $\IntegerRing$ and for every $k\in\naturals$ we have
+            $\SingularCochainModule{X}{k}{G}\in\ModCatObj{U}{\IntegerRing}$
+        we have
+            $\SingularCochainComplex{X}{G}$ is a cochain complex in
+                $\ModCat{U}{\IntegerRing}$ and there exist $Z,k_0,q$ such that
+                $q$ is a cohomology projection to $\SingularCohomology{X}{n}{G}$
+                of $\SingularCochainComplex{X}{G}$ at $n$
+                through $k_0$ from $Z$ in $\ModCat{U}{\IntegerRing}$.
+    \begin{subproof}
+        Fix $U$.
+        Assume $U$ is a module universe over $\IntegerRing$ and for every $k\in\naturals$ we have
+                $\SingularCochainModule{X}{k}{G}\in\ModCatObj{U}{\IntegerRing}$.
+        Let $K=\graphOnDomainOp{\naturals}{k}{
+            \SingularCochainModule{X}{k}{G}}$ and
+            $d=\graphOnDomainOp{\naturals}{k}{
+                \SingularCoboundary{X}{k}{G}}$.
+        $K$ is a function on $\naturals$ and $d$ is a function on $\naturals$
+            and (for every $k\in\naturals$ we have
+                $K(k)=\SingularCochainModule{X}{k}{G}$ and $d(k)=\SingularCoboundary{X}{k}{G}$) by
+            \auto{logical_graph_on_domain_function,funs_is_function,funs,
+                logical_graph_on_domain_apply}.
+        $\SingularCochainComplex{X}{G}=\CohomZComplex{\IntegerRing}{K}{d}$ by
+            \obv{singular_cochain_complex}.
+        For every $k\in\naturals$ we have
+            $K(k)\in\ModCatObj{U}{\IntegerRing}$ and
+            $d(k)$ is a linear map from $K(k)$ to $K(\suc{k})$ over $\IntegerRing$ and
+            (for every $x\in\carrier[K(k)]$ we have
+                $\apply{d(\suc{k})}{\apply{d(k)}{x}}=
+                    \vectorZero[K(\natPlusTwo{k})]$) by
+            \auto{singular_coboundary_props,omega_successor}.
+        $\SingularCochainComplex{X}{G}$ is a cochain complex in
+            $\ModCat{U}{\IntegerRing}$ by \auto{cohom_z_complex_props}.
+        For every $j\in\naturals$ we have
+            $\CochainAt{\SingularCochainComplex{X}{G}}{j}=K(j)$ and
+            $\CochainD{\SingularCochainComplex{X}{G}}{j}=d(j)$ by
+            \auto{cohom_z_complex_props}.
+        $\ZeroModule{\IntegerRing}\in\ModCatObj{U}{\IntegerRing}$ and
+            $n\in\Integers$ by
+            \auto{module_universe,zero_module_is_module,mod_cat_obj,
+                logical_separation_iff,natural_is_integer}.
+        \begin{byCase}
+            \caseOf{$n=0$.}
+                $\ZPred{0}=\realNeg{1}$
+                    and $\ZSucc{0}=1$ by
+                    \auto{z_neg_succ_pred,z_succ_natural}.
+                $\CochainAt{\SingularCochainComplex{X}{G}}{
+                        \ZPred{0}}=\ZeroModule{\IntegerRing}$
+                    and $\CochainAt{\SingularCochainComplex{X}{G}}{
+                        0}=\SingularCochainModule{X}{0}{G}$ and
+                    $\CochainAt{\SingularCochainComplex{X}{G}}{
+                        \ZSucc{0}}=
+                        \SingularCochainModule{X}{1}{G}$ and
+                    $\CochainD{\SingularCochainComplex{X}{G}}{
+                        \ZPred{0}}=
+                        \carrier[\ZeroModule{\IntegerRing}]\times
+                            \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}$
+                    and $\CochainD{\SingularCochainComplex{X}{G}}{
+                        0}=\SingularCoboundary{X}{0}{G}$ by
+                    \auto{cohom_z_complex_props}.
+                $\ZeroModule{\IntegerRing}$ is a left module over $\IntegerRing$
+                    and $\SingularCochainModule{X}{0}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCochainModule{X}{1}{G}$ is a left module over $\IntegerRing$ and
+                    $\carrier[\ZeroModule{\IntegerRing}]\times
+                        \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}$ is a
+                        linear map from $\ZeroModule{\IntegerRing}$ to
+                        $\SingularCochainModule{X}{0}{G}$ over $\IntegerRing$
+                    and $\SingularCoboundary{X}{0}{G}$ is a linear map from
+                        $\SingularCochainModule{X}{0}{G}$ to
+                        $\SingularCochainModule{X}{1}{G}$ over $\IntegerRing$
+                    and (for every $x\in\carrier[\ZeroModule{\IntegerRing}]$ we have
+                        $\apply{\SingularCoboundary{X}{0}{G}}{
+                            \apply{\carrier[\ZeroModule{\IntegerRing}]\times
+                                \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}}{
+                                x}}=\vectorZero[\SingularCochainModule{X}{1}{G}]$)
+                    by \auto{singular_coboundary_props,zero_module_is_module,
+                        constant_zero_graph_linear_map,
+                        constant_graph_application,linear_map_zero}.
+                $\SingularCochainModule{X}{0}{G}\in\ModCatObj{U}{\IntegerRing}$
+                    and $\SingularCochainModule{X}{1}{G}\in\ModCatObj{U}{\IntegerRing}$
+                    and $\SingularCohomology{X}{0}{G}=
+                        \ModComplexCohom{\IntegerRing}{
+                            \ZeroModule{\IntegerRing}}{
+                            \SingularCochainModule{X}{0}{G}}{
+                            \SingularCochainModule{X}{1}{G}}{
+                            \carrier[\ZeroModule{\IntegerRing}]\times
+                                \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}}{
+                            \SingularCoboundary{X}{0}{G}}$ by \auto.
+                Take $Z,k_0,q$ such that
+                    $q$ is a cohomology projection to $\ModComplexCohom{\IntegerRing}{
+                            \ZeroModule{\IntegerRing}}{
+                            \SingularCochainModule{X}{0}{G}}{
+                            \SingularCochainModule{X}{1}{G}}{
+                            \carrier[\ZeroModule{\IntegerRing}]\times
+                                \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}}{
+                            \SingularCoboundary{X}{0}{G}}$ of
+                        $\SingularCochainComplex{X}{G}$ at $0$
+                        through $k_0$ from $Z$ in $\ModCat{U}{\IntegerRing}$ by
+                    \auto{mod_complex_cohom_is_cohomology}.
+                Follows by \auto.
+            \caseOf{$n\neq 0$.}
+                Take $k\in\naturals$ such that $n=\suc{k}$ by \obv{natural_zero_or_successor}.
+                $\suc{k}\in\naturals$ and $\natPlusTwo{k}\in\naturals$ by \obv{omega_successor}.
+                $\ZPred{\suc{k}}=k$ and
+                    $\ZSucc{\suc{k}}=
+                        \natPlusTwo{k}$ by
+                    \auto{z_succ_natural,z_succ_pred_laws,omega_successor}.
+                $\CochainAt{\SingularCochainComplex{X}{G}}{
+                        \ZPred{\suc{k}}}=
+                        \SingularCochainModule{X}{k}{G}$ and
+                    $\CochainAt{\SingularCochainComplex{X}{G}}{
+                        \suc{k}}=
+                        \SingularCochainModule{X}{\suc{k}}{G}$ and
+                    $\CochainAt{\SingularCochainComplex{X}{G}}{
+                        \ZSucc{\suc{k}}}=
+                        \SingularCochainModule{X}{\natPlusTwo{k}}{G}$ and
+                    $\CochainD{\SingularCochainComplex{X}{G}}{
+                        \ZPred{\suc{k}}}=
+                        \SingularCoboundary{X}{k}{G}$ and
+                    $\CochainD{\SingularCochainComplex{X}{G}}{
+                        \suc{k}}=
+                        \SingularCoboundary{X}{\suc{k}}{G}$ by
+                    \auto.
+                $\SingularCochainModule{X}{k}{G}\in\ModCatObj{U}{\IntegerRing}$
+                    and $\SingularCochainModule{X}{\suc{k}}{G}\in
+                        \ModCatObj{U}{\IntegerRing}$ and
+                    $\SingularCochainModule{X}{\natPlusTwo{k}}{G}\in
+                        \ModCatObj{U}{\IntegerRing}$ and $\SingularCohomology{X}{\suc{k}}{G}=
+                        \ModComplexCohom{\IntegerRing}{
+                            \SingularCochainModule{X}{k}{G}}{
+                            \SingularCochainModule{X}{\suc{k}}{G}}{
+                            \SingularCochainModule{X}{\natPlusTwo{k}}{G}}{
+                            \SingularCoboundary{X}{k}{G}}{
+                            \SingularCoboundary{X}{\suc{k}}{G}}$ by \auto.
+                $\SingularCochainModule{X}{k}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCochainModule{X}{\suc{k}}{G}$ is a left module
+                        over $\IntegerRing$ and
+                    $\SingularCochainModule{X}{\natPlusTwo{k}}{G}$ is a left
+                        module over $\IntegerRing$ and
+                    $\SingularCoboundary{X}{k}{G}$ is a linear map from
+                        $\SingularCochainModule{X}{k}{G}$ to
+                        $\SingularCochainModule{X}{\suc{k}}{G}$ over $\IntegerRing$ and
+                    $\SingularCoboundary{X}{\suc{k}}{G}$ is a linear map from
+                        $\SingularCochainModule{X}{\suc{k}}{G}$ to
+                        $\SingularCochainModule{X}{\natPlusTwo{k}}{G}$ over $\IntegerRing$ and
+                    (for every $\phi\in\carrier[\SingularCochainModule{X}{k}{G}]$
+                        we have
+                        $\apply{\SingularCoboundary{X}{\suc{k}}{G}}{
+                            \apply{\SingularCoboundary{X}{k}{G}}{\phi}}=
+                            \vectorZero[\SingularCochainModule{X}{\natPlusTwo{k}}{G}]$)
+                    by \auto{singular_coboundary_props}.
+                Take $Z,k_0,q$ such that
+                    $q$ is a cohomology projection to $\ModComplexCohom{\IntegerRing}{
+                            \SingularCochainModule{X}{k}{G}}{
+                            \SingularCochainModule{X}{\suc{k}}{G}}{
+                            \SingularCochainModule{X}{\natPlusTwo{k}}{G}}{
+                            \SingularCoboundary{X}{k}{G}}{
+                            \SingularCoboundary{X}{\suc{k}}{G}}$ of
+                        $\SingularCochainComplex{X}{G}$ at
+                        $\suc{k}$ through $k_0$ from $Z$ in
+                        $\ModCat{U}{\IntegerRing}$ by \auto{mod_complex_cohom_is_cohomology}.
+                Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Induced cochain maps and contravariant functoriality}
+
+\begin{definition}[Induced singular cochain map]\label{singular_cochain_map}
+    % @doc induced cochain map `f^# : C^n(Y; G) -> C^n(X; G)` given by precomposition with `f_# : C_n(X) -> C_n(Y)`
+    % @render #3^{♯,#4}_{#5}
+    % @hide X Y
+    $\SingularCochainMap{X}{Y}{f}{n}{G}=
+        \HomPrecomp{\IntegerRing}{
+            \SingularChainModule{X}{n}}{
+            \SingularChainModule{Y}{n}}{G}{
+            \SingularChainMap{X}{Y}{f}{n}}$.
+\end{definition}
+
+\begin{theorem}[Contravariant functoriality and cochain-map law for induced singular cochain maps]\label{singular_cochain_map_props}
+    Let $X,Y,Z$ be topological spaces and $G$ be a left module
+        over $\IntegerRing$.
+    Then for every $n\in\naturals$ we have
+        \begin{enumerate}
+            \item for every $f$ such that $f$ is continuous from $X$ to $Y$ we have
+                $\SingularCochainMap{X}{Y}{f}{n}{G}$ is a linear map from
+                    $\SingularCochainModule{Y}{n}{G}$ to
+                    $\SingularCochainModule{X}{n}{G}$ over $\IntegerRing$ and
+                (for every $\phi\in\carrier[\SingularCochainModule{Y}{n}{G}]$ we have
+                    $\apply{\SingularCochainMap{X}{Y}{f}{n}{G}}{\phi}=
+                        \phi\circ\SingularChainMap{X}{Y}{f}{n}$) and
+                $\SingularCoboundary{X}{n}{G}\circ\SingularCochainMap{X}{Y}{f}{n}{G}=
+                    \SingularCochainMap{X}{Y}{f}{\suc{n}}{G}\circ
+                        \SingularCoboundary{Y}{n}{G}$
+            \item $\SingularCochainMap{X}{X}{\identity{\carrier[X]}}{n}{G}=
+                \identity{\carrier[\SingularCochainModule{X}{n}{G}]}$
+            \item for all $f,g$ such that
+                   $f$ is continuous from $X$ to $Y$ and $g$ is continuous from $Y$ to $Z$
+                we have
+                   $\SingularCochainMap{X}{Z}{g\circ f}{n}{G}=
+                       \SingularCochainMap{X}{Y}{f}{n}{G}\circ
+                           \SingularCochainMap{Y}{Z}{g}{n}{G}$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Fix $n\in\naturals$.
+    $\IntegerRing$ is a commutative ring and $\IntegerRing$ is a ring by
+        \obv{integer_ring_is_commutative_ring,integer_ring_is_ring}.
+    $\suc{n}\in\naturals$ by \obv{omega_successor}.
+    Show that for all $A,B,f,m$ such that
+        $A$ is a topological space and $B$ is a topological space and
+        $m\in\naturals$ and $f$ is continuous from $A$ to $B$
+        we have
+            $\SingularCochainMap{A}{B}{f}{m}{G}$ is a linear map from
+                $\SingularCochainModule{B}{m}{G}$ to
+                $\SingularCochainModule{A}{m}{G}$ over $\IntegerRing$ and
+            for every $\phi\in\carrier[\SingularCochainModule{B}{m}{G}]$ we have
+                $\apply{\SingularCochainMap{A}{B}{f}{m}{G}}{\phi}=
+                    \phi\circ\SingularChainMap{A}{B}{f}{m}$.
+    \begin{subproof}
+        Fix $A,B,f,m$.
+        Assume $A$ is a topological space and $B$ is a topological space and
+            $m\in\naturals$ and $f$ is continuous from $A$ to $B$.
+        $\SingularChainModule{A}{m}$ is a left module over $\IntegerRing$ and
+            $\SingularChainModule{B}{m}$ is a left module over $\IntegerRing$ by
+            \obv{singular_chain_module_is_module}.
+        $\SingularChainMap{A}{B}{f}{m}$ is a linear map from
+            $\SingularChainModule{A}{m}$ to $\SingularChainModule{B}{m}$ over
+            $\IntegerRing$ by \obv{singular_chain_map_props}.
+        $\SingularCochainModule{A}{m}{G}=
+                \HomModule{\IntegerRing}{\SingularChainModule{A}{m}}{G}$ and
+            $\SingularCochainModule{B}{m}{G}=
+                \HomModule{\IntegerRing}{\SingularChainModule{B}{m}}{G}$ by
+            \obv{singular_cochain_module_eq_hom}.
+        Follows by \auto{singular_cochain_map,hom_precomp_linear}.
+    \end{subproof}
+    Show that for every $f$ such that $f$ is continuous from $X$ to $Y$ we have
+        $\SingularCoboundary{X}{n}{G}\circ\SingularCochainMap{X}{Y}{f}{n}{G}=
+            \SingularCochainMap{X}{Y}{f}{\suc{n}}{G}\circ
+                \SingularCoboundary{Y}{n}{G}$.
+    \begin{subproof}
+        Fix $f$.
+        Assume $f$ is continuous from $X$ to $Y$.
+        Let $L=\SingularCoboundary{X}{n}{G}\circ
+            \SingularCochainMap{X}{Y}{f}{n}{G}$ and
+            $R=\SingularCochainMap{X}{Y}{f}{\suc{n}}{G}\circ
+                \SingularCoboundary{Y}{n}{G}$.
+        $L\in\funs{\carrier[\SingularCochainModule{Y}{n}{G}]}{
+                \carrier[\SingularCochainModule{X}{\suc{n}}{G}]}$ and
+            $R\in\funs{\carrier[\SingularCochainModule{Y}{n}{G}]}{
+                \carrier[\SingularCochainModule{X}{\suc{n}}{G}]}$ by
+            \auto{linear_map_composition,linear_map_type, singular_coboundary_props}.
+        Show that for every $\phi\in\carrier[\SingularCochainModule{Y}{n}{G}]$
+            we have $L(\phi)=R(\phi)$.
+        \begin{subproof}
+            Fix $\phi\in\carrier[\SingularCochainModule{Y}{n}{G}]$.
+            $L(\phi)=(\phi\circ\SingularChainMap{X}{Y}{f}{n})\circ
+                \SingularBoundarySuc{X}{n}$ and $R(\phi)=(\phi\circ\SingularBoundarySuc{Y}{n})\circ
+                    \SingularChainMap{X}{Y}{f}{\suc{n}}$ by
+                \auto{linear_map_composition_apply,linear_map_apply_type,
+                    singular_coboundary_props}.
+            $(\phi\circ\SingularChainMap{X}{Y}{f}{n})\circ
+                    \SingularBoundarySuc{X}{n}=
+                \phi\circ(\SingularChainMap{X}{Y}{f}{n}\circ
+                    \SingularBoundarySuc{X}{n})$ and $(\phi\circ\SingularBoundarySuc{Y}{n})\circ
+                    \SingularChainMap{X}{Y}{f}{\suc{n}}=
+                \phi\circ(\SingularBoundarySuc{Y}{n}\circ
+                    \SingularChainMap{X}{Y}{f}{\suc{n}})$ by \obv{circ_assoc}.
+            $\SingularBoundarySuc{Y}{n}\circ
+                    \SingularChainMap{X}{Y}{f}{\suc{n}}=
+                \SingularChainMap{X}{Y}{f}{n}\circ\SingularBoundarySuc{X}{n}$ by
+                \obv{singular_chain_map_props}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that $\SingularCochainMap{X}{X}{\identity{\carrier[X]}}{n}{G}=
+        \identity{\carrier[\SingularCochainModule{X}{n}{G}]}$.
+    \begin{subproof}
+        $\identity{\carrier[X]}$ is continuous from $X$ to $X$ by \obv{identity_continuous}.
+        $\SingularCochainMap{X}{X}{\identity{\carrier[X]}}{n}{G}\in
+                \funs{\carrier[\SingularCochainModule{X}{n}{G}]}{
+                    \carrier[\SingularCochainModule{X}{n}{G}]}$ and
+            $\identity{\carrier[\SingularCochainModule{X}{n}{G}]}\in
+                \funs{\carrier[\SingularCochainModule{X}{n}{G}]}{
+                    \carrier[\SingularCochainModule{X}{n}{G}]}$ by
+            \auto{linear_map_type,id_elem_funs}.
+        Show that for every $\phi\in\carrier[\SingularCochainModule{X}{n}{G}]$
+            we have
+            $\apply{\SingularCochainMap{X}{X}{\identity{\carrier[X]}}{n}{G}}{
+                \phi}=
+                \apply{\identity{\carrier[\SingularCochainModule{X}{n}{G}]}}{
+                    \phi}$.
+        \begin{subproof}
+            Fix $\phi\in\carrier[\SingularCochainModule{X}{n}{G}]$.
+            $\phi\in\funs{\carrier[\SingularChainModule{X}{n}]}{\carrier[G]}$
+                by \auto{singular_cochain_module_eq_hom,hom_module_carrier_iff,
+                    linear_map_type,singular_chain_module,free_module_is_exact}.
+            $\apply{\SingularCochainMap{X}{X}{\identity{\carrier[X]}}{n}{G}}{
+                \phi}=\phi\circ\identity{\carrier[\SingularChainModule{X}{n}]}=
+                \phi$ by
+                \auto{singular_chain_map_props,funs_circ_identity_right, funs_is_function,funs}.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that for all $f,g$ such that
+        $f$ is continuous from $X$ to $Y$ and $g$ is continuous from $Y$ to $Z$
+        we have
+            $\SingularCochainMap{X}{Z}{g\circ f}{n}{G}=
+                \SingularCochainMap{X}{Y}{f}{n}{G}\circ
+                    \SingularCochainMap{Y}{Z}{g}{n}{G}$.
+    \begin{subproof}
+        Fix $f,g$.
+        Assume $f$ is continuous from $X$ to $Y$ and $g$ is continuous from $Y$ to $Z$.
+        $g\circ f$ is continuous from $X$ to $Z$ by \obv{continuous_composition}.
+        Let $L=\SingularCochainMap{X}{Z}{g\circ f}{n}{G}$ and
+            $R=\SingularCochainMap{X}{Y}{f}{n}{G}\circ
+                \SingularCochainMap{Y}{Z}{g}{n}{G}$.
+        $L\in\funs{\carrier[\SingularCochainModule{Z}{n}{G}]}{
+                \carrier[\SingularCochainModule{X}{n}{G}]}$ and
+            $R\in\funs{\carrier[\SingularCochainModule{Z}{n}{G}]}{
+                \carrier[\SingularCochainModule{X}{n}{G}]}$ by
+            \auto{linear_map_composition,linear_map_type}.
+        Show that for every $\phi\in\carrier[\SingularCochainModule{Z}{n}{G}]$
+            we have $L(\phi)=R(\phi)$.
+        \begin{subproof}
+            Fix $\phi\in\carrier[\SingularCochainModule{Z}{n}{G}]$.
+            $L(\phi)=\phi\circ\SingularChainMap{X}{Z}{g\circ f}{n}=
+                \phi\circ(\SingularChainMap{Y}{Z}{g}{n}\circ
+                    \SingularChainMap{X}{Y}{f}{n})=
+                (\phi\circ\SingularChainMap{Y}{Z}{g}{n})\circ
+                    \SingularChainMap{X}{Y}{f}{n}=R(\phi)$ by
+                \auto{singular_chain_map_props,circ_assoc,
+                    linear_map_composition_apply,linear_map_apply_type}.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Induced map on singular cohomology]\label{singular_cohomology_map}
+    % @doc induced contravariant homomorphism `f^* : H^n(Y; G) -> H^n(X; G)` on `n`-th singular cohomology
+    % @render #3^{*,#4}_{#5}
+    % @hide X Y
+    $\SingularCohomologyMap{X}{Y}{f}{n}{G}=
+        \ModCohomInducedMap{\IntegerRing}{
+            \choice{\{M\in\{\ZeroModule{\IntegerRing}\}\union
+                \repl{\naturals}{\fun{k:\Set}{\SingularCochainModule{Y}{k}{G}}}\mid
+                \text{($n=0$ and $M=\ZeroModule{\IntegerRing}$) or
+                (there exists $k\in\naturals$ such that $n=\suc{k}$ and
+                    $M=\SingularCochainModule{Y}{k}{G}$)}\}}}{
+            \SingularCochainModule{Y}{n}{G}}{
+            \SingularCochainModule{Y}{\suc{n}}{G}}{
+            \choice{\{h\in
+                \{\carrier[\ZeroModule{\IntegerRing}]\times
+                    \{\vectorZero[\SingularCochainModule{Y}{0}{G}]\}\}\union
+                \repl{\naturals}{\fun{k:\Set}{\SingularCoboundary{Y}{k}{G}}}\mid
+                \text{($n=0$ and $h=\carrier[\ZeroModule{\IntegerRing}]\times
+                        \{\vectorZero[\SingularCochainModule{Y}{0}{G}]\}$) or
+                (there exists $k\in\naturals$ such that $n=\suc{k}$ and
+                    $h=\SingularCoboundary{Y}{k}{G}$)}\}}}{
+            \SingularCoboundary{Y}{n}{G}}{
+            \choice{\{M\in\{\ZeroModule{\IntegerRing}\}\union
+                \repl{\naturals}{\fun{k:\Set}{\SingularCochainModule{X}{k}{G}}}\mid
+                \text{($n=0$ and $M=\ZeroModule{\IntegerRing}$) or
+                (there exists $k\in\naturals$ such that $n=\suc{k}$ and
+                    $M=\SingularCochainModule{X}{k}{G}$)}\}}}{
+            \SingularCochainModule{X}{n}{G}}{
+            \SingularCochainModule{X}{\suc{n}}{G}}{
+            \choice{\{h\in
+                \{\carrier[\ZeroModule{\IntegerRing}]\times
+                    \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}\}\union
+                \repl{\naturals}{\fun{k:\Set}{\SingularCoboundary{X}{k}{G}}}\mid
+                \text{($n=0$ and $h=\carrier[\ZeroModule{\IntegerRing}]\times
+                        \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}$) or
+                (there exists $k\in\naturals$ such that $n=\suc{k}$ and
+                    $h=\SingularCoboundary{X}{k}{G}$)}\}}}{
+            \SingularCoboundary{X}{n}{G}}{
+            \SingularCochainMap{X}{Y}{f}{n}{G}}$.
+\end{definition}
+
+\begin{lemma}[The cochain map inducing pullback in degree zero]\label{singular_cohomology_map_degree_zero}
+    Let $A,B$ be topological spaces and $G$ be a left module over $\IntegerRing$.
+    Suppose $f$ is continuous from $A$ to $B$.
+    Let $z_A=\carrier[\ZeroModule{\IntegerRing}]\times
+            \{\vectorZero[\SingularCochainModule{A}{0}{G}]\}$ and
+        $z_B=\carrier[\ZeroModule{\IntegerRing}]\times
+            \{\vectorZero[\SingularCochainModule{B}{0}{G}]\}$.
+    Then $\SingularCohomologyMap{A}{B}{f}{0}{G}=
+        \ModCohomInducedMap{\IntegerRing}{
+            \ZeroModule{\IntegerRing}}{
+            \SingularCochainModule{B}{0}{G}}{
+            \SingularCochainModule{B}{1}{G}}{
+            z_B}{\SingularCoboundary{B}{0}{G}}{
+            \ZeroModule{\IntegerRing}}{
+            \SingularCochainModule{A}{0}{G}}{
+            \SingularCochainModule{A}{1}{G}}{
+            z_A}{\SingularCoboundary{A}{0}{G}}{
+            \SingularCochainMap{A}{B}{f}{0}{G}}$.
+\end{lemma}
+\begin{proof}
+    $\IntegerRing$ is a ring by \obv{integer_ring_is_ring}.
+    $0\in\naturals$ and $1\in\naturals$ by \obv{omega_empty,omega_successor}.
+    Show that for every $n\in\naturals$ such that $n=0$ we have
+        $\SingularCohomologyMap{A}{B}{f}{n}{G}=
+            \ModCohomInducedMap{\IntegerRing}{
+                \ZeroModule{\IntegerRing}}{
+                \SingularCochainModule{B}{0}{G}}{
+                \SingularCochainModule{B}{1}{G}}{
+                z_B}{\SingularCoboundary{B}{0}{G}}{
+                \ZeroModule{\IntegerRing}}{
+                \SingularCochainModule{A}{0}{G}}{
+                \SingularCochainModule{A}{1}{G}}{
+                z_A}{\SingularCoboundary{A}{0}{G}}{
+                \SingularCochainMap{A}{B}{f}{0}{G}}$.
+    \begin{subproof}
+        Fix $n\in\naturals$ such that $n=0$.
+        For every $k\in\naturals$ we have $0\neq\suc{k}$ by \obv{suc_neq_emptyset}.
+        Let $S_{MB}=\{M\in\{\ZeroModule{\IntegerRing}\}\union
+            \repl{\naturals}{\fun{r:\Set}{\SingularCochainModule{B}{r}{G}}}
+            \mid\text{($n=0$ and $M=\ZeroModule{\IntegerRing}$) or
+            (there exists $r\in\naturals$ such that $n=\suc{r}$ and
+                $M=\SingularCochainModule{B}{r}{G}$)}\}$ and $S_{hB}=\{h\in\{z_B\}\union
+            \repl{\naturals}{\fun{r:\Set}{\SingularCoboundary{B}{r}{G}}}
+            \mid\text{($n=0$ and $h=z_B$) or
+            (there exists $r\in\naturals$ such that $n=\suc{r}$ and
+                $h=\SingularCoboundary{B}{r}{G}$)}\}$.
+        Let $S_{MA}=\{M\in\{\ZeroModule{\IntegerRing}\}\union
+            \repl{\naturals}{\fun{r:\Set}{\SingularCochainModule{A}{r}{G}}}
+            \mid\text{($n=0$ and $M=\ZeroModule{\IntegerRing}$) or
+            (there exists $r\in\naturals$ such that $n=\suc{r}$ and
+                $M=\SingularCochainModule{A}{r}{G}$)}\}$ and $S_{hA}=\{h\in\{z_A\}\union
+            \repl{\naturals}{\fun{r:\Set}{\SingularCoboundary{A}{r}{G}}}
+            \mid\text{($n=0$ and $h=z_A$) or
+            (there exists $r\in\naturals$ such that $n=\suc{r}$ and
+                $h=\SingularCoboundary{A}{r}{G}$)}\}$.
+        $\SingularCohomologyMap{A}{B}{f}{n}{G}=
+            \ModCohomInducedMap{\IntegerRing}{
+                \choice{S_{MB}}}{\SingularCochainModule{B}{n}{G}}{
+                \SingularCochainModule{B}{\suc{n}}{G}}{
+                \choice{S_{hB}}}{\SingularCoboundary{B}{n}{G}}{
+                \choice{S_{MA}}}{\SingularCochainModule{A}{n}{G}}{
+                \SingularCochainModule{A}{\suc{n}}{G}}{
+                \choice{S_{hA}}}{\SingularCoboundary{A}{n}{G}}{
+                \SingularCochainMap{A}{B}{f}{n}{G}}$ by
+            \auto{singular_cohomology_map}.
+        $\choice{S_{MB}}=\ZeroModule{\IntegerRing}$ and $\choice{S_{hB}}=z_B$ and
+            $\choice{S_{MA}}=\ZeroModule{\IntegerRing}$ and $\choice{S_{hA}}=z_A$ by
+            \auto{setext,logical_separation_iff,singleton_iff,union_iff, choice_member}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Linearity and quotient-class formula of induced singular cohomology maps]\label{singular_cohomology_map_quot_props}
+    Let $A,B$ be topological spaces, $n\in\naturals$, and $G$ be a left module
+        over $\IntegerRing$.
+    Suppose $f$ is continuous from $A$ to $B$.
+    Then
+    \begin{enumerate}
+        \item $\SingularCohomologyMap{A}{B}{f}{n}{G}$ is a linear map from
+            $\SingularCohomology{B}{n}{G}$ to
+            $\SingularCohomology{A}{n}{G}$ over $\IntegerRing$
+        \item if $n=0$ then
+            for every $z\in\moduleKernel{\SingularCoboundary{B}{0}{G}}{
+                \SingularCochainModule{B}{0}{G}}$ we have
+                $\apply{\SingularCohomologyMap{A}{B}{f}{0}{G}}{
+                    \apply{\groupQuotientProjection{
+                        \ModuleAdditiveGroup{\InducedSubmodule{\IntegerRing}{
+                            \SingularCochainModule{B}{0}{G}}{
+                            \moduleKernel{\SingularCoboundary{B}{0}{G}}{
+                                \SingularCochainModule{B}{0}{G}}}}}{
+                        \moduleImage{\carrier[\ZeroModule{\IntegerRing}]\times
+                            \{\vectorZero[\SingularCochainModule{B}{0}{G}]\}}{
+                            \ZeroModule{\IntegerRing}}}}{z}}=
+                    \apply{\groupQuotientProjection{
+                        \ModuleAdditiveGroup{\InducedSubmodule{\IntegerRing}{
+                            \SingularCochainModule{A}{0}{G}}{
+                            \moduleKernel{\SingularCoboundary{A}{0}{G}}{
+                                \SingularCochainModule{A}{0}{G}}}}}{
+                        \moduleImage{\carrier[\ZeroModule{\IntegerRing}]\times
+                            \{\vectorZero[\SingularCochainModule{A}{0}{G}]\}}{
+                            \ZeroModule{\IntegerRing}}}}{
+                        \apply{\SingularCochainMap{A}{B}{f}{0}{G}}{z}}$
+        \item for every $k\in\naturals$ such that $n=\suc{k}$ we have
+            for every $z\in\moduleKernel{\SingularCoboundary{B}{\suc{k}}{G}}{
+                \SingularCochainModule{B}{\suc{k}}{G}}$ we have
+                $\apply{\SingularCohomologyMap{A}{B}{f}{\suc{k}}{G}}{
+                    \apply{\groupQuotientProjection{
+                        \ModuleAdditiveGroup{\InducedSubmodule{\IntegerRing}{
+                            \SingularCochainModule{B}{\suc{k}}{G}}{
+                            \moduleKernel{\SingularCoboundary{B}{\suc{k}}{G}}{
+                                \SingularCochainModule{B}{\suc{k}}{G}}}}}{
+                        \moduleImage{\SingularCoboundary{B}{k}{G}}{
+                            \SingularCochainModule{B}{k}{G}}}}{z}}=
+                    \apply{\groupQuotientProjection{
+                        \ModuleAdditiveGroup{\InducedSubmodule{\IntegerRing}{
+                            \SingularCochainModule{A}{\suc{k}}{G}}{
+                            \moduleKernel{\SingularCoboundary{A}{\suc{k}}{G}}{
+                                \SingularCochainModule{A}{\suc{k}}{G}}}}}{
+                        \moduleImage{\SingularCoboundary{A}{k}{G}}{
+                            \SingularCochainModule{A}{k}{G}}}}{
+                        \apply{\SingularCochainMap{A}{B}{f}{\suc{k}}{G}}{z}}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $\IntegerRing$ is a ring by \obv{integer_ring_is_ring}.
+    $0\in\naturals$ and $1\in\naturals$ by \obv{omega_empty,omega_successor}.
+    \begin{byCase}
+        \caseOf{$n=0$.}
+                Let $z_A=\carrier[\ZeroModule{\IntegerRing}]\times
+                        \{\vectorZero[\SingularCochainModule{A}{0}{G}]\}$ and
+                    $z_B=\carrier[\ZeroModule{\IntegerRing}]\times
+                        \{\vectorZero[\SingularCochainModule{B}{0}{G}]\}$.
+                $\ZeroModule{\IntegerRing}$ is a left module over $\IntegerRing$
+                    and $\SingularCochainModule{A}{0}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCochainModule{A}{1}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCochainModule{B}{0}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCochainModule{B}{1}{G}$ is a left module over $\IntegerRing$ by
+                    \auto{singular_coboundary_props,zero_module_is_module}.
+                $z_A$ is a linear map from $\ZeroModule{\IntegerRing}$ to
+                    $\SingularCochainModule{A}{0}{G}$ over $\IntegerRing$ and
+                    $z_B$ is a linear map from $\ZeroModule{\IntegerRing}$ to
+                    $\SingularCochainModule{B}{0}{G}$ over $\IntegerRing$ and
+                    $\identity{\carrier[\ZeroModule{\IntegerRing}]}$ is a
+                        linear map from $\ZeroModule{\IntegerRing}$ to
+                        $\ZeroModule{\IntegerRing}$ over $\IntegerRing$ by
+                    \auto{constant_zero_graph_linear_map,identity_linear_map}.
+                $z_A\circ\identity{\carrier[\ZeroModule{\IntegerRing}]}=
+                    \SingularCochainMap{A}{B}{f}{0}{G}\circ z_B$ by
+                    \auto{typed_functions_equal_from_agreement,funs_circ,
+                        linear_map_type,singular_cochain_map_props, linear_map_composition_apply,
+                        constant_graph_application,id_apply,linear_map_zero}.
+                $\SingularCohomologyMap{A}{B}{f}{0}{G}=
+                    \ModCohomInducedMap{\IntegerRing}{
+                        \ZeroModule{\IntegerRing}}{
+                        \SingularCochainModule{B}{0}{G}}{
+                        \SingularCochainModule{B}{1}{G}}{
+                        z_B}{\SingularCoboundary{B}{0}{G}}{
+                        \ZeroModule{\IntegerRing}}{
+                        \SingularCochainModule{A}{0}{G}}{
+                        \SingularCochainModule{A}{1}{G}}{
+                        z_A}{\SingularCoboundary{A}{0}{G}}{
+                        \SingularCochainMap{A}{B}{f}{0}{G}}$ by
+                    \auto{singular_cohomology_map_degree_zero}.
+                $\SingularCohomology{B}{0}{G}=
+                    \ModComplexCohom{\IntegerRing}{
+                        \ZeroModule{\IntegerRing}}{
+                        \SingularCochainModule{B}{0}{G}}{
+                        \SingularCochainModule{B}{1}{G}}{
+                        z_B}{\SingularCoboundary{B}{0}{G}}$ and $\SingularCohomology{A}{0}{G}=
+                    \ModComplexCohom{\IntegerRing}{
+                        \ZeroModule{\IntegerRing}}{
+                        \SingularCochainModule{A}{0}{G}}{
+                        \SingularCochainModule{A}{1}{G}}{
+                        z_A}{\SingularCoboundary{A}{0}{G}}$ by \auto{singular_cohomology_props}.
+                For every $x\in\carrier[\ZeroModule{\IntegerRing}]$ we have
+                    $\apply{\SingularCoboundary{B}{0}{G}}{z_B(x)}=
+                        \vectorZero[\SingularCochainModule{B}{1}{G}]$ and
+                    $\apply{\SingularCoboundary{A}{0}{G}}{z_A(x)}=
+                        \vectorZero[\SingularCochainModule{A}{1}{G}]$ by
+                    \auto{singular_coboundary_props,constant_graph_application, linear_map_zero}.
+                $\SingularCoboundary{B}{0}{G}$ is a linear map from
+                        $\SingularCochainModule{B}{0}{G}$ to
+                        $\SingularCochainModule{B}{1}{G}$ over $\IntegerRing$
+                    and $\SingularCoboundary{A}{0}{G}$ is a linear map from
+                        $\SingularCochainModule{A}{0}{G}$ to
+                        $\SingularCochainModule{A}{1}{G}$ over $\IntegerRing$
+                    and $\SingularCochainMap{A}{B}{f}{0}{G}$ is a linear map
+                        from $\SingularCochainModule{B}{0}{G}$ to
+                        $\SingularCochainModule{A}{0}{G}$ over $\IntegerRing$
+                    and $\SingularCochainMap{A}{B}{f}{1}{G}$ is a linear map
+                        from $\SingularCochainModule{B}{1}{G}$ to
+                        $\SingularCochainModule{A}{1}{G}$ over $\IntegerRing$
+                    and $\SingularCoboundary{A}{0}{G}\circ
+                            \SingularCochainMap{A}{B}{f}{0}{G}=
+                        \SingularCochainMap{A}{B}{f}{1}{G}\circ
+                            \SingularCoboundary{B}{0}{G}$ by
+                    \auto{singular_coboundary_props,singular_cochain_map_props}.
+                $\SingularCohomologyMap{A}{B}{f}{0}{G}$ is a linear map from
+                    $\SingularCohomology{B}{0}{G}$ to
+                    $\SingularCohomology{A}{0}{G}$ over $\IntegerRing$ and
+                    for every $z\in\moduleKernel{\SingularCoboundary{B}{0}{G}}{
+                        \SingularCochainModule{B}{0}{G}}$ we have
+                        $\apply{\SingularCohomologyMap{A}{B}{f}{0}{G}}{
+                            \apply{\groupQuotientProjection{
+                                \ModuleAdditiveGroup{\InducedSubmodule{
+                                    \IntegerRing}{
+                                    \SingularCochainModule{B}{0}{G}}{
+                                    \moduleKernel{\SingularCoboundary{B}{0}{G}}{
+                                        \SingularCochainModule{B}{0}{G}}}}}{
+                                \moduleImage{z_B}{\ZeroModule{\IntegerRing}}}}{
+                                z}}=
+                            \apply{\groupQuotientProjection{
+                                \ModuleAdditiveGroup{\InducedSubmodule{
+                                    \IntegerRing}{
+                                    \SingularCochainModule{A}{0}{G}}{
+                                    \moduleKernel{\SingularCoboundary{A}{0}{G}}{
+                                        \SingularCochainModule{A}{0}{G}}}}}{
+                                \moduleImage{z_A}{\ZeroModule{\IntegerRing}}}}{
+                                \apply{\SingularCochainMap{A}{B}{f}{0}{G}}{z}}$
+                    by \auto{mod_cohom_induced_map_props}.
+                Follows by \auto{suc_neq_emptyset}.
+            \caseOf{$n\neq 0$.}
+                Take $k\in\naturals$ such that $n=\suc{k}$ by \obv{natural_zero_or_successor}.
+                For every $r\in\naturals$ such that $\suc{k}=\suc{r}$ we have
+                    $r=k$ by \auto{suc_injective,natural_number_is_ordinal}.
+                Let $S_{MB}=\{M\in\{\ZeroModule{\IntegerRing}\}\union
+                    \repl{\naturals}{\fun{r:\Set}{\SingularCochainModule{B}{r}{G}}}
+                    \mid\text{($\suc{k}=0$ and $M=\ZeroModule{\IntegerRing}$) or
+                    (there exists $r\in\naturals$ such that $\suc{k}=\suc{r}$
+                        and $M=\SingularCochainModule{B}{r}{G}$)}\}$ and $S_{hB}=\{h\in
+                    \{\carrier[\ZeroModule{\IntegerRing}]\times
+                        \{\vectorZero[\SingularCochainModule{B}{0}{G}]\}\}\union
+                    \repl{\naturals}{\fun{r:\Set}{\SingularCoboundary{B}{r}{G}}}
+                    \mid\text{($\suc{k}=0$ and $h=\carrier[\ZeroModule{\IntegerRing}]\times
+                            \{\vectorZero[\SingularCochainModule{B}{0}{G}]\}$)
+                    or (there exists $r\in\naturals$ such that $\suc{k}=\suc{r}$
+                        and $h=\SingularCoboundary{B}{r}{G}$)}\}$.
+                Let $S_{MA}=\{M\in\{\ZeroModule{\IntegerRing}\}\union
+                    \repl{\naturals}{\fun{r:\Set}{\SingularCochainModule{A}{r}{G}}}
+                    \mid\text{($\suc{k}=0$ and $M=\ZeroModule{\IntegerRing}$) or
+                    (there exists $r\in\naturals$ such that $\suc{k}=\suc{r}$
+                        and $M=\SingularCochainModule{A}{r}{G}$)}\}$ and $S_{hA}=\{h\in
+                    \{\carrier[\ZeroModule{\IntegerRing}]\times
+                        \{\vectorZero[\SingularCochainModule{A}{0}{G}]\}\}\union
+                    \repl{\naturals}{\fun{r:\Set}{\SingularCoboundary{A}{r}{G}}}
+                    \mid\text{($\suc{k}=0$ and $h=\carrier[\ZeroModule{\IntegerRing}]\times
+                            \{\vectorZero[\SingularCochainModule{A}{0}{G}]\}$)
+                    or (there exists $r\in\naturals$ such that $\suc{k}=\suc{r}$
+                        and $h=\SingularCoboundary{A}{r}{G}$)}\}$.
+                $\SingularCochainModule{B}{k}{G}\in
+                        \repl{\naturals}{\fun{r:\Set}{\SingularCochainModule{B}{r}{G}}}$
+                    and $\SingularCoboundary{B}{k}{G}\in
+                        \repl{\naturals}{\fun{r:\Set}{\SingularCoboundary{B}{r}{G}}}$
+                    and $\SingularCochainModule{A}{k}{G}\in
+                        \repl{\naturals}{\fun{r:\Set}{\SingularCochainModule{A}{r}{G}}}$
+                    and $\SingularCoboundary{A}{k}{G}\in
+                        \repl{\naturals}{\fun{r:\Set}{\SingularCoboundary{A}{r}{G}}}$
+                    by \auto{logical_replacement_iff}.
+                $\choice{S_{MB}}=\SingularCochainModule{B}{k}{G}$ and
+                    $\choice{S_{hB}}=\SingularCoboundary{B}{k}{G}$ and
+                    $\choice{S_{MA}}=\SingularCochainModule{A}{k}{G}$ and
+                    $\choice{S_{hA}}=\SingularCoboundary{A}{k}{G}$ by
+                    \auto{setext,logical_separation_iff,singleton_iff,union_iff,
+                        suc_neq_emptyset,choice_member}.
+                $\SingularCohomologyMap{A}{B}{f}{\suc{k}}{G}=
+                    \ModCohomInducedMap{\IntegerRing}{
+                        \SingularCochainModule{B}{k}{G}}{
+                        \SingularCochainModule{B}{\suc{k}}{G}}{
+                        \SingularCochainModule{B}{\natPlusTwo{k}}{G}}{
+                        \SingularCoboundary{B}{k}{G}}{
+                        \SingularCoboundary{B}{\suc{k}}{G}}{
+                        \SingularCochainModule{A}{k}{G}}{
+                        \SingularCochainModule{A}{\suc{k}}{G}}{
+                        \SingularCochainModule{A}{\natPlusTwo{k}}{G}}{
+                        \SingularCoboundary{A}{k}{G}}{
+                        \SingularCoboundary{A}{\suc{k}}{G}}{
+                        \SingularCochainMap{A}{B}{f}{\suc{k}}{G}}$ by
+                    \obv{singular_cohomology_map}.
+                $\SingularCohomology{B}{\suc{k}}{G}=
+                    \ModComplexCohom{\IntegerRing}{
+                        \SingularCochainModule{B}{k}{G}}{
+                        \SingularCochainModule{B}{\suc{k}}{G}}{
+                        \SingularCochainModule{B}{\natPlusTwo{k}}{G}}{
+                        \SingularCoboundary{B}{k}{G}}{
+                        \SingularCoboundary{B}{\suc{k}}{G}}$ and
+                    $\SingularCohomology{A}{\suc{k}}{G}=
+                    \ModComplexCohom{\IntegerRing}{
+                        \SingularCochainModule{A}{k}{G}}{
+                        \SingularCochainModule{A}{\suc{k}}{G}}{
+                        \SingularCochainModule{A}{\natPlusTwo{k}}{G}}{
+                        \SingularCoboundary{A}{k}{G}}{
+                        \SingularCoboundary{A}{\suc{k}}{G}}$ by \auto{singular_cohomology_props}.
+                $\suc{k}\in\naturals$ and $\natPlusTwo{k}\in\naturals$ by \obv{omega_successor}.
+                $\SingularCochainModule{B}{k}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCochainModule{B}{\suc{k}}{G}$ is a left module
+                        over $\IntegerRing$ and
+                    $\SingularCochainModule{B}{\natPlusTwo{k}}{G}$ is a left
+                        module over $\IntegerRing$ and
+                    $\SingularCochainModule{A}{k}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCochainModule{A}{\suc{k}}{G}$ is a left module
+                        over $\IntegerRing$ and
+                    $\SingularCochainModule{A}{\natPlusTwo{k}}{G}$ is a left
+                        module over $\IntegerRing$ by \auto{singular_coboundary_props}.
+                $\SingularCoboundary{B}{k}{G}$ is a linear map from
+                        $\SingularCochainModule{B}{k}{G}$ to
+                        $\SingularCochainModule{B}{\suc{k}}{G}$ over $\IntegerRing$ and
+                    $\SingularCoboundary{B}{\suc{k}}{G}$ is a linear map from
+                        $\SingularCochainModule{B}{\suc{k}}{G}$ to
+                        $\SingularCochainModule{B}{\natPlusTwo{k}}{G}$ over $\IntegerRing$ and
+                    $\SingularCoboundary{A}{k}{G}$ is a linear map from
+                        $\SingularCochainModule{A}{k}{G}$ to
+                        $\SingularCochainModule{A}{\suc{k}}{G}$ over $\IntegerRing$ and
+                    $\SingularCoboundary{A}{\suc{k}}{G}$ is a linear map from
+                        $\SingularCochainModule{A}{\suc{k}}{G}$ to
+                        $\SingularCochainModule{A}{\natPlusTwo{k}}{G}$ over $\IntegerRing$ and
+                    (for every $\phi\in\carrier[\SingularCochainModule{B}{k}{G}]$
+                        we have
+                        $\apply{\SingularCoboundary{B}{\suc{k}}{G}}{
+                            \apply{\SingularCoboundary{B}{k}{G}}{\phi}}=
+                            \vectorZero[\SingularCochainModule{B}{\natPlusTwo{k}}{G}]$)
+                    and (for every $\phi\in\carrier[\SingularCochainModule{A}{k}{G}]$
+                        we have
+                        $\apply{\SingularCoboundary{A}{\suc{k}}{G}}{
+                            \apply{\SingularCoboundary{A}{k}{G}}{\phi}}=
+                            \vectorZero[\SingularCochainModule{A}{\natPlusTwo{k}}{G}]$)
+                    by \auto{singular_coboundary_props}.
+                $\SingularCochainMap{A}{B}{f}{k}{G}$ is a linear map from
+                        $\SingularCochainModule{B}{k}{G}$ to
+                        $\SingularCochainModule{A}{k}{G}$ over $\IntegerRing$
+                    and $\SingularCochainMap{A}{B}{f}{\suc{k}}{G}$ is a linear
+                        map from $\SingularCochainModule{B}{\suc{k}}{G}$ to
+                        $\SingularCochainModule{A}{\suc{k}}{G}$ over $\IntegerRing$ and
+                    $\SingularCochainMap{A}{B}{f}{\natPlusTwo{k}}{G}$ is a linear
+                        map from $\SingularCochainModule{B}{\natPlusTwo{k}}{G}$
+                        to $\SingularCochainModule{A}{\natPlusTwo{k}}{G}$ over $\IntegerRing$ and
+                    $\SingularCoboundary{A}{k}{G}\circ
+                            \SingularCochainMap{A}{B}{f}{k}{G}=
+                        \SingularCochainMap{A}{B}{f}{\suc{k}}{G}\circ
+                            \SingularCoboundary{B}{k}{G}$ and
+                    $\SingularCoboundary{A}{\suc{k}}{G}\circ
+                            \SingularCochainMap{A}{B}{f}{\suc{k}}{G}=
+                        \SingularCochainMap{A}{B}{f}{\natPlusTwo{k}}{G}\circ
+                            \SingularCoboundary{B}{\suc{k}}{G}$ by
+                    \auto{singular_cochain_map_props}.
+                $\SingularCohomologyMap{A}{B}{f}{\suc{k}}{G}$ is a linear map
+                    from $\SingularCohomology{B}{\suc{k}}{G}$ to
+                    $\SingularCohomology{A}{\suc{k}}{G}$ over $\IntegerRing$ and for every
+                        $z\in\moduleKernel{\SingularCoboundary{B}{\suc{k}}{G}}{
+                            \SingularCochainModule{B}{\suc{k}}{G}}$ we have
+                        $\apply{\SingularCohomologyMap{A}{B}{f}{\suc{k}}{G}}{
+                            \apply{\groupQuotientProjection{
+                                \ModuleAdditiveGroup{\InducedSubmodule{
+                                    \IntegerRing}{
+                                    \SingularCochainModule{B}{\suc{k}}{G}}{
+                                    \moduleKernel{
+                                        \SingularCoboundary{B}{\suc{k}}{G}}{
+                                        \SingularCochainModule{B}{\suc{k}}{G}}}}}{
+                                \moduleImage{\SingularCoboundary{B}{k}{G}}{
+                                    \SingularCochainModule{B}{k}{G}}}}{z}}=
+                            \apply{\groupQuotientProjection{
+                                \ModuleAdditiveGroup{\InducedSubmodule{
+                                    \IntegerRing}{
+                                    \SingularCochainModule{A}{\suc{k}}{G}}{
+                                    \moduleKernel{
+                                        \SingularCoboundary{A}{\suc{k}}{G}}{
+                                        \SingularCochainModule{A}{\suc{k}}{G}}}}}{
+                                \moduleImage{\SingularCoboundary{A}{k}{G}}{
+                                    \SingularCochainModule{A}{k}{G}}}}{
+                                \apply{\SingularCochainMap{A}{B}{f}{\suc{k}}{G}}{
+                                    z}}$ by \auto{mod_cohom_induced_map_props}.
+                Follows by \auto{suc_neq_emptyset,suc_injective, natural_number_is_ordinal}.
+    \end{byCase}
+\end{proof}
+
+\begin{theorem}[Contravariant functoriality of singular cohomology]\label{singular_cohomology_functor}
+    Let $X,Y,Z$ be topological spaces and $G$ be a left module
+        over $\IntegerRing$.
+    Then for every $n\in\naturals$ we have
+        \begin{enumerate}
+            \item for every $f$ such that $f$ is continuous from $X$ to $Y$ we have
+                $\SingularCohomologyMap{X}{Y}{f}{n}{G}$ is a linear map from
+                    $\SingularCohomology{Y}{n}{G}$ to
+                    $\SingularCohomology{X}{n}{G}$ over $\IntegerRing$ and (if $n=0$ then
+                    for every $z\in\moduleKernel{\SingularCoboundary{Y}{0}{G}}{
+                        \SingularCochainModule{Y}{0}{G}}$ we have
+                        $\apply{\SingularCohomologyMap{X}{Y}{f}{0}{G}}{
+                            \apply{\groupQuotientProjection{
+                                \ModuleAdditiveGroup{\InducedSubmodule{\IntegerRing}{
+                                    \SingularCochainModule{Y}{0}{G}}{
+                                    \moduleKernel{\SingularCoboundary{Y}{0}{G}}{
+                                        \SingularCochainModule{Y}{0}{G}}}}}{
+                                \moduleImage{\carrier[\ZeroModule{\IntegerRing}]\times
+                                    \{\vectorZero[\SingularCochainModule{Y}{0}{G}]\}}{
+                                    \ZeroModule{\IntegerRing}}}}{z}}=
+                            \apply{\groupQuotientProjection{
+                                \ModuleAdditiveGroup{\InducedSubmodule{\IntegerRing}{
+                                    \SingularCochainModule{X}{0}{G}}{
+                                    \moduleKernel{\SingularCoboundary{X}{0}{G}}{
+                                        \SingularCochainModule{X}{0}{G}}}}}{
+                                \moduleImage{\carrier[\ZeroModule{\IntegerRing}]\times
+                                    \{\vectorZero[\SingularCochainModule{X}{0}{G}]\}}{
+                                    \ZeroModule{\IntegerRing}}}}{
+                                \apply{\SingularCochainMap{X}{Y}{f}{0}{G}}{z}}$) and
+                (for every $k\in\naturals$ such that $n=\suc{k}$ we have
+                    for every $z\in\moduleKernel{\SingularCoboundary{Y}{\suc{k}}{G}}{
+                        \SingularCochainModule{Y}{\suc{k}}{G}}$ we have
+                        $\apply{\SingularCohomologyMap{X}{Y}{f}{\suc{k}}{G}}{
+                            \apply{\groupQuotientProjection{
+                                \ModuleAdditiveGroup{\InducedSubmodule{\IntegerRing}{
+                                    \SingularCochainModule{Y}{\suc{k}}{G}}{
+                                    \moduleKernel{\SingularCoboundary{Y}{\suc{k}}{G}}{
+                                        \SingularCochainModule{Y}{\suc{k}}{G}}}}}{
+                                \moduleImage{\SingularCoboundary{Y}{k}{G}}{
+                                    \SingularCochainModule{Y}{k}{G}}}}{z}}=
+                            \apply{\groupQuotientProjection{
+                                \ModuleAdditiveGroup{\InducedSubmodule{\IntegerRing}{
+                                    \SingularCochainModule{X}{\suc{k}}{G}}{
+                                    \moduleKernel{\SingularCoboundary{X}{\suc{k}}{G}}{
+                                        \SingularCochainModule{X}{\suc{k}}{G}}}}}{
+                                \moduleImage{\SingularCoboundary{X}{k}{G}}{
+                                    \SingularCochainModule{X}{k}{G}}}}{
+                                \apply{\SingularCochainMap{X}{Y}{f}{\suc{k}}{G}}{z}}$)
+            \item $\SingularCohomologyMap{X}{X}{\identity{\carrier[X]}}{n}{G}=
+                \identity{\carrier[\SingularCohomology{X}{n}{G}]}$
+            \item for all $f,g$ such that
+                   $f$ is continuous from $X$ to $Y$ and $g$ is continuous from $Y$ to $Z$
+                we have
+                   $\SingularCohomologyMap{X}{Z}{g\circ f}{n}{G}=
+                       \SingularCohomologyMap{X}{Y}{f}{n}{G}\circ
+                           \SingularCohomologyMap{Y}{Z}{g}{n}{G}$
+            \item for every $f$ such that $f$ is a homeomorphism from $X$ to $Y$ we have
+                $\SingularCohomologyMap{X}{Y}{f}{n}{G}$ is a module isomorphism from
+                    $\SingularCohomology{Y}{n}{G}$ to
+                    $\SingularCohomology{X}{n}{G}$ over $\IntegerRing$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Fix $n\in\naturals$.
+    $\IntegerRing$ is a ring by \obv{integer_ring_is_ring}.
+    $0\in\naturals$ and $1\in\naturals$ by \obv{omega_empty,omega_successor}.
+    For all $A,B,f$ such that
+        $A$ is a topological space and $B$ is a topological space and
+        $f$ is continuous from $A$ to $B$ we have
+        $\SingularCohomologyMap{A}{B}{f}{n}{G}$ is a linear map from
+            $\SingularCohomology{B}{n}{G}$ to
+            $\SingularCohomology{A}{n}{G}$ over $\IntegerRing$ and (if $n=0$ then
+            for every $z\in\moduleKernel{\SingularCoboundary{B}{0}{G}}{
+                \SingularCochainModule{B}{0}{G}}$ we have
+                $\apply{\SingularCohomologyMap{A}{B}{f}{0}{G}}{
+                    \apply{\groupQuotientProjection{
+                        \ModuleAdditiveGroup{\InducedSubmodule{\IntegerRing}{
+                            \SingularCochainModule{B}{0}{G}}{
+                            \moduleKernel{\SingularCoboundary{B}{0}{G}}{
+                                \SingularCochainModule{B}{0}{G}}}}}{
+                        \moduleImage{\carrier[\ZeroModule{\IntegerRing}]\times
+                            \{\vectorZero[\SingularCochainModule{B}{0}{G}]\}}{
+                            \ZeroModule{\IntegerRing}}}}{z}}=
+                    \apply{\groupQuotientProjection{
+                        \ModuleAdditiveGroup{\InducedSubmodule{\IntegerRing}{
+                            \SingularCochainModule{A}{0}{G}}{
+                            \moduleKernel{\SingularCoboundary{A}{0}{G}}{
+                                \SingularCochainModule{A}{0}{G}}}}}{
+                        \moduleImage{\carrier[\ZeroModule{\IntegerRing}]\times
+                            \{\vectorZero[\SingularCochainModule{A}{0}{G}]\}}{
+                            \ZeroModule{\IntegerRing}}}}{
+                        \apply{\SingularCochainMap{A}{B}{f}{0}{G}}{z}}$) and
+        (for every $k\in\naturals$ such that $n=\suc{k}$ we have
+            for every $z\in\moduleKernel{\SingularCoboundary{B}{\suc{k}}{G}}{
+                \SingularCochainModule{B}{\suc{k}}{G}}$ we have
+                $\apply{\SingularCohomologyMap{A}{B}{f}{\suc{k}}{G}}{
+                    \apply{\groupQuotientProjection{
+                        \ModuleAdditiveGroup{\InducedSubmodule{\IntegerRing}{
+                            \SingularCochainModule{B}{\suc{k}}{G}}{
+                            \moduleKernel{\SingularCoboundary{B}{\suc{k}}{G}}{
+                                \SingularCochainModule{B}{\suc{k}}{G}}}}}{
+                        \moduleImage{\SingularCoboundary{B}{k}{G}}{
+                            \SingularCochainModule{B}{k}{G}}}}{z}}=
+                    \apply{\groupQuotientProjection{
+                        \ModuleAdditiveGroup{\InducedSubmodule{\IntegerRing}{
+                            \SingularCochainModule{A}{\suc{k}}{G}}{
+                            \moduleKernel{\SingularCoboundary{A}{\suc{k}}{G}}{
+                                \SingularCochainModule{A}{\suc{k}}{G}}}}}{
+                        \moduleImage{\SingularCoboundary{A}{k}{G}}{
+                            \SingularCochainModule{A}{k}{G}}}}{
+                        \apply{\SingularCochainMap{A}{B}{f}{\suc{k}}{G}}{z}}$) by
+        \auto{singular_cohomology_map_quot_props}.
+    Show that for every $A$ such that $A$ is a topological space we have
+        $\SingularCohomologyMap{A}{A}{\identity{\carrier[A]}}{n}{G}=
+            \identity{\carrier[\SingularCohomology{A}{n}{G}]}$.
+    \begin{subproof}
+        Fix $A$.
+        Assume $A$ is a topological space.
+        $\identity{\carrier[A]}$ is continuous from $A$ to $A$ by \obv{identity_continuous}.
+        $\identity{\carrier[\SingularCohomology{A}{n}{G}]}$ is a linear map
+            from $\SingularCohomology{A}{n}{G}$ to
+            $\SingularCohomology{A}{n}{G}$ over $\IntegerRing$ by
+            \auto{identity_linear_map,singular_cohomology_props}.
+        \begin{byCase}
+            \caseOf{$n=0$.}
+                Let $C_0=\SingularCochainModule{A}{0}{G}$,
+                    $z_A=\carrier[\ZeroModule{\IntegerRing}]\times
+                        \{\vectorZero[C_0]\}$,
+                    $K=\moduleKernel{\SingularCoboundary{A}{0}{G}}{C_0}$,
+                    $I_0=\moduleImage{z_A}{\ZeroModule{\IntegerRing}}$,
+                    $Z_0=\InducedSubmodule{\IntegerRing}{C_0}{K}$, and
+                    $q_0=\groupQuotientProjection{\ModuleAdditiveGroup{Z_0}}{I_0}$.
+                $C_0$ is a left module over $\IntegerRing$ and
+                    $\SingularCochainModule{A}{1}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCoboundary{A}{0}{G}$ is a linear map from $C_0$ to
+                        $\SingularCochainModule{A}{1}{G}$ over $\IntegerRing$ by
+                    \obv{singular_coboundary_props}.
+                $K$ is a submodule of $C_0$ over $\IntegerRing$ and
+                    $I_0$ is a submodule of $C_0$ over $\IntegerRing$ and $I_0\subseteq K$ by
+                    \auto{zero_module_is_module,constant_zero_graph_linear_map,
+                        module_kernel_is_submodule,module_image_is_submodule,
+                        module_image_iff,module_kernel_iff,
+                        constant_graph_application,linear_map_zero, vector_zero_type,subseteq}.
+                $Z_0$ is an exact left module over $\IntegerRing$ and
+                    $\carrier[Z_0]=K$ and $I_0$ is a submodule of $Z_0$ over $\IntegerRing$ by
+                    \auto{induced_submodule_is_exact,induced_submodule_carrier,
+                        submodule_of_induced_submodule}.
+                $\SingularCohomology{A}{0}{G}=\QuotientModule{\IntegerRing}{
+                    Z_0}{I_0}$ by \auto{singular_cohomology_props,mod_complex_cohom}.
+                $q_0\in\surj{K}{\carrier[\SingularCohomology{A}{0}{G}]}$ by
+                    \auto{quotient_module_projection_surjective}.
+                Show that for every $z\in K$ we have
+                    $\apply{\identity{\carrier[\SingularCohomology{A}{0}{G}]}}{
+                        q_0(z)}=q_0(z)$ and $\apply{\SingularCohomologyMap{A}{A}{
+                        \identity{\carrier[A]}}{0}{G}}{q_0(z)}=q_0(z)$.
+                \begin{subproof}
+                    Fix $z\in K$.
+                    $z\in\carrier[C_0]$ and $q_0(z)\in\carrier[\SingularCohomology{A}{0}{G}]$ by
+                        \auto{module_kernel_iff,surj,funs_type_apply}.
+                    $\apply{\SingularCochainMap{A}{A}{\identity{\carrier[A]}}{0}{G}}{
+                        z}=z$ by \auto{singular_cochain_map_props,id_apply}.
+                    Follows by \auto{id_apply}.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement,linear_map_type,
+                        surj,ran_iff,function_apply_elim,funs_is_function,funs}.
+            \caseOf{$n\neq 0$.}
+                Take $k\in\naturals$ such that $n=\suc{k}$ by \obv{natural_zero_or_successor}.
+                $\suc{k}\in\naturals$ and $\natPlusTwo{k}\in\naturals$ by \obv{omega_successor}.
+                Let $C_1=\SingularCochainModule{A}{\suc{k}}{G}$,
+                    $K=\moduleKernel{\SingularCoboundary{A}{\suc{k}}{G}}{C_1}$,
+                    $I_k=\moduleImage{\SingularCoboundary{A}{k}{G}}{
+                        \SingularCochainModule{A}{k}{G}}$,
+                    $Z_k=\InducedSubmodule{\IntegerRing}{C_1}{K}$, and
+                    $q_k=\groupQuotientProjection{\ModuleAdditiveGroup{Z_k}}{I_k}$.
+                $\SingularCochainModule{A}{k}{G}$ is a left module over $\IntegerRing$ and
+                    $C_1$ is a left module over $\IntegerRing$ and
+                    $\SingularCochainModule{A}{\natPlusTwo{k}}{G}$ is a left
+                        module over $\IntegerRing$ and
+                    $\SingularCoboundary{A}{k}{G}$ is a linear map from
+                        $\SingularCochainModule{A}{k}{G}$ to $C_1$ over $\IntegerRing$ and
+                    $\SingularCoboundary{A}{\suc{k}}{G}$ is a linear map from
+                        $C_1$ to $\SingularCochainModule{A}{\natPlusTwo{k}}{G}$
+                        over $\IntegerRing$ by \obv{singular_coboundary_props}.
+                $K$ is a submodule of $C_1$ over $\IntegerRing$ and
+                    $I_k$ is a submodule of $C_1$ over $\IntegerRing$ and $I_k\subseteq K$ by
+                    \auto{singular_coboundary_props,module_kernel_is_submodule,
+                        module_image_is_submodule,module_image_iff,
+                        module_kernel_iff,linear_map_apply_type,subseteq}.
+                $Z_k$ is an exact left module over $\IntegerRing$ and
+                    $\carrier[Z_k]=K$ and $I_k$ is a submodule of $Z_k$ over $\IntegerRing$ by
+                    \auto{induced_submodule_is_exact,induced_submodule_carrier,
+                        submodule_of_induced_submodule}.
+                $\SingularCohomology{A}{\suc{k}}{G}=
+                    \QuotientModule{\IntegerRing}{Z_k}{I_k}$ by
+                    \auto{singular_cohomology_props,mod_complex_cohom}.
+                $q_k\in\surj{K}{\carrier[\SingularCohomology{A}{\suc{k}}{G}]}$
+                    by \auto{quotient_module_projection_surjective}.
+                Show that for every $z\in K$ we have
+                    $\apply{\identity{\carrier[\SingularCohomology{A}{\suc{k}}{G}]}}{
+                        q_k(z)}=q_k(z)$ and $\apply{\SingularCohomologyMap{A}{A}{
+                        \identity{\carrier[A]}}{\suc{k}}{G}}{q_k(z)}=q_k(z)$.
+                \begin{subproof}
+                    Fix $z\in K$.
+                    $z\in\carrier[C_1]$ and $q_k(z)\in\carrier[\SingularCohomology{A}{\suc{k}}{G}]$
+                        by \auto{module_kernel_iff,surj,funs_type_apply}.
+                    $\apply{\SingularCochainMap{A}{A}{
+                        \identity{\carrier[A]}}{\suc{k}}{G}}{z}=z$ by
+                        \auto{singular_cochain_map_props,id_apply}.
+                    Follows by \auto{id_apply}.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement,linear_map_type,
+                        surj,ran_iff,function_apply_elim,funs_is_function,funs}.
+        \end{byCase}
+    \end{subproof}
+    Show that for all $A,B,C,f,g$ such that
+        $A$ is a topological space and $B$ is a topological space and
+        $C$ is a topological space and
+        $f$ is continuous from $A$ to $B$ and $g$ is continuous from $B$ to $C$
+        we have
+            $\SingularCohomologyMap{A}{C}{g\circ f}{n}{G}=
+                \SingularCohomologyMap{A}{B}{f}{n}{G}\circ
+                    \SingularCohomologyMap{B}{C}{g}{n}{G}$.
+    \begin{subproof}
+        Fix $A,B,C,f,g$.
+        Assume $A$ is a topological space and $B$ is a topological space and
+            $C$ is a topological space and $f$ is continuous from $A$ to $B$ and
+            $g$ is continuous from $B$ to $C$.
+        $g\circ f$ is continuous from $A$ to $C$ by \obv{continuous_composition}.
+        Let $h'=\SingularCohomologyMap{A}{B}{f}{n}{G}\circ
+            \SingularCohomologyMap{B}{C}{g}{n}{G}$.
+        $h'$ is a linear map from $\SingularCohomology{C}{n}{G}$ to
+            $\SingularCohomology{A}{n}{G}$ over $\IntegerRing$ by \auto{linear_map_composition}.
+        \begin{byCase}
+            \caseOf{$n=0$.}
+                Let $C_{C0}=\SingularCochainModule{C}{0}{G}$,
+                    $z_C=\carrier[\ZeroModule{\IntegerRing}]\times
+                        \{\vectorZero[C_{C0}]\}$,
+                    $K_C=\moduleKernel{\SingularCoboundary{C}{0}{G}}{C_{C0}}$,
+                    $I_C=\moduleImage{z_C}{\ZeroModule{\IntegerRing}}$,
+                    $Z_C=\InducedSubmodule{\IntegerRing}{C_{C0}}{K_C}$, and
+                    $q_C=\groupQuotientProjection{\ModuleAdditiveGroup{Z_C}}{I_C}$.
+                Let $C_{A0}=\SingularCochainModule{A}{0}{G}$,
+                    $z_A=\carrier[\ZeroModule{\IntegerRing}]\times
+                        \{\vectorZero[C_{A0}]\}$,
+                    $K_A=\moduleKernel{\SingularCoboundary{A}{0}{G}}{C_{A0}}$,
+                    $Z_A=\InducedSubmodule{\IntegerRing}{C_{A0}}{K_A}$, and
+                    $q_A=\groupQuotientProjection{\ModuleAdditiveGroup{Z_A}}{
+                        \moduleImage{z_A}{\ZeroModule{\IntegerRing}}}$.
+                $C_{C0}$ is a left module over $\IntegerRing$ and
+                    $\SingularCochainModule{C}{1}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCoboundary{C}{0}{G}$ is a linear map from $C_{C0}$
+                        to $\SingularCochainModule{C}{1}{G}$ over $\IntegerRing$
+                    and $\SingularCochainModule{B}{0}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCochainModule{B}{1}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCoboundary{B}{0}{G}$ is a linear map from
+                        $\SingularCochainModule{B}{0}{G}$ to
+                        $\SingularCochainModule{B}{1}{G}$ over $\IntegerRing$ by
+                    \obv{singular_coboundary_props}.
+                $K_C$ is a submodule of $C_{C0}$ over $\IntegerRing$ and
+                    $I_C$ is a submodule of $C_{C0}$ over $\IntegerRing$ and $I_C\subseteq K_C$ by
+                    \auto{zero_module_is_module,constant_zero_graph_linear_map,
+                        module_kernel_is_submodule,module_image_is_submodule,
+                        module_image_iff,module_kernel_iff,
+                        constant_graph_application,linear_map_zero, vector_zero_type,subseteq}.
+                $Z_C$ is an exact left module over $\IntegerRing$ and
+                    $\carrier[Z_C]=K_C$ and $I_C$ is a submodule of $Z_C$ over $\IntegerRing$ by
+                    \auto{induced_submodule_is_exact,induced_submodule_carrier,
+                        submodule_of_induced_submodule}.
+                $\SingularCohomology{C}{0}{G}=\QuotientModule{\IntegerRing}{
+                    Z_C}{I_C}$ by \auto{singular_cohomology_props,mod_complex_cohom}.
+                $q_C\in\surj{K_C}{\carrier[\SingularCohomology{C}{0}{G}]}$ by
+                    \auto{quotient_module_projection_surjective}.
+                Show that for every $z\in K_C$ we have
+                    $h'(q_C(z))=
+                        q_A(\apply{\SingularCochainMap{A}{C}{g\circ f}{0}{G}}{z})$.
+                \begin{subproof}
+                    Fix $z\in K_C$.
+                    $z\in\carrier[C_{C0}]$ and $\apply{\SingularCoboundary{C}{0}{G}}{z}=
+                            \vectorZero[\SingularCochainModule{C}{1}{G}]$ and
+                        $q_C(z)\in\carrier[\SingularCohomology{C}{0}{G}]$ by
+                        \auto{module_kernel_iff,surj,funs_type_apply}.
+                    $\apply{\SingularCochainMap{B}{C}{g}{0}{G}}{z}\in
+                        \moduleKernel{\SingularCoboundary{B}{0}{G}}{
+                            \SingularCochainModule{B}{0}{G}}$ by \auto{singular_cochain_map_props,
+                            singular_coboundary_props,linear_map_apply_type,
+                            linear_map_composition_apply,linear_map_zero, module_kernel_iff}.
+                    $\apply{\SingularCochainMap{A}{C}{g\circ f}{0}{G}}{z}=
+                        \apply{\SingularCochainMap{A}{B}{f}{0}{G}}{
+                            \apply{\SingularCochainMap{B}{C}{g}{0}{G}}{z}}$ by
+                        \auto{singular_cochain_map_props, linear_map_composition_apply}.
+                    $h'(q_C(z))=\apply{\SingularCohomologyMap{A}{B}{f}{0}{G}}{
+                        \apply{\SingularCohomologyMap{B}{C}{g}{0}{G}}{q_C(z)}}$
+                        by \auto{linear_map_composition_apply}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement,linear_map_type,
+                        surj,ran_iff,function_apply_elim,funs_is_function,funs}.
+            \caseOf{$n\neq 0$.}
+                Take $k\in\naturals$ such that $n=\suc{k}$ by \obv{natural_zero_or_successor}.
+                $\suc{k}\in\naturals$ and $\natPlusTwo{k}\in\naturals$ by \obv{omega_successor}.
+                Let $K_C=\moduleKernel{\SingularCoboundary{C}{\suc{k}}{G}}{
+                        \SingularCochainModule{C}{\suc{k}}{G}}$,
+                    $I_C=\moduleImage{\SingularCoboundary{C}{k}{G}}{
+                        \SingularCochainModule{C}{k}{G}}$, $Z_C=\InducedSubmodule{\IntegerRing}{
+                        \SingularCochainModule{C}{\suc{k}}{G}}{K_C}$, and
+                    $q_C=\groupQuotientProjection{\ModuleAdditiveGroup{Z_C}}{I_C}$.
+                Let $K_A=\moduleKernel{\SingularCoboundary{A}{\suc{k}}{G}}{
+                        \SingularCochainModule{A}{\suc{k}}{G}}$,
+                    $Z_A=\InducedSubmodule{\IntegerRing}{
+                        \SingularCochainModule{A}{\suc{k}}{G}}{K_A}$, and
+                    $q_A=\groupQuotientProjection{\ModuleAdditiveGroup{Z_A}}{
+                        \moduleImage{\SingularCoboundary{A}{k}{G}}{
+                            \SingularCochainModule{A}{k}{G}}}$.
+                $\SingularCochainModule{C}{k}{G}$ is a left module over $\IntegerRing$ and
+                    $\SingularCochainModule{C}{\suc{k}}{G}$ is a left module
+                        over $\IntegerRing$ and
+                    $\SingularCochainModule{C}{\natPlusTwo{k}}{G}$ is a left
+                        module over $\IntegerRing$ and
+                    $\SingularCoboundary{C}{k}{G}$ is a linear map from
+                        $\SingularCochainModule{C}{k}{G}$ to
+                        $\SingularCochainModule{C}{\suc{k}}{G}$ over $\IntegerRing$ and
+                    $\SingularCoboundary{C}{\suc{k}}{G}$ is a linear map from
+                        $\SingularCochainModule{C}{\suc{k}}{G}$ to
+                        $\SingularCochainModule{C}{\natPlusTwo{k}}{G}$ over $\IntegerRing$ and
+                    $\SingularCochainModule{B}{\suc{k}}{G}$ is a left module
+                        over $\IntegerRing$ and
+                    $\SingularCochainModule{B}{\natPlusTwo{k}}{G}$ is a left
+                        module over $\IntegerRing$ and
+                    $\SingularCoboundary{B}{\suc{k}}{G}$ is a linear map from
+                        $\SingularCochainModule{B}{\suc{k}}{G}$ to
+                        $\SingularCochainModule{B}{\natPlusTwo{k}}{G}$ over
+                        $\IntegerRing$ by \obv{singular_coboundary_props}.
+                $K_C$ is a submodule of $\SingularCochainModule{C}{\suc{k}}{G}$
+                    over $\IntegerRing$ and
+                    $I_C$ is a submodule of $\SingularCochainModule{C}{\suc{k}}{G}$
+                    over $\IntegerRing$ and $I_C\subseteq K_C$ by
+                    \auto{singular_coboundary_props,module_kernel_is_submodule,
+                        module_image_is_submodule,module_image_iff,
+                        module_kernel_iff,linear_map_apply_type,subseteq}.
+                $Z_C$ is an exact left module over $\IntegerRing$ and
+                    $\carrier[Z_C]=K_C$ and $I_C$ is a submodule of $Z_C$ over $\IntegerRing$ by
+                    \auto{induced_submodule_is_exact,induced_submodule_carrier,
+                        submodule_of_induced_submodule}.
+                $\SingularCohomology{C}{\suc{k}}{G}=
+                    \QuotientModule{\IntegerRing}{Z_C}{I_C}$ by
+                    \auto{singular_cohomology_props,mod_complex_cohom}.
+                $q_C\in\surj{K_C}{\carrier[\SingularCohomology{C}{\suc{k}}{G}]}$
+                    by \auto{quotient_module_projection_surjective}.
+                Show that for every $z\in K_C$ we have
+                    $h'(q_C(z))=
+                        q_A(\apply{\SingularCochainMap{A}{C}{g\circ f}{\suc{k}}{G}}{
+                            z})$.
+                \begin{subproof}
+                    Fix $z\in K_C$.
+                    $z\in\carrier[\SingularCochainModule{C}{\suc{k}}{G}]$ and
+                        $\apply{\SingularCoboundary{C}{\suc{k}}{G}}{z}=
+                            \vectorZero[\SingularCochainModule{C}{\natPlusTwo{k}}{G}]$
+                        and $q_C(z)\in\carrier[\SingularCohomology{C}{\suc{k}}{G}]$
+                        by \auto{module_kernel_iff,surj,funs_type_apply}.
+                    $\apply{\SingularCochainMap{B}{C}{g}{\suc{k}}{G}}{z}\in
+                        \moduleKernel{\SingularCoboundary{B}{\suc{k}}{G}}{
+                            \SingularCochainModule{B}{\suc{k}}{G}}$ by
+                        \auto{singular_cochain_map_props,
+                            singular_coboundary_props,linear_map_apply_type,
+                            linear_map_composition_apply,linear_map_zero, module_kernel_iff}.
+                    $\apply{\SingularCochainMap{A}{C}{g\circ f}{\suc{k}}{G}}{z}=
+                        \apply{\SingularCochainMap{A}{B}{f}{\suc{k}}{G}}{
+                            \apply{\SingularCochainMap{B}{C}{g}{\suc{k}}{G}}{z}}$
+                        by \auto{singular_cochain_map_props, linear_map_composition_apply}.
+                    $h'(q_C(z))=
+                        \apply{\SingularCohomologyMap{A}{B}{f}{\suc{k}}{G}}{
+                            \apply{\SingularCohomologyMap{B}{C}{g}{\suc{k}}{G}}{
+                                q_C(z)}}$ by \auto{linear_map_composition_apply}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement,linear_map_type,
+                        surj,ran_iff,function_apply_elim,funs_is_function,funs}.
+        \end{byCase}
+    \end{subproof}
+    Show that for every $f$ such that $f$ is a homeomorphism from $X$ to $Y$ we
+        have $\SingularCohomologyMap{X}{Y}{f}{n}{G}$ is a module isomorphism
+            from $\SingularCohomology{Y}{n}{G}$ to
+            $\SingularCohomology{X}{n}{G}$ over $\IntegerRing$.
+    \begin{subproof}
+        Fix $f$.
+        Assume $f$ is a homeomorphism from $X$ to $Y$.
+        $f$ is continuous from $X$ to $Y$ and $\converse{f}$ is continuous from $Y$ to $X$ and
+            $\converse{f}\circ f=\identity{\carrier[X]}$ and
+            $f\circ\converse{f}=\identity{\carrier[Y]}$ by
+            \auto{homeomorphism,bijection_converse_circ, bijection_circ_converse}.
+        Let $h=\SingularCohomologyMap{X}{Y}{f}{n}{G}$ and
+            $k=\SingularCohomologyMap{Y}{X}{\converse{f}}{n}{G}$.
+        $k\circ h=\identity{\carrier[\SingularCohomology{Y}{n}{G}]}$ and
+            $h\circ k=\identity{\carrier[\SingularCohomology{X}{n}{G}]}$ by \auto.
+        $h\in\bijections{\carrier[\SingularCohomology{Y}{n}{G}]}{
+            \carrier[\SingularCohomology{X}{n}{G}]}$ by
+            \auto{bijections,leftinverse_from_to_iff,rightinverse_from_to_iff,
+                leftinverse_implies_injection,rightinverse_implies_surjection,
+                linear_map_type,linear_map_composition_apply,id_apply}.
+        Follows by \auto{module_isomorphism}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

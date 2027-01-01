@@ -1,0 +1,640 @@
+\import{analysis/measure/probability/probability-space.tex}
+\import{analysis/measure/probability/independence.tex}
+\import{analysis/measure/measures/restriction.tex}
+\import{analysis/measure/measures/scalar-multiple.tex}
+\import{analysis/extended-nonnegative-real/division.tex}
+\import{set/indexed-family.tex}
+\import{real/core.tex}
+
+\section{Conditional probability, total probability, and Bayes' theorem}
+
+Conditioning a probability measure $\mu$ on a measurable event $B$ of positive
+probability restricts $\mu$ to $B$ and normalizes by $\mu(B)^{-1}$. This
+produces a probability measure on the original measurable space whose value at
+an event $A$ is the ratio $\mu(A\cap B)/\mu(B)$. From this measure we obtain
+the multiplication rule, the conditional characterization of independence, the
+Law of Total Probability for finite and countable measurable partitions, and
+Bayes' theorem in both two-event and partition forms.
+
+\subsection{Conditional probability and the conditional measure}
+
+\begin{definition}[Conditional probability]\label{conditional_probability}
+    % @doc conditional probability of event `A` given event `B` under measure `μ`, defined as `μ(A ∩ B) / μ(B)` in `[0,∞]`
+    % @render #1(#2\mid#3)
+    $\conditionalProbability{\mu}{A}{B}=\ennrealDiv{\mu(A\inter B)}{\mu(B)}$.
+\end{definition}
+
+\begin{definition}[Conditional probability measure]\label{conditional_probability_measure}
+    % @doc conditional measure on measurable space `X` obtained by restricting `μ` to `B` and scaling by `μ(B)⁻¹`; a probability measure on `X` when `0 < μ(B) < ∞`
+    % @render #2(\cdot\mid#3)
+    % @hide X
+    Let $X$ be a measurable space.
+    $\conditionalProbabilityMeasure{X}{\mu}{B}
+        =\scaledMeasure{X}{\ennrealInv{\mu(B)}}{\RestrictedMeasure{\mu}{B}}$.
+\end{definition}
+
+\begin{definition}[Conditional probability space]\label{conditional_probability_space}
+    % @doc probability space obtained by conditioning probability space `X` on an event `B` of positive probability
+    % @render (#1\mid#2)
+    Let $X$ be a probability space.
+    $\ConditionalProbabilitySpace{X}{B}
+        =\ProbabilitySpaceOn{X}{\conditionalProbabilityMeasure{X}{\measure[X]}{B}}$.
+\end{definition}
+
+\begin{proposition}[Evaluation of the conditional measure]\label{conditional_probability_measure_apply}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a measure on $X$.
+    Let $A,B\in\measurables[X]$.
+    Then $\apply{\conditionalProbabilityMeasure{X}{\mu}{B}}{A}
+        =\conditionalProbability{\mu}{A}{B}$.
+\end{proposition}
+\begin{proof}
+    $\measurables[X]$ is a sigma-algebra on $\carrier[X]$ by
+        \obv{measurables_form_sigma_algebra}.
+    $A\inter B\in\measurables[X]$ by \obv{sigma_algebra_binary_intersection}.
+    $\mu(A\inter B),\mu(B)\in\extendedNonnegativeReals$ by
+        \obv{measure_value_type}.
+    $\ennrealInv{\mu(B)}\in\extendedNonnegativeReals$ by
+        \obv{extended_nonnegative_real_inv_closed}.
+    $\dom{\mu}=\measurables[X]$ by \auto{measure_type,funs}.
+    $\apply{\RestrictedMeasure{\mu}{B}}{A}=\mu(A\inter B)$ by
+        \auto{restricted_measure_apply}.
+    $\apply{\conditionalProbabilityMeasure{X}{\mu}{B}}{A}
+        =\ennrealMul{\ennrealInv{\mu(B)}}{\mu(A\inter B)}$ by
+        \auto{conditional_probability_measure,scaled_measure_apply}.
+    $\ennrealMul{\ennrealInv{\mu(B)}}{\mu(A\inter B)}
+        =\ennrealMul{\mu(A\inter B)}{\ennrealInv{\mu(B)}}$ by
+        \obv{extended_nonnegative_real_mul_commutative}.
+    Follows by \auto{conditional_probability,extended_nonnegative_real_div}.
+\end{proof}
+
+\begin{classification}[Conditioning on a positive-probability event yields a probability measure]\label{conditional_probability_measure_is_probability_measure}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a probability measure on $X$.
+    Let $B\in\measurables[X]$.
+    Suppose $\mu(B)\neq\ennrealZero$.
+    Then $\conditionalProbabilityMeasure{X}{\mu}{B}$ is a probability measure on $X$.
+\end{classification}
+\begin{proof}
+    Let $\nu=\conditionalProbabilityMeasure{X}{\mu}{B}$ and
+        $r=\RestrictedMeasure{\mu}{B}$.
+    $\mu$ is a measure on $X$ by \obv{probability_measure_is_measure}.
+    $\mu(B)\in\extendedNonnegativeReals$ and $\mu(B)\neq\withTopInfinity$ by
+        \obv{probability_measure_event_bounds}.
+    $\ennrealInv{\mu(B)}\in\extendedNonnegativeReals$ by
+        \obv{extended_nonnegative_real_inv_closed}.
+    $r$ is a measure on $X$ by \obv{restricted_measure_is_measure}.
+    $\nu$ is a measure on $X$ by
+        \auto{conditional_probability_measure,scaled_measure_is_measure}.
+    $\measurables[X]$ is a sigma-algebra on $\carrier[X]$ by
+        \obv{measurables_form_sigma_algebra}.
+    $\carrier[X]\in\measurables[X]$ by \obv{sigma_algebra_top}.
+    $r(\carrier[X])=\mu(B)$ by \obv{restricted_measure_total_mass}.
+    $\nu(\carrier[X])=\ennrealMul{\ennrealInv{\mu(B)}}{\mu(B)}$ by
+        \auto{conditional_probability_measure,scaled_measure_apply}.
+    $\ennrealMul{\ennrealInv{\mu(B)}}{\mu(B)}=\ennrealOne$ by
+        \auto{extended_nonnegative_real_inv_mul_eq_one_iff}.
+    Follows by \auto{probability_measure_on}.
+\end{proof}
+
+\begin{classification}[Conditioning a probability space yields a probability space]\label{conditional_probability_space_is_probability_space}
+    Let $X$ be a probability space.
+    Let $B\in\measurables[X]$.
+    Suppose $\measure[X](B)\neq\ennrealZero$.
+    Then $\ConditionalProbabilitySpace{X}{B}$ is a probability space.
+\end{classification}
+\begin{proof}
+    $X$ is a measure space by \obv{probability_space_is_measure_space}.
+    $X$ is a measurable space by \obv{measure_space_is_measurable_space}.
+    $\measure[X]$ is a probability measure on $X$ by
+        \obv{probability_space_measure_is_probability}.
+    $\conditionalProbabilityMeasure{X}{\measure[X]}{B}$ is a probability measure on $X$ by
+        \obv{conditional_probability_measure_is_probability_measure}.
+    Follows by \auto{conditional_probability_space,
+        probability_space_on_is_probability_space}.
+\end{proof}
+
+\begin{proposition}[Basic laws of conditional probability]\label{conditional_probability_basic_laws}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a probability measure on $X$.
+    Let $A,B\in\measurables[X]$.
+    Suppose $\mu(B)\neq\ennrealZero$.
+    Then
+    \begin{enumerate}
+        \item $\conditionalProbability{\mu}{A}{B}\in\extendedNonnegativeReals$
+        \item $\conditionalProbability{\mu}{A}{B}
+            \ennrealGe\ennrealZero$
+        \item $\conditionalProbability{\mu}{A}{B}
+            \ennrealLe\ennrealOne$
+        \item $\conditionalProbability{\mu}{A}{B}\neq\withTopInfinity$
+        \item $\conditionalProbability{\mu}{B}{B}=\ennrealOne$
+        \item $\ennrealAdd{\conditionalProbability{\mu}{A}{B}}
+            {\conditionalProbability{\mu}{\carrier[X]\setminus A}{B}}
+            =\ennrealOne$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Let $\nu=\conditionalProbabilityMeasure{X}{\mu}{B}$ and $D=\carrier[X]$.
+    $\mu$ is a measure on $X$ by \obv{probability_measure_is_measure}.
+    $\nu$ is a probability measure on $X$ by
+        \obv{conditional_probability_measure_is_probability_measure}.
+    $\nu$ is a measure on $X$ by \obv{probability_measure_is_measure}.
+    $\measurables[X]$ is a sigma-algebra on $D$ by
+        \obv{measurables_form_sigma_algebra}.
+    $D\setminus A\in\measurables[X]$ and $A\subseteq D$ by
+        \obv{sigma_algebra_complement,sigma_algebra_members_are_subsets}.
+    $\nu(A)=\conditionalProbability{\mu}{A}{B}$ and
+        $\nu(D\setminus A)=\conditionalProbability{\mu}{D\setminus A}{B}$ by
+        \obv{conditional_probability_measure_apply}.
+    $\nu(A)\in\extendedNonnegativeReals$ and
+        $\nu(A)\ennrealGe\ennrealZero$ and
+        $\nu(A)\ennrealLe\ennrealOne$ and
+        $\nu(A)\neq\withTopInfinity$ by \obv{probability_measure_event_bounds}.
+    $B\inter B=B$ by \auto{setext,inter}.
+    $\mu(B)\in\extendedNonnegativeReals$ and $\mu(B)\neq\withTopInfinity$ by
+        \obv{probability_measure_event_bounds}.
+    $\conditionalProbability{\mu}{B}{B}=\ennrealOne$ by
+        \auto{conditional_probability,extended_nonnegative_real_div_self}.
+    $A$ is disjoint from $D\setminus A$ and $A\union(D\setminus A)=D$ by
+        \auto{disjoint,setext,union_iff,setminus,subseteq}.
+    $\nu(D)=\ennrealAdd{\nu(A)}{\nu(D\setminus A)}$ by
+        \auto{measure_binary_additivity}.
+    $\nu(D)=\ennrealOne$ by \obv{probability_measure_total_mass}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Conditional probability as a real quotient]\label{conditional_probability_real_quotient}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a probability measure on $X$.
+    Let $A,B\in\measurables[X]$ and $a,b\in\nonnegativeReals$.
+    Suppose $\mu(A\inter B)=\withTopFinite{a}$ and $\mu(B)=\withTopFinite{b}$ and
+        $b\neq 0$.
+    Then $\conditionalProbability{\mu}{A}{B}=\withTopFinite{\realDiv{a}{b}}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{conditional_probability,
+        extended_nonnegative_real_div_finite_nonzero}.
+\end{proof}
+
+\subsection{Multiplication rule and independence}
+
+\begin{theorem}[Multiplication rule for conditional probability]\label{conditional_probability_multiplication_rule}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a probability measure on $X$.
+    Let $A,B\in\measurables[X]$.
+    Then $\mu(A\inter B)=\ennrealMul{\conditionalProbability{\mu}{A}{B}}{\mu(B)}$.
+\end{theorem}
+\begin{proof}
+    $\mu$ is a measure on $X$ by \obv{probability_measure_is_measure}.
+    $\measurables[X]$ is a sigma-algebra on $\carrier[X]$ by
+        \obv{measurables_form_sigma_algebra}.
+    $A\inter B\in\measurables[X]$ by \obv{sigma_algebra_binary_intersection}.
+    $\mu(A\inter B),\mu(B)\in\extendedNonnegativeReals$ and
+        $\mu(B)\neq\withTopInfinity$ by \obv{probability_measure_event_bounds}.
+    \begin{byCase}
+        \caseOf{$\mu(B)=\ennrealZero$.}
+            $A\inter B\subseteq B$ by \obv{inter_lower_right}.
+            $\mu(A\inter B)=\ennrealZero$ by \auto{measure_zero_of_subset}.
+            $\conditionalProbability{\mu}{A}{B}\in\extendedNonnegativeReals$ by
+                \auto{conditional_probability,extended_nonnegative_real_div_closed}.
+            Follows by \auto{extended_nonnegative_real_mul_zero_right}.
+        \caseOf{$\mu(B)\neq\ennrealZero$.}
+            Follows by \auto{conditional_probability,
+                extended_nonnegative_real_div_cancel_right}.
+    \end{byCase}
+\end{proof}
+
+\begin{corollary}[Three-event chain rule]\label{conditional_probability_chain_rule_three}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a probability measure on $X$.
+    Let $A,B,C\in\measurables[X]$.
+    Then $\mu((A\inter B)\inter C)
+        =\ennrealMul{\conditionalProbability{\mu}{A}{B\inter C}}
+            {\ennrealMul{\conditionalProbability{\mu}{B}{C}}{\mu(C)}}$.
+\end{corollary}
+\begin{proof}
+    $\measurables[X]$ is a sigma-algebra on $\carrier[X]$ by
+        \obv{measurables_form_sigma_algebra}.
+    $B\inter C\in\measurables[X]$ by \obv{sigma_algebra_binary_intersection}.
+    $(A\inter B)\inter C=A\inter(B\inter C)$ by \auto{setext,inter}.
+    $\mu(A\inter(B\inter C))
+        =\ennrealMul{\conditionalProbability{\mu}{A}{B\inter C}}{\mu(B\inter C)}$ by
+        \obv{conditional_probability_multiplication_rule}.
+    $\mu(B\inter C)
+        =\ennrealMul{\conditionalProbability{\mu}{B}{C}}{\mu(C)}$ by
+        \obv{conditional_probability_multiplication_rule}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Independence via conditional probability]\label{independent_events_iff_conditional_probability}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a probability measure on $X$.
+    Let $A,B\in\measurables[X]$.
+    Suppose $\mu(B)\neq\ennrealZero$.
+    Then $A$ is independent of $B$ under $\mu$ on $X$ iff
+        $\conditionalProbability{\mu}{A}{B}=\mu(A)$.
+\end{theorem}
+\begin{proof}
+    $\measurables[X]$ is a sigma-algebra on $\carrier[X]$ by
+        \obv{measurables_form_sigma_algebra}.
+    $A\inter B\in\measurables[X]$ by \obv{sigma_algebra_binary_intersection}.
+    $\mu(A),\mu(B),\mu(A\inter B)\in\extendedNonnegativeReals$ and
+        $\mu(B)\neq\withTopInfinity$ by \obv{probability_measure_event_bounds}.
+    $A$ is independent of $B$ under $\mu$ on $X$ iff
+        $\mu(A\inter B)=\ennrealMul{\mu(A)}{\mu(B)}$ by \auto{independent_events}.
+    $\ennrealDiv{\mu(A\inter B)}{\mu(B)}=\mu(A)$ iff
+        $\mu(A\inter B)=\ennrealMul{\mu(A)}{\mu(B)}$ by
+        \auto{extended_nonnegative_real_div_eq_iff_mul}.
+    Follows by \auto{conditional_probability}.
+\end{proof}
+
+\subsection{Law of Total Probability}
+
+\begin{theorem}[Law of Total Probability for a binary partition]\label{law_of_total_probability_binary}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a probability measure on $X$.
+    Let $A,B\in\measurables[X]$.
+    Then $\mu(A)=\ennrealAdd
+        {\ennrealMul{\conditionalProbability{\mu}{A}{B}}{\mu(B)}}
+        {\ennrealMul{\conditionalProbability{\mu}{A}{\carrier[X]\setminus B}}
+            {\mu(\carrier[X]\setminus B)}}$.
+\end{theorem}
+\begin{proof}
+    Let $D=\carrier[X]$ and $C=D\setminus B$.
+    $\mu$ is a measure on $X$ by \obv{probability_measure_is_measure}.
+    $\measurables[X]$ is a sigma-algebra on $D$ by
+        \obv{measurables_form_sigma_algebra}.
+    $C\in\measurables[X]$ and $A\inter B\in\measurables[X]$ and
+        $A\inter C\in\measurables[X]$ by
+        \obv{sigma_algebra_complement,sigma_algebra_binary_intersection}.
+    $A\subseteq D$ by \obv{sigma_algebra_members_are_subsets}.
+    $A\inter B$ is disjoint from $A\inter C$ and
+        $(A\inter B)\union(A\inter C)=A$ by
+        \auto{disjoint,setext,inter,union_iff,setminus,subseteq}.
+    $\mu(A)=\ennrealAdd{\mu(A\inter B)}{\mu(A\inter C)}$ by
+        \auto{measure_binary_additivity}.
+    $\mu(A\inter B)=\ennrealMul{\conditionalProbability{\mu}{A}{B}}{\mu(B)}$ and
+        $\mu(A\inter C)=\ennrealMul{\conditionalProbability{\mu}{A}{C}}{\mu(C)}$ by
+        \obv{conditional_probability_multiplication_rule}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Law of Total Probability for a finite measurable partition]\label{law_of_total_probability_finite}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a probability measure on $X$.
+    Let $I$ be a finite set and $B\in\funs{I}{\measurables[X]}$.
+    Suppose $B$ is pairwise disjoint on $I$ and $\unions{\ran{B}}=\carrier[X]$.
+    Let $A\in\measurables[X]$.
+    Let $T=\graphOnDomainOp{I}{i}{\ennrealMul{\conditionalProbability{\mu}{A}{B(i)}}{\mu(B(i))}}$.
+    Then $T\in\funs{I}{\extendedNonnegativeReals}$ and
+        $\mu(A)=\finiteSum{\ExtendedNonnegativeRealAdditiveMonoid}{I}{T}$.
+\end{theorem}
+\begin{proof}
+    Let $S=\measurables[X]$ and $D=\carrier[X]$.
+    $\mu$ is a measure on $X$ by \obv{probability_measure_is_measure}.
+    $S$ is a sigma-algebra on $D$ by \obv{measurables_form_sigma_algebra}.
+    $A\subseteq D$ by \obv{sigma_algebra_members_are_subsets}.
+    Let $P=\graphOnDomainOp{I}{i}{B(i)\inter A}$.
+    For every $i\in I$ we have $B(i)\in S$ and $B(i)\inter A\in S$ by
+        \auto{funs_type_apply,sigma_algebra_binary_intersection}.
+    $P\in\funs{I}{S}$ by \auto{logical_graph_on_domain_type}.
+    For every $i\in I$ we have $P(i)=B(i)\inter A$ by
+        \auto{logical_graph_on_domain_apply}.
+    $B$ and $P$ are functions and $\dom{B}=I$ and $\dom{P}=I$ by
+        \auto{funs_is_function,funs}.
+    $P$ is pairwise disjoint on $I$ by \auto{pairwise_disjoint_family_iff,disjoint,inter}.
+    $\unions{\ran{P}}=\unions{\ran{B}}\inter A$ by
+        \auto{indexed_family_union_intersection}.
+    $D\inter A=A$ by \obv{inter_absorb_supseteq_left}.
+    $\unions{\ran{P}}=A$ by \auto.
+    $\mu(A)=\finiteSum{\ExtendedNonnegativeRealAdditiveMonoid}{I}{\mu\circ P}$ by
+        \auto{measure_finite_additivity}.
+    $\mu\in\funs{S}{\extendedNonnegativeReals}$ by \obv{measure_type}.
+    $\mu\circ P\in\funs{I}{\extendedNonnegativeReals}$ by \obv{funs_circ}.
+    $\mu$ is a function and $\dom{\mu}=S$ and $\ran{P}\subseteq S$ by
+        \auto{funs_is_function,funs,funs_ran}.
+    Show that for every $i\in I$ we have
+        $\ennrealMul{\conditionalProbability{\mu}{A}{B(i)}}{\mu(B(i))}
+            \in\extendedNonnegativeReals$ and
+        $(\mu\circ P)(i)
+            =\ennrealMul{\conditionalProbability{\mu}{A}{B(i)}}{\mu(B(i))}$.
+    \begin{subproof}
+        Fix $i\in I$.
+        $B(i)\in S$ and $P(i)\in S$ by \obv{funs_type_apply}.
+        $P(i)=A\inter B(i)$ by \auto{inter_comm}.
+        $(\mu\circ P)(i)=\mu(P(i))$ by \obv{circ_apply}.
+        $\mu(A\inter B(i))=\ennrealMul{\conditionalProbability{\mu}{A}{B(i)}}{\mu(B(i))}$ by
+            \obv{conditional_probability_multiplication_rule}.
+        $\mu(A\inter B(i))\in\extendedNonnegativeReals$ by \obv{measure_value_type}.
+        Follows by \auto.
+    \end{subproof}
+    $T\in\funs{I}{\extendedNonnegativeReals}$ by \auto{logical_graph_on_domain_type}.
+    For every $i\in I$ we have $(\mu\circ P)(i)=T(i)$ by
+        \auto{logical_graph_on_domain_apply}.
+    $\mu\circ P=T$ by \obv{typed_functions_equal_from_agreement}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Law of Total Probability for a countable measurable partition]\label{law_of_total_probability_countable}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a probability measure on $X$.
+    Suppose $I$ is countable and $B\in\funs{I}{\measurables[X]}$.
+    Suppose $B$ is pairwise disjoint on $I$ and $\unions{\ran{B}}=\carrier[X]$.
+    Let $A\in\measurables[X]$.
+    Let $T=\graphOnDomainOp{I}{i}{\ennrealMul{\conditionalProbability{\mu}{A}{B(i)}}{\mu(B(i))}}$.
+    Then $T\in\funs{I}{\extendedNonnegativeReals}$ and
+        $\mu(A)=\ennrealSum{I}{T}$.
+\end{theorem}
+\begin{proof}
+    Let $S=\measurables[X]$ and $D=\carrier[X]$.
+    $\mu$ is a measure on $X$ by \obv{probability_measure_is_measure}.
+    $S$ is a sigma-algebra on $D$ by \obv{measurables_form_sigma_algebra}.
+    $A\subseteq D$ by \obv{sigma_algebra_members_are_subsets}.
+    Let $P=\graphOnDomainOp{I}{i}{B(i)\inter A}$.
+    For every $i\in I$ we have $B(i)\in S$ and $B(i)\inter A\in S$ by
+        \auto{funs_type_apply,sigma_algebra_binary_intersection}.
+    $P\in\funs{I}{S}$ by \auto{logical_graph_on_domain_type}.
+    For every $i\in I$ we have $P(i)=B(i)\inter A$ by
+        \auto{logical_graph_on_domain_apply}.
+    $B$ and $P$ are functions and $\dom{B}=I$ and $\dom{P}=I$ by
+        \auto{funs_is_function,funs}.
+    $P$ is pairwise disjoint on $I$ by \auto{pairwise_disjoint_family_iff,disjoint,inter}.
+    $\unions{\ran{P}}=\unions{\ran{B}}\inter A$ by
+        \auto{indexed_family_union_intersection}.
+    $D\inter A=A$ by \obv{inter_absorb_supseteq_left}.
+    $\unions{\ran{P}}=A$ by \auto.
+    $\mu(A)=\ennrealSum{I}{\mu\circ P}$ by
+        \auto{measure_countable_indexed_additivity}.
+    $\mu\in\funs{S}{\extendedNonnegativeReals}$ by \obv{measure_type}.
+    $\mu\circ P\in\funs{I}{\extendedNonnegativeReals}$ by \obv{funs_circ}.
+    $\mu$ is a function and $\dom{\mu}=S$ and $\ran{P}\subseteq S$ by
+        \auto{funs_is_function,funs,funs_ran}.
+    Show that for every $i\in I$ we have
+        $\ennrealMul{\conditionalProbability{\mu}{A}{B(i)}}{\mu(B(i))}
+            \in\extendedNonnegativeReals$ and
+        $(\mu\circ P)(i)
+            =\ennrealMul{\conditionalProbability{\mu}{A}{B(i)}}{\mu(B(i))}$.
+    \begin{subproof}
+        Fix $i\in I$.
+        $B(i)\in S$ and $P(i)\in S$ by \obv{funs_type_apply}.
+        $P(i)=A\inter B(i)$ by \auto{inter_comm}.
+        $(\mu\circ P)(i)=\mu(P(i))$ by \obv{circ_apply}.
+        $\mu(A\inter B(i))=\ennrealMul{\conditionalProbability{\mu}{A}{B(i)}}{\mu(B(i))}$ by
+            \obv{conditional_probability_multiplication_rule}.
+        $\mu(A\inter B(i))\in\extendedNonnegativeReals$ by \obv{measure_value_type}.
+        Follows by \auto.
+    \end{subproof}
+    $T\in\funs{I}{\extendedNonnegativeReals}$ by \auto{logical_graph_on_domain_type}.
+    For every $i\in I$ we have $(\mu\circ P)(i)=T(i)$ by
+        \auto{logical_graph_on_domain_apply}.
+    $\mu\circ P=T$ by \obv{typed_functions_equal_from_agreement}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Bayes' theorem}
+
+\begin{theorem}[Bayes' theorem for two events]\label{bayes_theorem_two_events}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a probability measure on $X$.
+    Let $A,B\in\measurables[X]$.
+    Suppose $\mu(A)\neq\ennrealZero$.
+    Then $\conditionalProbability{\mu}{B}{A}
+        =\ennrealDiv{\ennrealMul{\conditionalProbability{\mu}{A}{B}}{\mu(B)}}{\mu(A)}$.
+\end{theorem}
+\begin{proof}
+    $B\inter A=A\inter B$ by \obv{inter_comm}.
+    $\mu(A\inter B)=\ennrealMul{\conditionalProbability{\mu}{A}{B}}{\mu(B)}$ by
+        \obv{conditional_probability_multiplication_rule}.
+    Follows by \auto{conditional_probability}.
+\end{proof}
+
+\begin{corollary}[Bayes' theorem for a binary partition]\label{bayes_theorem_binary}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a probability measure on $X$.
+    Let $A,B\in\measurables[X]$.
+    Suppose $\mu(A)\neq\ennrealZero$.
+    Then $\conditionalProbability{\mu}{B}{A}
+        =\ennrealDiv
+            {\ennrealMul{\conditionalProbability{\mu}{A}{B}}{\mu(B)}}
+            {\ennrealAdd
+                {\ennrealMul{\conditionalProbability{\mu}{A}{B}}{\mu(B)}}
+                {\ennrealMul{\conditionalProbability{\mu}{A}{\carrier[X]\setminus B}}
+                    {\mu(\carrier[X]\setminus B)}}}$.
+\end{corollary}
+\begin{proof}
+    $\conditionalProbability{\mu}{B}{A}
+        =\ennrealDiv{\ennrealMul{\conditionalProbability{\mu}{A}{B}}{\mu(B)}}{\mu(A)}$ by
+        \obv{bayes_theorem_two_events}.
+    Follows by \auto{law_of_total_probability_binary}.
+\end{proof}
+
+\begin{theorem}[Bayes' theorem for a finite measurable partition]\label{bayes_theorem_finite_partition}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a probability measure on $X$.
+    Let $I$ be a finite set and $B\in\funs{I}{\measurables[X]}$.
+    Suppose $B$ is pairwise disjoint on $I$ and $\unions{\ran{B}}=\carrier[X]$.
+    Let $A\in\measurables[X]$.
+    Suppose $\mu(A)\neq\ennrealZero$.
+    Let $j\in I$.
+    Let $T=\graphOnDomainOp{I}{i}{\ennrealMul{\conditionalProbability{\mu}{A}{B(i)}}{\mu(B(i))}}$.
+    Then $\conditionalProbability{\mu}{B(j)}{A}
+        =\ennrealDiv
+            {\ennrealMul{\conditionalProbability{\mu}{A}{B(j)}}{\mu(B(j))}}
+            {\finiteSum{\ExtendedNonnegativeRealAdditiveMonoid}{I}{T}}$.
+\end{theorem}
+\begin{proof}
+    $B(j)\in\measurables[X]$ by \obv{funs_type_apply}.
+    $\conditionalProbability{\mu}{B(j)}{A}
+        =\ennrealDiv{\ennrealMul{\conditionalProbability{\mu}{A}{B(j)}}{\mu(B(j))}}{\mu(A)}$ by
+        \obv{bayes_theorem_two_events}.
+    $\mu(A)=\finiteSum{\ExtendedNonnegativeRealAdditiveMonoid}{I}{T}$ by
+        \auto{law_of_total_probability_finite}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Bayes' theorem for a countable measurable partition]\label{bayes_theorem_countable_partition}
+    Let $X$ be a measurable space.
+    Suppose $\mu$ is a probability measure on $X$.
+    Suppose $I$ is countable and $B\in\funs{I}{\measurables[X]}$.
+    Suppose $B$ is pairwise disjoint on $I$ and $\unions{\ran{B}}=\carrier[X]$.
+    Let $A\in\measurables[X]$.
+    Suppose $\mu(A)\neq\ennrealZero$.
+    Let $j\in I$.
+    Let $T=\graphOnDomainOp{I}{i}{\ennrealMul{\conditionalProbability{\mu}{A}{B(i)}}{\mu(B(i))}}$.
+    Then $\conditionalProbability{\mu}{B(j)}{A}
+        =\ennrealDiv
+            {\ennrealMul{\conditionalProbability{\mu}{A}{B(j)}}{\mu(B(j))}}
+            {\ennrealSum{I}{T}}$.
+\end{theorem}
+\begin{proof}
+    $B(j)\in\measurables[X]$ by \obv{funs_type_apply}.
+    $\conditionalProbability{\mu}{B(j)}{A}
+        =\ennrealDiv{\ennrealMul{\conditionalProbability{\mu}{A}{B(j)}}{\mu(B(j))}}{\mu(A)}$ by
+        \obv{bayes_theorem_two_events}.
+    $\mu(A)=\ennrealSum{I}{T}$ by
+        \auto{law_of_total_probability_countable}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Bundled probability-space laws}
+
+\begin{theorem}[Independence via conditional probability on a probability space]\label{probability_space_independent_iff_conditional}
+    Let $X$ be a probability space.
+    Let $A,B\in\measurables[X]$.
+    Suppose $\measure[X](B)\neq\ennrealZero$.
+    Then $A$ is independent of $B$ under $\measure[X]$ on $X$ iff
+        $\measure[\ConditionalProbabilitySpace{X}{B}](A)=\measure[X](A)$.
+\end{theorem}
+\begin{proof}
+    $X$ is a measure space by \obv{probability_space_is_measure_space}.
+    $X$ is a measurable space by \obv{measure_space_is_measurable_space}.
+    $\measure[X]$ is a probability measure on $X$ by
+        \obv{probability_space_measure_is_probability}.
+    $\measure[X]$ is a measure on $X$ by \obv{probability_measure_is_measure}.
+    $\measure[\ConditionalProbabilitySpace{X}{B}]
+        =\conditionalProbabilityMeasure{X}{\measure[X]}{B}$ by
+        \auto{conditional_probability_space,probability_space_on,
+            measure_space_on_fields}.
+    $\measure[\ConditionalProbabilitySpace{X}{B}](A)
+        =\conditionalProbability{\measure[X]}{A}{B}$ by
+        \auto{conditional_probability_measure_apply}.
+    Follows by \auto{independent_events_iff_conditional_probability}.
+\end{proof}
+
+\begin{theorem}[Law of Total Probability and Bayes' theorem on a probability space]\label{probability_space_total_probability_and_bayes_finite}
+    Let $X$ be a probability space.
+    Let $I$ be a finite set and $B\in\funs{I}{\measurables[X]}$.
+    Suppose $B$ is pairwise disjoint on $I$ and $\unions{\ran{B}}=\carrier[X]$.
+    Let $A\in\measurables[X]$.
+    Let $T=\graphOnDomainOp{I}{i}{\ennrealMul{\conditionalProbability{\measure[X]}{A}{B(i)}}
+            {\measure[X](B(i))}}$.
+    Then
+    \begin{enumerate}
+        \item $T\in\funs{I}{\extendedNonnegativeReals}$
+        \item $\measure[X](A)=\finiteSum{\ExtendedNonnegativeRealAdditiveMonoid}{I}{T}$
+        \item if $\measure[X](A)\neq\ennrealZero$ then
+            for every $j\in I$ we have
+                $\conditionalProbability{\measure[X]}{B(j)}{A}
+                    =\ennrealDiv
+                        {\ennrealMul{\conditionalProbability{\measure[X]}{A}{B(j)}}
+                            {\measure[X](B(j))}}
+                        {\finiteSum{\ExtendedNonnegativeRealAdditiveMonoid}{I}{T}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $X$ is a measure space by \obv{probability_space_is_measure_space}.
+    $X$ is a measurable space by \obv{measure_space_is_measurable_space}.
+    $\measure[X]$ is a probability measure on $X$ by
+        \obv{probability_space_measure_is_probability}.
+    $T\in\funs{I}{\extendedNonnegativeReals}$ and
+        $\measure[X](A)=\finiteSum{\ExtendedNonnegativeRealAdditiveMonoid}{I}{T}$ by
+        \auto{law_of_total_probability_finite}.
+    Show that if $\measure[X](A)\neq\ennrealZero$ then
+        for every $j\in I$ we have
+            $\conditionalProbability{\measure[X]}{B(j)}{A}
+                =\ennrealDiv
+                    {\ennrealMul{\conditionalProbability{\measure[X]}{A}{B(j)}}
+                        {\measure[X](B(j))}}
+                    {\finiteSum{\ExtendedNonnegativeRealAdditiveMonoid}{I}{T}}$.
+    \begin{subproof}
+        Assume $\measure[X](A)\neq\ennrealZero$.
+        Fix $j\in I$.
+        Follows by \auto{bayes_theorem_finite_partition}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Multiplication rule on a probability space]\label{probability_space_conditional_probability_multiplication_rule}
+    Let $X$ be a probability space.
+    Let $A,B\in\measurables[X]$.
+    Then $\measure[X](A\inter B)
+            =\ennrealMul{\conditionalProbability{\measure[X]}{A}{B}}{\measure[X](B)}$ and
+        (if $\measure[X](B)\neq\ennrealZero$ then
+            $\measure[X](A\inter B)
+                =\ennrealMul{\measure[\ConditionalProbabilitySpace{X}{B}](A)}{\measure[X](B)}$).
+\end{theorem}
+\begin{proof}
+    $X$ is a measure space by \obv{probability_space_is_measure_space}.
+    $X$ is a measurable space by \obv{measure_space_is_measurable_space}.
+    $\measure[X]$ is a probability measure on $X$ by
+        \obv{probability_space_measure_is_probability}.
+    $\measure[X]$ is a measure on $X$ by \obv{probability_measure_is_measure}.
+    $\measure[X](A\inter B)
+        =\ennrealMul{\conditionalProbability{\measure[X]}{A}{B}}{\measure[X](B)}$ by
+        \obv{conditional_probability_multiplication_rule}.
+    Show that if $\measure[X](B)\neq\ennrealZero$ then
+        $\measure[X](A\inter B)
+            =\ennrealMul{\measure[\ConditionalProbabilitySpace{X}{B}](A)}{\measure[X](B)}$.
+    \begin{subproof}
+        Assume $\measure[X](B)\neq\ennrealZero$.
+        $\measure[\ConditionalProbabilitySpace{X}{B}]
+            =\conditionalProbabilityMeasure{X}{\measure[X]}{B}$ by
+            \auto{conditional_probability_space,probability_space_on,
+                measure_space_on_fields}.
+        $\measure[\ConditionalProbabilitySpace{X}{B}](A)
+            =\conditionalProbability{\measure[X]}{A}{B}$ by
+            \auto{conditional_probability_measure_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Bayes' theorem for two events on a probability space]\label{probability_space_bayes_two_events}
+    Let $X$ be a probability space.
+    Let $A,B\in\measurables[X]$.
+    Suppose $\measure[X](A)\neq\ennrealZero$.
+    Then $\conditionalProbability{\measure[X]}{B}{A}
+        =\ennrealDiv
+            {\ennrealMul{\conditionalProbability{\measure[X]}{A}{B}}{\measure[X](B)}}
+            {\measure[X](A)}$.
+\end{theorem}
+\begin{proof}
+    $X$ is a measure space by \obv{probability_space_is_measure_space}.
+    $X$ is a measurable space by \obv{measure_space_is_measurable_space}.
+    $\measure[X]$ is a probability measure on $X$ by
+        \obv{probability_space_measure_is_probability}.
+    Follows by \obv{bayes_theorem_two_events}.
+\end{proof}
+
+\begin{theorem}[Law of Total Probability and Bayes' theorem for a countable partition on a probability space]\label{probability_space_total_probability_and_bayes_countable}
+    Let $X$ be a probability space.
+    Suppose $I$ is countable and $B\in\funs{I}{\measurables[X]}$.
+    Suppose $B$ is pairwise disjoint on $I$ and $\unions{\ran{B}}=\carrier[X]$.
+    Let $A\in\measurables[X]$.
+    Let $T=\graphOnDomainOp{I}{i}{\ennrealMul{\conditionalProbability{\measure[X]}{A}{B(i)}}
+            {\measure[X](B(i))}}$.
+    Then
+    \begin{enumerate}
+        \item $T\in\funs{I}{\extendedNonnegativeReals}$
+        \item $\measure[X](A)=\ennrealSum{I}{T}$
+        \item if $\measure[X](A)\neq\ennrealZero$ then
+            for every $j\in I$ we have
+                $\conditionalProbability{\measure[X]}{B(j)}{A}
+                    =\ennrealDiv
+                        {\ennrealMul{\conditionalProbability{\measure[X]}{A}{B(j)}}
+                            {\measure[X](B(j))}}
+                        {\ennrealSum{I}{T}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $X$ is a measure space by \obv{probability_space_is_measure_space}.
+    $X$ is a measurable space by \obv{measure_space_is_measurable_space}.
+    $\measure[X]$ is a probability measure on $X$ by
+        \obv{probability_space_measure_is_probability}.
+    $T\in\funs{I}{\extendedNonnegativeReals}$ and
+        $\measure[X](A)=\ennrealSum{I}{T}$ by
+        \auto{law_of_total_probability_countable}.
+    Show that if $\measure[X](A)\neq\ennrealZero$ then
+        for every $j\in I$ we have
+            $\conditionalProbability{\measure[X]}{B(j)}{A}
+                =\ennrealDiv
+                    {\ennrealMul{\conditionalProbability{\measure[X]}{A}{B(j)}}
+                        {\measure[X](B(j))}}
+                    {\ennrealSum{I}{T}}$.
+    \begin{subproof}
+        Assume $\measure[X](A)\neq\ennrealZero$.
+        Fix $j\in I$.
+        Follows by \auto{bayes_theorem_countable_partition}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

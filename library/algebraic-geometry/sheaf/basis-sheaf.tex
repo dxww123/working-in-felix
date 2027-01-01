@@ -1,0 +1,1508 @@
+\import{algebraic-geometry/sheaf/stalks.tex}
+\import{topology/spaces/basis.tex}
+
+\section{Extension of a ring sheaf from an open basis}
+
+A ring sheaf on a topological space $X$ is completely determined by its values
+and restriction homomorphisms on any open basis $B$ of $X$.  Given a ring basis
+sheaf $F$ on $B$, we construct the extended ring sheaf
+$\ExtendBasisSheaf{X}{B}{F}$ whose sections over an open set $U\in\opens[X]$
+are compatible families of sections over basis opens $V\in B$ with
+$V\subseteq U$.  We prove that $\ExtendBasisSheaf{X}{B}{F}$ is an exact ring
+sheaf on $X$, canonically isomorphic to $F(U)$ on every basis open $U\in B$,
+and establish the universal extension property for sheaf morphisms out of
+$\ExtendBasisSheaf{X}{B}{F}$ together with its basis characterization of stalks.
+
+\subsection{Ring basis sheaves}
+
+\begin{lemma}[Ring homomorphism introduction from preservation laws]\label{ag_ring_hom_intro}
+    Let $R,S$ be rings.
+    Suppose $f\in\funs{\carrier[R]}{\carrier[S]}$ and $\apply{f}{\ringOne[R]}=\ringOne[S]$.
+    Suppose for all $x,y\in\carrier[R]$ we have
+        $\apply{f}{x+_{R}y}=\apply{f}{x}+_{S}\apply{f}{y}$ and
+        $\apply{f}{x*_{R}y}=\apply{f}{x}*_{S}\apply{f}{y}$.
+    Then $f$ is a ring homomorphism from $R$ to $S$.
+\end{lemma}
+\begin{proof}
+    $\AdditiveGroup{R}$ is a group and $\AdditiveGroup{S}$ is a group by
+        \obv{additive_group_is_exact_commutative_group,commutative_group_is_group}.
+    $\groupHom{f}{\AdditiveGroup{R}}{\AdditiveGroup{S}}$ by
+        \auto{group_hom,additive_group_fields}.
+    $\MultiplicativeMonoid{R}$ is a monoid and $\MultiplicativeMonoid{S}$ is a monoid and
+        $\MultiplicativeMonoid{R}$ is a magma and $\MultiplicativeMonoid{S}$ is a magma by
+        \obv{multiplicative_monoid_is_exact_monoid,monoid_is_magma}.
+    $f$ is a magma homomorphism from $\MultiplicativeMonoid{R}$ to $\MultiplicativeMonoid{S}$ by
+        \auto{magma_hom,multiplicative_monoid_fields}.
+    $f$ is a monoid homomorphism from $\MultiplicativeMonoid{R}$ to $\MultiplicativeMonoid{S}$ by
+        \auto{monoid_hom,multiplicative_monoid_fields}.
+    Follows by \obv{ring_hom}.
+\end{proof}
+
+\begin{definition}[Basis inclusions]\label{basis_inclusions}
+    % @doc set of pairs `(U,V)` of basis opens in `B` with `V \subseteq U`
+    % @render \mathrm{inc}(#1)
+    $\BasisInclusions{B}=\{p\in B\times B\mid \snd{p}\subseteq\fst{p}\}$.
+\end{definition}
+
+\begin{proposition}[Membership in basis inclusions]\label{basis_inclusions_iff}
+    $(U,V)\in\BasisInclusions{B}$ iff $U\in B$ and $V\in B$ and $V\subseteq U$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{basis_inclusions,times_tuple_intro,times_tuple_elim,fst_eq,snd_eq}.
+\end{proof}
+
+\begin{definition}[Basis opens inside a set]\label{basis_opens_in}
+    % @doc subfamily `{V \in B | V \subseteq U}` of basis opens contained in `U`
+    % @render #1_{\subseteq #2}
+    $\BasisOpensIn{B}{U}=\{V\in B\mid V\subseteq U\}$.
+\end{definition}
+
+\begin{proposition}[Membership in basis opens inside a set]\label{basis_opens_in_iff}
+    $V\in\BasisOpensIn{B}{U}$ iff $V\in B$ and $V\subseteq U$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{basis_opens_in}.
+\end{proof}
+
+\begin{struct}[Ring basis sheaf]\label{ring_basis_sheaf}
+    Let $X$ be a topological space.
+    Let $B$ be an open basis of $X$.
+    A ring basis sheaf $F$ on $X$ for $B$ is a presheaf datum such that
+    \begin{enumerate}
+        \item\label{ring_basis_sheaf_sec_dom}
+            $\presheafSections[F]$ is a function on $B$.
+        \item\label{ring_basis_sheaf_res_dom}
+            $\presheafRes[F]$ is a function on $\BasisInclusions{B}$.
+        \item\label{ring_basis_sheaf_sec_ring}
+            for every $U\in B$ we have $\SheafSec{F}{U}$ is a commutative ring.
+        \item\label{ring_basis_sheaf_res_hom}
+            for all $U,V\in B$ such that $V\subseteq U$ we have
+                $\SheafRes{F}{U}{V}$ is a ring homomorphism from
+                $\SheafSec{F}{U}$ to $\SheafSec{F}{V}$.
+        \item\label{ring_basis_sheaf_res_id}
+            for every $U\in B$ we have
+                $\SheafRes{F}{U}{U}=\identity{\carrier[\SheafSec{F}{U}]}$.
+        \item\label{ring_basis_sheaf_res_comp}
+            for all $U,V,W\in B$ such that $W\subseteq V$ and $V\subseteq U$ we have
+                $\SheafRes{F}{V}{W}\circ\SheafRes{F}{U}{V}=\SheafRes{F}{U}{W}$.
+        \item\label{ring_basis_sheaf_locality}
+            for every $U\in B$ we have
+            for every $C\subseteq B$ such that $\unions{C}=U$ we have
+            for all $s,t\in\carrier[\SheafSec{F}{U}]$ we have
+                if (for every $V\in C$ we have
+                    $\SheafResApply{F}{U}{V}{s}=\SheafResApply{F}{U}{V}{t}$)
+                then $s=t$.
+        \item\label{ring_basis_sheaf_gluing}
+            for every $U\in B$ we have
+            for every $C\subseteq B$ such that $\unions{C}=U$ we have
+            for every function $a$ on $C$ such that
+                (for every $V\in C$ we have $a(V)\in\carrier[\SheafSec{F}{V}]$) and
+                (for all $V,W\in C$ we have
+                for every $O\in B$ such that $O\subseteq V\inter W$ we have
+                    $\SheafResApply{F}{V}{O}{a(V)}=\SheafResApply{F}{W}{O}{a(W)}$)
+            there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+                for every $V\in C$ we have $\SheafResApply{F}{U}{V}{s}=a(V)$.
+    \end{enumerate}
+\end{struct}
+
+\begin{proposition}[Restriction evaluation and operation laws for ring basis sheaves]\label{ring_basis_sheaf_res_eval}
+    Let $X$ be a topological space and $B$ be an open basis of $X$.
+    Suppose $F$ is a ring basis sheaf on $X$ for $B$.
+    Let $U,V,W\in B$.
+    Suppose $W\subseteq V$ and $V\subseteq U$.
+    Let $s,t\in\carrier[\SheafSec{F}{U}]$.
+    Then
+    \begin{enumerate}
+        \item $\SheafResApply{F}{U}{V}{s}\in\carrier[\SheafSec{F}{V}]$
+        \item $\SheafResApply{F}{U}{U}{s}=s$
+        \item $\SheafResApply{F}{V}{W}{\SheafResApply{F}{U}{V}{s}}=\SheafResApply{F}{U}{W}{s}$
+        \item $\SheafResApply{F}{U}{V}{\ringZero[\SheafSec{F}{U}]}=\ringZero[\SheafSec{F}{V}]$
+        \item $\SheafResApply{F}{U}{V}{\ringOne[\SheafSec{F}{U}]}=\ringOne[\SheafSec{F}{V}]$
+        \item $\SheafResApply{F}{U}{V}{s+_{\SheafSec{F}{U}}t}=
+            \SheafResApply{F}{U}{V}{s}+_{\SheafSec{F}{V}}\SheafResApply{F}{U}{V}{t}$
+        \item $\SheafResApply{F}{U}{V}{s*_{\SheafSec{F}{U}}t}=
+            \SheafResApply{F}{U}{V}{s}*_{\SheafSec{F}{V}}\SheafResApply{F}{U}{V}{t}$
+        \item $\SheafResApply{F}{U}{V}{-_{\SheafSec{F}{U}}s}=
+            -_{\SheafSec{F}{V}}\SheafResApply{F}{U}{V}{s}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $\SheafRes{F}{U}{V}$ is a ring homomorphism from $\SheafSec{F}{U}$ to $\SheafSec{F}{V}$ and
+        $\SheafRes{F}{V}{W}$ is a ring homomorphism from $\SheafSec{F}{V}$ to $\SheafSec{F}{W}$ by
+        \obv{ring_basis_sheaf_res_hom}.
+    $\SheafRes{F}{U}{V}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{F}{V}]}$ and
+        $\SheafRes{F}{V}{W}\in\funs{\carrier[\SheafSec{F}{V}]}{\carrier[\SheafSec{F}{W}]}$ by
+        \obv{ring_hom_type}.
+    $\SheafResApply{F}{U}{V}{s}\in\carrier[\SheafSec{F}{V}]$ by
+        \obv{sheaf_res_apply,funs_type_apply}.
+    $\SheafResApply{F}{U}{U}{s}=s$ by
+        \auto{sheaf_res_apply,ring_basis_sheaf_res_id,id_apply}.
+    $\SheafRes{F}{V}{W}\circ\SheafRes{F}{U}{V}=\SheafRes{F}{U}{W}$ by
+        \obv{ring_basis_sheaf_res_comp}.
+    $\SheafResApply{F}{V}{W}{\SheafResApply{F}{U}{V}{s}}=\SheafResApply{F}{U}{W}{s}$ by
+        \auto{sheaf_res_apply,circ_apply,funs_elim,funs_ran}.
+    Follows by
+        \auto{sheaf_res_apply,ring_hom_zero,ring_hom_one,ring_hom_add,ring_hom_mul,ring_hom_neg}.
+\end{proof}
+
+\subsection{Compatible families and the extended ring sheaf}
+
+\begin{definition}[Compatible family carrier]\label{extend_basis_carrier}
+    % @doc set of compatible families `s` on `B_{\subseteq U}` with `s(V) \in F(V)` and `s(V)|_W = s(W)`
+    % @render \mathrm{Fam}_{#1,#2}(#3)
+    $\ExtendBasisCarrier{B}{F}{U}=
+        \{s\in\funs{\BasisOpensIn{B}{U}}{\unions{\{\carrier[\SheafSec{F}{V}]\mid V\in B\}}}\mid
+            \text{(for every $V\in\BasisOpensIn{B}{U}$ we have $\apply{s}{V}\in\carrier[\SheafSec{F}{V}]$) and
+            (for all $V,W\in\BasisOpensIn{B}{U}$ such that $W\subseteq V$ we have
+                $\SheafResApply{F}{V}{W}{\apply{s}{V}}=\apply{s}{W}$)}\}$.
+\end{definition}
+
+\begin{proposition}[Membership in the compatible family carrier]\label{extend_basis_carrier_iff}
+    $s\in\ExtendBasisCarrier{B}{F}{U}$ iff
+        \begin{enumerate}
+            \item $s$ is a function on $\BasisOpensIn{B}{U}$
+            \item for every $V\in\BasisOpensIn{B}{U}$ we have $\apply{s}{V}\in\carrier[\SheafSec{F}{V}]$
+            \item for all $V,W\in\BasisOpensIn{B}{U}$ such that $W\subseteq V$ we have
+                $\SheafResApply{F}{V}{W}{\apply{s}{V}}=\apply{s}{W}$
+        \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Let $E=\{\carrier[\SheafSec{F}{V}]\mid V\in B\}$.
+    Show that if $s\in\ExtendBasisCarrier{B}{F}{U}$ then
+        $s$ is a function on $\BasisOpensIn{B}{U}$ and
+        (for every $V\in\BasisOpensIn{B}{U}$ we have $\apply{s}{V}\in\carrier[\SheafSec{F}{V}]$) and
+        (for all $V,W\in\BasisOpensIn{B}{U}$ such that $W\subseteq V$ we have
+            $\SheafResApply{F}{V}{W}{\apply{s}{V}}=\apply{s}{W}$).
+    \begin{subproof}
+        Assume $s\in\ExtendBasisCarrier{B}{F}{U}$.
+        Follows by \auto{extend_basis_carrier,funs_is_function,funs}.
+    \end{subproof}
+    Show that if $s$ is a function on $\BasisOpensIn{B}{U}$ and
+        (for every $V\in\BasisOpensIn{B}{U}$ we have $\apply{s}{V}\in\carrier[\SheafSec{F}{V}]$) and
+        (for all $V,W\in\BasisOpensIn{B}{U}$ such that $W\subseteq V$ we have
+            $\SheafResApply{F}{V}{W}{\apply{s}{V}}=\apply{s}{W}$)
+        then $s\in\ExtendBasisCarrier{B}{F}{U}$.
+    \begin{subproof}
+        Assume $s$ is a function on $\BasisOpensIn{B}{U}$.
+        Assume for every $V\in\BasisOpensIn{B}{U}$ we have $\apply{s}{V}\in\carrier[\SheafSec{F}{V}]$.
+        Assume for all $V,W\in\BasisOpensIn{B}{U}$ such that $W\subseteq V$ we have
+            $\SheafResApply{F}{V}{W}{\apply{s}{V}}=\apply{s}{W}$.
+        For every $V\in\BasisOpensIn{B}{U}$ we have $\carrier[\SheafSec{F}{V}]\in E$ by
+            \auto{basis_opens_in_iff}.
+        For every $V\in\BasisOpensIn{B}{U}$ we have $\apply{s}{V}\in\unions{E}$ by
+            \auto{unions_iff}.
+        $s\in\funs{\BasisOpensIn{B}{U}}{\unions{E}}$ by \auto{funs_intro}.
+        Follows by \auto{extend_basis_carrier}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Componentwise ring on compatible families]\label{extend_basis_ring}
+    % @doc commutative ring of compatible families over `U` extending a ring basis sheaf `F` on `B`
+    % @render \mathrm{Ext}_{#1,#2}(#3)
+    $\ExtendBasisRing{B}{F}{U}=
+        \structure[commutative ring]{
+            \carrier=\ExtendBasisCarrier{B}{F}{U},
+            \ringAdd=\graphOnDomainOp{\ExtendBasisCarrier{B}{F}{U}\times\ExtendBasisCarrier{B}{F}{U}}{p}{\graphOnDomainOp{\BasisOpensIn{B}{U}}{V}{\apply{\fst{p}}{V}+_{\SheafSec{F}{V}}\apply{\snd{p}}{V}}},
+            \ringMul=\graphOnDomainOp{\ExtendBasisCarrier{B}{F}{U}\times\ExtendBasisCarrier{B}{F}{U}}{p}{\graphOnDomainOp{\BasisOpensIn{B}{U}}{V}{\apply{\fst{p}}{V}*_{\SheafSec{F}{V}}\apply{\snd{p}}{V}}},
+            \ringZero=\graphOnDomainOp{\BasisOpensIn{B}{U}}{V}{\ringZero[\SheafSec{F}{V}]},
+            \ringOne=\graphOnDomainOp{\BasisOpensIn{B}{U}}{V}{\ringOne[\SheafSec{F}{V}]},
+            \ringNeg=\graphOnDomainOp{\ExtendBasisCarrier{B}{F}{U}}{s}{\graphOnDomainOp{\BasisOpensIn{B}{U}}{V}{-_{\SheafSec{F}{V}}\apply{s}{V}}}
+        }$.
+\end{definition}
+
+\begin{proposition}[Carrier of the compatible-family ring]\label{extend_basis_ring_carrier}
+    $\carrier[\ExtendBasisRing{B}{F}{U}]=\ExtendBasisCarrier{B}{F}{U}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{extend_basis_ring,commutative_ringaggregateprojection_carrier}.
+\end{proof}
+
+\begin{proposition}[Operations of the compatible-family ring]\label{extend_basis_ring_ops}
+    Suppose $s,t\in\ExtendBasisCarrier{B}{F}{U}$ and $V\in\BasisOpensIn{B}{U}$.
+    Then
+    \begin{enumerate}
+        \item $\apply{\ringZero[\ExtendBasisRing{B}{F}{U}]}{V}=\ringZero[\SheafSec{F}{V}]$
+        \item $\apply{\ringOne[\ExtendBasisRing{B}{F}{U}]}{V}=\ringOne[\SheafSec{F}{V}]$
+        \item $\apply{s+_{\ExtendBasisRing{B}{F}{U}}t}{V}=\apply{s}{V}+_{\SheafSec{F}{V}}\apply{t}{V}$
+        \item $\apply{s*_{\ExtendBasisRing{B}{F}{U}}t}{V}=\apply{s}{V}*_{\SheafSec{F}{V}}\apply{t}{V}$
+        \item $\apply{-_{\ExtendBasisRing{B}{F}{U}}s}{V}= -_{\SheafSec{F}{V}}\apply{s}{V}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Let $R=\ExtendBasisRing{B}{F}{U}$.
+    $(s,t)\in\ExtendBasisCarrier{B}{F}{U}\times\ExtendBasisCarrier{B}{F}{U}$ by
+        \obv{times_tuple_intro}.
+    $\ringAdd[R]=\graphOnDomainOp{\ExtendBasisCarrier{B}{F}{U}\times\ExtendBasisCarrier{B}{F}{U}}{p}{\graphOnDomainOp{\BasisOpensIn{B}{U}}{W}{\apply{\fst{p}}{W}+_{\SheafSec{F}{W}}\apply{\snd{p}}{W}}}$ by
+        \auto{extend_basis_ring,commutative_ringaggregateprojection_ringAdd}.
+    $\ringMul[R]=\graphOnDomainOp{\ExtendBasisCarrier{B}{F}{U}\times\ExtendBasisCarrier{B}{F}{U}}{p}{\graphOnDomainOp{\BasisOpensIn{B}{U}}{W}{\apply{\fst{p}}{W}*_{\SheafSec{F}{W}}\apply{\snd{p}}{W}}}$ by
+        \auto{extend_basis_ring,commutative_ringaggregateprojection_ringMul}.
+    $\ringNeg[R]=\graphOnDomainOp{\ExtendBasisCarrier{B}{F}{U}}{u}{\graphOnDomainOp{\BasisOpensIn{B}{U}}{W}{-_{\SheafSec{F}{W}}\apply{u}{W}}}$ by
+        \auto{extend_basis_ring,commutative_ringaggregateprojection_ringNeg}.
+    $s+_{R}t=\graphOnDomainOp{\BasisOpensIn{B}{U}}{W}{\apply{s}{W}+_{\SheafSec{F}{W}}\apply{t}{W}}$ by
+        \auto{logical_graph_on_domain_apply,fst_eq,snd_eq}.
+    $s*_{R}t=\graphOnDomainOp{\BasisOpensIn{B}{U}}{W}{\apply{s}{W}*_{\SheafSec{F}{W}}\apply{t}{W}}$ by
+        \auto{logical_graph_on_domain_apply,fst_eq,snd_eq}.
+    $-_{R}s=\graphOnDomainOp{\BasisOpensIn{B}{U}}{W}{-_{\SheafSec{F}{W}}\apply{s}{W}}$ by
+        \auto{logical_graph_on_domain_apply}.
+    $\apply{\ringZero[R]}{V}=\ringZero[\SheafSec{F}{V}]$ and
+        $\apply{\ringOne[R]}{V}=\ringOne[\SheafSec{F}{V}]$ by
+        \auto{extend_basis_ring,commutative_ringaggregateprojection_ringZero,
+            commutative_ringaggregateprojection_ringOne,logical_graph_on_domain_apply}.
+    $\apply{s+_{R}t}{V}=\apply{s}{V}+_{\SheafSec{F}{V}}\apply{t}{V}$ and
+        $\apply{s*_{R}t}{V}=\apply{s}{V}*_{\SheafSec{F}{V}}\apply{t}{V}$ and
+        $\apply{-_{R}s}{V}= -_{\SheafSec{F}{V}}\apply{s}{V}$ by
+        \auto{logical_graph_on_domain_apply}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[The compatible-family ring is an exact commutative ring]\label{extend_basis_ring_is_commutative_ring}
+    Let $X$ be a topological space and $B$ be an open basis of $X$.
+    Suppose $F$ is a ring basis sheaf on $X$ for $B$.
+    Let $U\in\opens[X]$.
+    Then $\ExtendBasisRing{B}{F}{U}$ is an exact commutative ring.
+\end{theorem}
+\begin{proof}
+    Let $R=\ExtendBasisRing{B}{F}{U}$ and $C=\ExtendBasisCarrier{B}{F}{U}$.
+    $\carrier[R]=C$ by \obv{extend_basis_ring_carrier}.
+    Show that $\ringZero[R]\in C$ and $\ringOne[R]\in C$.
+    \begin{subproof}
+        $\ringZero[R]$ is a function on $\BasisOpensIn{B}{U}$ and
+            $\ringOne[R]$ is a function on $\BasisOpensIn{B}{U}$ by
+            \auto{extend_basis_ring,commutative_ringaggregateprojection_ringZero,
+                commutative_ringaggregateprojection_ringOne,
+                logical_graph_on_domain_function,funs_is_function,funs}.
+        For every $V\in\BasisOpensIn{B}{U}$ we have
+            $\apply{\ringZero[R]}{V}=\ringZero[\SheafSec{F}{V}]$ and
+            $\apply{\ringOne[R]}{V}=\ringOne[\SheafSec{F}{V}]$ and
+            $\ringZero[\SheafSec{F}{V}]\in\carrier[\SheafSec{F}{V}]$ and
+            $\ringOne[\SheafSec{F}{V}]\in\carrier[\SheafSec{F}{V}]$ by
+            \auto{extend_basis_ring,commutative_ringaggregateprojection_ringZero,
+                commutative_ringaggregateprojection_ringOne,logical_graph_on_domain_apply,
+                basis_opens_in_iff,ring_basis_sheaf_sec_ring,commutative_ring_is_ring,
+                ring_zero_type,ring_one_type}.
+        For all $V,W\in\BasisOpensIn{B}{U}$ such that $W\subseteq V$ we have
+            $\SheafResApply{F}{V}{W}{\apply{\ringZero[R]}{V}}=\apply{\ringZero[R]}{W}$ and
+            $\SheafResApply{F}{V}{W}{\apply{\ringOne[R]}{V}}=\apply{\ringOne[R]}{W}$ by
+            \auto{basis_opens_in_iff,ring_basis_sheaf_res_eval,subseteq_refl,
+                ring_basis_sheaf_sec_ring,commutative_ring_is_ring,ring_zero_type,ring_one_type}.
+        Follows by \auto{extend_basis_carrier_iff}.
+    \end{subproof}
+    Show that for all $s,t\in C$ we have $s+_{R}t\in C$ and $s*_{R}t\in C$ and $-_{R}s\in C$.
+    \begin{subproof}
+        Fix $s,t\in C$.
+        $(s,t)\in C\times C$ by \obv{times_tuple_intro}.
+        $s+_{R}t$ is a function on $\BasisOpensIn{B}{U}$ and
+            $s*_{R}t$ is a function on $\BasisOpensIn{B}{U}$ and
+            $-_{R}s$ is a function on $\BasisOpensIn{B}{U}$ by
+            \auto{extend_basis_ring,
+                commutative_ringaggregateprojection_ringAdd,
+                commutative_ringaggregateprojection_ringMul,
+                commutative_ringaggregateprojection_ringNeg,
+                logical_graph_on_domain_apply,logical_graph_on_domain_function,
+                funs_is_function,funs,fst_eq,snd_eq}.
+        For every $V\in\BasisOpensIn{B}{U}$ we have
+            $\apply{s+_{R}t}{V}\in\carrier[\SheafSec{F}{V}]$ and
+            $\apply{s*_{R}t}{V}\in\carrier[\SheafSec{F}{V}]$ and
+            $\apply{-_{R}s}{V}\in\carrier[\SheafSec{F}{V}]$ by
+            \auto{extend_basis_ring_carrier,extend_basis_ring_ops,extend_basis_carrier_iff,basis_opens_in_iff,
+                ring_basis_sheaf_sec_ring,commutative_ring_is_ring,
+                ring_add_type,ring_mul_type,ring_neg_type}.
+        Show that for all $V,W\in\BasisOpensIn{B}{U}$ such that $W\subseteq V$ we have
+            $\SheafResApply{F}{V}{W}{\apply{s+_{R}t}{V}}=\apply{s+_{R}t}{W}$ and
+            $\SheafResApply{F}{V}{W}{\apply{s*_{R}t}{V}}=\apply{s*_{R}t}{W}$ and
+            $\SheafResApply{F}{V}{W}{\apply{-_{R}s}{V}}=\apply{-_{R}s}{W}$.
+        \begin{subproof}
+            Fix $V,W\in\BasisOpensIn{B}{U}$.
+            Assume $W\subseteq V$.
+            $V,W\in B$ by \obv{basis_opens_in_iff}.
+            $\apply{s}{V},\apply{t}{V}\in\carrier[\SheafSec{F}{V}]$ and
+                $\SheafResApply{F}{V}{W}{\apply{s}{V}}=\apply{s}{W}$ and
+                $\SheafResApply{F}{V}{W}{\apply{t}{V}}=\apply{t}{W}$ by
+                \auto{extend_basis_carrier_iff}.
+            $\apply{s+_{R}t}{V}=\apply{s}{V}+_{\SheafSec{F}{V}}\apply{t}{V}$ and
+                $\apply{s+_{R}t}{W}=\apply{s}{W}+_{\SheafSec{F}{W}}\apply{t}{W}$ and
+                $\apply{s*_{R}t}{V}=\apply{s}{V}*_{\SheafSec{F}{V}}\apply{t}{V}$ and
+                $\apply{s*_{R}t}{W}=\apply{s}{W}*_{\SheafSec{F}{W}}\apply{t}{W}$ and
+                $\apply{-_{R}s}{V}= -_{\SheafSec{F}{V}}\apply{s}{V}$ and
+                $\apply{-_{R}s}{W}= -_{\SheafSec{F}{W}}\apply{s}{W}$ by
+                \auto{extend_basis_ring_ops}.
+            Follows by \auto{ring_basis_sheaf_res_eval,subseteq_refl}.
+        \end{subproof}
+        Follows by \auto{extend_basis_carrier_iff}.
+    \end{subproof}
+    $\ringAdd[R]\in\funs{C\times C}{C}$ by
+        \auto{extend_basis_ring,commutative_ringaggregateprojection_ringAdd,
+            logical_graph_on_domain_function,funs_is_function,funs,
+            times_elem_is_tuple,times_tuple_elim,funs_intro}.
+    $\ringMul[R]\in\funs{C\times C}{C}$ by
+        \auto{extend_basis_ring,commutative_ringaggregateprojection_ringMul,
+            logical_graph_on_domain_function,funs_is_function,funs,
+            times_elem_is_tuple,times_tuple_elim,funs_intro}.
+    $\ringNeg[R]\in\funs{C}{C}$ by
+        \auto{extend_basis_ring,commutative_ringaggregateprojection_ringNeg,
+            logical_graph_on_domain_function,funs_is_function,funs,funs_intro}.
+    Show that for all $s_1,s_2,s_3\in C$ we have
+        $((s_1+_{R}s_2)+_{R}s_3)=(s_1+_{R}(s_2+_{R}s_3))$ and
+        $(s_1+_{R}s_2)=(s_2+_{R}s_1)$ and
+        $(s_1+_{R}\ringZero[R])=s_1$ and
+        $(\ringZero[R]+_{R}s_1)=s_1$ and
+        $(s_1+_{R}(-_{R}s_1))=\ringZero[R]$ and
+        $((-_{R}s_1)+_{R}s_1)=\ringZero[R]$ and
+        $((s_1*_{R}s_2)*_{R}s_3)=(s_1*_{R}(s_2*_{R}s_3))$ and
+        $(s_1*_{R}s_2)=(s_2*_{R}s_1)$ and
+        $(\ringOne[R]*_{R}s_1)=s_1$ and
+        $(s_1*_{R}\ringOne[R])=s_1$ and
+        $(s_1*_{R}(s_2+_{R}s_3))=((s_1*_{R}s_2)+_{R}(s_1*_{R}s_3))$ and
+        $((s_1+_{R}s_2)*_{R}s_3)=((s_1*_{R}s_3)+_{R}(s_2*_{R}s_3))$.
+    \begin{subproof}
+        Fix $s_1,s_2,s_3\in C$.
+        $s_1+_{R}s_2,s_2+_{R}s_3,s_1*_{R}s_2,s_2*_{R}s_3,s_1*_{R}s_3, -_{R}s_1\in C$ by \auto.
+        $(s_1+_{R}s_2)+_{R}s_3,s_1+_{R}(s_2+_{R}s_3),s_2+_{R}s_1,s_1+_{R}\ringZero[R],\ringZero[R]+_{R}s_1\in C$ by \auto.
+        $s_1+_{R}(-_{R}s_1),(-_{R}s_1)+_{R}s_1,(s_1*_{R}s_2)*_{R}s_3,s_1*_{R}(s_2*_{R}s_3),s_2*_{R}s_1\in C$ by \auto.
+        $\ringOne[R]*_{R}s_1,s_1*_{R}\ringOne[R],s_1*_{R}(s_2+_{R}s_3),(s_1*_{R}s_2)+_{R}(s_1*_{R}s_3)\in C$ by \auto.
+        $(s_1+_{R}s_2)*_{R}s_3,(s_1*_{R}s_3)+_{R}(s_2*_{R}s_3)\in C$ by \auto.
+        Show that for every $V\in\BasisOpensIn{B}{U}$ we have
+            $\apply{(s_1+_{R}s_2)+_{R}s_3}{V}=\apply{s_1+_{R}(s_2+_{R}s_3)}{V}$ and
+            $\apply{s_1+_{R}s_2}{V}=\apply{s_2+_{R}s_1}{V}$ and
+            $\apply{s_1+_{R}\ringZero[R]}{V}=\apply{s_1}{V}$ and
+            $\apply{\ringZero[R]+_{R}s_1}{V}=\apply{s_1}{V}$ and
+            $\apply{s_1+_{R}(-_{R}s_1)}{V}=\apply{\ringZero[R]}{V}$ and
+            $\apply{(-_{R}s_1)+_{R}s_1}{V}=\apply{\ringZero[R]}{V}$ and
+            $\apply{(s_1*_{R}s_2)*_{R}s_3}{V}=\apply{s_1*_{R}(s_2*_{R}s_3)}{V}$ and
+            $\apply{s_1*_{R}s_2}{V}=\apply{s_2*_{R}s_1}{V}$ and
+            $\apply{\ringOne[R]*_{R}s_1}{V}=\apply{s_1}{V}$ and
+            $\apply{s_1*_{R}\ringOne[R]}{V}=\apply{s_1}{V}$ and
+            $\apply{s_1*_{R}(s_2+_{R}s_3)}{V}=\apply{(s_1*_{R}s_2)+_{R}(s_1*_{R}s_3)}{V}$ and
+            $\apply{(s_1+_{R}s_2)*_{R}s_3}{V}=\apply{(s_1*_{R}s_3)+_{R}(s_2*_{R}s_3)}{V}$.
+        \begin{subproof}
+            Fix $V\in\BasisOpensIn{B}{U}$.
+            $V\in B$ by \obv{basis_opens_in_iff}.
+            Let $K=\SheafSec{F}{V}$.
+            $K$ is a commutative ring and $K$ is a ring by
+                \obv{ring_basis_sheaf_sec_ring,commutative_ring_is_ring}.
+            $\apply{s_1}{V},\apply{s_2}{V},\apply{s_3}{V}\in\carrier[K]$ by
+                \auto{extend_basis_carrier_iff}.
+            $\apply{(s_1+_{R}s_2)+_{R}s_3}{V}=(\apply{s_1}{V}+_{K}\apply{s_2}{V})+_{K}\apply{s_3}{V}$ and
+                $\apply{s_1+_{R}(s_2+_{R}s_3)}{V}=\apply{s_1}{V}+_{K}(\apply{s_2}{V}+_{K}\apply{s_3}{V})$ and
+                $\apply{s_1+_{R}s_2}{V}=\apply{s_1}{V}+_{K}\apply{s_2}{V}$ and
+                $\apply{s_2+_{R}s_1}{V}=\apply{s_2}{V}+_{K}\apply{s_1}{V}$ by
+                \auto{extend_basis_ring_ops}.
+            $\apply{s_1+_{R}\ringZero[R]}{V}=\apply{s_1}{V}+_{K}\ringZero[K]$ and
+                $\apply{\ringZero[R]+_{R}s_1}{V}=\ringZero[K]+_{K}\apply{s_1}{V}$ and
+                $\apply{s_1+_{R}(-_{R}s_1)}{V}=\apply{s_1}{V}+_{K}(-_{K}\apply{s_1}{V})$ and
+                $\apply{(-_{R}s_1)+_{R}s_1}{V}=(-_{K}\apply{s_1}{V})+_{K}\apply{s_1}{V}$ and
+                $\apply{\ringZero[R]}{V}=\ringZero[K]$ by \auto{extend_basis_ring_ops}.
+            $\apply{(s_1*_{R}s_2)*_{R}s_3}{V}=(\apply{s_1}{V}*_{K}\apply{s_2}{V})*_{K}\apply{s_3}{V}$ and
+                $\apply{s_1*_{R}(s_2*_{R}s_3)}{V}=\apply{s_1}{V}*_{K}(\apply{s_2}{V}*_{K}\apply{s_3}{V})$ and
+                $\apply{s_1*_{R}s_2}{V}=\apply{s_1}{V}*_{K}\apply{s_2}{V}$ and
+                $\apply{s_2*_{R}s_1}{V}=\apply{s_2}{V}*_{K}\apply{s_1}{V}$ and
+                $\apply{\ringOne[R]*_{R}s_1}{V}=\ringOne[K]*_{K}\apply{s_1}{V}$ and
+                $\apply{s_1*_{R}\ringOne[R]}{V}=\apply{s_1}{V}*_{K}\ringOne[K]$ by
+                \auto{extend_basis_ring_ops}.
+            $\apply{s_1*_{R}(s_2+_{R}s_3)}{V}=\apply{s_1}{V}*_{K}(\apply{s_2}{V}+_{K}\apply{s_3}{V})$ and
+                $\apply{(s_1*_{R}s_2)+_{R}(s_1*_{R}s_3)}{V}=
+                    (\apply{s_1}{V}*_{K}\apply{s_2}{V})+_{K}(\apply{s_1}{V}*_{K}\apply{s_3}{V})$ and
+                $\apply{(s_1+_{R}s_2)*_{R}s_3}{V}=(\apply{s_1}{V}+_{K}\apply{s_2}{V})*_{K}\apply{s_3}{V}$ and
+                $\apply{(s_1*_{R}s_3)+_{R}(s_2*_{R}s_3)}{V}=
+                    (\apply{s_1}{V}*_{K}\apply{s_3}{V})+_{K}(\apply{s_2}{V}*_{K}\apply{s_3}{V})$ by
+                \auto{extend_basis_ring_ops}.
+            Follows by
+                \auto{ring_add_associative,ring_add_commutative,ring_add_zero_right,ring_add_zero_left,
+                    ring_add_inverse_right,ring_add_inverse_left,ring_mul_associative,
+                    commutative_ring_mul_commutative,ring_mul_one_left,ring_mul_one_right,
+                    ring_distributive_left,ring_distributive_right}.
+        \end{subproof}
+        Follows by \auto{extend_basis_carrier_iff,funext_on_domain}.
+    \end{subproof}
+    $R$ is a ring by \auto{extend_basis_ring,extend_basis_ring_carrier,extend_basis_ring_ops,ring,commutative_ringaggregateexact}.
+    Follows by \auto{extend_basis_ring,extend_basis_ring_carrier,extend_basis_ring_ops,commutative_ring,commutative_ringaggregateexact}.
+\end{proof}
+
+\begin{definition}[Restriction map on compatible families]\label{extend_basis_res}
+    % @doc restriction homomorphism on compatible families sending `s` on `B_{\subseteq U}` to its restriction on `B_{\subseteq V}`
+    % @render \rho^{\mathrm{ext}}_{#3,#4}
+    % @hide B F
+    $\ExtendBasisRes{B}{F}{U}{V}=
+        \graphOnDomainOp{\ExtendBasisCarrier{B}{F}{U}}{s}{\graphOnDomainOp{\BasisOpensIn{B}{V}}{W}{\apply{s}{W}}}$.
+\end{definition}
+
+\begin{definition}[Ring sheaf extended from an open basis]\label{extend_basis_sheaf}
+    % @doc ring sheaf on `X` obtained by extending a ring basis sheaf `F` on an open basis `B`
+    % @render \mathrm{Ext}_{#2}(#3)
+    % @hide X
+    $\ExtendBasisSheaf{X}{B}{F}=
+        \structure[presheaf datum]{
+            \presheafSections=\graphOnDomainOp{\opens[X]}{U}{\ExtendBasisRing{B}{F}{U}},
+            \presheafRes=\graphOnDomainOp{\OpenInclusions{X}}{p}{\ExtendBasisRes{B}{F}{\fst{p}}{\snd{p}}}
+        }$.
+\end{definition}
+
+\begin{definition}[Basis-open evaluation isomorphism]\label{extend_basis_eval}
+    % @doc evaluation homomorphism `s |-> s(U)` from `Ext_B(F)(U)` to `F(U)` for `U \in B`
+    % @render \mathrm{ev}_{#1,#2,#3}
+    $\ExtendBasisEval{B}{F}{U}=
+        \graphOnDomainOp{\ExtendBasisCarrier{B}{F}{U}}{s}{\apply{s}{U}}$.
+\end{definition}
+
+\begin{definition}[Basis-open section lift]\label{extend_basis_lift}
+    % @doc canonical inverse homomorphism `r |-> (V |-> r|_V)` from `F(U)` to `Ext_B(F)(U)` for `U \in B`
+    % @render \mathrm{ext}_{#1,#2,#3}
+    $\ExtendBasisLift{B}{F}{U}=
+        \graphOnDomainOp{\carrier[\SheafSec{F}{U}]}{r}{\graphOnDomainOp{\BasisOpensIn{B}{U}}{V}{\SheafResApply{F}{U}{V}{r}}}$.
+\end{definition}
+
+\begin{lemma}[Restriction of compatible families of sections over a basis]\label{extend_basis_restriction_hom}
+    Let $X$ be a topological space and $B$ be an open basis of $X$.
+    Suppose $F$ is a ring basis sheaf on $X$ for $B$.
+    Let $G=\ExtendBasisSheaf{X}{B}{F}$.
+    Then for all $U,V\in\opens[X]$ such that $V\subseteq U$ we have
+        $\SheafRes{G}{U}{V}$ is a ring homomorphism from $\SheafSec{G}{U}$ to $\SheafSec{G}{V}$ and
+        for every $s\in\carrier[\SheafSec{G}{U}]$ we have
+        for every $W\in\BasisOpensIn{B}{V}$ we have
+            $\apply{\SheafResApply{G}{U}{V}{s}}{W}=\apply{s}{W}$.
+\end{lemma}
+\begin{proof}
+    $\presheafSections[G]=
+        \graphOnDomainOp{\opens[X]}{U}{\ExtendBasisRing{B}{F}{U}}$ and
+        $\presheafRes[G]=
+        \graphOnDomainOp{\OpenInclusions{X}}{p}{\ExtendBasisRes{B}{F}{\fst{p}}{\snd{p}}}$ by
+        \auto{extend_basis_sheaf,presheaf_datumaggregateprojection_presheafSections,
+            presheaf_datumaggregateprojection_presheafRes}.
+    $\presheafSections[G]$ is a function on $\opens[X]$ and
+        $\presheafRes[G]$ is a function on $\OpenInclusions{X}$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $U\in\opens[X]$ we have $\SheafSec{G}{U}=\ExtendBasisRing{B}{F}{U}$ and
+        $\SheafSec{G}{U}$ is a commutative ring by
+        \auto{sheaf_sec,logical_graph_on_domain_apply,extend_basis_ring_is_commutative_ring}.
+    For all $U,V\in\opens[X]$ such that $V\subseteq U$ we have
+        $\SheafRes{G}{U}{V}=\ExtendBasisRes{B}{F}{U}{V}$ by
+        \auto{sheaf_res,open_inclusions_iff,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+    Fix $U,V\in\opens[X]$.
+    Assume $V\subseteq U$.
+    Let $R_U=\ExtendBasisRing{B}{F}{U}$ and $R_V=\ExtendBasisRing{B}{F}{V}$.
+    Let $r=\ExtendBasisRes{B}{F}{U}{V}$.
+    $R_U$ is a ring and $R_V$ is a ring by \obv{extend_basis_ring_is_commutative_ring,commutative_ring_is_ring}.
+    $\BasisOpensIn{B}{V}\subseteq\BasisOpensIn{B}{U}$ by
+        \auto{basis_opens_in_iff,subseteq,subseteq_transitive}.
+    Show that for every $s\in\ExtendBasisCarrier{B}{F}{U}$ we have
+        $\apply{r}{s}\in\ExtendBasisCarrier{B}{F}{V}$ and
+        for every $W\in\BasisOpensIn{B}{V}$ we have $\apply{\apply{r}{s}}{W}=\apply{s}{W}$.
+    \begin{subproof}
+        Fix $s\in\ExtendBasisCarrier{B}{F}{U}$.
+        $\apply{r}{s}=\graphOnDomainOp{\BasisOpensIn{B}{V}}{W}{\apply{s}{W}}$ by
+            \auto{extend_basis_res,logical_graph_on_domain_apply}.
+        $\apply{r}{s}$ is a function on $\BasisOpensIn{B}{V}$ by
+            \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+        For every $W\in\BasisOpensIn{B}{V}$ we have $\apply{\apply{r}{s}}{W}=\apply{s}{W}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\apply{r}{s}\in\ExtendBasisCarrier{B}{F}{V}$ by
+            \auto{extend_basis_carrier_iff,subseteq}.
+        Follows by \auto.
+    \end{subproof}
+    $r\in\funs{\carrier[R_U]}{\carrier[R_V]}$ by
+        \auto{extend_basis_res,extend_basis_ring_carrier,extend_basis_ring_ops,logical_graph_on_domain_function,
+            funs_is_function,funs,funs_intro}.
+    Show that for all $s,t\in\carrier[R_U]$ we have
+        $\apply{r}{s+_{R_U}t}=\apply{r}{s}+_{R_V}\apply{r}{t}$ and
+        $\apply{r}{s*_{R_U}t}=\apply{r}{s}*_{R_V}\apply{r}{t}$ and
+        $\apply{r}{\ringOne[R_U]}=\ringOne[R_V]$.
+    \begin{subproof}
+        Fix $s,t\in\carrier[R_U]$.
+        $s+_{R_U}t,s*_{R_U}t,\ringOne[R_U]\in\carrier[R_U]$ and
+            $\apply{r}{s},\apply{r}{t},\apply{r}{s}+_{R_V}\apply{r}{t},
+            \apply{r}{s}*_{R_V}\apply{r}{t},\ringOne[R_V]\in\carrier[R_V]$ by
+            \obv{ring_add_type,ring_mul_type,ring_one_type,funs_type_apply}.
+        For every $W\in\BasisOpensIn{B}{V}$ we have
+            $\apply{\apply{r}{s+_{R_U}t}}{W}=\apply{\apply{r}{s}+_{R_V}\apply{r}{t}}{W}$ and
+            $\apply{\apply{r}{s*_{R_U}t}}{W}=\apply{\apply{r}{s}*_{R_V}\apply{r}{t}}{W}$ and
+            $\apply{\apply{r}{\ringOne[R_U]}}{W}=\apply{\ringOne[R_V]}{W}$ by
+            \auto{extend_basis_ring_carrier,extend_basis_ring_ops,subseteq}.
+        Follows by \auto{extend_basis_ring_carrier,extend_basis_ring_ops,extend_basis_carrier_iff,funext_on_domain}.
+    \end{subproof}
+    $r$ is a ring homomorphism from $R_U$ to $R_V$ by
+        \auto{ag_ring_hom_intro,ring_zero_type}.
+    Follows by \auto{sheaf_res_apply,extend_basis_ring_carrier}.
+\end{proof}
+
+\begin{theorem}[Extension of a ring sheaf from an open basis]\label{sheaf_on_basis_extension}
+    Let $X$ be a topological space and $B$ be an open basis of $X$.
+    Suppose $F$ is a ring basis sheaf on $X$ for $B$.
+    Let $G=\ExtendBasisSheaf{X}{B}{F}$.
+    Then
+    \begin{enumerate}
+        \item $G$ is an exact ring sheaf on $X$
+        \item for every $U\in\opens[X]$ we have $\SheafSec{G}{U}=\ExtendBasisRing{B}{F}{U}$
+        \item for all $U,V\in\opens[X]$ such that $V\subseteq U$ we have
+            for every $s\in\carrier[\SheafSec{G}{U}]$ we have
+            for every $W\in\BasisOpensIn{B}{V}$ we have
+                $\apply{\SheafResApply{G}{U}{V}{s}}{W}=\apply{s}{W}$
+        \item (for every $U\in B$ we have
+            \begin{itemize}
+                \item $\ExtendBasisEval{B}{F}{U}$ is a ring isomorphism from $\SheafSec{G}{U}$ to $\SheafSec{F}{U}$
+                \item $\ExtendBasisLift{B}{F}{U}$ is a ring isomorphism from $\SheafSec{F}{U}$ to $\SheafSec{G}{U}$
+                \item $\ExtendBasisEval{B}{F}{U}\circ\ExtendBasisLift{B}{F}{U}=\identity{\carrier[\SheafSec{F}{U}]}$
+                \item $\ExtendBasisLift{B}{F}{U}\circ\ExtendBasisEval{B}{F}{U}=\identity{\carrier[\SheafSec{G}{U}]}$
+            \end{itemize})
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\presheafSections[G]=
+        \graphOnDomainOp{\opens[X]}{U}{\ExtendBasisRing{B}{F}{U}}$ and
+        $\presheafRes[G]=
+        \graphOnDomainOp{\OpenInclusions{X}}{p}{\ExtendBasisRes{B}{F}{\fst{p}}{\snd{p}}}$ by
+        \auto{extend_basis_sheaf,presheaf_datumaggregateprojection_presheafSections,
+            presheaf_datumaggregateprojection_presheafRes}.
+    $\presheafSections[G]$ is a function on $\opens[X]$ and
+        $\presheafRes[G]$ is a function on $\OpenInclusions{X}$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $U\in\opens[X]$ we have $\SheafSec{G}{U}=\ExtendBasisRing{B}{F}{U}$ and
+        $\SheafSec{G}{U}$ is a commutative ring by
+        \auto{sheaf_sec,logical_graph_on_domain_apply,extend_basis_ring_is_commutative_ring}.
+    For all $U,V\in\opens[X]$ such that $V\subseteq U$ we have
+        $\SheafRes{G}{U}{V}=\ExtendBasisRes{B}{F}{U}{V}$ by
+        \auto{sheaf_res,open_inclusions_iff,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+    For all $U,V\in\opens[X]$ such that $V\subseteq U$ we have
+        $\SheafRes{G}{U}{V}$ is a ring homomorphism from $\SheafSec{G}{U}$ to $\SheafSec{G}{V}$ and
+        for every $s\in\carrier[\SheafSec{G}{U}]$ we have
+        for every $W\in\BasisOpensIn{B}{V}$ we have
+            $\apply{\SheafResApply{G}{U}{V}{s}}{W}=\apply{s}{W}$ by \obv{extend_basis_restriction_hom}.
+    Show that for every $U\in\opens[X]$ we have $\SheafRes{G}{U}{U}=\identity{\carrier[\SheafSec{G}{U}]}$.
+    \begin{subproof}
+        Fix $U\in\opens[X]$.
+        $\SheafRes{G}{U}{U}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[\SheafSec{G}{U}]}$ and
+            $\identity{\carrier[\SheafSec{G}{U}]}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[\SheafSec{G}{U}]}$ by
+            \auto{ring_hom_type,id_elem_funs,subseteq_refl}.
+        Show that for every $s\in\carrier[\SheafSec{G}{U}]$ we have
+            $\apply{\SheafRes{G}{U}{U}}{s}=\apply{\identity{\carrier[\SheafSec{G}{U}]}}{s}$.
+        \begin{subproof}
+            Fix $s\in\carrier[\SheafSec{G}{U}]$.
+            $\apply{\SheafRes{G}{U}{U}}{s}\in\carrier[\SheafSec{G}{U}]$ by \obv{funs_type_apply}.
+            For every $W\in\BasisOpensIn{B}{U}$ we have
+                $\apply{\apply{\SheafRes{G}{U}{U}}{s}}{W}=\apply{s}{W}$ by
+                \auto{sheaf_res_apply,subseteq_refl}.
+            Follows by \auto{extend_basis_ring_carrier,extend_basis_carrier_iff,funext_on_domain,id_apply}.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that for all $U,V,W\in\opens[X]$ such that $W\subseteq V$ and $V\subseteq U$ we have
+        $\SheafRes{G}{V}{W}\circ\SheafRes{G}{U}{V}=\SheafRes{G}{U}{W}$.
+    \begin{subproof}
+        Fix $U,V,W\in\opens[X]$.
+        Assume $W\subseteq V$ and $V\subseteq U$.
+        $W\subseteq U$ by \obv{subseteq_transitive}.
+        $\SheafRes{G}{U}{V}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[\SheafSec{G}{V}]}$ and
+            $\SheafRes{G}{V}{W}\in\funs{\carrier[\SheafSec{G}{V}]}{\carrier[\SheafSec{G}{W}]}$ and
+            $\SheafRes{G}{U}{W}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[\SheafSec{G}{W}]}$ by
+            \auto{ring_hom_type}.
+        $\SheafRes{G}{V}{W}\circ\SheafRes{G}{U}{V}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[\SheafSec{G}{W}]}$ by
+            \obv{funs_circ}.
+        Show that for every $s\in\carrier[\SheafSec{G}{U}]$ we have
+            $\apply{\SheafRes{G}{V}{W}\circ\SheafRes{G}{U}{V}}{s}=\apply{\SheafRes{G}{U}{W}}{s}$.
+        \begin{subproof}
+            Fix $s\in\carrier[\SheafSec{G}{U}]$.
+            $\apply{\SheafRes{G}{V}{W}\circ\SheafRes{G}{U}{V}}{s}=
+                \SheafResApply{G}{V}{W}{\SheafResApply{G}{U}{V}{s}}$ by
+                \auto{sheaf_res_apply,circ_apply,funs_elim,funs_ran}.
+            $\SheafResApply{G}{U}{V}{s}\in\carrier[\SheafSec{G}{V}]$ and
+                $\SheafResApply{G}{V}{W}{\SheafResApply{G}{U}{V}{s}}\in\carrier[\SheafSec{G}{W}]$ and
+                $\SheafResApply{G}{U}{W}{s}\in\carrier[\SheafSec{G}{W}]$ by \auto{funs_type_apply,sheaf_res_apply}.
+            For every $O\in\BasisOpensIn{B}{W}$ we have
+                $O\in\BasisOpensIn{B}{V}$ by \auto{basis_opens_in_iff,subseteq_transitive}.
+            For every $O\in\BasisOpensIn{B}{W}$ we have
+                $\apply{\SheafResApply{G}{V}{W}{\SheafResApply{G}{U}{V}{s}}}{O}=\apply{\SheafResApply{G}{U}{W}{s}}{O}$ by
+                \auto.
+            Follows by \auto{extend_basis_ring_carrier,extend_basis_ring_ops,extend_basis_carrier_iff,funext_on_domain,sheaf_res_apply}.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $G$ is an exact ring presheaf on $X$ by
+        \auto{extend_basis_sheaf,ring_presheaf,presheaf_datumaggregateexact}.
+    Show that for every $U\in\opens[X]$ we have
+        for every $C\subseteq\opens[X]$ such that $\unions{C}=U$ we have
+        for all $s,t\in\carrier[\SheafSec{G}{U}]$ we have
+            if (for every $O\in C$ we have $\SheafResApply{G}{U}{O}{s}=\SheafResApply{G}{U}{O}{t}$)
+            then $s=t$.
+    \begin{subproof}
+        Fix $U\in\opens[X]$.
+        Fix $C\subseteq\opens[X]$.
+        Assume $\unions{C}=U$.
+        Fix $s,t\in\carrier[\SheafSec{G}{U}]$.
+        Assume for every $O\in C$ we have $\SheafResApply{G}{U}{O}{s}=\SheafResApply{G}{U}{O}{t}$.
+        Show that for every $V\in\BasisOpensIn{B}{U}$ we have $\apply{s}{V}=\apply{t}{V}$.
+        \begin{subproof}
+            Fix $V\in\BasisOpensIn{B}{U}$.
+            $V\in B$ and $V\subseteq U$ by \obv{basis_opens_in_iff}.
+            $V\in\opens[X]$ by \auto{open_basis,subseteq}.
+            Let $D=\{W\in B\mid \text{$W\subseteq V$ and there exists $O\in C$ such that $W\subseteq O$}\}$.
+            $D\subseteq B$ by \auto{subseteq}.
+            Show that $\unions{D}=V$.
+            \begin{subproof}
+                For every $x\in\unions{D}$ we have $x\in V$ by \auto{unions_iff,subseteq}.
+                For every $x\in V$ we have $x\in U$ by \obv{subseteq}.
+                Show that for every $x\in V$ we have $x\in\unions{D}$.
+                \begin{subproof}
+                    Fix $x\in V$.
+                    Take $O\in C$ such that $x\in O$ by \auto{unions_iff}.
+                    $O\in\opens[X]$ by \obv{subseteq}.
+                    $V\inter O\in\opens[X]$ and $x\in V\inter O$ by \obv{opens_inter,inter_intro}.
+                    Take $W\in B$ such that $x\in W\subseteq V\inter O$ by \obv{open_basis}.
+                    $W\subseteq V$ and $W\subseteq O$ by \auto{inter_lower_left,inter_lower_right,subseteq_transitive}.
+                    $W\in D$ by \auto.
+                    Follows by \auto{unions_iff}.
+                \end{subproof}
+                Follows by \obv{setext}.
+            \end{subproof}
+            Show that for every $W\in D$ we have
+                $\SheafResApply{F}{V}{W}{\apply{s}{V}}=\SheafResApply{F}{V}{W}{\apply{t}{V}}$.
+            \begin{subproof}
+                Fix $W\in D$.
+                Take $O\in C$ such that $W\subseteq O$ by \auto.
+                $O\in\opens[X]$ and $O\subseteq U$ by \auto{subseteq,unions_iff}.
+                $W\in\BasisOpensIn{B}{O}$ and $W\in\BasisOpensIn{B}{U}$ by
+                    \auto{basis_opens_in_iff,subseteq_transitive}.
+                $\SheafResApply{F}{V}{W}{\apply{s}{V}}=\apply{s}{W}$ and
+                    $\SheafResApply{F}{V}{W}{\apply{t}{V}}=\apply{t}{W}$ by
+                    \auto{extend_basis_ring_carrier,extend_basis_ring_ops,extend_basis_carrier_iff}.
+                $\apply{s}{W}=\apply{\SheafResApply{G}{U}{O}{s}}{W}$ and
+                    $\apply{t}{W}=\apply{\SheafResApply{G}{U}{O}{t}}{W}$ by \auto.
+                Follows by \auto.
+            \end{subproof}
+            $\apply{s}{V}\in\carrier[\SheafSec{F}{V}]$ and $\apply{t}{V}\in\carrier[\SheafSec{F}{V}]$ by
+                \auto{extend_basis_ring_carrier,extend_basis_ring_ops,extend_basis_carrier_iff}.
+            Follows by \obv{ring_basis_sheaf_locality}.
+        \end{subproof}
+        Follows by \auto{extend_basis_ring_carrier,extend_basis_ring_ops,extend_basis_carrier_iff,funext_on_domain}.
+    \end{subproof}
+    Show that for every $U\in\opens[X]$ we have
+        for every $C\subseteq\opens[X]$ such that $\unions{C}=U$ we have
+        for every function $a$ on $C$ such that
+            (for every $O\in C$ we have $a(O)\in\carrier[\SheafSec{G}{O}]$) and
+            (for all $O_1,O_2\in C$ we have
+                $\SheafResApply{G}{O_1}{O_1\inter O_2}{a(O_1)}=
+                    \SheafResApply{G}{O_2}{O_1\inter O_2}{a(O_2)}$)
+        there exists $s\in\carrier[\SheafSec{G}{U}]$ such that
+            for every $O\in C$ we have $\SheafResApply{G}{U}{O}{s}=a(O)$.
+    \begin{subproof}
+        Fix $U\in\opens[X]$.
+        Fix $C\subseteq\opens[X]$.
+        Assume $\unions{C}=U$.
+        Fix $a$.
+        Assume $a$ is a function on $C$.
+        Assume for every $O\in C$ we have $a(O)\in\carrier[\SheafSec{G}{O}]$.
+        Assume for all $O_1,O_2\in C$ we have
+            $\SheafResApply{G}{O_1}{O_1\inter O_2}{a(O_1)}=
+                \SheafResApply{G}{O_2}{O_1\inter O_2}{a(O_2)}$.
+        Show that for all $O_1,O_2\in C$ we have
+            for every $W\in B$ such that $W\subseteq O_1\inter O_2$ we have
+                $\apply{a(O_1)}{W}=\apply{a(O_2)}{W}$.
+        \begin{subproof}
+            Fix $O_1,O_2\in C$.
+            Fix $W\in B$.
+            Assume $W\subseteq O_1\inter O_2$.
+            $O_1,O_2\in\opens[X]$ by \obv{subseteq}.
+            $O_1\inter O_2\in\opens[X]$ and $O_1\inter O_2\subseteq O_1$ and $O_1\inter O_2\subseteq O_2$ by
+                \obv{opens_inter,inter_lower_left,inter_lower_right}.
+            $W\in\BasisOpensIn{B}{O_1\inter O_2}$ by \obv{basis_opens_in_iff}.
+            $\apply{a(O_1)}{W}=\apply{\SheafResApply{G}{O_1}{O_1\inter O_2}{a(O_1)}}{W}$ and
+                $\apply{a(O_2)}{W}=\apply{\SheafResApply{G}{O_2}{O_1\inter O_2}{a(O_2)}}{W}$ by \auto.
+            Follows by \auto.
+        \end{subproof}
+        Show that for every $V\in\BasisOpensIn{B}{U}$ there exists $r\in\carrier[\SheafSec{F}{V}]$ such that
+            for every $O\in C$ we have
+            for every $W\in B$ such that $W\subseteq V\inter O$ we have
+                $\SheafResApply{F}{V}{W}{r}=\apply{a(O)}{W}$.
+        \begin{subproof}
+            Fix $V\in\BasisOpensIn{B}{U}$.
+            $V\in B$ and $V\subseteq U$ by \obv{basis_opens_in_iff}.
+            $V\in\opens[X]$ by \auto{open_basis,subseteq}.
+            Let $D=\{W\in B\mid \text{$W\subseteq V$ and there exists $O\in C$ such that $W\subseteq O$}\}$.
+            $D\subseteq B$ by \auto{subseteq}.
+            Show that $\unions{D}=V$.
+            \begin{subproof}
+                For every $x\in\unions{D}$ we have $x\in V$ by \auto{unions_iff,subseteq}.
+                Show that for every $x\in V$ we have $x\in\unions{D}$.
+                \begin{subproof}
+                    Fix $x\in V$.
+                    $x\in U$ by \obv{subseteq}.
+                    Take $O\in C$ such that $x\in O$ by \auto{unions_iff}.
+                    $O\in\opens[X]$ by \obv{subseteq}.
+                    $V\inter O\in\opens[X]$ and $x\in V\inter O$ by \obv{opens_inter,inter_intro}.
+                    Take $W\in B$ such that $x\in W\subseteq V\inter O$ by \obv{open_basis}.
+                    $W\subseteq V$ and $W\subseteq O$ by \auto{inter_lower_left,inter_lower_right,subseteq_transitive}.
+                    $W\in D$ by \auto.
+                    Follows by \auto{unions_iff}.
+                \end{subproof}
+                Follows by \obv{setext}.
+            \end{subproof}
+            Let $E=\{\carrier[\SheafSec{F}{W}]\mid W\in B\}$.
+            Let $b=\{p\in D\times\unions{E}\mid
+                \text{there exists $O\in C$ such that $\fst{p}\subseteq O$ and $\snd{p}=\apply{a(O)}{\fst{p}}$}\}$.
+            Show that $b$ is a function on $D$ and for every $W\in D$ we have
+                for every $O\in C$ such that $W\subseteq O$ we have $b(W)=\apply{a(O)}{W}$.
+            \begin{subproof}
+                $b$ is a relation by \auto{relation,times_elem_is_tuple}.
+                Show that for all $W,y_1,y_2$ such that $(W,y_1)\in b$ and $(W,y_2)\in b$ we have $y_1=y_2$.
+                \begin{subproof}
+                    Fix $W,y_1,y_2$.
+                    Assume $(W,y_1)\in b$ and $(W,y_2)\in b$.
+                    $W\in D$ by \auto{times_tuple_elim}.
+                    $W\in B$ by \auto.
+                    Take $O_1\in C$ such that $W\subseteq O_1$ and $y_1=\apply{a(O_1)}{W}$ by
+                        \auto{fst_eq,snd_eq}.
+                    Take $O_2\in C$ such that $W\subseteq O_2$ and $y_2=\apply{a(O_2)}{W}$ by
+                        \auto{fst_eq,snd_eq}.
+                    $W\subseteq O_1\inter O_2$ by \auto{inter_intro,subseteq}.
+                    Follows by \auto.
+                \end{subproof}
+                $b$ is right-unique by \obv{rightunique}.
+                Hence $b$ is a function by \auto.
+                For every $W\in\dom{b}$ we have $W\in D$ by \auto{dom_iff,times_tuple_elim}.
+                Show that for every $W\in D$ we have for every $O\in C$ such that $W\subseteq O$ we have
+                    $(W,\apply{a(O)}{W})\in b$.
+                \begin{subproof}
+                    Fix $W\in D$.
+                    Fix $O\in C$.
+                    Assume $W\subseteq O$.
+                    $W\in B$ and $O\in\opens[X]$ and $W\in\BasisOpensIn{B}{O}$ by
+                        \auto{basis_opens_in_iff,subseteq}.
+                    $\apply{a(O)}{W}\in\carrier[\SheafSec{F}{W}]$ by
+                        \auto{extend_basis_ring_carrier,extend_basis_carrier_iff}.
+                    $\carrier[\SheafSec{F}{W}]\in E$ and $\apply{a(O)}{W}\in\unions{E}$ by
+                        \auto{unions_iff}.
+                    Follows by \auto{times_tuple_intro,fst_eq,snd_eq}.
+                \end{subproof}
+                For every $W\in D$ we have $W\in\dom{b}$ by \auto{dom_iff}.
+                $\dom{b}=D$ by \obv{setext}.
+                For every $W\in D$ we have for every $O\in C$ such that $W\subseteq O$ we have
+                    $b(W)=\apply{a(O)}{W}$ by \auto{function_apply_intro}.
+                Follows by \auto.
+            \end{subproof}
+            Show that for every $W\in D$ we have $b(W)\in\carrier[\SheafSec{F}{W}]$.
+            \begin{subproof}
+                Fix $W\in D$.
+                Take $O\in C$ such that $W\subseteq O$ by \auto.
+                $W\in B$ and $O\in\opens[X]$ and $W\in\BasisOpensIn{B}{O}$ by
+                    \auto{basis_opens_in_iff,subseteq}.
+                $b(W)=\apply{a(O)}{W}$ by \auto.
+                Follows by \auto{extend_basis_ring_carrier,extend_basis_carrier_iff}.
+            \end{subproof}
+            Show that for all $W_1,W_2\in D$ we have
+                for every $Q\in B$ such that $Q\subseteq W_1\inter W_2$ we have
+                    $\SheafResApply{F}{W_1}{Q}{b(W_1)}=\SheafResApply{F}{W_2}{Q}{b(W_2)}$.
+            \begin{subproof}
+                Fix $W_1,W_2\in D$.
+                Fix $Q\in B$.
+                Assume $Q\subseteq W_1\inter W_2$.
+                Take $O_1\in C$ such that $W_1\subseteq O_1$ by \auto.
+                Take $O_2\in C$ such that $W_2\subseteq O_2$ by \auto.
+                $Q\subseteq W_1$ and $Q\subseteq W_2$ by
+                    \auto{inter_lower_left,inter_lower_right,subseteq_transitive}.
+                $Q\subseteq O_1$ and $Q\subseteq O_2$ and $Q\subseteq O_1\inter O_2$ by
+                    \auto{subseteq_transitive,inter_intro,subseteq}.
+                $W_1,Q\in\BasisOpensIn{B}{O_1}$ and $W_2,Q\in\BasisOpensIn{B}{O_2}$ by
+                    \auto{basis_opens_in_iff}.
+                $O_1,O_2\in\opens[X]$ by \obv{subseteq}.
+                $b(W_1)=\apply{a(O_1)}{W_1}$ and $b(W_2)=\apply{a(O_2)}{W_2}$ by \auto.
+                $\SheafResApply{F}{W_1}{Q}{\apply{a(O_1)}{W_1}}=\apply{a(O_1)}{Q}$ and
+                    $\SheafResApply{F}{W_2}{Q}{\apply{a(O_2)}{W_2}}=\apply{a(O_2)}{Q}$ by
+                    \auto{extend_basis_ring_carrier,extend_basis_carrier_iff}.
+                Follows by \auto.
+            \end{subproof}
+            Take $r\in\carrier[\SheafSec{F}{V}]$ such that for every $W\in D$ we have
+                $\SheafResApply{F}{V}{W}{r}=b(W)$ by \auto{ring_basis_sheaf_gluing}.
+            Show that for every $O\in C$ we have
+                for every $W\in B$ such that $W\subseteq V\inter O$ we have
+                    $\SheafResApply{F}{V}{W}{r}=\apply{a(O)}{W}$.
+            \begin{subproof}
+                Fix $O\in C$.
+                Fix $W\in B$.
+                Assume $W\subseteq V\inter O$.
+                $W\subseteq V$ and $W\subseteq O$ by
+                    \auto{inter_lower_left,inter_lower_right,subseteq_transitive}.
+                $W\in D$ by \auto.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Let $E=\{\carrier[\SheafSec{F}{V}]\mid V\in B\}$.
+        Let $s=\{p\in\BasisOpensIn{B}{U}\times\unions{E}\mid
+            \text{$\snd{p}\in\carrier[\SheafSec{F}{\fst{p}}]$ and
+            for every $O\in C$ we have
+            for every $W\in B$ such that $W\subseteq\fst{p}\inter O$ we have
+                $\SheafResApply{F}{\fst{p}}{W}{\snd{p}}=\apply{a(O)}{W}$}\}$.
+        Show that $s\in\carrier[\SheafSec{G}{U}]$ and for every $O\in C$ we have
+            $\SheafResApply{G}{U}{O}{s}=a(O)$.
+        \begin{subproof}
+            $s$ is a relation by \auto{relation,times_elem_is_tuple}.
+            Show that for every $V\in\BasisOpensIn{B}{U}$ we have
+                for all $r_1,r_2\in\carrier[\SheafSec{F}{V}]$ such that
+                    (for every $O\in C$ we have for every $W\in B$ such that $W\subseteq V\inter O$ we have
+                        $\SheafResApply{F}{V}{W}{r_1}=\apply{a(O)}{W}$ and
+                        $\SheafResApply{F}{V}{W}{r_2}=\apply{a(O)}{W}$)
+                we have $r_1=r_2$.
+            \begin{subproof}
+                Fix $V\in\BasisOpensIn{B}{U}$.
+                Fix $r_1,r_2\in\carrier[\SheafSec{F}{V}]$.
+                Assume for every $O\in C$ we have for every $W\in B$ such that $W\subseteq V\inter O$ we have
+                    $\SheafResApply{F}{V}{W}{r_1}=\apply{a(O)}{W}$ and
+                    $\SheafResApply{F}{V}{W}{r_2}=\apply{a(O)}{W}$.
+                $V\in B$ and $V\subseteq U$ by \obv{basis_opens_in_iff}.
+                $V\in\opens[X]$ by \auto{open_basis,subseteq}.
+                Let $D=\{W\in B\mid \text{$W\subseteq V$ and there exists $O\in C$ such that $W\subseteq O$}\}$.
+                $D\subseteq B$ by \auto{subseteq}.
+                For every $x\in\unions{D}$ we have $x\in V$ by \auto{unions_iff,subseteq}.
+                Show that for every $x\in V$ we have $x\in\unions{D}$.
+                \begin{subproof}
+                    Fix $x\in V$.
+                    $x\in U$ by \obv{subseteq}.
+                    Take $O\in C$ such that $x\in O$ by \auto{unions_iff}.
+                    $O\in\opens[X]$ by \obv{subseteq}.
+                    $V\inter O\in\opens[X]$ and $x\in V\inter O$ by \obv{opens_inter,inter_intro}.
+                    Take $W\in B$ such that $x\in W\subseteq V\inter O$ by \obv{open_basis}.
+                    $W\subseteq V$ and $W\subseteq O$ by \auto{inter_lower_left,inter_lower_right,subseteq_transitive}.
+                    $W\in D$ by \auto.
+                    Follows by \auto{unions_iff}.
+                \end{subproof}
+                $\unions{D}=V$ by \obv{setext}.
+                For every $W\in D$ we have
+                    $\SheafResApply{F}{V}{W}{r_1}=\SheafResApply{F}{V}{W}{r_2}$ by
+                    \auto{inter_intro,subseteq}.
+                Follows by \obv{ring_basis_sheaf_locality}.
+            \end{subproof}
+            $s$ is right-unique by \auto{rightunique,pair_eq_iff,fst_eq,snd_eq,times_tuple_elim}.
+            Hence $s$ is a function by \auto.
+            For every $V\in\dom{s}$ we have $V\in\BasisOpensIn{B}{U}$ by \auto{dom_iff,times_tuple_elim}.
+            Show that for every $V\in\BasisOpensIn{B}{U}$ we have $V\in\dom{s}$.
+            \begin{subproof}
+                Fix $V\in\BasisOpensIn{B}{U}$.
+                $V\in B$ by \obv{basis_opens_in_iff}.
+                Take $r\in\carrier[\SheafSec{F}{V}]$ such that
+                    for every $O\in C$ we have for every $W\in B$ such that $W\subseteq V\inter O$ we have
+                        $\SheafResApply{F}{V}{W}{r}=\apply{a(O)}{W}$ by \auto.
+                $\carrier[\SheafSec{F}{V}]\in E$ and $r\in\unions{E}$ by \auto{unions_iff}.
+                $(V,r)\in s$ by \auto{times_tuple_intro,fst_eq,snd_eq}.
+                Follows by \auto{dom_iff}.
+            \end{subproof}
+            $\dom{s}=\BasisOpensIn{B}{U}$ by \obv{setext}.
+            For every $V\in\BasisOpensIn{B}{U}$ we have
+                $\apply{s}{V}\in\carrier[\SheafSec{F}{V}]$ and
+                (for every $O\in C$ we have for every $W\in B$ such that $W\subseteq V\inter O$ we have
+                    $\SheafResApply{F}{V}{W}{\apply{s}{V}}=\apply{a(O)}{W}$) by
+                \auto{function_apply_elim,fst_eq,snd_eq}.
+            Show that for all $V_1,V_2\in\BasisOpensIn{B}{U}$ such that $V_2\subseteq V_1$ we have
+                $\SheafResApply{F}{V_1}{V_2}{\apply{s}{V_1}}=\apply{s}{V_2}$.
+            \begin{subproof}
+                Fix $V_1,V_2\in\BasisOpensIn{B}{U}$.
+                Assume $V_2\subseteq V_1$.
+                $V_1,V_2\in B$ by \obv{basis_opens_in_iff}.
+                $\SheafResApply{F}{V_1}{V_2}{\apply{s}{V_1}}\in\carrier[\SheafSec{F}{V_2}]$ by
+                    \auto{ring_basis_sheaf_res_eval,subseteq_refl}.
+                For every $O\in C$ we have for every $W\in B$ such that $W\subseteq V_2\inter O$ we have
+                    $W\subseteq V_2$ and $W\subseteq V_1\inter O$ and
+                    $\SheafResApply{F}{V_2}{W}{\SheafResApply{F}{V_1}{V_2}{\apply{s}{V_1}}}=
+                        \SheafResApply{F}{V_1}{W}{\apply{s}{V_1}}$ by
+                    \auto{inter_lower_left,inter_lower_right,inter_intro,subseteq,subseteq_transitive,
+                        ring_basis_sheaf_res_eval}.
+                Follows by \auto.
+            \end{subproof}
+            $s\in\carrier[\SheafSec{G}{U}]$ by \auto{extend_basis_ring_carrier,extend_basis_ring_ops,extend_basis_carrier_iff}.
+            Show that for every $O\in C$ we have $\SheafResApply{G}{U}{O}{s}=a(O)$.
+            \begin{subproof}
+                Fix $O\in C$.
+                $O\in\opens[X]$ and $O\subseteq U$ by \auto{subseteq,unions_iff}.
+                $\SheafResApply{G}{U}{O}{s}\in\carrier[\SheafSec{G}{O}]$ by
+                    \auto{ring_presheaf_res_eval,subseteq_refl}.
+                For every $W\in\BasisOpensIn{B}{O}$ we have
+                    $W\in B$ and $W\subseteq O$ and $W\in\BasisOpensIn{B}{U}$ and
+                    $W\subseteq W\inter O$ and
+                    $\apply{\SheafResApply{G}{U}{O}{s}}{W}=\apply{s}{W}$ and
+                    $\SheafResApply{F}{W}{W}{\apply{s}{W}}=\apply{s}{W}$ by
+                    \auto{basis_opens_in_iff,subseteq_transitive,subseteq_refl,inter_intro,subseteq,
+                        ring_basis_sheaf_res_eval}.
+                For every $W\in\BasisOpensIn{B}{O}$ we have
+                    $\apply{\SheafResApply{G}{U}{O}{s}}{W}=\apply{a(O)}{W}$ by \auto.
+                Follows by \auto{extend_basis_ring_carrier,extend_basis_ring_ops,extend_basis_carrier_iff,funext_on_domain}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $G$ is an exact ring sheaf on $X$ by
+        \auto{extend_basis_sheaf,ring_sheaf,presheaf_datumaggregateexact}.
+    Show that for every $U\in B$ we have
+        $\ExtendBasisEval{B}{F}{U}$ is a ring isomorphism from $\SheafSec{G}{U}$ to $\SheafSec{F}{U}$ and
+        $\ExtendBasisLift{B}{F}{U}$ is a ring isomorphism from $\SheafSec{F}{U}$ to $\SheafSec{G}{U}$ and
+        $\ExtendBasisEval{B}{F}{U}\circ\ExtendBasisLift{B}{F}{U}=\identity{\carrier[\SheafSec{F}{U}]}$ and
+        $\ExtendBasisLift{B}{F}{U}\circ\ExtendBasisEval{B}{F}{U}=\identity{\carrier[\SheafSec{G}{U}]}$.
+    \begin{subproof}
+        Fix $U\in B$.
+        $U\in\opens[X]$ and $U\in\BasisOpensIn{B}{U}$ by \auto{open_basis,subseteq,basis_opens_in_iff,subseteq_refl}.
+        Let $R_G=\SheafSec{G}{U}$ and $R_F=\SheafSec{F}{U}$.
+        Let $e=\ExtendBasisEval{B}{F}{U}$ and $l=\ExtendBasisLift{B}{F}{U}$.
+        $R_G$ is a ring and $R_F$ is a ring by
+            \obv{ring_presheaf_sec_ring,ring_basis_sheaf_sec_ring,commutative_ring_is_ring}.
+        For every $s\in\carrier[R_G]$ we have $\apply{e}{s}=\apply{s}{U}$ and $\apply{e}{s}\in\carrier[R_F]$ by
+            \auto{extend_basis_eval,extend_basis_ring_carrier,extend_basis_ring_ops,logical_graph_on_domain_apply,extend_basis_carrier_iff}.
+        $e\in\funs{\carrier[R_G]}{\carrier[R_F]}$ by
+            \auto{extend_basis_eval,extend_basis_ring_carrier,extend_basis_ring_ops,logical_graph_on_domain_function,
+                funs_is_function,funs,funs_intro}.
+        For all $s,t\in\carrier[R_G]$ we have
+            $\apply{e}{s+_{R_G}t}=\apply{e}{s}+_{R_F}\apply{e}{t}$ and
+            $\apply{e}{s*_{R_G}t}=\apply{e}{s}*_{R_F}\apply{e}{t}$ and
+            $\apply{e}{\ringOne[R_G]}=\ringOne[R_F]$ by
+            \auto{extend_basis_ring_carrier,extend_basis_ring_ops,ring_add_type,ring_mul_type,ring_one_type}.
+        $e$ is a ring homomorphism from $R_G$ to $R_F$ by
+            \auto{ag_ring_hom_intro,ring_zero_type}.
+        Show that for every $r\in\carrier[R_F]$ we have
+            $\apply{l}{r}\in\carrier[R_G]$ and
+            for every $V\in\BasisOpensIn{B}{U}$ we have $\apply{\apply{l}{r}}{V}=\SheafResApply{F}{U}{V}{r}$.
+        \begin{subproof}
+            Fix $r\in\carrier[R_F]$.
+            $\apply{l}{r}=\graphOnDomainOp{\BasisOpensIn{B}{U}}{V}{\SheafResApply{F}{U}{V}{r}}$ by
+                \auto{extend_basis_lift,logical_graph_on_domain_apply}.
+            $\apply{l}{r}$ is a function on $\BasisOpensIn{B}{U}$ and
+                for every $V\in\BasisOpensIn{B}{U}$ we have $\apply{\apply{l}{r}}{V}=\SheafResApply{F}{U}{V}{r}$ by
+                \auto{logical_graph_on_domain_function,logical_graph_on_domain_apply,funs_is_function,funs}.
+            For every $V\in\BasisOpensIn{B}{U}$ we have $\apply{\apply{l}{r}}{V}\in\carrier[\SheafSec{F}{V}]$ by
+                \auto{basis_opens_in_iff,ring_basis_sheaf_res_eval,subseteq_refl}.
+            For all $V,W\in\BasisOpensIn{B}{U}$ such that $W\subseteq V$ we have
+                $\SheafResApply{F}{V}{W}{\apply{\apply{l}{r}}{V}}=\apply{\apply{l}{r}}{W}$ by
+                \auto{basis_opens_in_iff,ring_basis_sheaf_res_eval}.
+            $\apply{l}{r}\in\carrier[R_G]$ by \auto{extend_basis_ring_carrier,extend_basis_carrier_iff}.
+            Follows by \auto.
+        \end{subproof}
+        $l\in\funs{\carrier[R_F]}{\carrier[R_G]}$ by
+            \auto{extend_basis_lift,logical_graph_on_domain_function,funs_is_function,funs,funs_intro}.
+        Show that for all $r_1,r_2\in\carrier[R_F]$ we have
+            $\apply{l}{r_1+_{R_F}r_2}=\apply{l}{r_1}+_{R_G}\apply{l}{r_2}$ and
+            $\apply{l}{r_1*_{R_F}r_2}=\apply{l}{r_1}*_{R_G}\apply{l}{r_2}$ and
+            $\apply{l}{\ringOne[R_F]}=\ringOne[R_G]$.
+        \begin{subproof}
+            Fix $r_1,r_2\in\carrier[R_F]$.
+            $r_1+_{R_F}r_2,r_1*_{R_F}r_2,\ringOne[R_F]\in\carrier[R_F]$ and
+                $\apply{l}{r_1},\apply{l}{r_2},\apply{l}{r_1}+_{R_G}\apply{l}{r_2},
+                \apply{l}{r_1}*_{R_G}\apply{l}{r_2},\ringOne[R_G]\in\carrier[R_G]$ by
+                \obv{ring_add_type,ring_mul_type,ring_one_type,funs_type_apply}.
+            For every $V\in\BasisOpensIn{B}{U}$ we have
+                $\apply{\apply{l}{r_1+_{R_F}r_2}}{V}=\apply{\apply{l}{r_1}+_{R_G}\apply{l}{r_2}}{V}$ and
+                $\apply{\apply{l}{r_1*_{R_F}r_2}}{V}=\apply{\apply{l}{r_1}*_{R_G}\apply{l}{r_2}}{V}$ and
+                $\apply{\apply{l}{\ringOne[R_F]}}{V}=\apply{\ringOne[R_G]}{V}$ by
+                \auto{extend_basis_ring_carrier,extend_basis_ring_ops,basis_opens_in_iff,ring_basis_sheaf_res_eval,subseteq_refl}.
+            Follows by \auto{extend_basis_ring_carrier,extend_basis_ring_ops,extend_basis_carrier_iff,funext_on_domain}.
+        \end{subproof}
+        $l$ is a ring homomorphism from $R_F$ to $R_G$ by
+            \auto{ag_ring_hom_intro,ring_zero_type}.
+        Show that $e\circ l=\identity{\carrier[R_F]}$.
+        \begin{subproof}
+            $e\circ l\in\funs{\carrier[R_F]}{\carrier[R_F]}$ and
+                $\identity{\carrier[R_F]}\in\funs{\carrier[R_F]}{\carrier[R_F]}$ by
+                \obv{funs_circ,id_elem_funs}.
+            For every $r\in\carrier[R_F]$ we have
+                $\apply{e\circ l}{r}=\apply{e}{\apply{l}{r}}=\SheafResApply{F}{U}{U}{r}=r=\apply{\identity{\carrier[R_F]}}{r}$ by
+                \auto{circ_apply,funs_elim,funs_ran,ring_basis_sheaf_res_eval,subseteq_refl,id_apply}.
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Show that $l\circ e=\identity{\carrier[R_G]}$.
+        \begin{subproof}
+            $l\circ e\in\funs{\carrier[R_G]}{\carrier[R_G]}$ and
+                $\identity{\carrier[R_G]}\in\funs{\carrier[R_G]}{\carrier[R_G]}$ by
+                \obv{funs_circ,id_elem_funs}.
+            Show that for every $s\in\carrier[R_G]$ we have
+                $\apply{l\circ e}{s}=\apply{\identity{\carrier[R_G]}}{s}$.
+            \begin{subproof}
+                Fix $s\in\carrier[R_G]$.
+                $\apply{l\circ e}{s}=\apply{l}{\apply{s}{U}}$ and $\apply{l}{\apply{s}{U}}\in\carrier[R_G]$ by
+                    \auto{circ_apply,funs_elim,funs_ran,funs_type_apply}.
+                For every $V\in\BasisOpensIn{B}{U}$ we have
+                    $\apply{\apply{l}{\apply{s}{U}}}{V}=\SheafResApply{F}{U}{V}{\apply{s}{U}}$ by \auto.
+                For every $V\in\BasisOpensIn{B}{U}$ we have
+                    $\SheafResApply{F}{U}{V}{\apply{s}{U}}=\apply{s}{V}$ by
+                    \auto{extend_basis_ring_carrier,extend_basis_carrier_iff,basis_opens_in_iff}.
+                Follows by \auto{extend_basis_ring_carrier,extend_basis_carrier_iff,funext_on_domain,id_apply}.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        $e$ is a ring isomorphism from $R_G$ to $R_F$ and
+            $l$ is a ring isomorphism from $R_F$ to $R_G$ by
+            \obv{ring_hom_two_sided_inverse_isomorphism}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Universal morphism extension and basis stalks}
+
+\begin{theorem}[Unique extension of morphisms from an open basis]\label{extend_basis_sheaf_morphism}
+    Let $X$ be a topological space and $B$ be an open basis of $X$.
+    Suppose $F$ is a ring basis sheaf on $X$ for $B$.
+    Suppose $H$ is a ring sheaf on $X$.
+    Suppose for every $V\in B$ we have
+        $\apply{m}{V}$ is a ring homomorphism from $\SheafSec{F}{V}$ to $\SheafSec{H}{V}$.
+    Suppose for all $V,W\in B$ such that $W\subseteq V$ we have
+        $\SheafRes{H}{V}{W}\circ\apply{m}{V}=\apply{m}{W}\circ\SheafRes{F}{V}{W}$.
+    Let $G=\ExtendBasisSheaf{X}{B}{F}$.
+    Then there exists $M$ such that
+        \begin{enumerate}
+            \item $M$ is a ring presheaf morphism from $G$ to $H$ on $X$
+            \item for every $V\in B$ we have $\apply{M}{V}=\apply{m}{V}\circ\ExtendBasisEval{B}{F}{V}$
+            \item for every $N$ such that
+                $N$ is a ring presheaf morphism from $G$ to $H$ on $X$ and
+                (for every $V\in B$ we have $\apply{N}{V}=\apply{m}{V}\circ\ExtendBasisEval{B}{F}{V}$)
+                we have $N=M$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $G$ is an exact ring sheaf on $X$ by \obv{sheaf_on_basis_extension}.
+    $G$ is a ring presheaf on $X$ and $H$ is a ring presheaf on $X$ by \obv{ring_sheaf_is_ring_presheaf}.
+    Show that for every $U\in\opens[X]$ we have $\unions{\BasisOpensIn{B}{U}}=U$.
+    \begin{subproof}
+        Fix $U\in\opens[X]$.
+        For every $x\in\unions{\BasisOpensIn{B}{U}}$ we have $x\in U$ by
+            \auto{unions_iff,basis_opens_in_iff,subseteq}.
+        For every $x\in U$ there exists $V\in B$ such that $x\in V\subseteq U$ by \obv{open_basis}.
+        For every $x\in U$ we have $x\in\unions{\BasisOpensIn{B}{U}}$ by
+            \auto{basis_opens_in_iff,unions_iff}.
+        Follows by \obv{setext}.
+    \end{subproof}
+    Show that for every $U\in\opens[X]$ we have
+        for every $s\in\carrier[\SheafSec{G}{U}]$ there exists $t\in\carrier[\SheafSec{H}{U}]$ such that
+            for every $V\in\BasisOpensIn{B}{U}$ we have
+                $\SheafResApply{H}{U}{V}{t}=\apply{\apply{m}{V}}{\apply{s}{V}}$.
+    \begin{subproof}
+        Fix $U\in\opens[X]$.
+        Fix $s\in\carrier[\SheafSec{G}{U}]$.
+        Let $C=\BasisOpensIn{B}{U}$.
+        $C\subseteq\opens[X]$ by \auto{basis_opens_in_iff,open_basis,subseteq}.
+        Let $a=\graphOnDomainOp{C}{V}{\apply{\apply{m}{V}}{\apply{s}{V}}}$.
+        $a$ is a function on $C$ and for every $V\in C$ we have
+            $\apply{a}{V}=\apply{\apply{m}{V}}{\apply{s}{V}}$ and
+            $\apply{a}{V}\in\carrier[\SheafSec{H}{V}]$ by
+            \auto{logical_graph_on_domain_function,logical_graph_on_domain_apply,funs_is_function,funs,
+                basis_opens_in_iff,sheaf_on_basis_extension,extend_basis_ring_carrier,extend_basis_ring_ops,extend_basis_carrier_iff,
+                ring_hom_apply_type}.
+        Show that for all $V_1,V_2\in C$ we have
+            $\SheafResApply{H}{V_1}{V_1\inter V_2}{\apply{a}{V_1}}=
+                \SheafResApply{H}{V_2}{V_1\inter V_2}{\apply{a}{V_2}}$.
+        \begin{subproof}
+            Fix $V_1,V_2\in C$.
+            $V_1,V_2\in B$ and $V_1,V_2\in\opens[X]$ by \auto{basis_opens_in_iff,open_basis,subseteq}.
+            Let $O=V_1\inter V_2$.
+            $O\in\opens[X]$ and $O\subseteq V_1$ and $O\subseteq V_2$ by
+                \obv{opens_inter,inter_lower_left,inter_lower_right}.
+            Let $D=\BasisOpensIn{B}{O}$.
+            $D\subseteq\opens[X]$ and $\unions{D}=O$ by \auto{basis_opens_in_iff,open_basis,subseteq}.
+            Show that for every $W\in D$ we have
+                $\SheafResApply{H}{O}{W}{\SheafResApply{H}{V_1}{O}{\apply{a}{V_1}}}=
+                    \SheafResApply{H}{O}{W}{\SheafResApply{H}{V_2}{O}{\apply{a}{V_2}}}$.
+            \begin{subproof}
+                Fix $W\in D$.
+                $W\in B$ and $W\subseteq O$ and $W\in\opens[X]$ by
+                    \auto{basis_opens_in_iff,open_basis,subseteq}.
+                $W\subseteq V_1$ and $W\subseteq V_2$ and $W\in C$ by
+                    \auto{subseteq_transitive,basis_opens_in_iff}.
+                $\SheafResApply{H}{O}{W}{\SheafResApply{H}{V_1}{O}{\apply{a}{V_1}}}=
+                    \SheafResApply{H}{V_1}{W}{\apply{a}{V_1}}$ and
+                    $\SheafResApply{H}{O}{W}{\SheafResApply{H}{V_2}{O}{\apply{a}{V_2}}}=
+                    \SheafResApply{H}{V_2}{W}{\apply{a}{V_2}}$ by
+                    \auto{ring_presheaf_res_eval}.
+                $\apply{s}{V_1}\in\carrier[\SheafSec{F}{V_1}]$ and $\apply{s}{V_2}\in\carrier[\SheafSec{F}{V_2}]$ by
+                    \auto{sheaf_on_basis_extension,extend_basis_ring_carrier,extend_basis_carrier_iff}.
+                $\SheafResApply{H}{V_1}{W}{\apply{\apply{m}{V_1}}{\apply{s}{V_1}}}=
+                    \apply{\apply{m}{W}}{\SheafResApply{F}{V_1}{W}{\apply{s}{V_1}}}$ by
+                    \auto{sheaf_res_apply,circ_apply,ring_hom_type,ring_presheaf_res_hom,
+                        ring_basis_sheaf_res_hom,funs_elim,funs_ran}.
+                $\SheafResApply{H}{V_2}{W}{\apply{\apply{m}{V_2}}{\apply{s}{V_2}}}=
+                    \apply{\apply{m}{W}}{\SheafResApply{F}{V_2}{W}{\apply{s}{V_2}}}$ by
+                    \auto{sheaf_res_apply,circ_apply,ring_hom_type,ring_presheaf_res_hom,
+                        ring_basis_sheaf_res_hom,funs_elim,funs_ran}.
+                $\SheafResApply{F}{V_1}{W}{\apply{s}{V_1}}=\apply{s}{W}$ and
+                    $\SheafResApply{F}{V_2}{W}{\apply{s}{V_2}}=\apply{s}{W}$ by
+                    \auto{sheaf_on_basis_extension,extend_basis_ring_carrier,extend_basis_ring_ops,extend_basis_carrier_iff}.
+                Follows by \auto.
+            \end{subproof}
+            $\SheafResApply{H}{V_1}{O}{\apply{a}{V_1}}\in\carrier[\SheafSec{H}{O}]$ and
+                $\SheafResApply{H}{V_2}{O}{\apply{a}{V_2}}\in\carrier[\SheafSec{H}{O}]$ by
+                \auto{ring_presheaf_res_eval,subseteq_refl}.
+            Follows by \obv{ring_sheaf_locality}.
+        \end{subproof}
+        Follows by \auto{ring_sheaf_gluing}.
+    \end{subproof}
+    Let $M=\graphOnDomainOp{\opens[X]}{U}{\{p\in\carrier[\SheafSec{G}{U}]\times\carrier[\SheafSec{H}{U}]\mid
+            \text{for every $V\in\BasisOpensIn{B}{U}$ we have
+                $\SheafResApply{H}{U}{V}{\snd{p}}=\apply{\apply{m}{V}}{\apply{\fst{p}}{V}}$}\}}$.
+    $M$ is a function on $\opens[X]$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    Show that for every $U\in\opens[X]$ we have
+        $\apply{M}{U}$ is a ring homomorphism from $\SheafSec{G}{U}$ to $\SheafSec{H}{U}$ and
+        for every $s\in\carrier[\SheafSec{G}{U}]$ we have
+        for every $V\in\BasisOpensIn{B}{U}$ we have
+            $\SheafResApply{H}{U}{V}{\apply{\apply{M}{U}}{s}}=\apply{\apply{m}{V}}{\apply{s}{V}}$.
+    \begin{subproof}
+        Fix $U\in\opens[X]$.
+        Let $R_G=\SheafSec{G}{U}$ and $R_H=\SheafSec{H}{U}$.
+        Let $f=\{p\in\carrier[R_G]\times\carrier[R_H]\mid
+            \text{for every $V\in\BasisOpensIn{B}{U}$ we have
+                $\SheafResApply{H}{U}{V}{\snd{p}}=\apply{\apply{m}{V}}{\apply{\fst{p}}{V}}$}\}$.
+        $\apply{M}{U}=f$ by \auto{logical_graph_on_domain_apply}.
+        $R_G$ is a ring and $R_H$ is a ring by
+            \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+        $f$ is a relation by \auto{relation,times_elem_is_tuple}.
+        $\BasisOpensIn{B}{U}\subseteq\opens[X]$ by \auto{basis_opens_in_iff,open_basis,subseteq}.
+        Show that $f$ is right-unique.
+        \begin{subproof}
+            Show that for all $s,t_1,t_2$ such that $(s,t_1)\in f$ and $(s,t_2)\in f$ we have $t_1=t_2$.
+            \begin{subproof}
+                Fix $s,t_1,t_2$.
+                Assume $(s,t_1)\in f$ and $(s,t_2)\in f$.
+                $t_1,t_2\in\carrier[R_H]$ by \auto{times_tuple_elim}.
+                For every $V\in\BasisOpensIn{B}{U}$ we have
+                    $\SheafResApply{H}{U}{V}{t_1}=\SheafResApply{H}{U}{V}{t_2}$ by
+                    \auto{fst_eq,snd_eq}.
+                Follows by \auto{ring_sheaf_locality}.
+            \end{subproof}
+            Follows by \obv{rightunique}.
+        \end{subproof}
+        Hence $f$ is a function by \auto.
+        For every $s\in\carrier[R_G]$ there exists $t\in\carrier[R_H]$ such that $(s,t)\in f$ by
+            \auto{times_tuple_intro,fst_eq,snd_eq}.
+        $\dom{f}=\carrier[R_G]$ by \auto{setext,dom_iff,times_tuple_elim}.
+        For every $s\in\carrier[R_G]$ we have
+            $\apply{f}{s}\in\carrier[R_H]$ and
+            for every $V\in\BasisOpensIn{B}{U}$ we have
+                $\SheafResApply{H}{U}{V}{\apply{f}{s}}=\apply{\apply{m}{V}}{\apply{s}{V}}$ by
+            \auto{function_apply_elim,times_tuple_elim,fst_eq,snd_eq}.
+        $f\in\funs{\carrier[R_G]}{\carrier[R_H]}$ by \auto{funs_intro}.
+        Show that for all $s_1,s_2\in\carrier[R_G]$ we have
+            $\apply{f}{s_1+_{R_G}s_2}=\apply{f}{s_1}+_{R_H}\apply{f}{s_2}$ and
+            $\apply{f}{s_1*_{R_G}s_2}=\apply{f}{s_1}*_{R_H}\apply{f}{s_2}$ and
+            $\apply{f}{\ringOne[R_G]}=\ringOne[R_H]$.
+        \begin{subproof}
+            Fix $s_1,s_2\in\carrier[R_G]$.
+            $s_1+_{R_G}s_2,s_1*_{R_G}s_2,\ringOne[R_G]\in\carrier[R_G]$ and
+                $\apply{f}{s_1},\apply{f}{s_2},\apply{f}{s_1+_{R_G}s_2},\apply{f}{s_1*_{R_G}s_2},\apply{f}{\ringOne[R_G]}\in\carrier[R_H]$ and
+                $\apply{f}{s_1}+_{R_H}\apply{f}{s_2},\apply{f}{s_1}*_{R_H}\apply{f}{s_2},\ringOne[R_H]\in\carrier[R_H]$ by
+                \obv{ring_add_type,ring_mul_type,ring_one_type,funs_type_apply}.
+            Show that for every $V\in\BasisOpensIn{B}{U}$ we have
+                $\SheafResApply{H}{U}{V}{\apply{f}{s_1+_{R_G}s_2}}=
+                    \SheafResApply{H}{U}{V}{\apply{f}{s_1}+_{R_H}\apply{f}{s_2}}$ and
+                $\SheafResApply{H}{U}{V}{\apply{f}{s_1*_{R_G}s_2}}=
+                    \SheafResApply{H}{U}{V}{\apply{f}{s_1}*_{R_H}\apply{f}{s_2}}$ and
+                $\SheafResApply{H}{U}{V}{\apply{f}{\ringOne[R_G]}}=
+                    \SheafResApply{H}{U}{V}{\ringOne[R_H]}$.
+            \begin{subproof}
+                Fix $V\in\BasisOpensIn{B}{U}$.
+                $V\in B$ and $V\subseteq U$ and $V\in\opens[X]$ by
+                    \auto{basis_opens_in_iff,open_basis,subseteq}.
+                $\apply{s_1}{V},\apply{s_2}{V}\in\carrier[\SheafSec{F}{V}]$ by
+                    \auto{sheaf_on_basis_extension,extend_basis_ring_carrier,extend_basis_carrier_iff}.
+                $\apply{s_1+_{R_G}s_2}{V}=\apply{s_1}{V}+_{\SheafSec{F}{V}}\apply{s_2}{V}$ and
+                    $\apply{s_1*_{R_G}s_2}{V}=\apply{s_1}{V}*_{\SheafSec{F}{V}}\apply{s_2}{V}$ and
+                    $\apply{\ringOne[R_G]}{V}=\ringOne[\SheafSec{F}{V}]$ by
+                    \auto{sheaf_on_basis_extension,extend_basis_ring_carrier,extend_basis_ring_ops}.
+                $\SheafResApply{H}{U}{V}{\apply{f}{s_1}+_{R_H}\apply{f}{s_2}}=
+                    \SheafResApply{H}{U}{V}{\apply{f}{s_1}}+_{\SheafSec{H}{V}}\SheafResApply{H}{U}{V}{\apply{f}{s_2}}$ and
+                    $\SheafResApply{H}{U}{V}{\apply{f}{s_1}*_{R_H}\apply{f}{s_2}}=
+                    \SheafResApply{H}{U}{V}{\apply{f}{s_1}}*_{\SheafSec{H}{V}}\SheafResApply{H}{U}{V}{\apply{f}{s_2}}$ and
+                    $\SheafResApply{H}{U}{V}{\ringOne[R_H]}=\ringOne[\SheafSec{H}{V}]$ by
+                    \auto{ring_presheaf_res_ops}.
+                Follows by \auto{ring_hom_add,ring_hom_mul,ring_hom_one}.
+            \end{subproof}
+            Follows by \auto{ring_sheaf_locality}.
+        \end{subproof}
+        $f$ is a ring homomorphism from $R_G$ to $R_H$ by
+            \auto{ag_ring_hom_intro,ring_zero_type}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $U,O\in\opens[X]$ such that $O\subseteq U$ we have
+        $\SheafRes{H}{U}{O}\circ\apply{M}{U}=\apply{M}{O}\circ\SheafRes{G}{U}{O}$.
+    \begin{subproof}
+        Fix $U,O\in\opens[X]$.
+        Assume $O\subseteq U$.
+        $\SheafRes{H}{U}{O}\circ\apply{M}{U}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[\SheafSec{H}{O}]}$ and
+            $\apply{M}{O}\circ\SheafRes{G}{U}{O}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[\SheafSec{H}{O}]}$ by
+            \auto{ring_presheaf_res_hom,ring_hom_type,funs_circ}.
+        $\BasisOpensIn{B}{O}\subseteq\opens[X]$ and $\BasisOpensIn{B}{O}\subseteq\BasisOpensIn{B}{U}$ by
+            \auto{basis_opens_in_iff,open_basis,subseteq,subseteq_transitive}.
+        Show that for every $s\in\carrier[\SheafSec{G}{U}]$ we have
+            $\apply{\SheafRes{H}{U}{O}\circ\apply{M}{U}}{s}=\apply{\apply{M}{O}\circ\SheafRes{G}{U}{O}}{s}$.
+        \begin{subproof}
+            Fix $s\in\carrier[\SheafSec{G}{U}]$.
+            Let $t_1=\SheafResApply{H}{U}{O}{\apply{\apply{M}{U}}{s}}$ and
+                $t_2=\apply{\apply{M}{O}}{\SheafResApply{G}{U}{O}{s}}$.
+            $\apply{\SheafRes{H}{U}{O}\circ\apply{M}{U}}{s}=t_1$ and
+                $\apply{\apply{M}{O}\circ\SheafRes{G}{U}{O}}{s}=t_2$ and
+                $t_1,t_2\in\carrier[\SheafSec{H}{O}]$ by
+                \auto{sheaf_res_apply,circ_apply,ring_presheaf_res_hom,ring_hom_type,
+                    funs_elim,funs_ran,funs_type_apply}.
+            Show that for every $V\in\BasisOpensIn{B}{O}$ we have
+                $\SheafResApply{H}{O}{V}{t_1}=\SheafResApply{H}{O}{V}{t_2}$.
+            \begin{subproof}
+                Fix $V\in\BasisOpensIn{B}{O}$.
+                $V\in B$ and $V\subseteq O$ and $V\in\opens[X]$ and $V\in\BasisOpensIn{B}{U}$ by
+                    \auto{basis_opens_in_iff,open_basis,subseteq,subseteq_transitive}.
+                $\apply{\apply{M}{U}}{s}\in\carrier[\SheafSec{H}{U}]$ and
+                    $\SheafResApply{G}{U}{O}{s}\in\carrier[\SheafSec{G}{O}]$ by
+                    \auto{ring_hom_apply_type,ring_presheaf_res_eval,subseteq_refl}.
+                $\SheafResApply{H}{O}{V}{t_1}=\SheafResApply{H}{U}{V}{\apply{\apply{M}{U}}{s}}=
+                    \apply{\apply{m}{V}}{\apply{s}{V}}$ by \auto{ring_presheaf_res_eval}.
+                $\SheafResApply{H}{O}{V}{t_2}=\apply{\apply{m}{V}}{\apply{\SheafResApply{G}{U}{O}{s}}{V}}$ by \auto.
+                $\apply{\SheafResApply{G}{U}{O}{s}}{V}=\apply{s}{V}$ by \auto{sheaf_on_basis_extension}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{ring_sheaf_locality}.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $M$ is a ring presheaf morphism from $G$ to $H$ on $X$ by \obv{ring_presheaf_hom}.
+    Show that for every $V\in B$ we have $\apply{M}{V}=\apply{m}{V}\circ\ExtendBasisEval{B}{F}{V}$.
+    \begin{subproof}
+        Fix $V\in B$.
+        $V\in\opens[X]$ and $V\in\BasisOpensIn{B}{V}$ by
+            \auto{open_basis,subseteq,basis_opens_in_iff,subseteq_refl}.
+        $\apply{M}{V}\in\funs{\carrier[\SheafSec{G}{V}]}{\carrier[\SheafSec{H}{V}]}$ and
+            $\apply{m}{V}\circ\ExtendBasisEval{B}{F}{V}\in\funs{\carrier[\SheafSec{G}{V}]}{\carrier[\SheafSec{H}{V}]}$ by
+            \auto{sheaf_on_basis_extension,ring_isomorphism_is_hom,ring_hom_type,funs_circ}.
+        For every $s\in\carrier[\SheafSec{G}{V}]$ we have
+            $\apply{\apply{M}{V}}{s}=\SheafResApply{H}{V}{V}{\apply{\apply{M}{V}}{s}}=
+                \apply{\apply{m}{V}}{\apply{s}{V}}=
+                \apply{\apply{m}{V}\circ\ExtendBasisEval{B}{F}{V}}{s}$ by
+            \auto{ring_presheaf_res_eval,subseteq_refl,ring_hom_apply_type,
+                extend_basis_eval,sheaf_on_basis_extension,extend_basis_ring_carrier,extend_basis_ring_ops,
+                logical_graph_on_domain_apply,circ_apply,ring_isomorphism_is_hom,
+                ring_hom_type,funs_elim,funs_ran}.
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that for every $N$ such that
+        $N$ is a ring presheaf morphism from $G$ to $H$ on $X$ and
+        (for every $V\in B$ we have $\apply{N}{V}=\apply{m}{V}\circ\ExtendBasisEval{B}{F}{V}$)
+        we have $N=M$.
+    \begin{subproof}
+        Fix $N$.
+        Assume $N$ is a ring presheaf morphism from $G$ to $H$ on $X$.
+        Assume for every $V\in B$ we have $\apply{N}{V}=\apply{m}{V}\circ\ExtendBasisEval{B}{F}{V}$.
+        $N$ is a function on $\opens[X]$ by \obv{ring_presheaf_hom}.
+        Show that for every $U\in\opens[X]$ we have $\apply{N}{U}=\apply{M}{U}$.
+        \begin{subproof}
+            Fix $U\in\opens[X]$.
+            $\apply{N}{U}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[\SheafSec{H}{U}]}$ and
+                $\apply{M}{U}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[\SheafSec{H}{U}]}$ by
+                \auto{ring_presheaf_hom,ring_hom_type}.
+            $\BasisOpensIn{B}{U}\subseteq\opens[X]$ by \auto{basis_opens_in_iff,open_basis,subseteq}.
+            Show that for every $s\in\carrier[\SheafSec{G}{U}]$ we have
+                $\apply{\apply{N}{U}}{s}=\apply{\apply{M}{U}}{s}$.
+            \begin{subproof}
+                Fix $s\in\carrier[\SheafSec{G}{U}]$.
+                $\apply{\apply{N}{U}}{s},\apply{\apply{M}{U}}{s}\in\carrier[\SheafSec{H}{U}]$ by
+                    \obv{funs_type_apply}.
+                Show that for every $V\in\BasisOpensIn{B}{U}$ we have
+                    $\SheafResApply{H}{U}{V}{\apply{\apply{N}{U}}{s}}=
+                        \SheafResApply{H}{U}{V}{\apply{\apply{M}{U}}{s}}$.
+                \begin{subproof}
+                    Fix $V\in\BasisOpensIn{B}{U}$.
+                    $V\in B$ and $V\subseteq U$ and $V\in\opens[X]$ and $V\in\BasisOpensIn{B}{V}$ by
+                        \auto{basis_opens_in_iff,open_basis,subseteq,subseteq_refl}.
+                    $\SheafResApply{H}{U}{V}{\apply{\apply{N}{U}}{s}}=
+                        \apply{\apply{N}{V}}{\SheafResApply{G}{U}{V}{s}}$ by
+                        \obv{ring_presheaf_hom_natural}.
+                    $\apply{\apply{N}{V}}{\SheafResApply{G}{U}{V}{s}}=
+                        \apply{\apply{m}{V}}{\apply{\SheafResApply{G}{U}{V}{s}}{V}}$ by
+                        \auto{extend_basis_eval,sheaf_on_basis_extension,extend_basis_ring_carrier,extend_basis_ring_ops,
+                            logical_graph_on_domain_apply,ring_presheaf_res_eval,subseteq_refl,
+                            circ_apply,ring_isomorphism_is_hom,ring_hom_type,funs_elim,funs_ran}.
+                    $\apply{\SheafResApply{G}{U}{V}{s}}{V}=\apply{s}{V}$ by
+                        \auto{sheaf_on_basis_extension}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{ring_sheaf_locality}.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \obv{funext_on_domain}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Basis universal property for stalks of an extended sheaf]\label{extend_basis_sheaf_stalk_universal}
+    Let $X$ be a topological space and $B$ be an open basis of $X$.
+    Suppose $F$ is a ring basis sheaf on $X$ for $B$.
+    Let $x\in\carrier[X]$ and $T$ be a ring.
+    Suppose for every $V\in B$ such that $x\in V$ we have
+        $\apply{h}{V}$ is a ring homomorphism from $\SheafSec{F}{V}$ to $T$.
+    Suppose for all $V,W\in B$ such that $x\in W$ and $W\subseteq V$ we have
+        $\apply{h}{W}\circ\SheafRes{F}{V}{W}=\apply{h}{V}$.
+    Let $G=\ExtendBasisSheaf{X}{B}{F}$.
+    Then there exists $u$ such that
+        \begin{enumerate}
+            \item $u$ is a ring homomorphism from $\SheafStalk{X}{G}{x}$ to $T$
+            \item for every $V\in B$ such that $x\in V$ we have
+                for every $r\in\carrier[\SheafSec{F}{V}]$ we have
+                    $\apply{u}{\SheafGermMk{X}{G}{x}{V}{\apply{\ExtendBasisLift{B}{F}{V}}{r}}}=\apply{\apply{h}{V}}{r}$
+            \item for every $v$ such that
+                $v$ is a ring homomorphism from $\SheafStalk{X}{G}{x}$ to $T$ and
+                (for every $V\in B$ such that $x\in V$ we have
+                    for every $r\in\carrier[\SheafSec{F}{V}]$ we have
+                        $\apply{v}{\SheafGermMk{X}{G}{x}{V}{\apply{\ExtendBasisLift{B}{F}{V}}{r}}}=\apply{\apply{h}{V}}{r}$)
+                we have $v=u$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $G$ is an exact ring sheaf on $X$ by \obv{sheaf_on_basis_extension}.
+    $G$ is a ring presheaf on $X$ by \obv{ring_sheaf_is_ring_presheaf}.
+    Let $H=\graphOnDomainOp{\opens[X]}{U}{\{p\in\carrier[\SheafSec{G}{U}]\times\carrier[T]\mid
+            \text{for every $V\in\BasisOpensIn{B}{U}$ such that $x\in V$ we have
+                $\snd{p}=\apply{\apply{h}{V}}{\apply{\fst{p}}{V}}$}\}}$.
+    Show that for every $U\in\opens[X]$ such that $x\in U$ we have
+        $\apply{H}{U}$ is a ring homomorphism from $\SheafSec{G}{U}$ to $T$ and
+        for every $s\in\carrier[\SheafSec{G}{U}]$ we have
+        for every $V\in\BasisOpensIn{B}{U}$ such that $x\in V$ we have
+            $\apply{\apply{H}{U}}{s}=\apply{\apply{h}{V}}{\apply{s}{V}}$.
+    \begin{subproof}
+        Fix $U\in\opens[X]$.
+        Assume $x\in U$.
+        Let $R_G=\SheafSec{G}{U}$.
+        Let $f=\{p\in\carrier[R_G]\times\carrier[T]\mid
+            \text{for every $V\in\BasisOpensIn{B}{U}$ such that $x\in V$ we have
+                $\snd{p}=\apply{\apply{h}{V}}{\apply{\fst{p}}{V}}$}\}$.
+        $\apply{H}{U}=f$ by \auto{logical_graph_on_domain_apply}.
+        $R_G$ is a ring by \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+        Take $V_0\in B$ such that $x\in V_0\subseteq U$ by \obv{open_basis}.
+        $V_0\in\BasisOpensIn{B}{U}$ by \obv{basis_opens_in_iff}.
+        Show that for every $s\in\carrier[R_G]$ we have
+            for all $V_1,V_2\in\BasisOpensIn{B}{U}$ such that $x\in V_1$ and $x\in V_2$ we have
+                $\apply{\apply{h}{V_1}}{\apply{s}{V_1}}=\apply{\apply{h}{V_2}}{\apply{s}{V_2}}$.
+        \begin{subproof}
+            Fix $s\in\carrier[R_G]$.
+            Fix $V_1,V_2\in\BasisOpensIn{B}{U}$.
+            Assume $x\in V_1$ and $x\in V_2$.
+            $V_1,V_2\in B$ and $V_1,V_2\in\opens[X]$ by \auto{basis_opens_in_iff,open_basis,subseteq}.
+            $V_1\inter V_2\in\opens[X]$ and $x\in V_1\inter V_2$ by \obv{opens_inter,inter_intro}.
+            Take $W\in B$ such that $x\in W\subseteq V_1\inter V_2$ by \obv{open_basis}.
+            $W\subseteq V_1$ and $W\subseteq V_2$ and $W\in\BasisOpensIn{B}{U}$ by
+                \auto{inter_lower_left,inter_lower_right,subseteq_transitive,basis_opens_in_iff}.
+            $\apply{\apply{h}{V_1}}{\apply{s}{V_1}}=
+                \apply{\apply{h}{W}}{\SheafResApply{F}{V_1}{W}{\apply{s}{V_1}}}$ and
+                $\apply{\apply{h}{V_2}}{\apply{s}{V_2}}=
+                \apply{\apply{h}{W}}{\SheafResApply{F}{V_2}{W}{\apply{s}{V_2}}}$ by
+                \auto{sheaf_res_apply,circ_apply,ring_hom_type,ring_basis_sheaf_res_hom,
+                    funs_elim,funs_ran,sheaf_on_basis_extension,extend_basis_ring_carrier,extend_basis_ring_ops,
+                    extend_basis_carrier_iff}.
+            $\SheafResApply{F}{V_1}{W}{\apply{s}{V_1}}=\apply{s}{W}$ and
+                $\SheafResApply{F}{V_2}{W}{\apply{s}{V_2}}=\apply{s}{W}$ by
+                \auto{sheaf_on_basis_extension,extend_basis_ring_carrier,extend_basis_ring_ops,extend_basis_carrier_iff}.
+            Follows by \auto.
+        \end{subproof}
+        $f$ is a relation and $f$ is right-unique by
+            \auto{relation,rightunique,times_elem_is_tuple,pair_eq_iff,fst_eq,snd_eq}.
+        Hence $f$ is a function by \auto.
+        For every $s\in\carrier[R_G]$ we have
+            $\apply{\apply{h}{V_0}}{\apply{s}{V_0}}\in\carrier[T]$ and
+            $(s,\apply{\apply{h}{V_0}}{\apply{s}{V_0}})\in f$ by
+            \auto{sheaf_on_basis_extension,extend_basis_ring_carrier,extend_basis_carrier_iff,
+                ring_hom_apply_type,times_tuple_intro,fst_eq,snd_eq}.
+        $\dom{f}=\carrier[R_G]$ by \auto{setext,dom_iff,times_tuple_elim}.
+        For every $s\in\carrier[R_G]$ we have
+            $\apply{f}{s}\in\carrier[T]$ and
+            for every $V\in\BasisOpensIn{B}{U}$ such that $x\in V$ we have
+                $\apply{f}{s}=\apply{\apply{h}{V}}{\apply{s}{V}}$ by
+            \auto{function_apply_elim,times_tuple_elim,fst_eq,snd_eq}.
+        $f\in\funs{\carrier[R_G]}{\carrier[T]}$ by \auto{funs_intro}.
+        Show that for all $s_1,s_2\in\carrier[R_G]$ we have
+            $\apply{f}{s_1+_{R_G}s_2}=\apply{f}{s_1}+_{T}\apply{f}{s_2}$ and
+            $\apply{f}{s_1*_{R_G}s_2}=\apply{f}{s_1}*_{T}\apply{f}{s_2}$ and
+            $\apply{f}{\ringOne[R_G]}=\ringOne[T]$.
+        \begin{subproof}
+            Fix $s_1,s_2\in\carrier[R_G]$.
+            $s_1+_{R_G}s_2,s_1*_{R_G}s_2,\ringOne[R_G]\in\carrier[R_G]$ by
+                \obv{ring_add_type,ring_mul_type,ring_one_type}.
+            $\apply{s_1}{V_0},\apply{s_2}{V_0}\in\carrier[\SheafSec{F}{V_0}]$ by
+                \auto{sheaf_on_basis_extension,extend_basis_ring_carrier,extend_basis_carrier_iff}.
+            $\apply{s_1+_{R_G}s_2}{V_0}=\apply{s_1}{V_0}+_{\SheafSec{F}{V_0}}\apply{s_2}{V_0}$ and
+                $\apply{s_1*_{R_G}s_2}{V_0}=\apply{s_1}{V_0}*_{\SheafSec{F}{V_0}}\apply{s_2}{V_0}$ and
+                $\apply{\ringOne[R_G]}{V_0}=\ringOne[\SheafSec{F}{V_0}]$ by
+                \auto{sheaf_on_basis_extension,extend_basis_ring_carrier,extend_basis_ring_ops}.
+            Follows by \auto{ring_hom_add,ring_hom_mul,ring_hom_one}.
+        \end{subproof}
+        $f$ is a ring homomorphism from $R_G$ to $T$ by
+            \auto{ag_ring_hom_intro,ring_zero_type}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $U,O\in\opens[X]$ such that $x\in O$ and $O\subseteq U$ we have
+        $\apply{H}{O}\circ\SheafRes{G}{U}{O}=\apply{H}{U}$.
+    \begin{subproof}
+        Fix $U,O\in\opens[X]$.
+        Assume $x\in O$ and $O\subseteq U$.
+        $x\in U$ by \obv{subseteq}.
+        Take $V_0\in B$ such that $x\in V_0\subseteq O$ by \obv{open_basis}.
+        $V_0\in\BasisOpensIn{B}{O}$ and $V_0\in\BasisOpensIn{B}{U}$ by
+            \auto{basis_opens_in_iff,subseteq_transitive}.
+        $\apply{H}{O}\circ\SheafRes{G}{U}{O}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[T]}$ and
+            $\apply{H}{U}\in\funs{\carrier[\SheafSec{G}{U}]}{\carrier[T]}$ by
+            \auto{ring_presheaf_res_hom,ring_hom_type,funs_circ}.
+        For every $s\in\carrier[\SheafSec{G}{U}]$ we have
+            $\apply{\apply{H}{O}\circ\SheafRes{G}{U}{O}}{s}=\apply{\apply{H}{U}}{s}$ by
+            \auto{circ_apply,ring_presheaf_res_hom,ring_hom_type,funs_elim,funs_ran,
+                sheaf_res_apply,ring_presheaf_res_eval,subseteq_refl,sheaf_on_basis_extension}.
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Let $u=\SheafStalkLift{X}{G}{x}{H}$.
+    $u$ is a ring homomorphism from $\SheafStalk{X}{G}{x}$ to $T$ and
+        for every $U\in\opens[X]$ such that $x\in U$ we have
+        for every $s\in\carrier[\SheafSec{G}{U}]$ we have
+            $\apply{u}{\SheafGermMk{X}{G}{x}{U}{s}}=\apply{\apply{H}{U}}{s}$ by
+        \obv{sheaf_stalk_universal}.
+    Show that for every $V\in B$ such that $x\in V$ we have
+        for every $r\in\carrier[\SheafSec{F}{V}]$ we have
+            $\apply{u}{\SheafGermMk{X}{G}{x}{V}{\apply{\ExtendBasisLift{B}{F}{V}}{r}}}=\apply{\apply{h}{V}}{r}$.
+    \begin{subproof}
+        Fix $V\in B$.
+        Assume $x\in V$.
+        Fix $r\in\carrier[\SheafSec{F}{V}]$.
+        $V\in\opens[X]$ and $V\in\BasisOpensIn{B}{V}$ by
+            \auto{open_basis,subseteq,basis_opens_in_iff,subseteq_refl}.
+        Let $s=\apply{\ExtendBasisLift{B}{F}{V}}{r}$.
+        $s\in\carrier[\SheafSec{G}{V}]$ and $\apply{s}{V}=r$ by
+            \auto{sheaf_on_basis_extension,ring_isomorphism_is_hom,ring_hom_apply_type,
+                extend_basis_eval,extend_basis_ring_carrier,extend_basis_ring_ops,logical_graph_on_domain_apply,
+                circ_apply,ring_hom_type,funs_elim,funs_ran,id_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $v$ such that
+        $v$ is a ring homomorphism from $\SheafStalk{X}{G}{x}$ to $T$ and
+        (for every $V\in B$ such that $x\in V$ we have
+            for every $r\in\carrier[\SheafSec{F}{V}]$ we have
+                $\apply{v}{\SheafGermMk{X}{G}{x}{V}{\apply{\ExtendBasisLift{B}{F}{V}}{r}}}=\apply{\apply{h}{V}}{r}$)
+        we have $v=u$.
+    \begin{subproof}
+        Fix $v$.
+        Assume $v$ is a ring homomorphism from $\SheafStalk{X}{G}{x}$ to $T$.
+        Assume for every $V\in B$ such that $x\in V$ we have
+            for every $r\in\carrier[\SheafSec{F}{V}]$ we have
+                $\apply{v}{\SheafGermMk{X}{G}{x}{V}{\apply{\ExtendBasisLift{B}{F}{V}}{r}}}=\apply{\apply{h}{V}}{r}$.
+        $v\in\funs{\carrier[\SheafStalk{X}{G}{x}]}{\carrier[T]}$ and
+            $u\in\funs{\carrier[\SheafStalk{X}{G}{x}]}{\carrier[T]}$ by \obv{ring_hom_type}.
+        Show that for every $e\in\carrier[\SheafStalk{X}{G}{x}]$ we have $\apply{v}{e}=\apply{u}{e}$.
+        \begin{subproof}
+            Fix $e\in\carrier[\SheafStalk{X}{G}{x}]$.
+            Take $U\in\opens[X]$ such that there exists $s\in\carrier[\SheafSec{G}{U}]$ such that
+                $x\in U$ and $e=\SheafGermMk{X}{G}{x}{U}{s}$ by
+                \auto{sheaf_stalk_fields,sheaf_stalk_carrier_iff}.
+            Take $s\in\carrier[\SheafSec{G}{U}]$ such that $x\in U$ and $e=\SheafGermMk{X}{G}{x}{U}{s}$.
+            Take $V\in B$ such that $x\in V\subseteq U$ by \obv{open_basis}.
+            $V\in\opens[X]$ and $V\in\BasisOpensIn{B}{U}$ and $V\in\BasisOpensIn{B}{V}$ by
+                \auto{open_basis,subseteq,basis_opens_in_iff,subseteq_refl}.
+            Let $s_V=\SheafResApply{G}{U}{V}{s}$.
+            $s_V\in\carrier[\SheafSec{G}{V}]$ and $e=\SheafGermMk{X}{G}{x}{V}{s_V}$ by
+                \auto{ring_presheaf_res_eval,subseteq_refl,sheaf_germ_mk_res_eq}.
+            $\apply{s_V}{V}=\apply{s}{V}$ and $\apply{s}{V}\in\carrier[\SheafSec{F}{V}]$ by
+                \auto{sheaf_on_basis_extension,extend_basis_ring_carrier,extend_basis_ring_ops,extend_basis_carrier_iff}.
+            $s_V=\apply{\ExtendBasisLift{B}{F}{V}}{\apply{s}{V}}$ by
+                \auto{sheaf_on_basis_extension,extend_basis_eval,extend_basis_ring_carrier,extend_basis_ring_ops,
+                    logical_graph_on_domain_apply,circ_apply,ring_isomorphism_is_hom,
+                    ring_hom_type,funs_elim,funs_ran,id_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

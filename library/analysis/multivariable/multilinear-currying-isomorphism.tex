@@ -1,0 +1,1875 @@
+\import{nat/tuple-operations.tex}
+\import{analysis/multivariable/multilinear-operator-spaces.tex}
+\import{analysis/frechet/derivative-evaluation.tex}
+\import{analysis/operator/bounded-linear.tex}
+\import{real/calculation.tex}
+
+\section{Nested bounded linear operators and the currying isomorphism}
+
+Iterating the bounded-linear operator construction produces a sequence of normed
+modules $B_0=N$, $B_{k+1}=\BoundedLinearModule{M}{p}{B_k}{r_k}$ with operator
+norms $r_0=q$, $r_{k+1}=\operatorNorm{M}{p}{B_k}{r_k}$. At every order $k\in\naturals$,
+repeated evaluation $\Phi_k$ and currying $\Psi_k$ form a canonical isometric
+linear isomorphism between $(B_k,r_k)$ and the space of continuous $k$-multilinear
+maps $L_k(M^k,N)$.
+
+\begin{definition}\label{iterated_operator_step_op}
+    % @doc recursion step sending a normed module pair `(B,r)` to `(BoundedLinearModule(M,p,B,r), operatorNorm(M,p,B,r))`
+    % @render \mathrm{step}_{\mathcal{L}}
+    $\iteratedOperatorStepOp:\Set\to\Set\to\Set\to\Set\to\Set
+        =\fun{M,p,j,z:\Set}{
+            \Select[\Set]{\fun{w:\Set}{
+                (\iteratedDerivativeStepDataOp{M}{p}{z}
+                    \implies w=(\BoundedLinearModule{M}{p}{\fst{z}}{\snd{z}},
+                        \operatorNorm{M}{p}{\fst{z}}{\snd{z}}))
+                \land
+                (\lnot\iteratedDerivativeStepDataOp{M}{p}{z}
+                    \implies w=\emptyset)}}}$.
+\end{definition}
+
+\begin{proposition}\label{iterated_operator_step_apply}
+    Suppose $p$ is a norm on $M$ and $r$ is a norm on $B$.
+    Let $j$ be a set.
+    Then $\Apply{\iteratedOperatorStepOp}{M,p,j,(B,r)}
+        =(\BoundedLinearModule{M}{p}{B}{r},\operatorNorm{M}{p}{B}{r})$.
+\end{proposition}
+\begin{proof}
+    $\fst{(B,r)}=B$ and $\snd{(B,r)}=r$ by \obv{fst_eq,snd_eq}.
+    $\iteratedDerivativeStepDataOp{M}{p}{(B,r)}$ by \auto{iterated_derivative_step_data}.
+    $\exists w:\Set.\ (\iteratedDerivativeStepDataOp{M}{p}{(B,r)}
+            \implies w=(\BoundedLinearModule{M}{p}{\fst{(B,r)}}{\snd{(B,r)}},
+                \operatorNorm{M}{p}{\fst{(B,r)}}{\snd{(B,r)}}))
+        \land(\lnot\iteratedDerivativeStepDataOp{M}{p}{(B,r)}\implies w=\emptyset)$
+        by \auto.
+    Follows by \auto{iterated_operator_step_op}.
+\end{proof}
+
+\begin{definition}\label{iterated_operator_pair}
+    % @doc order-`k` nested bounded linear operator module and operator norm pair
+    % @render \mathcal{L}^{(#5)}_{\mathrm{pair}}(#1,#3)
+    % @hide p q
+    $\iteratedOperatorPair{M}{p}{N}{q}{k}
+        =\Apply{\naturalRecOp}{(N,q),\fun{j,z:\Set}{\Apply{\iteratedOperatorStepOp}{M,p,j,z}},k}$.
+\end{definition}
+
+\begin{definition}\label{iterated_operator_space_module}
+    % @doc order-`k` nested bounded linear operator module `L(M,...,L(M,N)...)`
+    % @render \mathcal{L}^{(#5)}(#1,#3)
+    % @hide p q
+    $\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}
+        =\fst{\iteratedOperatorPair{M}{p}{N}{q}{k}}$.
+\end{definition}
+
+\begin{definition}\label{iterated_operator_space_norm}
+    % @doc operator norm on the order-`k` nested bounded linear operator module
+    % @render \row{\Vert\cdot\Vert}_{\row{#2\to#4}}^{\row{(#5)}}
+    % @hide M N
+    $\iteratedOperatorSpaceNorm{M}{p}{N}{q}{k}
+        =\snd{\iteratedOperatorPair{M}{p}{N}{q}{k}}$.
+\end{definition}
+
+\begin{proposition}\label{iterated_operator_space_zero}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $k\in\naturals$.
+    Suppose $k=\emptyset$.
+    Then $\iteratedOperatorPair{M}{p}{N}{q}{k}=(N,q)$ and
+        $\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}=N$ and
+        $\iteratedOperatorSpaceNorm{M}{p}{N}{q}{k}=q$.
+\end{proposition}
+\begin{proof}
+    $\iteratedOperatorPair{M}{p}{N}{q}{k}=(N,q)$ by
+        \auto{iterated_operator_pair,natural_recursion_zero}.
+    Follows by \auto{iterated_operator_space_module,iterated_operator_space_norm,fst_eq,snd_eq}.
+\end{proof}
+
+\begin{lemma}\label{iterated_operator_pair_and_norm}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $k\in\naturals$.
+    Let $B=\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}$ and
+        $r=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{k}$.
+    Then $\iteratedOperatorPair{M}{p}{N}{q}{k}=(B,r)$ and $r$ is a norm on $B$.
+\end{lemma}
+\begin{proof}
+    Let $S:\Set\to\Set\to\Set=\fun{j,z:\Set}{\Apply{\iteratedOperatorStepOp}{M,p,j,z}}$.
+    Let $C=\{j\in\naturals\mid
+        \text{$\iteratedOperatorPair{M}{p}{N}{q}{j}=
+            (\iteratedOperatorSpaceModule{M}{p}{N}{q}{j},
+                \iteratedOperatorSpaceNorm{M}{p}{N}{q}{j})$ and
+            $\iteratedOperatorSpaceNorm{M}{p}{N}{q}{j}$ is a norm on
+                $\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$}\}$.
+    $0\in\naturals$ by notion.
+    $\emptyset\in C$ by \auto{iterated_operator_space_zero}.
+    Show that for every $j\in C$ we have $\suc{j}\in C$.
+    \begin{subproof}
+        Fix $j\in C$.
+        $j\in\naturals$ and $\suc{j}\in\naturals$ by \auto{omega_successor}.
+        Let $B_j=\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$ and
+            $r_j=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{j}$.
+        $\iteratedOperatorPair{M}{p}{N}{q}{j}=(B_j,r_j)$ and $r_j$ is a norm on $B_j$ by \auto.
+        $\iteratedOperatorPair{M}{p}{N}{q}{\suc{j}}
+            =\Apply{S}{j,\iteratedOperatorPair{M}{p}{N}{q}{j}}$ by
+            \auto{iterated_operator_pair,natural_recursion_successor}.
+        $\iteratedOperatorPair{M}{p}{N}{q}{\suc{j}}
+            =(\BoundedLinearModule{M}{p}{B_j}{r_j},\operatorNorm{M}{p}{B_j}{r_j})$ by
+            \auto{iterated_operator_step_apply}.
+        $\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{j}}=\BoundedLinearModule{M}{p}{B_j}{r_j}$
+            and $\iteratedOperatorSpaceNorm{M}{p}{N}{q}{\suc{j}}=\operatorNorm{M}{p}{B_j}{r_j}$ by
+            \auto{iterated_operator_space_module,iterated_operator_space_norm,fst_eq,snd_eq}.
+        $\operatorNorm{M}{p}{B_j}{r_j}$ is a norm on $\BoundedLinearModule{M}{p}{B_j}{r_j}$ by
+            \obv{operator_norm_is_norm}.
+        Follows by \auto.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    $k\in C$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}
+
+\begin{classification}\label{iterated_operator_space_norm_is_norm}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $k\in\naturals$.
+    Then $\iteratedOperatorSpaceNorm{M}{p}{N}{q}{k}$ is a norm on
+        $\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}$.
+\end{classification}
+\begin{proof}
+    Follows by \obv{iterated_operator_pair_and_norm}.
+\end{proof}
+
+\begin{theorem}\label{iterated_operator_space_norm_and_successor}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $k\in\naturals$.
+    Let $B=\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}$ and
+        $r=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{k}$.
+    Then
+    \begin{enumerate}
+        \item $B$ is a left module over $\RealField$
+        \item $r$ is a norm on $B$
+        \item $\iteratedOperatorPair{M}{p}{N}{q}{k}=(B,r)$
+        \item $\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{k}}=\BoundedLinearModule{M}{p}{B}{r}$
+        \item $\iteratedOperatorSpaceNorm{M}{p}{N}{q}{\suc{k}}=\operatorNorm{M}{p}{B}{r}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $S:\Set\to\Set\to\Set=\fun{j,z:\Set}{\Apply{\iteratedOperatorStepOp}{M,p,j,z}}$.
+    $\iteratedOperatorPair{M}{p}{N}{q}{k}=(B,r)$ and $r$ is a norm on $B$ by
+        \obv{iterated_operator_pair_and_norm}.
+    $B$ is a left module over $\RealField$ by \obv{real_norm_module}.
+    $\suc{k}\in\naturals$ by \obv{omega_successor}.
+    $\iteratedOperatorPair{M}{p}{N}{q}{\suc{k}}
+        =\Apply{S}{k,(B,r)}
+        =(\BoundedLinearModule{M}{p}{B}{r},\operatorNorm{M}{p}{B}{r})$ by
+        \auto{iterated_operator_pair,natural_recursion_successor,iterated_operator_step_apply}.
+    Follows by \auto{iterated_operator_space_module,iterated_operator_space_norm,fst_eq,snd_eq}.
+\end{proof}
+
+\begin{proposition}\label{iterated_operator_space_one_and_two}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Then
+    \begin{enumerate}
+        \item $\iteratedOperatorSpaceModule{M}{p}{N}{q}{1}=\BoundedLinearModule{M}{p}{N}{q}$
+        \item $\iteratedOperatorSpaceNorm{M}{p}{N}{q}{1}=\operatorNorm{M}{p}{N}{q}$
+        \item $\iteratedOperatorSpaceModule{M}{p}{N}{q}{2}=\iteratedOperatorModule{M}{p}{N}{q}$
+        \item $\iteratedOperatorSpaceNorm{M}{p}{N}{q}{2}=\iteratedOperatorNorm{M}{p}{N}{q}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $0\in\naturals$ and $1\in\naturals$ by
+        \obv{omega_empty,omega_successor}.
+    $\iteratedOperatorSpaceModule{M}{p}{N}{q}{\emptyset}=N$ and
+        $\iteratedOperatorSpaceNorm{M}{p}{N}{q}{\emptyset}=q$ by
+        \auto{iterated_operator_space_zero}.
+    $\iteratedOperatorSpaceModule{M}{p}{N}{q}{1}=\BoundedLinearModule{M}{p}{N}{q}$ and
+        $\iteratedOperatorSpaceNorm{M}{p}{N}{q}{1}=\operatorNorm{M}{p}{N}{q}$ by
+        \auto{iterated_operator_space_norm_and_successor}.
+    $\iteratedOperatorSpaceModule{M}{p}{N}{q}{2}
+        =\BoundedLinearModule{M}{p}{\BoundedLinearModule{M}{p}{N}{q}}{\operatorNorm{M}{p}{N}{q}}$ and
+        $\iteratedOperatorSpaceNorm{M}{p}{N}{q}{2}
+        =\operatorNorm{M}{p}{\BoundedLinearModule{M}{p}{N}{q}}{\operatorNorm{M}{p}{N}{q}}$ by
+        \auto{iterated_operator_space_norm_and_successor}.
+    Follows by \auto{iterated_operator_module,iterated_operator_norm}.
+\end{proof}
+
+\begin{proposition}\label{iterated_operator_space_shift}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $B_1=\BoundedLinearModule{M}{p}{N}{q}$ and $r_1=\operatorNorm{M}{p}{N}{q}$.
+    Let $k\in\naturals$.
+    Then
+    \begin{enumerate}
+        \item $\iteratedOperatorPair{M}{p}{B_1}{r_1}{k}=\iteratedOperatorPair{M}{p}{N}{q}{\suc{k}}$
+        \item $\iteratedOperatorSpaceModule{M}{p}{B_1}{r_1}{k}
+            =\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{k}}$
+        \item $\iteratedOperatorSpaceNorm{M}{p}{B_1}{r_1}{k}
+            =\iteratedOperatorSpaceNorm{M}{p}{N}{q}{\suc{k}}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $r_1$ is a norm on $B_1$ by \obv{operator_norm_is_norm}.
+    Let $C=\{j\in\naturals\mid
+        \iteratedOperatorPair{M}{p}{B_1}{r_1}{j}=\iteratedOperatorPair{M}{p}{N}{q}{\suc{j}}\}$.
+    $0\in\naturals$ and $1\in\naturals$ by
+        \obv{omega_empty,omega_successor}.
+    $\iteratedOperatorPair{M}{p}{B_1}{r_1}{\emptyset}=(B_1,r_1)$ by
+        \auto{iterated_operator_space_zero}.
+    $\iteratedOperatorPair{M}{p}{N}{q}{\emptyset}=(N,q)$ by
+        \auto{iterated_operator_space_zero}.
+    $\iteratedOperatorPair{M}{p}{N}{q}{1}
+        =\Apply{\iteratedOperatorStepOp}{M,p,\emptyset,(N,q)}=(B_1,r_1)$ by
+        \auto{iterated_operator_pair,natural_recursion_successor,iterated_operator_step_apply}.
+    $\emptyset\in C$ by \auto.
+    Show that for every $j\in C$ we have $\suc{j}\in C$.
+    \begin{subproof}
+        Fix $j\in C$.
+        $j\in\naturals$ and $\suc{j}\in\naturals$ and $\natPlusTwo{j}\in\naturals$ by
+            \auto{omega_successor}.
+        $\iteratedOperatorPair{M}{p}{B_1}{r_1}{j}=\iteratedOperatorPair{M}{p}{N}{q}{\suc{j}}$ by \auto.
+        $\iteratedOperatorPair{M}{p}{B_1}{r_1}{\suc{j}}
+            =\Apply{\iteratedOperatorStepOp}{M,p,j,\iteratedOperatorPair{M}{p}{B_1}{r_1}{j}}$ and
+            $\iteratedOperatorPair{M}{p}{N}{q}{\natPlusTwo{j}}
+            =\Apply{\iteratedOperatorStepOp}{M,p,\suc{j},\iteratedOperatorPair{M}{p}{N}{q}{\suc{j}}}$ by
+            \auto{iterated_operator_pair,natural_recursion_successor}.
+        Let $B=\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{j}}$ and
+            $r=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{\suc{j}}$.
+        $\iteratedOperatorPair{M}{p}{N}{q}{\suc{j}}=(B,r)$ and $r$ is a norm on $B$ by
+            \auto{iterated_operator_space_norm_and_successor}.
+        $\Apply{\iteratedOperatorStepOp}{M,p,j,(B,r)}
+            =(\BoundedLinearModule{M}{p}{B}{r},\operatorNorm{M}{p}{B}{r})$ and
+            $\Apply{\iteratedOperatorStepOp}{M,p,\suc{j},(B,r)}
+            =(\BoundedLinearModule{M}{p}{B}{r},\operatorNorm{M}{p}{B}{r})$ by
+            \obv{iterated_operator_step_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    $k\in C$ by \obv{omega_minimal}.
+    Follows by \auto{iterated_operator_space_module,iterated_operator_space_norm}.
+\end{proof}
+
+\begin{definition}\label{iterated_operator_space}
+    % @doc bundled real normed space of order-`k` nested bounded linear operators from `E` to `F`
+    % @render \mathcal{L}^{(#3)}(#1,#2)
+    $\IteratedOperatorSpace{E}{F}{k}
+        =\RealNormedSpaceOn
+            {\iteratedOperatorSpaceModule{E}{\norm[E]}{F}{\norm[F]}{k}}
+            {\iteratedOperatorSpaceNorm{E}{\norm[E]}{F}{\norm[F]}{k}}$.
+\end{definition}
+
+\begin{classification}\label{iterated_operator_space_is_normed_space}
+    Let $E$ be a real normed space.
+    Let $F$ be a real normed space.
+    Let $k\in\naturals$.
+    Then $\IteratedOperatorSpace{E}{F}{k}$ is a real normed space.
+\end{classification}
+\begin{proof}
+    $\norm[E]$ is a norm on $E$ and $\norm[F]$ is a norm on $F$ by
+        \obv{real_normed_space_is_norm}.
+    $\iteratedOperatorSpaceNorm{E}{\norm[E]}{F}{\norm[F]}{k}$ is a norm on
+        $\iteratedOperatorSpaceModule{E}{\norm[E]}{F}{\norm[F]}{k}$ by
+        \obv{iterated_operator_space_norm_and_successor}.
+    Follows by \auto{iterated_operator_space,real_normed_space_on_is_normed_space}.
+\end{proof}
+
+\subsubsection{Fixing the final slot of a multilinear map}
+
+Fixing the last argument $h\in\carrier[M]$ of a continuous $\suc{k}$-multilinear map
+produces a continuous $k$-multilinear map whose operator norm is bounded by the
+original norm times $p(h)$.
+
+\begin{definition}\label{multilinear_last_slice}
+    % @doc `k`-tuple map obtained by fixing the last slot of a `(k+1)`-tuple map `F` at `h`
+    % @render \mathrm{sl}_{#2}(#3,#4)
+    % @hide M
+    $\multilinearLastSlice{M}{k}{F}{h}
+        =\graphOnDomainOp{\tuples{\carrier[M]}{k}}{x}{\apply{F}{\tupleAppend{k}{x}{h}}}$.
+\end{definition}
+
+\begin{lemma}\label{dependent_point_mass_append_old}
+    Let $R$ be a ring.
+    Let $M$ be a left module over $R$.
+    Let $k\in\naturals$.
+    Let $a\in\carrier[M]$.
+    Then for all $x,h,i$ such that $x\in\tuples{\carrier[M]}{k}$ and $h\in\carrier[M]$ and $i\in k$ we have
+        $\tupleAppend{k}{\dependentPointMass{k}{\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{k\times\{M\}}}}{x}{i}{a}}{h}
+        =\dependentPointMass{\suc{k}}{\productMonoidCarrierFamily{\suc{k}}{\moduleAdditiveGroupFamily{\suc{k}}{\suc{k}\times\{M\}}}}{\tupleAppend{k}{x}{h}}{i}{a}$.
+\end{lemma}
+\begin{proof}
+    Fix $x,h,i$.
+    Assume $x\in\tuples{\carrier[M]}{k}$ and $h\in\carrier[M]$ and $i\in k$.
+    Let $V_0=k\times\{M\}$.
+    Let $V_1=\suc{k}\times\{M\}$.
+    Let $C_1=\productMonoidCarrierFamily{\suc{k}}{\moduleAdditiveGroupFamily{\suc{k}}{V_1}}$.
+    Let $C_0=\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{V_0}}$.
+    $V_0$ is a function on $k$ and (for every $j\in k$ we have $V_0(j)=M$) by
+        \auto{constant_graph_type,funs_is_function,funs,constant_graph_application}.
+    $V_1$ is a function on $\suc{k}$ and (for every $j\in\suc{k}$ we have $V_1(j)=M$) by
+        \auto{constant_graph_type,funs_is_function,funs,constant_graph_application}.
+    $\carrier[\ProductModule{R}{k}{V_0}]=\tuples{\carrier[M]}{k}$ and
+        $\carrier[\ProductModule{R}{\suc{k}}{V_1}]=\tuples{\carrier[M]}{\suc{k}}$ by
+        \obv{constant_product_module_carrier_of_eq}.
+    Let $y=\tupleAppend{k}{x}{h}$.
+    $y\in\tuples{\carrier[M]}{\suc{k}}$ and $y(k)=h$ and
+        (for every $j\in k$ we have $y(j)=x(j)$) by \obv{tuple_append_type}.
+    $i\in\suc{k}$ by \auto{suc_iff}.
+    Let $u=\dependentPointMass{k}{C_0}{x}{i}{a}$ and
+        $v=\dependentPointMass{\suc{k}}{C_1}{y}{i}{a}$.
+    $u\in\tuples{\carrier[M]}{k}$ and $u(i)=a$ and
+        (for every $j\in k\setminus\{i\}$ we have $u(j)=x(j)$) by
+        \auto{multilinear_slot_replacement_type}.
+    $v\in\tuples{\carrier[M]}{\suc{k}}$ and $v(i)=a$ and
+        (for every $j\in\suc{k}\setminus\{i\}$ we have $v(j)=y(j)$) by
+        \auto{multilinear_slot_replacement_type}.
+    Let $w=\tupleAppend{k}{u}{h}$.
+    $w\in\tuples{\carrier[M]}{\suc{k}}$ and $w(k)=h$ and
+        (for every $j\in k$ we have $w(j)=u(j)$) by \obv{tuple_append_type}.
+    Show that for every $j\in\suc{k}$ we have $w(j)=v(j)$.
+    \begin{subproof}
+        Fix $j\in\suc{k}$.
+        $j=k$ or $j\in k$ by \obv{suc_iff}.
+        \begin{byCase}
+            \caseOf{$j=k$.}
+                $k\neq i$ by \auto{in_irrefl}.
+                $k\in\suc{k}\setminus\{i\}$ by \auto{setminus,singleton_iff,suc_intro_self}.
+                $v(k)=y(k)=h$ by \auto.
+                Follows by \auto.
+            \caseOf{$j\in k$.}
+                \begin{byCase}
+                    \caseOf{$j=i$.}
+                        Follows by \auto.
+                    \caseOf{$j\neq i$.}
+                        $j\in k\setminus\{i\}$ and $j\in\suc{k}\setminus\{i\}$ by
+                            \auto{setminus,singleton_iff}.
+                        $w(j)=u(j)=x(j)$ and $v(j)=y(j)=x(j)$ by \auto.
+                        Follows by \auto.
+                \end{byCase}
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{lemma}\label{dependent_point_mass_last_slot}
+    Let $R$ be a ring.
+    Let $M$ be a left module over $R$.
+    Let $k\in\naturals$.
+    Let $a\in\carrier[M]$.
+    Then for every $y\in\tuples{\carrier[M]}{\suc{k}}$ we have
+        $\dependentPointMass{\suc{k}}{\productMonoidCarrierFamily{\suc{k}}{\moduleAdditiveGroupFamily{\suc{k}}{\suc{k}\times\{M\}}}}{y}{k}{a}=\tupleAppend{k}{\tuplePrefix{y}{k}}{a}$.
+\end{lemma}
+\begin{proof}
+    Fix $y\in\tuples{\carrier[M]}{\suc{k}}$.
+    Let $V_1=\suc{k}\times\{M\}$.
+    Let $C_1=\productMonoidCarrierFamily{\suc{k}}{\moduleAdditiveGroupFamily{\suc{k}}{V_1}}$.
+    $V_1$ is a function on $\suc{k}$ and (for every $j\in\suc{k}$ we have $V_1(j)=M$) by
+        \auto{constant_graph_type,funs_is_function,funs,constant_graph_application}.
+    $\carrier[\ProductModule{R}{\suc{k}}{V_1}]=\tuples{\carrier[M]}{\suc{k}}$ by
+        \obv{constant_product_module_carrier_of_eq}.
+    $k\in\suc{k}$ by \obv{suc_intro_self}.
+    Let $v=\dependentPointMass{\suc{k}}{C_1}{y}{k}{a}$.
+    $v\in\tuples{\carrier[M]}{\suc{k}}$ and $v(k)=a$ and
+        (for every $j\in\suc{k}\setminus\{k\}$ we have $v(j)=y(j)$) by
+        \auto{multilinear_slot_replacement_type}.
+    Let $x=\tuplePrefix{y}{k}$ and $w=\tupleAppend{k}{x}{a}$.
+    $x\in\tuples{\carrier[M]}{k}$ by \obv{tuple_split_eq_append}.
+    $w\in\tuples{\carrier[M]}{\suc{k}}$ and $w(k)=a$ and
+        (for every $j\in k$ we have $w(j)=x(j)$) by \obv{tuple_append_type}.
+    $y$ is a function and $\dom{y}=\suc{k}$ by \obv{funs_is_function,funs_elim}.
+    $k\natLe\suc{k}$ by \auto{subseteq,suc_iff}.
+    Show that for every $j\in\suc{k}$ we have $v(j)=w(j)$.
+    \begin{subproof}
+        Fix $j\in\suc{k}$.
+        $j=k$ or $j\in k$ by \obv{suc_iff}.
+        \begin{byCase}
+            \caseOf{$j=k$.}
+                Follows by \auto.
+            \caseOf{$j\in k$.}
+                $j\neq k$ by \auto{in_irrefl}.
+                $j\in\suc{k}\setminus\{k\}$ by \auto{setminus,singleton_iff}.
+                $v(j)=y(j)$ and $x(j)=y(j)$ by \auto{restrl_of_function_apply}.
+                Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\begin{theorem}\label{multilinear_last_slice_properties}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $k\in\naturals$.
+    Let $F\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{\suc{k}}]$.
+    Let $h\in\carrier[M]$.
+    Let $G=\multilinearLastSlice{M}{k}{F}{h}$.
+    Then
+    \begin{enumerate}
+        \item $G\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{k}]$
+        \item for every $x\in\tuples{\carrier[M]}{k}$ we have $G(x)=F(\tupleAppend{k}{x}{h})$
+        \item $\apply{\multilinearOperatorNorm{M}{p}{N}{q}{k}}{G}
+            \realLe\realMul{\apply{\multilinearOperatorNorm{M}{p}{N}{q}{\suc{k}}}{F}}{p(h)}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\suc{k}\in\naturals$ by \obv{omega_successor}.
+    $M$ is a left module over $\RealField$ and $N$ is a left module over $\RealField$ and
+        $\RealField$ is a ring by \auto{real_norm_module,module_scalar_ring}.
+    $F$ is a continuous multilinear map of order $\suc{k}$ from $M$ with norm $p$
+        to $N$ with norm $q$ by
+        \auto{continuous_multilinear_module_carrier,continuous_multilinear_map_set_iff}.
+    $F\in\funs{\tuples{\carrier[M]}{\suc{k}}}{\carrier[N]}$ and
+        $F$ is a multilinear map from $\suc{k}\times\{M\}$ indexed by $\suc{k}$ to $N$
+            over $\RealField$ by \obv{continuous_multilinear_map_data}.
+    For every $x\in\tuples{\carrier[M]}{k}$ we have
+        $\tupleAppend{k}{x}{h}\in\tuples{\carrier[M]}{\suc{k}}$ and
+        $F(\tupleAppend{k}{x}{h})\in\carrier[N]$ by
+        \auto{tuple_append_type,funs_type_apply}.
+    $G\in\funs{\tuples{\carrier[M]}{k}}{\carrier[N]}$ and
+        for every $x\in\tuples{\carrier[M]}{k}$ we have $G(x)=F(\tupleAppend{k}{x}{h})$ by
+        \auto{multilinear_last_slice,logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+
+    Show that $G$ is a multilinear map from $k\times\{M\}$ indexed by $k$ to $N$ over $\RealField$.
+    \begin{subproof}
+        Let $V_0=k\times\{M\}$.
+        $V_0$ is a function on $k$ and (for every $i\in k$ we have $V_0(i)=M$) by
+            \auto{constant_graph_type,funs_is_function,funs,constant_graph_application}.
+        Let $V_1=\suc{k}\times\{M\}$.
+        $V_1$ is a function on $\suc{k}$ and (for every $i\in\suc{k}$ we have $V_1(i)=M$) by
+            \auto{constant_graph_type,funs_is_function,funs,constant_graph_application}.
+        Let $P_0=\ProductModule{\RealField}{k}{V_0}$ and $P_1=\ProductModule{\RealField}{\suc{k}}{V_1}$.
+        $\carrier[P_0]=\tuples{\carrier[M]}{k}$ and $\carrier[P_1]=\tuples{\carrier[M]}{\suc{k}}$ by
+            \obv{constant_product_module_carrier_of_eq}.
+        Let $C_0=\productMonoidCarrierFamily{k}{\moduleAdditiveGroupFamily{k}{V_0}}$.
+        $C_0$ is a function on $k$ and $\carrier[P_0]=\dependentProduct{k}{C_0}$ and
+            (for every $i\in k$ we have $C_0(i)=\carrier[M]$) by
+            \auto{multilinear_input_carrier_family}.
+        Let $C_1=\productMonoidCarrierFamily{\suc{k}}{\moduleAdditiveGroupFamily{\suc{k}}{V_1}}$.
+        $C_1$ is a function on $\suc{k}$ and $\carrier[P_1]=\dependentProduct{\suc{k}}{C_1}$ and
+            (for every $i\in\suc{k}$ we have $C_1(i)=\carrier[M]$) by
+            \auto{multilinear_input_carrier_family}.
+        Show that for all $i,x$ such that $i\in k$ and $x\in\carrier[P_0]$ we have
+            $G\circ\dependentPointMassMap{k}{C_0}{x}{i}$ is a linear map from $V_0(i)$ to $N$ over $\RealField$.
+        \begin{subproof}
+            Fix $i,x$.
+            Assume $i\in k$ and $x\in\carrier[P_0]$.
+            $i\in\suc{k}$ by \auto{suc_iff}.
+            Let $y=\tupleAppend{k}{x}{h}$.
+            $y\in\carrier[P_1]$ by \auto{tuple_append_type}.
+            Let $m_0=\dependentPointMassMap{k}{C_0}{x}{i}$ and
+                $m_1=\dependentPointMassMap{\suc{k}}{C_1}{y}{i}$.
+            $F\circ m_1$ is a linear map from $M$ to $N$ over $\RealField$ by
+                \auto{multilinear_map_slot_linear}.
+            $F\circ m_1\in\funs{\carrier[M]}{\carrier[N]}$ by \obv{linear_map_type}.
+            $m_0\in\funs{\carrier[M]}{\dependentFinitelySupportedFunctions{k}{C_0}{x}}$ and
+                $\dependentFinitelySupportedFunctions{k}{C_0}{x}\subseteq\carrier[P_0]$ by
+                \auto{dependent_point_mass_map_type,dependent_finitely_supported_functions_iff,subseteq}.
+            $m_0\in\funs{\carrier[M]}{\carrier[P_0]}$ by \obv{funs_weaken_codom}.
+            $G\circ m_0\in\funs{\carrier[M]}{\carrier[N]}$ by \obv{funs_circ}.
+            Show that for every $a\in\carrier[M]$ we have
+                $\apply{G\circ m_0}{a}=\apply{F\circ m_1}{a}$.
+            \begin{subproof}
+                Fix $a\in\carrier[M]$.
+                $\apply{G\circ m_0}{a}=G(\dependentPointMass{k}{C_0}{x}{i}{a})$ and
+                    $\apply{F\circ m_1}{a}=F(\dependentPointMass{\suc{k}}{C_1}{y}{i}{a})$ by
+                    \auto{multilinear_slot_map_apply,dependent_point_mass_map_apply,
+                        circ_apply,funs_is_function,funs,funs_ran,funs_type_apply}.
+                $\dependentPointMass{k}{C_0}{x}{i}{a}\in\tuples{\carrier[M]}{k}$ by
+                    \auto{multilinear_slot_replacement_type}.
+                $G(\dependentPointMass{k}{C_0}{x}{i}{a})
+                    =F(\tupleAppend{k}{\dependentPointMass{k}{C_0}{x}{i}{a}}{h})$ by \auto.
+                $\tupleAppend{k}{\dependentPointMass{k}{C_0}{x}{i}{a}}{h}
+                    =\dependentPointMass{\suc{k}}{C_1}{y}{i}{a}$ by
+                    \auto{dependent_point_mass_append_old}.
+                Follows by \auto.
+            \end{subproof}
+            $G\circ m_0=F\circ m_1$ by \auto{typed_functions_equal_from_agreement}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{multilinear_map}.
+    \end{subproof}
+
+    Let $r=\multilinearOperatorNorm{M}{p}{N}{q}{\suc{k}}$ and $C=\realMul{r(F)}{p(h)}$.
+    $r(F),p(h)\in\reals$ and $r(F)\realGe 0$ and $p(h)\realGe 0$ by
+        \auto{continuous_multilinear_module_carrier,multilinear_operator_norm_basic,
+            real_norm_graph,funs_type_apply,real_norm_nonnegative}.
+    $C\in\reals$ and $C\realGe 0$ by \obv{real_mul_closed,real_mul_nonneg_nonneg}.
+    Show that for every $x\in\tuples{\carrier[M]}{k}$ we have
+        $q(G(x))\realLe\realMul{C}{\multilinearProductBound{M}{p}{k}{x}}$.
+    \begin{subproof}
+        Fix $x\in\tuples{\carrier[M]}{k}$.
+        Let $y=\tupleAppend{k}{x}{h}$.
+        $y\in\tuples{\carrier[M]}{\suc{k}}$ and $y(k)=h$ and
+            (for every $i\in k$ we have $y(i)=x(i)$) by \obv{tuple_append_type}.
+        $\multilinearProductBound{M}{p}{\suc{k}}{y}
+            =\realMul{\multilinearProductBound{M}{p}{k}{x}}{p(h)}$ by
+            \auto{multilinear_product_bound_cons}.
+        $q(F(y))\realLe\realMul{r(F)}{\multilinearProductBound{M}{p}{\suc{k}}{y}}$ by
+            \obv{multilinear_operator_norm_evaluation_bound}.
+        $\multilinearProductBound{M}{p}{k}{x}\in\reals$ by
+            \obv{multilinear_product_bound_type_nonnegative}.
+        $\realMul{r(F)}{\realMul{\multilinearProductBound{M}{p}{k}{x}}{p(h)}}
+            =\realMul{C}{\multilinearProductBound{M}{p}{k}{x}}$ by
+            \auto{real_mul_associative,real_mul_commutative,real_mul_closed}.
+        Follows by \auto.
+    \end{subproof}
+    $G$ is a continuous multilinear map of order $k$ from $M$ with norm $p$
+        to $N$ with norm $q$ by \auto{continuous_multilinear_map}.
+    $G\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{k}]$ by
+        \auto{continuous_multilinear_module_carrier,continuous_multilinear_map_set_iff}.
+    $\apply{\multilinearOperatorNorm{M}{p}{N}{q}{k}}{G}\realLe C$ by
+        \obv{multilinear_operator_norm_bound_iff}.
+    Follows by \auto.
+\end{proof}
+
+\subsubsection{Recursive construction of repeated evaluation and currying}
+
+\begin{definition}\label{iterated_operator_to_multilinear}
+    % @doc canonical uncurrying map `Phi_k` from order-`k` nested bounded linear operators to continuous `k`-multilinear maps
+    % @render Φ_{#5}
+    % @hide M p N q
+    $\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}
+        =\Apply{\naturalRecOp}{
+            \graphOnDomainOp{\carrier[N]}{v}{\{\emptyset\}\times\{v\}},
+            \fun{j,\phi:\Set}{
+                \graphOnDomainOp{
+                    \carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{j}}]}{T}{\graphOnDomainOp{\tuples{\carrier[M]}{\suc{j}}}{y}{\apply{\apply{\phi}{T(y(j))}}{\tuplePrefix{y}{j}}}}},
+            k}$.
+\end{definition}
+
+\begin{definition}\label{multilinear_to_iterated_operator}
+    % @doc canonical currying map `Psi_k` from continuous `k`-multilinear maps to order-`k` nested bounded linear operators
+    % @render Ψ_{#5}
+    % @hide M p N q
+    $\multilinearToIteratedOperator{M}{p}{N}{q}{k}
+        =\Apply{\naturalRecOp}{
+            \graphOnDomainOp{\continuousMultilinearMapSet{M}{p}{N}{q}{\emptyset}}{F}{F(\emptyset)},
+            \fun{j,\psi:\Set}{
+                \graphOnDomainOp{
+                    \continuousMultilinearMapSet{M}{p}{N}{q}{\suc{j}}}{F}{\graphOnDomainOp{\carrier[M]}{h}{\apply{\psi}{\multilinearLastSlice{M}{j}{F}{h}}}}},
+            k}$.
+\end{definition}
+
+\begin{proposition}\label{iterated_operator_currying_zero_equations}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $k\in\naturals$.
+    Suppose $k=\emptyset$.
+    Let $\Phi=\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}$ and
+        $\Psi=\multilinearToIteratedOperator{M}{p}{N}{q}{k}$.
+    Then $\Phi=\graphOnDomainOp{\carrier[N]}{v}{\{\emptyset\}\times\{v\}}$ and
+        $\Psi=\graphOnDomainOp{\continuousMultilinearMapSet{M}{p}{N}{q}{k}}{F}{F(\emptyset)}$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{iterated_operator_to_multilinear,multilinear_to_iterated_operator,
+        natural_recursion_zero}.
+\end{proof}
+
+\begin{proposition}\label{iterated_operator_currying_successor_equations}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $k\in\naturals$.
+    Let $\Phi_k=\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}$ and
+        $\Phi'=\iteratedOperatorToMultilinear{M}{p}{N}{q}{\suc{k}}$.
+    Let $\Psi_k=\multilinearToIteratedOperator{M}{p}{N}{q}{k}$ and
+        $\Psi'=\multilinearToIteratedOperator{M}{p}{N}{q}{\suc{k}}$.
+    Then
+    \begin{enumerate}
+        \item $\Phi'=\graphOnDomainOp{
+            \carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{k}}]}{T}{\graphOnDomainOp{\tuples{\carrier[M]}{\suc{k}}}{y}{\apply{\apply{\Phi_k}{T(y(k))}}{\tuplePrefix{y}{k}}}}$
+        \item $\Psi'=\graphOnDomainOp{
+            \continuousMultilinearMapSet{M}{p}{N}{q}{\suc{k}}}{F}{\graphOnDomainOp{\carrier[M]}{h}{\apply{\Psi_k}{\multilinearLastSlice{M}{k}{F}{h}}}}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{iterated_operator_to_multilinear,multilinear_to_iterated_operator,
+        natural_recursion_successor}.
+\end{proof}
+
+\begin{proposition}\label{iterated_operator_to_multilinear_zero_apply}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $v\in\carrier[N]$ and $x\in\funs{\emptyset}{\carrier[M]}$.
+    Then $\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{\emptyset}}{v}=\{\emptyset\}\times\{v\}$ and
+        $\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{\emptyset}}{v}}{x}=v$.
+\end{proposition}
+\begin{proof}
+    $0\in\naturals$ by notion.
+    Let $\Phi_0=\iteratedOperatorToMultilinear{M}{p}{N}{q}{\emptyset}$.
+    $\Phi_0=\graphOnDomainOp{\carrier[N]}{u}{\{\emptyset\}\times\{u\}}$ by
+        \auto{iterated_operator_currying_zero_equations}.
+    $\Phi_0(v)=\{\emptyset\}\times\{v\}$ by \auto{logical_graph_on_domain_apply}.
+    $x=\emptyset$ by \auto{empty_domain_function_space,singleton_iff}.
+    $\emptyset\in\{\emptyset\}$ by \obv{singleton_iff}.
+    Follows by \auto{constant_graph_application}.
+\end{proof}
+
+\begin{proposition}\label{iterated_operator_to_multilinear_successor_apply}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $k\in\naturals$.
+    Let $T\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{k}}]$.
+    Let $y\in\tuples{\carrier[M]}{\suc{k}}$.
+    Then $\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{\suc{k}}}{T}}{y}
+        =\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}}{T(y(k))}}{\tuplePrefix{y}{k}}$.
+\end{proposition}
+\begin{proof}
+    Let $\Phi_k=\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}$ and
+        $\Phi'=\iteratedOperatorToMultilinear{M}{p}{N}{q}{\suc{k}}$.
+    $\Phi'=\graphOnDomainOp{
+            \carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{k}}]}{S}{\graphOnDomainOp{\tuples{\carrier[M]}{\suc{k}}}{z}{\apply{\apply{\Phi_k}{S(z(k))}}{\tuplePrefix{z}{k}}}}$ by
+        \auto{iterated_operator_currying_successor_equations}.
+    $\Phi'(T)=\graphOnDomainOp{\tuples{\carrier[M]}{\suc{k}}}{z}{\apply{\apply{\Phi_k}{T(z(k))}}{\tuplePrefix{z}{k}}}$ by
+        \auto{logical_graph_on_domain_apply}.
+    Follows by \auto{logical_graph_on_domain_apply}.
+\end{proof}
+
+\begin{proposition}\label{iterated_operator_currying_order_one_compatibility}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $k\in\naturals$.
+    Suppose $k=1$.
+    Let $\Phi=\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}$ and
+        $\Psi=\multilinearToIteratedOperator{M}{p}{N}{q}{k}$.
+    Then (for every $L\in\carrier[\BoundedLinearModule{M}{p}{N}{q}]$ we have
+            $\Phi(L)=\oneMultilinearOfBoundedLinear{M}{p}{N}{q}{L}$) and
+        (for every $F\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{k}]$ we have
+            $\Psi(F)=\boundedLinearOfOneMultilinear{M}{p}{N}{q}{F}$).
+\end{proposition}
+\begin{proof}
+    $0\in\naturals$ by notion.
+    Let $\Phi_0=\iteratedOperatorToMultilinear{M}{p}{N}{q}{\emptyset}$ and
+        $\Psi_0=\multilinearToIteratedOperator{M}{p}{N}{q}{\emptyset}$.
+    $\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}=\BoundedLinearModule{M}{p}{N}{q}$ by
+        \auto{iterated_operator_space_one_and_two}.
+    $\Phi_0=\graphOnDomainOp{\carrier[N]}{v}{\{\emptyset\}\times\{v\}}$ and
+        $\Psi_0=\graphOnDomainOp{\continuousMultilinearMapSet{M}{p}{N}{q}{\emptyset}}{G}{G(0)}$ by
+        \auto{iterated_operator_currying_zero_equations}.
+    $\Phi=\graphOnDomainOp{
+            \carrier[\BoundedLinearModule{M}{p}{N}{q}]}{T}{\graphOnDomainOp{\tuples{\carrier[M]}{k}}{y}{\apply{\apply{\Phi_0}{T(y(0))}}{\restrl{y}{\emptyset}}}}$ and
+        $\Psi=\graphOnDomainOp{
+            \continuousMultilinearMapSet{M}{p}{N}{q}{k}}{F}{\graphOnDomainOp{\carrier[M]}{h}{\apply{\Psi_0}{\multilinearLastSlice{M}{\emptyset}{F}{h}}}}$ by
+        \auto{iterated_operator_currying_successor_equations}.
+
+    Show that for every $L\in\carrier[\BoundedLinearModule{M}{p}{N}{q}]$ we have
+        $\Phi(L)=\oneMultilinearOfBoundedLinear{M}{p}{N}{q}{L}$.
+    \begin{subproof}
+        Fix $L\in\carrier[\BoundedLinearModule{M}{p}{N}{q}]$.
+        $L\in\boundedLinearMapSet{M}{p}{N}{q}$ by \obv{bounded_linear_module_carrier}.
+        $L$ is a linear map from $M$ to $N$ over $\RealField$ by
+            \obv{bounded_linear_map_set_iff}.
+        Let $A=\Phi(L)$ and $B=\oneMultilinearOfBoundedLinear{M}{p}{N}{q}{L}$.
+        $A=\graphOnDomainOp{\tuples{\carrier[M]}{k}}{y}{\apply{\apply{\Phi_0}{L(y(0))}}{\restrl{y}{\emptyset}}}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $B\in\funs{\tuples{\carrier[M]}{k}}{\carrier[N]}$ by
+            \auto{one_multilinear_of_bounded_linear_type}.
+        Show that for every $y\in\tuples{\carrier[M]}{k}$ we have
+            $\apply{\apply{\Phi_0}{L(y(0))}}{\restrl{y}{\emptyset}}=B(y)$ and
+            $B(y)\in\carrier[N]$.
+        \begin{subproof}
+            Fix $y\in\tuples{\carrier[M]}{k}$.
+            $\emptyset\in k$ by \auto{suc_intro_self}.
+            $y(0)\in\carrier[M]$ by \obv{funs_type_apply}.
+            $L(y(0))\in\carrier[N]$ by \obv{linear_map_apply_type}.
+            $\Phi_0(L(y(0)))=\{\emptyset\}\times\{L(y(0))\}$ by
+                \auto{logical_graph_on_domain_apply}.
+            $\restrl{y}{\emptyset}=\emptyset$ by
+                \auto{tuple_split_eq_append,empty_domain_function_space,singleton_iff}.
+            $\emptyset\in\{\emptyset\}$ by \obv{singleton_iff}.
+            $\apply{\{\emptyset\}\times\{L(y(0))\}}{\emptyset}=L(y(0))$ by
+                \obv{constant_graph_application}.
+            $B(y)=L(y(0))$ by
+                \auto{one_multilinear_of_bounded_linear,logical_graph_on_domain_apply}.
+            Follows by \auto.
+        \end{subproof}
+        $A\in\funs{\tuples{\carrier[M]}{k}}{\carrier[N]}$ and
+            for every $y\in\tuples{\carrier[M]}{k}$ we have $A(y)=B(y)$ by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+
+    Show that for every $F\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{k}]$ we have
+        $\Psi(F)=\boundedLinearOfOneMultilinear{M}{p}{N}{q}{F}$.
+    \begin{subproof}
+        Fix $F\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{k}]$.
+        $F\in\continuousMultilinearMapSet{M}{p}{N}{q}{k}$ by
+            \obv{continuous_multilinear_module_carrier}.
+        $F$ is a continuous multilinear map of order $k$ from $M$ with norm $p$
+            to $N$ with norm $q$ by \obv{continuous_multilinear_map_set_iff}.
+        Let $A=\Psi(F)$ and $B=\boundedLinearOfOneMultilinear{M}{p}{N}{q}{F}$.
+        $A=\graphOnDomainOp{\carrier[M]}{h}{\apply{\Psi_0}{\multilinearLastSlice{M}{\emptyset}{F}{h}}}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $B\in\funs{\carrier[M]}{\carrier[N]}$ by
+            \auto{bounded_linear_of_one_multilinear_type}.
+        Show that for every $h\in\carrier[M]$ we have
+            $\apply{\Psi_0}{\multilinearLastSlice{M}{\emptyset}{F}{h}}=B(h)$ and
+            $B(h)\in\carrier[N]$.
+        \begin{subproof}
+            Fix $h\in\carrier[M]$.
+            Let $S=\multilinearLastSlice{M}{\emptyset}{F}{h}$.
+            $S\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{\emptyset}]$ and
+                (for every $x\in\funs{\emptyset}{\carrier[M]}$ we have
+                    $S(x)=F(\tupleAppend{0}{x}{h})$) by
+                \auto{multilinear_last_slice_properties}.
+            $S\in\continuousMultilinearMapSet{M}{p}{N}{q}{\emptyset}$ by
+                \obv{continuous_multilinear_module_carrier}.
+            $\Psi_0(S)=S(\emptyset)$ by \auto{logical_graph_on_domain_apply}.
+            $\emptyset\in\funs{\emptyset}{\carrier[M]}$ by
+                \auto{empty_domain_function_space,singleton_iff}.
+            $\tupleAppend{0}{\emptyset}{h}=1\times\{h\}$ by
+                \auto{tuple_append_constant,times_empty_left}.
+            $S(\emptyset)=F(1\times\{h\})$ by \auto.
+            $B(h)=F(1\times\{h\})$ by
+                \auto{bounded_linear_of_one_multilinear,logical_graph_on_domain_apply}.
+            $B(h)\in\carrier[N]$ by \obv{funs_type_apply}.
+            Follows by \auto.
+        \end{subproof}
+        $A\in\funs{\carrier[M]}{\carrier[N]}$ and
+            for every $h\in\carrier[M]$ we have $A(h)=B(h)$ by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Uncurrying in the last variable is contractive]\label{uncurrying_successor_norm_bound}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $j\in\naturals$.
+    Let $\Phi_j=\iteratedOperatorToMultilinear{M}{p}{N}{q}{j}$ and
+        $\Phi'=\iteratedOperatorToMultilinear{M}{p}{N}{q}{\suc{j}}$.
+    Suppose $\Phi_j$ is a linear map from $\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$ to $\ContinuousMultilinearModule{M}{p}{N}{q}{j}$ over $\RealField$.
+    Suppose for every $S\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}]$ we have $\apply{\multilinearOperatorNorm{M}{p}{N}{q}{j}}{\Phi_j(S)}=\apply{\iteratedOperatorSpaceNorm{M}{p}{N}{q}{j}}{S}$.
+    Then for every $T\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{j}}]$ we have
+        \begin{enumerate}
+            \item $\apply{\Phi'}{T}\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{\suc{j}}]$
+            \item for every $y\in\tuples{\carrier[M]}{\suc{j}}$ we have
+                $\apply{\Phi'(T)}{y}=\apply{\Phi_j(T(y(j)))}{\tuplePrefix{y}{j}}$
+            \item $\apply{\multilinearOperatorNorm{M}{p}{N}{q}{\suc{j}}}{\Phi'(T)}\realLe \apply{\iteratedOperatorSpaceNorm{M}{p}{N}{q}{\suc{j}}}{T}$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $M$ is a left module over $\RealField$ and $N$ is a left module over $\RealField$ by
+        \obv{real_norm_module}.
+    $\RealField$ is a commutative ring and $\RealField$ is a ring and
+        $\carrier[\RealField]=\reals$ by
+        \auto{real_field_ordered,ordered_field_is_field,field_is_commutative_ring,
+            commutative_ring_is_ring,real_field_carrier}.
+    $\suc{j}\in\naturals$ by \obv{omega_successor}.
+    Let $B_j=\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$ and
+        $r_j=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{j}$.
+    Let $B'=\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{j}}$ and
+        $r'=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{\suc{j}}$.
+    Let $L_j=\ContinuousMultilinearModule{M}{p}{N}{q}{j}$ and
+        $s_j=\multilinearOperatorNorm{M}{p}{N}{q}{j}$.
+    Let $L'=\ContinuousMultilinearModule{M}{p}{N}{q}{\suc{j}}$ and
+        $s'=\multilinearOperatorNorm{M}{p}{N}{q}{\suc{j}}$.
+    $B_j$ is a left module over $\RealField$ and $r_j$ is a norm on $B_j$ and
+        $B'=\BoundedLinearModule{M}{p}{B_j}{r_j}$ and
+        $r'=\operatorNorm{M}{p}{B_j}{r_j}$ by
+        \auto{iterated_operator_space_norm_and_successor}.
+    $B'$ is a left module over $\RealField$ and $r'$ is a norm on $B'$ by
+        \auto{iterated_operator_space_norm_and_successor}.
+    $L_j$ is a left module over $\RealField$ and $s_j$ is a norm on $L_j$ and
+        $L'$ is a left module over $\RealField$ and $s'$ is a norm on $L'$ by
+        \obv{continuous_multilinear_module_is_module,multilinear_operator_norm_is_norm}.
+    $\carrier[L_j]=\continuousMultilinearMapSet{M}{p}{N}{q}{j}$ and
+        $\carrier[L']=\continuousMultilinearMapSet{M}{p}{N}{q}{\suc{j}}$ by
+        \obv{continuous_multilinear_module_carrier}.
+    $\Phi'=\graphOnDomainOp{
+            \carrier[B']}{T}{\graphOnDomainOp{\tuples{\carrier[M]}{\suc{j}}}{y}{\apply{\apply{\Phi_j}{T(y(j))}}{\tuplePrefix{y}{j}}}}$ by
+        \auto{iterated_operator_currying_successor_equations}.
+    Fix $T\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{j}}]$.
+    $T\in\carrier[B']$ by \auto.
+    $T$ is a linear map from $M$ to $B_j$ over $\RealField$ by
+        \auto{bounded_linear_module_carrier_iff}.
+    Let $A=\graphOnDomainOp{\tuples{\carrier[M]}{\suc{j}}}{y}{\apply{\apply{\Phi_j}{T(y(j))}}{\tuplePrefix{y}{j}}}$.
+    $\Phi'(T)=A$ by \auto{logical_graph_on_domain_apply}.
+    Show that for every $y\in\tuples{\carrier[M]}{\suc{j}}$ we have
+        $\apply{\Phi_j(T(y(j)))}{\tuplePrefix{y}{j}}\in\carrier[N]$.
+    \begin{subproof}
+        Fix $y\in\tuples{\carrier[M]}{\suc{j}}$.
+        $\tuplePrefix{y}{j}\in\tuples{\carrier[M]}{j}$ and $y(j)\in\carrier[M]$ by
+            \obv{tuple_split_eq_append}.
+        $T(y(j))\in\carrier[B_j]$ and $\Phi_j(T(y(j)))\in\carrier[L_j]$ by
+            \obv{linear_map_apply_type}.
+        Follows by \auto{continuous_multilinear_map_set_iff,
+            continuous_multilinear_map_apply_type}.
+    \end{subproof}
+    $A\in\funs{\tuples{\carrier[M]}{\suc{j}}}{\carrier[N]}$ and
+        for every $y\in\tuples{\carrier[M]}{\suc{j}}$ we have
+            $A(y)=\apply{\Phi_j(T(y(j)))}{\tuplePrefix{y}{j}}$ by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+
+    Show that $A$ is a multilinear map from $\suc{j}\times\{M\}$ indexed by $\suc{j}$
+        to $N$ over $\RealField$.
+    \begin{subproof}
+        Let $V_0=j\times\{M\}$.
+        $V_0$ is a function on $j$ and (for every $i\in j$ we have $V_0(i)=M$) by
+            \auto{constant_graph_type,funs_is_function,funs,constant_graph_application}.
+        Let $V_1=\suc{j}\times\{M\}$.
+        $V_1$ is a function on $\suc{j}$ and (for every $i\in\suc{j}$ we have $V_1(i)=M$) by
+            \auto{constant_graph_type,funs_is_function,funs,constant_graph_application}.
+        Let $P_0=\ProductModule{\RealField}{j}{V_0}$ and $P_1=\ProductModule{\RealField}{\suc{j}}{V_1}$.
+        $\carrier[P_0]=\tuples{\carrier[M]}{j}$ and $\carrier[P_1]=\tuples{\carrier[M]}{\suc{j}}$ by
+            \obv{constant_product_module_carrier_of_eq}.
+        Let $C_0=\productMonoidCarrierFamily{j}{\moduleAdditiveGroupFamily{j}{V_0}}$.
+        $C_0$ is a function on $j$ and $\carrier[P_0]=\dependentProduct{j}{C_0}$ and
+            (for every $i\in j$ we have $C_0(i)=\carrier[M]$) by
+            \auto{multilinear_input_carrier_family}.
+        Let $C_1=\productMonoidCarrierFamily{\suc{j}}{\moduleAdditiveGroupFamily{\suc{j}}{V_1}}$.
+        $C_1$ is a function on $\suc{j}$ and $\carrier[P_1]=\dependentProduct{\suc{j}}{C_1}$ and
+            (for every $i\in\suc{j}$ we have $C_1(i)=\carrier[M]$) by
+            \auto{multilinear_input_carrier_family}.
+        Show that for all $i,y$ such that $i\in\suc{j}$ and $y\in\carrier[P_1]$ we have
+            $A\circ\dependentPointMassMap{\suc{j}}{C_1}{y}{i}$ is a linear map
+                from $V_1(i)$ to $N$ over $\RealField$.
+        \begin{subproof}
+            Fix $i,y$.
+            Assume $i\in\suc{j}$ and $y\in\carrier[P_1]$.
+            Let $x=\tuplePrefix{y}{j}$ and $h=y(j)$.
+            $x\in\tuples{\carrier[M]}{j}$ and $h\in\carrier[M]$ and
+                $y=\tupleAppend{j}{x}{h}$ by \obv{tuple_split_eq_append}.
+            Let $m_1=\dependentPointMassMap{\suc{j}}{C_1}{y}{i}$ and $g=A\circ m_1$.
+            $m_1\in\funs{\carrier[M]}{\dependentFinitelySupportedFunctions{\suc{j}}{C_1}{y}}$
+                and $\dependentFinitelySupportedFunctions{\suc{j}}{C_1}{y}\subseteq\carrier[P_1]$ by
+                \auto{dependent_point_mass_map_type,
+                    dependent_finitely_supported_functions_iff,subseteq}.
+            $m_1\in\funs{\carrier[M]}{\carrier[P_1]}$ by \obv{funs_weaken_codom}.
+            $g\in\funs{\carrier[M]}{\carrier[N]}$ by \obv{funs_circ}.
+            Show that for every $a\in\carrier[M]$ we have
+                $g(a)=A(\dependentPointMass{\suc{j}}{C_1}{y}{i}{a})$.
+            \begin{subproof}
+                Fix $a\in\carrier[M]$.
+                $A$ is a function and $\dom{A}=\carrier[P_1]$ by
+                    \auto{funs_is_function,funs_elim}.
+                $m_1$ is a function and $\dom{m_1}=\carrier[M]$ and
+                    $\ran{m_1}\subseteq\carrier[P_1]$ by
+                    \auto{funs_is_function,funs_elim,funs_ran}.
+                $A$ is composable with $m_1$.
+                $g(a)=A(m_1(a))$ by \auto{circ_apply}.
+                $m_1(a)=\dependentPointMass{\suc{j}}{C_1}{y}{i}{a}$ by
+                    \auto{dependent_point_mass_map_apply}.
+                Follows by \auto.
+            \end{subproof}
+            $i=j$ or $i\in j$ by \obv{suc_iff}.
+            \begin{byCase}
+                \caseOf{$i=j$.}
+                    $M$ is a magma and $B_j$ is a magma and $L_j$ is a magma by
+                        \auto{module_is_group,group_is_monoid,monoid_is_magma}.
+                    For every $a\in\carrier[M]$ we have
+                        $\dependentPointMass{\suc{j}}{C_1}{y}{j}{a}=\tupleAppend{j}{x}{a}$ by
+                        \auto{dependent_point_mass_last_slot}.
+                    For every $a\in\carrier[M]$ we have
+                        $g(a)=\apply{\Phi_j(T(a))}{x}$ by
+                        \auto{tuple_append_type}.
+                    Show that for all $a,b\in\carrier[M]$ we have
+                        $g(\vectorAdd[M](a,b))=\vectorAdd[N](g(a),g(b))$.
+                    \begin{subproof}
+                        Fix $a,b\in\carrier[M]$.
+                        $\vectorAdd[M](a,b)\in\carrier[M]$ by \obv{magma_welldef}.
+                        $T(a),T(b)\in\carrier[B_j]$ and
+                            $\Phi_j(T(a)),\Phi_j(T(b))\in\carrier[L_j]$ by
+                            \obv{linear_map_apply_type}.
+                        $T(\vectorAdd[M](a,b))=\vectorAdd[B_j](T(a),T(b))$ and
+                            $\Phi_j(\vectorAdd[B_j](T(a),T(b)))
+                                =\vectorAdd[L_j](\Phi_j(T(a)),\Phi_j(T(b)))$ by
+                            \obv{linear_map_addition}.
+                        Follows by \auto{continuous_multilinear_module_operations}.
+                    \end{subproof}
+                    Show that for all $c,a$ such that $c\in\carrier[\RealField]$ and
+                        $a\in\carrier[M]$ we have
+                        $g(\scalarMul[M](c,a))=\scalarMul[N](c,g(a))$.
+                    \begin{subproof}
+                        Fix $c,a$.
+                        Assume $c\in\carrier[\RealField]$ and $a\in\carrier[M]$.
+                        $\scalarMul[M](c,a)\in\carrier[M]$ by \obv{module_scalar_type}.
+                        $T(a)\in\carrier[B_j]$ and $\Phi_j(T(a))\in\carrier[L_j]$ by
+                            \obv{linear_map_apply_type}.
+                        $T(\scalarMul[M](c,a))=\scalarMul[B_j](c,T(a))$ and
+                            $\Phi_j(\scalarMul[B_j](c,T(a)))
+                                =\scalarMul[L_j](c,\Phi_j(T(a)))$ by
+                            \obv{linear_map_scalar}.
+                        Follows by \auto{continuous_multilinear_module_operations}.
+                    \end{subproof}
+                    Follows by \auto{linear_map_expanded_iff}.
+                \caseOf{$i\in j$.}
+                    Let $F_h=\Phi_j(T(h))$.
+                    $T(h)\in\carrier[B_j]$ and $F_h\in\carrier[L_j]$ by
+                        \obv{linear_map_apply_type}.
+                    $F_h$ is a multilinear map from $V_0$ indexed by $j$ to $N$
+                        over $\RealField$ by
+                        \auto{continuous_multilinear_map_set_iff,continuous_multilinear_map_data}.
+                    Let $m_0=\dependentPointMassMap{j}{C_0}{x}{i}$.
+                    $F_h\circ m_0$ is a linear map from $M$ to $N$ over $\RealField$ by
+                        \auto{multilinear_map_slot_linear}.
+                    $F_h\circ m_0\in\funs{\carrier[M]}{\carrier[N]}$ by \obv{linear_map_type}.
+                    Show that for every $a\in\carrier[M]$ we have
+                        $g(a)=\apply{F_h\circ m_0}{a}$.
+                    \begin{subproof}
+                        Fix $a\in\carrier[M]$.
+                        $\dependentPointMass{\suc{j}}{C_1}{y}{i}{a}
+                            =\tupleAppend{j}{\dependentPointMass{j}{C_0}{x}{i}{a}}{h}$ by
+                            \auto{dependent_point_mass_append_old}.
+                        $\dependentPointMass{j}{C_0}{x}{i}{a}\in\tuples{\carrier[M]}{j}$ by
+                            \auto{multilinear_slot_replacement_type}.
+                        $g(a)=F_h(\dependentPointMass{j}{C_0}{x}{i}{a})$ by
+                            \auto{tuple_append_type}.
+                        $\apply{F_h\circ m_0}{a}=F_h(\dependentPointMass{j}{C_0}{x}{i}{a})$ by
+                            \auto{multilinear_slot_map_apply}.
+                        Follows by \auto.
+                    \end{subproof}
+                    $g=F_h\circ m_0$ by \auto{typed_functions_equal_from_agreement}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{multilinear_map}.
+    \end{subproof}
+
+    $r'(T)\in\reals$ and $r'(T)\realGe 0$ by
+        \auto{real_norm_graph,funs_type_apply,real_norm_nonnegative}.
+    Show that for every $y\in\tuples{\carrier[M]}{\suc{j}}$ we have
+        $q(A(y))\realLe\realMul{r'(T)}{\multilinearProductBound{M}{p}{\suc{j}}{y}}$.
+    \begin{subproof}
+        Fix $y\in\tuples{\carrier[M]}{\suc{j}}$.
+        Let $x=\tuplePrefix{y}{j}$ and $h=y(j)$.
+        $x\in\tuples{\carrier[M]}{j}$ and $h\in\carrier[M]$ and
+            $y=\tupleAppend{j}{x}{h}$ by \obv{tuple_split_eq_append}.
+        For every $i\in j$ we have $y(i)=x(i)$ by \auto{tuple_append_type}.
+        $T(h)\in\carrier[B_j]$ and $\Phi_j(T(h))\in\carrier[L_j]$ by
+            \obv{linear_map_apply_type}.
+        $A(y)=\apply{\Phi_j(T(h))}{x}$ and $A(y)\in\carrier[N]$ by
+            \auto{funs_type_apply}.
+        Let $b=\multilinearProductBound{M}{p}{j}{x}$.
+        $b\in\reals$ and $b\realGe 0$ by
+            \obv{multilinear_product_bound_type_nonnegative}.
+        $\multilinearProductBound{M}{p}{\suc{j}}{y}=\realMul{b}{p(h)}$ by
+            \auto{multilinear_product_bound_cons}.
+        $p(h),r_j(T(h)),q(A(y))\in\reals$ by
+            \auto{real_norm_graph,funs_type_apply}.
+        $s_j(\Phi_j(T(h)))=r_j(T(h))$ by \auto.
+        $\realMul{r_j(T(h))}{b}\in\reals$ and
+            $\realMul{\realMul{r'(T)}{p(h)}}{b}\in\reals$ and
+            $\realMul{r'(T)}{\realMul{b}{p(h)}}\in\reals$ by \auto{real_mul_closed}.
+        \begin{align*}
+            q(A(y))
+                &\realLe \realMul{r_j(T(h))}{b}
+                    \explanation{by \auto{multilinear_operator_norm_evaluation_bound}} \\
+                &\realLe \realMul{\realMul{r'(T)}{p(h)}}{b}
+                    \explanation{by \auto{operator_norm_evaluation_bound,
+                        real_nonneg_mul_le_right,real_mul_closed}} \\
+                &= \realMul{r'(T)}{\realMul{b}{p(h)}}
+                    \explanation{by \auto{real_mul_associative,real_mul_commutative,real_mul_closed}}
+        \end{align*}
+        Follows by \auto.
+    \end{subproof}
+    $A$ is a continuous multilinear map of order $\suc{j}$ from $M$ with norm $p$
+        to $N$ with norm $q$ by \auto{continuous_multilinear_map}.
+    $A\in\carrier[L']$ by \auto{continuous_multilinear_map_set_iff}.
+    $s'(A)\realLe r'(T)$ by \obv{multilinear_operator_norm_bound_iff}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Currying in the last variable is contractive]\label{currying_successor_norm_bound}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $j\in\naturals$.
+    Let $\Psi_j=\multilinearToIteratedOperator{M}{p}{N}{q}{j}$ and
+        $\Psi'=\multilinearToIteratedOperator{M}{p}{N}{q}{\suc{j}}$.
+    Suppose $\Psi_j$ is a linear map from $\ContinuousMultilinearModule{M}{p}{N}{q}{j}$ to $\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$ over $\RealField$.
+    Suppose for every $G\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{j}]$ we have $\apply{\iteratedOperatorSpaceNorm{M}{p}{N}{q}{j}}{\Psi_j(G)}=\apply{\multilinearOperatorNorm{M}{p}{N}{q}{j}}{G}$.
+    Then for every $F\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{\suc{j}}]$ we have
+        \begin{enumerate}
+            \item $\apply{\Psi'}{F}\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{j}}]$
+            \item for every $h\in\carrier[M]$ we have
+                $\apply{\Psi'(F)}{h}=\Psi_j(\multilinearLastSlice{M}{j}{F}{h})$
+            \item $\apply{\iteratedOperatorSpaceNorm{M}{p}{N}{q}{\suc{j}}}{\Psi'(F)}\realLe \apply{\multilinearOperatorNorm{M}{p}{N}{q}{\suc{j}}}{F}$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $M$ is a left module over $\RealField$ and $N$ is a left module over $\RealField$ by
+        \obv{real_norm_module}.
+    $\RealField$ is a commutative ring and $\RealField$ is a ring and
+        $\carrier[\RealField]=\reals$ by
+        \auto{real_field_ordered,ordered_field_is_field,field_is_commutative_ring,
+            commutative_ring_is_ring,real_field_carrier}.
+    $\suc{j}\in\naturals$ by \obv{omega_successor}.
+    Let $B_j=\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$ and
+        $r_j=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{j}$.
+    Let $B'=\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{j}}$ and
+        $r'=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{\suc{j}}$.
+    Let $L_j=\ContinuousMultilinearModule{M}{p}{N}{q}{j}$ and
+        $s_j=\multilinearOperatorNorm{M}{p}{N}{q}{j}$.
+    Let $L'=\ContinuousMultilinearModule{M}{p}{N}{q}{\suc{j}}$ and
+        $s'=\multilinearOperatorNorm{M}{p}{N}{q}{\suc{j}}$.
+    $B_j$ is a left module over $\RealField$ and $r_j$ is a norm on $B_j$ and
+        $B'=\BoundedLinearModule{M}{p}{B_j}{r_j}$ and
+        $r'=\operatorNorm{M}{p}{B_j}{r_j}$ by
+        \auto{iterated_operator_space_norm_and_successor}.
+    $B'$ is a left module over $\RealField$ and $r'$ is a norm on $B'$ by
+        \auto{iterated_operator_space_norm_and_successor}.
+    $L_j$ is a left module over $\RealField$ and $s_j$ is a norm on $L_j$ and
+        $L'$ is a left module over $\RealField$ and $s'$ is a norm on $L'$ by
+        \obv{continuous_multilinear_module_is_module,multilinear_operator_norm_is_norm}.
+    $\carrier[L_j]=\continuousMultilinearMapSet{M}{p}{N}{q}{j}$ and
+        $\carrier[L']=\continuousMultilinearMapSet{M}{p}{N}{q}{\suc{j}}$ by
+        \obv{continuous_multilinear_module_carrier}.
+        $\Psi'=\graphOnDomainOp{
+            \carrier[L']}{F}{\graphOnDomainOp{\carrier[M]}{h}{\apply{\Psi_j}{\multilinearLastSlice{M}{j}{F}{h}}}}$ by
+        \auto{iterated_operator_currying_successor_equations}.
+    Fix $F\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{\suc{j}}]$.
+    $F\in\carrier[L']$ by \auto.
+    Let $T=\graphOnDomainOp{\carrier[M]}{h}{\apply{\Psi_j}{\multilinearLastSlice{M}{j}{F}{h}}}$.
+    $\Psi'(F)=T$ by \auto{logical_graph_on_domain_apply}.
+    For every $h\in\carrier[M]$ we have
+        $\multilinearLastSlice{M}{j}{F}{h}\in\carrier[L_j]$ and
+        $\Psi_j(\multilinearLastSlice{M}{j}{F}{h})\in\carrier[B_j]$ by
+        \auto{multilinear_last_slice_properties,linear_map_apply_type}.
+    $T\in\funs{\carrier[M]}{\carrier[B_j]}$ and
+        for every $h\in\carrier[M]$ we have
+            $T(h)=\Psi_j(\multilinearLastSlice{M}{j}{F}{h})$ by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+
+    Show that $T$ is a linear map from $M$ to $B_j$ over $\RealField$.
+    \begin{subproof}
+        $M$ is a magma and $L_j$ is a magma by
+            \auto{module_is_group,group_is_monoid,monoid_is_magma}.
+        $F$ is a multilinear map from $\suc{j}\times\{M\}$ indexed by $\suc{j}$
+            to $N$ over $\RealField$ by
+            \auto{continuous_multilinear_map_set_iff,continuous_multilinear_map_data}.
+        Let $V_1=\suc{j}\times\{M\}$ and
+            $C_1=\productMonoidCarrierFamily{\suc{j}}{\moduleAdditiveGroupFamily{\suc{j}}{V_1}}$.
+        $\carrier[\ProductModule{\RealField}{\suc{j}}{V_1}]=\tuples{\carrier[M]}{\suc{j}}$ by
+            \obv{constant_product_module_carrier_of_eq}.
+        $j\in\suc{j}$ by \obv{suc_intro_self}.
+        $V_1(j)=M$ by \obv{constant_graph_application}.
+
+        Show that for all $h_1,h_2\in\carrier[M]$ we have
+            $T(\vectorAdd[M](h_1,h_2))=\vectorAdd[B_j](T(h_1),T(h_2))$.
+        \begin{subproof}
+            Fix $h_1,h_2\in\carrier[M]$.
+            $\vectorAdd[M](h_1,h_2)\in\carrier[M]$ by \obv{magma_welldef}.
+            Let $S_1=\multilinearLastSlice{M}{j}{F}{h_1}$ and
+                $S_2=\multilinearLastSlice{M}{j}{F}{h_2}$.
+            Let $S_{12}=\multilinearLastSlice{M}{j}{F}{\vectorAdd[M](h_1,h_2)}$.
+            $S_1,S_2,S_{12}\in\carrier[L_j]$ by \obv{multilinear_last_slice_properties}.
+            $\vectorAdd[L_j](S_1,S_2)\in\carrier[L_j]$ by \obv{magma_welldef}.
+            $S_{12},\vectorAdd[L_j](S_1,S_2)\in\funs{\tuples{\carrier[M]}{j}}{\carrier[N]}$ by
+                \auto{continuous_multilinear_map_set_iff,continuous_multilinear_map_data}.
+            Show that for every $x\in\tuples{\carrier[M]}{j}$ we have
+                $S_{12}(x)=\apply{\vectorAdd[L_j](S_1,S_2)}{x}$.
+            \begin{subproof}
+                Fix $x\in\tuples{\carrier[M]}{j}$.
+                Let $y=\tupleAppend{j}{x}{h_1}$.
+                $y\in\tuples{\carrier[M]}{\suc{j}}$ and $\tuplePrefix{y}{j}=x$ by
+                    \obv{tuple_append_type}.
+                $\dependentPointMass{\suc{j}}{C_1}{y}{j}{h_1}=\tupleAppend{j}{x}{h_1}$ and
+                    $\dependentPointMass{\suc{j}}{C_1}{y}{j}{h_2}=\tupleAppend{j}{x}{h_2}$ and
+                    $\dependentPointMass{\suc{j}}{C_1}{y}{j}{\vectorAdd[M](h_1,h_2)}
+                        =\tupleAppend{j}{x}{\vectorAdd[M](h_1,h_2)}$ by
+                    \auto{dependent_point_mass_last_slot}.
+                $F(\tupleAppend{j}{x}{\vectorAdd[M](h_1,h_2)})
+                    =\vectorAdd[N](F(\tupleAppend{j}{x}{h_1}),F(\tupleAppend{j}{x}{h_2}))$ by
+                    \auto{multilinear_map_add_slot}.
+                Follows by \auto{multilinear_last_slice_properties,
+                    continuous_multilinear_module_operations}.
+            \end{subproof}
+            $S_{12}=\vectorAdd[L_j](S_1,S_2)$ by
+                \auto{typed_functions_equal_from_agreement}.
+            Follows by \auto{linear_map_addition}.
+        \end{subproof}
+
+        Show that for all $c,h$ such that $c\in\carrier[\RealField]$ and $h\in\carrier[M]$
+            we have $T(\scalarMul[M](c,h))=\scalarMul[B_j](c,T(h))$.
+        \begin{subproof}
+            Fix $c,h$.
+            Assume $c\in\carrier[\RealField]$ and $h\in\carrier[M]$.
+            $\scalarMul[M](c,h)\in\carrier[M]$ by \obv{module_scalar_type}.
+            Let $S_1=\multilinearLastSlice{M}{j}{F}{h}$ and
+                $S_2=\multilinearLastSlice{M}{j}{F}{\scalarMul[M](c,h)}$.
+            $S_1,S_2\in\carrier[L_j]$ by \obv{multilinear_last_slice_properties}.
+            $\scalarMul[L_j](c,S_1)\in\carrier[L_j]$ by \obv{module_scalar_type}.
+            $S_2,\scalarMul[L_j](c,S_1)\in\funs{\tuples{\carrier[M]}{j}}{\carrier[N]}$ by
+                \auto{continuous_multilinear_map_set_iff,continuous_multilinear_map_data}.
+            Show that for every $x\in\tuples{\carrier[M]}{j}$ we have
+                $S_2(x)=\apply{\scalarMul[L_j](c,S_1)}{x}$.
+            \begin{subproof}
+                Fix $x\in\tuples{\carrier[M]}{j}$.
+                Let $y=\tupleAppend{j}{x}{h}$.
+                $y\in\tuples{\carrier[M]}{\suc{j}}$ and $\tuplePrefix{y}{j}=x$ by
+                    \obv{tuple_append_type}.
+                $\dependentPointMass{\suc{j}}{C_1}{y}{j}{h}=\tupleAppend{j}{x}{h}$ and
+                    $\dependentPointMass{\suc{j}}{C_1}{y}{j}{\scalarMul[M](c,h)}
+                        =\tupleAppend{j}{x}{\scalarMul[M](c,h)}$ by
+                    \auto{dependent_point_mass_last_slot}.
+                $F(\tupleAppend{j}{x}{\scalarMul[M](c,h)})
+                    =\scalarMul[N](c,F(\tupleAppend{j}{x}{h}))$ by
+                    \auto{multilinear_map_scalar_slot}.
+                Follows by \auto{multilinear_last_slice_properties,
+                    continuous_multilinear_module_operations}.
+            \end{subproof}
+            $S_2=\scalarMul[L_j](c,S_1)$ by
+                \auto{typed_functions_equal_from_agreement}.
+            Follows by \auto{linear_map_scalar}.
+        \end{subproof}
+        Follows by \auto{linear_map_expanded_iff}.
+    \end{subproof}
+
+    $s'(F)\in\reals$ and $s'(F)\realGe 0$ by
+        \obv{multilinear_operator_norm_basic}.
+    Show that for every $h\in\carrier[M]$ we have
+        $r_j(T(h))\realLe\realMul{s'(F)}{p(h)}$.
+    \begin{subproof}
+        Fix $h\in\carrier[M]$.
+        Let $S=\multilinearLastSlice{M}{j}{F}{h}$.
+        $S\in\carrier[L_j]$ and $s_j(S)\realLe\realMul{s'(F)}{p(h)}$ by
+            \obv{multilinear_last_slice_properties}.
+        $r_j(\Psi_j(S))=s_j(S)$ by \auto.
+        Follows by \auto.
+    \end{subproof}
+    $T\in\carrier[B']$ by \auto{bounded_linear_module_carrier_iff}.
+    $r'(T)\realLe s'(F)$ by \obv{operator_norm_bound_iff}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Canonical isometric linear isomorphism between nested operators and multilinear maps]
+\label{iterated_operator_currying_isometric_isomorphism}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $k\in\naturals$.
+    Let $B=\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}$ and
+        $r=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{k}$.
+    Let $L=\ContinuousMultilinearModule{M}{p}{N}{q}{k}$ and
+        $s=\multilinearOperatorNorm{M}{p}{N}{q}{k}$.
+    Let $\Phi=\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}$ and
+        $\Psi=\multilinearToIteratedOperator{M}{p}{N}{q}{k}$.
+    Then
+    \begin{enumerate}
+        \item $\Phi$ is a module isomorphism from $B$ to $L$ over $\RealField$
+        \item $\Psi$ is a module isomorphism from $L$ to $B$ over $\RealField$
+        \item $\Psi\circ\Phi=\identity{\carrier[B]}$
+        \item $\Phi\circ\Psi=\identity{\carrier[L]}$
+        \item for every $T\in\carrier[B]$ we have $s(\Phi(T))=r(T)$
+        \item for every $F\in\carrier[L]$ we have $r(\Psi(F))=s(F)$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $M$ is a left module over $\RealField$ and $N$ is a left module over $\RealField$ by
+        \obv{real_norm_module}.
+    $\RealField$ is a commutative ring and $\RealField$ is a ring and
+        $\carrier[\RealField]=\reals$ by
+        \auto{real_field_ordered,ordered_field_is_field,field_is_commutative_ring,
+            commutative_ring_is_ring,real_field_carrier}.
+
+    Let $C=\{j\in\naturals\mid
+        \text{$\iteratedOperatorToMultilinear{M}{p}{N}{q}{j}$ is a linear map from
+                $\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$ to
+                $\ContinuousMultilinearModule{M}{p}{N}{q}{j}$ over $\RealField$ and
+            $\multilinearToIteratedOperator{M}{p}{N}{q}{j}$ is a linear map from
+                $\ContinuousMultilinearModule{M}{p}{N}{q}{j}$ to
+                $\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$ over $\RealField$ and
+            (for every $T\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}]$ we have
+                $\apply{\multilinearToIteratedOperator{M}{p}{N}{q}{j}}{
+                    \apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{j}}{T}}=T$ and
+                $\apply{\multilinearOperatorNorm{M}{p}{N}{q}{j}}{
+                    \apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{j}}{T}}
+                    =\apply{\iteratedOperatorSpaceNorm{M}{p}{N}{q}{j}}{T}$) and
+            (for every $F\in\carrier[\ContinuousMultilinearModule{M}{p}{N}{q}{j}]$ we have
+                $\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{j}}{
+                    \apply{\multilinearToIteratedOperator{M}{p}{N}{q}{j}}{F}}=F$)}\}$.
+
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Let $B_0=\iteratedOperatorSpaceModule{M}{p}{N}{q}{\emptyset}$ and
+            $r_0=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{\emptyset}$.
+        Let $L_0=\ContinuousMultilinearModule{M}{p}{N}{q}{\emptyset}$ and
+            $s_0=\multilinearOperatorNorm{M}{p}{N}{q}{\emptyset}$.
+        Let $\Phi_0=\iteratedOperatorToMultilinear{M}{p}{N}{q}{\emptyset}$ and
+            $\Psi_0=\multilinearToIteratedOperator{M}{p}{N}{q}{\emptyset}$.
+        $B_0=N$ and $r_0=q$ by \auto{iterated_operator_space_zero}.
+        $\Phi_0=\graphOnDomainOp{\carrier[N]}{v}{\{\emptyset\}\times\{v\}}$ and
+            $\Psi_0=\graphOnDomainOp{\continuousMultilinearMapSet{M}{p}{N}{q}{\emptyset}}{F}{F(\emptyset)}$ by
+            \auto{iterated_operator_currying_zero_equations}.
+        $L_0$ is a left module over $\RealField$ and
+            $\carrier[L_0]=\continuousMultilinearMapSet{M}{p}{N}{q}{\emptyset}$ by
+            \obv{continuous_multilinear_module_is_module,continuous_multilinear_module_carrier}.
+        $\funs{\emptyset}{\carrier[M]}=\{\emptyset\}$ by
+            \obv{empty_domain_function_space}.
+        $\emptyset\in\funs{\emptyset}{\carrier[M]}$ by
+            \auto{empty_domain_function_space,singleton_iff}.
+
+        Show that for every $v\in\carrier[N]$ we have
+            $\{\emptyset\}\times\{v\}\in\carrier[L_0]$ and
+            $s_0(\{\emptyset\}\times\{v\})=q(v)$.
+        \begin{subproof}
+            Fix $v\in\carrier[N]$.
+            Let $F=\{\emptyset\}\times\{v\}$.
+            $F\in\funs{\{\emptyset\}}{\carrier[N]}$ by
+                \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom}.
+            $F$ is a multilinear map from $\emptyset\times\{M\}$ indexed by $\emptyset$
+                to $N$ over $\RealField$ by
+                \auto{empty_multilinear_map_value,times_empty_left}.
+            $q(v)\in\reals$ and $q(v)\realGe 0$ by
+                \auto{real_norm_graph,funs_type_apply,real_norm_nonnegative}.
+            Show that for every $x\in\funs{\emptyset}{\carrier[M]}$ we have
+                $q(F(x))\realLe\realMul{q(v)}{\multilinearProductBound{M}{p}{\emptyset}{x}}$.
+            \begin{subproof}
+                Fix $x\in\funs{\emptyset}{\carrier[M]}$.
+                $x=\emptyset$ by \auto{singleton_iff}.
+                $F(x)=v$ by \auto{constant_graph_application,singleton_iff}.
+                $\multilinearProductBound{M}{p}{\emptyset}{x}=1$ by
+                    \auto{multilinear_product_bound_zero}.
+                Follows by \auto{real_mul_one_right,real_le_reflexive}.
+            \end{subproof}
+            $F$ is a continuous multilinear map of order $\emptyset$ from $M$ with norm $p$
+                to $N$ with norm $q$ by \auto{continuous_multilinear_map}.
+            $F\in\carrier[L_0]$ by \auto{continuous_multilinear_map_set_iff}.
+            $s_0(F)\in\reals$ and $s_0(F)\realLe q(v)$ by
+                \auto{multilinear_operator_norm_basic,multilinear_operator_norm_bound_iff}.
+            $\emptyset\in\multilinearUnitBall{M}{p}{\emptyset}$ by
+                \auto{multilinear_unit_ball,emptyset}.
+            $q(F(\emptyset))\realLe s_0(F)$ by \auto{multilinear_operator_norm_basic}.
+            $F(\emptyset)=v$ by \auto{constant_graph_application,singleton_iff}.
+            Follows by \obv{real_le_antisymmetric}.
+        \end{subproof}
+
+        $\Phi_0\in\funs{\carrier[N]}{\carrier[L_0]}$ and
+            (for every $v\in\carrier[N]$ we have $\Phi_0(v)=\{\emptyset\}\times\{v\}$) by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        For every $F\in\carrier[L_0]$ we have $F(\emptyset)\in\carrier[N]$ by
+            \auto{continuous_multilinear_map_set_iff,continuous_multilinear_map_apply_type}.
+        $\Psi_0\in\funs{\carrier[L_0]}{\carrier[N]}$ and
+            (for every $F\in\carrier[L_0]$ we have $\Psi_0(F)=F(\emptyset)$) by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+
+        Show that $\Phi_0$ is a linear map from $N$ to $L_0$ over $\RealField$.
+        \begin{subproof}
+            $N$ is a magma by \auto{module_is_group,group_is_monoid,monoid_is_magma}.
+            $L_0$ is a magma by \auto{module_is_group,group_is_monoid,monoid_is_magma}.
+            Show that for all $u,v\in\carrier[N]$ we have
+                $\Phi_0(\vectorAdd[N](u,v))=\vectorAdd[L_0](\Phi_0(u),\Phi_0(v))$.
+            \begin{subproof}
+                Fix $u,v\in\carrier[N]$.
+                $\vectorAdd[N](u,v)\in\carrier[N]$ and
+                    $\Phi_0(u),\Phi_0(v),\Phi_0(\vectorAdd[N](u,v)),
+                        \vectorAdd[L_0](\Phi_0(u),\Phi_0(v))\in\carrier[L_0]$ by
+                    \auto{magma_welldef,funs_type_apply}.
+                $\Phi_0(\vectorAdd[N](u,v)),\vectorAdd[L_0](\Phi_0(u),\Phi_0(v))
+                    \in\funs{\funs{\emptyset}{\carrier[M]}}{\carrier[N]}$ by
+                    \auto{continuous_multilinear_map_set_iff,continuous_multilinear_map_data}.
+                Show that for every $x\in\funs{\emptyset}{\carrier[M]}$ we have
+                    $\apply{\Phi_0(\vectorAdd[N](u,v))}{x}
+                        =\apply{\vectorAdd[L_0](\Phi_0(u),\Phi_0(v))}{x}$.
+                \begin{subproof}
+                    Fix $x\in\funs{\emptyset}{\carrier[M]}$.
+                    $x=\emptyset$ by \auto{singleton_iff}.
+                    $\apply{\vectorAdd[L_0](\Phi_0(u),\Phi_0(v))}{x}
+                        =\vectorAdd[N](\apply{\Phi_0(u)}{x},\apply{\Phi_0(v)}{x})$ by
+                        \auto{continuous_multilinear_module_operations}.
+                    Follows by \auto{constant_graph_application,singleton_iff}.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            Show that for all $a,v$ such that $a\in\carrier[\RealField]$ and $v\in\carrier[N]$
+                we have $\Phi_0(\scalarMul[N](a,v))=\scalarMul[L_0](a,\Phi_0(v))$.
+            \begin{subproof}
+                Fix $a,v$.
+                Assume $a\in\carrier[\RealField]$ and $v\in\carrier[N]$.
+                $\scalarMul[N](a,v)\in\carrier[N]$ and
+                    $\Phi_0(v),\Phi_0(\scalarMul[N](a,v)),\scalarMul[L_0](a,\Phi_0(v))\in\carrier[L_0]$
+                    by \auto{module_scalar_type,funs_type_apply}.
+                $\Phi_0(\scalarMul[N](a,v)),\scalarMul[L_0](a,\Phi_0(v))
+                    \in\funs{\funs{\emptyset}{\carrier[M]}}{\carrier[N]}$ by
+                    \auto{continuous_multilinear_map_set_iff,continuous_multilinear_map_data}.
+                Show that for every $x\in\funs{\emptyset}{\carrier[M]}$ we have
+                    $\apply{\Phi_0(\scalarMul[N](a,v))}{x}
+                        =\apply{\scalarMul[L_0](a,\Phi_0(v))}{x}$.
+                \begin{subproof}
+                    Fix $x\in\funs{\emptyset}{\carrier[M]}$.
+                    $x=\emptyset$ by \auto{singleton_iff}.
+                    $\apply{\scalarMul[L_0](a,\Phi_0(v))}{x}
+                        =\scalarMul[N](a,\apply{\Phi_0(v)}{x})$ by
+                        \auto{continuous_multilinear_module_operations}.
+                    Follows by \auto{constant_graph_application,singleton_iff}.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            Follows by \auto{linear_map_expanded_iff}.
+        \end{subproof}
+
+        Show that $\Psi_0$ is a linear map from $L_0$ to $N$ over $\RealField$.
+        \begin{subproof}
+            $L_0$ is a magma by \auto{module_is_group,group_is_monoid,monoid_is_magma}.
+            Show that for all $F,G\in\carrier[L_0]$ we have
+                $\Psi_0(\vectorAdd[L_0](F,G))=\vectorAdd[N](\Psi_0(F),\Psi_0(G))$.
+            \begin{subproof}
+                Fix $F,G\in\carrier[L_0]$.
+                $\vectorAdd[L_0](F,G)\in\carrier[L_0]$ by \obv{magma_welldef}.
+                Follows by \auto{continuous_multilinear_module_operations}.
+            \end{subproof}
+            Show that for all $a,F$ such that $a\in\carrier[\RealField]$ and $F\in\carrier[L_0]$
+                we have $\Psi_0(\scalarMul[L_0](a,F))=\scalarMul[N](a,\Psi_0(F))$.
+            \begin{subproof}
+                Fix $a,F$.
+                Assume $a\in\carrier[\RealField]$ and $F\in\carrier[L_0]$.
+                $\scalarMul[L_0](a,F)\in\carrier[L_0]$ by \obv{module_scalar_type}.
+                Follows by \auto{continuous_multilinear_module_operations}.
+            \end{subproof}
+            Follows by \auto{linear_map_expanded_iff}.
+        \end{subproof}
+
+        Show that for every $v\in\carrier[N]$ we have $\Psi_0(\Phi_0(v))=v$.
+        \begin{subproof}
+            Fix $v\in\carrier[N]$.
+            $\Phi_0(v)\in\carrier[L_0]$ by \obv{funs_type_apply}.
+            Follows by \auto{constant_graph_application,singleton_iff}.
+        \end{subproof}
+
+        Show that for every $F\in\carrier[L_0]$ we have $\Phi_0(\Psi_0(F))=F$.
+        \begin{subproof}
+            Fix $F\in\carrier[L_0]$.
+            $\Psi_0(F)\in\carrier[N]$ and $\Phi_0(\Psi_0(F))\in\carrier[L_0]$ by
+                \obv{funs_type_apply}.
+            $F,\Phi_0(\Psi_0(F))\in\funs{\funs{\emptyset}{\carrier[M]}}{\carrier[N]}$ by
+                \auto{continuous_multilinear_map_set_iff,continuous_multilinear_map_data}.
+            Show that for every $x\in\funs{\emptyset}{\carrier[M]}$ we have
+                $\apply{\Phi_0(\Psi_0(F))}{x}=F(x)$.
+            \begin{subproof}
+                Fix $x\in\funs{\emptyset}{\carrier[M]}$.
+                $x=\emptyset$ by \auto{singleton_iff}.
+                Follows by \auto{constant_graph_application,singleton_iff}.
+            \end{subproof}
+            Follows by \auto{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $j\in C$ we have $\suc{j}\in C$.
+    \begin{subproof}
+        Fix $j\in C$.
+        $j\in\naturals$ and $\suc{j}\in\naturals$ by \auto{omega_successor}.
+        Let $B_j=\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$ and
+            $r_j=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{j}$.
+        Let $B'=\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{j}}$ and
+            $r'=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{\suc{j}}$.
+        Let $L_j=\ContinuousMultilinearModule{M}{p}{N}{q}{j}$ and
+            $s_j=\multilinearOperatorNorm{M}{p}{N}{q}{j}$.
+        Let $L'=\ContinuousMultilinearModule{M}{p}{N}{q}{\suc{j}}$ and
+            $s'=\multilinearOperatorNorm{M}{p}{N}{q}{\suc{j}}$.
+        Let $\Phi_j=\iteratedOperatorToMultilinear{M}{p}{N}{q}{j}$ and
+            $\Phi'=\iteratedOperatorToMultilinear{M}{p}{N}{q}{\suc{j}}$.
+        Let $\Psi_j=\multilinearToIteratedOperator{M}{p}{N}{q}{j}$ and
+            $\Psi'=\multilinearToIteratedOperator{M}{p}{N}{q}{\suc{j}}$.
+
+        $B_j$ is a left module over $\RealField$ and $r_j$ is a norm on $B_j$ and
+            $B'=\BoundedLinearModule{M}{p}{B_j}{r_j}$ and
+            $r'=\operatorNorm{M}{p}{B_j}{r_j}$ by
+            \auto{iterated_operator_space_norm_and_successor}.
+        $B'$ is a left module over $\RealField$ and $r'$ is a norm on $B'$ by
+            \auto{iterated_operator_space_norm_and_successor}.
+        $L_j$ is a left module over $\RealField$ and $s_j$ is a norm on $L_j$ and
+            $L'$ is a left module over $\RealField$ and $s'$ is a norm on $L'$ by
+            \obv{continuous_multilinear_module_is_module,multilinear_operator_norm_is_norm}.
+        $\carrier[L_j]=\continuousMultilinearMapSet{M}{p}{N}{q}{j}$ and
+            $\carrier[L']=\continuousMultilinearMapSet{M}{p}{N}{q}{\suc{j}}$ by
+            \obv{continuous_multilinear_module_carrier}.
+
+        $\Phi_j$ is a linear map from $B_j$ to $L_j$ over $\RealField$ and
+            $\Psi_j$ is a linear map from $L_j$ to $B_j$ over $\RealField$ and
+            (for every $S\in\carrier[B_j]$ we have $\Psi_j(\Phi_j(S))=S$ and
+                $s_j(\Phi_j(S))=r_j(S)$) and
+            (for every $G\in\carrier[L_j]$ we have $\Phi_j(\Psi_j(G))=G$) by \auto.
+        For every $G\in\carrier[L_j]$ we have $r_j(\Psi_j(G))=s_j(G)$ by
+            \auto{linear_map_apply_type}.
+        $\Phi'=\graphOnDomainOp{
+                \carrier[B']}{T}{\graphOnDomainOp{\tuples{\carrier[M]}{\suc{j}}}{y}{\apply{\apply{\Phi_j}{T(y(j))}}{\tuplePrefix{y}{j}}}}$ and
+            $\Psi'=\graphOnDomainOp{
+                \carrier[L']}{F}{\graphOnDomainOp{\carrier[M]}{h}{\apply{\Psi_j}{\multilinearLastSlice{M}{j}{F}{h}}}}$ by
+            \auto{iterated_operator_currying_successor_equations}.
+
+        For every $T\in\carrier[B']$ we have
+            $\apply{\Phi'}{T}\in\carrier[L']$ and
+            (for every $y\in\tuples{\carrier[M]}{\suc{j}}$ we have
+                $\apply{\Phi'(T)}{y}=\apply{\Phi_j(T(y(j)))}{\tuplePrefix{y}{j}}$) and
+            $s'(\Phi'(T))\realLe r'(T)$ by \auto{uncurrying_successor_norm_bound}.
+
+        For every $F\in\carrier[L']$ we have
+            $\apply{\Psi'}{F}\in\carrier[B']$ and
+            (for every $h\in\carrier[M]$ we have
+                $\apply{\Psi'(F)}{h}=\Psi_j(\multilinearLastSlice{M}{j}{F}{h})$) and
+            $r'(\Psi'(F))\realLe s'(F)$ by \auto{currying_successor_norm_bound}.
+
+        For every $T\in\carrier[B']$ we have
+            $\graphOnDomainOp{\tuples{\carrier[M]}{\suc{j}}}{y}{\apply{\apply{\Phi_j}{T(y(j))}}{\tuplePrefix{y}{j}}}\in\carrier[L']$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\Phi'\in\funs{\carrier[B']}{\carrier[L']}$ by \auto{logical_graph_on_domain_type}.
+        For every $F\in\carrier[L']$ we have
+            $\graphOnDomainOp{\carrier[M]}{h}{\apply{\Psi_j}{\multilinearLastSlice{M}{j}{F}{h}}}\in\carrier[B']$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\Psi'\in\funs{\carrier[L']}{\carrier[B']}$ by \auto{logical_graph_on_domain_type}.
+
+        Show that for every $T\in\carrier[B']$ we have $\Psi'(\Phi'(T))=T$ and
+            $s'(\Phi'(T))=r'(T)$.
+        \begin{subproof}
+            Fix $T\in\carrier[B']$.
+            Let $F=\Phi'(T)$.
+            $F\in\carrier[L']$ and $s'(F)\realLe r'(T)$ by \auto.
+            $\Psi'(F)\in\carrier[B']$ and $r'(\Psi'(F))\realLe s'(F)$ by \auto.
+            $T,\Psi'(F)\in\funs{\carrier[M]}{\carrier[B_j]}$ by
+                \auto{bounded_linear_module_carrier_iff,linear_map_type}.
+            Show that for every $h\in\carrier[M]$ we have $\apply{\Psi'(F)}{h}=T(h)$.
+            \begin{subproof}
+                Fix $h\in\carrier[M]$.
+                Let $S=\multilinearLastSlice{M}{j}{F}{h}$.
+                $T(h)\in\carrier[B_j]$ and $\Phi_j(T(h))\in\carrier[L_j]$ by
+                    \auto{funs_type_apply,linear_map_apply_type}.
+                $S\in\carrier[L_j]$ by \obv{multilinear_last_slice_properties}.
+                $S,\Phi_j(T(h))\in\funs{\tuples{\carrier[M]}{j}}{\carrier[N]}$ by
+                    \auto{continuous_multilinear_map_set_iff,continuous_multilinear_map_data}.
+                Show that for every $x\in\tuples{\carrier[M]}{j}$ we have
+                    $S(x)=\apply{\Phi_j(T(h))}{x}$.
+                \begin{subproof}
+                    Fix $x\in\tuples{\carrier[M]}{j}$.
+                    $\tupleAppend{j}{x}{h}\in\tuples{\carrier[M]}{\suc{j}}$ and
+                        $\apply{\tupleAppend{j}{x}{h}}{j}=h$ and
+                        $\restrl{\tupleAppend{j}{x}{h}}{j}=x$ by \obv{tuple_append_type}.
+                    $S(x)=F(\tupleAppend{j}{x}{h})=\apply{\Phi_j(T(h))}{x}$ by
+                        \auto{multilinear_last_slice_properties}.
+                    Follows by \auto.
+                \end{subproof}
+                $S=\Phi_j(T(h))$ by \auto{typed_functions_equal_from_agreement}.
+                $\apply{\Psi'(F)}{h}=\Psi_j(S)=\Psi_j(\Phi_j(T(h)))=T(h)$ by \auto.
+                Follows by \auto.
+            \end{subproof}
+            $\Psi'(F)=T$ by \auto{typed_functions_equal_from_agreement}.
+            $r'(T)\realLe s'(F)$ by \auto.
+            $r'(T),s'(F)\in\reals$ by \auto{real_norm_graph,funs_type_apply}.
+            $s'(F)=r'(T)$ by \obv{real_le_antisymmetric}.
+            Follows by \auto.
+        \end{subproof}
+
+        Show that for every $F\in\carrier[L']$ we have $\Phi'(\Psi'(F))=F$.
+        \begin{subproof}
+            Fix $F\in\carrier[L']$.
+            Let $T=\Psi'(F)$.
+            $T\in\carrier[B']$ and $\Phi'(T)\in\carrier[L']$ by \auto.
+            $F,\Phi'(T)\in\funs{\tuples{\carrier[M]}{\suc{j}}}{\carrier[N]}$ by
+                \auto{continuous_multilinear_map_set_iff,continuous_multilinear_map_data}.
+            Show that for every $y\in\tuples{\carrier[M]}{\suc{j}}$ we have
+                $\apply{\Phi'(T)}{y}=F(y)$.
+            \begin{subproof}
+                Fix $y\in\tuples{\carrier[M]}{\suc{j}}$.
+                Let $x=\tuplePrefix{y}{j}$ and $h=y(j)$.
+                $x\in\tuples{\carrier[M]}{j}$ and $h\in\carrier[M]$ and
+                    $y=\tupleAppend{j}{x}{h}$ by \obv{tuple_split_eq_append}.
+                Let $S=\multilinearLastSlice{M}{j}{F}{h}$.
+                $S\in\carrier[L_j]$ and $S(x)=F(y)$ by
+                    \auto{multilinear_last_slice_properties}.
+                $T(h)=\Psi_j(S)$ by \auto.
+                $\Phi_j(T(h))=\Phi_j(\Psi_j(S))=S$ by \auto.
+                $\apply{\Phi'(T)}{y}=\apply{\Phi_j(T(h))}{x}=S(x)=F(y)$ by \auto.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{typed_functions_equal_from_agreement}.
+        \end{subproof}
+
+        Show that $\Phi'$ is a linear map from $B'$ to $L'$ over $\RealField$.
+        \begin{subproof}
+            $B'$ is a magma and $L'$ is a magma by
+                \auto{module_is_group,group_is_monoid,monoid_is_magma}.
+            Show that for all $T_1,T_2\in\carrier[B']$ we have
+                $\Phi'(\vectorAdd[B'](T_1,T_2))=\vectorAdd[L'](\Phi'(T_1),\Phi'(T_2))$.
+            \begin{subproof}
+                Fix $T_1,T_2\in\carrier[B']$.
+                $\vectorAdd[B'](T_1,T_2)\in\carrier[B']$ and
+                    $\Phi'(T_1),\Phi'(T_2),\Phi'(\vectorAdd[B'](T_1,T_2)),
+                        \vectorAdd[L'](\Phi'(T_1),\Phi'(T_2))\in\carrier[L']$ by
+                    \auto{magma_welldef,funs_type_apply}.
+                $\Phi'(\vectorAdd[B'](T_1,T_2)),\vectorAdd[L'](\Phi'(T_1),\Phi'(T_2))
+                    \in\funs{\tuples{\carrier[M]}{\suc{j}}}{\carrier[N]}$ by
+                    \auto{continuous_multilinear_map_set_iff,continuous_multilinear_map_data}.
+                Show that for every $y\in\tuples{\carrier[M]}{\suc{j}}$ we have
+                    $\apply{\Phi'(\vectorAdd[B'](T_1,T_2))}{y}
+                        =\apply{\vectorAdd[L'](\Phi'(T_1),\Phi'(T_2))}{y}$.
+                \begin{subproof}
+                    Fix $y\in\tuples{\carrier[M]}{\suc{j}}$.
+                    Let $x=\tuplePrefix{y}{j}$ and $h=y(j)$.
+                    $x\in\tuples{\carrier[M]}{j}$ and $h\in\carrier[M]$ by
+                        \obv{tuple_split_eq_append}.
+                    $T_1(h),T_2(h)\in\carrier[B_j]$ and
+                        $\Phi_j(T_1(h)),\Phi_j(T_2(h))\in\carrier[L_j]$ by
+                        \auto{bounded_linear_module_apply_carrier,linear_map_apply_type}.
+                    $\apply{\vectorAdd[B'](T_1,T_2)}{h}=\vectorAdd[B_j](T_1(h),T_2(h))$ by
+                        \auto{bounded_linear_module_add_apply}.
+                    $\Phi_j(\vectorAdd[B_j](T_1(h),T_2(h)))
+                        =\vectorAdd[L_j](\Phi_j(T_1(h)),\Phi_j(T_2(h)))$ by
+                        \obv{linear_map_addition}.
+                    Follows by \auto{continuous_multilinear_module_operations}.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            Show that for all $c,T$ such that $c\in\carrier[\RealField]$ and $T\in\carrier[B']$
+                we have $\Phi'(\scalarMul[B'](c,T))=\scalarMul[L'](c,\Phi'(T))$.
+            \begin{subproof}
+                Fix $c,T$.
+                Assume $c\in\carrier[\RealField]$ and $T\in\carrier[B']$.
+                $\scalarMul[B'](c,T)\in\carrier[B']$ and
+                    $\Phi'(T),\Phi'(\scalarMul[B'](c,T)),\scalarMul[L'](c,\Phi'(T))\in\carrier[L']$
+                    by \auto{module_scalar_type,funs_type_apply}.
+                $\Phi'(\scalarMul[B'](c,T)),\scalarMul[L'](c,\Phi'(T))
+                    \in\funs{\tuples{\carrier[M]}{\suc{j}}}{\carrier[N]}$ by
+                    \auto{continuous_multilinear_map_set_iff,continuous_multilinear_map_data}.
+                Show that for every $y\in\tuples{\carrier[M]}{\suc{j}}$ we have
+                    $\apply{\Phi'(\scalarMul[B'](c,T))}{y}
+                        =\apply{\scalarMul[L'](c,\Phi'(T))}{y}$.
+                \begin{subproof}
+                    Fix $y\in\tuples{\carrier[M]}{\suc{j}}$.
+                    Let $x=\tuplePrefix{y}{j}$ and $h=y(j)$.
+                    $x\in\tuples{\carrier[M]}{j}$ and $h\in\carrier[M]$ by
+                        \obv{tuple_split_eq_append}.
+                    $T(h)\in\carrier[B_j]$ and $\Phi_j(T(h))\in\carrier[L_j]$ by
+                        \auto{bounded_linear_module_apply_carrier,linear_map_apply_type}.
+                    $\apply{\scalarMul[B'](c,T)}{h}=\scalarMul[B_j](c,T(h))$ by
+                        \auto{bounded_linear_module_scale_apply}.
+                    $\Phi_j(\scalarMul[B_j](c,T(h)))=\scalarMul[L_j](c,\Phi_j(T(h)))$ by
+                        \obv{linear_map_scalar}.
+                    Follows by \auto{continuous_multilinear_module_operations}.
+                \end{subproof}
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            Follows by \auto{linear_map_expanded_iff}.
+        \end{subproof}
+
+        Show that $\Psi'$ is a linear map from $L'$ to $B'$ over $\RealField$.
+        \begin{subproof}
+            $B'$ is a magma and $L'$ is a magma by
+                \auto{module_is_group,group_is_monoid,monoid_is_magma}.
+            Show that for all $F_1,F_2\in\carrier[L']$ we have
+                $\Psi'(\vectorAdd[L'](F_1,F_2))=\vectorAdd[B'](\Psi'(F_1),\Psi'(F_2))$.
+            \begin{subproof}
+                Fix $F_1,F_2\in\carrier[L']$.
+                $\Psi'(F_1),\Psi'(F_2)\in\carrier[B']$ by \obv{funs_type_apply}.
+                $\vectorAdd[B'](\Psi'(F_1),\Psi'(F_2))\in\carrier[B']$ by \obv{magma_welldef}.
+                $\Phi'(\vectorAdd[B'](\Psi'(F_1),\Psi'(F_2)))
+                    =\vectorAdd[L'](\Phi'(\Psi'(F_1)),\Phi'(\Psi'(F_2)))
+                    =\vectorAdd[L'](F_1,F_2)$ by \auto{linear_map_addition}.
+                Follows by \auto.
+            \end{subproof}
+            Show that for all $c,F$ such that $c\in\carrier[\RealField]$ and $F\in\carrier[L']$
+                we have $\Psi'(\scalarMul[L'](c,F))=\scalarMul[B'](c,\Psi'(F))$.
+            \begin{subproof}
+                Fix $c,F$.
+                Assume $c\in\carrier[\RealField]$ and $F\in\carrier[L']$.
+                $\Psi'(F)\in\carrier[B']$ by \obv{funs_type_apply}.
+                $\scalarMul[B'](c,\Psi'(F))\in\carrier[B']$ by \obv{module_scalar_type}.
+                $\Phi'(\scalarMul[B'](c,\Psi'(F)))
+                    =\scalarMul[L'](c,\Phi'(\Psi'(F)))
+                    =\scalarMul[L'](c,F)$ by \auto{linear_map_scalar}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{linear_map_expanded_iff}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    $C$ is an inductive set by \obv{inductive_set}.
+    $k\in C$ by \obv{omega_minimal}.
+    $\Phi$ is a linear map from $B$ to $L$ over $\RealField$ and
+        $\Psi$ is a linear map from $L$ to $B$ over $\RealField$ and
+        (for every $T\in\carrier[B]$ we have $\Psi(\Phi(T))=T$ and $s(\Phi(T))=r(T)$) and
+        (for every $F\in\carrier[L]$ we have $\Phi(\Psi(F))=F$) by \auto.
+    $\Phi\in\funs{\carrier[B]}{\carrier[L]}$ and
+        $\Psi\in\funs{\carrier[L]}{\carrier[B]}$ by \obv{linear_map_type}.
+    For every $F\in\carrier[L]$ we have $r(\Psi(F))=s(F)$ by
+        \auto{funs_type_apply}.
+
+    $\Psi\circ\Phi\in\funs{\carrier[B]}{\carrier[B]}$ and
+        $\identity{\carrier[B]}\in\funs{\carrier[B]}{\carrier[B]}$ and
+        $\Phi\circ\Psi\in\funs{\carrier[L]}{\carrier[L]}$ and
+        $\identity{\carrier[L]}\in\funs{\carrier[L]}{\carrier[L]}$ by
+        \obv{funs_circ,id_elem_funs}.
+    For every $T\in\carrier[B]$ we have $\apply{\Psi\circ\Phi}{T}=\apply{\identity{\carrier[B]}}{T}$
+        by \auto{circ_apply,funs_is_function,funs,funs_ran,id_apply}.
+    For every $F\in\carrier[L]$ we have $\apply{\Phi\circ\Psi}{F}=\apply{\identity{\carrier[L]}}{F}$
+        by \auto{circ_apply,funs_is_function,funs,funs_ran,id_apply}.
+    $\Psi\circ\Phi=\identity{\carrier[B]}$ and $\Phi\circ\Psi=\identity{\carrier[L]}$ by
+        \auto{typed_functions_equal_from_agreement}.
+
+    Show that $\Phi\in\bijections{\carrier[B]}{\carrier[L]}$ and
+        $\Psi\in\bijections{\carrier[L]}{\carrier[B]}$.
+    \begin{subproof}
+        Show that $\Phi$ is injective and $\Phi\in\surj{\carrier[B]}{\carrier[L]}$.
+        \begin{subproof}
+            Show that for all $T_1,T_2\in\carrier[B]$ such that $\Phi(T_1)=\Phi(T_2)$ we have
+                $T_1=T_2$.
+            \begin{subproof}
+                Fix $T_1,T_2\in\carrier[B]$.
+                Assume $\Phi(T_1)=\Phi(T_2)$.
+                $T_1=\Psi(\Phi(T_1))=\Psi(\Phi(T_2))=T_2$ by \auto.
+                Follows.
+            \end{subproof}
+            $\Phi$ is injective by \auto{injective_function,funs_elim}.
+            For every $F\in\carrier[L]$ we have $\Psi(F)\in\carrier[B]$ and $\Phi(\Psi(F))=F$ by
+                \auto{funs_type_apply}.
+            Follows by \auto{surj}.
+        \end{subproof}
+        Show that $\Psi$ is injective and $\Psi\in\surj{\carrier[L]}{\carrier[B]}$.
+        \begin{subproof}
+            Show that for all $F_1,F_2\in\carrier[L]$ such that $\Psi(F_1)=\Psi(F_2)$ we have
+                $F_1=F_2$.
+            \begin{subproof}
+                Fix $F_1,F_2\in\carrier[L]$.
+                Assume $\Psi(F_1)=\Psi(F_2)$.
+                $F_1=\Phi(\Psi(F_1))=\Phi(\Psi(F_2))=F_2$ by \auto.
+                Follows.
+            \end{subproof}
+            $\Psi$ is injective by \auto{injective_function,funs_elim}.
+            For every $T\in\carrier[B]$ we have $\Phi(T)\in\carrier[L]$ and $\Psi(\Phi(T))=T$ by
+                \auto{funs_type_apply}.
+            Follows by \auto{surj}.
+        \end{subproof}
+        Follows by \obv{bijections}.
+    \end{subproof}
+    Follows by \auto{module_isomorphism}.
+\end{proof}
+
+\begin{corollary}[Bundled isometric linear isomorphism for real normed spaces]
+\label{real_normed_space_currying_isometric_isomorphism}
+    Let $E$ be a real normed space.
+    Let $F$ be a real normed space.
+    Let $k\in\naturals$.
+    Let $\Phi=\iteratedOperatorToMultilinear{E}{\norm[E]}{F}{\norm[F]}{k}$.
+    Then
+    \begin{enumerate}
+        \item $\Phi$ is a module isomorphism from $\IteratedOperatorSpace{E}{F}{k}$ to $\ContinuousMultilinearSpace{E}{F}{k}$ over $\RealField$
+        \item $\multilinearToIteratedOperator{E}{\norm[E]}{F}{\norm[F]}{k}$ is a module isomorphism from $\ContinuousMultilinearSpace{E}{F}{k}$ to $\IteratedOperatorSpace{E}{F}{k}$ over $\RealField$
+        \item $\multilinearToIteratedOperator{E}{\norm[E]}{F}{\norm[F]}{k}\circ\Phi=\identity{\carrier[\IteratedOperatorSpace{E}{F}{k}]}$
+        \item $\Phi\circ\multilinearToIteratedOperator{E}{\norm[E]}{F}{\norm[F]}{k}=\identity{\carrier[\ContinuousMultilinearSpace{E}{F}{k}]}$
+        \item for every $T\in\carrier[\IteratedOperatorSpace{E}{F}{k}]$ we have $\normValue{\ContinuousMultilinearSpace{E}{F}{k}}{\Phi(T)}=\normValue{\IteratedOperatorSpace{E}{F}{k}}{T}$
+        \item for every $A\in\carrier[\ContinuousMultilinearSpace{E}{F}{k}]$ we have $\normValue{\IteratedOperatorSpace{E}{F}{k}}{\apply{\multilinearToIteratedOperator{E}{\norm[E]}{F}{\norm[F]}{k}}{A}}=\normValue{\ContinuousMultilinearSpace{E}{F}{k}}{A}$
+        \item for all $T,x$ such that $T\in\carrier[\IteratedOperatorSpace{E}{F}{k}]$ and $x\in\tuples{\carrier[E]}{k}$ we have
+            $\normValue{F}{\apply{\Phi(T)}{x}}
+                \realLe\realMul{\normValue{\IteratedOperatorSpace{E}{F}{k}}{T}}{\multilinearProductBound{E}{\norm[E]}{k}{x}}$
+    \end{enumerate}.
+\end{corollary}
+\begin{proof}
+    Let $B=\IteratedOperatorSpace{E}{F}{k}$.
+    Let $L=\ContinuousMultilinearSpace{E}{F}{k}$.
+    Let $\Psi=\multilinearToIteratedOperator{E}{\norm[E]}{F}{\norm[F]}{k}$.
+    $\norm[E]$ is a norm on $E$ and $\norm[F]$ is a norm on $F$ by
+        \obv{real_normed_space_is_norm}.
+    Let $B_0=\iteratedOperatorSpaceModule{E}{\norm[E]}{F}{\norm[F]}{k}$ and
+        $r_0=\iteratedOperatorSpaceNorm{E}{\norm[E]}{F}{\norm[F]}{k}$.
+    Let $L_0=\ContinuousMultilinearModule{E}{\norm[E]}{F}{\norm[F]}{k}$ and
+        $s_0=\multilinearOperatorNorm{E}{\norm[E]}{F}{\norm[F]}{k}$.
+    $\carrier[B]=\carrier[B_0]$ and $\mul[B]=\mul[B_0]$ and $\scalarMul[B]=\scalarMul[B_0]$ and
+        $\norm[B]=r_0$ by \auto{iterated_operator_space,real_normed_space_on_fields}.
+    $\carrier[L]=\carrier[L_0]$ and $\mul[L]=\mul[L_0]$ and $\scalarMul[L]=\scalarMul[L_0]$ and
+        $\norm[L]=s_0$ by \auto{continuous_multilinear_space,real_normed_space_on_fields}.
+    $B$ is a real normed space and $L$ is a real normed space by
+        \obv{iterated_operator_space_is_normed_space,continuous_multilinear_space_is_normed_space}.
+    $B$ is a left module over $\RealField$ and $L$ is a left module over $\RealField$ by
+        \obv{real_normed_space_is_left_module}.
+    $\Phi$ is a module isomorphism from $B_0$ to $L_0$ over $\RealField$ and
+        $\Psi$ is a module isomorphism from $L_0$ to $B_0$ over $\RealField$ and
+        $\Psi\circ\Phi=\identity{\carrier[B_0]}$ and
+        $\Phi\circ\Psi=\identity{\carrier[L_0]}$ and
+        (for every $T\in\carrier[B_0]$ we have $s_0(\Phi(T))=r_0(T)$) and
+        (for every $A\in\carrier[L_0]$ we have $r_0(\Psi(A))=s_0(A)$) by
+        \obv{iterated_operator_currying_isometric_isomorphism}.
+    $\Phi$ is a linear map from $B$ to $L$ over $\RealField$ and
+        $\Psi$ is a linear map from $L$ to $B$ over $\RealField$ by
+        \auto{module_isomorphism_is_linear_map,linear_map_expanded_iff}.
+    $\Phi$ is a module isomorphism from $B$ to $L$ over $\RealField$ and
+        $\Psi$ is a module isomorphism from $L$ to $B$ over $\RealField$ by
+        \auto{module_isomorphism,module_isomorphism_is_bijection}.
+    Show that for all $T,x$ such that $T\in\carrier[B]$ and $x\in\tuples{\carrier[E]}{k}$ we have
+        $\normValue{F}{\apply{\Phi(T)}{x}}
+            \realLe\realMul{\normValue{B}{T}}{\multilinearProductBound{E}{\norm[E]}{k}{x}}$.
+    \begin{subproof}
+        Fix $T,x$.
+        Assume $T\in\carrier[B]$ and $x\in\tuples{\carrier[E]}{k}$.
+        $\Phi(T)\in\carrier[L_0]$ by \auto{module_isomorphism_is_linear_map,linear_map_apply_type}.
+        $\apply{\norm[F]}{\apply{\Phi(T)}{x}}\realLe\realMul{s_0(\Phi(T))}{\multilinearProductBound{E}{\norm[E]}{k}{x}}$
+            by \obv{multilinear_operator_norm_evaluation_bound}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsubsection{Evaluation of nested operators on a fixed tuple and order shift}
+
+\begin{definition}\label{iterated_operator_tuple_eval}
+    % @doc bounded linear evaluation map sending an order-`k` nested operator `T` to `Phi_k(T)(v)`
+    % @render \mathrm{ev}_{#5,#6}
+    % @hide M p N q
+    $\iteratedOperatorTupleEval{M}{p}{N}{q}{k}{v}
+        =\graphOnDomainOp{
+            \carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}]}{T}{\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}}{T}}{v}}$.
+\end{definition}
+
+\begin{proposition}\label{iterated_operator_tuple_eval_bounded_linear}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $k\in\naturals$.
+    Let $v\in\tuples{\carrier[M]}{k}$.
+    Let $B=\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}$ and
+        $r=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{k}$.
+    Let $E=\iteratedOperatorTupleEval{M}{p}{N}{q}{k}{v}$.
+    Then
+    \begin{enumerate}
+        \item $E\in\funs{\carrier[B]}{\carrier[N]}$
+        \item for every $T\in\carrier[B]$ we have
+            $E(T)=\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}}{T}}{v}$
+        \item $E$ is a linear map from $B$ to $N$ over $\RealField$
+        \item $E\in\boundedLinearMapSet{\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}}
+            {\iteratedOperatorSpaceNorm{M}{p}{N}{q}{k}}{N}{q}$
+        \item for every $T\in\carrier[B]$ we have
+            $q(E(T))\realLe\realMul{\multilinearProductBound{M}{p}{k}{v}}{r(T)}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Let $L=\ContinuousMultilinearModule{M}{p}{N}{q}{k}$ and
+        $s=\multilinearOperatorNorm{M}{p}{N}{q}{k}$.
+    Let $\Phi=\iteratedOperatorToMultilinear{M}{p}{N}{q}{k}$.
+    $B$ is a left module over $\RealField$ and $r$ is a norm on $B$ by
+        \obv{iterated_operator_space_norm_and_successor}.
+    $N$ is a left module over $\RealField$ and $\RealField$ is a ring and
+        $\carrier[\RealField]=\reals$ by
+        \auto{real_norm_module,module_scalar_ring,real_field_carrier}.
+    $\Phi$ is a module isomorphism from $B$ to $L$ over $\RealField$ and
+        for every $T\in\carrier[B]$ we have $s(\Phi(T))=r(T)$ by
+        \obv{iterated_operator_currying_isometric_isomorphism}.
+    $\Phi$ is a linear map from $B$ to $L$ over $\RealField$ by
+        \obv{module_isomorphism_is_linear_map}.
+    For every $T\in\carrier[B]$ we have $\Phi(T)\in\carrier[L]$ and
+        $\apply{\Phi(T)}{v}\in\carrier[N]$ by
+        \auto{linear_map_apply_type,continuous_multilinear_module_carrier,
+            continuous_multilinear_map_set_iff,continuous_multilinear_map_apply_type}.
+    $E\in\funs{\carrier[B]}{\carrier[N]}$ and
+        for every $T\in\carrier[B]$ we have $E(T)=\apply{\Phi(T)}{v}$ by
+        \auto{iterated_operator_tuple_eval,logical_graph_on_domain_type,
+            logical_graph_on_domain_apply}.
+    Show that $E$ is a linear map from $B$ to $N$ over $\RealField$.
+    \begin{subproof}
+        $B$ is a magma by \auto{module_is_group,group_is_monoid,monoid_is_magma}.
+        Show that for all $T_1,T_2\in\carrier[B]$ we have
+            $E(\vectorAdd[B](T_1,T_2))=\vectorAdd[N](E(T_1),E(T_2))$.
+        \begin{subproof}
+            Fix $T_1,T_2\in\carrier[B]$.
+            $\vectorAdd[B](T_1,T_2)\in\carrier[B]$ by \obv{magma_welldef}.
+            $\Phi(\vectorAdd[B](T_1,T_2))=\vectorAdd[L](\Phi(T_1),\Phi(T_2))$ by
+                \obv{linear_map_addition}.
+            Follows by \auto{continuous_multilinear_module_operations}.
+        \end{subproof}
+        Show that for all $a,T$ such that $a\in\carrier[\RealField]$ and $T\in\carrier[B]$
+            we have $E(\scalarMul[B](a,T))=\scalarMul[N](a,E(T))$.
+        \begin{subproof}
+            Fix $a,T$.
+            Assume $a\in\carrier[\RealField]$ and $T\in\carrier[B]$.
+            $\scalarMul[B](a,T)\in\carrier[B]$ by \obv{module_scalar_type}.
+            $\Phi(\scalarMul[B](a,T))=\scalarMul[L](a,\Phi(T))$ by \obv{linear_map_scalar}.
+            Follows by \auto{continuous_multilinear_module_operations}.
+        \end{subproof}
+        Follows by \auto{linear_map_expanded_iff}.
+    \end{subproof}
+    Let $C=\multilinearProductBound{M}{p}{k}{v}$.
+    $C\in\reals$ and $C\realGe 0$ by
+        \obv{multilinear_product_bound_type_nonnegative}.
+    Show that for every $T\in\carrier[B]$ we have $q(E(T))\realLe\realMul{C}{r(T)}$.
+    \begin{subproof}
+        Fix $T\in\carrier[B]$.
+        $r(T)\in\reals$ and $\Phi(T)\in\carrier[L]$ by \auto{real_norm_graph,funs_type_apply}.
+        $q(\apply{\Phi(T)}{v})\realLe\realMul{s(\Phi(T))}{C}$ by
+            \auto{multilinear_operator_norm_evaluation_bound}.
+        Follows by \auto{real_mul_commutative}.
+    \end{subproof}
+    $E\in\boundedLinearMapSet{B}{r}{N}{q}$ by \auto{bounded_linear_map_set_iff}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{iterated_operator_to_multilinear_diagonal_shift}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $B_1=\BoundedLinearModule{M}{p}{N}{q}$ and $r_1=\operatorNorm{M}{p}{N}{q}$.
+    Let $k\in\naturals$.
+    Let $T\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{k}}]$.
+    Let $h\in\carrier[M]$.
+    Then $T\in\carrier[\iteratedOperatorSpaceModule{M}{p}{B_1}{r_1}{k}]$ and
+        $\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{\suc{k}}}{T}}{\suc{k}\times\{h\}}
+            =\apply{\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{B_1}{r_1}{k}}{T}}{k\times\{h\}}}{h}$.
+\end{proposition}
+\begin{proof}
+    $r_1$ is a norm on $B_1$ by \obv{operator_norm_is_norm}.
+    Let $C=\{j\in\naturals\mid
+        \text{for every $S\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{j}}]$ we have
+            $\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{\suc{j}}}{S}}{\suc{j}\times\{h\}}
+                =\apply{\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{B_1}{r_1}{j}}{S}}{j\times\{h\}}}{h}$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $0\in\naturals$ and $1\in\naturals$ by
+            \obv{omega_empty,omega_successor}.
+        Show that for every $S\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{1}]$
+            we have
+            $\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{1}}{S}}{1\times\{h\}}
+                =\apply{\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{B_1}{r_1}{\emptyset}}{S}}{\emptyset\times\{h\}}}{h}$.
+        \begin{subproof}
+            Fix $S\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{1}]$.
+            $\iteratedOperatorSpaceModule{M}{p}{N}{q}{1}=B_1$ by
+                \auto{iterated_operator_space_one_and_two}.
+            $S\in\carrier[B_1]$ by \auto.
+            $\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{1}}{S}
+                =\oneMultilinearOfBoundedLinear{M}{p}{N}{q}{S}$ by
+                \auto{iterated_operator_currying_order_one_compatibility}.
+            $1\times\{h\}\in\tuples{\carrier[M]}{1}$ by
+                \auto{constant_graph_type,singleton_subset_intro,funs_weaken_codom}.
+            $\apply{\oneMultilinearOfBoundedLinear{M}{p}{N}{q}{S}}{1\times\{h\}}
+                =S(h)$ by
+                \auto{one_multilinear_of_bounded_linear,logical_graph_on_domain_apply,
+                    constant_graph_application,suc_intro_self}.
+            $\emptyset\times\{h\}\in\funs{\emptyset}{\carrier[M]}$ by
+                \auto{times_empty_left,empty_domain_function_space,singleton_iff}.
+            $\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{B_1}{r_1}{\emptyset}}{S}}{\emptyset\times\{h\}}=S$ by
+                \auto{iterated_operator_to_multilinear_zero_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $j\in C$ we have $\suc{j}\in C$.
+    \begin{subproof}
+        Fix $j\in C$.
+        $j\in\naturals$ and $\suc{j}\in\naturals$ and $\natPlusTwo{j}\in\naturals$ by
+            \auto{omega_successor}.
+        Show that for every $S\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\natPlusTwo{j}}]$
+            we have
+            $\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{\natPlusTwo{j}}}{S}}{\natPlusTwo{j}\times\{h\}}
+                =\apply{\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{B_1}{r_1}{\suc{j}}}{S}}{\suc{j}\times\{h\}}}{h}$.
+        \begin{subproof}
+            Fix $S\in\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{\natPlusTwo{j}}]$.
+            $S\in\carrier[\iteratedOperatorSpaceModule{M}{p}{B_1}{r_1}{\suc{j}}]$ by
+                \auto{iterated_operator_space_shift}.
+            Let $B_s=\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{j}}$ and
+                $r_s=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{\suc{j}}$.
+            $r_s$ is a norm on $B_s$ and
+                $\iteratedOperatorSpaceModule{M}{p}{N}{q}{\natPlusTwo{j}}
+                    =\BoundedLinearModule{M}{p}{B_s}{r_s}$ by
+                \auto{iterated_operator_space_norm_and_successor}.
+            $S\in\carrier[\BoundedLinearModule{M}{p}{B_s}{r_s}]$ by \auto.
+            $S(h)\in\carrier[B_s]$ by
+                \auto{bounded_linear_module_carrier_iff,linear_map_apply_type}.
+            $\{h\}\subseteq\carrier[M]$ by \obv{singleton_subset_intro}.
+            $j\times\{h\}\in\tuples{\carrier[M]}{j}$ and
+                $\suc{j}\times\{h\}\in\tuples{\carrier[M]}{\suc{j}}$ and
+                $\natPlusTwo{j}\times\{h\}\in\tuples{\carrier[M]}{\natPlusTwo{j}}$ by
+                \obv{constant_graph_type,funs_weaken_codom}.
+            $\suc{j}\times\{h\}=\tupleAppend{j}{j\times\{h\}}{h}$ and
+                $\natPlusTwo{j}\times\{h\}=\tupleAppend{\suc{j}}{\suc{j}\times\{h\}}{h}$ by
+                \obv{tuple_append_constant}.
+            $\restrl{\suc{j}\times\{h\}}{j}=j\times\{h\}$ and
+                $\apply{\suc{j}\times\{h\}}{j}=h$ and
+                $\restrl{\natPlusTwo{j}\times\{h\}}{\suc{j}}=\suc{j}\times\{h\}$ and
+                $\apply{\natPlusTwo{j}\times\{h\}}{\suc{j}}=h$ by
+                \auto{tuple_append_type}.
+            $\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{\natPlusTwo{j}}}{S}}
+                    {\natPlusTwo{j}\times\{h\}}
+                =\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{N}{q}{\suc{j}}}{S(h)}}
+                    {\suc{j}\times\{h\}}$ by
+                \auto{iterated_operator_to_multilinear_successor_apply}.
+            $\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{B_1}{r_1}{\suc{j}}}{S}}
+                    {\suc{j}\times\{h\}}
+                =\apply{\apply{\iteratedOperatorToMultilinear{M}{p}{B_1}{r_1}{j}}{S(h)}}
+                    {j\times\{h\}}$ by
+                \auto{iterated_operator_to_multilinear_successor_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    $C$ is an inductive set by \obv{inductive_set}.
+    $k\in C$ by \obv{omega_minimal}.
+    $T\in\carrier[\iteratedOperatorSpaceModule{M}{p}{B_1}{r_1}{k}]$ by
+        \obv{iterated_operator_space_shift}.
+    Follows by \auto.
+\end{proof}

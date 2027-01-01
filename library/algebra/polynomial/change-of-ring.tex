@@ -1,0 +1,989 @@
+\import{algebra/polynomial/ring.tex}
+\import{algebra/polynomial/finite-support-closure.tex}
+\import{set/finitely-supported-function.tex}
+\import{set/support.tex}
+\import{logic/conditional.tex}
+\import{set/function-apply-congruence.tex}
+\import{set/function-space.tex}
+\import{algebra/polynomial/nat-degree.tex}
+\import{algebra/polynomial/leading-coefficient.tex}
+\import{algebra/polynomial/monic.tex}
+
+\section{Changing the ring of coefficients}
+
+A polynomial over $R$ is a finitely supported function from the naturals to
+the carrier of $R$.  Applying a function $\phi$ from the carrier of $R$ to the
+carrier of $S$ to every coefficient therefore produces a function from the
+naturals to the carrier of $S$, and it is a polynomial over $S$ as soon as the
+coefficients outside the support of the original polynomial are sent to the
+zero of $S$.  The construction is the coefficientwise one: the value at $n$ is
+$\phi(f(n))$ when $n$ carries a nonzero coefficient and is the zero of $S$
+otherwise.  This file builds that function, its values, its support and its
+finitely supported type; the compatibility with the ring operations is built on
+top of it.
+
+\subsection{The coefficientwise function}
+
+The conditional value is the one supplied by the logical conditional on the
+support of the polynomial: the predicate is membership in the support, and the
+two values are the image of the coefficient and the zero of $S$.
+
+\begin{definition}\label{polynomial_change_ring}
+    % @doc coefficient change of ring · the coefficient graph whose value at `n` in the support of `f` is `\phi(f(n))` and whose value outside the support is `0_S`; its support is contained in that of `f`
+    % @render #3_{∗}(#4)
+    % @hide R S
+    $\polynomialChangeRing{R}{S}{\phi}{f}=
+        \graphOnDomainOp{\naturals}{n}{\Apply{\logicalIfSetOp}{
+                n\in\supportOn{\naturals}{f}{\ringZero[R]},
+                \apply{\phi}{\apply{f}{n}},\ringZero[S]}}$.
+\end{definition}
+
+\begin{proposition}\label{polynomial_change_ring_apply_support}
+    Let $R$ be a ring.
+    Let $f\in\carrier[\PolynomialRing{R}]$.
+    Let $n\in\naturals$.
+    Suppose $n\in\supportOn{\naturals}{f}{\ringZero[R]}$.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Then
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+            =\apply{\phi}{\apply{f}{n}}$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{polynomial_change_ring,logical_graph_on_domain_apply,
+            logical_if_set_true}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_change_ring_apply_outside}
+    Let $R$ be a ring.
+    Let $f\in\carrier[\PolynomialRing{R}]$.
+    Let $n\in\naturals$.
+    Suppose $n\notin\supportOn{\naturals}{f}{\ringZero[R]}$.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Then
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+            =\ringZero[S]$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{polynomial_change_ring,logical_graph_on_domain_apply,
+            logical_if_set_false}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_change_ring_type}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Let $f\in\carrier[\PolynomialRing{R}]$.
+    Then
+        $\polynomialChangeRing{R}{S}{\phi}{f}
+            \in\funs{\naturals}{\carrier[S]}$.
+\end{proposition}
+\begin{proof}
+    $f\in\funs{\naturals}{\carrier[R]}$ by
+        \auto{polynomial_ring_member_iff}.
+    $\ringZero[S]\in\carrier[S]$ by \auto{ring_zero_type}.
+    Show that for every $n\in\naturals$ we have
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+            \in\carrier[S]$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        Show that if $n\in\supportOn{\naturals}{f}{\ringZero[R]}$ then
+            $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+                \in\carrier[S]$.
+        \begin{subproof}
+            Assume $n\in\supportOn{\naturals}{f}{\ringZero[R]}$.
+            Hence $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+                =\apply{\phi}{\apply{f}{n}}$ by
+                \auto{polynomial_change_ring_apply_support}.
+            Thus $\apply{f}{n}\in\carrier[R]$ by
+                \auto{function_apply_mem_of_maps}.
+            Hence $\apply{\phi}{\apply{f}{n}}\in\carrier[S]$ by
+                \auto{function_apply_mem_of_maps}.
+            Follows by \auto.
+        \end{subproof}
+        Show that if $n\notin\supportOn{\naturals}{f}{\ringZero[R]}$ then
+            $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+                \in\carrier[S]$.
+        \begin{subproof}
+            Assume $n\notin\supportOn{\naturals}{f}{\ringZero[R]}$.
+            Hence $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+                =\ringZero[S]$ by
+                \auto{polynomial_change_ring_apply_outside}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Hence for every $n\in\naturals$ we have
+        $\Apply{\fun{m:\Set}{\Apply{\logicalIfSetOp}{
+            m\in\supportOn{\naturals}{f}{\ringZero[R]},
+            \apply{\phi}{\apply{f}{m}},\ringZero[S]}}}{n}
+            \in\carrier[S]$ by
+        \auto{polynomial_change_ring,logical_graph_on_domain_apply}.
+    Follows by \auto{logical_graph_on_domain_type,polynomial_change_ring}.
+\end{proof}
+
+\subsection{The support of the changed polynomial}
+
+Outside the support of the original polynomial every coefficient of the
+changed polynomial is the zero of $S$, so the new support sits inside the old
+one.  Since the old support is finite, the changed function is again finitely
+supported.
+
+\begin{proposition}\label{polynomial_change_ring_support_subseteq}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Let $f\in\carrier[\PolynomialRing{R}]$.
+    Then
+        $\supportOn{\naturals}{
+            \polynomialChangeRing{R}{S}{\phi}{f}}{\ringZero[S]}
+            \subseteq\supportOn{\naturals}{f}{\ringZero[R]}$.
+\end{proposition}
+\begin{proof}
+    Show that for all $n\in\naturals$ such that
+        $n\notin\supportOn{\naturals}{f}{\ringZero[R]}$
+        we have $n\notin\supportOn{\naturals}{
+            \polynomialChangeRing{R}{S}{\phi}{f}}{\ringZero[S]}$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        Assume $n\notin\supportOn{\naturals}{f}{\ringZero[R]}$.
+        Hence $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+            =\ringZero[S]$ by
+            \auto{polynomial_change_ring_apply_outside}.
+        Follows by \auto{support_on_iff}.
+    \end{subproof}
+    Follows by \auto{subseteq,support_on_iff}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_change_ring_is_finitely_supported}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Let $f\in\carrier[\PolynomialRing{R}]$.
+    Then
+        $\polynomialChangeRing{R}{S}{\phi}{f}
+            \in\finitelySupportedFunctions{\naturals}{
+                \carrier[S]}{\ringZero[S]}$.
+\end{proposition}
+\begin{proof}
+    $\polynomialChangeRing{R}{S}{\phi}{f}
+        \in\funs{\naturals}{\carrier[S]}$ by
+        \auto{polynomial_change_ring_type}.
+    $\supportOn{\naturals}{f}{\ringZero[R]}$ is finite by
+        \auto{polynomial_ring_member_iff}.
+    $\supportOn{\naturals}{
+        \polynomialChangeRing{R}{S}{\phi}{f}}{\ringZero[S]}
+        \subseteq\supportOn{\naturals}{f}{\ringZero[R]}$ by
+        \auto{polynomial_change_ring_support_subseteq}.
+    Hence $\supportOn{\naturals}{
+        \polynomialChangeRing{R}{S}{\phi}{f}}{\ringZero[S]}$
+        is finite by \auto{subseteq_finite_is_finite}.
+    Follows by \obv{finitely_supported_functions_iff}.
+\end{proof}
+
+
+\subsection{The zero polynomial}
+
+The zero polynomial has empty support, so every coefficient of its image is the
+zero of $S$ as soon as the map sends the zero of $R$ to the zero of $S$; the
+image is then the zero polynomial over $S$.
+
+\begin{proposition}\label{polynomial_change_ring_member}
+    Let $R$ be a ring and $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Let $f\in\carrier[\PolynomialRing{R}]$.
+    Then $\polynomialChangeRing{R}{S}{\phi}{f}
+        \in\carrier[\PolynomialRing{S}]$.
+\end{proposition}
+\begin{proof}
+    $\polynomialChangeRing{R}{S}{\phi}{f}
+        \in\finitelySupportedFunctions{\naturals}{\carrier[S]}{\ringZero[S]}$
+        by \auto{polynomial_change_ring_is_finitely_supported}.
+    Follows by \auto{polynomial_ring_fields}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_change_ring_zero}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Suppose $\apply{\phi}{\ringZero[R]}=\ringZero[S]$.
+    Then
+        $\polynomialChangeRing{R}{S}{\phi}{
+            \ringZero[\PolynomialRing{R}]}
+            =\ringZero[\PolynomialRing{S}]$.
+\end{proposition}
+\begin{proof}
+    Let $P=\PolynomialRing{R}$ and $Q=\PolynomialRing{S}$.
+    Let $f=\ringZero[P]$ and $g=\polynomialChangeRing{R}{S}{\phi}{f}$.
+    $f\in\carrier[P]$ by \auto{polynomial_ring_zero_type}.
+    Hence $f\in\funs{\naturals}{\carrier[R]}$ by
+        \auto{polynomial_ring_member_iff}.
+    $g\in\funs{\naturals}{\carrier[S]}$ by
+        \auto{polynomial_change_ring_type,polynomial_ring_zero_type}.
+    $\ringZero[Q]\in\funs{\naturals}{\carrier[S]}$ by
+        \auto{polynomial_ring_zero_type,polynomial_ring_member_iff}.
+    Show that for every $n\in\naturals$ we have
+        $\apply{g}{n}=\apply{\ringZero[Q]}{n}$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        $\apply{f}{n}=\ringZero[R]$ by
+            \auto{polynomial_ring_zero_apply}.
+        Hence $n\notin\supportOn{\naturals}{f}{\ringZero[R]}$ by
+            \auto{support_on_iff}.
+        Hence $\apply{g}{n}=\ringZero[S]$ by
+            \auto{polynomial_change_ring_apply_outside,
+                polynomial_ring_zero_type}.
+        Hence $\apply{\ringZero[Q]}{n}=\ringZero[S]$ by
+            \auto{polynomial_ring_zero_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+
+
+\begin{proposition}\label{polynomial_change_ring_one}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Suppose $\ringOne[R]\neq\ringZero[R]$.
+    Suppose $\apply{\phi}{\ringOne[R]}=\ringOne[S]$.
+    Then
+        $\polynomialChangeRing{R}{S}{\phi}{
+            \ringOne[\PolynomialRing{R}]}
+            =\ringOne[\PolynomialRing{S}]$.
+\end{proposition}
+\begin{proof}
+    Let $P=\PolynomialRing{R}$ and $Q=\PolynomialRing{S}$.
+    Let $f=\ringOne[P]$ and $g=\polynomialChangeRing{R}{S}{\phi}{f}$.
+    $f\in\carrier[P]$ by \auto{polynomial_ring_one_type}.
+    Hence $f\in\funs{\naturals}{\carrier[R]}$ by
+        \auto{polynomial_ring_member_iff}.
+    $g\in\funs{\naturals}{\carrier[S]}$ by
+        \auto{polynomial_change_ring_type,polynomial_ring_one_type}.
+    $\ringOne[Q]\in\carrier[Q]$ by
+        \auto{polynomial_ring_one_type}.
+    Hence $\ringOne[Q]\in\funs{\naturals}{\carrier[S]}$ by
+        \auto{polynomial_ring_member_iff}.
+    Show that for every $n\in\naturals$ we have
+        $\apply{g}{n}=\apply{\ringOne[Q]}{n}$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        Show that if $n=\emptyset$ then
+            $\apply{g}{n}=\apply{\ringOne[Q]}{n}$.
+        \begin{subproof}
+            Assume $n=\emptyset$.
+            $\apply{f}{n}=\ringOne[R]$ by
+                \auto{polynomial_ring_one_apply_zero}.
+            Hence $\apply{f}{n}\neq\ringZero[R]$ by \auto.
+            Hence $n\in\supportOn{\naturals}{f}{\ringZero[R]}$ by
+                \auto{support_on_iff}.
+            Hence $\apply{g}{n}=\apply{\phi}{\apply{f}{n}}$ by
+                \auto{polynomial_change_ring_apply_support}.
+            Hence $\apply{g}{n}=\ringOne[S]$ by \auto.
+            Hence $\apply{\ringOne[Q]}{n}=\ringOne[S]$ by
+                \auto{polynomial_ring_one_apply_zero}.
+            Follows by \auto.
+        \end{subproof}
+        Show that if $n\neq\emptyset$ then
+            $\apply{g}{n}=\apply{\ringOne[Q]}{n}$.
+        \begin{subproof}
+            Assume $n\neq\emptyset$.
+            $\apply{f}{n}=\ringZero[R]$ by
+                \auto{polynomial_ring_one_apply_nonzero}.
+            Hence $n\notin\supportOn{\naturals}{f}{\ringZero[R]}$ by
+                \auto{support_on_iff}.
+            Hence $\apply{g}{n}=\ringZero[S]$ by
+                \auto{polynomial_change_ring_apply_outside}.
+            Hence $\apply{\ringOne[Q]}{n}=\ringZero[S]$ by
+                \auto{polynomial_ring_one_apply_nonzero}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\subsection{The values of the changed polynomial}
+
+The changed polynomial takes at every exponent the image of the corresponding
+coefficient.  This holds whether or not the exponent lies in the support: outside
+the support the coefficient is the zero of $R$, and its image is the zero of $S$
+by the hypothesis that $\phi$ preserves zero.
+
+\begin{lemma}\label{polynomial_change_ring_apply}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Suppose $\apply{\phi}{\ringZero[R]}=\ringZero[S]$.
+    Let $f\in\carrier[\PolynomialRing{R}]$.
+    Let $n\in\naturals$.
+    Then
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+            =\apply{\phi}{\apply{f}{n}}$.
+\end{lemma}
+\begin{proof}
+    Show that if $n\in\supportOn{\naturals}{f}{\ringZero[R]}$ then
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+            =\apply{\phi}{\apply{f}{n}}$.
+    \begin{subproof}
+        Assume $n\in\supportOn{\naturals}{f}{\ringZero[R]}$.
+        Follows by \auto{polynomial_change_ring_apply_support}.
+    \end{subproof}
+    Show that if $n\notin\supportOn{\naturals}{f}{\ringZero[R]}$ then
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+            =\apply{\phi}{\apply{f}{n}}$.
+    \begin{subproof}
+        Assume $n\notin\supportOn{\naturals}{f}{\ringZero[R]}$.
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+            =\ringZero[S]$ by
+            \auto{polynomial_change_ring_apply_outside}.
+        $\apply{f}{n}=\ringZero[R]$ by \auto{support_on_iff}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Finite sums under the coefficient map}
+
+A map of coefficient rings that preserves zero and addition preserves every
+finite sum.  The proof is induction over the finite index set: the empty sum is
+the zero of the source and hence is sent to the zero of the target, and adjoining
+one index splits the sum into the old sum and the new value, which are handled by
+the induction hypothesis and the preservation of addition.
+
+\begin{lemma}\label{ring_map_finite_sum}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Suppose $\apply{\phi}{\ringZero[R]}=\ringZero[S]$.
+    Suppose for all $a,b\in\carrier[R]$ we have
+        $\apply{\phi}{\ringAdd[R](a,b)}
+            =\ringAdd[S](\apply{\phi}{a},\apply{\phi}{b})$.
+    Let $I$ be a finite set.
+    Let $f\in\funs{I}{\carrier[R]}$.
+    Then
+        $\apply{\phi}{\finiteSum{\AdditiveGroup{R}}{I}{f}}
+            =\finiteSum{\AdditiveGroup{S}}{I}{\phi\circ f}$.
+\end{lemma}
+\begin{proof}
+    Let $A=\carrier[R]$ and $B=\carrier[S]$.
+    $\carrier[\AdditiveGroup{R}]=A$ and
+        $\carrier[\AdditiveGroup{S}]=B$ by \obv{additive_group_fields}.
+    $\AdditiveGroup{R}$ is a commutative group by
+        \obv{additive_group_is_exact_commutative_group}.
+    Hence $\AdditiveGroup{R}$ is a monoid by
+        \obv{commutative_group_is_group,group_is_monoid}.
+    $\AdditiveGroup{S}$ is a commutative group by
+        \obv{additive_group_is_exact_commutative_group}.
+    Hence $\AdditiveGroup{S}$ is a monoid by
+        \obv{commutative_group_is_group,group_is_monoid}.
+    For all $u,v\in\carrier[\AdditiveGroup{R}]$ we have
+        $\mul[\AdditiveGroup{R}](u,v)=\mul[\AdditiveGroup{R}](v,u)$ by
+        \obv{commutative_group_commutative}.
+    For all $u,v\in\carrier[\AdditiveGroup{S}]$ we have
+        $\mul[\AdditiveGroup{S}](u,v)=\mul[\AdditiveGroup{S}](v,u)$ by
+        \obv{commutative_group_commutative}.
+    Let $C=\{J\in\pow{I}\mid
+        \text{$\apply{\phi}{
+            \finiteSum{\AdditiveGroup{R}}{J}{\restrl{f}{J}}}
+            =\finiteSum{\AdditiveGroup{S}}{J}{
+                \phi\circ\restrl{f}{J}}$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $\emptyset\subseteq I$ and $\emptyset\in\pow{I}$ by
+            \auto{emptyset_subseteq,pow_iff}.
+        $\restrl{f}{\emptyset}\in\funs{\emptyset}{A}$ by
+            \auto{funs_restrl,emptyset_subseteq}.
+        $\finiteSum{\AdditiveGroup{R}}{\emptyset}{
+            \restrl{f}{\emptyset}}=\ringZero[R]$ by
+            \auto{finite_sum_is_finite_fold,monoid_finite_fold_empty,
+                additive_group_fields}.
+        $\phi\circ\restrl{f}{\emptyset}
+            \in\funs{\emptyset}{B}$ by \auto{funs_circ}.
+        $\finiteSum{\AdditiveGroup{S}}{\emptyset}{
+            \phi\circ\restrl{f}{\emptyset}}=\ringZero[S]$ by
+            \auto{finite_sum_is_finite_fold,monoid_finite_fold_empty,
+                additive_group_fields}.
+        Hence $\apply{\phi}{\ringZero[R]}=\ringZero[S]$ by \auto.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for all $J,s$ such that $J\in C$ and $s\in I$ we have
+        $\cons{s}{J}\in C$.
+    \begin{subproof}
+        Fix $J,s$.
+        Assume $J\in C$ and $s\in I$.
+        $J\subseteq I$ by
+            \auto{logical_separation_iff,pow_iff,powerset_elim,subseteq}.
+        $J$ is finite by \auto{subseteq_finite_is_finite}.
+        $\apply{\phi}{
+            \finiteSum{\AdditiveGroup{R}}{J}{\restrl{f}{J}}}
+            =\finiteSum{\AdditiveGroup{S}}{J}{
+                \phi\circ\restrl{f}{J}}$ by
+            \auto{logical_separation_iff}.
+        \begin{byCase}
+            \caseOf{$s\in J$.}
+                $\cons{s}{J}=J$ by \auto{cons_iff,setext}.
+                Follows by \auto.
+            \caseOf{$s\notin J$.}
+                $\cons{s}{J}\subseteq I$ and
+                    $\cons{s}{J}\in\pow{I}$ by
+                    \auto{cons_iff,subseteq,pow_iff,powerset_intro}.
+                $\restrl{f}{\cons{s}{J}}\in\funs{\cons{s}{J}}{A}$ and
+                    $\restrl{\restrl{f}{\cons{s}{J}}}{J}
+                        =\restrl{f}{J}$ by
+                    \auto{funs_restrl,restrl_restrl,cons_iff,subseteq}.
+                $\apply{\restrl{f}{\cons{s}{J}}}{s}=\apply{f}{s}$ by
+                    \auto{restrl_apply,cons_iff,funs_is_function,funs_elim}.
+                $\phi\circ\restrl{f}{\cons{s}{J}}
+                    \in\funs{\cons{s}{J}}{B}$ by \auto{funs_circ}.
+                $\restrl{\phi\circ\restrl{f}{\cons{s}{J}}}{J}
+                    =\phi\circ\restrl{f}{J}$ by
+                    \auto{restrl_circ,restrl_restrl}.
+                $\apply{\phi\circ\restrl{f}{\cons{s}{J}}}{s}
+                    =\apply{\phi}{\apply{f}{s}}$ by
+                    \auto{circ_apply,restrl_apply,cons_iff,
+                        funs_is_function,funs_ran,funs}.
+                $\finiteSum{\AdditiveGroup{R}}{\cons{s}{J}}
+                    {\restrl{f}{\cons{s}{J}}}
+                    =\ringAdd[R](
+                        \finiteSum{\AdditiveGroup{R}}{J}{\restrl{f}{J}},
+                        \apply{f}{s})$ by
+                    \auto{finite_sum_is_finite_fold,
+                        monoid_finite_fold_fresh_adjoin,additive_group_fields}.
+                $\finiteSum{\AdditiveGroup{S}}{\cons{s}{J}}
+                    {\phi\circ\restrl{f}{\cons{s}{J}}}
+                    =\ringAdd[S](
+                        \finiteSum{\AdditiveGroup{S}}{J}{
+                            \phi\circ\restrl{f}{J}},
+                        \apply{\phi}{\apply{f}{s}})$ by
+                    \auto{finite_sum_is_finite_fold,
+                        monoid_finite_fold_fresh_adjoin,additive_group_fields}.
+                $\finiteSum{\AdditiveGroup{R}}{J}{\restrl{f}{J}}\in A$ and
+                    $\apply{f}{s}\in A$ by
+                    \auto{ring_finite_sum_type,funs_type_apply,
+                        funs_restrl}.
+                Hence $\apply{\phi}{\ringAdd[R](
+                        \finiteSum{\AdditiveGroup{R}}{J}{\restrl{f}{J}},
+                        \apply{f}{s})}
+                    =\ringAdd[S](
+                        \apply{\phi}{\finiteSum{\AdditiveGroup{R}}{J}
+                            {\restrl{f}{J}}},
+                        \apply{\phi}{\apply{f}{s}})$ by \auto.
+                Follows by \auto{logical_separation_iff}.
+        \end{byCase}
+    \end{subproof}
+    $I\in C$ by \auto{finite_induction}.
+    Hence $\apply{\phi}{
+        \finiteSum{\AdditiveGroup{R}}{I}{\restrl{f}{I}}}
+        =\finiteSum{\AdditiveGroup{S}}{I}{
+            \phi\circ\restrl{f}{I}}$ by
+        \auto{logical_separation_iff}.
+    $\restrl{f}{I}=f$ by \auto{restrl_by_dom,funs_elim,funs_is_function}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Multiplication}
+
+Multiplication of polynomials is convolution: the coefficient at an exponent is
+the finite sum of the products of the coefficients at pairs of exponents with
+that sum.  Since the coefficient map preserves zero, addition and multiplication,
+it preserves this convolution: on the pair set of the original polynomial the
+transported summands are the summands of the pair set of the transported
+polynomials, and the two pair sets differ only in points where the transported
+summand vanishes.  The finite sum is therefore unchanged.
+
+\begin{theorem}\label{polynomial_change_ring_mul}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Suppose $\apply{\phi}{\ringZero[R]}=\ringZero[S]$.
+    Suppose $\apply{\phi}{\ringOne[R]}=\ringOne[S]$.
+    Suppose for all $a,b\in\carrier[R]$ we have
+        $\apply{\phi}{\ringAdd[R](a,b)}
+            =\ringAdd[S](\apply{\phi}{a},\apply{\phi}{b})$.
+    Suppose for all $a,b\in\carrier[R]$ we have
+        $\apply{\phi}{\ringMul[R](a,b)}
+            =\ringMul[S](\apply{\phi}{a},\apply{\phi}{b})$.
+    Let $f,g\in\carrier[\PolynomialRing{R}]$.
+    Then
+        $\polynomialChangeRing{R}{S}{\phi}{
+            \ringMul[\PolynomialRing{R}](f,g)}
+            =\ringMul[\PolynomialRing{S}](
+                \polynomialChangeRing{R}{S}{\phi}{f},
+                \polynomialChangeRing{R}{S}{\phi}{g})$.
+\end{theorem}
+\begin{proof}
+    Let $P=\PolynomialRing{R}$.
+    $P$ is an exact ring by \auto{polynomial_ring_is_exact}.
+    Let $Q=\PolynomialRing{S}$.
+    $Q$ is an exact ring by \auto{polynomial_ring_is_exact}.
+    Hence $P$ is a ring and $Q$ is a ring by \auto.
+    Let $p=\ringMul[P](f,g)$.
+    $p=\polynomialMul{R}{f}{g}$ by
+        \auto{polynomial_ring_mul_apply}.
+    $p\in\carrier[P]$ by \auto{ring_mul_type}.
+    Let $A=\carrier[R]$.
+    $f,g,p\in\funs{\naturals}{A}$ by
+        \auto{polynomial_ring_member_iff}.
+    Let $B=\carrier[S]$.
+    Let $u=\polynomialChangeRing{R}{S}{\phi}{f}$, $v=\polynomialChangeRing{R}{S}{\phi}{g}$, and $c=\polynomialChangeRing{R}{S}{\phi}{p}$.
+    $u,v,c\in\funs{\naturals}{B}$ by \auto{polynomial_change_ring_type}.
+    $u,v,c\in\carrier[Q]$ by
+        \auto{polynomial_change_ring_is_finitely_supported,polynomial_ring_fields}.
+    $\ringMul[Q](u,v)\in\carrier[Q]$ by \auto{ring_mul_type}.
+    $\ringMul[Q](u,v)\in\funs{\naturals}{B}$ by
+        \auto{polynomial_ring_member_iff}.
+    Let $z=\ringZero[R]$ and $w=\ringZero[S]$.
+    Show that for every $n\in\naturals$ we have
+        $\apply{c}{n}=\apply{\ringMul[Q](u,v)}{n}$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        Let $E=\polynomialMulPairSet{R}{f}{g}{n}$ and $E'=\polynomialMulPairSet{S}{u}{v}{n}$.
+        $E$ is finite and $E'$ is finite by
+            \auto{polynomial_mul_pair_set_finite,polynomial_ring_member_iff}.
+        Let $F=\graphOnDomainOp{E}{t}{
+                \ringMul[R](\apply{f}{\fst{t}},\apply{g}{\snd{t}})}$.
+        Show that $F\in\funs{E}{A}$.
+        \begin{subproof}
+            Show that for every $x\in E$ we have
+                $\ringMul[R](\apply{f}{\fst{x}},\apply{g}{\snd{x}})\in A$.
+            \begin{subproof}
+                Fix $x\in E$.
+                $\fst{x}\in\naturals$ and $\snd{x}\in\naturals$ by
+                    \auto{polynomial_mul_pair_set_subset_naturals,subseteq,
+                        times_proj_elim}.
+                $\apply{f}{\fst{x}}\in A$ and
+                    $\apply{g}{\snd{x}}\in A$ by \auto{funs_type_apply}.
+                Follows by \auto{ring_mul_type}.
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type}.
+        \end{subproof}
+        Let $G=\graphOnDomainOp{E}{t}{
+                \ringMul[S](\apply{u}{\fst{t}},\apply{v}{\snd{t}})}$.
+        Let $G'=\graphOnDomainOp{E'}{t}{
+                \ringMul[S](\apply{u}{\fst{t}},\apply{v}{\snd{t}})}$.
+        Show that $G\in\funs{E}{B}$ and $G'\in\funs{E'}{B}$.
+        \begin{subproof}
+            Show that for every $x\in E$ we have
+                $\ringMul[S](\apply{u}{\fst{x}},\apply{v}{\snd{x}})\in B$.
+            \begin{subproof}
+                Fix $x\in E$.
+                $\fst{x}\in\naturals$ and $\snd{x}\in\naturals$ by
+                    \auto{polynomial_mul_pair_set_subset_naturals,subseteq,
+                        times_proj_elim}.
+                $\apply{u}{\fst{x}}\in B$ and
+                    $\apply{v}{\snd{x}}\in B$ by \auto{funs_type_apply}.
+                Follows by \auto{ring_mul_type}.
+            \end{subproof}
+            Hence $G\in\funs{E}{B}$ by \auto{logical_graph_on_domain_type}.
+            Show that for every $x\in E'$ we have
+                $\ringMul[S](\apply{u}{\fst{x}},\apply{v}{\snd{x}})\in B$.
+            \begin{subproof}
+                Fix $x\in E'$.
+                $\fst{x}\in\naturals$ and $\snd{x}\in\naturals$ by
+                    \auto{polynomial_mul_pair_set_subset_naturals,subseteq,
+                        times_proj_elim}.
+                $\apply{u}{\fst{x}}\in B$ and
+                    $\apply{v}{\snd{x}}\in B$ by \auto{funs_type_apply}.
+                Follows by \auto{ring_mul_type}.
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_type}.
+        \end{subproof}
+        $\apply{p}{n}=\finiteSum{\AdditiveGroup{R}}{E}{F}$ by
+            \auto{polynomial_mul_apply}.
+        Hence $\apply{c}{n}=\finiteSum{\AdditiveGroup{S}}{E}{
+            \phi\circ F}$ by \auto{ring_map_finite_sum,polynomial_change_ring_apply}.
+        Show that for every $x\in E$ we have
+            $\apply{\phi\circ F}{x}=\apply{G}{x}$.
+        \begin{subproof}
+            Fix $x\in E$.
+            $\fst{x}\in\naturals$ and $\snd{x}\in\naturals$ by
+                \auto{polynomial_mul_pair_set_subset_naturals,subseteq,
+                    times_proj_elim}.
+            $\apply{f}{\fst{x}}\in A$ and
+                $\apply{g}{\snd{x}}\in A$ by \auto{funs_type_apply}.
+            $\apply{F}{x}=\ringMul[R](
+                \apply{f}{\fst{x}},\apply{g}{\snd{x}})$ by
+                \auto{logical_graph_on_domain_apply}.
+            $\apply{\phi\circ F}{x}=\apply{\phi}{\apply{F}{x}}$ by
+                \auto{circ_apply,funs_is_function,funs_ran,funs}.
+            Hence $\apply{\phi\circ F}{x}
+                =\ringMul[S](\apply{\phi}{\apply{f}{\fst{x}}},
+                    \apply{\phi}{\apply{g}{\snd{x}}})$ by \auto.
+            $\apply{u}{\fst{x}}=\apply{\phi}{\apply{f}{\fst{x}}}$ and
+                $\apply{v}{\snd{x}}=\apply{\phi}{\apply{g}{\snd{x}}}$ by
+                \auto{polynomial_change_ring_apply}.
+            $\apply{G}{x}=\ringMul[S](
+                \apply{u}{\fst{x}},\apply{v}{\snd{x}})$ by
+                \auto{logical_graph_on_domain_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Hence $\finiteSum{\AdditiveGroup{S}}{E}{\phi\circ F}
+            =\finiteSum{\AdditiveGroup{S}}{E}{G}$ by
+            \auto{ring_finite_sum_congr,funs_circ}.
+        Show that $E'\subseteq E$.
+        \begin{subproof}
+            Show that for every $x\in E'$ we have $x\in E$.
+            \begin{subproof}
+                Fix $x\in E'$.
+                $x\in\supportOn{\naturals}{u}{w}
+                    \times\supportOn{\naturals}{v}{w}$ and
+                    $\fst{x}+\snd{x}=n$ by
+                    \auto{polynomial_mul_pair_set_iff}.
+                $\supportOn{\naturals}{u}{w}
+                    \subseteq\supportOn{\naturals}{f}{z}$ and
+                    $\supportOn{\naturals}{v}{w}
+                    \subseteq\supportOn{\naturals}{g}{z}$ by
+                    \auto{polynomial_change_ring_support_subseteq}.
+                $\supportOn{\naturals}{u}{w}
+                    \times\supportOn{\naturals}{v}{w}
+                    \subseteq\supportOn{\naturals}{f}{z}
+                    \times\supportOn{\naturals}{g}{z}$ by
+                    \auto{times_subseteq_left,times_subseteq_right,
+                        subseteq_transitive}.
+                Hence $x\in\supportOn{\naturals}{f}{z}
+                    \times\supportOn{\naturals}{g}{z}$ by
+                    \auto{subseteq}.
+                Follows by \auto{polynomial_mul_pair_set_iff}.
+            \end{subproof}
+            Follows by \auto{subseteq}.
+        \end{subproof}
+        Show that for every $x\in E\setminus E'$ we have $\apply{G}{x}=w$.
+        \begin{subproof}
+            Fix $x\in E\setminus E'$.
+            $x\in E$ and $x\notin E'$ by
+                \auto{setminus_elim_left,setminus_elim_right}.
+            $x\in\supportOn{\naturals}{f}{z}
+                \times\supportOn{\naturals}{g}{z}$ and
+                $\fst{x}+\snd{x}=n$ by
+                \auto{polynomial_mul_pair_set_iff}.
+            Take $a,b$ such that
+                $a\in\supportOn{\naturals}{f}{z}$ and
+                $b\in\supportOn{\naturals}{g}{z}$ and $x=(a,b)$ by
+                \auto{times_elem_is_tuple}.
+            $a=\fst{x}$ and $b=\snd{x}$ by \auto{fst_eq,snd_eq}.
+            $a+b=n$ by \auto.
+            Show that $\apply{u}{a}=w$ or $\apply{v}{b}=w$.
+            \begin{subproof}
+                Suppose not.
+                Hence $a\in\supportOn{\naturals}{u}{w}$ and
+                    $b\in\supportOn{\naturals}{v}{w}$ by
+                    \auto{support_on_iff}.
+                Hence $x\in E'$ by
+                    \auto{polynomial_mul_pair_set_iff,times_tuple_intro}.
+                Contradiction.
+            \end{subproof}
+            $\apply{u}{a}\in B$ and $\apply{v}{b}\in B$ by
+                \auto{funs_type_apply,support_on_iff}.
+            $\apply{G}{x}=\ringMul[S](\apply{u}{a},\apply{v}{b})$ by
+                \auto{logical_graph_on_domain_apply,fst_eq,snd_eq}.
+            Follows by \auto{ring_mul_zero_left,ring_mul_zero_right}.
+        \end{subproof}
+        Hence $\finiteSum{\AdditiveGroup{S}}{E}{G}
+            =\finiteSum{\AdditiveGroup{S}}{E'}{\restrl{G}{E'}}$ by
+            \auto{ring_finite_sum_zero_extension}.
+        Show that for every $x\in E'$ we have
+            $\apply{\restrl{G}{E'}}{x}=\apply{G'}{x}$.
+        \begin{subproof}
+            Fix $x\in E'$.
+            $\fst{x}\in\naturals$ and $\snd{x}\in\naturals$ by
+                \auto{polynomial_mul_pair_set_subset_naturals,subseteq,
+                    times_proj_elim}.
+            $\apply{\restrl{G}{E'}}{x}=\apply{G}{x}$ by
+                \auto{restrl_apply}.
+            $\apply{G}{x}=\ringMul[S](
+                \apply{u}{\fst{x}},\apply{v}{\snd{x}})$ by
+                \auto{logical_graph_on_domain_apply,subseteq}.
+            $\apply{G'}{x}=\ringMul[S](
+                \apply{u}{\fst{x}},\apply{v}{\snd{x}})$ by
+                \auto{logical_graph_on_domain_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Hence $\finiteSum{\AdditiveGroup{S}}{E'}{\restrl{G}{E'}}
+            =\finiteSum{\AdditiveGroup{S}}{E'}{G'}$ by
+            \auto{ring_finite_sum_congr,funs_restrl}.
+        $\ringMul[Q](u,v)=\polynomialMul{S}{u}{v}$ by
+            \auto{polynomial_ring_mul_apply}.
+        Hence $\apply{\ringMul[Q](u,v)}{n}
+            =\apply{\polynomialMul{S}{u}{v}}{n}$ by \auto.
+        Hence $\apply{\ringMul[Q](u,v)}{n}
+            =\finiteSum{\AdditiveGroup{S}}{E'}{G'}$ by
+            \auto{polynomial_mul_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\subsection{Injectivity and the support}
+
+An injective coefficient map that preserves zero reflects the zero coefficient:
+a coefficient is the zero of $R$ exactly when its image is the zero of $S$.
+Hence the support of a polynomial is unchanged by the change of ring, and the
+change of ring is injective on polynomials.
+
+\begin{proposition}\label{polynomial_change_ring_support}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Suppose $\apply{\phi}{\ringZero[R]}=\ringZero[S]$.
+    Suppose for all $a,b\in\carrier[R]$ such that
+        $\apply{\phi}{a}=\apply{\phi}{b}$ we have $a=b$.
+    Let $f\in\carrier[\PolynomialRing{R}]$.
+    Then
+        $\supportOn{\naturals}{
+            \polynomialChangeRing{R}{S}{\phi}{f}}{\ringZero[S]}
+            =\supportOn{\naturals}{f}{\ringZero[R]}$.
+\end{proposition}
+\begin{proof}
+    Let $A=\carrier[R]$, $z=\ringZero[R]$, and $w=\ringZero[S]$.
+    $f\in\funs{\naturals}{A}$ by
+        \auto{polynomial_ring_member_iff}.
+    $\supportOn{\naturals}{\polynomialChangeRing{R}{S}{\phi}{f}}{w}
+        \subseteq\supportOn{\naturals}{f}{z}$ by
+        \auto{polynomial_change_ring_support_subseteq}.
+    Show that $\supportOn{\naturals}{f}{z}
+        \subseteq\supportOn{\naturals}{
+            \polynomialChangeRing{R}{S}{\phi}{f}}{w}$.
+    \begin{subproof}
+        Show that for every $n\in\supportOn{\naturals}{f}{z}$ we have
+            $n\in\supportOn{\naturals}{
+                \polynomialChangeRing{R}{S}{\phi}{f}}{w}$.
+        \begin{subproof}
+            Fix $n\in\supportOn{\naturals}{f}{z}$.
+            $n\in\naturals$ and $\apply{f}{n}\neq z$ by
+                \auto{support_on_iff}.
+            $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+                =\apply{\phi}{\apply{f}{n}}$ by
+                \auto{polynomial_change_ring_apply}.
+            $\apply{f}{n}\in A$ and $z\in A$ by
+                \auto{funs_type_apply,ring_zero_type}.
+            $\apply{\phi}{\apply{f}{n}}\neq w$ by \auto.
+            Follows by \auto{support_on_iff}.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    Follows by \auto{subseteq_antisymmetric}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_change_ring_injective}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Suppose $\apply{\phi}{\ringZero[R]}=\ringZero[S]$.
+    Suppose for all $a,b\in\carrier[R]$ such that
+        $\apply{\phi}{a}=\apply{\phi}{b}$ we have $a=b$.
+    Let $f,g\in\carrier[\PolynomialRing{R}]$.
+    Suppose
+        $\polynomialChangeRing{R}{S}{\phi}{f}
+            =\polynomialChangeRing{R}{S}{\phi}{g}$.
+    Then $f=g$.
+\end{proposition}
+\begin{proof}
+    Let $A=\carrier[R]$.
+    $f,g\in\funs{\naturals}{A}$ by
+        \auto{polynomial_ring_member_iff}.
+    Show that for every $n\in\naturals$ we have
+        $\apply{f}{n}=\apply{g}{n}$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+            =\apply{\phi}{\apply{f}{n}}$ and
+            $\apply{\polynomialChangeRing{R}{S}{\phi}{g}}{n}
+            =\apply{\phi}{\apply{g}{n}}$ by
+            \auto{polynomial_change_ring_apply}.
+        Hence $\apply{\phi}{\apply{f}{n}}
+            =\apply{\phi}{\apply{g}{n}}$ by \auto.
+        $\apply{f}{n}\in A$ and $\apply{g}{n}\in A$ by
+            \auto{funs_type_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}
+
+\subsection{Degree, leading coefficient and monicity}
+
+An injective coefficient map leaves the support unchanged, so the natural degree
+is unchanged as well.  The leading coefficient is read at the degree, hence it is
+mapped to the image of the original leading coefficient.  In particular a monic
+polynomial stays monic when the unit is preserved.
+
+\begin{proposition}\label{polynomial_change_ring_nat_degree}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Suppose $\apply{\phi}{\ringZero[R]}=\ringZero[S]$.
+    Suppose for all $a,b\in\carrier[R]$ such that
+        $\apply{\phi}{a}=\apply{\phi}{b}$ we have $a=b$.
+    Let $f\in\carrier[\PolynomialRing{R}]$.
+    Then
+        $\PolynomialNatDegree{S}{
+            \polynomialChangeRing{R}{S}{\phi}{f}}
+            =\PolynomialNatDegree{R}{f}$.
+\end{proposition}
+\begin{proof}
+    Let $z=\ringZero[R]$, $w=\ringZero[S]$, and
+        $u=\polynomialChangeRing{R}{S}{\phi}{f}$.
+    $\supportOn{\naturals}{u}{w}
+        =\supportOn{\naturals}{f}{z}$ by
+        \auto{polynomial_change_ring_support}.
+    $\PolynomialNatDegree{S}{u}
+        =\NaturalFiniteMaximum{\supportOn{\naturals}{u}{w}}$ and
+        $\PolynomialNatDegree{R}{f}
+        =\NaturalFiniteMaximum{\supportOn{\naturals}{f}{z}}$ by
+        \auto{polynomial_nat_degree}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{polynomial_change_ring_leading_coefficient}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Suppose $\apply{\phi}{\ringZero[R]}=\ringZero[S]$.
+    Suppose for all $a,b\in\carrier[R]$ such that
+        $\apply{\phi}{a}=\apply{\phi}{b}$ we have $a=b$.
+    Let $f\in\carrier[\PolynomialRing{R}]$.
+    Then
+        $\PolynomialLeadingCoefficient{S}{
+            \polynomialChangeRing{R}{S}{\phi}{f}}
+            =\apply{\phi}{\PolynomialLeadingCoefficient{R}{f}}$.
+\end{proposition}
+\begin{proof}
+    Let $A=\carrier[R]$, $z=\ringZero[R]$, and
+        $u=\polynomialChangeRing{R}{S}{\phi}{f}$.
+    Let $n=\PolynomialNatDegree{R}{f}$.
+    $f\in\funs{\naturals}{A}$ and
+        $\supportOn{\naturals}{f}{z}$ is finite by
+        \auto{polynomial_ring_member_iff}.
+    $n\in\naturals$ by \auto{polynomial_nat_degree_type}.
+    $\PolynomialNatDegree{S}{u}=n$ by
+        \auto{polynomial_change_ring_nat_degree}.
+    $\PolynomialLeadingCoefficient{S}{u}
+        =\apply{u}{\PolynomialNatDegree{S}{u}}$ by
+        \auto{polynomial_leading_coefficient}.
+    Hence $\PolynomialLeadingCoefficient{S}{u}=\apply{u}{n}$ by \auto.
+    $\apply{u}{n}=\apply{\phi}{\apply{f}{n}}$ by
+        \auto{polynomial_change_ring_apply}.
+    $\PolynomialLeadingCoefficient{R}{f}=\apply{f}{n}$ by
+        \auto{polynomial_leading_coefficient}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}\label{polynomial_change_ring_monic}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Suppose $\apply{\phi}{\ringZero[R]}=\ringZero[S]$.
+    Suppose $\apply{\phi}{\ringOne[R]}=\ringOne[S]$.
+    Suppose for all $a,b\in\carrier[R]$ such that
+        $\apply{\phi}{a}=\apply{\phi}{b}$ we have $a=b$.
+    Let $f\in\carrier[\PolynomialRing{R}]$.
+    Suppose $f$ is monic over $R$.
+    Then $\polynomialChangeRing{R}{S}{\phi}{f}$ is monic over $S$.
+\end{proposition}
+\begin{proof}
+    Let $u=\polynomialChangeRing{R}{S}{\phi}{f}$.
+    $\PolynomialLeadingCoefficient{R}{f}=\ringOne[R]$ by
+        \auto{polynomial_is_monic}.
+    $\PolynomialLeadingCoefficient{S}{u}
+        =\apply{\phi}{\PolynomialLeadingCoefficient{R}{f}}$ by
+        \auto{polynomial_change_ring_leading_coefficient}.
+    Hence $\PolynomialLeadingCoefficient{S}{u}=\ringOne[S]$ by \auto.
+    $u\in\carrier[\PolynomialRing{S}]$ by
+        \auto{polynomial_change_ring_is_finitely_supported,polynomial_ring_fields}.
+    Follows by \auto{polynomial_is_monic}.
+\end{proof}
+
+\subsection{Addition}
+
+Addition of polynomials is the pointwise sum of the coefficient families, so the
+changed polynomial of a sum is the sum of the changed polynomials as soon as the
+coefficient map preserves zero and addition.  The proof is pointwise: the value of
+the changed sum is the image of the sum of the two coefficients, which is the sum
+of the two images.
+
+\begin{proposition}\label{polynomial_change_ring_add}
+    Let $R$ be a ring.
+    Let $S$ be a ring.
+    Let $\phi\in\funs{\carrier[R]}{\carrier[S]}$.
+    Suppose $\apply{\phi}{\ringZero[R]}=\ringZero[S]$.
+    Suppose for all $a,b\in\carrier[R]$ we have
+        $\apply{\phi}{\ringAdd[R](a,b)}
+            =\ringAdd[S](\apply{\phi}{a},\apply{\phi}{b})$.
+    Let $f,g\in\carrier[\PolynomialRing{R}]$.
+    Then
+        $\polynomialChangeRing{R}{S}{\phi}{
+            \ringAdd[\PolynomialRing{R}](f,g)}
+            =\ringAdd[\PolynomialRing{S}](
+                \polynomialChangeRing{R}{S}{\phi}{f},
+                \polynomialChangeRing{R}{S}{\phi}{g})$.
+\end{proposition}
+\begin{proof}
+    Let $P=\PolynomialRing{R}$.
+    Let $z=\ringZero[R]$ and $w=\ringZero[S]$.
+    $P$ is an exact ring by \auto{polynomial_ring_is_exact}.
+    Let $Q=\PolynomialRing{S}$.
+    $Q$ is an exact ring by \auto{polynomial_ring_is_exact}.
+    Hence $P$ is a ring and $Q$ is a ring by \auto.
+    Let $h=\ringAdd[P](f,g)$.
+    $h=\supportPointwiseBinary{\naturals}{\ringAdd[R]}{f}{g}$ by
+        \auto{polynomial_ring_add_apply}.
+    $h\in\carrier[P]$ by \auto{ring_add_type}.
+    Let $A=\carrier[R]$.
+    $f,g,h\in\funs{\naturals}{A}$ by
+        \auto{polynomial_ring_member_iff}.
+    Let $B=\carrier[S]$.
+    $\polynomialChangeRing{R}{S}{\phi}{h}
+        \in\funs{\naturals}{B}$ and
+        $\polynomialChangeRing{R}{S}{\phi}{f}
+        \in\funs{\naturals}{B}$ and
+        $\polynomialChangeRing{R}{S}{\phi}{g}
+        \in\funs{\naturals}{B}$ by
+        \auto{polynomial_change_ring_type}.
+    $\polynomialChangeRing{R}{S}{\phi}{f}\in\carrier[Q]$ and
+        $\polynomialChangeRing{R}{S}{\phi}{g}\in\carrier[Q]$ and
+        $\polynomialChangeRing{R}{S}{\phi}{h}\in\carrier[Q]$ and
+        $\ringAdd[Q](\polynomialChangeRing{R}{S}{\phi}{f},
+            \polynomialChangeRing{R}{S}{\phi}{g})\in\carrier[Q]$ by
+        \auto{polynomial_change_ring_is_finitely_supported,
+            polynomial_ring_fields,ring_add_type}.
+    $\ringAdd[Q](\polynomialChangeRing{R}{S}{\phi}{f},
+        \polynomialChangeRing{R}{S}{\phi}{g})
+        \in\funs{\naturals}{B}$ by
+        \auto{polynomial_ring_member_iff}.
+    Show that for every $n\in\naturals$ we have
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{h}}{n}
+            =\apply{\ringAdd[Q](
+                \polynomialChangeRing{R}{S}{\phi}{f},
+                \polynomialChangeRing{R}{S}{\phi}{g})}{n}$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{h}}{n}
+            =\apply{\phi}{\apply{h}{n}}$ by
+            \auto{polynomial_change_ring_apply}.
+        $\apply{h}{n}=\ringAdd[R](\apply{f}{n},\apply{g}{n})$ by
+            \auto{polynomial_add_apply}.
+        $\apply{f}{n}\in A$ and $\apply{g}{n}\in A$ by
+            \auto{funs_type_apply}.
+        Hence $\apply{\polynomialChangeRing{R}{S}{\phi}{h}}{n}
+            =\ringAdd[S](\apply{\phi}{\apply{f}{n}},
+                \apply{\phi}{\apply{g}{n}})$ by \auto.
+        $\apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n}
+            =\apply{\phi}{\apply{f}{n}}$ and
+            $\apply{\polynomialChangeRing{R}{S}{\phi}{g}}{n}
+            =\apply{\phi}{\apply{g}{n}}$ by
+            \auto{polynomial_change_ring_apply}.
+        $\apply{\ringAdd[Q](
+                \polynomialChangeRing{R}{S}{\phi}{f},
+                \polynomialChangeRing{R}{S}{\phi}{g})}{n}
+            =\ringAdd[S](
+                \apply{\polynomialChangeRing{R}{S}{\phi}{f}}{n},
+                \apply{\polynomialChangeRing{R}{S}{\phi}{g}}{n})$ by
+            \auto{polynomial_ring_add_apply,polynomial_add_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{typed_functions_equal_from_agreement}.
+\end{proof}

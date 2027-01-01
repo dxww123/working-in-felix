@@ -1,0 +1,2183 @@
+\import{analysis/ode/c1-state-estimates.tex}
+
+\section{Variational operator, derivative assembly, and linearized comparison bounds}
+
+This module defines the variational operator $\odeVariationalOperator{E}{F}$ and
+bounded linear derivative assembler $\odeDerivativeAssembler{E}$, constructs the
+linearized variational solution along a maximal curve, and establishes linear
+growth and Grönwall comparison bounds for perturbed ODE trajectories.
+
+\subsection{Variational operator and derivative assembly}
+
+\begin{lemma}[Restricting an open-interval ODE solution to a compact subinterval]
+\label{ode_solution_restrict_closed_interval}
+    Let $E$ be a real normed space.
+    Suppose $y$ is an ODE solution for $F$ on $I$ in $E$.
+    Let $a,b\in I$.
+    Suppose $a\realLe b$.
+    Then $\realClosedInterval{a}{b}\subseteq I$ and
+        $\restrl{y}{\realClosedInterval{a}{b}}$ is a closed-interval ODE solution
+            for $F$ on $a$ to $b$ in $E$.
+\end{lemma}
+\begin{proof}
+    $I$ is an open interval of reals and $y\in\funs{I}{\carrier[E]}$ and
+        $y$ is continuous from $\subspaceTopology{\RealTopology}{I}$
+            to $\NormedTopology{E}$ and
+        (for every $t\in I$ we have
+            $(t,y(t))\in\dom{F}$ and
+            $y$ has curve derivative $F((t,y(t)))$ at $t$ in $E$) by
+        \obv{is_ode_solution}.
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ and
+        $\NormedTopology{E}$ is a topological space by
+        \obv{real_topology_is_topological_space,real_topology_carrier,
+            normed_space_topology_is_topological_space}.
+    $I\in\opens[\RealTopology]$ and $I$ is a real interval and $I\subseteq\reals$ by
+        \auto{is_open_real_interval,is_real_interval,opens_type}.
+    $a,b\in\reals$ by \obv{subseteq}.
+    Let $K=\realClosedInterval{a}{b}$ and $O=\realOpenInterval{a}{b}$.
+    Let $y_K=\restrl{y}{K}$.
+    $K\subseteq I$ and $K\subseteq\reals$ by
+        \auto{real_interval_contains_closed_segment,union_iff,subseteq,
+            real_closed_interval_subset_reals}.
+    $y_K\in\funs{K}{\carrier[E]}$ and $\dom{y}=I$ and $\dom{y_K}=K$ and
+        (for every $t\in K$ we have $y_K(t)=y(t)$) by
+        \auto{funs_restrl,funs,restrl_of_function_apply,funs_is_function}.
+    $y_K$ is continuous from $\subspaceTopology{\RealTopology}{K}$
+        to $\NormedTopology{E}$ by
+        \auto{continuous_restriction_from_subspace}.
+    $y_K$ is continuous from $\realClosedIntervalTopology{a}{b}$
+        to $\NormedTopology{E}$ by
+        \auto{real_closed_interval_topology}.
+    For every $t\in K$ we have $(t,y_K(t))\in\dom{F}$ by \auto{subseteq}.
+    $O\subseteq K$ and $O\in\opens[\RealTopology]$ by
+        \obv{real_open_interval_subset_closed_interval,real_open_interval_is_open}.
+    $O\subseteq I$ by \obv{subseteq_transitive}.
+    $K\inter O=O$ by \auto{inter,subseteq,setext}.
+    $\restrl{y_K}{O}=\restrl{y}{O}$ by \auto{restrl_restrl}.
+    Show that for every $t\in O$ we have
+        $y_K$ has curve derivative $F((t,y_K(t)))$ at $t$ in $E$.
+    \begin{subproof}
+        Fix $t\in O$.
+        $t\in K$ and $t\in I$ by \obv{subseteq}.
+        $y$ has curve derivative $F((t,y(t)))$ at $t$ in $E$ by \auto.
+        $\restrl{y}{O}$ has curve derivative $F((t,y(t)))$ at $t$ in $E$ by
+            \auto{curve_derivative_restrict_open_iff}.
+        $\restrl{y_K}{O}$ has curve derivative $F((t,y_K(t)))$ at $t$ in $E$ by \auto.
+        Follows by \auto{curve_derivative_restrict_open_iff}.
+    \end{subproof}
+    Follows by \obv{is_closed_interval_ode_solution}.
+\end{proof}
+
+\begin{lemma}[Constant-drift increment bound for an ODE solution]
+\label{ode_curve_increment_constant_bound}
+    Let $E$ be a real normed space.
+    Suppose $E$ is finite-dimensional over $\RealField$.
+    Let $P=\ProductNormedSpace{\RealNormedSpace}{E}$.
+    Suppose $\Omega\subseteq\reals\times\carrier[E]$.
+    Let $F\in\funs{\Omega}{\carrier[E]}$.
+    Suppose $F$ is continuous from $\subspaceTopology{\NormedTopology{P}}{\Omega}$
+        to $\NormedTopology{E}$.
+    Suppose $z$ is an ODE solution for $F$ on $I$ in $E$.
+    Let $t_a,t_b\in I$.
+    Let $v\in\carrier[E]$ and $M\in\reals$.
+    Suppose $M\realGe 0$.
+    Let $K=\realClosedInterval{t_a}{t_b}\union\realClosedInterval{t_b}{t_a}$.
+    Suppose for every $s\in K$ we have
+        $\normValue{E}{F((s,z(s)))-_{E}v}\realLe M$.
+    Then $K\subseteq I$ and
+        $\normValue{E}{(z(t_b)-_{E}z(t_a))-_{E}\scalarMul[E](t_b\minus t_a,v)}
+            \realLe\realMul{M}{\abs{t_b\minus t_a}}$.
+\end{lemma}
+\begin{proof}
+    $I$ is an open interval of reals and $z\in\funs{I}{\carrier[E]}$ and
+        $z$ is continuous from $\subspaceTopology{\RealTopology}{I}$
+            to $\NormedTopology{E}$ and
+        (for every $t\in I$ we have
+            $(t,z(t))\in\dom{F}$ and
+            $z$ has curve derivative $F((t,z(t)))$ at $t$ in $E$) by
+        \obv{is_ode_solution}.
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ and
+        $\NormedTopology{E}$ is a topological space by
+        \obv{real_topology_is_topological_space,real_topology_carrier,
+            normed_space_topology_is_topological_space}.
+    $I\in\opens[\RealTopology]$ and $I$ is a real interval and $I\subseteq\reals$ by
+        \auto{is_open_real_interval,is_real_interval,opens_type}.
+    $\dom{F}=\Omega$ and $\dom{z}=I$ by \obv{funs}.
+    $t_a,t_b\in\reals$ by \obv{subseteq}.
+    $K\subseteq I$ by \auto{real_interval_contains_closed_segment}.
+    $K\subseteq\reals$ by \obv{subseteq_transitive}.
+
+    Let $g=\graphOnDomainOp{I}{s}{F((s,z(s)))}$.
+    $g\in\funs{I}{\carrier[E]}$ and $\dom{g}=I$ and
+        (for every $s\in I$ we have $g(s)=F((s,z(s)))$) and
+        $g$ is continuous from $\subspaceTopology{\RealTopology}{I}$
+            to $\NormedTopology{E}$ by
+        \auto{ode_rhs_curve_continuous}.
+    $\restrl{z}{K}$ and $\restrl{g}{K}$ are continuous from
+        $\subspaceTopology{\RealTopology}{K}$ to $\NormedTopology{E}$ by
+        \auto{continuous_restriction_from_subspace}.
+    Let $O=\realOpenInterval{t_a}{t_b}\union\realOpenInterval{t_b}{t_a}$.
+    $O\subseteq K$ by
+        \auto{real_open_interval_subset_closed_interval,union_iff,subseteq}.
+    $O\subseteq I$ by \obv{subseteq_transitive}.
+    For every $t\in O$ we have $z$ has curve derivative $g(t)$ at $t$ in $E$ by
+        \auto{subseteq}.
+    $g$ has curve integral $z(t_b)-_{E}z(t_a)$ from $t_a$ to $t_b$ in $E$ by
+        \auto{curve_newton_leibniz}.
+    $\curveIntegral{E}{t_a}{t_b}{g}=z(t_b)-_{E}z(t_a)$ by
+        \obv{curve_integral_of_value}.
+
+    Let $h=K\times\{v\}$.
+    $\{v\}\subseteq\carrier[E]$ by \auto{singleton_iff,subseteq}.
+    $h\in\funs{K}{\carrier[E]}$ and $\dom{h}=K$ and
+        (for every $s\in K$ we have $h(s)=v$) by
+        \auto{constant_graph_type,funs_weaken_codom,funs,constant_graph_application}.
+    $h$ is continuous from $\subspaceTopology{\RealTopology}{K}$
+        to $\NormedTopology{E}$ by
+        \auto{constant_graph_continuous,subspace_topology_is_topological_space,
+            subspace_topology_carrier_of_subset,normed_space_topology_carrier}.
+    $\restrl{h}{K}=h$ by \auto{restrl_by_dom,funs_is_relation}.
+    $h$ has curve integral $\scalarMul[E](t_b\minus t_a,v)$ from $t_a$ to $t_b$ in $E$ by
+        \auto{curve_integral_constant,subseteq_refl}.
+    $\curveIntegral{E}{t_a}{t_b}{h}=\scalarMul[E](t_b\minus t_a,v)$ by
+        \obv{curve_integral_of_value}.
+    For every $s\in K$ we have $\normValue{E}{g(s)-_{E}h(s)}\realLe M$ by
+        \auto{subseteq}.
+    $\normValue{E}{\curveIntegral{E}{t_a}{t_b}{g}-_{E}\curveIntegral{E}{t_a}{t_b}{h}}
+        \realLe\realMul{M}{\abs{t_b\minus t_a}}$ by
+        \auto{curve_integral_difference_bound,subseteq_refl}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Local uniform oscillation bound for an ODE right-hand side along a curve]
+\label{ode_curve_rhs_local_close}
+    Let $E$ be a real normed space.
+    Let $P=\ProductNormedSpace{\RealNormedSpace}{E}$.
+    Suppose $\Omega\in\opens[\NormedTopology{P}]$ and $F\in\funs{\Omega}{\carrier[E]}$.
+    Suppose $F$ is continuous from $\subspaceTopology{\NormedTopology{P}}{\Omega}$
+        to $\NormedTopology{E}$.
+    Suppose $I$ is an open interval of reals.
+    Suppose $y$ is continuous from $\subspaceTopology{\RealTopology}{I}$
+        to $\NormedTopology{E}$.
+    Suppose for every $s\in I$ we have $(s,y(s))\in\Omega$.
+    Let $t_c\in I$ and $e\in\reals$.
+    Suppose $e\realGt 0$.
+    Then there exist $\eta_t,\eta_y\in\reals$ such that
+        \begin{enumerate}
+            \item $\eta_t\realGt 0$
+            \item $\eta_y\realGt 0$
+            \item for all $s,w$ such that $s\in I$ and $w\in\carrier[E]$ and
+                    $\abs{s\minus t_c}\realLt\eta_t$ and
+                    $\normValue{E}{w-_{E}y(s)}\realLt\eta_y$
+                we have $(s,w)\in\Omega$ and
+                    $\normValue{E}{F((s,w))-_{E}F((t_c,y(t_c)))}\realLe e$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $P$ is a real normed space and $\carrier[P]=\reals\times\carrier[E]$ by
+        \obv{time_state_product_topology}.
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ and
+        $\NormedTopology{E}$ is a topological space and
+        $\carrier[\NormedTopology{E}]=\carrier[E]$ and
+        $\NormedTopology{P}$ is a topological space and
+        $\carrier[\NormedTopology{P}]=\carrier[P]$ by
+        \obv{real_topology_is_topological_space,real_topology_carrier,
+            normed_space_topology_is_topological_space,
+            normed_space_topology_carrier}.
+    $\RealMetric$ is a metric space and $\RealMetric$ is a pseudometric space and
+        $\carrier[\RealMetric]=\reals$ and $\metricTopology{\RealMetric}=\RealTopology$ by
+        \obv{real_metric_space,real_metric_pseudometric,real_metric_carrier,real_topology}.
+    $\NormedMetric{E}$ is a metric space and $\NormedMetric{E}$ is a pseudometric space and
+        $\carrier[\NormedMetric{E}]=\carrier[E]$ and
+        $\metricTopology{\NormedMetric{E}}=\NormedTopology{E}$ and
+        $\NormedMetric{P}$ is a metric space and $\NormedMetric{P}$ is a pseudometric space and
+        $\carrier[\NormedMetric{P}]=\carrier[P]$ and
+        $\metricTopology{\NormedMetric{P}}=\NormedTopology{P}$ by
+        \obv{normed_space_metric_is_metric,metric_is_pseudometric_space,
+            normed_space_metric_carrier,normed_space_topology}.
+    $I\in\opens[\RealTopology]$ and $I\subseteq\reals$ and $\Omega\subseteq\carrier[P]$ by
+        \auto{is_open_real_interval,opens_type}.
+    $t_c\in\reals$ by \obv{subseteq}.
+    Let $T_I=\subspaceTopology{\RealTopology}{I}$ and
+        $T_O=\subspaceTopology{\NormedTopology{P}}{\Omega}$.
+    $T_I$ is a topological space and $\carrier[T_I]=I$ and
+        $T_O$ is a topological space and $\carrier[T_O]=\Omega$ by
+        \obv{subspace_topology_is_topological_space,
+            subspace_topology_carrier_of_subset}.
+    $y\in\funs{I}{\carrier[E]}$ by \auto{continuous_map}.
+    $y(t_c)\in\carrier[E]$ and $(t_c,y(t_c))\in\Omega$ by \auto{funs_type_apply}.
+
+    Take $W_1\in\opens[T_O]$ such that $(t_c,y(t_c))\in W_1$ and
+        for every $p\in W_1$ we have
+            $F(p)\in\metricBall{\NormedMetric{E}}{F((t_c,y(t_c)))}{e}$ by
+        \auto{metric_continuous_iff_local_balls}.
+    Take $O_1\in\opens[\NormedTopology{P}]$ such that $W_1=O_1\inter\Omega$ by
+        \auto{subspace_open_iff}.
+    $W_1\in\opens[\NormedTopology{P}]$ and $W_1\subseteq\Omega$ by
+        \auto{opens_inter,inter,subseteq}.
+    Take $r_1\in\reals$ such that $r_1\realGt 0$ and
+        $\metricBall{\NormedMetric{P}}{(t_c,y(t_c))}{r_1}\subseteq W_1$ by
+        \auto{metric_topology_opens,metric_opens_iff,metric_open}.
+    Let $r_2=\realMul{\realHalf}{r_1}$ and $\eta_y=\realMul{\realHalf}{r_2}$.
+    $\realHalf\in\reals$ and $\realHalf\realGt 0$ and
+        $r_2,\eta_y\in\reals$ and $r_2\realGt 0$ and $\eta_y\realGt 0$ and
+        $\realAdd{r_2}{r_2}=r_1$ and $\realAdd{\eta_y}{\eta_y}=r_2$ by
+        \auto{real_half_is_real,real_half_positive,real_mul_closed,
+            real_mul_pos_pos,real_half_mul_add_self}.
+
+    Take $W_2\in\opens[T_I]$ such that $t_c\in W_2$ and
+        for every $s\in W_2$ we have
+            $y(s)\in\metricBall{\NormedMetric{E}}{y(t_c)}{\eta_y}$ by
+        \auto{metric_continuous_iff_local_balls}.
+    Take $O_2\in\opens[\RealTopology]$ such that $W_2=O_2\inter I$ by
+        \auto{subspace_open_iff}.
+    $W_2\in\opens[\RealTopology]$ and $W_2\subseteq I$ by
+        \auto{opens_inter,inter,subseteq}.
+    Take $\eta_0\in\reals$ such that $\eta_0\realGt 0$ and
+        $\metricBall{\RealMetric}{t_c}{\eta_0}\subseteq W_2$ by
+        \auto{metric_topology_opens,metric_opens_iff,metric_open}.
+
+    Show that there exists $\eta_t\in\reals$ such that $\eta_t\realGt 0$ and
+        $\eta_t\realLe r_2$ and $\eta_t\realLe\eta_0$.
+    \begin{subproof}
+        $r_2\realLe\eta_0$ or $\eta_0\realLe r_2$ by \obv{real_le_total}.
+        \begin{byCase}
+            \caseOf{$r_2\realLe\eta_0$.}
+                Follows with witness $r_2$ by \obv{real_le_reflexive}.
+            \caseOf{$\eta_0\realLe r_2$.}
+                Follows with witness $\eta_0$ by \obv{real_le_reflexive}.
+        \end{byCase}
+    \end{subproof}
+    Take $\eta_t\in\reals$ such that $\eta_t\realGt 0$ and
+        $\eta_t\realLe r_2$ and $\eta_t\realLe\eta_0$.
+
+    Show that for all $s,w$ such that $s\in I$ and $w\in\carrier[E]$ and
+        $\abs{s\minus t_c}\realLt\eta_t$ and
+        $\normValue{E}{w-_{E}y(s)}\realLt\eta_y$
+    we have $(s,w)\in\Omega$ and
+        $\normValue{E}{F((s,w))-_{E}F((t_c,y(t_c)))}\realLe e$.
+    \begin{subproof}
+        Fix $s,w$.
+        Assume $s\in I$ and $w\in\carrier[E]$ and
+            $\abs{s\minus t_c}\realLt\eta_t$ and
+            $\normValue{E}{w-_{E}y(s)}\realLt\eta_y$.
+        $s\in\reals$ and $y(s)\in\carrier[E]$ by \obv{subseteq,funs_type_apply}.
+        $\abs{s\minus t_c}\realLt r_2$ and $\abs{s\minus t_c}\realLt\eta_0$ by
+            \auto{real_lt_le_transitive,real_abs_closed,real_sub_closed}.
+        $\metricDistance[\RealMetric](t_c,s)=\abs{s\minus t_c}$ by
+            \auto{real_metric_distance,real_abs_sub_symmetric}.
+        $s\in\metricBall{\RealMetric}{t_c}{\eta_0}$ by \auto{metric_ball_iff}.
+        $s\in W_2$ by \obv{subseteq}.
+        $y(s)\in\metricBall{\NormedMetric{E}}{y(t_c)}{\eta_y}$ by \auto.
+        $\normValue{E}{y(s)-_{E}y(t_c)}\realLt\eta_y$ by
+            \auto{metric_ball_iff,normed_space_metric_distance,
+                real_normed_space_difference_symmetric}.
+        $\normValue{E}{w-_{E}y(t_c)}
+            \realLe\realAdd{\normValue{E}{w-_{E}y(s)}}{\normValue{E}{y(s)-_{E}y(t_c)}}$ by
+            \obv{ode_module_subtraction_triangle}.
+        $\realAdd{\normValue{E}{w-_{E}y(s)}}{\normValue{E}{y(s)-_{E}y(t_c)}}\realLt r_2$ by
+            \auto{real_add_lt_both,real_normed_space_value_type,
+                module_vector_subtraction_type,real_normed_space_is_left_module,
+                real_field_is_ring}.
+        $\normValue{E}{w-_{E}y(t_c)}\realLt r_2$ by
+            \auto{real_le_lt_transitive,real_normed_space_value_type,
+                module_vector_subtraction_type,real_normed_space_is_left_module,
+                real_field_is_ring,real_add_closed}.
+        $\RealNormedSpace$ is a real normed space and $\carrier[\RealNormedSpace]=\reals$ and
+            $s\minus t_c\in\reals$ and
+            $s-_{\RealNormedSpace}t_c=s\minus t_c$ and
+            $\normValue{\RealNormedSpace}{s\minus t_c}=\abs{s\minus t_c}$ by
+            \auto{real_normed_space_operations,real_sub_closed}.
+        $(s,w)-_{P}(t_c,y(t_c))=(s-_{\RealNormedSpace}t_c,w-_{E}y(t_c))$ by
+            \auto{product_normed_space_operations}.
+        $(s,w)-_{P}(t_c,y(t_c))=(s\minus t_c,w-_{E}y(t_c))$ by \auto.
+        $w-_{E}y(t_c)\in\carrier[E]$ by
+            \obv{real_normed_space_is_left_module,module_vector_subtraction_type,
+                real_field_is_ring}.
+        $\normValue{P}{(s\minus t_c,w-_{E}y(t_c))}
+            =\realAdd{\normValue{\RealNormedSpace}{s\minus t_c}}{\normValue{E}{w-_{E}y(t_c)}}$ by
+            \auto{product_normed_space_operations}.
+        $\normValue{P}{(s,w)-_{P}(t_c,y(t_c))}
+            =\realAdd{\abs{s\minus t_c}}{\normValue{E}{w-_{E}y(t_c)}}$ by \auto.
+        $\normValue{P}{(s,w)-_{P}(t_c,y(t_c))}\realLt r_1$ by
+            \auto{real_add_lt_both,real_abs_closed,real_sub_closed,
+                real_normed_space_value_type,module_vector_subtraction_type,
+                real_normed_space_is_left_module,real_field_is_ring}.
+        $(s,w)\in\metricBall{\NormedMetric{P}}{(t_c,y(t_c))}{r_1}$ by
+            \auto{metric_ball_iff,normed_space_metric_distance,
+                real_normed_space_difference_symmetric,times_tuple_intro}.
+        $(s,w)\in W_1$ by \obv{subseteq}.
+        $(s,w)\in\Omega$ and
+            $F((s,w))\in\metricBall{\NormedMetric{E}}{F((t_c,y(t_c)))}{e}$ by
+            \auto{subseteq}.
+        $\normValue{E}{F((s,w))-_{E}F((t_c,y(t_c)))}\realLt e$ by
+            \auto{metric_ball_iff,normed_space_metric_distance,
+                real_normed_space_difference_symmetric,funs_type_apply}.
+        $\normValue{E}{F((s,w))-_{E}F((t_c,y(t_c)))}\realLe e$ by
+            \auto{real_lt_implies_le,real_normed_space_value_type,
+                module_vector_subtraction_type,real_normed_space_is_left_module,
+                real_field_is_ring,funs_type_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Follows with witnesses $\eta_t,\eta_y$.
+\end{proof}
+
+\begin{definition}\label{ode_variational_operator}
+    % @doc fundamental variational operator `J_F(t,(t_0,y_0)) ∈ End(E)` solving `Z'(s) = D_y F(s,y(s)) ∘ Z(s)`, `Z(t_0) = id_E`
+    % @render J_{#2}
+    % @hide E
+    Let $E$ be a real normed space.
+    $\odeVariationalOperator{E}{F}
+        =\graphOnDomainOp{\odeMaximalDomain{E}{F}}{q}{
+                \fundamentalOperator{E}
+                    {\odeMaximalInterval{E}{F}{\fst{\snd{q}}}{\snd{\snd{q}}}}
+                    {\graphOnDomainOp{\odeMaximalInterval{E}{F}{\fst{\snd{q}}}{\snd{\snd{q}}}}{s}{
+                        \apply{\odeStatePartial{E}{F}}
+                             {(s,\apply{\odeMaximalCurve{E}{F}{\fst{\snd{q}}}{\snd{\snd{q}}}}{s})}}}
+                    {\fst{q}}
+                    {\fst{\snd{q}}}}$.
+\end{definition}
+
+\begin{proposition}[Characterization of the variational operator along maximal solutions]
+\label{ode_variational_operator_properties}
+    Let $E$ be a real normed space.
+    Suppose $E$ is finite-dimensional over $\RealField$.
+    Let $P=\ProductNormedSpace{\RealNormedSpace}{E}$ and
+        $B=\BoundedLinearNormedSpace{E}{E}$.
+    Suppose $F$ is $1$ times continuously Frechet differentiable
+        from $P$ to $E$.
+    Let $D=\odeMaximalDomain{E}{F}$ and $J_F=\odeVariationalOperator{E}{F}$.
+    Then
+    \begin{enumerate}
+        \item $J_F\in\funs{D}{\carrier[B]}$
+        \item $\dom{J_F}=D$
+        \item for all $t_0,y_0,I,y,A,Z$ such that
+            \begin{itemize}
+                \item $(t_0,y_0)\in\dom{F}$
+                \item $I=\odeMaximalInterval{E}{F}{t_0}{y_0}$
+                \item $y=\odeMaximalCurve{E}{F}{t_0}{y_0}$
+                \item $A=\graphOnDomainOp{I}{s}{\apply{\odeStatePartial{E}{F}}{(s,y(s))}}$
+                \item $Z=\fundamentalOperatorCurve{E}{I}{A}{t_0}$
+            \end{itemize}
+            we have
+            \begin{itemize}
+                \item $A$ is continuous from $\subspaceTopology{\RealTopology}{I}$
+                    to $\NormedTopology{B}$
+                \item $Z$ is an ODE solution for $\operatorLinearODERHS{E}{I}{A}$
+                    on $I$ in $B$
+                \item $Z(t_0)=\identity{\carrier[E]}$
+                \item for every $W$ such that $W$ is an ODE solution
+                    for $\operatorLinearODERHS{E}{I}{A}$ on $I$ in $B$ and
+                    $W(t_0)=\identity{\carrier[E]}$ we have $W=Z$
+                \item for every $t\in I$ we have
+                    $(t,(t_0,y_0))\in D$ and
+                    $J_F((t,(t_0,y_0)))=Z(t)$ and
+                    $J_F((t,(t_0,y_0)))\in\carrier[B]$ and
+                    $J_F((t,(t_0,y_0)))$ is a module isomorphism from $E$ to $E$
+                        over $\RealField$ and
+                    $\converse{J_F((t,(t_0,y_0)))}=\fundamentalOperator{E}{I}{A}{t_0}{t}$
+                \item for every $h\in\carrier[E]$ we have
+                    $\graphOnDomainOp{I}{s}{\apply{Z(s)}{h}}$ is an ODE solution
+                        for $\homogeneousLinearODERHS{E}{I}{A}$ on $I$ in $E$ and
+                    $\apply{\graphOnDomainOp{I}{s}{\apply{Z(s)}{h}}}{t_0}=h$
+            \end{itemize}
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $P$ is a real normed space and $\carrier[P]=\reals\times\carrier[E]$ and
+        $\NormedTopology{P}=\BinaryProductTopology{\RealTopology}{\NormedTopology{E}}$ and
+        $B$ is a real normed space by
+        \obv{time_state_product_topology,endomorphism_space_operations}.
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ and
+        $\NormedTopology{E}$ is a topological space and
+        $\carrier[\NormedTopology{E}]=\carrier[E]$ and
+        $\NormedTopology{P}$ is a topological space and
+        $\carrier[\NormedTopology{P}]=\reals\times\carrier[E]$ and
+        $\NormedTopology{B}$ is a topological space and
+        $\carrier[\NormedTopology{B}]=\carrier[B]$ by
+        \obv{real_topology_is_topological_space,real_topology_carrier,
+            normed_space_topology_is_topological_space,
+            normed_space_topology_carrier}.
+    Let $\Omega=\dom{F}$ and $G=\odeStatePartial{E}{F}$.
+    $\Omega\in\opens[\NormedTopology{P}]$ and $F\in\funs{\Omega}{\carrier[E]}$ and
+        $F$ is continuous from $\subspaceTopology{\NormedTopology{P}}{\Omega}$
+            to $\NormedTopology{E}$ and
+        $F$ is locally Lipschitz in the state on $\Omega$ in $E$ by
+        \obv{ode_c1_locally_lipschitz_in_state}.
+    $G\in\funs{\Omega}{\carrier[B]}$ and
+        $G$ is continuous from $\subspaceTopology{\NormedTopology{P}}{\Omega}$
+            to $\NormedTopology{B}$ by
+        \auto{ode_c1_state_partial_properties,omega_empty}.
+    $\Omega\subseteq\reals\times\carrier[E]$ by \auto{opens_type}.
+    $D\subseteq\reals\times\Omega$ by \obv{ode_maximal_map_properties}.
+
+    Show that for all $t_0,y_0,I,y,A,Z$ such that
+        $(t_0,y_0)\in\Omega$ and
+        $I=\odeMaximalInterval{E}{F}{t_0}{y_0}$ and
+        $y=\odeMaximalCurve{E}{F}{t_0}{y_0}$ and
+        $A=\graphOnDomainOp{I}{s}{\apply{G}{(s,y(s))}}$ and
+        $Z=\fundamentalOperatorCurve{E}{I}{A}{t_0}$
+    we have
+        $A$ is continuous from $\subspaceTopology{\RealTopology}{I}$
+            to $\NormedTopology{B}$ and
+        $Z$ is an ODE solution for $\operatorLinearODERHS{E}{I}{A}$
+            on $I$ in $B$ and
+        $Z(t_0)=\identity{\carrier[E]}$ and
+        (for every $W$ such that $W$ is an ODE solution
+            for $\operatorLinearODERHS{E}{I}{A}$ on $I$ in $B$ and
+            $W(t_0)=\identity{\carrier[E]}$ we have $W=Z$) and
+        (for every $t\in I$ we have
+            $(t,(t_0,y_0))\in D$ and
+            $Z(t)=\fundamentalOperator{E}{I}{A}{t}{t_0}$ and
+            $Z(t)\in\carrier[B]$ and
+            $Z(t)$ is a module isomorphism from $E$ to $E$ over $\RealField$ and
+            $\converse{Z(t)}=\fundamentalOperator{E}{I}{A}{t_0}{t}$) and
+        (for every $h\in\carrier[E]$ we have
+            $\graphOnDomainOp{I}{s}{\apply{Z(s)}{h}}$ is an ODE solution
+                for $\homogeneousLinearODERHS{E}{I}{A}$ on $I$ in $E$ and
+            $\apply{\graphOnDomainOp{I}{s}{\apply{Z(s)}{h}}}{t_0}=h$).
+    \begin{subproof}
+        Fix $t_0,y_0,I,y,A,Z$.
+        Assume $(t_0,y_0)\in\Omega$ and
+            $I=\odeMaximalInterval{E}{F}{t_0}{y_0}$ and
+            $y=\odeMaximalCurve{E}{F}{t_0}{y_0}$ and
+            $A=\graphOnDomainOp{I}{s}{\apply{G}{(s,y(s))}}$ and
+            $Z=\fundamentalOperatorCurve{E}{I}{A}{t_0}$.
+        $(t_0,y_0)\in\reals\times\carrier[E]$ by \obv{subseteq}.
+        $t_0\in\reals$ and $y_0\in\carrier[E]$ by \auto{times_membership_iff}.
+        $y$ is a maximal ODE solution for $F$ on $I$ through $t_0$ and $y_0$ in $E$ by
+            \obv{ode_maximal_curve_is_maximal}.
+        $y$ is an ODE solution for $F$ on $I$ in $E$ and $t_0\in I$ and $y(t_0)=y_0$ by
+            \obv{is_maximal_ode_solution}.
+        $I$ is an open interval of reals and $y\in\funs{I}{\carrier[E]}$ and
+            $y$ is continuous from $\subspaceTopology{\RealTopology}{I}$
+                to $\NormedTopology{E}$ and
+            (for every $s\in I$ we have $(s,y(s))\in\Omega$) by
+            \obv{is_ode_solution,funs}.
+        $I\in\opens[\RealTopology]$ and $I\subseteq\reals$ by
+            \auto{is_open_real_interval,opens_type}.
+        Let $T_I=\subspaceTopology{\RealTopology}{I}$ and
+            $T_O=\subspaceTopology{\NormedTopology{P}}{\Omega}$.
+        $T_I$ is a topological space and $\carrier[T_I]=I$ and
+            $T_O$ is a topological space and $\carrier[T_O]=\Omega$ by
+            \obv{subspace_topology_is_topological_space,
+                subspace_topology_carrier_of_subset}.
+
+        Show that $A$ is continuous from $T_I$ to $\NormedTopology{B}$.
+        \begin{subproof}
+            Let $\gamma=\productPairing{I}{\identity{I}}{y}$.
+            $\identity{I}$ is continuous from $T_I$ to $\RealTopology$ by
+                \auto{subspace_inclusion_continuous}.
+            $\identity{I}\in\funs{I}{\reals}$ by \auto{continuous_map}.
+            $\gamma\in\funs{I}{\reals\times\carrier[E]}$ and
+                $\gamma$ is continuous from $T_I$ to $\NormedTopology{P}$ and
+                (for every $s\in I$ we have $\gamma(s)=(s,y(s))$) by
+                \auto{product_pairing_type,product_pairing_apply,id_apply,
+                    continuous_product_pairing}.
+            Show that $\ran{\gamma}\subseteq\Omega$.
+            \begin{subproof}
+                Show that for every $w\in\ran{\gamma}$ we have $w\in\Omega$.
+                \begin{subproof}
+                    Fix $w\in\ran{\gamma}$.
+                    Take $s\in I$ such that $w=\gamma(s)$ by
+                        \auto{fun_ran_iff,funs_is_function,funs}.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \obv{subseteq}.
+            \end{subproof}
+            $\gamma$ is continuous from $T_I$ to $T_O$ by
+                \auto{continuous_codomain_corestriction}.
+            $G\circ\gamma$ is continuous from $T_I$ to $\NormedTopology{B}$ and
+                $G\circ\gamma\in\funs{I}{\carrier[B]}$ by
+                \auto{continuous_composition,continuous_map}.
+            For every $s\in I$ we have $\apply{G\circ\gamma}{s}=\apply{G}{(s,y(s))}$ and
+                $\apply{G}{(s,y(s))}\in\carrier[B]$ by
+                \auto{circ_apply,funs_is_function,funs,funs_ran,funs_type_apply}.
+            $A\in\funs{I}{\carrier[B]}$ and
+                for every $s\in I$ we have $A(s)=\apply{G\circ\gamma}{s}$ by
+                \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+            $A=G\circ\gamma$ by \obv{typed_functions_equal_from_agreement}.
+            Follows by \auto.
+        \end{subproof}
+
+        $Z$ is an ODE solution for $\operatorLinearODERHS{E}{I}{A}$ on $I$ in $B$ and
+            $Z(t_0)=\identity{\carrier[E]}$ by
+            \auto{ode_fundamental_operator_properties,fundamental_operator_solution}.
+        $\identity{\carrier[E]}\in\carrier[B]$ by \obv{endomorphism_space_operations}.
+        Take $Z_u$ such that $Z_u$ is an ODE solution for $\operatorLinearODERHS{E}{I}{A}$
+            on $I$ in $B$ and $Z_u(t_0)=\identity{\carrier[E]}$ and
+            (for every $W$ such that $W$ is an ODE solution
+                for $\operatorLinearODERHS{E}{I}{A}$ on $I$ in $B$ and
+                $W(t_0)=\identity{\carrier[E]}$ we have $W=Z_u$) by
+            \auto{operator_linear_ode_global}.
+        $Z=Z_u$ by \auto.
+        For every $W$ such that $W$ is an ODE solution for $\operatorLinearODERHS{E}{I}{A}$
+            on $I$ in $B$ and $W(t_0)=\identity{\carrier[E]}$ we have $W=Z$ by \auto.
+
+        Show that for every $t\in I$ we have
+            $(t,(t_0,y_0))\in D$ and
+            $Z(t)=\fundamentalOperator{E}{I}{A}{t}{t_0}$ and
+            $Z(t)\in\carrier[B]$ and
+            $Z(t)$ is a module isomorphism from $E$ to $E$ over $\RealField$ and
+            $\converse{Z(t)}=\fundamentalOperator{E}{I}{A}{t_0}{t}$.
+        \begin{subproof}
+            Fix $t\in I$.
+            $t\in\reals$ by \obv{subseteq}.
+            $(t,(t_0,y_0))\in\reals\times\Omega$ and
+                $\fst{(t,(t_0,y_0))}=t$ and $\fst{\snd{(t,(t_0,y_0))}}=t_0$ and
+                $\snd{\snd{(t,(t_0,y_0))}}=y_0$ by
+                \auto{times_tuple_intro,fst_eq,snd_eq}.
+            $(t,(t_0,y_0))\in D$ by
+                \auto{ode_maximal_domain,logical_separation_iff}.
+            $Z(t)=\fundamentalOperator{E}{I}{A}{t}{t_0}$ by
+                \obv{fundamental_operator_solution}.
+            $\fundamentalOperator{E}{I}{A}{t}{t_0}\in\carrier[B]$ and
+                $\fundamentalOperator{E}{I}{A}{t}{t_0}$ is a module isomorphism from $E$ to $E$
+                    over $\RealField$ and
+                $\converse{\fundamentalOperator{E}{I}{A}{t}{t_0}}
+                    =\fundamentalOperator{E}{I}{A}{t_0}{t}$ by
+                \auto{ode_fundamental_operator_properties}.
+            Follows by \auto.
+        \end{subproof}
+        Show that for every $h\in\carrier[E]$ we have
+            $\graphOnDomainOp{I}{s}{\apply{Z(s)}{h}}$ is an ODE solution
+                for $\homogeneousLinearODERHS{E}{I}{A}$ on $I$ in $E$ and
+            $\apply{\graphOnDomainOp{I}{s}{\apply{Z(s)}{h}}}{t_0}=h$.
+        \begin{subproof}
+            Fix $h\in\carrier[E]$.
+            Let $u_1=\graphOnDomainOp{I}{s}{\apply{Z(s)}{h}}$ and
+                $u_2=\graphOnDomainOp{I}{u}{\apply{\fundamentalOperator{E}{I}{A}{u}{t_0}}{h}}$.
+            $u_2$ is an ODE solution for $\homogeneousLinearODERHS{E}{I}{A}$ on $I$ in $E$ and
+                $u_2(t_0)=h$ by \auto{ode_fundamental_operator_properties}.
+            $u_2\in\funs{I}{\carrier[E]}$ by \obv{is_ode_solution}.
+            For every $s\in I$ we have
+                $\apply{Z(s)}{h}=\apply{\fundamentalOperator{E}{I}{A}{s}{t_0}}{h}$ and
+                $\apply{Z(s)}{h}\in\carrier[E]$ by
+                \auto{endomorphism_space_operations}.
+            $u_1\in\funs{I}{\carrier[E]}$ and
+                for every $s\in I$ we have $u_1(s)=u_2(s)$ by
+                \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+            $u_1=u_2$ by \obv{typed_functions_equal_from_agreement}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $q\in D$ we have
+        $\fundamentalOperator{E}
+            {\odeMaximalInterval{E}{F}{\fst{\snd{q}}}{\snd{\snd{q}}}}
+            {\graphOnDomainOp{\odeMaximalInterval{E}{F}{\fst{\snd{q}}}{\snd{\snd{q}}}}{s}{
+                \apply{G}
+                     {(s,\apply{\odeMaximalCurve{E}{F}{\fst{\snd{q}}}{\snd{\snd{q}}}}{s})}}}
+            {\fst{q}}
+            {\fst{\snd{q}}}\in\carrier[B]$.
+    \begin{subproof}
+        Fix $q\in D$.
+        $q\in\reals\times\Omega$ by \obv{subseteq}.
+        Take $t,p$ such that $t\in\reals$ and $p\in\Omega$ and $q=(t,p)$ by
+            \obv{times_elem_is_tuple}.
+        $p\in\reals\times\carrier[E]$ by \obv{subseteq}.
+        Take $t_0,y_0$ such that $t_0\in\reals$ and $y_0\in\carrier[E]$ and
+            $p=(t_0,y_0)$ by \obv{times_elem_is_tuple}.
+        $\fst{q}=t$ and $\fst{\snd{q}}=t_0$ and $\snd{\snd{q}}=y_0$ by
+            \auto{fst_eq,snd_eq}.
+        $t\in\odeMaximalInterval{E}{F}{t_0}{y_0}$ by
+            \auto{ode_maximal_map_properties}.
+        Follows by \auto.
+    \end{subproof}
+    $J_F\in\funs{D}{\carrier[B]}$ and $\dom{J_F}=D$ by
+        \auto{ode_variational_operator,logical_graph_on_domain_type,funs}.
+    Show that for all $t_0,y_0,t$ such that
+        $(t_0,y_0)\in\Omega$ and $t\in\odeMaximalInterval{E}{F}{t_0}{y_0}$
+    we have
+        $J_F((t,(t_0,y_0)))
+            =\apply{\fundamentalOperatorCurve{E}
+                {\odeMaximalInterval{E}{F}{t_0}{y_0}}
+                {\graphOnDomainOp{\odeMaximalInterval{E}{F}{t_0}{y_0}}{s}{\apply{G}
+                         {(s,\apply{\odeMaximalCurve{E}{F}{t_0}{y_0}}{s})}}}
+                {t_0}}{t}$.
+    \begin{subproof}
+        Fix $t_0,y_0,t$.
+        Assume $(t_0,y_0)\in\Omega$ and $t\in\odeMaximalInterval{E}{F}{t_0}{y_0}$.
+        $(t,(t_0,y_0))\in D$ by \auto.
+        Follows by
+            \auto{ode_variational_operator,logical_graph_on_domain_apply,
+                fst_eq,snd_eq,fundamental_operator_solution}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}\label{ode_derivative_assembler}
+    % @doc bounded linear map assembling the full ODE derivative `(dt,(dt_0,h)) ↦ dt·v_1 - dt_0·v_2 + T(h)` from `(v_1,(v_2,T))`
+    % @render Ψ_{#1}
+    Let $E$ be a real normed space.
+    $\odeDerivativeAssembler{E}
+        =\graphOnDomainOp{\carrier[\ProductNormedSpace{E}{\ProductNormedSpace{E}{\BoundedLinearNormedSpace{E}{E}}}]}{w}{
+                 \graphOnDomainOp{\carrier[\ProductNormedSpace{\RealNormedSpace}{\ProductNormedSpace{\RealNormedSpace}{E}}]}{h}{
+                          \vectorAdd[E](
+                              \scalarMul[E](\fst{h},\fst{w}),
+                              \vectorAdd[E](
+                                  \scalarMul[E](\realNeg{\fst{\snd{h}}},\fst{\snd{w}}),
+                                  \apply{\snd{\snd{w}}}{\snd{\snd{h}}}))}}$.
+\end{definition}
+
+\begin{lemma}[Pointwise formula and norm estimate for the ODE derivative assembler]\label{ode_derivative_assembler_evaluation}
+    Let $E$ be a real normed space.
+    Let $R=\ProductNormedSpace{E}{\ProductNormedSpace{E}{\BoundedLinearNormedSpace{E}{E}}}$.
+    Let $G=\BoundedLinearNormedSpace{\ProductNormedSpace{\RealNormedSpace}{\ProductNormedSpace{\RealNormedSpace}{E}}}{E}$.
+    Let $\Psi=\odeDerivativeAssembler{E}$.
+    Then $\Psi\in\funs{\carrier[R]}{\carrier[G]}$ and
+        for all $v_1,v_2,T$ such that
+            $v_1,v_2\in\carrier[E]$ and $T\in\carrier[\BoundedLinearNormedSpace{E}{E}]$
+        we have
+        \begin{enumerate}
+            \item $\Psi((v_1,(v_2,T)))\in\carrier[G]$
+            \item $\normValue{G}{\Psi((v_1,(v_2,T)))}\realLe\normValue{R}{(v_1,(v_2,T))}$
+            \item for all $d_t,d_0,u$ such that
+                    $d_t,d_0\in\reals$ and $u\in\carrier[E]$
+                we have
+                    $\apply{\Psi((v_1,(v_2,T)))}{(d_t,(d_0,u))}
+                        =\vectorAdd[E](
+                            \scalarMul[E](d_t,v_1),
+                            \vectorAdd[E](\scalarMul[E](\realNeg{d_0},v_2),T(u)))$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $B=\BoundedLinearNormedSpace{E}{E}$.
+    Let $P=\ProductNormedSpace{\RealNormedSpace}{E}$.
+    Let $Q=\ProductNormedSpace{\RealNormedSpace}{P}$.
+    Let $R_1=\ProductNormedSpace{E}{B}$.
+    $\RealField$ is a ring and $\carrier[\RealField]=\reals$ and
+        $\RealNormedSpace$ is a real normed space and $\carrier[\RealNormedSpace]=\reals$ by
+        \obv{real_field_is_ring,real_field_carrier,real_normed_space_operations}.
+    $E$ is a left module over $\RealField$ and $\norm[E]$ is a norm on $E$ and
+        $B$ is a real normed space and $B$ is a left module over $\RealField$ and
+        $\norm[B]$ is a norm on $B$ by
+        \obv{real_normed_space_is_left_module,real_normed_space_is_norm,
+            endomorphism_space_operations}.
+    $P$ is a real normed space and $R_1$ is a real normed space by
+        \obv{product_normed_space_is_normed_space}.
+    $Q$ is a real normed space and $R$ is a real normed space and
+        $G$ is a real normed space by
+        \obv{product_normed_space_is_normed_space,
+            bounded_linear_normed_space_is_normed_space}.
+    $P$ is a left module over $\RealField$ and $Q$ is a left module over $\RealField$ and
+        $R_1$ is a left module over $\RealField$ and $R$ is a left module over $\RealField$ and
+        $G$ is a left module over $\RealField$ and
+        $\norm[P]$ is a norm on $P$ and $\norm[Q]$ is a norm on $Q$ and
+        $\norm[R_1]$ is a norm on $R_1$ and $\norm[R]$ is a norm on $R$ and
+        $\norm[G]$ is a norm on $G$ by
+        \obv{real_normed_space_is_left_module,real_normed_space_is_norm}.
+    $E$ is a commutative group and $E$ is a group and $E$ is a monoid and
+        $E$ is a magma by
+        \obv{module_is_commutative_group,module_is_group,group_is_monoid,
+            monoid_is_magma}.
+    $\carrier[P]=\reals\times\carrier[E]$ and
+        $\carrier[Q]=\reals\times\carrier[P]$ and
+        $\carrier[R_1]=\carrier[E]\times\carrier[B]$ and
+        $\carrier[R]=\carrier[E]\times\carrier[R_1]$ by
+        \obv{product_normed_space_topology}.
+    Let $M_Q=\BoundedLinearModule{Q}{\norm[Q]}{E}{\norm[E]}$ and
+        $r_Q=\operatorNorm{Q}{\norm[Q]}{E}{\norm[E]}$.
+    $\carrier[G]=\carrier[M_Q]$ and $\mul[G]=\mul[M_Q]$ and
+        $\scalarMul[G]=\scalarMul[M_Q]$ and $\norm[G]=r_Q$ by
+        \auto{bounded_linear_normed_space,real_normed_space_on_fields,
+            operator_norm_is_norm}.
+
+    Show that for all $v_1,v_2,T,w,L_w$ such that
+        $v_1,v_2\in\carrier[E]$ and $T\in\carrier[B]$ and
+        $w=(v_1,(v_2,T))$ and
+        $L_w=\graphOnDomainOp{\carrier[Q]}{h}{
+            \vectorAdd[E](
+                \scalarMul[E](\fst{h},\fst{w}),
+                \vectorAdd[E](
+                    \scalarMul[E](\realNeg{\fst{\snd{h}}},\fst{\snd{w}}),
+                    \apply{\snd{\snd{w}}}{\snd{\snd{h}}}))}$
+    we have
+        $L_w\in\carrier[G]$ and $\normValue{G}{L_w}\realLe\normValue{R}{w}$ and
+        for all $d_t,d_0,u$ such that $d_t,d_0\in\reals$ and $u\in\carrier[E]$ we have
+            $L_w((d_t,(d_0,u)))
+                =\vectorAdd[E](
+                    \scalarMul[E](d_t,v_1),
+                    \vectorAdd[E](\scalarMul[E](\realNeg{d_0},v_2),T(u)))$.
+    \begin{subproof}
+        Fix $v_1,v_2,T,w,L_w$.
+        Assume $v_1,v_2\in\carrier[E]$ and $T\in\carrier[B]$ and
+            $w=(v_1,(v_2,T))$ and
+            $L_w=\graphOnDomainOp{\carrier[Q]}{h}{
+                \vectorAdd[E](
+                    \scalarMul[E](\fst{h},\fst{w}),
+                    \vectorAdd[E](
+                        \scalarMul[E](\realNeg{\fst{\snd{h}}},\fst{\snd{w}}),
+                        \apply{\snd{\snd{w}}}{\snd{\snd{h}}}))}$.
+        $w\in\carrier[R]$ and $(v_2,T)\in\carrier[R_1]$ and
+            $\fst{w}=v_1$ and $\fst{\snd{w}}=v_2$ and $\snd{\snd{w}}=T$ by
+            \auto{times_tuple_intro,fst_eq,snd_eq}.
+        $T$ is a linear map from $E$ to $E$ over $\RealField$ by
+            \auto{endomorphism_space_operations,bounded_linear_module_carrier_iff}.
+
+        Show that for every $h\in\carrier[Q]$ we have
+            $\vectorAdd[E](
+                \scalarMul[E](\fst{h},\fst{w}),
+                \vectorAdd[E](
+                    \scalarMul[E](\realNeg{\fst{\snd{h}}},\fst{\snd{w}}),
+                    \apply{\snd{\snd{w}}}{\snd{\snd{h}}}))\in\carrier[E]$.
+        \begin{subproof}
+            Fix $h\in\carrier[Q]$.
+            Take $d_t,p$ such that $d_t\in\reals$ and $p\in\carrier[P]$ and
+                $h=(d_t,p)$ by \obv{times_elem_is_tuple}.
+            Take $d_0,u$ such that $d_0\in\reals$ and $u\in\carrier[E]$ and
+                $p=(d_0,u)$ by \obv{times_elem_is_tuple}.
+            $\fst{h}=d_t$ and $\fst{\snd{h}}=d_0$ and $\snd{\snd{h}}=u$ by
+                \auto{fst_eq,snd_eq}.
+            $\realNeg{d_0}\in\reals$ and $\scalarMul[E](d_t,v_1)\in\carrier[E]$ and
+                $\scalarMul[E](\realNeg{d_0},v_2)\in\carrier[E]$ and
+                $T(u)\in\carrier[E]$ by
+                \auto{real_neg_closed,module_scalar_type,endomorphism_space_operations}.
+            Follows by \auto{magma_welldef}.
+        \end{subproof}
+        $L_w\in\funs{\carrier[Q]}{\carrier[E]}$ and
+            for all $d_t,d_0,u$ such that $d_t,d_0\in\reals$ and $u\in\carrier[E]$ we have
+                $L_w((d_t,(d_0,u)))
+                    =\vectorAdd[E](
+                        \scalarMul[E](d_t,v_1),
+                        \vectorAdd[E](\scalarMul[E](\realNeg{d_0},v_2),T(u)))$ by
+            \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply,
+                times_tuple_intro,fst_eq,snd_eq}.
+
+        Show that for all $h_1,h_2\in\carrier[Q]$ we have
+            $L_w(\vectorAdd[Q](h_1,h_2))=\vectorAdd[E](L_w(h_1),L_w(h_2))$.
+        \begin{subproof}
+            Fix $h_1,h_2\in\carrier[Q]$.
+            Take $a_1,p_1$ such that $a_1\in\reals$ and $p_1\in\carrier[P]$ and
+                $h_1=(a_1,p_1)$ by \obv{times_elem_is_tuple}.
+            Take $b_1,u_1$ such that $b_1\in\reals$ and $u_1\in\carrier[E]$ and
+                $p_1=(b_1,u_1)$ by \obv{times_elem_is_tuple}.
+            Take $a_2,p_2$ such that $a_2\in\reals$ and $p_2\in\carrier[P]$ and
+                $h_2=(a_2,p_2)$ by \obv{times_elem_is_tuple}.
+            Take $b_2,u_2$ such that $b_2\in\reals$ and $u_2\in\carrier[E]$ and
+                $p_2=(b_2,u_2)$ by \obv{times_elem_is_tuple}.
+            $\vectorAdd[P](p_1,p_2)=(\vectorAdd[\RealNormedSpace](b_1,b_2),\vectorAdd[E](u_1,u_2))$ by
+                \auto{product_normed_space_operations}.
+            $\vectorAdd[\RealNormedSpace](b_1,b_2)=\realAdd{b_1}{b_2}$ and
+                $\vectorAdd[\RealNormedSpace](a_1,a_2)=\realAdd{a_1}{a_2}$ by
+                \auto{real_normed_space_operations}.
+            $\vectorAdd[P](p_1,p_2)=(\realAdd{b_1}{b_2},\vectorAdd[E](u_1,u_2))$ by \auto.
+            $\vectorAdd[Q](h_1,h_2)=(\vectorAdd[\RealNormedSpace](a_1,a_2),\vectorAdd[P](p_1,p_2))$ by
+                \auto{product_normed_space_operations}.
+            $\vectorAdd[Q](h_1,h_2)=(\realAdd{a_1}{a_2},(\realAdd{b_1}{b_2},\vectorAdd[E](u_1,u_2)))$ by \auto.
+            $\realAdd{a_1}{a_2},\realAdd{b_1}{b_2},\realNeg{b_1},\realNeg{b_2}\in\reals$ and
+                $\realNeg{\realAdd{b_1}{b_2}}=\realAdd{\realNeg{b_1}}{\realNeg{b_2}}$ and
+                $\vectorAdd[E](u_1,u_2)\in\carrier[E]$ by
+                \auto{real_add_closed,real_neg_closed,real_neg_additive,magma_welldef}.
+            $L_w(\vectorAdd[Q](h_1,h_2))
+                =\vectorAdd[E](\scalarMul[E](\realAdd{a_1}{a_2},v_1),
+                    \vectorAdd[E](\scalarMul[E](\realNeg{\realAdd{b_1}{b_2}},v_2),
+                        T(\vectorAdd[E](u_1,u_2))))$ by \auto.
+            $\scalarMul[E](\realAdd{a_1}{a_2},v_1)
+                =\vectorAdd[E](\scalarMul[E](a_1,v_1),\scalarMul[E](a_2,v_1))$ and
+                $\scalarMul[E](\realNeg{\realAdd{b_1}{b_2}},v_2)
+                    =\vectorAdd[E](\scalarMul[E](\realNeg{b_1},v_2),
+                        \scalarMul[E](\realNeg{b_2},v_2))$ and
+                $T(\vectorAdd[E](u_1,u_2))=\vectorAdd[E](T(u_1),T(u_2))$ by
+                \auto{module_scalar_add_distributive,real_field_addition,linear_map_addition}.
+            Let $x_1=\scalarMul[E](a_1,v_1)$ and $x_2=\scalarMul[E](a_2,v_1)$.
+            Let $y_1=\scalarMul[E](\realNeg{b_1},v_2)$ and $y_2=\scalarMul[E](\realNeg{b_2},v_2)$.
+            Let $z_1=T(u_1)$ and $z_2=T(u_2)$.
+            $x_1,x_2,y_1,y_2,z_1,z_2\in\carrier[E]$ by
+                \auto{module_scalar_type,linear_map_apply_type}.
+            $L_w(h_1)=\vectorAdd[E](x_1,\vectorAdd[E](y_1,z_1))$ and
+                $L_w(h_2)=\vectorAdd[E](x_2,\vectorAdd[E](y_2,z_2))$ by \auto.
+            $\vectorAdd[E](\vectorAdd[E](y_1,y_2),\vectorAdd[E](z_1,z_2))
+                =\vectorAdd[E](\vectorAdd[E](y_1,z_1),\vectorAdd[E](y_2,z_2))$ by
+                \auto{monoid_assoc,commutative_group_commutative,magma_welldef}.
+            $\vectorAdd[E](\vectorAdd[E](x_1,x_2),
+                \vectorAdd[E](\vectorAdd[E](y_1,z_1),\vectorAdd[E](y_2,z_2)))
+                =\vectorAdd[E](\vectorAdd[E](x_1,\vectorAdd[E](y_1,z_1)),
+                    \vectorAdd[E](x_2,\vectorAdd[E](y_2,z_2)))$ by
+                \auto{monoid_assoc,commutative_group_commutative,magma_welldef}.
+            Follows by \auto.
+        \end{subproof}
+
+        Show that for all $c,h$ such that $c\in\carrier[\RealField]$ and $h\in\carrier[Q]$
+            we have $L_w(\scalarMul[Q](c,h))=\scalarMul[E](c,L_w(h))$.
+        \begin{subproof}
+            Fix $c,h$.
+            Assume $c\in\carrier[\RealField]$ and $h\in\carrier[Q]$.
+            $c\in\reals$ by \auto.
+            Take $d_t,p$ such that $d_t\in\reals$ and $p\in\carrier[P]$ and
+                $h=(d_t,p)$ by \obv{times_elem_is_tuple}.
+            Take $d_0,u$ such that $d_0\in\reals$ and $u\in\carrier[E]$ and
+                $p=(d_0,u)$ by \obv{times_elem_is_tuple}.
+            $\scalarMul[P](c,p)=(\scalarMul[\RealNormedSpace](c,d_0),\scalarMul[E](c,u))$ by
+                \auto{product_normed_space_operations}.
+            $\scalarMul[\RealNormedSpace](c,d_0)=\realMul{c}{d_0}$ and
+                $\scalarMul[\RealNormedSpace](c,d_t)=\realMul{c}{d_t}$ by
+                \auto{real_normed_space_operations}.
+            $\scalarMul[P](c,p)=(\realMul{c}{d_0},\scalarMul[E](c,u))$ by \auto.
+            $\scalarMul[Q](c,h)=(\scalarMul[\RealNormedSpace](c,d_t),\scalarMul[P](c,p))$ by
+                \auto{product_normed_space_operations}.
+            $\scalarMul[Q](c,h)=(\realMul{c}{d_t},(\realMul{c}{d_0},\scalarMul[E](c,u)))$ by \auto.
+            $\realMul{c}{d_t},\realMul{c}{d_0},\realNeg{d_0}\in\reals$ and
+                $\realNeg{\realMul{c}{d_0}}=\realMul{c}{\realNeg{d_0}}$ and
+                $\scalarMul[E](c,u)\in\carrier[E]$ by
+                \auto{real_mul_closed,real_neg_closed,real_mul_neg_right,module_scalar_type}.
+            $L_w(\scalarMul[Q](c,h))
+                =\vectorAdd[E](\scalarMul[E](\realMul{c}{d_t},v_1),
+                    \vectorAdd[E](\scalarMul[E](\realNeg{\realMul{c}{d_0}},v_2),
+                        T(\scalarMul[E](c,u))))$ by \auto.
+            $\scalarMul[E](\realMul{c}{d_t},v_1)=\scalarMul[E](c,\scalarMul[E](d_t,v_1))$ and
+                $\scalarMul[E](\realMul{c}{\realNeg{d_0}},v_2)
+                    =\scalarMul[E](c,\scalarMul[E](\realNeg{d_0},v_2))$ and
+                $T(\scalarMul[E](c,u))=\scalarMul[E](c,T(u))$ by
+                \auto{module_scalar_associative,real_field_multiplication,linear_map_scalar}.
+            $\scalarMul[E](d_t,v_1),\scalarMul[E](\realNeg{d_0},v_2),T(u)\in\carrier[E]$ and
+                $\vectorAdd[E](\scalarMul[E](\realNeg{d_0},v_2),T(u))\in\carrier[E]$ by
+                \auto{module_scalar_type,linear_map_apply_type,magma_welldef}.
+            $L_w(h)=\vectorAdd[E](\scalarMul[E](d_t,v_1),
+                \vectorAdd[E](\scalarMul[E](\realNeg{d_0},v_2),T(u)))$ by \auto.
+            $\vectorAdd[E](\scalarMul[E](c,\scalarMul[E](\realNeg{d_0},v_2)),
+                \scalarMul[E](c,T(u)))
+                =\scalarMul[E](c,\vectorAdd[E](\scalarMul[E](\realNeg{d_0},v_2),T(u)))$ by
+                \auto{module_scalar_vector_distributive}.
+            $\vectorAdd[E](\scalarMul[E](c,\scalarMul[E](d_t,v_1)),
+                \scalarMul[E](c,\vectorAdd[E](\scalarMul[E](\realNeg{d_0},v_2),T(u))))
+                =\scalarMul[E](c,L_w(h))$ by
+                \auto{module_scalar_vector_distributive}.
+            Follows by \auto.
+        \end{subproof}
+        $L_w$ is a linear map from $Q$ to $E$ over $\RealField$ by
+            \auto{linear_map_expanded_iff}.
+
+        Let $C=\normValue{R}{w}$.
+        $C\in\reals$ and $C\realGe 0$ by
+            \obv{real_normed_space_value_type,real_normed_space_nonnegative}.
+        $\normValue{R_1}{(v_2,T)}=\realAdd{\normValue{E}{v_2}}{\normValue{B}{T}}$ and
+            $C=\realAdd{\normValue{E}{v_1}}{\normValue{R_1}{(v_2,T)}}$ by
+            \auto{product_normed_space_operations}.
+        $C=\realAdd{\normValue{E}{v_1}}{\realAdd{\normValue{E}{v_2}}{\normValue{B}{T}}}$ by \auto.
+        $0\in\reals$ and $\normValue{E}{v_1},\normValue{E}{v_2},\normValue{B}{T}\in\reals$ and
+            $\normValue{E}{v_1}\realGe 0$ and
+            $\normValue{E}{v_2}\realGe 0$ and
+            $\normValue{B}{T}\realGe 0$ by
+            \obv{real_zero_is_real,real_normed_space_value_type,real_normed_space_nonnegative}.
+        $\normValue{E}{v_1}\realLe C$ and $\normValue{E}{v_2}\realLe\normValue{R_1}{(v_2,T)}$ and
+            $\normValue{B}{T}\realLe\normValue{R_1}{(v_2,T)}$ and
+            $\normValue{R_1}{(v_2,T)}\realLe C$ by
+            \auto{product_normed_space_operations}.
+        $\normValue{E}{v_2}\realLe C$ and $\normValue{B}{T}\realLe C$ by
+            \auto{real_le_transitive,real_normed_space_value_type}.
+
+        Show that for every $h\in\carrier[Q]$ we have
+            $\normValue{E}{L_w(h)}\realLe\realMul{C}{\normValue{Q}{h}}$.
+        \begin{subproof}
+            Fix $h\in\carrier[Q]$.
+            Take $d_t,p$ such that $d_t\in\reals$ and $p\in\carrier[P]$ and
+                $h=(d_t,p)$ by \obv{times_elem_is_tuple}.
+            Take $d_0,u$ such that $d_0\in\reals$ and $u\in\carrier[E]$ and
+                $p=(d_0,u)$ by \obv{times_elem_is_tuple}.
+            $\normValue{P}{p}=\realAdd{\normValue{\RealNormedSpace}{d_0}}{\normValue{E}{u}}$ and
+                $\normValue{Q}{h}=\realAdd{\normValue{\RealNormedSpace}{d_t}}{\normValue{P}{p}}$ by
+                \auto{product_normed_space_operations}.
+            $\normValue{\RealNormedSpace}{d_t}=\abs{d_t}$ and
+                $\normValue{\RealNormedSpace}{d_0}=\abs{d_0}$ by
+                \auto{real_normed_space_operations}.
+            $\normValue{Q}{h}=\realAdd{\abs{d_t}}{\realAdd{\abs{d_0}}{\normValue{E}{u}}}$ by \auto.
+            Let $x=\scalarMul[E](d_t,v_1)$ and $y=\scalarMul[E](\realNeg{d_0},v_2)$.
+            Let $z=T(u)$.
+            $\realNeg{d_0}\in\reals$ by \obv{real_neg_closed}.
+            $x,y,z\in\carrier[E]$ and $\vectorAdd[E](y,z)\in\carrier[E]$ by
+                \auto{module_scalar_type,linear_map_apply_type,magma_welldef}.
+            $\normValue{E}{x}=\realMul{\abs{d_t}}{\normValue{E}{v_1}}$ and
+                $\normValue{E}{y}=\realMul{\abs{\realNeg{d_0}}}{\normValue{E}{v_2}}$ and
+                $\abs{\realNeg{d_0}}=\abs{d_0}$ and
+                $\normValue{E}{z}\realLe\realMul{\normValue{B}{T}}{\normValue{E}{u}}$ by
+                \auto{real_normed_space_scalar,real_abs_neg,endomorphism_space_operations}.
+            $\normValue{E}{y}=\realMul{\abs{d_0}}{\normValue{E}{v_2}}$ by \auto.
+            $\abs{d_t},\abs{d_0},\normValue{E}{u}\in\reals$ and
+                $\abs{d_t}\realGe 0$ and $\abs{d_0}\realGe 0$ and
+                $\normValue{E}{u}\realGe 0$ by
+                \auto{real_abs_closed,real_abs_nonneg,real_normed_space_value_type,
+                    real_normed_space_nonnegative}.
+            $\normValue{E}{x}\realLe\realMul{C}{\abs{d_t}}$ and
+                $\normValue{E}{y}\realLe\realMul{C}{\abs{d_0}}$ and
+                $\realMul{\normValue{B}{T}}{\normValue{E}{u}}
+                    \realLe\realMul{C}{\normValue{E}{u}}$ by
+                \auto{real_nonneg_mul_le_right,real_mul_commutative}.
+            $\normValue{E}{z}\realLe\realMul{C}{\normValue{E}{u}}$ by
+                \auto{real_le_transitive,real_normed_space_value_type,real_mul_closed}.
+            $\normValue{E}{L_w(h)}
+                \realLe\realAdd{\normValue{E}{x}}{\normValue{E}{\vectorAdd[E](y,z)}}$ and
+                $\normValue{E}{\vectorAdd[E](y,z)}
+                    \realLe\realAdd{\normValue{E}{y}}{\normValue{E}{z}}$ by
+                \auto{real_normed_space_triangle}.
+            $\normValue{E}{L_w(h)},\normValue{E}{x},\normValue{E}{y},\normValue{E}{z},
+                \normValue{E}{\vectorAdd[E](y,z)},\normValue{Q}{h}\in\reals$ by
+                \auto{real_normed_space_value_type,funs_type_apply}.
+            $\realAdd{\normValue{E}{x}}{\normValue{E}{\vectorAdd[E](y,z)}}\in\reals$ and
+                $\realAdd{\normValue{E}{x}}{\realAdd{\normValue{E}{y}}{\normValue{E}{z}}}\in\reals$ and
+                $\realAdd{\normValue{E}{x}}{\realAdd{\realMul{C}{\abs{d_0}}}{\realMul{C}{\normValue{E}{u}}}}\in\reals$ and
+                $\realAdd{\realMul{C}{\abs{d_t}}}{\realAdd{\realMul{C}{\abs{d_0}}}{\realMul{C}{\normValue{E}{u}}}}\in\reals$ and
+                $\realMul{C}{\realAdd{\abs{d_t}}{\realAdd{\abs{d_0}}{\normValue{E}{u}}}}\in\reals$ and
+                $\realMul{C}{\normValue{Q}{h}}\in\reals$ by
+                \auto{real_add_closed,real_mul_closed}.
+            \begin{align*}
+                \normValue{E}{L_w(h)}
+                &\realLe\realAdd{\normValue{E}{x}}{\normValue{E}{\vectorAdd[E](y,z)}}
+                    \explanation{by \auto} \\
+                &\realLe\realAdd{\normValue{E}{x}}{\realAdd{\normValue{E}{y}}{\normValue{E}{z}}}
+                    \explanation{by \auto{real_add_le_right,real_normed_space_value_type,real_add_closed}} \\
+                &\realLe\realAdd{\normValue{E}{x}}
+                    {\realAdd{\realMul{C}{\abs{d_0}}}{\realMul{C}{\normValue{E}{u}}}}
+                    \explanation{by \auto{real_add_le_right,real_add_le_left,real_le_transitive,real_normed_space_value_type,real_mul_closed,real_add_closed}} \\
+                &\realLe\realAdd{\realMul{C}{\abs{d_t}}}
+                    {\realAdd{\realMul{C}{\abs{d_0}}}{\realMul{C}{\normValue{E}{u}}}}
+                    \explanation{by \auto{real_add_le_left,real_normed_space_value_type,real_mul_closed,real_add_closed}} \\
+                &=\realMul{C}{\realAdd{\abs{d_t}}{\realAdd{\abs{d_0}}{\normValue{E}{u}}}}
+                    \explanation{by \auto{real_mul_distributive_left,real_add_closed}} \\
+                &=\realMul{C}{\normValue{Q}{h}}
+                    \explanation{by \auto}
+            \end{align*}
+            Follows by \auto.
+        \end{subproof}
+        $L_w\in\boundedLinearMapSet{Q}{\norm[Q]}{E}{\norm[E]}$ by
+            \auto{bounded_linear_map_set_iff}.
+        $L_w\in\carrier[M_Q]$ by \auto{bounded_linear_module_carrier}.
+        $r_Q(L_w)\realLe C$ by \auto{operator_norm_le_bound}.
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $w\in\carrier[R]$ we have
+        $\graphOnDomainOp{\carrier[Q]}{h}{
+            \vectorAdd[E](
+                \scalarMul[E](\fst{h},\fst{w}),
+                \vectorAdd[E](
+                    \scalarMul[E](\realNeg{\fst{\snd{h}}},\fst{\snd{w}}),
+                    \apply{\snd{\snd{w}}}{\snd{\snd{h}}}))}\in\carrier[G]$.
+    \begin{subproof}
+        Fix $w\in\carrier[R]$.
+        Take $v_1,r_1$ such that $v_1\in\carrier[E]$ and $r_1\in\carrier[R_1]$ and
+            $w=(v_1,r_1)$ by \obv{times_elem_is_tuple}.
+        Take $v_2,T$ such that $v_2\in\carrier[E]$ and $T\in\carrier[B]$ and
+            $r_1=(v_2,T)$ by \obv{times_elem_is_tuple}.
+        Follows by \auto.
+    \end{subproof}
+    $\Psi\in\funs{\carrier[R]}{\carrier[G]}$ by
+        \auto{ode_derivative_assembler,logical_graph_on_domain_type}.
+    Show that for all $v_1,v_2,T$ such that $v_1,v_2\in\carrier[E]$ and $T\in\carrier[B]$ we have
+        $\Psi((v_1,(v_2,T)))\in\carrier[G]$ and
+        $\normValue{G}{\Psi((v_1,(v_2,T)))}\realLe\normValue{R}{(v_1,(v_2,T))}$ and
+        for all $d_t,d_0,u$ such that $d_t,d_0\in\reals$ and $u\in\carrier[E]$ we have
+            $\apply{\Psi((v_1,(v_2,T)))}{(d_t,(d_0,u))}
+                =\vectorAdd[E](
+                    \scalarMul[E](d_t,v_1),
+                    \vectorAdd[E](\scalarMul[E](\realNeg{d_0},v_2),T(u)))$.
+    \begin{subproof}
+        Fix $v_1,v_2,T$.
+        Assume $v_1,v_2\in\carrier[E]$ and $T\in\carrier[B]$.
+        Let $w=(v_1,(v_2,T))$.
+        $w\in\carrier[R]$ by \auto{times_tuple_intro}.
+        Let $L_w=\graphOnDomainOp{\carrier[Q]}{h}{
+            \vectorAdd[E](
+                \scalarMul[E](\fst{h},\fst{w}),
+                \vectorAdd[E](
+                    \scalarMul[E](\realNeg{\fst{\snd{h}}},\fst{\snd{w}}),
+                    \apply{\snd{\snd{w}}}{\snd{\snd{h}}}))}$.
+        $\Psi(w)=L_w$ by
+            \auto{ode_derivative_assembler,logical_graph_on_domain_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Bounded linearity of the ODE derivative assembler]
+\label{ode_derivative_assembler_bounded_linear}
+    Let $E$ be a real normed space.
+    Let $R=\ProductNormedSpace{E}{\ProductNormedSpace{E}{\BoundedLinearNormedSpace{E}{E}}}$.
+    Let $G=\BoundedLinearNormedSpace{\ProductNormedSpace{\RealNormedSpace}{\ProductNormedSpace{\RealNormedSpace}{E}}}{E}$.
+    Let $\Psi=\odeDerivativeAssembler{E}$.
+    Then
+    \begin{enumerate}
+        \item $\Psi$ is a bounded linear map from $R$ to $G$
+        \item $\Psi\in\carrier[\BoundedLinearNormedSpace{R}{G}]$
+        \item for all $v_1,v_2,T$ such that
+                $v_1,v_2\in\carrier[E]$ and $T\in\carrier[\BoundedLinearNormedSpace{E}{E}]$
+            we have
+            \begin{itemize}
+                \item $\Psi((v_1,(v_2,T)))\in\carrier[G]$
+                \item $\normValue{G}{\Psi((v_1,(v_2,T)))}\realLe\normValue{R}{(v_1,(v_2,T))}$
+                \item for all $d_t,d_0,u$ such that
+                        $d_t,d_0\in\reals$ and $u\in\carrier[E]$
+                    we have
+                        $\apply{\Psi((v_1,(v_2,T)))}{(d_t,(d_0,u))}
+                            =\vectorAdd[E](
+                                \scalarMul[E](d_t,v_1),
+                                \vectorAdd[E](\scalarMul[E](\realNeg{d_0},v_2),T(u)))$
+            \end{itemize}
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Let $B=\BoundedLinearNormedSpace{E}{E}$.
+    Let $P=\ProductNormedSpace{\RealNormedSpace}{E}$.
+    Let $Q=\ProductNormedSpace{\RealNormedSpace}{P}$.
+    Let $R_1=\ProductNormedSpace{E}{B}$.
+    $\RealField$ is a ring and $\carrier[\RealField]=\reals$ and
+        $\RealNormedSpace$ is a real normed space and $\carrier[\RealNormedSpace]=\reals$ by
+        \obv{real_field_is_ring,real_field_carrier,real_normed_space_operations}.
+    $E$ is a left module over $\RealField$ and $\norm[E]$ is a norm on $E$ and
+        $B$ is a real normed space and $B$ is a left module over $\RealField$ and
+        $\norm[B]$ is a norm on $B$ by
+        \obv{real_normed_space_is_left_module,real_normed_space_is_norm,
+            endomorphism_space_operations}.
+    $P$ is a real normed space and $R_1$ is a real normed space by
+        \obv{product_normed_space_is_normed_space}.
+    $Q$ is a real normed space and $R$ is a real normed space and
+        $G$ is a real normed space by
+        \obv{product_normed_space_is_normed_space,
+            bounded_linear_normed_space_is_normed_space}.
+    $P$ is a left module over $\RealField$ and $Q$ is a left module over $\RealField$ and
+        $R_1$ is a left module over $\RealField$ and $R$ is a left module over $\RealField$ and
+        $G$ is a left module over $\RealField$ and
+        $\norm[P]$ is a norm on $P$ and $\norm[Q]$ is a norm on $Q$ and
+        $\norm[R_1]$ is a norm on $R_1$ and $\norm[R]$ is a norm on $R$ and
+        $\norm[G]$ is a norm on $G$ by
+        \obv{real_normed_space_is_left_module,real_normed_space_is_norm}.
+    $E$ is a commutative group and $E$ is a group and $E$ is a monoid and
+        $E$ is a magma by
+        \obv{module_is_commutative_group,module_is_group,group_is_monoid,
+            monoid_is_magma}.
+    $\carrier[P]=\reals\times\carrier[E]$ and
+        $\carrier[Q]=\reals\times\carrier[P]$ and
+        $\carrier[R_1]=\carrier[E]\times\carrier[B]$ and
+        $\carrier[R]=\carrier[E]\times\carrier[R_1]$ by
+        \obv{product_normed_space_topology}.
+    Let $M_Q=\BoundedLinearModule{Q}{\norm[Q]}{E}{\norm[E]}$ and
+        $r_Q=\operatorNorm{Q}{\norm[Q]}{E}{\norm[E]}$.
+    $\carrier[G]=\carrier[M_Q]$ and $\mul[G]=\mul[M_Q]$ and
+        $\scalarMul[G]=\scalarMul[M_Q]$ and $\norm[G]=r_Q$ by
+        \auto{bounded_linear_normed_space,real_normed_space_on_fields,
+            operator_norm_is_norm}.
+
+    $\Psi\in\funs{\carrier[R]}{\carrier[G]}$ by \obv{ode_derivative_assembler_evaluation}.
+    For all $v_1,v_2,T$ such that $v_1,v_2\in\carrier[E]$ and $T\in\carrier[B]$ we have
+        $\Psi((v_1,(v_2,T)))\in\carrier[G]$ and
+        $\normValue{G}{\Psi((v_1,(v_2,T)))}\realLe\normValue{R}{(v_1,(v_2,T))}$ and
+        for all $d_t,d_0,u$ such that $d_t,d_0\in\reals$ and $u\in\carrier[E]$ we have
+            $\apply{\Psi((v_1,(v_2,T)))}{(d_t,(d_0,u))}
+                =\vectorAdd[E](
+                    \scalarMul[E](d_t,v_1),
+                    \vectorAdd[E](\scalarMul[E](\realNeg{d_0},v_2),T(u)))$ by \obv{ode_derivative_assembler_evaluation}.
+
+    Show that for all $w_1,w_2\in\carrier[R]$ we have
+        $\Psi(\vectorAdd[R](w_1,w_2))=\vectorAdd[G](\Psi(w_1),\Psi(w_2))$.
+    \begin{subproof}
+        Fix $w_1,w_2\in\carrier[R]$.
+        Take $a_1,r_1$ such that $a_1\in\carrier[E]$ and $r_1\in\carrier[R_1]$ and
+            $w_1=(a_1,r_1)$ by \obv{times_elem_is_tuple}.
+        Take $b_1,T_1$ such that $b_1\in\carrier[E]$ and $T_1\in\carrier[B]$ and
+            $r_1=(b_1,T_1)$ by \obv{times_elem_is_tuple}.
+        Take $a_2,r_2$ such that $a_2\in\carrier[E]$ and $r_2\in\carrier[R_1]$ and
+            $w_2=(a_2,r_2)$ by \obv{times_elem_is_tuple}.
+        Take $b_2,T_2$ such that $b_2\in\carrier[E]$ and $T_2\in\carrier[B]$ and
+            $r_2=(b_2,T_2)$ by \obv{times_elem_is_tuple}.
+        $\vectorAdd[R_1](r_1,r_2)=(\vectorAdd[E](b_1,b_2),\vectorAdd[B](T_1,T_2))$ and
+            $\vectorAdd[R](w_1,w_2)=(\vectorAdd[E](a_1,a_2),\vectorAdd[R_1](r_1,r_2))$ by
+            \auto{product_normed_space_operations}.
+        $\vectorAdd[R](w_1,w_2)
+            =(\vectorAdd[E](a_1,a_2),(\vectorAdd[E](b_1,b_2),\vectorAdd[B](T_1,T_2)))$ by \auto.
+        $\vectorAdd[E](a_1,a_2),\vectorAdd[E](b_1,b_2)\in\carrier[E]$ and
+            $\vectorAdd[B](T_1,T_2)\in\carrier[B]$ by
+            \auto{magma_welldef,module_is_group,group_is_monoid,monoid_is_magma}.
+        Let $L_s=\Psi(\vectorAdd[R](w_1,w_2))$ and
+            $L_r=\vectorAdd[G](\Psi(w_1),\Psi(w_2))$.
+        $L_s,L_r\in\carrier[M_Q]$ by
+            \auto{funs_type_apply,magma_welldef,module_is_group,group_is_monoid,
+                monoid_is_magma}.
+        $L_s,L_r\in\funs{\carrier[Q]}{\carrier[E]}$ by
+            \auto{bounded_linear_module_carrier_iff,linear_map_type}.
+        Show that for every $h\in\carrier[Q]$ we have $L_s(h)=L_r(h)$.
+        \begin{subproof}
+            Fix $h\in\carrier[Q]$.
+            Take $d_t,p$ such that $d_t\in\reals$ and $p\in\carrier[P]$ and
+                $h=(d_t,p)$ by \obv{times_elem_is_tuple}.
+            Take $d_0,u$ such that $d_0\in\reals$ and $u\in\carrier[E]$ and
+                $p=(d_0,u)$ by \obv{times_elem_is_tuple}.
+            $\Psi(w_1),\Psi(w_2)\in\carrier[M_Q]$ by \auto{funs_type_apply}.
+            $L_r(h)=\vectorAdd[E](\apply{\Psi(w_1)}{h},\apply{\Psi(w_2)}{h})$ by
+                \auto{bounded_linear_module_add_apply}.
+            Let $M_B=\BoundedLinearModule{E}{\norm[E]}{E}{\norm[E]}$.
+            $\carrier[B]=\carrier[M_B]$ and $\mul[B]=\mul[M_B]$ by
+                \obv{endomorphism_space_operations}.
+            $T_1,T_2\in\carrier[M_B]$ and $\vectorAdd[B](T_1,T_2)=\vectorAdd[M_B](T_1,T_2)$ by \auto.
+            $\apply{\vectorAdd[B](T_1,T_2)}{u}=\vectorAdd[E](T_1(u),T_2(u))$ by
+                \auto{bounded_linear_module_add_apply}.
+            $\realNeg{d_0}\in\reals$ by \obv{real_neg_closed}.
+            $\scalarMul[E](d_t,\vectorAdd[E](a_1,a_2))
+                =\vectorAdd[E](\scalarMul[E](d_t,a_1),\scalarMul[E](d_t,a_2))$ and
+                $\scalarMul[E](\realNeg{d_0},\vectorAdd[E](b_1,b_2))
+                    =\vectorAdd[E](\scalarMul[E](\realNeg{d_0},b_1),
+                        \scalarMul[E](\realNeg{d_0},b_2))$ by
+                \auto{module_scalar_vector_distributive}.
+            Let $x_1=\scalarMul[E](d_t,a_1)$ and $x_2=\scalarMul[E](d_t,a_2)$.
+            Let $y_1=\scalarMul[E](\realNeg{d_0},b_1)$ and $y_2=\scalarMul[E](\realNeg{d_0},b_2)$.
+            Let $z_1=T_1(u)$ and $z_2=T_2(u)$.
+            $x_1,x_2,y_1,y_2,z_1,z_2\in\carrier[E]$ by
+                \auto{module_scalar_type,bounded_linear_module_carrier_iff,
+                    linear_map_apply_type}.
+            $\vectorAdd[E](\vectorAdd[E](y_1,y_2),\vectorAdd[E](z_1,z_2))
+                =\vectorAdd[E](\vectorAdd[E](y_1,z_1),\vectorAdd[E](y_2,z_2))$ by
+                \auto{monoid_assoc,commutative_group_commutative,magma_welldef}.
+            $\vectorAdd[E](\vectorAdd[E](x_1,x_2),
+                \vectorAdd[E](\vectorAdd[E](y_1,z_1),\vectorAdd[E](y_2,z_2)))
+                =\vectorAdd[E](\vectorAdd[E](x_1,\vectorAdd[E](y_1,z_1)),
+                    \vectorAdd[E](x_2,\vectorAdd[E](y_2,z_2)))$ by
+                \auto{monoid_assoc,commutative_group_commutative,magma_welldef}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+
+    Show that for all $c,w$ such that $c\in\carrier[\RealField]$ and $w\in\carrier[R]$
+        we have $\Psi(\scalarMul[R](c,w))=\scalarMul[G](c,\Psi(w))$.
+    \begin{subproof}
+        Fix $c,w$.
+        Assume $c\in\carrier[\RealField]$ and $w\in\carrier[R]$.
+        $c\in\reals$ by \auto.
+        Take $v_1,r_1$ such that $v_1\in\carrier[E]$ and $r_1\in\carrier[R_1]$ and
+            $w=(v_1,r_1)$ by \obv{times_elem_is_tuple}.
+        Take $v_2,T$ such that $v_2\in\carrier[E]$ and $T\in\carrier[B]$ and
+            $r_1=(v_2,T)$ by \obv{times_elem_is_tuple}.
+        $\scalarMul[R_1](c,r_1)=(\scalarMul[E](c,v_2),\scalarMul[B](c,T))$ and
+            $\scalarMul[R](c,w)=(\scalarMul[E](c,v_1),\scalarMul[R_1](c,r_1))$ by
+            \auto{product_normed_space_operations}.
+        $\scalarMul[R](c,w)
+            =(\scalarMul[E](c,v_1),(\scalarMul[E](c,v_2),\scalarMul[B](c,T)))$ by \auto.
+        $\scalarMul[E](c,v_1),\scalarMul[E](c,v_2)\in\carrier[E]$ and
+            $\scalarMul[B](c,T)\in\carrier[B]$ by \auto{module_scalar_type}.
+        Let $L_s=\Psi(\scalarMul[R](c,w))$ and $L_r=\scalarMul[G](c,\Psi(w))$.
+        $L_s,L_r\in\carrier[M_Q]$ by \auto{funs_type_apply,module_scalar_type}.
+        $L_s,L_r\in\funs{\carrier[Q]}{\carrier[E]}$ by
+            \auto{bounded_linear_module_carrier_iff,linear_map_type}.
+        Show that for every $h\in\carrier[Q]$ we have $L_s(h)=L_r(h)$.
+        \begin{subproof}
+            Fix $h\in\carrier[Q]$.
+            Take $d_t,p$ such that $d_t\in\reals$ and $p\in\carrier[P]$ and
+                $h=(d_t,p)$ by \obv{times_elem_is_tuple}.
+            Take $d_0,u$ such that $d_0\in\reals$ and $u\in\carrier[E]$ and
+                $p=(d_0,u)$ by \obv{times_elem_is_tuple}.
+            $\Psi(w)\in\carrier[M_Q]$ by \auto{funs_type_apply}.
+            $L_r(h)=\scalarMul[E](c,\apply{\Psi(w)}{h})$ by
+                \auto{bounded_linear_module_scale_apply}.
+            Let $M_B=\BoundedLinearModule{E}{\norm[E]}{E}{\norm[E]}$.
+            $\carrier[B]=\carrier[M_B]$ and $\scalarMul[B]=\scalarMul[M_B]$ by
+                \obv{endomorphism_space_operations}.
+            $T\in\carrier[M_B]$ and $\scalarMul[B](c,T)=\scalarMul[M_B](c,T)$ by \auto.
+            $\apply{\scalarMul[B](c,T)}{u}=\scalarMul[E](c,T(u))$ by
+                \auto{bounded_linear_module_scale_apply}.
+            $\realNeg{d_0}\in\reals$ by \obv{real_neg_closed}.
+            $L_s(h)=\vectorAdd[E](\scalarMul[E](d_t,\scalarMul[E](c,v_1)),
+                \vectorAdd[E](\scalarMul[E](\realNeg{d_0},\scalarMul[E](c,v_2)),
+                    \apply{\scalarMul[B](c,T)}{u}))$ by \auto.
+            $\scalarMul[E](d_t,\scalarMul[E](c,v_1))
+                =\scalarMul[E](\realMul{d_t}{c},v_1)$ and
+                $\scalarMul[E](c,\scalarMul[E](d_t,v_1))
+                    =\scalarMul[E](\realMul{c}{d_t},v_1)$ and
+                $\scalarMul[E](\realNeg{d_0},\scalarMul[E](c,v_2))
+                    =\scalarMul[E](\realMul{\realNeg{d_0}}{c},v_2)$ and
+                $\scalarMul[E](c,\scalarMul[E](\realNeg{d_0},v_2))
+                    =\scalarMul[E](\realMul{c}{\realNeg{d_0}},v_2)$ by
+                \auto{module_scalar_associative,real_field_multiplication}.
+            $\realMul{d_t}{c}=\realMul{c}{d_t}$ and
+                $\realMul{\realNeg{d_0}}{c}=\realMul{c}{\realNeg{d_0}}$ by
+                \obv{real_mul_commutative}.
+            $\scalarMul[E](d_t,v_1),\scalarMul[E](\realNeg{d_0},v_2),T(u)\in\carrier[E]$ by
+                \auto{module_scalar_type,bounded_linear_module_carrier_iff,
+                    linear_map_apply_type}.
+            $\vectorAdd[E](\scalarMul[E](c,\scalarMul[E](\realNeg{d_0},v_2)),
+                \scalarMul[E](c,T(u)))
+                =\scalarMul[E](c,\vectorAdd[E](\scalarMul[E](\realNeg{d_0},v_2),T(u)))$ by
+                \auto{module_scalar_vector_distributive}.
+            Follows by
+                \auto{module_scalar_vector_distributive,magma_welldef}.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+
+    $\Psi$ is a linear map from $R$ to $G$ over $\RealField$ by
+        \auto{linear_map_expanded_iff}.
+    Show that there exists $C\in\reals$ such that $C\realGe 0$ and
+        for every $w\in\carrier[R]$ we have
+            $\normValue{G}{\Psi(w)}\realLe\realMul{C}{\normValue{R}{w}}$.
+    \begin{subproof}
+        $1\in\reals$ and $0\realLe 1$ by
+            \obv{real_one_is_real,real_zero_lt_one,real_lt_implies_le,real_zero_is_real}.
+        Show that for every $w\in\carrier[R]$ we have
+            $\normValue{G}{\Psi(w)}\realLe\realMul{1}{\normValue{R}{w}}$.
+        \begin{subproof}
+            Fix $w\in\carrier[R]$.
+            Take $v_1,r_1$ such that $v_1\in\carrier[E]$ and $r_1\in\carrier[R_1]$ and
+                $w=(v_1,r_1)$ by \obv{times_elem_is_tuple}.
+            Take $v_2,T$ such that $v_2\in\carrier[E]$ and $T\in\carrier[B]$ and
+                $r_1=(v_2,T)$ by \obv{times_elem_is_tuple}.
+            $\normValue{G}{\Psi(w)}\realLe\normValue{R}{w}$ by \auto.
+            $\realMul{1}{\normValue{R}{w}}=\normValue{R}{w}$ by
+                \auto{real_mul_one_left,real_normed_space_value_type}.
+            Follows by \auto.
+        \end{subproof}
+        Follows with witness $1$.
+    \end{subproof}
+    $\Psi$ is a bounded linear map from $R$ to $G$ by
+        \obv{normed_bounded_linear_map}.
+    $\Psi\in\carrier[\BoundedLinearNormedSpace{R}{G}]$ by
+        \obv{normed_bounded_linear_map_iff_member}.
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Linearized affine variational system along a maximal ODE curve]
+\label{ode_c1_linearized_solution}
+    Let $E$ be a real normed space.
+    Suppose $E$ is finite-dimensional over $\RealField$.
+    Let $P=\ProductNormedSpace{\RealNormedSpace}{E}$ and
+        $B=\BoundedLinearNormedSpace{E}{E}$.
+    Suppose $F$ is $1$ times continuously Frechet differentiable
+        from $P$ to $E$.
+    Let $t_0\in\reals$ and $y_0\in\carrier[E]$.
+    Suppose $(t_0,y_0)\in\dom{F}$.
+    Let $I=\odeMaximalInterval{E}{F}{t_0}{y_0}$ and
+        $y=\odeMaximalCurve{E}{F}{t_0}{y_0}$.
+    Let $A=\graphOnDomainOp{I}{s}{\apply{\odeStatePartial{E}{F}}{(s,y(s))}}$ and
+        $b=\graphOnDomainOp{I}{s}{F((s,y(s)))-_{E}\apply{A(s)}{y(s)}}$.
+    Let $F_L=\linearODERHS{E}{I}{A}{b}$.
+    Let $v_0\in\carrier[E]$.
+    Let $u=\graphOnDomainOp{I}{s}{
+            \vectorAdd[E](y(s),\apply{\fundamentalOperator{E}{I}{A}{s}{t_0}}{v_0})}$.
+    Then
+    \begin{enumerate}
+        \item $b$ is continuous from $\subspaceTopology{\RealTopology}{I}$
+            to $\NormedTopology{E}$
+        \item $F_L\in\funs{I\times\carrier[E]}{\carrier[E]}$
+        \item $F_L$ is continuous from $\subspaceTopology{\NormedTopology{P}}{I\times\carrier[E]}$
+            to $\NormedTopology{E}$
+        \item for all $s,x$ such that $s\in I$ and $x\in\carrier[E]$ we have
+            $F_L((s,x))=\vectorAdd[E](F((s,y(s))),\apply{A(s)}{x-_{E}y(s)})$
+        \item $u$ is an ODE solution for $F_L$ on $I$ in $E$
+        \item $u(t_0)=\vectorAdd[E](y_0,v_0)$
+        \item for every $s\in I$ we have
+            $u(s)=\vectorAdd[E](y(s),\apply{\fundamentalOperator{E}{I}{A}{s}{t_0}}{v_0})$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $E$ is a left module over $\RealField$ and $\norm[E]$ is a norm on $E$ and
+        $\RealField$ is a ring and $\carrier[\RealField]=\reals$ and
+        $E$ is a commutative group and $E$ is a group and $E$ is a monoid and
+        $E$ is a magma by
+        \obv{real_normed_space_is_left_module,real_normed_space_is_norm,
+            real_field_is_ring,real_field_carrier,module_is_commutative_group,
+            module_is_group,group_is_monoid,monoid_is_magma}.
+    $B$ is a real normed space and $P$ is a real normed space and
+        $\carrier[P]=\reals\times\carrier[E]$ by
+        \obv{endomorphism_space_operations,time_state_product_topology}.
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ and
+        $\NormedTopology{E}$ is a topological space and
+        $\carrier[\NormedTopology{E}]=\carrier[E]$ and
+        $\NormedTopology{B}$ is a topological space and
+        $\carrier[\NormedTopology{B}]=\carrier[B]$ by
+        \obv{real_topology_is_topological_space,real_topology_carrier,
+            normed_space_topology_is_topological_space,
+            normed_space_topology_carrier}.
+    Let $\Omega=\dom{F}$.
+    $\Omega\in\opens[\NormedTopology{P}]$ and $F\in\funs{\Omega}{\carrier[E]}$ and
+        $F$ is continuous from $\subspaceTopology{\NormedTopology{P}}{\Omega}$
+            to $\NormedTopology{E}$ and
+        $F$ is locally Lipschitz in the state on $\Omega$ in $E$ by
+        \obv{ode_c1_locally_lipschitz_in_state}.
+    $\Omega\subseteq\reals\times\carrier[E]$ by
+        \auto{opens_type,normed_space_topology_is_topological_space,
+            normed_space_topology_carrier}.
+    $y$ is a maximal ODE solution for $F$ on $I$ through $t_0$ and $y_0$ in $E$ by
+        \obv{ode_maximal_curve_is_maximal}.
+    $y$ is an ODE solution for $F$ on $I$ in $E$ and $t_0\in I$ and $y(t_0)=y_0$ by
+        \obv{is_maximal_ode_solution}.
+    $I$ is an open interval of reals and $y\in\funs{I}{\carrier[E]}$ and $\dom{y}=I$ and
+        $y$ is continuous from $\subspaceTopology{\RealTopology}{I}$
+            to $\NormedTopology{E}$ and
+        (for every $s\in I$ we have
+            $(s,y(s))\in\Omega$ and $y$ has curve derivative $F((s,y(s)))$ at $s$ in $E$) by
+        \obv{is_ode_solution,funs}.
+    $I\in\opens[\RealTopology]$ and $I\subseteq\reals$ by
+        \auto{is_open_real_interval,opens_type}.
+    Let $T_I=\subspaceTopology{\RealTopology}{I}$.
+    $T_I$ is a topological space and $\carrier[T_I]=I$ by
+        \obv{subspace_topology_is_topological_space,
+            subspace_topology_carrier_of_subset}.
+
+    $A$ is continuous from $T_I$ to $\NormedTopology{B}$ and
+        $A\in\funs{I}{\carrier[B]}$ and $\dom{A}=I$ by
+        \auto{ode_variational_operator_properties,continuous_map,funs}.
+    Let $g=\graphOnDomainOp{I}{s}{F((s,y(s)))}$.
+    $g\in\funs{I}{\carrier[E]}$ and $\dom{g}=I$ and
+        (for every $s\in I$ we have $g(s)=F((s,y(s)))$) and
+        $g$ is continuous from $T_I$ to $\NormedTopology{E}$ by
+        \auto{ode_rhs_curve_continuous}.
+
+    Let $M=\BoundedLinearModule{E}{\norm[E]}{E}{\norm[E]}$ and
+        $r_n=\operatorNorm{E}{\norm[E]}{E}{\norm[E]}$.
+    $\NormedTopology{B}=\metricTopology{\realNormMetric{M}{r_n}}$ and
+        $\NormedTopology{E}=\metricTopology{\realNormMetric{E}{\norm[E]}}$ by
+        \auto{endomorphism_space_operations,normed_space_topology,
+            normed_space_metric,real_norm_metric}.
+    Let $V=\operatorJointEvaluation{E}{\norm[E]}{E}{\norm[E]}$ and
+        $h_A=V\circ\productPairing{I}{A}{y}$.
+    $h_A$ is continuous from $T_I$ to $\metricTopology{\realNormMetric{E}{\norm[E]}}$ and
+        $\dom{h_A}=I$ and
+        (for every $s\in I$ we have $h_A(s)=\apply{A(s)}{y(s)}$) by
+        \auto{operator_family_evaluation_continuous_on_subset,subseteq_refl}.
+    $h_A$ is continuous from $T_I$ to $\NormedTopology{E}$ and
+        $h_A\in\funs{I}{\carrier[E]}$ by \auto{continuous_map}.
+    $\realNeg{1}\in\reals$ by \obv{real_one_is_real,real_neg_closed}.
+    Let $h_n=\moduleMapScale{E}{I}{\realNeg{1}}{h_A}$ and
+        $b_1=\moduleMapAdd{E}{I}{g}{h_n}$.
+    $h_n\in\funs{I}{\carrier[E]}$ and $b_1\in\funs{I}{\carrier[E]}$ and
+        $h_n$ is continuous from $T_I$ to $\NormedTopology{E}$ and
+        $b_1$ is continuous from $T_I$ to $\NormedTopology{E}$ by
+        \auto{module_map_scale_type,module_map_add_type,funs_type_apply,
+            real_norm_map_scale_continuous,real_norm_map_add_continuous,
+            normed_space_topology,normed_space_metric}.
+    Show that for every $s\in I$ we have
+        $F((s,y(s)))-_{E}\apply{A(s)}{y(s)}\in\carrier[E]$ and
+        $b_1(s)=F((s,y(s)))-_{E}\apply{A(s)}{y(s)}$.
+    \begin{subproof}
+        Fix $s\in I$.
+        $g(s),h_A(s)\in\carrier[E]$ and $1\in\reals$ by
+            \obv{funs_type_apply,real_one_is_real}.
+        $h_n(s)=\scalarMul[E](\realNeg{1},h_A(s))$ by
+            \auto{module_map_scale_apply}.
+        $\scalarMul[E](\realNeg{1},h_A(s))=\vectorNeg[E](\scalarMul[E](1,h_A(s)))$ and
+            $\scalarMul[E](1,h_A(s))=h_A(s)$ by
+            \auto{module_scalar_one,module_scalar_negation,
+                real_field_one,real_field_negation}.
+        $h_n(s)=\vectorNeg[E](h_A(s))$ by \auto.
+        $b_1(s)=\vectorAdd[E](g(s),h_n(s))$ by
+            \auto{module_map_add_apply,funs_type_apply}.
+        Follows by \auto{module_vector_subtraction_type}.
+    \end{subproof}
+    $b\in\funs{I}{\carrier[E]}$ and
+        for every $s\in I$ we have $b(s)=b_1(s)$ by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    $b=b_1$ by \obv{typed_functions_equal_from_agreement}.
+    $b$ is continuous from $\subspaceTopology{\RealTopology}{I}$ to $\NormedTopology{E}$ and
+        $A$ is continuous from $\subspaceTopology{\RealTopology}{I}$ to $\NormedTopology{B}$ by \auto.
+    $F_L\in\funs{I\times\carrier[E]}{\carrier[E]}$ and
+        $\dom{F_L}=I\times\carrier[E]$ and
+        $F_L$ is continuous from $\subspaceTopology{\NormedTopology{P}}{I\times\carrier[E]}$
+            to $\NormedTopology{E}$ and
+        (for all $s,x$ such that $s\in I$ and $x\in\carrier[E]$ we have
+            $F_L((s,x))=\vectorAdd[E](\apply{A(s)}{x},b(s))$) by
+        \auto{linear_ode_rhs_regularity}.
+    Show that for all $s,x$ such that $s\in I$ and $x\in\carrier[E]$ we have
+        $F_L((s,x))=\vectorAdd[E](F((s,y(s))),\apply{A(s)}{x-_{E}y(s)})$.
+    \begin{subproof}
+        Fix $s,x$.
+        Assume $s\in I$ and $x\in\carrier[E]$.
+        $A(s)\in\carrier[B]$ and $y(s),g(s)\in\carrier[E]$ by \obv{funs_type_apply}.
+        $A(s)$ is a linear map from $E$ to $E$ over $\RealField$ by
+            \auto{endomorphism_space_operations,bounded_linear_module_carrier_iff}.
+        $\apply{A(s)}{x}\in\carrier[E]$ and $\apply{A(s)}{y(s)}\in\carrier[E]$ and
+            $\vectorNeg[E](y(s))\in\carrier[E]$ and
+            $\vectorNeg[E](\apply{A(s)}{y(s)})\in\carrier[E]$ by
+            \auto{linear_map_apply_type,group_inverse_type}.
+        $\apply{A(s)}{x-_{E}y(s)}=\apply{A(s)}{x}-_{E}\apply{A(s)}{y(s)}$ by
+            \auto{linear_map_addition,linear_map_negation}.
+        $F_L((s,x))=\vectorAdd[E](\apply{A(s)}{x},g(s)-_{E}\apply{A(s)}{y(s)})$ by \auto.
+        $\vectorAdd[E](\apply{A(s)}{x},g(s)-_{E}\apply{A(s)}{y(s)})
+            =\vectorAdd[E](g(s),\apply{A(s)}{x}-_{E}\apply{A(s)}{y(s)})$ by
+            \auto{monoid_assoc,commutative_group_commutative,magma_welldef}.
+        Follows by \auto.
+    \end{subproof}
+
+    Let $w=\graphOnDomainOp{I}{s}{
+        \apply{\fundamentalOperator{E}{I}{A}{s}{t_0}}{v_0}}$.
+    $w$ is an ODE solution for $\homogeneousLinearODERHS{E}{I}{A}$ on $I$ in $E$ and
+        $w(t_0)=v_0$ by \auto{ode_fundamental_operator_properties}.
+    $w\in\funs{I}{\carrier[E]}$ and $\dom{w}=I$ and
+        $w$ is continuous from $T_I$ to $\NormedTopology{E}$ and
+        (for every $s\in I$ we have
+            $w$ has curve derivative $\apply{\homogeneousLinearODERHS{E}{I}{A}}{(s,w(s))}$
+                at $s$ in $E$) by
+        \auto{is_ode_solution,funs}.
+    For every $s\in I$ we have
+        $w(s)=\apply{\fundamentalOperator{E}{I}{A}{s}{t_0}}{v_0}$ by
+        \auto{logical_graph_on_domain_apply}.
+    Let $u_1=\moduleMapAdd{E}{I}{y}{w}$.
+    $u_1\in\funs{I}{\carrier[E]}$ and
+        $u_1$ is continuous from $T_I$ to $\NormedTopology{E}$ by
+        \auto{module_map_add_type,funs_type_apply,
+            real_norm_map_add_continuous,normed_space_topology,normed_space_metric}.
+    For every $s\in I$ we have
+        $\vectorAdd[E](y(s),\apply{\fundamentalOperator{E}{I}{A}{s}{t_0}}{v_0})\in\carrier[E]$ and
+        $u_1(s)=\vectorAdd[E](y(s),\apply{\fundamentalOperator{E}{I}{A}{s}{t_0}}{v_0})$ by
+        \auto{module_map_add_apply,funs_type_apply,magma_welldef}.
+    $u\in\funs{I}{\carrier[E]}$ and
+        for every $s\in I$ we have $u(s)=u_1(s)$ by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    $u=u_1$ by \obv{typed_functions_equal_from_agreement}.
+    $u$ is continuous from $T_I$ to $\NormedTopology{E}$ and
+        $u(t_0)=\vectorAdd[E](y_0,v_0)$ by \auto.
+
+    Show that for every $s\in I$ we have
+        $(s,u(s))\in\dom{F_L}$ and $u$ has curve derivative $F_L((s,u(s)))$ at $s$ in $E$.
+    \begin{subproof}
+        Fix $s\in I$.
+        $y(s),w(s),u(s)\in\carrier[E]$ by \obv{funs_type_apply}.
+        $(s,u(s))\in\dom{F_L}$ by \obv{times_tuple_intro}.
+        $\apply{\homogeneousLinearODERHS{E}{I}{A}}{(s,w(s))}=\apply{A(s)}{w(s)}$ by
+            \auto{homogeneous_linear_ode_rhs,logical_graph_on_domain_apply,
+                times_tuple_intro,fst_eq,snd_eq}.
+        $\dom{y}\inter\dom{w}=I$ by \obv{inter_idempotent}.
+        $u_1$ has curve derivative $\vectorAdd[E](F((s,y(s))),\apply{A(s)}{w(s)})$
+            at $s$ in $E$ by \auto{curve_derivative_add}.
+        $u(s)-_{E}y(s)=w(s)$ by
+            \auto{commutative_group_commutative,module_vector_add_subtraction_cancel}.
+        Follows by \auto.
+    \end{subproof}
+    $u$ is an ODE solution for $F_L$ on $I$ in $E$ by \obv{is_ode_solution}.
+    Follows by \auto.
+\end{proof}
+
+
+\subsection{First-order Frechet differentiability and variational ODE}
+
+\begin{lemma}[Algebraic decomposition of the ODE Frechet remainder]
+\label{ode_c1_frechet_algebraic_split}
+    Let $E$ be a real normed space.
+    Let $J\in\carrier[\BoundedLinearNormedSpace{E}{E}]$ and $d_t,d_0\in\reals$.
+    Then for all $v_1,v_0,y_p,y_0,y_1,z_p,z',z_0\in\carrier[E]$ we have
+        \begin{enumerate}
+            \item $\apply{\apply{\odeDerivativeAssembler{E}}{(v_1,(\apply{J}{v_0},J))}}{(d_t,(d_0,(y_1-_{E}y_0)))}
+                =\vectorAdd[E](\scalarMul[E](d_t,v_1),\apply{J}{((y_1-_{E}y_0)-_{E}\scalarMul[E](d_0,v_0))})$
+            \item $(z'-_{E}y_p)-_{E}\apply{\apply{\odeDerivativeAssembler{E}}{(v_1,(\apply{J}{v_0},J))}}{(d_t,(d_0,(y_1-_{E}y_0)))}
+                =\vectorAdd[E]((z'-_{E}z_p)-_{E}\scalarMul[E](d_t,v_1),
+                    z_p-_{E}\vectorAdd[E](y_p,\apply{J}{((y_1-_{E}y_0)-_{E}\scalarMul[E](d_0,v_0))}))$
+            \item $\vectorAdd[E](y_0,((y_1-_{E}y_0)-_{E}\scalarMul[E](d_0,v_0)))-_{E}z_0
+                =(y_1-_{E}z_0)-_{E}\scalarMul[E](d_0,v_0)$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Fix $v_1,v_0,y_p,y_0,y_1,z_p,z',z_0\in\carrier[E]$.
+    $E$ is a left module over $\RealField$ and $\RealField$ is a ring and
+        $E$ is a commutative group and $E$ is a group and $E$ is a monoid and
+        $E$ is a unital magma and $E$ is a magma by notion.
+    $\carrier[\RealField]=\reals$ by \obv{real_field_carrier}.
+    Hence $d_t,d_0\in\carrier[\RealField]$.
+    Let $B=\BoundedLinearNormedSpace{E}{E}$.
+    $B$ is a real normed space and $J$ is a linear map from $E$ to $E$ over $\RealField$ by
+        \auto{endomorphism_space_operations,bounded_linear_module_carrier_iff,
+            real_normed_space_is_norm}.
+    Let $h=y_1-_{E}y_0$.
+    $\realNeg{d_0}\in\reals$ and $h\in\carrier[E]$ and
+        $\scalarMul[E](d_0,v_0),\scalarMul[E](d_t,v_1),\apply{J}{v_0}\in\carrier[E]$
+        by notion.
+    Let $v_i=h-_{E}\scalarMul[E](d_0,v_0)$.
+    $v_i,\apply{J}{h}\in\carrier[E]$ by notion.
+    $\apply{J}{v_i}\in\carrier[E]$ by notion.
+    Let $u_p=\vectorAdd[E](y_p,\apply{J}{v_i})$.
+    $u_p\in\carrier[E]$ by notion.
+    Let $L=\apply{\odeDerivativeAssembler{E}}{(v_1,(\apply{J}{v_0},J))}$.
+    $\apply{L}{(d_t,(d_0,h))}
+        =\vectorAdd[E](\scalarMul[E](d_t,v_1),
+            \vectorAdd[E](\scalarMul[E](\realNeg{d_0},\apply{J}{v_0}),\apply{J}{h}))$ by
+        \auto{ode_derivative_assembler_bounded_linear}.
+    $\vectorNeg[E](\scalarMul[E](d_0,v_0))=\scalarMul[E](\realNeg{d_0},v_0)$ by
+        \auto{module_scalar_negation,real_field_negation}.
+    $\apply{J}{v_i}
+        =\vectorAdd[E](\apply{J}{h},\apply{J}{\scalarMul[E](\realNeg{d_0},v_0)})$ by
+        \auto{linear_map_addition,module_scalar_type}.
+    $\apply{J}{\scalarMul[E](\realNeg{d_0},v_0)}
+        =\scalarMul[E](\realNeg{d_0},\apply{J}{v_0})$ by
+        \auto{linear_map_scalar}.
+    $\apply{J}{v_i}
+        =\vectorAdd[E](\scalarMul[E](\realNeg{d_0},\apply{J}{v_0}),\apply{J}{h})$ by
+        \auto{commutative_group_commutative,module_scalar_type}.
+    $\apply{L}{(d_t,(d_0,h))}
+        =\vectorAdd[E](\scalarMul[E](d_t,v_1),\apply{J}{v_i})$ by \auto.
+
+    Let $a_1=\scalarMul[E](d_t,v_1)$ and $a_2=\apply{J}{v_i}$.
+    $\vectorNeg[E](y_p),\vectorNeg[E](z_p),\vectorNeg[E](a_1),\vectorNeg[E](a_2),
+        \vectorNeg[E](u_p)\in\carrier[E]$ by notion.
+    $\vectorNeg[E](\vectorAdd[E](a_1,a_2))
+        =\vectorAdd[E](\vectorNeg[E](a_1),\vectorNeg[E](a_2))$ and
+        $\vectorNeg[E](u_p)
+            =\vectorAdd[E](\vectorNeg[E](y_p),\vectorNeg[E](a_2))$ by
+        \auto{group_inverse_product,commutative_group_commutative}.
+    $z'-_{E}y_p=\vectorAdd[E](z'-_{E}z_p,z_p-_{E}y_p)$ by
+        \auto{ode_module_vector_sum_difference,group_inverse_left,group_inverse_right,
+            monoid_assoc,unitalmagma_right,module_vector_subtraction_type,
+            commutative_group_commutative,magma_welldef}.
+    Show that $(z'-_{E}y_p)-_{E}\vectorAdd[E](a_1,a_2)
+        =\vectorAdd[E]((z'-_{E}z_p)-_{E}a_1,z_p-_{E}u_p)$.
+    \begin{subproof}
+        $z'-_{E}z_p\in\carrier[E]$ and $z_p-_{E}y_p\in\carrier[E]$ by notion.
+        $(z'-_{E}y_p)-_{E}\vectorAdd[E](a_1,a_2)
+            =\vectorAdd[E](\vectorAdd[E](z'-_{E}z_p,z_p-_{E}y_p),
+                \vectorAdd[E](\vectorNeg[E](a_1),\vectorNeg[E](a_2)))$ by \auto.
+        $\vectorAdd[E](\vectorAdd[E](z'-_{E}z_p,z_p-_{E}y_p),
+            \vectorAdd[E](\vectorNeg[E](a_1),\vectorNeg[E](a_2)))
+            =\vectorAdd[E](\vectorAdd[E](z'-_{E}z_p,\vectorNeg[E](a_1)),
+                \vectorAdd[E](z_p-_{E}y_p,\vectorNeg[E](a_2)))$ by
+            \auto{monoid_assoc,commutative_group_commutative,magma_welldef}.
+        $\vectorAdd[E](z_p-_{E}y_p,\vectorNeg[E](a_2))
+            =\vectorAdd[E](z_p,\vectorAdd[E](\vectorNeg[E](y_p),\vectorNeg[E](a_2)))$ by
+            \auto{monoid_assoc,magma_welldef}.
+        Follows by \auto.
+    \end{subproof}
+
+    Show that $\vectorAdd[E](y_0,v_i)-_{E}z_0
+        =(y_1-_{E}z_0)-_{E}\scalarMul[E](d_0,v_0)$.
+    \begin{subproof}
+        Let $b_0=\scalarMul[E](d_0,v_0)$.
+        $\vectorNeg[E](b_0),\vectorNeg[E](z_0)\in\carrier[E]$ by notion.
+        $\vectorAdd[E](y_0,h)=y_1$ by
+            \auto{commutative_group_commutative,module_vector_subtraction_cancel}.
+        $\vectorAdd[E](y_0,v_i)
+            =\vectorAdd[E](\vectorAdd[E](y_0,h),\vectorNeg[E](b_0))$ by
+            \auto{monoid_assoc,magma_welldef}.
+        $\vectorAdd[E](y_0,v_i)=y_1-_{E}b_0$ by \auto.
+        $(y_1-_{E}b_0)-_{E}z_0=(y_1-_{E}z_0)-_{E}b_0$ by
+            \auto{monoid_assoc,commutative_group_commutative,magma_welldef}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Linear growth of perturbed ODE solutions on a compact interval]
+\label{ode_c1_perturbed_curve_linear_growth}
+    Let $E$ be a real normed space.
+    Suppose $E$ is finite-dimensional over $\RealField$.
+    Let $P=\ProductNormedSpace{\RealNormedSpace}{E}$ and
+        $B=\BoundedLinearNormedSpace{E}{E}$.
+    Suppose $F$ is $1$ times continuously Frechet differentiable
+        from $P$ to $E$.
+    Let $I,I_1$ be open intervals of reals.
+    Suppose $y$ is an ODE solution for $F$ on $I$ in $E$ and
+        $z$ is an ODE solution for $F$ on $I_1$ in $E$.
+    Let $A=\graphOnDomainOp{I}{s}{\apply{\odeStatePartial{E}{F}}{(s,y(s))}}$.
+    Let $a,b,t_0,t_1\in\reals$.
+    Let $M_A,M_0,e_2\in\reals$.
+    Let $\rho_F,\rho_2,N\in\reals$.
+    Let $K=\realClosedInterval{a}{b}$.
+    Suppose $a\realLe b$ and $K\subseteq I$ and $K\subseteq I_1$ and
+        $t_0\in K$ and $t_1\in K$.
+    Suppose $M_A\realGe 0$ and $M_0\realGe 0$ and
+        $e_2\realGt 0$ and $e_2\realLe 1$ and
+        $\rho_F\realGt 0$ and $\rho_2\realGt 0$ and
+        $N\realGe 0$.
+    Suppose $\abs{t_1\minus t_0}\realLe N$ and
+        $\normValue{E}{z(t_1)-_{E}y(t_0)}\realLe N$.
+    Suppose for every $s\in K$ we have
+        $\normValue{B}{A(s)}\realLe M_A$ and
+        $\normValue{E}{F((s,y(s)))}\realLe M_0$ and
+        $\normValue{E}{z(s)-_{E}y(s)}\realLe\rho_F$ and
+        $\normValue{E}{z(s)-_{E}y(s)}\realLe\rho_2$.
+    Suppose for all $s,w$ such that $s\in K$ and
+        $w\in\metricClosedBall{\NormedMetric{E}}{y(s)}{\rho_F}$
+        we have $(s,w)\in\dom{F}$ and
+            $\normValue{E}{F((s,w))-_{E}F((s,y(s)))}\realLe 1$.
+    Suppose for all $s,w$ such that $s\in K$ and
+        $w\in\metricClosedBall{\NormedMetric{E}}{y(s)}{\rho_2}$
+        we have $(s,w)\in\dom{F}$ and
+            $\normValue{E}{(F((s,w))-_{E}F((s,y(s))))
+                -_{E}\apply{\apply{\odeStatePartial{E}{F}}{(s,y(s))}}{w-_{E}y(s)}}
+                \realLe\realMul{e_2}{\normValue{E}{w-_{E}y(s)}}$.
+    Let $M_F=\realAdd{M_0}{1}$ and $L_1=\realAdd{M_A}{1}$.
+    Let $E_1=\expValue{\realMul{L_1}{b\minus a}}$.
+    Then for every $s\in K$ we have
+        $\normValue{E}{z(s)-_{E}y(s)}
+            \realLe\realMul{\realMul{\realAdd{1}{M_F}}{E_1}}{N}$.
+\end{lemma}
+\begin{proof}
+    Let $\Omega=\dom{F}$.
+    $E$ is a left module over $\RealField$ and $\norm[E]$ is a norm on $E$ and
+        $\RealField$ is a ring and $\carrier[\RealField]=\reals$ and
+        $E$ is a commutative group and $E$ is a group and $E$ is a monoid and
+        $E$ is a unital magma and $E$ is a magma by
+        \obv{real_normed_space_is_left_module,real_normed_space_is_norm,
+            real_field_is_ring,real_field_carrier,module_is_commutative_group,
+            module_is_group,group_is_monoid,monoid_is_unital_magma,monoid_is_magma}.
+    $B$ is a real normed space and $P$ is a real normed space and
+        $\carrier[P]=\reals\times\carrier[E]$ by
+        \obv{endomorphism_space_operations,time_state_product_topology}.
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ and
+        $\NormedTopology{P}$ is a topological space and
+        $\carrier[\NormedTopology{P}]=\carrier[P]$ and
+        $\NormedMetric{E}$ is a metric space and $\carrier[\NormedMetric{E}]=\carrier[E]$ by
+        \obv{real_topology_is_topological_space,real_topology_carrier,
+            normed_space_topology_is_topological_space,
+            normed_space_topology_carrier,
+            normed_space_metric_is_metric,normed_space_metric_carrier}.
+    $\Omega\in\opens[\NormedTopology{P}]$ and $\Omega\subseteq\carrier[P]$ and
+        $F\in\funs{\Omega}{\carrier[E]}$ and
+        $F$ is continuous from $\subspaceTopology{\NormedTopology{P}}{\Omega}$
+            to $\NormedTopology{E}$ by
+        \auto{ode_c1_locally_lipschitz_in_state,opens_type}.
+    $I\subseteq\reals$ and $I_1\subseteq\reals$ and $K\subseteq\reals$ by
+        \auto{is_open_real_interval,opens_type,real_closed_interval_subset_reals}.
+    $y\in\funs{I}{\carrier[E]}$ and $z\in\funs{I_1}{\carrier[E]}$ and
+        (for every $s\in I$ we have $(s,y(s))\in\Omega$) and
+        (for every $s\in I_1$ we have $(s,z(s))\in\Omega$) by
+        \obv{is_ode_solution}.
+    $\odeStatePartial{E}{F}\in\funs{\Omega}{\carrier[B]}$ by
+        \auto{ode_c1_state_partial_properties,omega_empty}.
+    $A\in\funs{I}{\carrier[B]}$ by
+        \auto{logical_graph_on_domain_type,funs_type_apply}.
+    $a\in K$ and $b\in K$ and $a\in I$ and $b\in I$ and $a\in I_1$ and $b\in I_1$ and
+        $t_0,t_1\in I$ and $t_0,t_1\in I_1$ by
+        \auto{real_closed_interval_member_iff,real_le_reflexive,subseteq}.
+    $a\realLe t_0$ and $t_0\realLe b$ by \obv{real_closed_interval_member_iff}.
+    $0,1\in\reals$ and $0\realLt 1$ and
+        $0\realLe 1$ and $b\minus a\in\reals$ and
+        $b\minus a\realGe 0$ and $M_F,L_1,E_1\in\reals$ and
+        $M_F\realGe 0$ and $L_1\realGe 0$ and
+        $\realAdd{1}{M_F}\realGt 0$ and $E_1\realGt 0$ by
+        \auto{real_zero_is_real,real_one_is_real,real_zero_lt_one,real_lt_implies_le,
+            real_sub_closed,real_sub_nonneg_iff,real_add_closed,real_add_nonneg,
+            real_add_pos_nonneg,real_mul_closed,exp_value_type,exp_value_positive}.
+    $y(t_0),z(t_0),z(t_1)\in\carrier[E]$ by \auto{funs_type_apply}.
+    Let $d_0=t_1\minus t_0$.
+    $d_0\in\reals$ and $\abs{d_0}\in\reals$ by \obv{real_sub_closed,real_abs_closed}.
+
+    Show that for every $s\in K$ we have
+        $\normValue{E}{F((s,z(s)))-_{E}\vectorZero[E]}\realLe M_F$.
+    \begin{subproof}
+        Fix $s\in K$.
+        $s\in I$ and $s\in I_1$ and $z(s),y(s)\in\carrier[E]$ by
+            \auto{subseteq,funs_type_apply}.
+        $z(s)\in\metricClosedBall{\NormedMetric{E}}{y(s)}{\rho_F}$ by
+            \auto{metric_closed_ball_iff,normed_space_metric_distance,
+                real_normed_space_difference_symmetric}.
+        $(s,z(s))\in\Omega$ and
+            $\normValue{E}{F((s,z(s)))-_{E}F((s,y(s)))}\realLe 1$ by \auto.
+        $F((s,z(s))),F((s,y(s)))\in\carrier[E]$ by \obv{funs_type_apply}.
+        $F((s,z(s)))=\vectorAdd[E](F((s,z(s)))-_{E}F((s,y(s))),F((s,y(s))))$ by
+            \obv{module_vector_subtraction_cancel}.
+        $\normValue{E}{F((s,z(s)))}
+            \realLe\realAdd{\normValue{E}{F((s,z(s)))-_{E}F((s,y(s)))}}
+                {\normValue{E}{F((s,y(s)))}}$ by
+            \auto{real_normed_space_triangle,module_vector_subtraction_type}.
+        $\realAdd{\normValue{E}{F((s,z(s)))-_{E}F((s,y(s)))}}
+            {\normValue{E}{F((s,y(s)))}}
+            \realLe\realAdd{1}{M_0}$ by
+            \auto{real_add_le_both,real_normed_space_value_type,
+                module_vector_subtraction_type}.
+        $\normValue{E}{F((s,z(s)))}\realLe M_F$ by
+            \auto{real_le_transitive,real_add_commutative,
+                real_normed_space_value_type,module_vector_subtraction_type,
+                real_add_closed}.
+        $F((s,z(s)))-_{E}\vectorZero[E]=F((s,z(s)))$ by
+            \auto{group_inverse_neutral,unitalmagma_right}.
+        Follows by \auto.
+    \end{subproof}
+
+    Show that $\normValue{E}{z(t_0)-_{E}y(t_0)}
+        \realLe\realMul{\realAdd{1}{M_F}}{N}$.
+    \begin{subproof}
+        $\vectorZero[E]\in\carrier[E]$ by \obv{unitalmagma_type}.
+        Let $K_0=\realClosedInterval{t_0}{t_1}\union\realClosedInterval{t_1}{t_0}$.
+        $K_0\subseteq K$ by \obv{real_segment_subset_closed_interval}.
+        $\normValue{E}{(z(t_1)-_{E}z(t_0))-_{E}\scalarMul[E](d_0,\vectorZero[E])}
+            \realLe\realMul{M_F}{\abs{d_0}}$ by
+            \auto{ode_curve_increment_constant_bound,subseteq}.
+        $\scalarMul[E](d_0,\vectorZero[E])=\vectorZero[E]$ and
+            $(z(t_1)-_{E}z(t_0))-_{E}\vectorZero[E]=z(t_1)-_{E}z(t_0)$ by
+            \auto{module_scalar_vector_zero,group_inverse_neutral,unitalmagma_right,
+                module_vector_subtraction_type}.
+        $\normValue{E}{z(t_1)-_{E}z(t_0)}\realLe\realMul{M_F}{\abs{d_0}}$ by \auto.
+        $\normValue{E}{z(t_0)-_{E}y(t_0)}
+            \realLe\realAdd{\normValue{E}{z(t_0)-_{E}z(t_1)}}{\normValue{E}{z(t_1)-_{E}y(t_0)}}$ by
+            \obv{ode_module_subtraction_triangle}.
+        $\normValue{E}{z(t_0)-_{E}z(t_1)}=\normValue{E}{z(t_1)-_{E}z(t_0)}$ by
+            \auto{real_normed_space_difference_symmetric}.
+        $\realMul{M_F}{\abs{d_0}}\realLe\realMul{M_F}{N}$ and
+            $\normValue{E}{z(t_0)-_{E}z(t_1)}\realLe\realMul{M_F}{N}$ by
+            \auto{real_nonneg_mul_le_left,real_le_transitive,
+                real_normed_space_value_type,module_vector_subtraction_type,
+                real_mul_closed}.
+        $\realAdd{\normValue{E}{z(t_0)-_{E}z(t_1)}}{\normValue{E}{z(t_1)-_{E}y(t_0)}}
+            \realLe\realAdd{\realMul{M_F}{N}}{N}$ by
+            \auto{real_add_le_both,real_normed_space_value_type,
+                module_vector_subtraction_type,real_mul_closed}.
+        $\realAdd{\realMul{M_F}{N}}{N}=\realMul{\realAdd{1}{M_F}}{N}$ by
+            \auto{real_mul_distributive_right,real_mul_one_left,
+                real_add_commutative,real_mul_closed}.
+        Follows by
+            \auto{real_le_transitive,real_normed_space_value_type,
+                module_vector_subtraction_type,real_mul_closed,real_add_closed}.
+    \end{subproof}
+
+    Let $y_K=\restrl{y}{K}$ and $z_K=\restrl{z}{K}$.
+    $y_K$ is a closed-interval ODE solution for $F$ on $a$ to $b$ in $E$ and
+        $z_K$ is a closed-interval ODE solution for $F$ on $a$ to $b$ in $E$ by
+        \auto{ode_solution_restrict_closed_interval}.
+    For every $s\in K$ we have $y_K(s)=y(s)$ and $z_K(s)=z(s)$ by
+        \auto{restrl_of_function_apply,funs_is_function,funs,subseteq}.
+    Show that for every $s\in K$ we have
+        $(s,y_K(s))\in\Omega$ and $(s,z_K(s))\in\Omega$ and
+        $\normValue{E}{F((s,y_K(s)))-_{E}F((s,z_K(s)))}
+            \realLe\realMul{L_1}{\normValue{E}{y_K(s)-_{E}z_K(s)}}$ and
+        $\normValue{E}{F((s,z_K(s)))-_{E}F((s,z_K(s)))}\realLe 0$.
+    \begin{subproof}
+        Fix $s\in K$.
+        $E$ is a real normed space and $B$ is a real normed space and
+            $s\in\reals$ and $s\in I$ and $s\in I_1$ and $z(s),y(s)\in\carrier[E]$ and
+            $A(s)\in\carrier[B]$ and $\normValue{B}{A(s)}\realLe M_A$ and
+            $M_A,e_2,1\in\reals$ and $e_2\realLe 1$ by
+            \auto{subseteq,funs_type_apply}.
+        $z(s)\in\metricClosedBall{\NormedMetric{E}}{y(s)}{\rho_2}$ by
+            \auto{metric_closed_ball_iff,normed_space_metric_distance,
+                real_normed_space_difference_symmetric}.
+        $(s,z(s))\in\Omega$ and
+            $\normValue{E}{(F((s,z(s)))-_{E}F((s,y(s))))
+                -_{E}\apply{A(s)}{z(s)-_{E}y(s)}}
+                \realLe\realMul{e_2}{\normValue{E}{z(s)-_{E}y(s)}}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $A(s)$ is a linear map from $E$ to $E$ over $\RealField$ by
+            \auto{endomorphism_space_operations,bounded_linear_module_carrier_iff}.
+        $F((s,z(s))),F((s,y(s)))\in\carrier[E]$ and
+            $\apply{A(s)}{z(s)-_{E}y(s)}\in\carrier[E]$ by
+            \auto{funs_type_apply,linear_map_apply_type,
+                module_vector_subtraction_type}.
+        Let $r_s=(F((s,z(s)))-_{E}F((s,y(s))))-_{E}\apply{A(s)}{z(s)-_{E}y(s)}$.
+        $F((s,z(s)))-_{E}F((s,y(s)))
+            =\vectorAdd[E](r_s,\apply{A(s)}{z(s)-_{E}y(s)})$ by
+            \auto{module_vector_subtraction_cancel,
+                module_vector_subtraction_type}.
+        $\normValue{E}{F((s,z(s)))-_{E}F((s,y(s)))}
+            \realLe\realAdd{\normValue{E}{r_s}}
+                {\normValue{E}{\apply{A(s)}{z(s)-_{E}y(s)}}}$ by
+            \auto{real_normed_space_triangle,module_vector_subtraction_type}.
+        $\normValue{B}{A(s)},\normValue{E}{z(s)-_{E}y(s)},\normValue{E}{r_s}\in\reals$ and
+            $\normValue{E}{z(s)-_{E}y(s)}\realGe 0$ by
+            \auto{real_normed_space_value_type,real_normed_space_nonnegative,
+                module_vector_subtraction_type}.
+        $\normValue{E}{\apply{A(s)}{z(s)-_{E}y(s)}}
+            \realLe\realMul{\normValue{B}{A(s)}}{\normValue{E}{z(s)-_{E}y(s)}}$ by
+            \auto{endomorphism_space_operations,module_vector_subtraction_type}.
+        $\realMul{\normValue{B}{A(s)}}{\normValue{E}{z(s)-_{E}y(s)}}
+            \realLe\realMul{M_A}{\normValue{E}{z(s)-_{E}y(s)}}$ by
+            \auto{real_nonneg_mul_le_right}.
+        $\normValue{E}{\apply{A(s)}{z(s)-_{E}y(s)}}
+            \realLe\realMul{M_A}{\normValue{E}{z(s)-_{E}y(s)}}$ by
+            \auto{real_le_transitive,real_normed_space_value_type,real_mul_closed}.
+        $\realMul{e_2}{\normValue{E}{z(s)-_{E}y(s)}}
+            \realLe\realMul{1}{\normValue{E}{z(s)-_{E}y(s)}}$ by
+            \auto{real_nonneg_mul_le_right}.
+        $\normValue{E}{r_s}\realLe\realMul{1}{\normValue{E}{z(s)-_{E}y(s)}}$ by
+            \auto{real_le_transitive,real_mul_closed}.
+        $\realAdd{\normValue{E}{r_s}}{\normValue{E}{\apply{A(s)}{z(s)-_{E}y(s)}}}
+            \realLe\realAdd{\realMul{1}{\normValue{E}{z(s)-_{E}y(s)}}}
+                {\realMul{M_A}{\normValue{E}{z(s)-_{E}y(s)}}}$ by
+            \auto{real_add_le_both,real_normed_space_value_type,
+                module_vector_subtraction_type,real_mul_closed}.
+        $\realAdd{\realMul{1}{\normValue{E}{z(s)-_{E}y(s)}}}
+            {\realMul{M_A}{\normValue{E}{z(s)-_{E}y(s)}}}
+            =\realMul{L_1}{\normValue{E}{z(s)-_{E}y(s)}}$ by
+            \auto{real_mul_distributive_right,real_add_commutative,
+                real_normed_space_value_type,module_vector_subtraction_type}.
+        $\normValue{E}{F((s,z(s)))-_{E}F((s,y(s)))}
+            \realLe\realMul{L_1}{\normValue{E}{z(s)-_{E}y(s)}}$ by
+            \auto{real_le_transitive,real_normed_space_value_type,
+                module_vector_subtraction_type,real_mul_closed,real_add_closed}.
+        $F((s,z(s)))-_{E}F((s,z(s)))=\vectorZero[E]$ by
+            \obv{group_inverse_right}.
+        $\normValue{E}{F((s,y(s)))-_{E}F((s,z(s)))}
+            =\normValue{E}{F((s,z(s)))-_{E}F((s,y(s)))}$ and
+            $\normValue{E}{y(s)-_{E}z(s)}=\normValue{E}{z(s)-_{E}y(s)}$ and
+            $\normValue{E}{F((s,z(s)))-_{E}F((s,z(s)))}=0$ by
+            \auto{real_normed_space_difference_symmetric,real_normed_space_zero}.
+        Follows by \auto{real_le_reflexive}.
+    \end{subproof}
+
+    Fix $s\in K$.
+    $E$ is a real normed space and $E$ is a left module over $\RealField$ and
+        $s,t_0,L_1,b\minus a,M_F,N,1\in\reals$ and $s\in I$ and $s\in I_1$ and
+        $z(s),y(s),z(t_0),y(t_0)\in\carrier[E]$ and $L_1\realGe 0$ and
+        $N\realGe 0$ and $\realAdd{1}{M_F}\realGt 0$ and
+        $\normValue{E}{z(t_0)-_{E}y(t_0)}\realLe\realMul{\realAdd{1}{M_F}}{N}$ by
+        \auto{subseteq,funs_type_apply}.
+    $\normValue{E}{y_K(s)-_{E}z_K(s)}
+        \realLe\realMul{\realAdd{\normValue{E}{y_K(t_0)-_{E}z_K(t_0)}}
+            {\realMul{0}{\abs{s\minus t_0}}}}
+            {\expValue{\realMul{L_1}{\abs{s\minus t_0}}}}$ by
+        \auto{ode_gronwall_perturbation_linear_exp_bound,real_le_reflexive}.
+    $\abs{s\minus t_0}\in\reals$ and $\abs{s\minus t_0}\realGe 0$ and
+        $\abs{s\minus t_0}\realLe b\minus a$ by
+        \auto{real_closed_interval_abs_sub_le,real_abs_closed,real_abs_nonneg,
+            real_sub_closed,subseteq}.
+    $\realMul{L_1}{\abs{s\minus t_0}}\realGe 0$ and
+        $\realMul{L_1}{\abs{s\minus t_0}}\realLe\realMul{L_1}{b\minus a}$ by
+        \auto{real_mul_nonneg_nonneg,real_nonneg_mul_le_left}.
+    $\expValue{\realMul{L_1}{\abs{s\minus t_0}}}\realLe\expValue{\realMul{L_1}{b\minus a}}$ by
+        \auto{exp_value_monotone,real_mul_closed}.
+    $\expValue{\realMul{L_1}{\abs{s\minus t_0}}}\realLe E_1$ by \auto.
+    $\normValue{E}{y_K(t_0)-_{E}z_K(t_0)}=\normValue{E}{z(t_0)-_{E}y(t_0)}$ and
+        $\normValue{E}{y_K(s)-_{E}z_K(s)}=\normValue{E}{z(s)-_{E}y(s)}$ and
+        $\realAdd{\normValue{E}{z(t_0)-_{E}y(t_0)}}
+            {\realMul{0}{\abs{s\minus t_0}}}
+            =\normValue{E}{z(t_0)-_{E}y(t_0)}$ by
+        \auto{real_normed_space_difference_symmetric,real_mul_zero_left,
+            real_add_zero_right,real_normed_space_value_type,
+            module_vector_subtraction_type}.
+    $\normValue{E}{z(s)-_{E}y(s)}\in\reals$ and
+        $\normValue{E}{z(t_0)-_{E}y(t_0)}\in\reals$ by
+        \auto{real_normed_space_value_type,module_vector_subtraction_type}.
+    $\expValue{\realMul{L_1}{\abs{s\minus t_0}}}\in\reals$ and
+        $\expValue{\realMul{L_1}{\abs{s\minus t_0}}}\realGe 0$ by
+        \auto{exp_value_type,exp_value_nonnegative,real_mul_closed}.
+    $\realMul{\normValue{E}{z(t_0)-_{E}y(t_0)}}{\expValue{\realMul{L_1}{\abs{s\minus t_0}}}}
+        \realLe\realMul{\realMul{\realAdd{1}{M_F}}{N}}
+            {\expValue{\realMul{L_1}{\abs{s\minus t_0}}}}$ by
+        \auto{real_nonneg_mul_le_right,real_mul_closed,real_add_closed}.
+    $\realMul{\normValue{E}{z(t_0)-_{E}y(t_0)}}{\expValue{\realMul{L_1}{\abs{s\minus t_0}}}}\in\reals$ and
+        $\realMul{\realMul{\realAdd{1}{M_F}}{N}}{\expValue{\realMul{L_1}{\abs{s\minus t_0}}}}\in\reals$ and
+        $\realMul{\realMul{\realAdd{1}{M_F}}{N}}{E_1}\in\reals$ and
+        $\realMul{\realMul{\realAdd{1}{M_F}}{E_1}}{N}\in\reals$ by
+        \auto{real_mul_closed,real_add_closed}.
+    \begin{align*}
+        \normValue{E}{z(s)-_{E}y(s)}
+        &\realLe\realMul{\normValue{E}{z(t_0)-_{E}y(t_0)}}
+            {\expValue{\realMul{L_1}{\abs{s\minus t_0}}}}
+            \explanation{by \auto} \\
+        &\realLe\realMul{\realMul{\realAdd{1}{M_F}}{N}}
+            {\expValue{\realMul{L_1}{\abs{s\minus t_0}}}}
+            \explanation{by \auto} \\
+        &\realLe\realMul{\realMul{\realAdd{1}{M_F}}{N}}{E_1}
+            \explanation{by \auto{real_nonneg_mul_le_left,real_mul_nonneg_nonneg,real_lt_implies_le,real_add_closed,real_mul_closed}} \\
+        &=\realMul{\realMul{\realAdd{1}{M_F}}{E_1}}{N}
+            \explanation{by \auto{real_mul_associative,real_mul_commutative,real_add_closed}}
+    \end{align*}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Comparison bound between a perturbed ODE curve and its linearized curve]
+\label{ode_c1_linearized_comparison_bound}
+    Let $E$ be a real normed space.
+    Suppose $E$ is finite-dimensional over $\RealField$.
+    Let $P=\ProductNormedSpace{\RealNormedSpace}{E}$ and
+        $B=\BoundedLinearNormedSpace{E}{E}$.
+    Suppose $F$ is $1$ times continuously Frechet differentiable
+        from $P$ to $E$.
+    Let $t_0\in\reals$ and $y_0\in\carrier[E]$.
+    Suppose $(t_0,y_0)\in\dom{F}$.
+    Let $I=\odeMaximalInterval{E}{F}{t_0}{y_0}$ and
+        $y=\odeMaximalCurve{E}{F}{t_0}{y_0}$.
+    Let $I_1$ be an open interval of reals.
+    Suppose $z$ is an ODE solution for $F$ on $I_1$ in $E$.
+    Let $A=\graphOnDomainOp{I}{s}{\apply{\odeStatePartial{E}{F}}{(s,y(s))}}$.
+    Let $a,b,t_1,t_p\in\reals$.
+    Let $M_A,M_F,E_1,N\in\reals$.
+    Let $e_1,e_2,e_3,\rho_2\in\reals$.
+    Let $K=\realClosedInterval{a}{b}$ and $E_A=\expValue{\realMul{M_A}{b\minus a}}$.
+    Let $K_2=\realMul{b\minus a}{\realMul{E_A}{\realMul{\realAdd{1}{M_F}}{E_1}}}$.
+    Suppose $a\realLe b$ and $K\subseteq I$ and $K\subseteq I_1$ and
+        $t_0,t_1,t_p\in K$.
+    Suppose $M_A\realGe 0$ and $M_F\realGe 0$ and $E_1\realGt 0$ and
+        $e_1\realGt 0$ and $e_2\realGt 0$ and $e_3\realGt 0$ and
+        $\rho_2\realGt 0$ and $N\realGe 0$.
+    Suppose $\realMul{e_1}{E_A}=e_3$ and $\realMul{e_2}{K_2}\realLe e_3$ and
+        $\abs{t_1\minus t_0}\realLe N$.
+    Suppose for every $s\in K$ we have
+        $\normValue{B}{A(s)}\realLe M_A$ and
+        $\normValue{E}{z(s)-_{E}y(s)}\realLe\rho_2$ and
+        $\normValue{E}{z(s)-_{E}y(s)}
+            \realLe\realMul{\realMul{\realAdd{1}{M_F}}{E_1}}{N}$.
+    Suppose for all $s,w$ such that $s\in K$ and
+        $w\in\metricClosedBall{\NormedMetric{E}}{y(s)}{\rho_2}$
+        we have $(s,w)\in\dom{F}$ and
+            $\normValue{E}{(F((s,w))-_{E}F((s,y(s))))
+                -_{E}\apply{\apply{\odeStatePartial{E}{F}}{(s,y(s))}}{w-_{E}y(s)}}
+                \realLe\realMul{e_2}{\normValue{E}{w-_{E}y(s)}}$.
+    Suppose for every $s\in\realClosedInterval{t_0}{t_1}\union\realClosedInterval{t_1}{t_0}$
+        we have $\normValue{E}{F((s,z(s)))-_{E}F((t_0,y_0))}\realLe e_1$.
+    Let $v_i=(z(t_1)-_{E}y_0)-_{E}\scalarMul[E](t_1\minus t_0,F((t_0,y_0)))$.
+    Let $u=\graphOnDomainOp{I}{s}{
+        \vectorAdd[E](y(s),\apply{\fundamentalOperator{E}{I}{A}{s}{t_0}}{v_i})} $.
+    Then $u(t_p)=\vectorAdd[E](y(t_p),\apply{\fundamentalOperator{E}{I}{A}{t_p}{t_0}}{v_i})$ and
+        $\normValue{E}{u(t_p)-_{E}z(t_p)}\realLe\realAdd{\realMul{e_3}{N}}{\realMul{e_3}{N}}$.
+\end{lemma}
+\begin{proof}
+    Let $\Omega=\dom{F}$.
+    $E$ is a left module over $\RealField$ and $\norm[E]$ is a norm on $E$ and
+        $\RealField$ is a ring and $\carrier[\RealField]=\reals$ and
+        $E$ is a commutative group and $E$ is a group and $E$ is a monoid and
+        $E$ is a unital magma and $E$ is a magma by
+        \obv{real_normed_space_is_left_module,real_normed_space_is_norm,
+            real_field_is_ring,real_field_carrier,module_is_commutative_group,
+            module_is_group,group_is_monoid,monoid_is_unital_magma,monoid_is_magma}.
+    $B$ is a real normed space and $P$ is a real normed space and
+        $\carrier[P]=\reals\times\carrier[E]$ by
+        \obv{endomorphism_space_operations,time_state_product_topology}.
+    $\RealTopology$ is a topological space and $\carrier[\RealTopology]=\reals$ and
+        $\NormedMetric{E}$ is a metric space and $\carrier[\NormedMetric{E}]=\carrier[E]$ by
+        \obv{real_topology_is_topological_space,real_topology_carrier,
+            normed_space_metric_is_metric,normed_space_metric_carrier}.
+    $\Omega\in\opens[\NormedTopology{P}]$ and $F\in\funs{\Omega}{\carrier[E]}$ and
+        $F$ is continuous from $\subspaceTopology{\NormedTopology{P}}{\Omega}$
+            to $\NormedTopology{E}$ and
+        $F$ is locally Lipschitz in the state on $\Omega$ in $E$ by
+        \obv{ode_c1_locally_lipschitz_in_state}.
+    $y$ is a maximal ODE solution for $F$ on $I$ through $t_0$ and $y_0$ in $E$ by
+        \obv{ode_maximal_curve_is_maximal}.
+    $y$ is an ODE solution for $F$ on $I$ in $E$ and $t_0\in I$ and $y(t_0)=y_0$ by
+        \obv{is_maximal_ode_solution}.
+    $I$ is an open interval of reals and $y\in\funs{I}{\carrier[E]}$ and
+        $z\in\funs{I_1}{\carrier[E]}$ and
+        (for every $s\in I$ we have $(s,y(s))\in\Omega$) and
+        (for every $s\in I_1$ we have $(s,z(s))\in\Omega$) by
+        \obv{is_ode_solution}.
+    $I\in\opens[\RealTopology]$ and $I\subseteq\reals$ and $I_1\subseteq\reals$ and
+        $K\subseteq\reals$ by
+        \auto{is_open_real_interval,opens_type,real_closed_interval_subset_reals}.
+    $\NormedTopology{B}$ is a topological space and $\carrier[\NormedTopology{B}]=\carrier[B]$ and
+        $\NormedTopology{P}$ is a topological space and
+        $\carrier[\NormedTopology{P}]=\carrier[P]$ and $\Omega\subseteq\carrier[P]$ by
+        \auto{normed_space_topology_is_topological_space,
+            normed_space_topology_carrier,opens_type}.
+    $A$ is continuous from $\subspaceTopology{\RealTopology}{I}$ to $\NormedTopology{B}$ and
+        $A\in\funs{I}{\carrier[B]}$ by
+        \auto{ode_variational_operator_properties,continuous_map,
+            subspace_topology_carrier_of_subset}.
+    $a\in K$ and $b\in K$ and $a\in I$ and $b\in I$ and $a\in I_1$ and $b\in I_1$ and
+        $t_0,t_1,t_p\in I$ and $t_0,t_1,t_p\in I_1$ by
+        \auto{real_closed_interval_member_iff,real_le_reflexive,subseteq}.
+    $a\realLe t_0$ and $t_0\realLe b$ by \obv{real_closed_interval_member_iff}.
+    $0,1\in\reals$ and $0\realLt 1$ and
+        $0\realLe 1$ and $b\minus a\in\reals$ and
+        $b\minus a\realGe 0$ and $E_A,K_2\in\reals$ and
+        $E_A\realGt 0$ and $\realAdd{1}{M_F}\realGt 0$ by
+        \auto{real_zero_is_real,real_one_is_real,real_zero_lt_one,real_lt_implies_le,
+            real_sub_closed,real_sub_nonneg_iff,real_add_closed,real_add_pos_nonneg,
+            real_mul_closed,exp_value_type,exp_value_positive}.
+    Let $d_0=t_1\minus t_0$ and $h=z(t_1)-_{E}y_0$.
+    $d_0\in\reals$ and $\abs{d_0}\in\reals$ and
+        $y(t_p),z(t_0),z(t_1),z(t_p),F((t_0,y_0)),h,v_i\in\carrier[E]$ by
+        \auto{real_sub_closed,real_abs_closed,funs_type_apply,
+            module_vector_subtraction_type,module_scalar_type}.
+
+    Let $b_L=\graphOnDomainOp{I}{s}{F((s,y(s)))-_{E}\apply{A(s)}{y(s)}}$ and
+        $F_L=\linearODERHS{E}{I}{A}{b_L}$.
+    $F_L\in\funs{I\times\carrier[E]}{\carrier[E]}$ and
+        $F_L$ is continuous from $\subspaceTopology{\NormedTopology{P}}{I\times\carrier[E]}$
+            to $\NormedTopology{E}$ and
+        (for all $s,x$ such that $s\in I$ and $x\in\carrier[E]$ we have
+            $F_L((s,x))=\vectorAdd[E](F((s,y(s))),\apply{A(s)}{x-_{E}y(s)})$) and
+        $u$ is an ODE solution for $F_L$ on $I$ in $E$ and
+        $u(t_0)=\vectorAdd[E](y_0,v_i)$ and
+        $u(t_p)=\vectorAdd[E](y(t_p),\apply{\fundamentalOperator{E}{I}{A}{t_p}{t_0}}{v_i})$ by
+        \auto{ode_c1_linearized_solution}.
+    $u\in\funs{I}{\carrier[E]}$ and $u(t_0),u(t_p)\in\carrier[E]$ by
+        \auto{is_ode_solution,funs_type_apply}.
+
+    Show that $\normValue{E}{u(t_0)-_{E}z(t_0)}\realLe\realMul{e_1}{N}$.
+    \begin{subproof}
+        Let $b_0=\scalarMul[E](d_0,F((t_0,y_0)))$.
+        $b_0\in\carrier[E]$ and $\vectorNeg[E](b_0),\vectorNeg[E](z(t_0))\in\carrier[E]$ by
+            \auto{module_scalar_type,group_inverse_type}.
+        $\vectorAdd[E](y_0,h)=z(t_1)$ by
+            \auto{commutative_group_commutative,module_vector_subtraction_cancel}.
+        $\vectorAdd[E](y_0,v_i)=\vectorAdd[E](\vectorAdd[E](y_0,h),\vectorNeg[E](b_0))$ by
+            \auto{monoid_assoc,magma_welldef}.
+        $u(t_0)=z(t_1)-_{E}b_0$ by \auto.
+        $u(t_0)-_{E}z(t_0)=(z(t_1)-_{E}z(t_0))-_{E}b_0$ by
+            \auto{monoid_assoc,commutative_group_commutative,magma_welldef}.
+        $\normValue{E}{u(t_0)-_{E}z(t_0)}\realLe\realMul{e_1}{\abs{d_0}}$ by
+            \auto{ode_curve_increment_constant_bound,real_lt_implies_le}.
+        $\realMul{e_1}{\abs{d_0}}\realLe\realMul{e_1}{N}$ by
+            \auto{real_nonneg_mul_le_left,real_lt_implies_le}.
+        Follows by
+            \auto{real_le_transitive,real_normed_space_value_type,
+                module_vector_subtraction_type,real_mul_closed}.
+    \end{subproof}
+
+    Let $\eta_L=\realMul{e_2}{\realMul{\realMul{\realAdd{1}{M_F}}{E_1}}{N}}$.
+    $\eta_L\in\reals$ and $\eta_L\realGe 0$ by
+        \auto{real_mul_closed,real_add_closed,real_mul_nonneg_nonneg,
+            real_lt_implies_le}.
+    Let $u_K=\restrl{u}{K}$ and $z_K=\restrl{z}{K}$.
+    $u_K$ is a closed-interval ODE solution for $F_L$ on $a$ to $b$ in $E$ and
+        $z_K$ is a closed-interval ODE solution for $F$ on $a$ to $b$ in $E$ by
+        \auto{ode_solution_restrict_closed_interval}.
+    For every $s\in K$ we have $u_K(s)=u(s)$ and $z_K(s)=z(s)$ by
+        \auto{restrl_of_function_apply,funs_is_function,funs,subseteq}.
+
+    Show that for every $s\in K$ we have
+        $(s,u_K(s))\in I\times\carrier[E]$ and
+        $(s,z_K(s))\in I\times\carrier[E]$ and
+        $(s,z_K(s))\in\Omega$ and
+        $\normValue{E}{F_L((s,u_K(s)))-_{E}F_L((s,z_K(s)))}
+            \realLe\realMul{M_A}{\normValue{E}{u_K(s)-_{E}z_K(s)}}$ and
+        $\normValue{E}{F_L((s,z_K(s)))-_{E}F((s,z_K(s)))}\realLe\eta_L$.
+    \begin{subproof}
+        Fix $s\in K$.
+        $s\in\reals$ and $s\in I$ and $s\in I_1$ and $y(s),u(s),z(s)\in\carrier[E]$ and
+            $A(s)\in\carrier[B]$ and $\normValue{B}{A(s)}\realLe M_A$ and
+            $M_A\in\reals$ by
+            \auto{subseteq,funs_type_apply}.
+        $E$ is a real normed space and $B$ is a real normed space and
+            $E$ is a left module over $\RealField$ and $\RealField$ is a ring and
+            $E$ is a group and $E$ is a commutative group by
+            \obv{real_normed_space_is_left_module,real_field_is_ring,
+                module_is_group,module_is_commutative_group}.
+        $(s,u(s))\in I\times\carrier[E]$ and $(s,z(s))\in I\times\carrier[E]$ by
+            \obv{times_tuple_intro}.
+        $A(s)$ is a linear map from $E$ to $E$ over $\RealField$ by
+            \auto{endomorphism_space_operations,bounded_linear_module_carrier_iff}.
+        $u(s)-_{E}y(s),z(s)-_{E}y(s),u(s)-_{E}z(s)\in\carrier[E]$ by
+            \obv{module_vector_subtraction_type}.
+        $F((s,y(s)))\in\carrier[E]$ and
+            $\apply{A(s)}{u(s)-_{E}y(s)}\in\carrier[E]$ and
+            $\apply{A(s)}{z(s)-_{E}y(s)}\in\carrier[E]$ by
+            \auto{funs_type_apply,linear_map_apply_type}.
+        $F_L((s,u(s)))=\vectorAdd[E](F((s,y(s))),\apply{A(s)}{u(s)-_{E}y(s)})$ and
+            $F_L((s,z(s)))=\vectorAdd[E](F((s,y(s))),\apply{A(s)}{z(s)-_{E}y(s)})$ by \auto.
+        Show that $\normValue{E}{F_L((s,u(s)))-_{E}F_L((s,z(s)))}
+            \realLe\realMul{M_A}{\normValue{E}{u(s)-_{E}z(s)}}$.
+        \begin{subproof}
+            $F_L((s,u(s)))-_{E}F_L((s,z(s)))
+                =\apply{A(s)}{u(s)-_{E}y(s)}-_{E}\apply{A(s)}{z(s)-_{E}y(s)}$ by
+                \auto{module_vector_shift_difference}.
+            $u(s)=\vectorAdd[E](y(s),u(s)-_{E}y(s))$ and
+                $z(s)=\vectorAdd[E](y(s),z(s)-_{E}y(s))$ and
+                $(u(s)-_{E}y(s))-_{E}(z(s)-_{E}y(s))=u(s)-_{E}z(s)$ by
+                \auto{module_vector_subtraction_cancel,commutative_group_commutative,
+                    module_vector_shift_difference}.
+            $\vectorNeg[E](\apply{A(s)}{z(s)-_{E}y(s)})
+                =\apply{A(s)}{\vectorNeg[E](z(s)-_{E}y(s))}$ by
+                \auto{linear_map_negation}.
+            $\apply{A(s)}{u(s)-_{E}y(s)}-_{E}\apply{A(s)}{z(s)-_{E}y(s)}
+                =\apply{A(s)}{u(s)-_{E}z(s)}$ by
+                \auto{linear_map_addition,group_inverse_type}.
+            $F_L((s,u(s)))-_{E}F_L((s,z(s)))=\apply{A(s)}{u(s)-_{E}z(s)}$ and
+                $\apply{A(s)}{u(s)-_{E}z(s)}\in\carrier[E]$ by
+                \auto{linear_map_apply_type}.
+            $\normValue{B}{A(s)},\normValue{E}{u(s)-_{E}z(s)}\in\reals$ and
+                $\normValue{E}{u(s)-_{E}z(s)}\realGe 0$ by
+                \auto{real_normed_space_value_type,real_normed_space_nonnegative}.
+            $\normValue{E}{\apply{A(s)}{u(s)-_{E}z(s)}}
+                \realLe\realMul{\normValue{B}{A(s)}}{\normValue{E}{u(s)-_{E}z(s)}}$ by
+                \auto{endomorphism_space_operations}.
+            $\realMul{\normValue{B}{A(s)}}{\normValue{E}{u(s)-_{E}z(s)}}
+                \realLe\realMul{M_A}{\normValue{E}{u(s)-_{E}z(s)}}$ by
+                \auto{real_nonneg_mul_le_right}.
+            Follows by
+                \auto{real_le_transitive,real_normed_space_value_type,real_mul_closed}.
+        \end{subproof}
+
+        $z(s)\in\metricClosedBall{\NormedMetric{E}}{y(s)}{\rho_2}$ by
+            \auto{metric_closed_ball_iff,normed_space_metric_distance,
+                real_normed_space_difference_symmetric}.
+        $A(s)=\apply{\odeStatePartial{E}{F}}{(s,y(s))}$ by
+            \auto{logical_graph_on_domain_apply}.
+        $(s,z(s))\in\Omega$ and
+            $\normValue{E}{(F((s,z(s)))-_{E}F((s,y(s))))
+                -_{E}\apply{A(s)}{z(s)-_{E}y(s)}}
+                \realLe\realMul{e_2}{\normValue{E}{z(s)-_{E}y(s)}}$ by \auto.
+        $F((s,z(s)))\in\carrier[E]$ by \obv{funs_type_apply}.
+        $\vectorNeg[E](F_L((s,z(s))))
+            =\vectorAdd[E](\vectorNeg[E](F((s,y(s)))),
+                \vectorNeg[E](\apply{A(s)}{z(s)-_{E}y(s)}))$ by
+            \auto{commutative_group_inverse_product}.
+        $F((s,z(s)))-_{E}F_L((s,z(s)))
+            =(F((s,z(s)))-_{E}F((s,y(s))))-_{E}\apply{A(s)}{z(s)-_{E}y(s)}$ by
+            \auto{monoid_assoc,group_inverse_type,magma_welldef}.
+        $\normValue{E}{F_L((s,z(s)))-_{E}F((s,z(s)))}
+            =\normValue{E}{F((s,z(s)))-_{E}F_L((s,z(s)))}$ by
+            \auto{real_normed_space_difference_symmetric,funs_type_apply}.
+        $\realMul{e_2}{\normValue{E}{z(s)-_{E}y(s)}}\realLe\eta_L$ by
+            \auto{real_nonneg_mul_le_left,real_lt_implies_le,
+                real_normed_space_value_type,real_mul_closed,real_add_closed}.
+        $\normValue{E}{F_L((s,z(s)))-_{E}F((s,z(s)))}\realLe\eta_L$ by
+            \auto{real_le_transitive,real_normed_space_value_type,
+                module_vector_subtraction_type,funs_type_apply,
+                real_mul_closed}.
+        Follows by \auto.
+    \end{subproof}
+
+    $I\times\carrier[E]\subseteq\reals\times\carrier[E]$ by \auto{times,subseteq}.
+    $E$ is a real normed space and $E$ is a left module over $\RealField$ and
+        $P$ is a real normed space and
+        $u(t_p),z(t_p),u(t_0),z(t_0)\in\carrier[E]$ and
+        $F_L\in\funs{I\times\carrier[E]}{\carrier[E]}$ and
+        $F\in\funs{\Omega}{\carrier[E]}$ and $\Omega\subseteq\reals\times\carrier[E]$ by
+        \auto.
+    $a,b,t_0,t_p,M_A,M_F,E_1,E_A,K_2,b\minus a,e_1,e_2,e_3,N,\eta_L,1\in\reals$ and
+        $M_A\realGe 0$ and $\eta_L\realGe 0$ and
+        $N\realGe 0$ and $\realMul{e_2}{K_2}\realLe e_3$ and
+        $\normValue{E}{u(t_0)-_{E}z(t_0)}\realLe\realMul{e_1}{N}$ and
+        $a\realLe b$ and $a\realLe t_0$ and $t_0\realLe b$ and $t_p\in K$ by \auto.
+    $\normValue{E}{u_K(t_p)-_{E}z_K(t_p)}
+        \realLe\realMul{\realAdd{\normValue{E}{u_K(t_0)-_{E}z_K(t_0)}}
+            {\realMul{\eta_L}{\abs{t_p\minus t_0}}}}
+            {\expValue{\realMul{M_A}{\abs{t_p\minus t_0}}}}$ by
+        \auto{ode_gronwall_perturbation_linear_exp_bound}.
+    $\abs{t_p\minus t_0}\in\reals$ and $\abs{t_p\minus t_0}\realGe 0$ and
+        $\abs{t_p\minus t_0}\realLe b\minus a$ by
+        \auto{real_closed_interval_abs_sub_le,real_abs_closed,real_abs_nonneg,
+            real_sub_closed}.
+    $\realMul{M_A}{\abs{t_p\minus t_0}}\realGe 0$ and
+        $\realMul{M_A}{\abs{t_p\minus t_0}}\realLe\realMul{M_A}{b\minus a}$ by
+        \auto{real_mul_nonneg_nonneg,real_nonneg_mul_le_left}.
+    $\expValue{\realMul{M_A}{\abs{t_p\minus t_0}}}\realLe\expValue{\realMul{M_A}{b\minus a}}$ by
+        \auto{exp_value_monotone,real_mul_closed}.
+    $\expValue{\realMul{M_A}{\abs{t_p\minus t_0}}}\realLe E_A$ by \auto.
+    Let $c_0=\realMul{\realAdd{1}{M_F}}{E_1}$.
+    $c_0\in\reals$ and $\eta_L=\realMul{e_2}{\realMul{c_0}{N}}$ and
+        $K_2=\realMul{b\minus a}{\realMul{E_A}{c_0}}$ by
+        \auto{real_add_closed,real_mul_closed}.
+    $\realMul{\realMul{\eta_L}{b\minus a}}{E_A}
+        =\realMul{\realMul{e_2}{K_2}}{N}$ by
+        \auto{real_mul_associative,real_mul_commutative,real_mul_closed}.
+    $\realMul{\realMul{e_2}{K_2}}{N}\realLe\realMul{e_3}{N}$ by
+        \auto{real_nonneg_mul_le_right,real_mul_closed}.
+    $\realMul{\eta_L}{\abs{t_p\minus t_0}}\realLe\realMul{\eta_L}{b\minus a}$ by
+        \auto{real_nonneg_mul_le_left}.
+    $\normValue{E}{u(t_p)-_{E}z(t_p)}\in\reals$ and
+        $\normValue{E}{u(t_0)-_{E}z(t_0)}\in\reals$ by
+        \auto{real_normed_space_value_type,module_vector_subtraction_type}.
+    $\expValue{\realMul{M_A}{\abs{t_p\minus t_0}}}\in\reals$ and
+        $\expValue{\realMul{M_A}{\abs{t_p\minus t_0}}}\realGe 0$ by
+        \auto{exp_value_type,exp_value_nonnegative,real_mul_closed}.
+    $\realAdd{\normValue{E}{u(t_0)-_{E}z(t_0)}}{\realMul{\eta_L}{\abs{t_p\minus t_0}}}
+        \realLe\realAdd{\realMul{e_1}{N}}{\realMul{\eta_L}{b\minus a}}$ by
+        \auto{real_add_le_both,real_mul_closed}.
+    $\realMul{\realAdd{\normValue{E}{u(t_0)-_{E}z(t_0)}}{\realMul{\eta_L}{\abs{t_p\minus t_0}}}}
+        {\expValue{\realMul{M_A}{\abs{t_p\minus t_0}}}}
+        \realLe\realMul{\realAdd{\realMul{e_1}{N}}{\realMul{\eta_L}{b\minus a}}}
+            {\expValue{\realMul{M_A}{\abs{t_p\minus t_0}}}}$ by
+        \auto{real_nonneg_mul_le_right,real_add_closed,real_mul_closed}.
+    $\realMul{\realAdd{\normValue{E}{u(t_0)-_{E}z(t_0)}}{\realMul{\eta_L}{\abs{t_p\minus t_0}}}}
+        {\expValue{\realMul{M_A}{\abs{t_p\minus t_0}}}}\in\reals$ and
+        $\realMul{\realAdd{\realMul{e_1}{N}}{\realMul{\eta_L}{b\minus a}}}
+            {\expValue{\realMul{M_A}{\abs{t_p\minus t_0}}}}\in\reals$ and
+        $\realMul{\realAdd{\realMul{e_1}{N}}{\realMul{\eta_L}{b\minus a}}}{E_A}\in\reals$ and
+        $\realAdd{\realMul{\realMul{e_1}{E_A}}{N}}
+            {\realMul{\realMul{\eta_L}{b\minus a}}{E_A}}\in\reals$ and
+        $\realAdd{\realMul{e_3}{N}}{\realMul{e_3}{N}}\in\reals$ by
+        \auto{real_mul_closed,real_add_closed}.
+    \begin{align*}
+        \normValue{E}{u(t_p)-_{E}z(t_p)}
+        &\realLe\realMul{\realAdd{\normValue{E}{u(t_0)-_{E}z(t_0)}}
+            {\realMul{\eta_L}{\abs{t_p\minus t_0}}}}
+            {\expValue{\realMul{M_A}{\abs{t_p\minus t_0}}}}
+            \explanation{by \auto} \\
+        &\realLe\realMul{\realAdd{\realMul{e_1}{N}}{\realMul{\eta_L}{b\minus a}}}
+            {\expValue{\realMul{M_A}{\abs{t_p\minus t_0}}}}
+            \explanation{by \auto} \\
+        &\realLe\realMul{\realAdd{\realMul{e_1}{N}}{\realMul{\eta_L}{b\minus a}}}{E_A}
+            \explanation{by \auto{real_nonneg_mul_le_left,real_add_nonneg,real_mul_nonneg_nonneg,real_lt_implies_le,real_mul_closed,real_add_closed}} \\
+        &=\realAdd{\realMul{\realMul{e_1}{E_A}}{N}}
+            {\realMul{\realMul{\eta_L}{b\minus a}}{E_A}}
+            \explanation{by \auto{real_mul_distributive_right,real_mul_associative,real_mul_commutative,real_mul_closed}} \\
+        &\realLe\realAdd{\realMul{e_3}{N}}{\realMul{e_3}{N}}
+            \explanation{by \auto{real_add_le_right,real_mul_closed}}
+    \end{align*}
+    Follows by \auto.
+\end{proof}

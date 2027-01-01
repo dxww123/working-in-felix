@@ -1,0 +1,1759 @@
+\import{category/abelian/biproduct-data.tex}
+\import{category/spectral/double-complex-basics.tex}
+
+\section{Total complex and column filtration of a double complex}
+
+For any first-quadrant anticommuting double complex $C$ in an abelian category,
+we construct the total complex $\mathrm{Tot}(C)^\bullet$ and its column
+filtration $F^p\mathrm{Tot}(C)$ recursively via binary biproducts and prove
+that the column filtration is a first-quadrant filtration of $\mathrm{Tot}(C)$.
+
+\subsection{Recursive binary-biproduct total complex and column filtration}
+
+\begin{definition}[Tail biproduct step operator]\label{dc_tail_step_op}
+    % @doc recursion step prepending `C^{n-k, k}` to the `k`-term tail biproduct in total degree `n`
+    % @render \mathrm{step}_{\mathrm{Tot}}
+    $\dcTailStepOp:\Set\to\Set\to\Set\to\Set\to\Set\to\Set=
+        \fun{A,C,n,k,X:\Set}{
+        \BiprodObj{\CanonBiprodWit{A}{\DCAt{C}{\ZSub{n}{k}}{k}}{X}}}$.
+\end{definition}
+
+\begin{definition}[Tail biproduct of a double complex]\label{dc_tail_biprod}
+    % @doc `k`-term right-tail biproduct `C^{n-k+1,k-1} \oplus ... \oplus C^{n,0} \oplus 0` in total degree `n`
+    % @render \mathrm{Tail}_{#2}(#3,#4)
+    % @hide A
+    $\DCTailBiprod{A}{C}{n}{k}=
+        \Apply{\naturalRecOp}{\CanonZeroObj{A},\Apply{\dcTailStepOp}{A,C,n},k}$.
+\end{definition}
+
+The summand in bidegree $(n-k,k)$ contributes two terms to the
+differential. Its vertical image has second index $k+1$, while its
+horizontal image has second index $k$. The following three choices
+fix the projections in the source and the injections at both targets.
+
+\begin{abbreviation}[Splitting off the next summand]\label{dc_tail_witness}
+    % @doc biproduct data adjoining `C^{n-k,k}` to the first `k` summands in degree `n`
+    % @render w_{#2}^{#3,#4}
+    % @hide A
+    $\DCTailWitness{A}{C}{n}{k}=
+        \CanonBiprodWit{A}{\DCAt{C}{\ZSub{n}{k}}{k}}{\DCTailBiprod{A}{C}{n}{k}}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Biproduct at the vertical target]\label{dc_tail_vertical_target}
+    % @doc biproduct data for the image of `C^{n-k,k}` under the vertical differential
+    % @render w_{#2,v}^{#3,#4}
+    % @hide A
+    $\DCTailVerticalTarget{A}{C}{n}{k}=
+        \CanonBiprodWit{A}{\DCAt{C}{\ZSub{n}{k}}{\ZSucc{k}}}
+            {\DCTailBiprod{A}{C}{\ZSucc{n}}{\suc{k}}}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Biproduct at the horizontal target]\label{dc_tail_horizontal_target}
+    % @doc biproduct data for the image of `C^{n-k,k}` under the horizontal differential
+    % @render w_{#2,h}^{#3,#4}
+    % @hide A
+    $\DCTailHorizontalTarget{A}{C}{n}{k}=
+        \CanonBiprodWit{A}{\DCAt{C}{\ZSucc{\ZSub{n}{k}}}{k}}
+            {\DCTailBiprod{A}{C}{\ZSucc{n}}{k}}$.
+\end{abbreviation}
+
+\begin{definition}[Tail differential step operator]\label{dc_tail_diff_step_op}
+    % @doc recursion step extending the total differential from `k` to `k+1` tail summands
+    % @render \mathrm{step}_{d}
+    $\dcTailDiffStepOp:\Set\to\Set\to\Set\to\Set\to\Set\to\Set=
+        \fun{A,C,n,k,f:\Set}{
+        \MorAdd{A}{\DCTailBiprod{A}{C}{n}{\suc{k}}}{
+            \DCTailBiprod{A}{C}{\ZSucc{n}}{\natPlusTwo{k}}}{
+            \MorAdd{A}{\DCTailBiprod{A}{C}{n}{\suc{k}}}{
+                \DCTailBiprod{A}{C}{\ZSucc{n}}{\natPlusTwo{k}}}{
+                \CatComp{A}{
+                    \BiprodInjLeft{\DCTailVerticalTarget{A}{C}{n}{k}}}{
+                    \CatComp{A}{\DCDv{C}{\ZSub{n}{k}}{k}}{
+                        \BiprodProjLeft{\DCTailWitness{A}{C}{n}{k}}}}}{
+                \CatComp{A}{
+                    \BiprodInjRight{\DCTailVerticalTarget{A}{C}{n}{k}}}{
+                    \CatComp{A}{
+                        \BiprodInjLeft{\DCTailHorizontalTarget{A}{C}{n}{k}}}{
+                        \CatComp{A}{\DCDh{C}{\ZSub{n}{k}}{k}}{
+                            \BiprodProjLeft{\DCTailWitness{A}{C}{n}{k}}}}}}}{
+            \CatComp{A}{
+                \BiprodInjRight{\DCTailVerticalTarget{A}{C}{n}{k}}}{
+                \CatComp{A}{f}{
+                    \BiprodProjRight{\DCTailWitness{A}{C}{n}{k}}}}}}$.
+\end{definition}
+
+\begin{definition}[Tail total differential of a double complex]\label{dc_tail_diff}
+    % @doc total differential `d^{(n,k)} : Tail_C(n,k) -> Tail_C(n+1, k+1)`
+    % @render d^{\mathrm{tail}}_{#2}(#3,#4)
+    % @hide A
+    $\DCTailDiff{A}{C}{n}{k}=
+        \Apply{\naturalRecOp}{
+            \MorZero{A}{\CanonZeroObj{A}}{\DCTailBiprod{A}{C}{\ZSucc{n}}{1}},
+            \Apply{\dcTailDiffStepOp}{A,C,n},k}$.
+\end{definition}
+
+\begin{lemma}[Tail biproduct objects and differential component laws]\label{dc_tail_diff_components}
+    Let $A$ be an abelian category.
+    Suppose $C$ is an anticommuting double complex in $A$.
+    Then for every $k\in\naturals$ we have
+        for every $n\in\Integers$ we have
+        \begin{enumerate}
+            \item $\DCTailBiprod{A}{C}{n}{k}\in\catObj[A]$
+            \item $\DCTailDiff{A}{C}{n}{k}\in
+                \CatHom{A}{\DCTailBiprod{A}{C}{n}{k}}{
+                    \DCTailBiprod{A}{C}{\ZSucc{n}}{\suc{k}}}$
+            \item for all $w_0,w_1,w_2$ such that
+                \begin{itemize}
+                    \item $w_0=\DCTailWitness{A}{C}{n}{k}$
+                    \item $w_1=\DCTailVerticalTarget{A}{C}{n}{k}$
+                    \item $w_2=\DCTailHorizontalTarget{A}{C}{n}{k}$
+                \end{itemize}
+                we have
+                \begin{itemize}
+                    \item $\DCTailBiprod{A}{C}{n}{\suc{k}}=\BiprodObj{w_0}$
+                    \item $\CatComp{A}{\DCTailDiff{A}{C}{n}{\suc{k}}}{\BiprodInjRight{w_0}}=
+                        \CatComp{A}{\BiprodInjRight{w_1}}{\DCTailDiff{A}{C}{n}{k}}$
+                    \item $\CatComp{A}{\BiprodProjLeft{w_1}}{
+                        \DCTailDiff{A}{C}{n}{\suc{k}}}=
+                        \CatComp{A}{\DCDv{C}{\ZSub{n}{k}}{k}}{\BiprodProjLeft{w_0}}$
+                    \item $\CatComp{A}{\DCTailDiff{A}{C}{n}{\suc{k}}}{\BiprodInjLeft{w_0}}=
+                        \MorAdd{A}{\DCAt{C}{\ZSub{n}{k}}{k}}{
+                            \DCTailBiprod{A}{C}{\ZSucc{n}}{\natPlusTwo{k}}}{
+                            \CatComp{A}{\BiprodInjLeft{w_1}}{
+                                \DCDv{C}{\ZSub{n}{k}}{k}}}{
+                            \CatComp{A}{\BiprodInjRight{w_1}}{
+                                \CatComp{A}{\BiprodInjLeft{w_2}}{
+                                    \DCDh{C}{\ZSub{n}{k}}{k}}}}$
+                \end{itemize}
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $0\in\naturals$ and $1\in\naturals$ by
+        \obv{omega_empty,omega_successor}.
+    Show that for every $k\in\naturals$ we have
+        for every $n\in\Integers$ we have
+            $\DCTailBiprod{A}{C}{n}{k}\in\catObj[A]$ and
+            $\DCTailBiprod{A}{C}{n}{\suc{k}}=
+                \BiprodObj{\DCTailWitness{A}{C}{n}{k}}$.
+    \begin{subproof}
+        Let $W_0=\{k\in\naturals\mid
+            \text{for every $n\in\Integers$ we have
+                $\DCTailBiprod{A}{C}{n}{k}\in\catObj[A]$}\}$.
+        For every $n\in\Integers$ we have
+            $\DCTailBiprod{A}{C}{n}{0}=\CanonZeroObj{A}\in\catObj[A]$ by
+            \obv{dc_tail_biprod,natural_recursion_zero,canon_zero_biprod_props}.
+        $0\in W_0$ by \auto{logical_separation_iff}.
+        Show that for every $k\in W_0$ we have $\suc{k}\in W_0$.
+        \begin{subproof}
+            Fix $k\in W_0$.
+            $k\in\naturals$ and $\suc{k}\in\naturals$ by
+                \obv{logical_separation_iff,omega_successor}.
+            Show that for every $n\in\Integers$ we have
+                $\DCTailBiprod{A}{C}{n}{\suc{k}}\in\catObj[A]$.
+            \begin{subproof}
+                Fix $n\in\Integers$.
+                $k,\ZSub{n}{k}
+                    \in\Integers$ by
+                    \obv{natural_is_integer,
+                        integer_sub_closed}.
+                $\DCTailBiprod{A}{C}{n}{\suc{k}}=
+                    \BiprodObj{\DCTailWitness{A}{C}{n}{k}}$ by
+                    \auto{dc_tail_biprod,natural_recursion_successor,
+                        dc_tail_step_op}.
+                $\DCAt{C}{\ZSub{n}{k}}{k}
+                    \in\catObj[A]$ and
+                    $\DCTailBiprod{A}{C}{n}{k}\in\catObj[A]$ by
+                    \auto{is_anticomm_dc,funs_type_apply,times_tuple_intro,
+                        logical_separation_iff}.
+                Follows by \auto{canon_zero_biprod_props,is_biproduct}.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $W_0$ is an inductive set by \auto{inductive_set}.
+        For every $k\in\naturals$ we have $k\in W_0$ by \obv{omega_minimal}.
+        Follows by \auto{logical_separation_iff,dc_tail_biprod,
+            natural_recursion_successor,dc_tail_step_op}.
+    \end{subproof}
+    Show that for every $k\in\naturals$ we have
+        for every $n\in\Integers$ we have
+            $\DCTailDiff{A}{C}{n}{k}\in
+                \CatHom{A}{\DCTailBiprod{A}{C}{n}{k}}{
+                    \DCTailBiprod{A}{C}{\ZSucc{n}}{\suc{k}}}$.
+    \begin{subproof}
+        Let $W_1=\{k\in\naturals\mid
+            \text{for every $n\in\Integers$ we have
+                $\DCTailDiff{A}{C}{n}{k}\in
+                    \CatHom{A}{\DCTailBiprod{A}{C}{n}{k}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{n}}{\suc{k}}}$}\}$.
+        Show that $0\in W_1$.
+        \begin{subproof}
+            For every $n\in\Integers$ we have
+                $\DCTailBiprod{A}{C}{n}{0}=\CanonZeroObj{A}$ and
+                $\DCTailDiff{A}{C}{n}{0}=
+                    \MorZero{A}{\CanonZeroObj{A}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{n}}{1}}$ by
+                \obv{dc_tail_biprod,dc_tail_diff,natural_recursion_zero}.
+            For every $n\in\Integers$ we have
+                $\DCTailDiff{A}{C}{n}{0}\in
+                    \CatHom{A}{\DCTailBiprod{A}{C}{n}{0}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{n}}{1}}$ by
+                \auto{mor_neg_laws,z_succ_pred_laws}.
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        Show that for every $k\in W_1$ we have $\suc{k}\in W_1$.
+        \begin{subproof}
+            Fix $k\in W_1$.
+            $k\in\naturals$ and $\suc{k}\in\naturals$ and
+                $\natPlusTwo{k}\in\naturals$ by
+                \obv{logical_separation_iff,omega_successor}.
+            Show that for every $n\in\Integers$ we have
+                $\DCTailDiff{A}{C}{n}{\suc{k}}\in
+                    \CatHom{A}{\DCTailBiprod{A}{C}{n}{\suc{k}}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{n}}{\natPlusTwo{k}}}$.
+            \begin{subproof}
+                Fix $n\in\Integers$.
+                Let $p=\ZSub{n}{k}$.
+                $p,k,\ZSucc{n},\ZSucc{p},\ZSucc{k}\in\Integers$ and
+                    $\ZSub{\ZSucc{n}}{k}=\ZSucc{p}$ and
+                    $\ZSub{\ZSucc{n}}{\suc{k}}=p$ and
+                    $\suc{k}=\ZSucc{k}$ by
+                    \auto{natural_is_integer,
+                        integer_sub_closed,z_succ_pred_laws,
+                        z_succ_natural,real_neg_additive,
+                        integer_is_real,
+                        integer_neg_closed,integer_one,
+                        integer_additive_laws}.
+                Let $B_0=\DCTailBiprod{A}{C}{n}{k}$ and
+                    $B_1=\DCTailBiprod{A}{C}{n}{\suc{k}}$.
+                Let $D_0=\DCTailBiprod{A}{C}{\ZSucc{n}}{k}$ and
+                    $D_1=\DCTailBiprod{A}{C}{\ZSucc{n}}{\suc{k}}$.
+                Let $D_2=\DCTailBiprod{A}{C}{\ZSucc{n}}{\natPlusTwo{k}}$.
+                Let $X_{00}=\DCAt{C}{p}{k}$ and $X_{01}=\DCAt{C}{p}{\ZSucc{k}}$.
+                Let $X_{10}=\DCAt{C}{\ZSucc{p}}{k}$.
+                $B_0,B_1,D_0,D_1,D_2,X_{00},X_{01},X_{10}\in\catObj[A]$ and
+                    $\DCDv{C}{p}{k}\in\CatHom{A}{X_{00}}{X_{01}}$ and
+                    $\DCDh{C}{p}{k}\in\CatHom{A}{X_{00}}{X_{10}}$ and
+                    $\DCTailDiff{A}{C}{n}{k}\in\CatHom{A}{B_0}{D_1}$ by
+                    \auto{is_anticomm_dc,funs_type_apply,times_tuple_intro,
+                        logical_separation_iff}.
+                Let $w_0=\CanonBiprodWit{A}{X_{00}}{B_0}$ and
+                    $w_1=\CanonBiprodWit{A}{X_{01}}{D_1}$.
+                Let $w_2=\CanonBiprodWit{A}{X_{10}}{D_0}$.
+                $B_1=\BiprodObj{w_0}$ and $D_1=\BiprodObj{w_2}$ and
+                    $D_2=\BiprodObj{w_1}$ by \auto.
+                $\BiprodProjLeft{w_0}\in\CatHom{A}{B_1}{X_{00}}$ and
+                    $\BiprodProjRight{w_0}\in\CatHom{A}{B_1}{B_0}$ and
+                    $\BiprodInjLeft{w_1}\in\CatHom{A}{X_{01}}{D_2}$ and
+                    $\BiprodInjRight{w_1}\in\CatHom{A}{D_1}{D_2}$ and
+                    $\BiprodInjLeft{w_2}\in\CatHom{A}{X_{10}}{D_1}$ by
+                    \auto{canon_zero_biprod_props,is_biproduct}.
+                Let $t_1=\CatComp{A}{\BiprodInjLeft{w_1}}{
+                    \CatComp{A}{\DCDv{C}{p}{k}}{\BiprodProjLeft{w_0}}}$ and
+                    $t_2=\CatComp{A}{\BiprodInjRight{w_1}}{
+                        \CatComp{A}{\BiprodInjLeft{w_2}}{
+                            \CatComp{A}{\DCDh{C}{p}{k}}{\BiprodProjLeft{w_0}}}}$.
+                Let $t_3=\CatComp{A}{\BiprodInjRight{w_1}}{
+                    \CatComp{A}{\DCTailDiff{A}{C}{n}{k}}{\BiprodProjRight{w_0}}}$.
+                $t_1,t_2,t_3\in\CatHom{A}{B_1}{D_2}$ by \auto{cat_comp_mem}.
+                $\DCTailDiff{A}{C}{n}{\suc{k}}=
+                    \MorAdd{A}{B_1}{D_2}{\MorAdd{A}{B_1}{D_2}{t_1}{t_2}}{t_3}$
+                    by \auto{dc_tail_diff,natural_recursion_successor,
+                        dc_tail_diff_step_op}.
+                Follows by \auto{mor_group_mem}.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $W_1$ is an inductive set by \auto{inductive_set}.
+        For every $k\in\naturals$ we have $k\in W_1$ by \obv{omega_minimal}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that for every $k\in\naturals$ we have
+        for every $n\in\Integers$ we have
+        for all $w_0,w_1,w_2$ such that
+            $w_0=\DCTailWitness{A}{C}{n}{k}$ and
+            $w_1=\DCTailVerticalTarget{A}{C}{n}{k}$ and
+            $w_2=\DCTailHorizontalTarget{A}{C}{n}{k}$
+        we have
+            $\CatComp{A}{\DCTailDiff{A}{C}{n}{\suc{k}}}{\BiprodInjRight{w_0}}=
+                \CatComp{A}{\BiprodInjRight{w_1}}{\DCTailDiff{A}{C}{n}{k}}$ and
+            $\CatComp{A}{\BiprodProjLeft{w_1}}{
+                \DCTailDiff{A}{C}{n}{\suc{k}}}=
+                \CatComp{A}{\DCDv{C}{\ZSub{n}{k}}{k}}{\BiprodProjLeft{w_0}}$ and
+            $\CatComp{A}{\DCTailDiff{A}{C}{n}{\suc{k}}}{\BiprodInjLeft{w_0}}=
+                \MorAdd{A}{\DCAt{C}{\ZSub{n}{k}}{k}}{
+                    \DCTailBiprod{A}{C}{\ZSucc{n}}{\natPlusTwo{k}}}{
+                    \CatComp{A}{\BiprodInjLeft{w_1}}{
+                        \DCDv{C}{\ZSub{n}{k}}{k}}}{
+                    \CatComp{A}{\BiprodInjRight{w_1}}{
+                        \CatComp{A}{\BiprodInjLeft{w_2}}{
+                            \DCDh{C}{\ZSub{n}{k}}{k}}}}$.
+    \begin{subproof}
+        Fix $k\in\naturals$ and $n\in\Integers$.
+        $\suc{k},\natPlusTwo{k}\in\naturals$ by \obv{omega_successor}.
+        Let $p=\ZSub{n}{k}$.
+        $p,k,\ZSucc{n},\ZSucc{p},\ZSucc{k}\in\Integers$ and
+            $\ZSub{\ZSucc{n}}{k}=\ZSucc{p}$ and
+            $\ZSub{\ZSucc{n}}{\suc{k}}=p$ and
+            $\suc{k}=\ZSucc{k}$ by
+            \auto{natural_is_integer,integer_sub_closed,
+                z_succ_pred_laws,z_succ_natural,real_neg_additive,
+                integer_is_real,integer_neg_closed,
+                integer_one,integer_additive_laws}.
+        Let $B_0=\DCTailBiprod{A}{C}{n}{k}$ and
+            $B_1=\DCTailBiprod{A}{C}{n}{\suc{k}}$.
+        Let $D_0=\DCTailBiprod{A}{C}{\ZSucc{n}}{k}$ and
+            $D_1=\DCTailBiprod{A}{C}{\ZSucc{n}}{\suc{k}}$.
+        Let $D_2=\DCTailBiprod{A}{C}{\ZSucc{n}}{\natPlusTwo{k}}$.
+        Let $X_{00}=\DCAt{C}{p}{k}$ and $X_{01}=\DCAt{C}{p}{\ZSucc{k}}$.
+        Let $X_{10}=\DCAt{C}{\ZSucc{p}}{k}$.
+        $B_0,B_1,D_0,D_1,D_2,X_{00},X_{01},X_{10}\in\catObj[A]$ and
+            $\DCDv{C}{p}{k}\in\CatHom{A}{X_{00}}{X_{01}}$ and
+            $\DCDh{C}{p}{k}\in\CatHom{A}{X_{00}}{X_{10}}$ and
+            $\DCTailDiff{A}{C}{n}{k}\in\CatHom{A}{B_0}{D_1}$ by
+            \auto{is_anticomm_dc,funs_type_apply,times_tuple_intro}.
+        Let $w_0=\CanonBiprodWit{A}{X_{00}}{B_0}$ and
+            $w_1=\CanonBiprodWit{A}{X_{01}}{D_1}$.
+        Let $w_2=\CanonBiprodWit{A}{X_{10}}{D_0}$.
+        Let $p_1=\BiprodProjLeft{w_0}$ and $p_2=\BiprodProjRight{w_0}$.
+        Let $i_1=\BiprodInjLeft{w_0}$ and $i_2=\BiprodInjRight{w_0}$.
+        Let $q_1=\BiprodProjLeft{w_1}$ and $j_1=\BiprodInjLeft{w_1}$.
+        Let $j_2=\BiprodInjRight{w_1}$ and $l_1=\BiprodInjLeft{w_2}$.
+        $B_1$ is a biproduct of $X_{00}$ and $B_0$ with projections $p_1$ and
+            $p_2$ and injections $i_1$ and $i_2$ in $A$ and
+            $D_2$ is a biproduct of $X_{01}$ and $D_1$ with projections $q_1$
+            and $\BiprodProjRight{w_1}$ and injections $j_1$ and $j_2$ in $A$ and
+            $D_1$ is a biproduct of $X_{10}$ and $D_0$ with projections
+            $\BiprodProjLeft{w_2}$ and $\BiprodProjRight{w_2}$ and injections
+            $l_1$ and $\BiprodInjRight{w_2}$ in $A$ by
+            \auto{canon_zero_biprod_props}.
+        $p_1\in\CatHom{A}{B_1}{X_{00}}$ and $p_2\in\CatHom{A}{B_1}{B_0}$ and
+            $i_1\in\CatHom{A}{X_{00}}{B_1}$ and $i_2\in\CatHom{A}{B_0}{B_1}$ and
+            $q_1\in\CatHom{A}{D_2}{X_{01}}$ and $j_1\in\CatHom{A}{X_{01}}{D_2}$
+            and $j_2\in\CatHom{A}{D_1}{D_2}$ and
+            $l_1\in\CatHom{A}{X_{10}}{D_1}$ by \auto{is_biproduct}.
+        $\CatComp{A}{p_1}{i_1}=\CatId{A}{X_{00}}$ and
+            $\CatComp{A}{p_1}{i_2}=\MorZero{A}{B_0}{X_{00}}$ and
+            $\CatComp{A}{p_2}{i_1}=\MorZero{A}{X_{00}}{B_0}$ and
+            $\CatComp{A}{p_2}{i_2}=\CatId{A}{B_0}$ and
+            $\CatComp{A}{q_1}{j_1}=\CatId{A}{X_{01}}$ and
+            $\CatComp{A}{q_1}{j_2}=\MorZero{A}{D_1}{X_{01}}$ by
+            \auto{is_biproduct}.
+        Let $v_0=\CatComp{A}{\DCDv{C}{p}{k}}{p_1}$ and
+            $h_0=\CatComp{A}{\DCDh{C}{p}{k}}{p_1}$.
+        Let $h_1=\CatComp{A}{l_1}{h_0}$ and
+            $d_p=\CatComp{A}{\DCTailDiff{A}{C}{n}{k}}{p_2}$.
+        $v_0\in\CatHom{A}{B_1}{X_{01}}$ and $h_0\in\CatHom{A}{B_1}{X_{10}}$ and
+            $h_1\in\CatHom{A}{B_1}{D_1}$ and $d_p\in\CatHom{A}{B_1}{D_1}$ by
+            \auto{cat_comp_mem}.
+        Let $t_1=\CatComp{A}{j_1}{v_0}$ and $t_2=\CatComp{A}{j_2}{h_1}$.
+        Let $t_3=\CatComp{A}{j_2}{d_p}$.
+        $t_1,t_2,t_3\in\CatHom{A}{B_1}{D_2}$ and
+            $\MorAdd{A}{B_1}{D_2}{t_1}{t_2}\in\CatHom{A}{B_1}{D_2}$ by
+            \auto{cat_comp_mem,mor_group_mem}.
+        $\DCTailDiff{A}{C}{n}{\suc{k}}=
+            \MorAdd{A}{B_1}{D_2}{\MorAdd{A}{B_1}{D_2}{t_1}{t_2}}{t_3}$ by
+            \auto{dc_tail_diff,natural_recursion_successor,dc_tail_diff_step_op}.
+        $\CatComp{A}{v_0}{i_2}=\CatComp{A}{\DCDv{C}{p}{k}}{\CatComp{A}{p_1}{i_2}}=
+            \MorZero{A}{B_0}{X_{01}}$ and
+            $\CatComp{A}{h_0}{i_2}=\CatComp{A}{\DCDh{C}{p}{k}}{\CatComp{A}{p_1}{i_2}}=
+            \MorZero{A}{B_0}{X_{10}}$ and
+            $\CatComp{A}{d_p}{i_2}=
+            \CatComp{A}{\DCTailDiff{A}{C}{n}{k}}{\CatComp{A}{p_2}{i_2}}=
+            \DCTailDiff{A}{C}{n}{k}$ by
+            \auto{cat_comp_assoc,cat_comp_zero_right,cat_comp_id}.
+        $\CatComp{A}{h_1}{i_2}=\CatComp{A}{l_1}{\CatComp{A}{h_0}{i_2}}=
+            \MorZero{A}{B_0}{D_1}$ by
+            \auto{cat_comp_assoc,cat_comp_zero_right}.
+        $\CatComp{A}{t_1}{i_2}=\CatComp{A}{j_1}{\CatComp{A}{v_0}{i_2}}=
+            \MorZero{A}{B_0}{D_2}$ and
+            $\CatComp{A}{t_2}{i_2}=\CatComp{A}{j_2}{\CatComp{A}{h_1}{i_2}}=
+            \MorZero{A}{B_0}{D_2}$ and
+            $\CatComp{A}{t_3}{i_2}=\CatComp{A}{j_2}{\CatComp{A}{d_p}{i_2}}=
+            \CatComp{A}{j_2}{\DCTailDiff{A}{C}{n}{k}}$ by
+            \auto{cat_comp_assoc,cat_comp_zero_right}.
+        $\CatComp{A}{\MorAdd{A}{B_1}{D_2}{t_1}{t_2}}{i_2}=
+            \MorAdd{A}{B_0}{D_2}{\CatComp{A}{t_1}{i_2}}{\CatComp{A}{t_2}{i_2}}=
+            \MorZero{A}{B_0}{D_2}$ by
+            \auto{cat_comp_add_left,mor_add_laws,mor_neg_laws}.
+        $\CatComp{A}{\DCTailDiff{A}{C}{n}{\suc{k}}}{i_2}=
+            \MorAdd{A}{B_0}{D_2}{
+                \CatComp{A}{\MorAdd{A}{B_1}{D_2}{t_1}{t_2}}{i_2}}{
+                \CatComp{A}{t_3}{i_2}}=
+            \CatComp{A}{j_2}{\DCTailDiff{A}{C}{n}{k}}$ by
+            \auto{cat_comp_add_left,mor_add_laws,cat_comp_mem}.
+        $\CatComp{A}{q_1}{t_1}=\CatComp{A}{\CatComp{A}{q_1}{j_1}}{v_0}=v_0$ and
+            $\CatComp{A}{q_1}{t_2}=\CatComp{A}{\CatComp{A}{q_1}{j_2}}{h_1}=
+                \MorZero{A}{B_1}{X_{01}}$ and
+            $\CatComp{A}{q_1}{t_3}=\CatComp{A}{\CatComp{A}{q_1}{j_2}}{d_p}=
+                \MorZero{A}{B_1}{X_{01}}$ by
+            \auto{cat_comp_assoc,cat_comp_zero_left,cat_id_comp}.
+        $\CatComp{A}{q_1}{\MorAdd{A}{B_1}{D_2}{t_1}{t_2}}=
+            \MorAdd{A}{B_1}{X_{01}}{\CatComp{A}{q_1}{t_1}}{\CatComp{A}{q_1}{t_2}}=
+            v_0$ by \auto{cat_comp_add_right,mor_add_laws}.
+        $\CatComp{A}{q_1}{\DCTailDiff{A}{C}{n}{\suc{k}}}=
+            \MorAdd{A}{B_1}{X_{01}}{
+                \CatComp{A}{q_1}{\MorAdd{A}{B_1}{D_2}{t_1}{t_2}}}{
+                \CatComp{A}{q_1}{t_3}}=v_0$ by
+            \auto{cat_comp_add_right,mor_add_laws}.
+        $\CatComp{A}{v_0}{i_1}=\CatComp{A}{\DCDv{C}{p}{k}}{\CatComp{A}{p_1}{i_1}}=
+            \DCDv{C}{p}{k}$ and
+            $\CatComp{A}{h_0}{i_1}=\CatComp{A}{\DCDh{C}{p}{k}}{\CatComp{A}{p_1}{i_1}}=
+            \DCDh{C}{p}{k}$ and
+            $\CatComp{A}{d_p}{i_1}=
+            \CatComp{A}{\DCTailDiff{A}{C}{n}{k}}{\CatComp{A}{p_2}{i_1}}=
+            \MorZero{A}{X_{00}}{D_1}$ by
+            \auto{cat_comp_assoc,cat_comp_zero_right,cat_comp_id}.
+        $\CatComp{A}{h_1}{i_1}=\CatComp{A}{l_1}{\CatComp{A}{h_0}{i_1}}=
+            \CatComp{A}{l_1}{\DCDh{C}{p}{k}}$ by \auto{cat_comp_assoc}.
+        $\CatComp{A}{t_1}{i_1}=\CatComp{A}{j_1}{\CatComp{A}{v_0}{i_1}}=
+            \CatComp{A}{j_1}{\DCDv{C}{p}{k}}$ and
+            $\CatComp{A}{t_2}{i_1}=\CatComp{A}{j_2}{\CatComp{A}{h_1}{i_1}}=
+            \CatComp{A}{j_2}{\CatComp{A}{l_1}{\DCDh{C}{p}{k}}}$ and
+            $\CatComp{A}{t_3}{i_1}=\CatComp{A}{j_2}{\CatComp{A}{d_p}{i_1}}=
+            \MorZero{A}{X_{00}}{D_2}$ by
+            \auto{cat_comp_assoc,cat_comp_zero_right}.
+        $\CatComp{A}{\MorAdd{A}{B_1}{D_2}{t_1}{t_2}}{i_1}=
+            \MorAdd{A}{X_{00}}{D_2}{\CatComp{A}{t_1}{i_1}}{\CatComp{A}{t_2}{i_1}}$
+            by \auto{cat_comp_add_left}.
+        $\CatComp{A}{\DCTailDiff{A}{C}{n}{\suc{k}}}{i_1}=
+            \MorAdd{A}{X_{00}}{D_2}{
+                \CatComp{A}{\MorAdd{A}{B_1}{D_2}{t_1}{t_2}}{i_1}}{
+                \CatComp{A}{t_3}{i_1}}=
+            \MorAdd{A}{X_{00}}{D_2}{\CatComp{A}{j_1}{\DCDv{C}{p}{k}}}{
+                \CatComp{A}{j_2}{\CatComp{A}{l_1}{\DCDh{C}{p}{k}}}}$ by
+            \auto{cat_comp_add_left,mor_add_laws,cat_comp_mem,mor_group_mem}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Properties and square-zero law of the tail total differential]\label{dc_tail_diff_props}
+    Let $A$ be an abelian category.
+    Suppose $C$ is an anticommuting double complex in $A$.
+    Then
+    \begin{enumerate}
+        \item for every $k\in\naturals$ we have
+            for every $n\in\Integers$ we have
+               $\DCTailBiprod{A}{C}{n}{k}\in\catObj[A]$ and
+               $\DCTailDiff{A}{C}{n}{k}\in
+                   \CatHom{A}{\DCTailBiprod{A}{C}{n}{k}}{
+                       \DCTailBiprod{A}{C}{\ZSucc{n}}{\suc{k}}}$ and
+               for all $w_0,w_1,w_2$ such that
+               \begin{itemize}
+                   \item $w_0=\DCTailWitness{A}{C}{n}{k}$
+                   \item $w_1=\DCTailVerticalTarget{A}{C}{n}{k}$
+                   \item $w_2=\DCTailHorizontalTarget{A}{C}{n}{k}$
+               \end{itemize}
+               we have
+                   $\DCTailBiprod{A}{C}{n}{\suc{k}}=\BiprodObj{w_0}$ and
+                   $\CatComp{A}{\DCTailDiff{A}{C}{n}{\suc{k}}}{\BiprodInjRight{w_0}}=
+                       \CatComp{A}{\BiprodInjRight{w_1}}{\DCTailDiff{A}{C}{n}{k}}$ and
+                   $\CatComp{A}{\BiprodProjLeft{w_1}}{
+                       \DCTailDiff{A}{C}{n}{\suc{k}}}=
+                       \CatComp{A}{\DCDv{C}{\ZSub{n}{k}}{k}}{\BiprodProjLeft{w_0}}$ and
+                   $\CatComp{A}{\DCTailDiff{A}{C}{n}{\suc{k}}}{\BiprodInjLeft{w_0}}=
+                       \MorAdd{A}{\DCAt{C}{\ZSub{n}{k}}{k}}{
+                           \DCTailBiprod{A}{C}{\ZSucc{n}}{\natPlusTwo{k}}}{
+                           \CatComp{A}{\BiprodInjLeft{w_1}}{
+                               \DCDv{C}{\ZSub{n}{k}}{k}}}{
+                           \CatComp{A}{\BiprodInjRight{w_1}}{
+                               \CatComp{A}{\BiprodInjLeft{w_2}}{
+                                   \DCDh{C}{\ZSub{n}{k}}{k}}}}$
+        \item for every $k\in\naturals$ we have
+            for every $n\in\Integers$ we have
+               $\CatComp{A}{\DCTailDiff{A}{C}{\ZSucc{n}}{\suc{k}}}{
+                   \DCTailDiff{A}{C}{n}{k}}=
+                   \MorZero{A}{\DCTailBiprod{A}{C}{n}{k}}{
+                       \DCTailBiprod{A}{C}{\ZSucc{\ZSucc{n}}}{\natPlusTwo{k}}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $0\in\naturals$ and $1\in\naturals$ by
+        \obv{omega_empty,omega_successor}.
+    For every $k\in\naturals$ we have
+        for every $n\in\Integers$ we have
+            $\DCTailBiprod{A}{C}{n}{k}\in\catObj[A]$ and
+            $\DCTailDiff{A}{C}{n}{k}\in
+                \CatHom{A}{\DCTailBiprod{A}{C}{n}{k}}{
+                    \DCTailBiprod{A}{C}{\ZSucc{n}}{\suc{k}}}$ and
+            for all $w_0,w_1,w_2$ such that
+                $w_0=\DCTailWitness{A}{C}{n}{k}$ and
+                $w_1=\DCTailVerticalTarget{A}{C}{n}{k}$ and
+                $w_2=\DCTailHorizontalTarget{A}{C}{n}{k}$
+            we have
+                $\DCTailBiprod{A}{C}{n}{\suc{k}}=\BiprodObj{w_0}$ and
+                $\CatComp{A}{\DCTailDiff{A}{C}{n}{\suc{k}}}{\BiprodInjRight{w_0}}=
+                    \CatComp{A}{\BiprodInjRight{w_1}}{\DCTailDiff{A}{C}{n}{k}}$ and
+                $\CatComp{A}{\BiprodProjLeft{w_1}}{
+                    \DCTailDiff{A}{C}{n}{\suc{k}}}=
+                    \CatComp{A}{\DCDv{C}{\ZSub{n}{k}}{k}}{\BiprodProjLeft{w_0}}$ and
+                $\CatComp{A}{\DCTailDiff{A}{C}{n}{\suc{k}}}{\BiprodInjLeft{w_0}}=
+                    \MorAdd{A}{\DCAt{C}{\ZSub{n}{k}}{k}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{n}}{\natPlusTwo{k}}}{
+                        \CatComp{A}{\BiprodInjLeft{w_1}}{
+                            \DCDv{C}{\ZSub{n}{k}}{k}}}{
+                        \CatComp{A}{\BiprodInjRight{w_1}}{
+                            \CatComp{A}{\BiprodInjLeft{w_2}}{
+                                \DCDh{C}{\ZSub{n}{k}}{k}}}}$ by
+        \obv{dc_tail_diff_components}.
+    Show that for every $k\in\naturals$ we have
+        for every $n\in\Integers$ we have
+            $\CatComp{A}{\DCTailDiff{A}{C}{\ZSucc{n}}{\suc{k}}}{
+                \DCTailDiff{A}{C}{n}{k}}=
+                \MorZero{A}{\DCTailBiprod{A}{C}{n}{k}}{
+                    \DCTailBiprod{A}{C}{\ZSucc{\ZSucc{n}}}{\natPlusTwo{k}}}$.
+    \begin{subproof}
+        Let $W_2=\{k\in\naturals\mid
+            \text{for every $n\in\Integers$ we have
+                $\CatComp{A}{\DCTailDiff{A}{C}{\ZSucc{n}}{\suc{k}}}{
+                    \DCTailDiff{A}{C}{n}{k}}=
+                    \MorZero{A}{\DCTailBiprod{A}{C}{n}{k}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{\ZSucc{n}}}{\natPlusTwo{k}}}$}\}$.
+        Show that $0\in W_2$.
+        \begin{subproof}
+            For every $n\in\Integers$ we have
+                $\DCTailBiprod{A}{C}{n}{0}=\CanonZeroObj{A}$ and
+                $\DCTailDiff{A}{C}{n}{0}=
+                    \MorZero{A}{\CanonZeroObj{A}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{n}}{1}}$ by
+                \obv{dc_tail_biprod,dc_tail_diff,natural_recursion_zero}.
+            Follows by \auto{logical_separation_iff,cat_comp_zero_right,
+                z_succ_pred_laws,omega_successor}.
+        \end{subproof}
+        Show that for every $k\in W_2$ we have $\suc{k}\in W_2$.
+        \begin{subproof}
+            Fix $k\in W_2$.
+            $k\in\naturals$ and $\suc{k}\in\naturals$ by
+                \obv{logical_separation_iff,omega_successor}.
+            Show that for every $n\in\Integers$ we have
+                $\CatComp{A}{\DCTailDiff{A}{C}{\ZSucc{n}}{\natPlusTwo{k}}}{
+                    \DCTailDiff{A}{C}{n}{\suc{k}}}=
+                    \MorZero{A}{\DCTailBiprod{A}{C}{n}{\suc{k}}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{\ZSucc{n}}}{
+                            \natPlusThree{k}}}$.
+            \begin{subproof}
+                Fix $n\in\Integers$.
+                Let $p=\ZSub{n}{k}$.
+                Let $n_1=\ZSucc{n}$ and $n_2=\ZSucc{n_1}$.
+                $p,k,n_1,n_2,\ZSucc{p},\ZSucc{k},\ZSucc{\ZSucc{p}},
+                    \ZSucc{\ZSucc{k}}\in\Integers$ and
+                    $\ZSub{n_1}{k}=\ZSucc{p}$ and
+                    $\ZSub{n_1}{\suc{k}}=p$ and
+                    $\suc{k}=\ZSucc{k}$ and
+                    $\ZSub{n_2}{k}=\ZSucc{\ZSucc{p}}$ and
+                    $\ZSub{n_2}{\suc{k}}=\ZSucc{p}$ and
+                    $\ZSub{n_2}{\natPlusTwo{k}}=p$ and
+                    $\natPlusTwo{k}=\ZSucc{\ZSucc{k}}$ by
+                    \auto{natural_is_integer,
+                        integer_sub_closed,z_succ_pred_laws,
+                        z_succ_natural,real_neg_additive,
+                        integer_is_real,
+                        integer_neg_closed,integer_one,
+                        integer_additive_laws,omega_successor}.
+                Let $X=\DCTailBiprod{A}{C}{n}{\suc{k}}$ and
+                    $Y=\DCTailBiprod{A}{C}{n_2}{\natPlusThree{k}}$.
+                Let $B_0=\DCTailBiprod{A}{C}{n}{k}$ and
+                    $D_0=\DCTailBiprod{A}{C}{n_1}{k}$.
+                Let $D_1=\DCTailBiprod{A}{C}{n_1}{\suc{k}}$ and
+                    $D_2=\DCTailBiprod{A}{C}{n_1}{\natPlusTwo{k}}$.
+                Let $E_0=\DCTailBiprod{A}{C}{n_2}{k}$ and
+                    $E_1=\DCTailBiprod{A}{C}{n_2}{\suc{k}}$.
+                Let $E_2=\DCTailBiprod{A}{C}{n_2}{\natPlusTwo{k}}$.
+                Let $X_{00}=\DCAt{C}{p}{k}$ and $X_{01}=\DCAt{C}{p}{\ZSucc{k}}$.
+                Let $X_{10}=\DCAt{C}{\ZSucc{p}}{k}$ and
+                    $X_{02}=\DCAt{C}{p}{\ZSucc{\ZSucc{k}}}$.
+                Let $X_{11}=\DCAt{C}{\ZSucc{p}}{\ZSucc{k}}$ and
+                    $X_{20}=\DCAt{C}{\ZSucc{\ZSucc{p}}}{k}$.
+                $\natPlusTwo{k},\natPlusThree{k}\in\naturals$ by
+                    \obv{omega_successor}.
+                $X,Y,B_0,D_0,D_1,D_2,E_0,E_1,E_2\in\catObj[A]$ by \auto.
+                $X_{00},X_{01},X_{10},X_{02},X_{11},X_{20}\in\catObj[A]$ by
+                    \auto{is_anticomm_dc,funs_type_apply,times_tuple_intro}.
+                $\DCDv{C}{p}{k}\in\CatHom{A}{X_{00}}{X_{01}}$ and
+                    $\DCDv{C}{p}{\ZSucc{k}}\in\CatHom{A}{X_{01}}{X_{02}}$ and
+                    $\DCDh{C}{p}{k}\in\CatHom{A}{X_{00}}{X_{10}}$ and
+                    $\DCDh{C}{\ZSucc{p}}{k}\in\CatHom{A}{X_{10}}{X_{20}}$ and
+                    $\DCDh{C}{p}{\ZSucc{k}}\in\CatHom{A}{X_{01}}{X_{11}}$ and
+                    $\DCDv{C}{\ZSucc{p}}{k}\in\CatHom{A}{X_{10}}{X_{11}}$ by
+                    \auto{is_anticomm_dc}.
+                Let $d_0=\DCTailDiff{A}{C}{n}{\suc{k}}$ and
+                    $d_1=\DCTailDiff{A}{C}{n_1}{\natPlusTwo{k}}$.
+                $d_0\in\CatHom{A}{X}{D_2}$ and $d_1\in\CatHom{A}{D_2}{Y}$ and
+                    $\DCTailDiff{A}{C}{n}{k}\in\CatHom{A}{B_0}{D_1}$ and
+                    $\DCTailDiff{A}{C}{n_1}{\suc{k}}\in\CatHom{A}{D_1}{E_2}$ by
+                    \auto.
+                Let $w_0=\CanonBiprodWit{A}{X_{00}}{B_0}$ and
+                    $w_1=\CanonBiprodWit{A}{X_{01}}{D_1}$.
+                Let $w_2=\CanonBiprodWit{A}{X_{10}}{D_0}$ and
+                    $w_3=\CanonBiprodWit{A}{X_{02}}{E_2}$.
+                Let $w_4=\CanonBiprodWit{A}{X_{11}}{E_1}$ and
+                    $w_5=\CanonBiprodWit{A}{X_{20}}{E_0}$.
+                $X$ is a biproduct of $X_{00}$ and $B_0$ with projections
+                    $\BiprodProjLeft{w_0}$ and $\BiprodProjRight{w_0}$ and
+                    injections $\BiprodInjLeft{w_0}$ and $\BiprodInjRight{w_0}$ in $A$ by
+                    \auto{canon_zero_biprod_props}.
+                $\BiprodProjLeft{w_0}\in\CatHom{A}{X}{X_{00}}$ and
+                    $\BiprodProjRight{w_0}\in\CatHom{A}{X}{B_0}$ and
+                    $\BiprodInjLeft{w_0}\in\CatHom{A}{X_{00}}{X}$ and
+                    $\BiprodInjRight{w_0}\in\CatHom{A}{B_0}{X}$ and
+                    $\BiprodInjLeft{w_1}\in\CatHom{A}{X_{01}}{D_2}$ and
+                    $\BiprodInjRight{w_1}\in\CatHom{A}{D_1}{D_2}$ and
+                    $\BiprodInjLeft{w_2}\in\CatHom{A}{X_{10}}{D_1}$ and
+                    $\BiprodInjLeft{w_3}\in\CatHom{A}{X_{02}}{Y}$ and
+                    $\BiprodInjRight{w_3}\in\CatHom{A}{E_2}{Y}$ and
+                    $\BiprodInjLeft{w_4}\in\CatHom{A}{X_{11}}{E_2}$ and
+                    $\BiprodInjRight{w_4}\in\CatHom{A}{E_1}{E_2}$ and
+                    $\BiprodInjLeft{w_5}\in\CatHom{A}{X_{20}}{E_1}$ by
+                    \auto{canon_zero_biprod_props,is_biproduct}.
+                $\CatComp{A}{d_0}{\BiprodInjRight{w_0}}=
+                    \CatComp{A}{\BiprodInjRight{w_1}}{\DCTailDiff{A}{C}{n}{k}}$ and
+                    $\CatComp{A}{d_1}{\BiprodInjRight{w_1}}=
+                    \CatComp{A}{\BiprodInjRight{w_3}}{
+                        \DCTailDiff{A}{C}{n_1}{\suc{k}}}$ and
+                    $\CatComp{A}{\DCTailDiff{A}{C}{n_1}{\suc{k}}}{
+                        \DCTailDiff{A}{C}{n}{k}}=\MorZero{A}{B_0}{E_2}$ by
+                    \auto{logical_separation_iff}.
+                $\CatComp{A}{\CatComp{A}{d_1}{d_0}}{\BiprodInjRight{w_0}}=
+                    \CatComp{A}{d_1}{\CatComp{A}{\BiprodInjRight{w_1}}{
+                        \DCTailDiff{A}{C}{n}{k}}}=
+                    \CatComp{A}{\BiprodInjRight{w_3}}{
+                        \CatComp{A}{\DCTailDiff{A}{C}{n_1}{\suc{k}}}{
+                            \DCTailDiff{A}{C}{n}{k}}}=
+                    \MorZero{A}{B_0}{Y}$ by
+                    \auto{cat_comp_assoc,cat_comp_zero_right,cat_comp_mem}.
+                Let $a_1=\CatComp{A}{\BiprodInjLeft{w_3}}{
+                    \CatComp{A}{\DCDv{C}{p}{\ZSucc{k}}}{\DCDv{C}{p}{k}}}$.
+                Let $a_2=\CatComp{A}{\BiprodInjRight{w_3}}{\CatComp{A}{\BiprodInjLeft{w_4}}{
+                    \CatComp{A}{\DCDh{C}{p}{\ZSucc{k}}}{\DCDv{C}{p}{k}}}}$.
+                Let $a_3=\CatComp{A}{\BiprodInjRight{w_3}}{\CatComp{A}{\BiprodInjLeft{w_4}}{
+                    \CatComp{A}{\DCDv{C}{\ZSucc{p}}{k}}{\DCDh{C}{p}{k}}}}$.
+                Let $a_4=\CatComp{A}{\BiprodInjRight{w_3}}{\CatComp{A}{\BiprodInjRight{w_4}}{
+                    \CatComp{A}{\BiprodInjLeft{w_5}}{
+                        \CatComp{A}{\DCDh{C}{\ZSucc{p}}{k}}{
+                            \DCDh{C}{p}{k}}}}}$.
+                $a_1\in\CatHom{A}{X_{00}}{Y}$ and $a_2\in\CatHom{A}{X_{00}}{Y}$
+                    and $a_3\in\CatHom{A}{X_{00}}{Y}$ by \auto{cat_comp_mem}.
+                $\CatComp{A}{\DCDh{C}{\ZSucc{p}}{k}}{\DCDh{C}{p}{k}}\in
+                    \CatHom{A}{X_{00}}{X_{20}}$ and
+                    $\CatComp{A}{\BiprodInjLeft{w_5}}{
+                        \CatComp{A}{\DCDh{C}{\ZSucc{p}}{k}}{\DCDh{C}{p}{k}}}\in
+                    \CatHom{A}{X_{00}}{E_1}$ and
+                    $a_4\in\CatHom{A}{X_{00}}{Y}$ by \auto{cat_comp_mem}.
+                $\CatComp{A}{\DCDv{C}{p}{\ZSucc{k}}}{\DCDv{C}{p}{k}}=
+                    \MorZero{A}{X_{00}}{X_{02}}$ and
+                    $\CatComp{A}{\DCDh{C}{\ZSucc{p}}{k}}{\DCDh{C}{p}{k}}=
+                    \MorZero{A}{X_{00}}{X_{20}}$ and
+                    $\MorAdd{A}{X_{00}}{X_{11}}{
+                        \CatComp{A}{\DCDv{C}{\ZSucc{p}}{k}}{\DCDh{C}{p}{k}}}{
+                        \CatComp{A}{\DCDh{C}{p}{\ZSucc{k}}}{\DCDv{C}{p}{k}}}=
+                    \MorZero{A}{X_{00}}{X_{11}}$ by \auto{is_anticomm_dc}.
+                $a_1=\MorZero{A}{X_{00}}{Y}$ and $a_4=\MorZero{A}{X_{00}}{Y}$ by
+                    \auto{cat_comp_zero_right,cat_comp_mem}.
+                $\MorAdd{A}{X_{00}}{Y}{a_3}{a_2}=
+                    \CatComp{A}{\BiprodInjRight{w_3}}{\CatComp{A}{\BiprodInjLeft{w_4}}{
+                        \MorAdd{A}{X_{00}}{X_{11}}{
+                            \CatComp{A}{\DCDv{C}{\ZSucc{p}}{k}}{\DCDh{C}{p}{k}}}{
+                            \CatComp{A}{\DCDh{C}{p}{\ZSucc{k}}}{\DCDv{C}{p}{k}}}}}=
+                    \MorZero{A}{X_{00}}{Y}$ by
+                    \auto{cat_comp_add_right,cat_comp_zero_right,cat_comp_mem}.
+                $\MorAdd{A}{X_{00}}{Y}{a_2}{a_3}=\MorZero{A}{X_{00}}{Y}$ by
+                    \auto{mor_add_laws}.
+                Let $u_1=\CatComp{A}{\BiprodInjLeft{w_3}}{\DCDv{C}{p}{\ZSucc{k}}}$
+                    and
+                    $u_2=\CatComp{A}{\BiprodInjRight{w_3}}{\CatComp{A}{\BiprodInjLeft{w_4}}{
+                        \DCDh{C}{p}{\ZSucc{k}}}}$.
+                Let $v_1=\CatComp{A}{\BiprodInjLeft{w_4}}{\DCDv{C}{\ZSucc{p}}{k}}$
+                    and
+                    $v_2=\CatComp{A}{\BiprodInjRight{w_4}}{\CatComp{A}{\BiprodInjLeft{w_5}}{
+                        \DCDh{C}{\ZSucc{p}}{k}}}$.
+                $u_1,u_2\in\CatHom{A}{X_{01}}{Y}$ and
+                    $v_1,v_2\in\CatHom{A}{X_{10}}{E_2}$ by \auto{cat_comp_mem}.
+                $\CatComp{A}{d_1}{\BiprodInjLeft{w_1}}=
+                    \MorAdd{A}{X_{01}}{Y}{u_1}{u_2}$ and
+                    $\CatComp{A}{\DCTailDiff{A}{C}{n_1}{\suc{k}}}{\BiprodInjLeft{w_2}}=
+                    \MorAdd{A}{X_{10}}{E_2}{v_1}{v_2}$ and
+                    $\CatComp{A}{d_0}{\BiprodInjLeft{w_0}}=
+                    \MorAdd{A}{X_{00}}{D_2}{
+                        \CatComp{A}{\BiprodInjLeft{w_1}}{\DCDv{C}{p}{k}}}{
+                        \CatComp{A}{\BiprodInjRight{w_1}}{\CatComp{A}{\BiprodInjLeft{w_2}}{
+                            \DCDh{C}{p}{k}}}}$ by \auto.
+                $\CatComp{A}{u_1}{\DCDv{C}{p}{k}}=a_1$ and
+                    $\CatComp{A}{u_2}{\DCDv{C}{p}{k}}=a_2$ by
+                    \auto{cat_comp_assoc,cat_comp_mem}.
+                $\CatComp{A}{d_1}{\CatComp{A}{\BiprodInjLeft{w_1}}{\DCDv{C}{p}{k}}}=
+                    \CatComp{A}{\CatComp{A}{d_1}{\BiprodInjLeft{w_1}}}{\DCDv{C}{p}{k}}=
+                    \MorAdd{A}{X_{00}}{Y}{a_1}{a_2}$ by
+                    \auto{cat_comp_assoc,cat_comp_add_left}.
+                $\CatComp{A}{v_1}{\DCDh{C}{p}{k}}=
+                    \CatComp{A}{\BiprodInjLeft{w_4}}{
+                        \CatComp{A}{\DCDv{C}{\ZSucc{p}}{k}}{\DCDh{C}{p}{k}}}$ and
+                    $\CatComp{A}{v_2}{\DCDh{C}{p}{k}}=
+                    \CatComp{A}{\BiprodInjRight{w_4}}{\CatComp{A}{\BiprodInjLeft{w_5}}{
+                        \CatComp{A}{\DCDh{C}{\ZSucc{p}}{k}}{\DCDh{C}{p}{k}}}}$ by
+                    \auto{cat_comp_assoc,cat_comp_mem}.
+                $\CatComp{A}{\CatComp{A}{\DCTailDiff{A}{C}{n_1}{\suc{k}}}{
+                    \BiprodInjLeft{w_2}}}{\DCDh{C}{p}{k}}=
+                    \MorAdd{A}{X_{00}}{E_2}{
+                        \CatComp{A}{v_1}{\DCDh{C}{p}{k}}}{
+                        \CatComp{A}{v_2}{\DCDh{C}{p}{k}}}$ by
+                    \auto{cat_comp_add_left}.
+                $\CatComp{A}{\BiprodInjLeft{w_2}}{\DCDh{C}{p}{k}}\in
+                    \CatHom{A}{X_{00}}{D_1}$ and
+                    $\CatComp{A}{v_1}{\DCDh{C}{p}{k}}\in\CatHom{A}{X_{00}}{E_2}$
+                    and
+                    $\CatComp{A}{v_2}{\DCDh{C}{p}{k}}\in\CatHom{A}{X_{00}}{E_2}$
+                    by \auto{cat_comp_mem}.
+                $\CatComp{A}{d_1}{\CatComp{A}{\BiprodInjRight{w_1}}{
+                    \CatComp{A}{\BiprodInjLeft{w_2}}{\DCDh{C}{p}{k}}}}=
+                    \CatComp{A}{\CatComp{A}{d_1}{\BiprodInjRight{w_1}}}{
+                        \CatComp{A}{\BiprodInjLeft{w_2}}{\DCDh{C}{p}{k}}}$ by
+                    \auto{cat_comp_assoc}.
+                $\CatComp{A}{\CatComp{A}{\BiprodInjRight{w_3}}{
+                    \DCTailDiff{A}{C}{n_1}{\suc{k}}}}{
+                    \CatComp{A}{\BiprodInjLeft{w_2}}{\DCDh{C}{p}{k}}}=
+                    \CatComp{A}{\BiprodInjRight{w_3}}{
+                        \CatComp{A}{\DCTailDiff{A}{C}{n_1}{\suc{k}}}{
+                            \CatComp{A}{\BiprodInjLeft{w_2}}{\DCDh{C}{p}{k}}}}=
+                    \CatComp{A}{\BiprodInjRight{w_3}}{\CatComp{A}{
+                        \CatComp{A}{\DCTailDiff{A}{C}{n_1}{\suc{k}}}{
+                            \BiprodInjLeft{w_2}}}{\DCDh{C}{p}{k}}}$ by
+                    \auto{cat_comp_assoc}.
+                $\CatComp{A}{\BiprodInjRight{w_3}}{\CatComp{A}{
+                    \CatComp{A}{\DCTailDiff{A}{C}{n_1}{\suc{k}}}{
+                        \BiprodInjLeft{w_2}}}{\DCDh{C}{p}{k}}}=
+                    \MorAdd{A}{X_{00}}{Y}{a_3}{a_4}$ by
+                    \auto{cat_comp_add_right}.
+                $\CatComp{A}{d_1}{\CatComp{A}{\BiprodInjRight{w_1}}{
+                    \CatComp{A}{\BiprodInjLeft{w_2}}{\DCDh{C}{p}{k}}}}=
+                    \MorAdd{A}{X_{00}}{Y}{a_3}{a_4}$ by \auto.
+                $\MorAdd{A}{X_{00}}{Y}{a_1}{a_2}=a_2$ and
+                    $\MorAdd{A}{X_{00}}{Y}{a_3}{a_4}=a_3$ by
+                    \auto{mor_add_laws}.
+                $\CatComp{A}{\CatComp{A}{d_1}{d_0}}{\BiprodInjLeft{w_0}}=
+                    \CatComp{A}{d_1}{\CatComp{A}{d_0}{\BiprodInjLeft{w_0}}}=
+                    \MorAdd{A}{X_{00}}{Y}{
+                        \CatComp{A}{d_1}{\CatComp{A}{\BiprodInjLeft{w_1}}{
+                            \DCDv{C}{p}{k}}}}{
+                        \CatComp{A}{d_1}{\CatComp{A}{\BiprodInjRight{w_1}}{
+                            \CatComp{A}{\BiprodInjLeft{w_2}}{\DCDh{C}{p}{k}}}}}=
+                    \MorAdd{A}{X_{00}}{Y}{a_2}{a_3}=
+                    \MorZero{A}{X_{00}}{Y}$ by
+                    \auto{cat_comp_assoc,cat_comp_add_right,cat_comp_mem}.
+                $\CatComp{A}{d_1}{d_0}\in\CatHom{A}{X}{Y}$ by
+                    \auto{cat_comp_mem}.
+                $\CatId{A}{X}=
+                    \MorAdd{A}{X}{X}{
+                        \CatComp{A}{\BiprodInjLeft{w_0}}{\BiprodProjLeft{w_0}}}{
+                        \CatComp{A}{\BiprodInjRight{w_0}}{\BiprodProjRight{w_0}}}$ by
+                    \auto{is_biproduct}.
+                $\CatComp{A}{\CatComp{A}{d_1}{d_0}}{
+                    \CatComp{A}{\BiprodInjLeft{w_0}}{\BiprodProjLeft{w_0}}}=
+                    \CatComp{A}{\CatComp{A}{\CatComp{A}{d_1}{d_0}}{
+                        \BiprodInjLeft{w_0}}}{\BiprodProjLeft{w_0}}=
+                    \MorZero{A}{X}{Y}$ and
+                    $\CatComp{A}{\CatComp{A}{d_1}{d_0}}{
+                        \CatComp{A}{\BiprodInjRight{w_0}}{\BiprodProjRight{w_0}}}=
+                    \CatComp{A}{\CatComp{A}{\CatComp{A}{d_1}{d_0}}{
+                        \BiprodInjRight{w_0}}}{\BiprodProjRight{w_0}}=
+                    \MorZero{A}{X}{Y}$ by
+                    \auto{cat_comp_assoc,cat_comp_zero_left}.
+                Let $g=\CatComp{A}{d_1}{d_0}$,
+                    $e_1=\CatComp{A}{\BiprodInjLeft{w_0}}{\BiprodProjLeft{w_0}}$, and
+                    $e_2=\CatComp{A}{\BiprodInjRight{w_0}}{\BiprodProjRight{w_0}}$.
+                $e_1,e_2\in\CatHom{A}{X}{X}$ by \auto{cat_comp_mem}.
+                $\CatComp{A}{g}{\CatId{A}{X}}=g$ by \obv{cat_comp_id}.
+                $\CatComp{A}{g}{\MorAdd{A}{X}{X}{e_1}{e_2}}=
+                    \MorAdd{A}{X}{Y}{\CatComp{A}{g}{e_1}}{\CatComp{A}{g}{e_2}}$
+                    by \obv{cat_comp_add_right}.
+                $\MorZero{A}{X}{Y}\in\CatHom{A}{X}{Y}$ by \obv{mor_neg_laws}.
+                $\MorAdd{A}{X}{Y}{\MorZero{A}{X}{Y}}{\MorZero{A}{X}{Y}}=
+                    \MorZero{A}{X}{Y}$ by \obv{mor_add_laws}.
+                $g=\MorZero{A}{X}{Y}$ by \auto.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $W_2$ is an inductive set by \auto{inductive_set}.
+        For every $k\in\naturals$ we have $k\in W_2$ by \obv{omega_minimal}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Tail summand count for the column filtration]\label{dc_tail_count}
+    % @doc number of summands in `F^p Tot(C)^n` (`0` for `n<0` or `p>n`, `n+1-p` for `0<=p<=n`, `n+1` for `p<0<=n`)
+    % @render \mathrm{cnt}(#1,#2)
+    $\DCTailCount{p}{n}=
+        \choice{\{k\in\naturals\mid
+            \text{(if $n\realLt 0$ or $n\realLt p$ then
+                $k=0$) and (if $n\realGe 0$ and
+                $p\realGe 0$ and $p\realLe n$ then
+                $k=\ZSucc{\ZSub{n}{p}}$) and (if $n\realGe 0$ and
+                $p\realLt 0$ then
+                $k=\ZSucc{n}$)}\}}$.
+\end{definition}
+
+\begin{lemma}[Combinatorial identities of the tail summand count]\label{dc_tail_count_props}
+    Let $p,n\in\Integers$.
+    Then
+    \begin{enumerate}
+        \item $\DCTailCount{p}{n}\in\naturals$
+        \item if $n\realLt 0$ or $n\realLt p$, then
+            $\DCTailCount{p}{n}=0$
+        \item if $n\realGe 0$ and $p\realGe 0$ and
+            $p\realLe n$, then
+            $\DCTailCount{p}{n}=\ZSucc{\ZSub{n}{p}}$ and
+            $\DCTailCount{p}{n}=\suc{\DCTailCount{\ZSucc{p}}{n}}$ and
+            $\DCTailCount{\ZSucc{p}}{n}=\ZSub{n}{p}$ and
+            $\ZSub{n}{\DCTailCount{\ZSucc{p}}{n}}=p$
+        \item if $n\realGe 0$ and $p\realLt 0$, then
+            $\DCTailCount{p}{n}=\ZSucc{n}$ and
+            $\DCTailCount{p}{n}=\DCTailCount{0}{n}$ and
+            $\DCTailCount{p}{n}=\DCTailCount{\ZSucc{p}}{n}$
+        \item if $n\realLt 0$ or $n\realLt p$, then
+            $\DCTailCount{p}{n}=\DCTailCount{\ZSucc{p}}{n}$
+        \item if $n\realGe 0$ and $p\realLe\ZSucc{n}$, then
+            $\DCTailCount{p}{\ZSucc{n}}=\suc{\DCTailCount{p}{n}}$
+        \item if $n\realLt 0$ or $\ZSucc{n}\realLt p$, then
+            $\DCTailCount{p}{n}=0$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $0\in\naturals$ and $0\in\Integers$ and
+        $\ZSucc{p},\ZSucc{n},\ZSub{n}{p}\in\Integers$ by
+        \obv{omega_empty,integer_zero,z_succ_pred_laws,
+            integer_sub_closed}.
+    Show that for all $x,y\in\Integers$ we have
+        $\DCTailCount{x}{y}\in\naturals$ and
+        (if $y\realLt 0$ or $y\realLt x$, then
+            $\DCTailCount{x}{y}=0$) and
+        (if $y\realGe 0$ and $x\realGe 0$ and
+            $x\realLe y$, then
+            $\DCTailCount{x}{y}=\ZSucc{\ZSub{y}{x}}$) and
+        (if $y\realGe 0$ and $x\realLt 0$, then
+            $\DCTailCount{x}{y}=\ZSucc{y}$).
+    \begin{subproof}
+        Fix $x,y\in\Integers$.
+        Let $T=\{k\in\naturals\mid
+            \text{(if $y\realLt 0$ or $y\realLt x$ then
+                $k=0$) and (if $y\realGe 0$ and
+                $x\realGe 0$ and $x\realLe y$ then
+                $k=\ZSucc{\ZSub{y}{x}}$) and (if $y\realGe 0$ and
+                $x\realLt 0$ then
+                $k=\ZSucc{y}$)}\}$.
+        $\DCTailCount{x}{y}=\choice{T}$ by \obv{dc_tail_count}.
+        Show that there exists $k_0\in T$.
+        \begin{subproof}
+            $y\realLt 0$ or $y\realGe 0$ by
+                \obv{real_le_or_lt,integer_is_real}.
+            \begin{byCase}
+                \caseOf{$y\realLt 0$.}
+                    $0\in T$ by \auto{logical_separation_iff,real_le_or_lt,
+                        real_lt_asymmetric,real_le_iff,
+                        integer_is_real}.
+                    Follows by \auto.
+                \caseOf{$y\realGe 0$.}
+                    $y\realLt x$ or $x\realLe y$ by
+                        \obv{real_le_or_lt,integer_is_real}.
+                    \begin{byCase}
+                        \caseOf{$y\realLt x$.}
+                            $0\in T$ by \auto{logical_separation_iff,
+                                real_lt_asymmetric,real_le_iff,
+                                real_lt_transitive,
+                                integer_is_real}.
+                            Follows by \auto.
+                        \caseOf{$x\realLe y$.}
+                            $x\realLt 0$ or
+                                $x\realGe 0$ by
+                                \obv{real_le_or_lt,
+                                    integer_is_real}.
+                            \begin{byCase}
+                                \caseOf{$x\realGe 0$.}
+                                    $\ZSub{y}{x}\realGe 0$ by
+                                        \auto{integer_is_real,
+                                            integer_neg_closed,
+                                            real_add_le_right,
+                                            integer_additive_laws}.
+                                    $\ZSub{y}{x}\in\naturals$ by \obv{integer_nonneg_natural, integer_sub_closed}.
+                                    $\suc{\ZSub{y}{x}}\in T$ by
+                                        \auto{logical_separation_iff,
+                                            omega_successor,z_succ_natural,
+                                            real_lt_asymmetric,real_le_iff,
+                                            integer_is_real}.
+                                    Follows by \auto.
+                                \caseOf{$x\realLt 0$.}
+                                    $y\in\naturals$ by \obv{integer_nonneg_natural}.
+                                    $\suc{y}\in T$ by
+                                        \auto{logical_separation_iff,
+                                            omega_successor,z_succ_natural,
+                                            real_lt_asymmetric,real_le_iff,
+                                            integer_is_real}.
+                                    Follows by \auto.
+                            \end{byCase}
+                    \end{byCase}
+            \end{byCase}
+        \end{subproof}
+        $\DCTailCount{x}{y}\in T$ by \auto{choice_member}.
+        Follows by \auto{logical_separation_iff}.
+    \end{subproof}
+    Show that if $n\realGe 0$ and $p\realGe 0$
+        and $p\realLe n$, then
+        $\DCTailCount{p}{n}=\suc{\DCTailCount{\ZSucc{p}}{n}}$ and
+        $\DCTailCount{\ZSucc{p}}{n}=\ZSub{n}{p}$ and
+        $\ZSub{n}{\DCTailCount{\ZSucc{p}}{n}}=p$.
+    \begin{subproof}
+        Assume $n\realGe 0$ and $p\realGe 0$
+            and $p\realLe n$.
+        $\ZSucc{p}\realGe 0$ by
+            \auto{z_succ_order_laws,real_le_iff,real_le_transitive,
+                integer_is_real}.
+        $n\realLt\ZSucc{p}$ or $\ZSucc{p}\realLe n$ by
+            \obv{real_le_or_lt,integer_is_real}.
+        \begin{byCase}
+            \caseOf{$n\realLt\ZSucc{p}$.}
+                $p=n$ by \auto{z_succ_order_laws,real_le_iff,
+                    real_lt_asymmetric,integer_is_real}.
+                $\DCTailCount{\ZSucc{p}}{n}=0$.
+                $\DCTailCount{\ZSucc{p}}{n}=0=
+                    \ZSub{n}{p}$ and
+                    $\DCTailCount{p}{n}=\ZSucc{0}=
+                    1$ by
+                    \auto{z_succ_natural,
+                        integer_is_real,
+                        integer_neg_closed,
+                        integer_additive_laws}.
+                Follows by \auto{omega_successor,integer_is_real,
+                    real_neg_zero,integer_additive_laws}.
+            \caseOf{$\ZSucc{p}\realLe n$.}
+                $\DCTailCount{\ZSucc{p}}{n}=
+                    \ZSucc{\ZSub{n}{\ZSucc{p}}}=\ZSub{n}{p}$ by
+                    \auto{real_neg_additive,integer_is_real,
+                        integer_one,integer_neg_closed,
+                        integer_additive_laws}.
+                $\DCTailCount{p}{n}=
+                    \ZSucc{\DCTailCount{\ZSucc{p}}{n}}=
+                    \suc{\DCTailCount{\ZSucc{p}}{n}}$ by
+                    \obv{z_succ_natural}.
+                Follows by \auto{omega_successor,integer_is_real,
+                    integer_neg_closed,real_neg_additive,
+                    real_neg_involutive,integer_additive_laws}.
+        \end{byCase}
+    \end{subproof}
+    Show that if $n\realGe 0$ and $p\realLt 0$,
+        then $\DCTailCount{p}{n}=\DCTailCount{0}{n}$ and
+        $\DCTailCount{p}{n}=\DCTailCount{\ZSucc{p}}{n}$.
+    \begin{subproof}
+        Assume $n\realGe 0$ and $p\realLt 0$.
+        $0\realLe 0$ and
+            $\ZSucc{p}\realLe 0$ by
+            \auto{real_le_reflexive,z_succ_order_laws,
+                integer_is_real}.
+        $\DCTailCount{0}{n}=
+            \ZSucc{\ZSub{n}{0}}=\ZSucc{n}=
+            \DCTailCount{p}{n}$ by
+            \auto{real_neg_zero,integer_is_real,
+                integer_additive_laws}.
+        $\DCTailCount{p}{n}=\DCTailCount{0}{n}$ by
+            \auto.
+        \begin{byCase}
+            \caseOf{$\ZSucc{p}=0$.}
+                Follows by \auto.
+            \caseOf{$\ZSucc{p}\realLt 0$.}
+                $\DCTailCount{\ZSucc{p}}{n}=\ZSucc{n}=
+                    \DCTailCount{p}{n}$.
+                Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Show that if $n\realLt 0$ or $n\realLt p$, then
+        $\DCTailCount{p}{n}=\DCTailCount{\ZSucc{p}}{n}$.
+    \begin{subproof}
+        Assume $n\realLt 0$ or $n\realLt p$.
+        If $n\realLt p$ then $n\realLt\ZSucc{p}$ by
+            \auto{z_succ_order_laws,real_lt_transitive,
+                integer_is_real}.
+        Follows by \auto.
+    \end{subproof}
+    Show that if $n\realGe 0$ and $p\realLe\ZSucc{n}$,
+        then $\DCTailCount{p}{\ZSucc{n}}=\suc{\DCTailCount{p}{n}}$.
+    \begin{subproof}
+        Assume $n\realGe 0$ and $p\realLe\ZSucc{n}$.
+        $\ZSucc{n}\realGe 0$ by
+            \auto{z_succ_order_laws,real_le_iff,real_le_transitive,
+                integer_is_real}.
+        $p\realLt 0$ or $p\realGe 0$ by
+            \obv{real_le_or_lt,integer_is_real}.
+        \begin{byCase}
+            \caseOf{$p\realLt 0$.}
+                $\DCTailCount{p}{\ZSucc{n}}=\ZSucc{\ZSucc{n}}=
+                    \ZSucc{\DCTailCount{p}{n}}=
+                    \suc{\DCTailCount{p}{n}}$ by
+                    \obv{z_succ_natural}.
+                Follows by \obv{omega_successor}.
+            \caseOf{$p\realGe 0$.}
+                $n\realLt p$ or $p\realLe n$ by
+                    \obv{real_le_or_lt,integer_is_real}.
+                \begin{byCase}
+                    \caseOf{$n\realLt p$.}
+                        $p=\ZSucc{n}$ by
+                            \auto{z_succ_order_laws,real_le_iff,
+                                real_lt_asymmetric,
+                                integer_is_real}.
+                        $\DCTailCount{p}{n}=0$ and
+                            $\DCTailCount{p}{\ZSucc{n}}=
+                                \ZSucc{\ZSub{p}{p}}=\ZSucc{0}=
+                                1$ by
+                            \auto{z_succ_natural,
+                                integer_is_real,
+                                integer_neg_closed,
+                                integer_additive_laws}.
+                        Follows by
+                            \obv{omega_successor}.
+                    \caseOf{$p\realLe n$.}
+                        $\DCTailCount{p}{\ZSucc{n}}=
+                            \ZSucc{\ZSub{\ZSucc{n}}{p}}=
+                            \ZSucc{\ZSucc{\ZSub{n}{p}}}=
+                            \suc{\DCTailCount{p}{n}}$ by
+                            \auto{z_succ_natural,integer_is_real,
+                                integer_one,
+                                integer_neg_closed,
+                                integer_additive_laws}.
+                        Follows by
+                            \obv{omega_successor}.
+                \end{byCase}
+        \end{byCase}
+    \end{subproof}
+    If $n\realLt 0$ or $\ZSucc{n}\realLt p$, then
+        $\DCTailCount{p}{n}=0$ by
+        \auto{z_succ_order_laws,real_lt_transitive,
+            integer_is_real}.
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Column-filtration subcomplex of the total complex]\label{dc_filt_complex}
+    % @doc `p`-th column-filtered subcomplex `F^p Tot(C)` of a first-quadrant double complex `C` in `A`
+    % @render F^{#3}\mathrm{Tot}(#2)
+    % @hide A
+    $\DCFiltComplex{A}{C}{p}=
+        \CochainComplexOn{
+            \graphOnDomainOp{\Integers}{n}{
+                \DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}}
+        }{
+            \graphOnDomainOp{\Integers}{n}{
+                \choice{\{f\in\{
+                    \DCTailDiff{A}{C}{n}{\DCTailCount{p}{n}},
+                    \MorZero{A}{\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{n}}{
+                            \DCTailCount{p}{\ZSucc{n}}}}\}\mid
+                    \text{(if $\DCTailCount{p}{\ZSucc{n}}=
+                        \suc{\DCTailCount{p}{n}}$
+                     then $f=\DCTailDiff{A}{C}{n}{\DCTailCount{p}{n}}$) and (if $\DCTailCount{p}{\ZSucc{n}}\neq
+                        \suc{\DCTailCount{p}{n}}$
+                     then $f=\MorZero{A}{
+                        \DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{n}}{
+                            \DCTailCount{p}{\ZSucc{n}}}}$)}\}}}
+        }$.
+\end{definition}
+
+\begin{definition}[Total complex of a first-quadrant double complex]\label{dc_tot_complex}
+    % @doc total cochain complex `Tot(C) = F^0 Tot(C)` of a first-quadrant double complex `C` in `A`
+    % @render \mathrm{Tot}_{#1}(#2)
+    $\DCTotComplex{A}{C}=\DCFiltComplex{A}{C}{0}$.
+\end{definition}
+
+\begin{definition}[Step inclusion of the column filtration]\label{dc_filt_iota}
+    % @doc inclusion cochain map `F^{p+1} Tot(C) -> F^p Tot(C)`
+    % @render \iota^{\mathrm{col}}_{#2}(#3)
+    % @hide A
+    $\DCFiltIota{A}{C}{p}=
+        \graphOnDomainOp{\Integers}{n}{
+            \choice{\{f\in\{
+                \BiprodInjRight{\DCTailWitness{A}{C}{n}{\DCTailCount{\ZSucc{p}}{n}}},
+                \CatId{A}{\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}}\}\mid
+                \text{(if $\DCTailCount{p}{n}=\suc{\DCTailCount{\ZSucc{p}}{n}}$
+                 then $f=\BiprodInjRight{\DCTailWitness{A}{C}{n}{\DCTailCount{\ZSucc{p}}{n}}}$) and (if $\DCTailCount{p}{n}\neq\suc{\DCTailCount{\ZSucc{p}}{n}}$
+                 then $f=\CatId{A}{\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}}$)}\}}}$.
+\end{definition}
+
+\begin{definition}[Recursive inclusion into the total complex]\label{dc_filt_rho_nat}
+    % @doc `m`-fold composite cochain map `F^m Tot(C) -> Tot(C)` for natural `m`
+    % @render \rho^{\mathrm{nat}}_{#2}(#3)
+    % @hide A
+    $\DCFiltRhoNat{A}{C}{m}=
+        \Apply{\naturalRecOp}{\CochainId{A}{\DCTotComplex{A}{C}},
+            \fun{k,g:\Set}{\CochainComp{A}{g}{
+                \DCFiltIota{A}{C}{k}}},m}$.
+\end{definition}
+
+\begin{definition}[Column filtration data of the total complex]\label{dc_col_filt_data}
+    % @doc filtration family `F`, step inclusions `\iota`, and total inclusions `\rho` on `Tot(C)`
+    % @render \mathrm{colfilt}_{#1}(#2)
+    $\DCColFiltData{A}{C}=
+        (\graphOnDomainOp{\Integers}{p}{
+            \DCFiltComplex{A}{C}{p}},
+         (\graphOnDomainOp{\Integers}{p}{
+            \DCFiltIota{A}{C}{p}},
+          \graphOnDomainOp{\Integers}{p}{
+            \choice{\{g\in\{\CochainId{A}{\DCTotComplex{A}{C}}\}\union
+                \{\DCFiltRhoNat{A}{C}{m}\mid m\in\naturals\}\mid
+                \text{(if $p\realGe 0$ then
+                    $p\in\naturals$ and $g=\DCFiltRhoNat{A}{C}{p}$) and (if $p\realLt 0$ then
+                    $g=\CochainId{A}{\DCTotComplex{A}{C}}$)}\}}}))$.
+\end{definition}
+
+\begin{lemma}[Column-filtration subcomplexes and step inclusions]\label{dc_filt_complex_and_iota_props}
+    Let $A$ be an abelian category.
+    Suppose $C$ is a first-quadrant double complex in $A$.
+    Then
+    \begin{enumerate}
+        \item for every $p\in\Integers$ we have
+            $\DCFiltComplex{A}{C}{p}$ is a cochain complex in $A$ and
+            for every $n\in\Integers$ we have
+                $\CochainAt{\DCFiltComplex{A}{C}{p}}{n}=
+                    \DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}$ and
+                (if $\DCTailCount{p}{\ZSucc{n}}=\suc{\DCTailCount{p}{n}}$, then
+                    $\CochainD{\DCFiltComplex{A}{C}{p}}{n}=
+                        \DCTailDiff{A}{C}{n}{\DCTailCount{p}{n}}$) and
+                (if $\DCTailCount{p}{\ZSucc{n}}\neq\suc{\DCTailCount{p}{n}}$, then
+                    $\CochainD{\DCFiltComplex{A}{C}{p}}{n}=
+                        \MorZero{A}{\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}}{
+                            \DCTailBiprod{A}{C}{\ZSucc{n}}{
+                                \DCTailCount{p}{\ZSucc{n}}}}$)
+        \item for every $p\in\Integers$ we have
+            $\DCFiltIota{A}{C}{p}$ is a cochain map from
+                $\DCFiltComplex{A}{C}{\ZSucc{p}}$ to $\DCFiltComplex{A}{C}{p}$ in
+                $A$ and
+            for every $n\in\Integers$ we have
+                $\apply{\DCFiltIota{A}{C}{p}}{n}$ is a monomorphism from
+                    $\CochainAt{\DCFiltComplex{A}{C}{\ZSucc{p}}}{n}$ to
+                    $\CochainAt{\DCFiltComplex{A}{C}{p}}{n}$ in $A$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $C$ is an anticommuting double complex in $A$ by \obv{is_first_quadrant_dc}.
+    $0\in\naturals$ and $0\in\Integers$ by
+        \obv{omega_empty,integer_zero}.
+    Show that for every $p\in\Integers$ we have
+        $\DCFiltComplex{A}{C}{p}$ is a cochain complex in $A$ and
+        for every $n\in\Integers$ we have
+            $\CochainAt{\DCFiltComplex{A}{C}{p}}{n}=
+                \DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}$ and
+            (if $\DCTailCount{p}{\ZSucc{n}}=\suc{\DCTailCount{p}{n}}$, then
+                $\CochainD{\DCFiltComplex{A}{C}{p}}{n}=
+                    \DCTailDiff{A}{C}{n}{\DCTailCount{p}{n}}$) and
+            (if $\DCTailCount{p}{\ZSucc{n}}\neq\suc{\DCTailCount{p}{n}}$, then
+                $\CochainD{\DCFiltComplex{A}{C}{p}}{n}=
+                    \MorZero{A}{\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{n}}{
+                            \DCTailCount{p}{\ZSucc{n}}}}$).
+    \begin{subproof}
+        Fix $p\in\Integers$.
+        Let $K=\DCFiltComplex{A}{C}{p}$.
+        $K$ is a cochain complex record and
+            $\cochainObj[K]\in\funs{\Integers}{\catObj[A]}$ and
+            $\cochainDiff[K]$ is a function on $\Integers$ by
+            \auto{dc_filt_complex,cochain_complex_on_fields,
+                logical_graph_on_domain_type,logical_graph_on_domain_function,
+                funs_is_function,funs,dc_tail_count_props,dc_tail_diff_props}.
+        Show that for every $n\in\Integers$ we have
+            $\CochainAt{K}{n}=\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}$ and
+            (if $\DCTailCount{p}{\ZSucc{n}}=\suc{\DCTailCount{p}{n}}$, then
+                $\CochainD{K}{n}=\DCTailDiff{A}{C}{n}{\DCTailCount{p}{n}}$) and
+            (if $\DCTailCount{p}{\ZSucc{n}}\neq\suc{\DCTailCount{p}{n}}$, then
+                $\CochainD{K}{n}=
+                    \MorZero{A}{\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{n}}{
+                            \DCTailCount{p}{\ZSucc{n}}}}$) and
+            $\CochainD{K}{n}\in\CatHom{A}{\CochainAt{K}{n}}{
+                \CochainAt{K}{\ZSucc{n}}}$.
+        \begin{subproof}
+            Fix $n\in\Integers$.
+            $\ZSucc{n}\in\Integers$ by \obv{z_succ_pred_laws}.
+            $\CochainAt{K}{n}=\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}$ by
+                \auto{dc_filt_complex,cochain_complex_on_fields,
+                    logical_graph_on_domain_apply}.
+            Let $T=\{f\in\{\DCTailDiff{A}{C}{n}{\DCTailCount{p}{n}},
+                \MorZero{A}{\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}}{
+                    \DCTailBiprod{A}{C}{\ZSucc{n}}{\DCTailCount{p}{\ZSucc{n}}}}\}\mid
+                \text{(if $\DCTailCount{p}{\ZSucc{n}}=\suc{\DCTailCount{p}{n}}$
+                 then $f=\DCTailDiff{A}{C}{n}{\DCTailCount{p}{n}}$) and (if $\DCTailCount{p}{\ZSucc{n}}\neq\suc{\DCTailCount{p}{n}}$
+                 then $f=\MorZero{A}{\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}}{
+                    \DCTailBiprod{A}{C}{\ZSucc{n}}{
+                        \DCTailCount{p}{\ZSucc{n}}}}$)}\}$.
+            $\CochainD{K}{n}=\choice{T}$ and
+                $\CochainAt{K}{\ZSucc{n}}=
+                    \DCTailBiprod{A}{C}{\ZSucc{n}}{\DCTailCount{p}{\ZSucc{n}}}$
+                by \auto{dc_filt_complex,cochain_complex_on_fields,
+                    logical_graph_on_domain_apply}.
+            \begin{byCase}
+                \caseOf{$\DCTailCount{p}{\ZSucc{n}}=\suc{\DCTailCount{p}{n}}$.}
+                    $\DCTailDiff{A}{C}{n}{\DCTailCount{p}{n}}\in T$ by
+                        \auto{logical_separation_iff,pairset_iff}.
+                    $\CochainD{K}{n}=\DCTailDiff{A}{C}{n}{\DCTailCount{p}{n}}$
+                        by \auto{choice_member,logical_separation_iff}.
+                    $\CochainAt{K}{n}=\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}$
+                        and
+                        $\CochainAt{K}{\ZSucc{n}}=
+                            \DCTailBiprod{A}{C}{\ZSucc{n}}{
+                                \suc{\DCTailCount{p}{n}}}$ by \auto.
+                    Follows by \auto{dc_tail_count_props,dc_tail_diff_props}.
+                \caseOf{$\DCTailCount{p}{\ZSucc{n}}\neq\suc{\DCTailCount{p}{n}}$.}
+                    $\MorZero{A}{\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{n}}{
+                            \DCTailCount{p}{\ZSucc{n}}}}\in T$ by
+                        \auto{logical_separation_iff,pairset_iff}.
+                    $\CochainD{K}{n}=
+                        \MorZero{A}{\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}}{
+                            \DCTailBiprod{A}{C}{\ZSucc{n}}{
+                                \DCTailCount{p}{\ZSucc{n}}}}$ by
+                        \auto{choice_member,logical_separation_iff}.
+                    $\CochainAt{K}{n}\in\catObj[A]$ and
+                        $\CochainAt{K}{\ZSucc{n}}\in\catObj[A]$ by
+                        \auto{dc_tail_count_props,dc_tail_diff_props}.
+                    Follows by \auto{mor_neg_laws}.
+            \end{byCase}
+        \end{subproof}
+        Show that for every $n\in\Integers$ we have
+            $\CatComp{A}{\CochainD{K}{\ZSucc{n}}}{\CochainD{K}{n}}=
+                \MorZero{A}{\CochainAt{K}{n}}{\CochainAt{K}{\ZSucc{\ZSucc{n}}}}$.
+        \begin{subproof}
+            Fix $n\in\Integers$.
+            $\ZSucc{n},\ZSucc{\ZSucc{n}}\in\Integers$ by
+                \obv{z_succ_pred_laws}.
+            \begin{byCase}
+                \caseOf{$\DCTailCount{p}{\ZSucc{n}}=\suc{\DCTailCount{p}{n}}$ and
+                    $\DCTailCount{p}{\ZSucc{\ZSucc{n}}}=
+                        \suc{\DCTailCount{p}{\ZSucc{n}}}$.}
+                    Follows by \auto{dc_tail_count_props,dc_tail_diff_props}.
+                \caseOf{$\DCTailCount{p}{\ZSucc{n}}\neq\suc{\DCTailCount{p}{n}}$ or
+                    $\DCTailCount{p}{\ZSucc{\ZSucc{n}}}\neq
+                        \suc{\DCTailCount{p}{\ZSucc{n}}}$.}
+                    Follows by \auto{cat_comp_zero_left,cat_comp_zero_right,
+                        dc_tail_count_props,dc_tail_diff_props}.
+            \end{byCase}
+        \end{subproof}
+        $K$ is a cochain complex in $A$ by \auto{is_cochain_complex}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $p\in\Integers$ we have
+        $\DCFiltIota{A}{C}{p}$ is a cochain map from
+            $\DCFiltComplex{A}{C}{\ZSucc{p}}$ to $\DCFiltComplex{A}{C}{p}$ in
+            $A$ and
+        for every $n\in\Integers$ we have
+            $\apply{\DCFiltIota{A}{C}{p}}{n}$ is a monomorphism from
+                $\CochainAt{\DCFiltComplex{A}{C}{\ZSucc{p}}}{n}$ to
+                $\CochainAt{\DCFiltComplex{A}{C}{p}}{n}$ in $A$.
+    \begin{subproof}
+        Fix $p\in\Integers$.
+        $\ZSucc{p}\in\Integers$ by \obv{z_succ_pred_laws}.
+        Let $K_1=\DCFiltComplex{A}{C}{\ZSucc{p}}$ and
+            $K_0=\DCFiltComplex{A}{C}{p}$.
+        Let $f=\DCFiltIota{A}{C}{p}$.
+        $f$ is a function on $\Integers$ by
+            \auto{dc_filt_iota,logical_graph_on_domain_function,
+                funs_is_function,funs}.
+        Show that for every $n\in\Integers$ we have
+            (if $\DCTailCount{p}{n}=\suc{\DCTailCount{\ZSucc{p}}{n}}$, then
+                $\apply{f}{n}=\BiprodInjRight{\DCTailWitness{A}{C}{n}{\DCTailCount{\ZSucc{p}}{n}}}$) and
+            (if $\DCTailCount{p}{n}\neq\suc{\DCTailCount{\ZSucc{p}}{n}}$, then
+                $\apply{f}{n}=\CatId{A}{\CochainAt{K_0}{n}}$ and
+                $\CochainAt{K_1}{n}=\CochainAt{K_0}{n}$) and
+            $\apply{f}{n}$ is a monomorphism from $\CochainAt{K_1}{n}$ to
+                $\CochainAt{K_0}{n}$ in $A$.
+        \begin{subproof}
+            Fix $n\in\Integers$.
+            Let $k_1=\DCTailCount{\ZSucc{p}}{n}$.
+            Let $w_0=\CanonBiprodWit{A}{
+                \DCAt{C}{\ZSub{n}{k_1}}{k_1}}{
+                \DCTailBiprod{A}{C}{n}{k_1}}$.
+            Let $T=\{g\in\{\BiprodInjRight{w_0},\CatId{A}{\CochainAt{K_0}{n}}\}\mid
+                \text{(if $\DCTailCount{p}{n}=\suc{k_1}$ then
+                    $g=\BiprodInjRight{w_0}$) and (if $\DCTailCount{p}{n}\neq\suc{k_1}$ then
+                    $g=\CatId{A}{\CochainAt{K_0}{n}}$)}\}$.
+            $\apply{f}{n}=\choice{T}$ by
+                \auto{dc_filt_iota,logical_graph_on_domain_apply}.
+            \begin{byCase}
+                \caseOf{$\DCTailCount{p}{n}=\suc{k_1}$.}
+                    $\BiprodInjRight{w_0}\in T$ by
+                        \auto{logical_separation_iff,pairset_iff}.
+                    $\apply{f}{n}=\BiprodInjRight{w_0}$ by
+                        \auto{choice_member,logical_separation_iff}.
+                    $k_1\in\naturals$ and $k_1\in\Integers$
+                        and $\ZSub{n}{k_1}\in\Integers$
+                        by \obv{dc_tail_count_props,natural_is_integer,
+                            integer_sub_closed}.
+                    $\DCAt{C}{\ZSub{n}{k_1}}{
+                        k_1}\in\catObj[A]$ and
+                        $\CochainAt{K_1}{n}\in\catObj[A]$ and
+                        $\CochainAt{K_1}{n}=\DCTailBiprod{A}{C}{n}{k_1}$ and
+                        $\CochainAt{K_0}{n}=\DCTailBiprod{A}{C}{n}{\suc{k_1}}=
+                            \BiprodObj{w_0}$ by
+                        \auto{dc_tail_diff_props,is_anticomm_dc,
+                            funs_type_apply,times_tuple_intro}.
+                    $\CochainAt{K_0}{n}$ is a biproduct of
+                        $\DCAt{C}{\ZSub{n}{k_1}}{
+                            k_1}$ and $\CochainAt{K_1}{n}$ with
+                        projections $\BiprodProjLeft{w_0}$ and
+                        $\BiprodProjRight{w_0}$ and injections $\BiprodInjLeft{w_0}$
+                        and $\BiprodInjRight{w_0}$ in $A$ by
+                        \auto{canon_zero_biprod_props}.
+                    $\BiprodInjRight{w_0}$ is a monomorphism from
+                        $\CochainAt{K_1}{n}$ to $\CochainAt{K_0}{n}$ in $A$ by
+                        \auto{is_biproduct,cat_mono_of_comp_mono,cat_id_is_iso,
+                            cat_iso_is_mono_and_epi}.
+                    Follows by \auto.
+                \caseOf{$\DCTailCount{p}{n}\neq\suc{k_1}$.}
+                    $\CatId{A}{\CochainAt{K_0}{n}}\in T$ by
+                        \auto{logical_separation_iff,pairset_iff}.
+                    $\apply{f}{n}=\CatId{A}{\CochainAt{K_0}{n}}$ by
+                        \auto{choice_member,logical_separation_iff}.
+                    $\DCTailCount{p}{n}=k_1$ by
+                        \auto{dc_tail_count_props,real_le_or_lt,
+                            integer_is_real}.
+                    Follows by \auto{cat_id_is_iso,cat_iso_is_mono_and_epi,
+                        cochain_complex_props}.
+            \end{byCase}
+        \end{subproof}
+        Show that for every $n\in\Integers$ we have
+            $\CatComp{A}{\CochainD{K_0}{n}}{\apply{f}{n}}=
+                \CatComp{A}{\apply{f}{\ZSucc{n}}}{\CochainD{K_1}{n}}$.
+        \begin{subproof}
+            Fix $n\in\Integers$.
+            $\ZSucc{n}\in\Integers$ by \obv{z_succ_pred_laws}.
+            $n\realLt 0$ or $n\realGe 0$ by
+                \obv{real_le_or_lt,integer_is_real}.
+            \begin{byCase}
+                \caseOf{$n\realLt 0$.}
+                    $\DCTailCount{p}{n}=0$ and $\DCTailCount{\ZSucc{p}}{n}=0$ by
+                        \auto{dc_tail_count_props}.
+                    $\CochainAt{K_1}{n}=\CanonZeroObj{A}$ by
+                        \auto{dc_tail_biprod,natural_recursion_zero}.
+                    $\CochainAt{K_1}{n}$ is a zero object in $A$ by
+                        \obv{canon_zero_biprod_props}.
+                    $\CatComp{A}{\CochainD{K_0}{n}}{\apply{f}{n}}\in
+                        \CatHom{A}{\CochainAt{K_1}{n}}{\CochainAt{K_0}{\ZSucc{n}}}$
+                        and
+                        $\CatComp{A}{\apply{f}{\ZSucc{n}}}{\CochainD{K_1}{n}}\in
+                        \CatHom{A}{\CochainAt{K_1}{n}}{\CochainAt{K_0}{\ZSucc{n}}}$
+                        by \auto{cat_comp_mem,cat_is_mono,cochain_complex_props}.
+                    $\CatComp{A}{\CochainD{K_0}{n}}{\apply{f}{n}}=
+                        \CatComp{A}{\CatComp{A}{\CochainD{K_0}{n}}{\apply{f}{n}}}{
+                            \CatId{A}{\CochainAt{K_1}{n}}}=
+                        \MorZero{A}{\CochainAt{K_1}{n}}{\CochainAt{K_0}{\ZSucc{n}}}$
+                        and
+                        $\CatComp{A}{\apply{f}{\ZSucc{n}}}{\CochainD{K_1}{n}}=
+                        \CatComp{A}{\CatComp{A}{\apply{f}{\ZSucc{n}}}{
+                            \CochainD{K_1}{n}}}{\CatId{A}{\CochainAt{K_1}{n}}}=
+                        \MorZero{A}{\CochainAt{K_1}{n}}{\CochainAt{K_0}{\ZSucc{n}}}$
+                        by \auto{cat_comp_id,cat_id_mem,
+                            comp_through_zero_object_eq_zero,
+                            cochain_complex_props}.
+                    Follows by \auto.
+                \caseOf{$n\realGe 0$.}
+                    $p\realLt 0$ or
+                        $p\realGe 0$ by
+                        \obv{real_le_or_lt,integer_is_real}.
+                    \begin{byCase}
+                        \caseOf{$p\realLt 0$.}
+                            $\ZSucc{n}\realGe 0$ and
+                                $p\realLe\ZSucc{n}$ by
+                                \auto{z_succ_order_laws,real_le_iff,
+                                    real_le_transitive,
+                                    integer_is_real}.
+                            $\DCTailCount{p}{n}=\DCTailCount{\ZSucc{p}}{n}$ and
+                                $\DCTailCount{p}{\ZSucc{n}}=
+                                    \DCTailCount{\ZSucc{p}}{\ZSucc{n}}$ and
+                                $\DCTailCount{p}{\ZSucc{n}}=
+                                    \suc{\DCTailCount{p}{n}}$ by
+                                \auto{dc_tail_count_props}.
+                            $\apply{f}{n}=\CatId{A}{\CochainAt{K_0}{n}}$ and
+                                $\apply{f}{\ZSucc{n}}=
+                                    \CatId{A}{\CochainAt{K_0}{\ZSucc{n}}}$ and
+                                $\CochainD{K_1}{n}=\CochainD{K_0}{n}$ by
+                                \auto{suc_neq_self,natural_number_is_ordinal,
+                                    dc_tail_count_props,in_irrefl,suc_intro_self}.
+                            Follows by \auto{cat_comp_id,cat_id_comp,
+                                cochain_complex_props}.
+                        \caseOf{$p\realGe 0$.}
+                            $n\realLt p$ or $p\realLe n$ by
+                                \obv{real_le_or_lt,
+                                    integer_is_real}.
+                            \begin{byCase}
+                                \caseOf{$n\realLt p$.}
+                                    $\DCTailCount{p}{n}=0$ and
+                                        $\DCTailCount{\ZSucc{p}}{n}=0$ by
+                                        \auto{dc_tail_count_props}.
+                                    $\CochainAt{K_1}{n}=\CanonZeroObj{A}$ by
+                                        \auto{dc_tail_biprod,
+                                            natural_recursion_zero}.
+                                    $\CochainAt{K_1}{n}$ is a zero object in $A$
+                                        by \obv{canon_zero_biprod_props}.
+                                    $\CatComp{A}{\CochainD{K_0}{n}}{\apply{f}{n}}\in
+                                        \CatHom{A}{\CochainAt{K_1}{n}}{
+                                            \CochainAt{K_0}{\ZSucc{n}}}$ and
+                                        $\CatComp{A}{\apply{f}{\ZSucc{n}}}{
+                                            \CochainD{K_1}{n}}\in
+                                        \CatHom{A}{\CochainAt{K_1}{n}}{
+                                            \CochainAt{K_0}{\ZSucc{n}}}$ by
+                                        \auto{cat_comp_mem,cat_is_mono,
+                                            cochain_complex_props}.
+                                    $\CatComp{A}{\CochainD{K_0}{n}}{\apply{f}{n}}=
+                                        \CatComp{A}{\CatComp{A}{\CochainD{K_0}{n}}{
+                                            \apply{f}{n}}}{
+                                            \CatId{A}{\CochainAt{K_1}{n}}}=
+                                        \MorZero{A}{\CochainAt{K_1}{n}}{
+                                            \CochainAt{K_0}{\ZSucc{n}}}$ and
+                                        $\CatComp{A}{\apply{f}{\ZSucc{n}}}{
+                                            \CochainD{K_1}{n}}=
+                                        \CatComp{A}{\CatComp{A}{
+                                            \apply{f}{\ZSucc{n}}}{
+                                            \CochainD{K_1}{n}}}{
+                                            \CatId{A}{\CochainAt{K_1}{n}}}=
+                                        \MorZero{A}{\CochainAt{K_1}{n}}{
+                                            \CochainAt{K_0}{\ZSucc{n}}}$ by
+                                        \auto{cat_comp_id,cat_id_mem,
+                                            comp_through_zero_object_eq_zero,
+                                            cochain_complex_props}.
+                                    Follows by \auto.
+                                \caseOf{$p\realLe n$.}
+                                    $p\realLe\ZSucc{n}$ and
+                                        $\ZSucc{p}\realLe\ZSucc{n}$ and
+                                        $\ZSucc{n}\realGe 0$ and
+                                        $\ZSucc{p}\realGe 0$ by
+                                        \auto{z_succ_order_laws,real_le_iff,
+                                            real_le_transitive,
+                                            real_add_le_left,
+                                            integer_is_real,
+                                            integer_one}.
+                                    $\DCTailCount{p}{n}=
+                                        \suc{\DCTailCount{\ZSucc{p}}{n}}$ and
+                                        $\DCTailCount{p}{\ZSucc{n}}=
+                                        \suc{\DCTailCount{p}{n}}$ and
+                                        $\DCTailCount{\ZSucc{p}}{\ZSucc{n}}=
+                                        \suc{\DCTailCount{\ZSucc{p}}{n}}$ and
+                                        $\DCTailCount{p}{\ZSucc{n}}=
+                                        \suc{\DCTailCount{\ZSucc{p}}{\ZSucc{n}}}$
+                                        by \auto{dc_tail_count_props}.
+                                    Let $k_1=\DCTailCount{\ZSucc{p}}{n}$.
+                                    $\ZSub{\ZSucc{n}}{\suc{k_1}}=
+                                        \ZSub{n}{k_1}$ and
+                                        $\suc{k_1}=
+                                        \ZSucc{k_1}$ by
+                                        \auto{dc_tail_count_props,
+                                            z_succ_natural,
+                                            real_neg_additive,
+                                            integer_is_real,
+                                            integer_one,
+                                            integer_neg_closed,
+                                            integer_additive_laws}.
+                                    Follows by \auto{dc_tail_diff_props,
+                                        dc_tail_count_props}.
+                            \end{byCase}
+                    \end{byCase}
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto{is_cochain_map,cat_is_mono}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[The column filtration is a first-quadrant filtration of Tot(C)]\label{dc_col_filt_is_first_quadrant}
+    Let $A$ be an abelian category.
+    Suppose $C$ is a first-quadrant double complex in $A$.
+    Let $D_F=\DCColFiltData{A}{C}$.
+    Let $F=\fst{D_F}$ and $\iota=\fst{\snd{D_F}}$.
+    Let $\rho=\snd{\snd{D_F}}$.
+    Then
+        $F$ is a first-quadrant filtration with $\iota$ and $\rho$ of
+            $\DCTotComplex{A}{C}$ in $A$ and
+        for every $p\in\Integers$ we have
+            $\apply{F}{p}=\DCFiltComplex{A}{C}{p}$ and
+            $\apply{\iota}{p}=\DCFiltIota{A}{C}{p}$.
+\end{theorem}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $C$ is an anticommuting double complex in $A$ by \obv{is_first_quadrant_dc}.
+    $0\in\naturals$ and $0\in\Integers$ by
+        \obv{omega_empty,integer_zero}.
+    $F$ is a function on $\Integers$ and
+        $\iota$ is a function on $\Integers$ and
+        $\rho$ is a function on $\Integers$ by
+        \auto{dc_col_filt_data,fst_eq,snd_eq,logical_graph_on_domain_function,
+            funs_is_function,funs}.
+    For every $p\in\Integers$ we have
+        $\apply{F}{p}=\DCFiltComplex{A}{C}{p}$ and
+        $\apply{\iota}{p}=\DCFiltIota{A}{C}{p}$ by
+        \auto{dc_col_filt_data,fst_eq,snd_eq,logical_graph_on_domain_apply}.
+    (for every $p\in\Integers$ we have
+        $\DCFiltComplex{A}{C}{p}$ is a cochain complex in $A$ and
+        for every $n\in\Integers$ we have
+            $\CochainAt{\DCFiltComplex{A}{C}{p}}{n}=
+                \DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}$ and
+            (if $\DCTailCount{p}{\ZSucc{n}}=\suc{\DCTailCount{p}{n}}$, then
+                $\CochainD{\DCFiltComplex{A}{C}{p}}{n}=
+                    \DCTailDiff{A}{C}{n}{\DCTailCount{p}{n}}$) and
+            (if $\DCTailCount{p}{\ZSucc{n}}\neq\suc{\DCTailCount{p}{n}}$, then
+                $\CochainD{\DCFiltComplex{A}{C}{p}}{n}=
+                    \MorZero{A}{\DCTailBiprod{A}{C}{n}{\DCTailCount{p}{n}}}{
+                        \DCTailBiprod{A}{C}{\ZSucc{n}}{
+                            \DCTailCount{p}{\ZSucc{n}}}}$)) and
+    (for every $p\in\Integers$ we have
+        $\DCFiltIota{A}{C}{p}$ is a cochain map from
+            $\DCFiltComplex{A}{C}{\ZSucc{p}}$ to $\DCFiltComplex{A}{C}{p}$ in
+            $A$ and
+        for every $n\in\Integers$ we have
+            $\apply{\DCFiltIota{A}{C}{p}}{n}$ is a monomorphism from
+                $\CochainAt{\DCFiltComplex{A}{C}{\ZSucc{p}}}{n}$ to
+                $\CochainAt{\DCFiltComplex{A}{C}{p}}{n}$ in $A$) by
+        \obv{dc_filt_complex_and_iota_props}.
+    Let $W_R=\{m\in\naturals\mid
+        \text{$\DCFiltRhoNat{A}{C}{m}$ is a cochain map from
+            $\DCFiltComplex{A}{C}{m}$ to
+            $\DCTotComplex{A}{C}$ in $A$ and
+            for every $n\in\Integers$ we have
+                $\apply{\DCFiltRhoNat{A}{C}{m}}{n}$ is a monomorphism from
+                $\CochainAt{\DCFiltComplex{A}{C}{m}}{n}$ to
+                $\CochainAt{\DCTotComplex{A}{C}}{n}$ in $A$}\}$.
+    $\DCFiltRhoNat{A}{C}{0}=\CochainId{A}{\DCTotComplex{A}{C}}$ by
+        \obv{dc_filt_rho_nat,natural_recursion_zero}.
+    $0\in W_R$ by
+        \auto{logical_separation_iff,dc_tot_complex,cochain_map_id_comp,
+            cat_id_is_iso,cat_iso_is_mono_and_epi,cochain_complex_props}.
+    Show that for every $m\in W_R$ we have $\suc{m}\in W_R$.
+    \begin{subproof}
+        Fix $m\in W_R$.
+        $m\in\naturals$ and $\suc{m}\in\naturals$ and
+            $m\in\Integers$ and
+            $\ZSucc{m}=\suc{m}$ by
+            \obv{logical_separation_iff,omega_successor,z_succ_natural}.
+        $\DCFiltRhoNat{A}{C}{\suc{m}}=
+            \CochainComp{A}{\DCFiltRhoNat{A}{C}{m}}{
+                \DCFiltIota{A}{C}{m}}$ by
+            \auto{dc_filt_rho_nat,natural_recursion_successor}.
+        Follows by \auto{logical_separation_iff,cochain_map_id_comp,
+            cat_mono_comp}.
+    \end{subproof}
+    $W_R$ is an inductive set by \auto{inductive_set}.
+    For every $m\in\naturals$ we have $m\in W_R$ by \obv{omega_minimal}.
+    Show that for every $p\in\Integers$ we have
+        (if $p\realLt 0$, then
+            $\apply{F}{p}=\DCTotComplex{A}{C}$ and
+            $\apply{\rho}{p}=\CochainId{A}{\DCTotComplex{A}{C}}$) and
+        (if $p\in\naturals$, then
+            $\apply{\rho}{p}=\DCFiltRhoNat{A}{C}{p}$) and
+        $\apply{\rho}{p}$ is a cochain map from $\apply{F}{p}$ to
+            $\DCTotComplex{A}{C}$ in $A$ and
+        $\CochainComp{A}{\apply{\rho}{p}}{\apply{\iota}{p}}=
+            \apply{\rho}{\ZSucc{p}}$ and
+        for every $n\in\Integers$ we have
+            $\apply{\apply{\rho}{p}}{n}$ is a monomorphism from
+            $\CochainAt{\apply{F}{p}}{n}$ to
+            $\CochainAt{\DCTotComplex{A}{C}}{n}$ in $A$.
+    \begin{subproof}
+        Show that for every $p\in\Integers$ we have
+            (if $p\realLt 0$, then
+                $\apply{F}{p}=\DCTotComplex{A}{C}$ and
+                $\apply{\rho}{p}=\CochainId{A}{\DCTotComplex{A}{C}}$) and
+            (if $p\in\naturals$, then
+                $\apply{\rho}{p}=\DCFiltRhoNat{A}{C}{p}$).
+        \begin{subproof}
+            Fix $p\in\Integers$.
+            Let $T=\{g\in\{\CochainId{A}{\DCTotComplex{A}{C}}\}\union
+                \{\DCFiltRhoNat{A}{C}{m}\mid m\in\naturals\}\mid
+                \text{(if $p\realGe 0$ then
+                    $p\in\naturals$ and $g=\DCFiltRhoNat{A}{C}{p}$) and (if $p\realLt 0$ then
+                    $g=\CochainId{A}{\DCTotComplex{A}{C}}$)}\}$.
+            $\apply{\rho}{p}=\choice{T}$ by
+                \auto{dc_col_filt_data,fst_eq,snd_eq,
+                    logical_graph_on_domain_apply}.
+            $p\realLt 0$ or $p\realGe 0$ by
+                \obv{real_le_or_lt,integer_is_real}.
+            \begin{byCase}
+                \caseOf{$p\realLt 0$.}
+                    $\CochainId{A}{\DCTotComplex{A}{C}}\in T$ by
+                        \auto{logical_separation_iff,union_iff,singleton_iff,
+                            real_lt_asymmetric,real_le_iff,
+                            integer_is_real}.
+                    $\apply{\rho}{p}=\CochainId{A}{\DCTotComplex{A}{C}}$ by
+                        \auto{choice_member,logical_separation_iff}.
+                    For every $n\in\Integers$ we have
+                        $\DCTailCount{p}{n}=\DCTailCount{0}{n}$ by
+                        \auto{dc_tail_count_props,real_le_or_lt,
+                            integer_is_real}.
+                    Let $O_1=\cochainObj[\DCFiltComplex{A}{C}{p}]$ and
+                        $O_2=\cochainObj[\DCFiltComplex{A}{C}{0}]$.
+                    Let $D_1=\cochainDiff[\DCFiltComplex{A}{C}{p}]$ and
+                        $D_2=\cochainDiff[\DCFiltComplex{A}{C}{0}]$.
+                    $O_1$ is a function on $\Integers$ and
+                        $O_2$ is a function on $\Integers$ and
+                        $D_1$ is a function on $\Integers$ and
+                        $D_2$ is a function on $\Integers$ by
+                        \auto{dc_filt_complex,cochain_complex_on_fields,
+                            logical_graph_on_domain_function,funs_is_function,
+                            funs}.
+                    For every $n\in\Integers$ we have
+                        $\apply{O_1}{n}=\apply{O_2}{n}$ and
+                        $\apply{D_1}{n}=\apply{D_2}{n}$ by
+                        \auto{dc_filt_complex,cochain_complex_on_fields,
+                            logical_graph_on_domain_apply,z_succ_pred_laws}.
+                    $O_1=O_2$ and $D_1=D_2$ by \obv{funext_on_domain}.
+                    $\DCFiltComplex{A}{C}{p}=\CochainComplexOn{O_1}{D_1}=
+                        \CochainComplexOn{O_2}{D_2}=\DCTotComplex{A}{C}$ by
+                        \auto{dc_filt_complex,dc_tot_complex,
+                            cochain_complex_on_fields}.
+                    $\apply{F}{p}=\DCTotComplex{A}{C}$.
+                    Follows by \auto{real_nat_le_iff,
+                        natural_number_is_ordinal,omega_empty,subseteq,emptyset,
+                        real_lt_asymmetric,real_le_iff,
+                        integer_is_real}.
+                \caseOf{$p\realGe 0$.}
+                    $p\in\naturals$ by \obv{integer_nonneg_natural}.
+                    $\DCFiltRhoNat{A}{C}{p}\in T$ by
+                        \auto{logical_separation_iff,union_iff,logical_replacement_iff,
+                            real_lt_asymmetric,real_le_iff,
+                            integer_is_real}.
+                    $\apply{\rho}{p}\in T$ by \obv{choice_member}.
+                    $\apply{\rho}{p}=\DCFiltRhoNat{A}{C}{p}$ by \auto{logical_separation_iff}.
+                    Follows by \auto{real_lt_asymmetric,real_le_iff,
+                        integer_is_real}.
+            \end{byCase}
+        \end{subproof}
+        Fix $p\in\Integers$.
+        $\ZSucc{p}\in\Integers$ by \obv{z_succ_pred_laws}.
+        $p\realLt 0$ or $p\realGe 0$ by
+            \obv{real_le_or_lt,integer_is_real}.
+        \begin{byCase}
+            \caseOf{$p\realLt 0$.}
+                $\apply{F}{p}=\DCTotComplex{A}{C}$ and
+                    $\apply{\rho}{p}=\CochainId{A}{\DCTotComplex{A}{C}}$.
+                $\ZSucc{p}\realLe 0$ by
+                    \auto{z_succ_order_laws}.
+                $\apply{\rho}{\ZSucc{p}}=\CochainId{A}{\DCTotComplex{A}{C}}$ by
+                    \auto{real_le_iff,dc_filt_rho_nat,
+                        natural_recursion_zero}.
+                Show that for every $n\in\Integers$ we have
+                    $\apply{\apply{\iota}{p}}{n}=
+                        \CatId{A}{\CochainAt{\DCTotComplex{A}{C}}{n}}$.
+                \begin{subproof}
+                    Fix $n\in\Integers$.
+                    $n\realLt 0$ or $n\realGe 0$
+                        by \obv{real_le_or_lt,integer_is_real}.
+                    $\DCTailCount{p}{n}=\DCTailCount{\ZSucc{p}}{n}$ by
+                        \auto{dc_tail_count_props}.
+                    $\DCTailCount{p}{n}\neq\suc{\DCTailCount{\ZSucc{p}}{n}}$ by
+                        \auto{dc_tail_count_props,in_irrefl,suc_intro_self}.
+                    $\apply{\iota}{p}=\DCFiltIota{A}{C}{p}$ and
+                        $\DCFiltComplex{A}{C}{p}=\DCTotComplex{A}{C}$ by \auto.
+                    Let $w_0=\DCTailWitness{A}{C}{n}{\DCTailCount{\ZSucc{p}}{n}}$.
+                    Let $T=\{g\in\{\BiprodInjRight{w_0},
+                        \CatId{A}{\CochainAt{\DCFiltComplex{A}{C}{p}}{n}}\}\mid
+                        \text{(if $\DCTailCount{p}{n}=\suc{
+                            \DCTailCount{\ZSucc{p}}{n}}$ then
+                            $g=\BiprodInjRight{w_0}$) and (if $\DCTailCount{p}{n}\neq
+                            \suc{\DCTailCount{\ZSucc{p}}{n}}$ then
+                            $g=\CatId{A}{\CochainAt{\DCFiltComplex{A}{C}{p}}{n}}$)}\}$.
+                    $\apply{\apply{\iota}{p}}{n}=\choice{T}$ by
+                        \auto{dc_filt_iota,logical_graph_on_domain_apply}.
+                    $\CatId{A}{\CochainAt{\DCFiltComplex{A}{C}{p}}{n}}\in T$ by
+                        \auto{logical_separation_iff,pairset_iff}.
+                    Follows by \auto{choice_member,logical_separation_iff}.
+                \end{subproof}
+                $\CochainComp{A}{\apply{\rho}{p}}{\apply{\iota}{p}}$ is a
+                    function on $\Integers$ and
+                    $\apply{\rho}{\ZSucc{p}}$ is a function on $\Integers$
+                    by \auto{cochain_comp,cochain_id,
+                        logical_graph_on_domain_function,funs_is_function,funs}.
+                For every $n\in\Integers$ we have
+                    $\apply{\CochainComp{A}{\apply{\rho}{p}}{\apply{\iota}{p}}}{
+                        n}=\apply{\apply{\rho}{\ZSucc{p}}}{n}$ by
+                    \auto{cochain_comp,cochain_id,logical_graph_on_domain_apply,
+                        cat_id_comp,cat_id_mem,cochain_complex_props,
+                        dc_tot_complex}.
+                $\CochainComp{A}{\apply{\rho}{p}}{\apply{\iota}{p}}=
+                    \apply{\rho}{\ZSucc{p}}$ by \obv{funext_on_domain}.
+                Follows by \auto{cochain_map_id_comp,cat_id_is_iso,
+                    cat_iso_is_mono_and_epi,cochain_complex_props,
+                    dc_tot_complex}.
+            \caseOf{$p\realGe 0$.}
+                $p\in\naturals$ by \obv{integer_nonneg_natural}.
+                $\ZSucc{p}=\suc{p}$ and $\suc{p}\in\naturals$ by
+                    \obv{z_succ_natural,omega_successor}.
+                $\apply{\rho}{p}=\DCFiltRhoNat{A}{C}{p}$ and
+                    $\apply{\rho}{\ZSucc{p}}=\DCFiltRhoNat{A}{C}{\suc{p}}=
+                        \CochainComp{A}{\apply{\rho}{p}}{\apply{\iota}{p}}$ by
+                    \auto{dc_filt_rho_nat,natural_recursion_successor}.
+                $p\in W_R$.
+                Follows by \auto{logical_separation_iff}.
+        \end{byCase}
+    \end{subproof}
+    $\DCTotComplex{A}{C}$ is a cochain complex in $A$ by \auto{dc_tot_complex}.
+    $F$ is a decreasing filtration with $\iota$ and $\rho$ of
+        $\DCTotComplex{A}{C}$ in $A$ by
+        \auto{is_filtered_cochain,z_succ_pred_laws}.
+    Show that for every $n\in\Integers$ such that
+        $n\realLt 0$ we have
+        $\CochainAt{\DCTotComplex{A}{C}}{n}$ is a zero object in $A$.
+    \begin{subproof}
+        Fix $n\in\Integers$.
+        Assume $n\realLt 0$.
+        $\DCTailCount{0}{n}=0$ by
+            \auto{dc_tail_count_props}.
+        $\CochainAt{\DCTotComplex{A}{C}}{n}=\CanonZeroObj{A}$ by
+            \auto{dc_tot_complex,dc_tail_biprod,natural_recursion_zero}.
+        Follows by \obv{canon_zero_biprod_props}.
+    \end{subproof}
+    Show that for every $n\in\Integers$ such that
+        $n\realGe 0$ we have
+        (for every $p\in\Integers$ such that $p\realLe 0$
+            we have $\apply{\apply{\rho}{p}}{n}$ is an isomorphism from
+            $\CochainAt{\apply{F}{p}}{n}$ to
+            $\CochainAt{\DCTotComplex{A}{C}}{n}$ in $A$) and
+        (for every $p\in\Integers$ such that $\ZSucc{n}\realLe p$
+            we have $\CochainAt{\apply{F}{p}}{n}$ is a zero object in $A$).
+    \begin{subproof}
+        Fix $n\in\Integers$.
+        Assume $n\realGe 0$.
+        Show that for every $p\in\Integers$ such that
+            $p\realLe 0$ we have
+            $\apply{\apply{\rho}{p}}{n}$ is an isomorphism from
+            $\CochainAt{\apply{F}{p}}{n}$ to
+            $\CochainAt{\DCTotComplex{A}{C}}{n}$ in $A$.
+        \begin{subproof}
+            Fix $p\in\Integers$.
+            Assume $p\realLe 0$.
+            $\apply{\rho}{p}=\CochainId{A}{\DCTotComplex{A}{C}}$ and
+                $\apply{F}{p}=\DCTotComplex{A}{C}$ by
+                \auto{real_le_iff,dc_filt_rho_nat,
+                    natural_recursion_zero,dc_tot_complex}.
+            Follows by \auto{cochain_map_id_comp,cat_id_is_iso,
+                cochain_complex_props}.
+        \end{subproof}
+        Show that for every $p\in\Integers$ such that
+            $\ZSucc{n}\realLe p$ we have
+            $\CochainAt{\apply{F}{p}}{n}$ is a zero object in $A$.
+        \begin{subproof}
+            Fix $p\in\Integers$.
+            Assume $\ZSucc{n}\realLe p$.
+            $n\realLt p$ by \auto{z_succ_order_laws}.
+            $\DCTailCount{p}{n}=0$ by
+                \auto{dc_tail_count_props}.
+            $\CochainAt{\apply{F}{p}}{n}=\CanonZeroObj{A}$ by
+                \auto{dc_tail_biprod,natural_recursion_zero}.
+            Follows by \obv{canon_zero_biprod_props}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{is_first_quadrant_filtered_cochain}.
+\end{proof}
+

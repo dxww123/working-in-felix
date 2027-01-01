@@ -1,0 +1,907 @@
+\import{analysis/real/series/power/power-natural.tex}
+\import{number-theory/integers.tex}
+\import{real/rationals.tex}
+\import{algebra/field/minimal-polynomials.tex}
+\import{algebra/polynomial/polynomial-eval-properties.tex}
+\import{algebra/ring/fraction-field-laws.tex}
+\import{algebra/ring/integral-closure-normality.tex}
+\import{algebra/ring/characteristic-zero.tex}
+\import{algebra/ring/natural.tex}
+\import{algebra/complex/field.tex}
+\import{algebra/complex/real-embedding.tex}
+\import{algebra/ring/multiplication-notation.tex}
+
+\section{The rational field and fraction-field embeddings}
+
+We package the rational numbers $\realRationals\subseteq\reals$ as an exact
+induced subfield $\RationalField$ of $\RealField$, establish the universal
+extension of injective domain homomorphisms into fields, and deduce the
+canonical isomorphism $\fractionField{\IntegerRing}\cong\RationalField$,
+uniqueness of ring homomorphisms out of $\RationalField$, and the canonical
+embeddings of $\RationalField$ into $\RealField$ and $\ComplexField$.
+
+\subsection{Universal property of the field of fractions}
+
+\begin{lemma}[Ring homomorphisms commute with polynomial change of ring and evaluation]\label{polynomial_change_ring_eval_hom}
+    Suppose $h$ is a ring homomorphism from $R$ to $S$ and
+        $p\in\carrier[\PolynomialRing{R}]$ and $x\in\carrier[R]$.
+    Then $\apply{h}{\polynomialEval{R}{p}{x}}=
+        \polynomialEval{S}{\polynomialChangeRing{R}{S}{h}{p}}{\apply{h}{x}}$.
+\end{lemma}
+\begin{proof}
+    $R$ is a ring and $S$ is a ring and $h\in\funs{\carrier[R]}{\carrier[S]}$
+        by \obv{ring_hom_source_ring,ring_hom_target_ring,ring_hom_type}.
+    $p\in\funs{\naturals}{\carrier[R]}$ and
+        $\supportOn{\naturals}{p}{0_{R}}$ is finite by
+        \obv{polynomial_ring_member_iff}.
+    Let $q=\polynomialChangeRing{R}{S}{h}{p}$ and $g=h\circ p$.
+    $q\in\funs{\naturals}{\carrier[S]}$ and $g\in\funs{\naturals}{\carrier[S]}$
+        by \obv{polynomial_change_ring_type,funs_circ}.
+    Show that for every $k\in\naturals$ we have $q(k)=g(k)$.
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        $q(k)=\apply{h}{p(k)}$ by \auto{polynomial_change_ring_apply,ring_hom_zero}.
+        $g(k)=\apply{h}{p(k)}$ by
+            \auto{circ_apply,funs_is_function,funs_ran,funs_elim,
+                funs_type_apply}.
+        Follows by \auto.
+    \end{subproof}
+    $q=g$ by \obv{typed_functions_equal_from_agreement}.
+    Follows by \auto{polynomial_eval_ring_hom}.
+\end{proof}
+
+\begin{theorem}[Universal extension of an injective domain homomorphism to a field]\label{fraction_field_universal_extension}
+    Let $R$ be an integral domain and $F$ be a field.
+    Suppose $f$ is a ring homomorphism from $R$ to $F$ and $f$ is injective.
+    Then there exists $h$ such that
+        \begin{enumerate}
+            \item $h$ is a field extension from $\fractionField{R}$ to $F$
+            \item $h\circ\fractionEmbedding{R}=f$
+            \item for all $a,b\in\carrier[R]$ such that $b\neq 0_{R}$ we have
+                $\apply{h}{\fractionFieldElement{R}{a}{b}}=
+                    \apply{f}{a}*_{F}\ringInv[F](\apply{f}{b})$
+            \item for every $h'$ such that
+                $h'$ is a field extension from $\fractionField{R}$ to $F$ and
+                $h'\circ\fractionEmbedding{R}=f$ we have $h'=h$
+        \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $Q=\fractionField{R}$, $P=\fractionPairs{R}$, $E=\fractionRelation{R}$,
+        and $e=\fractionEmbedding{R}$.
+    $R$ is a commutative ring and $R$ is a ring and $0_{R}\neq 1_{R}$ by
+        \obv{integral_domain_is_commutative_ring,commutative_ring_is_ring,
+            integral_domain_nontrivial}.
+    $Q$ is a field and $Q$ is a division ring and $Q$ is a commutative ring and
+        $Q$ is a ring and $\carrier[Q]=\fractionFieldCarrier{R}$ by
+        \obv{fraction_field_is_field,field_is_division_ring,
+            field_is_commutative_ring,division_ring_is_ring,
+            fraction_field_fields}.
+    $F$ is a division ring and $F$ is a commutative ring and $F$ is a ring by
+        \obv{field_is_division_ring,field_is_commutative_ring,
+            division_ring_is_ring}.
+    $E$ is an equivalence on $P$ by \obv{fraction_relation_is_equivalence}.
+    $f\in\funs{\carrier[R]}{\carrier[F]}$ and $\apply{f}{0_{R}}=0_{F}$ and
+        $\apply{f}{1_{R}}=1_{F}$ by
+        \obv{ring_hom_type,ring_hom_zero,ring_hom_one}.
+    Show that for every $b\in\carrier[R]$ such that $b\neq 0_{R}$ we have
+        $\apply{f}{b}\neq 0_{F}$ and
+        $\ringInv[F](\apply{f}{b})\in\carrier[F]$.
+    \begin{subproof}
+        Fix $b\in\carrier[R]$.
+        Assume $b\neq 0_{R}$.
+        $\apply{f}{b}\neq 0_{F}$ by
+            \auto{injective_function,ring_hom_type,funs_is_function,funs_elim,
+                ring_zero_type}.
+        Follows by \obv{funs_type_apply,division_ring_inverse_type}.
+    \end{subproof}
+    Let $g=\graphOnDomainOp{P}{p}{
+        \apply{f}{\fst{p}}*_{F}\ringInv[F](\apply{f}{\snd{p}})}$.
+    Show that for every $p\in P$ we have
+        $\apply{f}{\fst{p}}*_{F}\ringInv[F](\apply{f}{\snd{p}})\in\carrier[F]$.
+    \begin{subproof}
+        Fix $p\in P$.
+        Take $a,b\in\carrier[R]$ such that $b\neq 0_{R}$ and $p=(a,b)$ by
+            \auto{fraction_pairs,times_elem_is_tuple,setminus,singleton_iff}.
+        $\fst{p}=a$ and $\snd{p}=b$ by \auto{fst_eq,snd_eq}.
+        Follows by \auto{funs_type_apply,ring_mul_type}.
+    \end{subproof}
+    $g\in\funs{P}{\carrier[F]}$ and for every $p\in P$ we have
+        $g(p)=\apply{f}{\fst{p}}*_{F}\ringInv[F](\apply{f}{\snd{p}})$ by
+        \auto{logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    Show that $\quotientCompatible{g}{P}{E}$.
+    \begin{subproof}
+        Show that for all $p,q\in P$ such that $p\mathrel{E}q$ we have
+            $g(p)=g(q)$.
+        \begin{subproof}
+            Fix $p,q\in P$.
+            Assume $p\mathrel{E}q$.
+            Take $a,b\in\carrier[R]$ such that $b\neq 0_{R}$ and $p=(a,b)$ by
+                \auto{fraction_pairs,times_elem_is_tuple,setminus,singleton_iff}.
+            Take $c,d\in\carrier[R]$ such that $d\neq 0_{R}$ and $q=(c,d)$ by
+                \auto{fraction_pairs,times_elem_is_tuple,setminus,singleton_iff}.
+            $a*_{R}d=c*_{R}b$ by \auto{fraction_relation_iff}.
+            $\apply{f}{a}*_{F}\apply{f}{d}=\apply{f}{c}*_{F}\apply{f}{b}$ by
+                \auto{ring_hom_mul}.
+            Let $u=\apply{f}{a}$, $v=\apply{f}{b}$, $w=\apply{f}{c}$, and
+                $z=\apply{f}{d}$.
+            $u,v,w,z\in\carrier[F]$ and $v\neq 0_{F}$ and $z\neq 0_{F}$ by
+                \auto{funs_type_apply}.
+            Let $v_i=\ringInv[F](v)$ and $z_i=\ringInv[F](z)$.
+            $v_i,z_i\in\carrier[F]$ and $v*_{F}v_i=1_{F}$ and
+                $z*_{F}z_i=1_{F}$ by
+                \obv{division_ring_inverse_type,division_ring_inverse_right}.
+            $g(p)=u*_{F}v_i$ and $g(q)=w*_{F}z_i$ by \auto{fst_eq,snd_eq}.
+            $(u*_{F}z)*_{F}(v_i*_{F}z_i)=u*_{F}v_i$ by
+                \auto{ring_mul_associative_proposition,
+                    commutative_ring_mul_commutative,
+                    ring_mul_one_right_proposition,ring_mul_type}.
+            $(w*_{F}v)*_{F}(v_i*_{F}z_i)=w*_{F}z_i$ by
+                \auto{ring_mul_associative_proposition,
+                    commutative_ring_mul_commutative,
+                    ring_mul_one_right_proposition,ring_mul_type}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{quotient_compatible}.
+    \end{subproof}
+    Let $h=\quotientDescent{g}{P}{E}$.
+    $h\in\funs{\carrier[Q]}{\carrier[F]}$ by
+        \obv{quotient_descent_type,fraction_field_carrier}.
+    Show that for all $a,b\in\carrier[R]$ such that $b\neq 0_{R}$ we have
+        $\apply{h}{\fractionFieldElement{R}{a}{b}}=
+            \apply{f}{a}*_{F}\ringInv[F](\apply{f}{b})$.
+    \begin{subproof}
+        Fix $a,b\in\carrier[R]$.
+        Assume $b\neq 0_{R}$.
+        $(a,b)\in P$ by \auto{fraction_pairs_iff}.
+        $\apply{h}{\fractionFieldElement{R}{a}{b}}=g((a,b))$ by
+            \auto{fraction_field_element,quotient_descent_apply}.
+        Follows by \auto{fst_eq,snd_eq}.
+    \end{subproof}
+    Show that $h$ is a ring homomorphism from $Q$ to $F$.
+    \begin{subproof}
+        Show that for all $U,V\in\carrier[Q]$ we have
+            $\apply{h}{U+_{Q}V}=\apply{h}{U}+_{F}\apply{h}{V}$ and
+            $\apply{h}{U*_{Q}V}=\apply{h}{U}*_{F}\apply{h}{V}$.
+        \begin{subproof}
+            Fix $U,V\in\carrier[Q]$.
+            Take $a,b\in\carrier[R]$ such that $b\neq 0_{R}$ and
+                $U=\fractionFieldElement{R}{a}{b}$ by
+                \auto{fraction_field_carrier_iff}.
+            Take $c,d\in\carrier[R]$ such that $d\neq 0_{R}$ and
+                $V=\fractionFieldElement{R}{c}{d}$ by
+                \auto{fraction_field_carrier_iff}.
+            $b*_{R}d\in\carrier[R]$ and $b*_{R}d\neq 0_{R}$ and
+                $a*_{R}d\in\carrier[R]$ and $c*_{R}b\in\carrier[R]$ and
+                $(a*_{R}d)+_{R}(c*_{R}b)\in\carrier[R]$ and
+                $a*_{R}c\in\carrier[R]$ by
+                \auto{ring_mul_type,ring_add_type,integral_domain_no_zero_divisors}.
+            $U+_{Q}V=\fractionFieldElement{R}{(a*_{R}d)+_{R}(c*_{R}b)}{b*_{R}d}$
+                and
+                $U*_{Q}V=\fractionFieldElement{R}{a*_{R}c}{b*_{R}d}$ by
+                \auto{fraction_field_fields,fraction_add_apply,
+                    fraction_mul_apply}.
+            Let $u=\apply{f}{a}$, $v=\apply{f}{b}$, $w=\apply{f}{c}$, and
+                $z=\apply{f}{d}$.
+            $u,v,w,z\in\carrier[F]$ and $v\neq 0_{F}$ and $z\neq 0_{F}$ and
+                $v*_{F}z\neq 0_{F}$ by
+                \auto{funs_type_apply,field_is_integral_domain,
+                    integral_domain_no_zero_divisors}.
+            $\apply{f}{b*_{R}d}=v*_{F}z$ and
+                $\apply{f}{a*_{R}c}=u*_{F}w$ and
+                $\apply{f}{(a*_{R}d)+_{R}(c*_{R}b)}=
+                    (u*_{F}z)+_{F}(w*_{F}v)$ by
+                \auto{ring_hom_add,ring_hom_mul}.
+            Let $v_i=\ringInv[F](v)$ and $z_i=\ringInv[F](z)$.
+            $v_i,z_i\in\carrier[F]$ and $v*_{F}v_i=1_{F}$ and
+                $z*_{F}z_i=1_{F}$ by
+                \obv{division_ring_inverse_type,division_ring_inverse_right}.
+            $(v*_{F}z)*_{F}(v_i*_{F}z_i)=1_{F}$ and
+                $(v_i*_{F}z_i)*_{F}(v*_{F}z)=1_{F}$ by
+                \auto{ring_mul_associative_proposition,
+                    commutative_ring_mul_commutative,
+                    ring_mul_one_right_proposition,ring_mul_type}.
+            $\ringInv[F](v*_{F}z)=v_i*_{F}z_i$ by
+                \auto{division_ring_inverse_unique,ring_mul_type}.
+            $\apply{h}{U+_{Q}V}=
+                ((u*_{F}z)+_{F}(w*_{F}v))*_{F}(v_i*_{F}z_i)=
+                ((u*_{F}z)*_{F}(v_i*_{F}z_i))+_{F}((w*_{F}v)*_{F}(v_i*_{F}z_i))$
+                by \auto{ring_distributive_right,ring_mul_type}.
+            $(u*_{F}z)*_{F}(v_i*_{F}z_i)=u*_{F}v_i$ and
+                $(w*_{F}v)*_{F}(v_i*_{F}z_i)=w*_{F}z_i$ by
+                \auto{ring_mul_associative_proposition,
+                    commutative_ring_mul_commutative,
+                    ring_mul_one_right_proposition,ring_mul_type}.
+            $\apply{h}{U*_{Q}V}=(u*_{F}w)*_{F}(v_i*_{F}z_i)=
+                (u*_{F}v_i)*_{F}(w*_{F}z_i)$ by
+                \auto{ring_mul_associative_proposition,
+                    commutative_ring_mul_commutative,ring_mul_type}.
+            Follows by \auto.
+        \end{subproof}
+        $1_{Q}=\fractionFieldElement{R}{1_{R}}{1_{R}}$ by
+            \obv{fraction_field_fields,fraction_one}.
+        $\ringInv[F](1_{F})=1_{F}$ by
+            \auto{division_ring_inverse_unique,ring_one_type,
+                ring_mul_one_left_proposition}.
+        $\apply{h}{1_{Q}}=1_{F}*_{F}1_{F}=1_{F}$ by
+            \auto{ring_one_type,ring_mul_one_left_proposition}.
+        Follows by
+            \auto{ring_hom,group_hom,monoid_hom,magma_hom,
+                additive_group_fields,multiplicative_monoid_fields,
+                additive_group_is_group,multiplicative_monoid_is_exact_monoid,
+                monoid_is_magma}.
+    \end{subproof}
+    $h$ is a field extension from $Q$ to $F$ by \obv{field_extension}.
+    Show that $h\circ e=f$.
+    \begin{subproof}
+        $e\in\funs{\carrier[R]}{\carrier[Q]}$ by \obv{fraction_embedding_type}.
+        $h\circ e\in\funs{\carrier[R]}{\carrier[F]}$ by \obv{funs_circ}.
+        $\ringInv[F](1_{F})=1_{F}$ by
+            \auto{division_ring_inverse_unique,ring_one_type,
+                ring_mul_one_left_proposition}.
+        For every $a\in\carrier[R]$ we have
+            $\apply{h\circ e}{a}=\apply{h}{\fractionFieldElement{R}{a}{1_{R}}}=
+                \apply{f}{a}*_{F}1_{F}=\apply{f}{a}$ by
+            \auto{circ_apply,funs_is_function,funs_ran,funs_elim,
+                fraction_embedding_apply,ring_one_type,funs_type_apply,
+                ring_mul_one_right_proposition}.
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that for every $h'$ such that
+        $h'$ is a field extension from $Q$ to $F$ and $h'\circ e=f$ we have
+        $h'=h$.
+    \begin{subproof}
+        Fix $h'$.
+        Assume $h'$ is a field extension from $Q$ to $F$ and $h'\circ e=f$.
+        $h'$ is a ring homomorphism from $Q$ to $F$ and
+            $h'\in\funs{\carrier[Q]}{\carrier[F]}$ by
+            \obv{field_extension_guards,ring_hom_type}.
+        $e\in\funs{\carrier[R]}{\carrier[Q]}$ by \obv{fraction_embedding_type}.
+        Show that for every $U\in\carrier[Q]$ we have
+            $\apply{h'}{U}=\apply{h}{U}$.
+        \begin{subproof}
+            Fix $U\in\carrier[Q]$.
+            Take $a,b\in\carrier[R]$ such that $b\neq 0_{R}$ and
+                $U=\fractionFieldElement{R}{a}{b}$ by
+                \auto{fraction_field_carrier_iff}.
+            $e(a)=\fractionFieldElement{R}{a}{1_{R}}$ and
+                $e(b)=\fractionFieldElement{R}{b}{1_{R}}$ and
+                $e(a),e(b)\in\carrier[Q]$ by
+                \auto{fraction_embedding_apply,funs_type_apply}.
+            $e(b)\neq 0_{Q}$ by
+                \auto{fraction_field_fields,fraction_zero,
+                    fraction_field_element_eq_iff,ring_mul_one_right_proposition,
+                    ring_mul_zero_left,ring_zero_type,ring_one_type}.
+            $U*_{Q}e(b)=e(a)$ by
+                \auto{fraction_field_fields,fraction_mul_apply,
+                    fraction_field_element_eq_iff,ring_mul_one_right_proposition,
+                    ring_mul_one_left_proposition,
+                    commutative_ring_mul_commutative,ring_mul_type,ring_one_type}.
+            $\apply{h'}{e(a)}=\apply{f}{a}$ and $\apply{h'}{e(b)}=\apply{f}{b}$
+                by \auto{circ_apply,funs_is_function,funs_ran,funs_elim}.
+            $\apply{h'}{U}*_{F}\apply{f}{b}=\apply{f}{a}$ by
+                \auto{ring_hom_mul}.
+            $\apply{h'}{U}=(\apply{h'}{U}*_{F}\apply{f}{b})*_{F}
+                \ringInv[F](\apply{f}{b})=
+                \apply{f}{a}*_{F}\ringInv[F](\apply{f}{b})=\apply{h}{U}$ by
+                \auto{funs_type_apply,ring_mul_associative_proposition,
+                    division_ring_inverse_right,ring_mul_one_right_proposition,
+                    ring_mul_type}.
+            Follows.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{corollary}[Isomorphism with the field of fractions from quotient generation]\label{fraction_field_iso_from_quotient_generation}
+    Let $R$ be an integral domain and $F$ be a field.
+    Suppose $f$ is a ring homomorphism from $R$ to $F$ and $f$ is injective.
+    Suppose for every $x\in\carrier[F]$ there exist $a,b\in\carrier[R]$ such
+        that $b\neq 0_{R}$ and $x=\apply{f}{a}*_{F}\ringInv[F](\apply{f}{b})$.
+    Then there exists $h$ such that
+        $h$ is a ring isomorphism from $\fractionField{R}$ to $F$ and
+        $h\circ\fractionEmbedding{R}=f$.
+\end{corollary}
+\begin{proof}
+    Take $h$ such that $h$ is a field extension from $\fractionField{R}$ to $F$
+        and $h\circ\fractionEmbedding{R}=f$ and
+        (for all $a,b\in\carrier[R]$ such that $b\neq 0_{R}$ we have
+            $\apply{h}{\fractionFieldElement{R}{a}{b}}=
+                \apply{f}{a}*_{F}\ringInv[F](\apply{f}{b})$) by
+        \auto{fraction_field_universal_extension}.
+    $h$ is a ring homomorphism from $\fractionField{R}$ to $F$ and
+        $h$ is injective and
+        $h\in\funs{\carrier[\fractionField{R}]}{\carrier[F]}$ by
+        \obv{field_extension_guards,field_hom_injective,ring_hom_type}.
+    Show that $h\in\surj{\carrier[\fractionField{R}]}{\carrier[F]}$.
+    \begin{subproof}
+        Show that for every $x\in\carrier[F]$ there exists
+            $U\in\carrier[\fractionField{R}]$ such that $\apply{h}{U}=x$.
+        \begin{subproof}
+            Fix $x\in\carrier[F]$.
+            Take $a,b\in\carrier[R]$ such that $b\neq 0_{R}$ and
+                $x=\apply{f}{a}*_{F}\ringInv[F](\apply{f}{b})$ by \auto.
+            $\fractionFieldElement{R}{a}{b}\in\carrier[\fractionField{R}]$ by
+                \obv{fraction_field_fields,fraction_field_element_type}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{surj}.
+    \end{subproof}
+    $h\in\bijections{\carrier[\fractionField{R}]}{\carrier[F]}$ by
+        \obv{bijections}.
+    $h$ is a ring isomorphism from $\fractionField{R}$ to $F$ by
+        \obv{ring_isomorphism}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Integrally closed domain criterion via an isomorphic ambient field]\label{integrally_closed_from_ambient_field}
+    Let $R$ be an integral domain and $F$ be a field.
+    Suppose $f$ is a ring homomorphism from $R$ to $F$ and $f$ is injective.
+    Suppose for every $x\in\carrier[F]$ there exist $a,b\in\carrier[R]$ such
+        that $b\neq 0_{R}$ and $x=\apply{f}{a}*_{F}\ringInv[F](\apply{f}{b})$.
+    Suppose $\IntegralClosure{R}{F}{f}=\img{f}{\carrier[R]}$.
+    Then $R$ is an integrally closed domain.
+\end{theorem}
+\begin{proof}
+    Let $Q=\fractionField{R}$ and $e=\fractionEmbedding{R}$.
+    Take $h$ such that $h$ is a ring isomorphism from $Q$ to $F$ and
+        $h\circ e=f$ by \obv{fraction_field_iso_from_quotient_generation}.
+    $R$ is a commutative ring and $Q$ is a field and $Q$ is a commutative ring
+        and $F$ is a commutative ring by
+        \obv{integral_domain_is_commutative_ring,fraction_field_is_field,
+            field_is_commutative_ring}.
+    $h$ is a ring homomorphism from $Q$ to $F$ and
+        $h\in\bijections{\carrier[Q]}{\carrier[F]}$ and
+        $h\in\funs{\carrier[Q]}{\carrier[F]}$ and $h$ is injective by
+        \obv{ring_isomorphism,ring_hom_type,bijections}.
+    $e$ is a ring homomorphism from $R$ to $Q$ and
+        $e\in\funs{\carrier[R]}{\carrier[Q]}$ by
+        \obv{fraction_embedding_is_ring_hom,fraction_embedding_type}.
+    Show that for every $u$ we have
+        $u\in\IntegralClosure{R}{Q}{e}$ iff $u\in\img{e}{\carrier[R]}$.
+    \begin{subproof}
+        Fix $u$.
+        Show that if $u\in\IntegralClosure{R}{Q}{e}$, then
+            $u\in\img{e}{\carrier[R]}$.
+        \begin{subproof}
+            Assume $u\in\IntegralClosure{R}{Q}{e}$.
+            $u\in\carrier[Q]$ and $u$ is integral over $R$ in $Q$ along $e$ by
+                \obv{integral_closure_iff}.
+            Take $p\in\carrier[\PolynomialRing{R}]$ such that
+                $p$ is monic over $R$ and
+                $\polynomialEval{Q}{\polynomialChangeRing{R}{Q}{e}{p}}{u}=0_{Q}$
+                by \auto{integral_element}.
+            $\PolynomialChangeRingGraph{Q}{F}{h}\circ
+                \PolynomialChangeRingGraph{R}{Q}{e}=
+                \PolynomialChangeRingGraph{R}{F}{h\circ e}$ by
+                \obv{polynomial_change_ring_composition}.
+            $\polynomialChangeRing{R}{F}{h\circ e}{p}=
+                \polynomialChangeRing{Q}{F}{h}{\polynomialChangeRing{R}{Q}{e}{p}}$
+                by \auto{polynomial_change_ring_graph_apply,
+                    polynomial_change_ring_graph_is_ring_hom,ring_hom_type,
+                    circ_apply,funs_is_function,funs_ran,funs_elim}.
+            $\polynomialChangeRing{R}{Q}{e}{p}\in\carrier[\PolynomialRing{Q}]$
+                by \auto{polynomial_change_ring_member,commutative_ring_is_ring}.
+            $\polynomialEval{F}{\polynomialChangeRing{R}{F}{f}{p}}{\apply{h}{u}}=
+                \apply{h}{\polynomialEval{Q}{\polynomialChangeRing{R}{Q}{e}{p}}{u}}$
+                by \auto{polynomial_change_ring_eval_hom}.
+            $\polynomialEval{F}{\polynomialChangeRing{R}{F}{f}{p}}{\apply{h}{u}}=
+                0_{F}$ by \auto{ring_hom_zero}.
+            $\apply{h}{u}\in\carrier[F]$ and
+                $\apply{h}{u}\in\IntegralClosure{R}{F}{f}$ by
+                \auto{funs_type_apply,integral_element,integral_closure_iff}.
+            $\apply{h}{u}\in\img{f}{\carrier[R]}$ by \auto.
+            $f\in\funs{\carrier[R]}{\carrier[F]}$ by \obv{ring_hom_type}.
+            Take $a\in\carrier[R]$ such that $\apply{f}{a}=\apply{h}{u}$ by
+                \auto{img_of_function_elim,funs_is_function,funs_elim,
+                    inter_elim_right}.
+            $\apply{h}{\apply{e}{a}}=\apply{f}{a}=\apply{h}{u}$ by
+                \auto{circ_apply,funs_is_function,funs_ran,funs_elim}.
+            $u=\apply{e}{a}$ by
+                \auto{injective_function,funs_is_function,funs_elim,
+                    funs_type_apply}.
+            Follows by
+                \auto{img_of_function_intro,funs_is_function,funs_elim,
+                    inter_intro}.
+        \end{subproof}
+        Show that if $u\in\img{e}{\carrier[R]}$, then
+            $u\in\IntegralClosure{R}{Q}{e}$.
+        \begin{subproof}
+            Assume $u\in\img{e}{\carrier[R]}$.
+            Follows by \obv{integral_closure_is_subring,subseteq}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $\IntegralClosure{R}{Q}{e}=\img{e}{\carrier[R]}$ by \auto{setext}.
+    Follows by \obv{integrally_closed_domain}.
+\end{proof}
+
+\subsection{The rational field}
+
+\begin{proposition}[The rationals form a subfield of the real field]\label{real_rationals_is_subfield}
+    $\realRationals$ is a subfield of $\RealField$.
+\end{proposition}
+\begin{proof}
+    $\RealField$ is a field and $\RealField$ is a division ring and
+        $\RealField$ is a ring and $\carrier[\RealField]=\reals$ by
+        \obv{real_field_is_field,field_is_division_ring,division_ring_is_ring,
+            real_field_carrier}.
+    $\realRationals\subseteq\reals$ and $0\in\realRationals$ and
+        $1\in\realRationals$ by
+        \obv{real_rationals_subset_reals,real_zero_in_rationals,
+            real_one_in_rationals}.
+    $0_{\RealField}\in\realRationals$ and $1_{\RealField}\in\realRationals$ by
+        \auto{real_field_zero,real_field_one}.
+    For all $p,q\in\realRationals$ we have
+        $p+_{\RealField}q\in\realRationals$ and
+        $p*_{\RealField}q\in\realRationals$ and
+        $-_{\RealField}p\in\realRationals$ by
+        \auto{real_rational_is_real,real_field_addition,
+            real_field_multiplication,real_field_negation,
+            real_rational_add_closed,real_rational_mul_closed,
+            real_rational_neg_closed}.
+    For every $q\in\realRationals$ such that $q\neq 0_{\RealField}$ we have
+        $\ringInv[\RealField](q)\in\realRationals$ by
+        \auto{real_rational_is_real,real_field_zero,real_field_inverse,
+            real_rational_reciprocal_closed}.
+    $\subgroup{\realRationals}{\AdditiveGroup{\RealField}}$ by
+        \auto{subgroup,additive_group_is_group,additive_group_fields}.
+    $\realRationals$ is a subring of $\RealField$ by \auto{subring_iff}.
+    Follows by \auto{subfield}.
+\end{proof}
+
+\begin{definition}[The rational field]\label{rational_field}
+    % @doc the field of rational numbers as the induced subfield of `\RealField` on `\realRationals`
+    % @render ℚ
+    $\RationalField=\InducedSubfield{\RealField}{\realRationals}$.
+\end{definition}
+
+\begin{theorem}[Field structure and arithmetic of the rational field]\label{rational_field_properties}
+    \begin{enumerate}
+        \item $\RationalField$ is a field
+        \item $\carrier[\RationalField]=\realRationals$
+        \item $0_{\RationalField}=0$
+        \item $1_{\RationalField}=1$
+        \item for all $p,q\in\realRationals$ we have
+            $p+_{\RationalField}q=\realAdd{p}{q}$ and
+            $p*_{\RationalField}q=\realMul{p}{q}$ and
+            $-_{\RationalField}p=\realNeg{p}$
+        \item for every $q\in\realRationals$ such that $q\neq 0$ we have
+            $\ringInv[\RationalField](q)=\realReciprocal{q}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\RealField$ is a field and $\realRationals$ is a subfield of $\RealField$
+        by \obv{real_field_is_field,real_rationals_is_subfield}.
+    $\RationalField$ is a field and $\carrier[\RationalField]=\realRationals$
+        and $0_{\RationalField}=0_{\RealField}$ and
+        $1_{\RationalField}=1_{\RealField}$ and
+        (for all $p,q\in\realRationals$ we have
+            $p+_{\RationalField}q=p+_{\RealField}q$ and
+            $p*_{\RationalField}q=p*_{\RealField}q$ and
+            $-_{\RationalField}p=(-_{\RealField}p)$) by
+        \auto{rational_field,induced_subfield_is_field}.
+    Show that for every $q\in\realRationals$ such that $q\neq 0$ we have
+        $\ringInv[\RationalField](q)=\realReciprocal{q}$.
+    \begin{subproof}
+        Fix $q\in\realRationals$.
+        Assume $q\neq 0$.
+        $q\in\reals$ and $\realReciprocal{q}\in\realRationals$ and
+            $\realReciprocal{q}\in\reals$ by
+            \obv{real_rational_is_real,real_rational_reciprocal_closed}.
+        $q*_{\RationalField}\realReciprocal{q}=1_{\RationalField}$ and
+            $\realReciprocal{q}*_{\RationalField}q=1_{\RationalField}$ by
+            \auto{real_field_one,real_field_multiplication,
+                real_reciprocal_inverse_right,real_reciprocal_inverse_left}.
+        Follows by
+            \auto{field_is_division_ring,division_ring_inverse_unique,
+                real_field_zero}.
+    \end{subproof}
+    Follows by
+        \auto{real_field_zero,real_field_one,real_field_addition,
+            real_field_multiplication,real_field_negation,
+            real_rational_is_real}.
+\end{proof}
+
+\begin{proposition}[Natural multiples in the rational field]\label{rational_field_natural}
+    For every natural number $n$ we have
+        $\ringNatural{\RationalField}{n}=n$.
+\end{proposition}
+\begin{proof}
+    $\RationalField$ is a ring by
+        \obv{rational_field_properties,field_is_division_ring,
+            division_ring_is_ring}.
+    Let $S=\{n\in\naturals\mid \ringNatural{\RationalField}{n}=n\}$.
+    $\emptyset\in S$ by
+        \auto{omega_empty,ring_natural_zero,rational_field_properties}.
+    Show that for every $k\in S$ we have $\suc{k}\in S$.
+    \begin{subproof}
+        Fix $k\in S$.
+        $k\in\naturals$ and $\ringNatural{\RationalField}{k}=k$ by
+            \auto.
+        $\suc{k}\in\naturals$ and $k\in\realRationals$ and
+            $1\in\realRationals$ by
+            \obv{omega_successor,real_nat_in_rationals,real_one_in_rationals}.
+        $\ringNatural{\RationalField}{\suc{k}}=
+            \ringNatural{\RationalField}{k}+_{\RationalField}1_{\RationalField}=
+            \realAdd{k}{1}=\suc{k}$ by
+            \auto{ring_natural_successor,rational_field_properties,real_nat_suc}.
+        Follows by \auto.
+    \end{subproof}
+    $S$ is an inductive set by \auto{inductive_set}.
+    $\naturals\subseteq S$ by \obv{omega_minimal}.
+    Follows by \auto{subseteq}.
+\end{proof}
+
+\begin{corollary}[The rational field has characteristic zero]\label{rational_field_characteristic_zero}
+    Let $Q$ be a ring.
+    Suppose $Q=\RationalField$.
+    Then $Q$ has characteristic zero.
+\end{corollary}
+\begin{proof}
+    For every natural number $n$ such that $n\neq\emptyset$ we have
+        $\ringNatural{Q}{n}=n\neq 0=0_{Q}$
+        by \auto{rational_field_natural,
+            rational_field_properties}.
+    Follows by \auto{ring_has_characteristic_zero}.
+\end{proof}
+
+\subsection{Canonical embeddings and fraction-field identification}
+
+\begin{theorem}[Canonical embedding of the integers and isomorphism with the fraction field]\label{integer_fraction_field_iso_rational_field}
+    \begin{enumerate}
+        \item $\identity{\Integers}$ is a ring homomorphism from $\IntegerRing$ to
+            $\RationalField$
+        \item $\identity{\Integers}$ is injective
+        \item there exists $h$ such that
+            $h$ is a ring isomorphism from $\fractionField{\IntegerRing}$ to
+                $\RationalField$ and
+            $h\circ\fractionEmbedding{\IntegerRing}=\identity{\Integers}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\IntegerRing$ is an integral domain and $\IntegerRing$ is a ring and
+        $\carrier[\IntegerRing]=\Integers$ by
+        \obv{integer_ring_is_integral_domain,integer_ring_is_ring,
+            integer_ring_carrier}.
+    $\RationalField$ is a field and $\RationalField$ is a ring and
+        $\carrier[\RationalField]=\realRationals$ by
+        \obv{rational_field_properties,field_is_division_ring,
+            division_ring_is_ring}.
+    $\Integers\subseteq\realRationals$ by \obv{integers_subset_rationals}.
+    $\identity{\Integers}\in\funs{\Integers}{\realRationals}$ and
+        $\identity{\Integers}$ is injective and
+        (for every $k\in\Integers$ we have $\apply{\identity{\Integers}}{k}=k$)
+        by \auto{id_elem_funs,funs_weaken_codom,
+            id_elem_bijections,bijections,id_apply}.
+    For all $a,b\in\Integers$ we have
+        $\apply{\identity{\Integers}}{a+_{\IntegerRing}b}=
+            \apply{\identity{\Integers}}{a}+_{\RationalField}
+                \apply{\identity{\Integers}}{b}$ and
+        $\apply{\identity{\Integers}}{a*_{\IntegerRing}b}=
+            \apply{\identity{\Integers}}{a}*_{\RationalField}
+                \apply{\identity{\Integers}}{b}$ by
+        \auto{integer_ring_addition,integer_ring_multiplication,
+            integer_add_closed,integer_mul_closed,rational_field_properties,
+            subseteq}.
+    $\apply{\identity{\Integers}}{1_{\IntegerRing}}=1_{\RationalField}$ by
+        \auto{integer_ring_one,integer_one,rational_field_properties}.
+    $\identity{\Integers}$ is a ring homomorphism from $\IntegerRing$ to
+        $\RationalField$ by
+        \auto{ring_hom,group_hom,monoid_hom,magma_hom,
+            additive_group_fields,multiplicative_monoid_fields,
+            additive_group_is_group,multiplicative_monoid_is_exact_monoid,
+            monoid_is_magma}.
+    Show that for every $q\in\realRationals$ there exist $a,b\in\Integers$ such
+        that $b\neq 0_{\IntegerRing}$ and
+        $q=\apply{\identity{\Integers}}{a}*_{\RationalField}
+            \ringInv[\RationalField](\apply{\identity{\Integers}}{b})$.
+    \begin{subproof}
+        Fix $q\in\realRationals$.
+        Take $k,n$ such that $k\in\Integers$ and $n\in\naturals$ and
+            $n\neq\emptyset$ and $q=\realDiv{k}{n}$ by
+            \obv{real_rationals_iff}.
+        $n\in\Integers$ and $n\neq 0$ and $n\neq 0_{\IntegerRing}$ by
+            \auto{natural_is_integer,integer_ring_zero}.
+        $k\in\reals$ and $n\in\reals$ and $n\in\realRationals$ and
+            $\realReciprocal{n}\in\realRationals$ by
+            \auto{integer_is_real,real_rational_reciprocal_closed,subseteq}.
+        $q=\realMul{k}{\realReciprocal{n}}=
+            \apply{\identity{\Integers}}{k}*_{\RationalField}
+                \ringInv[\RationalField](\apply{\identity{\Integers}}{n})$ by
+            \auto{real_div_def,rational_field_properties,subseteq}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{fraction_field_iso_from_quotient_generation}.
+\end{proof}
+
+\begin{theorem}[Integral closure of the integers in the rational field]\label{rational_integral_over_integers_iff}
+    $\IntegralClosure{\IntegerRing}{\RationalField}{\identity{\Integers}}=
+        \Integers$.
+\end{theorem}
+\begin{proof}
+    $\IntegerRing$ is a unique factorization domain and
+        $\IntegerRing$ is an integrally closed domain
+        and $\IntegerRing$ is an integral domain and
+        $\IntegerRing$ is a commutative ring and
+        $\carrier[\IntegerRing]=\Integers$ by
+        \obv{integer_ring_is_ufd,ufd_is_integrally_closed,
+            integer_ring_is_integral_domain,integer_ring_is_commutative_ring,
+            integer_ring_carrier}.
+    $\RationalField$ is a field and $\RationalField$ is a commutative ring and
+        $\carrier[\RationalField]=\realRationals$ by
+        \obv{rational_field_properties,field_is_commutative_ring}.
+    Let $Q=\fractionField{\IntegerRing}$ and $e=\fractionEmbedding{\IntegerRing}$.
+    $Q$ is a field and $Q$ is a commutative ring by
+        \obv{fraction_field_is_field,field_is_commutative_ring}.
+    $\identity{\Integers}$ is a ring homomorphism from $\IntegerRing$ to
+        $\RationalField$ by \obv{integer_fraction_field_iso_rational_field}.
+    Take $h$ such that $h$ is a ring isomorphism from $Q$ to
+        $\RationalField$ and $h\circ e=\identity{\Integers}$ by
+        \auto{integer_fraction_field_iso_rational_field}.
+    $h$ is a ring homomorphism from $Q$ to $\RationalField$ and
+        $h\in\bijections{\carrier[Q]}{\realRationals}$ and
+        $h\in\funs{\carrier[Q]}{\realRationals}$ and $h$ is injective and
+        $h\in\surj{\carrier[Q]}{\realRationals}$ by
+        \obv{ring_isomorphism,ring_hom_type,bijections}.
+    $e$ is a ring homomorphism from $\IntegerRing$ to $Q$ and
+        $e\in\funs{\Integers}{\carrier[Q]}$ by
+        \obv{fraction_embedding_is_ring_hom,fraction_embedding_type}.
+    Show that for every $q$ we have
+        $q\in\IntegralClosure{\IntegerRing}{\RationalField}{\identity{\Integers}}$
+        iff $q\in\Integers$.
+    \begin{subproof}
+        Fix $q$.
+        Show that if
+            $q\in\IntegralClosure{\IntegerRing}{\RationalField}{\identity{\Integers}}$,
+            then $q\in\Integers$.
+        \begin{subproof}
+            Assume
+                $q\in\IntegralClosure{\IntegerRing}{\RationalField}{\identity{\Integers}}$.
+            $q\in\realRationals$ and
+                $q$ is integral over $\IntegerRing$ in $\RationalField$ along
+                $\identity{\Integers}$ by \obv{integral_closure_iff}.
+            Take $p\in\carrier[\PolynomialRing{\IntegerRing}]$ such that
+                $p$ is monic over $\IntegerRing$ and
+                $\polynomialEval{\RationalField}{
+                    \polynomialChangeRing{\IntegerRing}{\RationalField}{\identity{\Integers}}{p}}{q}
+                    =0_{\RationalField}$ by \auto{integral_element}.
+            Take $u\in\carrier[Q]$ such that $\apply{h}{u}=q$ by \auto{surj}.
+            $\PolynomialChangeRingGraph{Q}{\RationalField}{h}\circ
+                \PolynomialChangeRingGraph{\IntegerRing}{Q}{e}=
+                \PolynomialChangeRingGraph{\IntegerRing}{\RationalField}{h\circ e}$
+                by \obv{polynomial_change_ring_composition}.
+            $\polynomialChangeRing{\IntegerRing}{\RationalField}{h\circ e}{p}=
+                \polynomialChangeRing{Q}{\RationalField}{h}{
+                    \polynomialChangeRing{\IntegerRing}{Q}{e}{p}}$ by
+                \auto{polynomial_change_ring_graph_apply,
+                    polynomial_change_ring_graph_is_ring_hom,ring_hom_type,
+                    circ_apply,funs_is_function,funs_ran,funs_elim}.
+            $\polynomialChangeRing{\IntegerRing}{Q}{e}{p}\in
+                \carrier[\PolynomialRing{Q}]$ by
+                \auto{polynomial_change_ring_member,commutative_ring_is_ring}.
+            $\apply{h}{\polynomialEval{Q}{\polynomialChangeRing{\IntegerRing}{Q}{e}{p}}{u}}=
+                \polynomialEval{\RationalField}{
+                    \polynomialChangeRing{\IntegerRing}{\RationalField}{\identity{\Integers}}{p}}{q}$
+                by \auto{polynomial_change_ring_eval_hom}.
+            $\apply{h}{\polynomialEval{Q}{\polynomialChangeRing{\IntegerRing}{Q}{e}{p}}{u}}=
+                \apply{h}{0_{Q}}$ by \auto{ring_hom_zero}.
+            $\polynomialEval{Q}{\polynomialChangeRing{\IntegerRing}{Q}{e}{p}}{u}
+                \in\carrier[Q]$ by
+                \auto{polynomial_eval_type,polynomial_ring_member_iff,field_is_division_ring,
+                    division_ring_is_ring}.
+            $\polynomialEval{Q}{\polynomialChangeRing{\IntegerRing}{Q}{e}{p}}{u}=0_{Q}$
+                by \auto{injective_function,funs_is_function,funs_elim,
+                    ring_zero_type,field_is_division_ring,division_ring_is_ring}.
+            $u\in\IntegralClosure{\IntegerRing}{Q}{e}$ by
+                \auto{integral_element,integral_closure_iff}.
+            $u\in\img{e}{\Integers}$ by \obv{integrally_closed_domain}.
+            Take $a\in\Integers$ such that $\apply{e}{a}=u$ by
+                \auto{img_of_function_elim,funs_is_function,funs_elim,
+                    inter_elim_right}.
+            $q=\apply{h}{\apply{e}{a}}=\apply{\identity{\Integers}}{a}=a$ by
+                \auto{circ_apply,funs_is_function,funs_ran,funs_elim,
+                    id_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Show that if $q\in\Integers$, then
+            $q\in\IntegralClosure{\IntegerRing}{\RationalField}{\identity{\Integers}}$.
+        \begin{subproof}
+            Assume $q\in\Integers$.
+            $q=\apply{\identity{\Integers}}{q}$ by
+                \auto{id_apply}.
+            $q\in\img{\identity{\Integers}}{\Integers}$ by
+                \auto{img_of_function_intro,ring_hom_type,funs_is_function,
+                    funs_elim,inter_intro}.
+            Follows by \obv{integral_closure_is_subring,subseteq}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{setext}.
+\end{proof}
+
+\begin{definition}[Canonical embedding of rationals into the complex field]\label{rational_to_complex}
+    % @doc canonical field extension from `\RationalField` into `\ComplexField`
+    % @render ι_{ℚ→ℂ}
+    $\RationalToComplex=\restrl{\complexRealEmbedding}{\realRationals}$.
+\end{definition}
+
+\begin{theorem}[Canonical embeddings of the rational field into the real and complex fields]\label{rational_canonical_embeddings}
+    \begin{enumerate}
+        \item $\identity{\realRationals}$ is a field extension from $\RationalField$ to $\RealField$
+        \item for every $q\in\realRationals$ we have $\apply{\identity{\realRationals}}{q}=q$
+        \item $\RationalToComplex$ is a field extension from $\RationalField$ to
+            $\ComplexField$
+        \item for every $q\in\realRationals$ we have
+            $\apply{\RationalToComplex}{q}=(q,0)$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\RationalField$ is a field and $\carrier[\RationalField]=\realRationals$ by
+        \obv{rational_field_properties}.
+    $\RealField$ is a field and $\carrier[\RealField]=\reals$ and
+        $\ComplexField$ is a field and $\carrier[\ComplexField]=\ComplexNumbers$
+        by \obv{real_field_is_field,real_field_carrier,complex_field_is_field,
+            complex_field_fields,complex_ring_fields}.
+    $\realRationals\subseteq\reals$ by \obv{real_rationals_subset_reals}.
+    $\identity{\realRationals}\in\funs{\realRationals}{\reals}$ and
+        (for every $q\in\realRationals$ we have $\apply{\identity{\realRationals}}{q}=q$)
+        by \auto{id_elem_funs,funs_weaken_codom,id_apply}.
+    For all $p,q\in\realRationals$ we have
+        $\apply{\identity{\realRationals}}{p+_{\RationalField}q}=
+            \apply{\identity{\realRationals}}{p}+_{\RealField}\apply{\identity{\realRationals}}{q}$
+        and
+        $\apply{\identity{\realRationals}}{p*_{\RationalField}q}=
+            \apply{\identity{\realRationals}}{p}*_{\RealField}\apply{\identity{\realRationals}}{q}$
+        by \auto{rational_field_properties,real_field_addition,
+            real_field_multiplication,real_rational_add_closed,
+            real_rational_mul_closed,real_rational_is_real}.
+    $\apply{\identity{\realRationals}}{1_{\RationalField}}=1_{\RealField}$ by
+        \auto{rational_field_properties,real_one_in_rationals,real_field_one}.
+    $\identity{\realRationals}$ is a ring homomorphism from $\RationalField$ to
+        $\RealField$ by
+        \auto{ring_hom,group_hom,monoid_hom,magma_hom,
+            additive_group_fields,multiplicative_monoid_fields,
+            additive_group_is_group,multiplicative_monoid_is_exact_monoid,
+            monoid_is_magma,field_is_division_ring,division_ring_is_ring}.
+    $\identity{\realRationals}$ is a field extension from $\RationalField$ to $\RealField$
+        by \obv{field_extension}.
+    $\complexRealEmbedding$ is a ring homomorphism from $\RealField$ to
+        $\ComplexRing$ and $\complexRealEmbedding\in\funs{\reals}{\ComplexNumbers}$
+        by \obv{complex_real_embedding_ring_hom,complex_real_embedding_type}.
+    $\complexRealEmbedding$ is a ring homomorphism from $\RealField$ to
+        $\ComplexField$ by
+        \auto{ring_hom,group_hom,monoid_hom,magma_hom,
+            additive_group_fields,multiplicative_monoid_fields,
+            additive_group_is_group,multiplicative_monoid_is_exact_monoid,
+            monoid_is_magma,complex_field_fields,complex_ring_fields,
+            complex_ring_is_exact,field_is_division_ring,division_ring_is_ring}.
+    $\complexRealEmbedding\circ\identity{\realRationals}\in
+        \funs{\realRationals}{\ComplexNumbers}$ and
+        $\RationalToComplex\in\funs{\realRationals}{\ComplexNumbers}$ by
+        \obv{funs_circ,rational_to_complex,funs_restrl}.
+    For every $q\in\realRationals$ we have
+        $\apply{\RationalToComplex}{q}=\apply{\complexRealEmbedding}{q}=
+            (q,0)=\apply{\complexRealEmbedding\circ\identity{\realRationals}}{q}$
+        by \auto{rational_to_complex,restrl_of_function_apply,funs_is_function,
+            funs_ran,funs_elim,complex_real_embedding_apply,real_field_zero,
+            real_rational_is_real,circ_apply}.
+    $\RationalToComplex=\complexRealEmbedding\circ\identity{\realRationals}$ by
+        \obv{typed_functions_equal_from_agreement}.
+    $\RationalToComplex$ is a ring homomorphism from $\RationalField$ to
+        $\ComplexField$ by \auto{ring_hom_composition}.
+    $\RationalToComplex$ is a field extension from $\RationalField$ to
+        $\ComplexField$ by \obv{field_extension}.
+    Follows.
+\end{proof}
+
+\begin{theorem}[Powers in the rational and real fields]\label{rational_field_power_real}
+    Let $q\in\realRationals$ and $n\in\naturals$.
+    Then $\ringPower{\RationalField}{q}{n}=\realNaturalPower{q}{n}$.
+\end{theorem}
+\begin{proof}
+    Let $\iota=\identity{\realRationals}$.
+    $\iota$ is a field extension from $\RationalField$ to $\RealField$
+        by \obv{rational_canonical_embeddings}.
+    $\iota$ is a ring homomorphism from $\RationalField$ to $\RealField$
+        by \obv{field_extension}.
+    $\RationalField$ is a ring and $\carrier[\RationalField]=\realRationals$
+        by \obv{ring_hom_source_ring,rational_field_properties}.
+    Hence $q\in\carrier[\RationalField]$.
+    $\ringPower{\RationalField}{q}{n}\in\carrier[\RationalField]$ by \obv{ring_power_type}.
+    Hence $\ringPower{\RationalField}{q}{n}\in\realRationals$.
+    $\iota(q)=q$ and $\iota(\ringPower{\RationalField}{q}{n})=\ringPower{\RationalField}{q}{n}$
+        by \obv{rational_canonical_embeddings}.
+    $\iota(\ringPower{\RationalField}{q}{n})=\ringPower{\RealField}{\iota(q)}{n}$
+        by \obv{ring_hom_preserves_power}.
+    $\ringPower{\RealField}{q}{n}=\realNaturalPower{q}{n}$ by \obv{ring_power}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Uniqueness of ring homomorphisms out of the rational field]\label{rational_field_hom_unique}
+    Let $F$ be a field.
+    Suppose $f$ is a ring homomorphism from $\RationalField$ to $F$ and
+        $g$ is a ring homomorphism from $\RationalField$ to $F$.
+    Then $f=g$.
+\end{theorem}
+\begin{proof}
+    $\RationalField$ is a field and $\RationalField$ is a ring and
+        $\carrier[\RationalField]=\realRationals$ and
+        $F$ is a division ring and $F$ is a ring by
+        \obv{rational_field_properties,field_is_division_ring,
+            division_ring_is_ring}.
+    $f\in\funs{\realRationals}{\carrier[F]}$ and
+        $g\in\funs{\realRationals}{\carrier[F]}$ by \obv{ring_hom_type}.
+    Show that for every $n\in\naturals$ we have
+        $\apply{f}{n}=\apply{g}{n}$.
+    \begin{subproof}
+        Fix $n\in\naturals$.
+        $\ringNatural{\RationalField}{n}=n$ by
+            \obv{rational_field_natural}.
+        $\apply{f}{\ringNatural{\RationalField}{n}}=\ringNatural{F}{n}$ and
+            $\apply{g}{\ringNatural{\RationalField}{n}}=\ringNatural{F}{n}$ by
+            \obv{ring_hom_preserves_natural}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $k\in\Integers$ we have
+        $\apply{f}{k}=\apply{g}{k}$.
+    \begin{subproof}
+        Fix $k\in\Integers$.
+        Take $n,m\in\naturals$ such that $k=\realSub{n}{m}$ by
+            \auto{int_diff_iff}.
+        $n,m\in\realRationals$ and
+            $\realNeg{m}\in\realRationals$ by
+            \obv{real_nat_in_rationals,real_rational_neg_closed}.
+        $k=\realSub{n+\emptyset}{\emptyset+m}=
+            \realAdd{\realSub{n}{0}}{\realSub{0}{m}}=
+            \realAdd{n}{\realNeg{m}}=
+            n+_{\RationalField}(-_{\RationalField}m)$ by
+            \auto{int_diff_add,int_diff_zero_right,int_diff_zero_left,
+                num_addition_zero_left,num_addition_zero_right,
+                omega_empty,rational_field_properties}.
+        $-_{\RationalField}m\in\realRationals$ and
+            $\apply{f}{-_{\RationalField}m}=
+                (-_{F}\apply{f}{m})$ and
+            $\apply{g}{-_{\RationalField}m}=
+                (-_{F}\apply{g}{m})$ by
+            \auto{ring_neg_type,ring_hom_neg}.
+        $\apply{f}{k}=
+            \apply{f}{n}+_{F}\apply{f}{-_{\RationalField}m}=
+            \apply{g}{n}+_{F}\apply{g}{-_{\RationalField}m}=
+            \apply{g}{k}$ by \auto{ring_hom_add}.
+        Follows.
+    \end{subproof}
+    Show that for every $q\in\realRationals$ we have
+        $\apply{f}{q}=\apply{g}{q}$.
+    \begin{subproof}
+        Fix $q\in\realRationals$.
+        Take $k,n$ such that $k\in\Integers$ and $n\in\naturals$ and
+            $n\neq\emptyset$ and $q=\realDiv{k}{n}$ by
+            \obv{real_rationals_iff}.
+        $k\in\realRationals$ and $n\in\realRationals$ and
+            $n\neq 0$ and
+            $\realReciprocal{n}\in\realRationals$ by
+            \obv{real_integer_in_rationals,real_nat_in_rationals,real_rational_reciprocal_closed}.
+        $q*_{\RationalField}n=k$ by
+            \auto{rational_field_properties,real_div_def,real_rational_is_real,
+                real_mul_associative,real_reciprocal_inverse_left,
+                real_mul_one_right}.
+        $\apply{f}{q}*_{F}\apply{f}{n}=\apply{f}{k}$ and
+            $\apply{g}{q}*_{F}\apply{g}{n}=\apply{g}{k}$ by
+            \auto{ring_hom_mul}.
+        $\apply{f}{n}\neq 0_{F}$ by
+            \auto{field_extension,field_hom_injective,injective_function,
+                funs_is_function,funs_elim,ring_hom_zero,
+                rational_field_properties,real_zero_in_rationals}.
+        Let $v=\apply{f}{n}$ and $v_i=\ringInv[F](v)$.
+        $v\in\carrier[F]$ and $v_i\in\carrier[F]$ and $v*_{F}v_i=1_{F}$ by
+            \obv{funs_type_apply,division_ring_inverse_type,
+                division_ring_inverse_right}.
+        $\apply{f}{q}=(\apply{f}{q}*_{F}v)*_{F}v_i=
+            (\apply{g}{q}*_{F}v)*_{F}v_i=\apply{g}{q}$ by
+            \auto{funs_type_apply,ring_mul_associative_proposition,
+                ring_mul_one_right_proposition}.
+        Follows.
+    \end{subproof}
+    Follows by \obv{typed_functions_equal_from_agreement}.
+\end{proof}

@@ -1,0 +1,332 @@
+\import{set/support.tex}
+\import{set/finitely-supported-function.tex}
+\import{set/finite.tex}
+\import{set/logical-graph.tex}
+\import{function.tex}
+\import{nat.tex}
+\import{algebra/ring.tex}
+\import{algebra/ring/finite.tex}
+\import{algebra/ring/finite-add.tex}
+\import{algebra/ring/finite-congr.tex}
+\import{algebra/ring/power.tex}
+\import{algebra/ring/mul-propositions.tex}
+\import{algebra/polynomial/finite-support-closure.tex}
+\import{algebra/ring/finite-zero-extension.tex}
+\import{algebra/polynomial/polynomial-monomial.tex}
+
+\section{Evaluation of a polynomial at a ring element}
+
+Evaluating a polynomial at a ring element replaces its exponents by the
+corresponding natural powers of that element and sums the resulting products
+over the finite support.  The definition uses only the finite support and the
+ring operations, so no additional structure is required. The evaluation term
+is a totalised set expression; its laws retain the full coefficient-graph
+type, finite support and membership of the argument in the original ring.
+
+\begin{definition}\label{polynomial_eval}
+    % @doc evaluate a polynomial coefficient family at a ring element, displayed as `ev_R(f,x)` · total set term; its ring-value, additive and left-scaling laws retain the full original coefficient graph and finite-support hypotheses; multiplicativity is proved for a commutative ring
+    % @render \mathrm{ev}_{#1}(#2,#3)
+    $\polynomialEval{R}{f}{x}
+        =\finiteSum{\AdditiveGroup{R}}
+            {\supportOn{\naturals}{f}{\ringZero[R]}}
+            {\graphOnDomainOp{\supportOn{\naturals}{f}{\ringZero[R]}}{i}{
+                \ringMul[R](\apply{f}{i},
+                    \ringPower{R}{x}{i})}}$.
+\end{definition}
+
+\begin{lemma}\label{polynomial_eval_summand_type}
+    Let $R$ be a ring.
+    Let $f\in\funs{\naturals}{\carrier[R]}$.
+    Let $x\in \carrier[R]$.
+    Let $S=\supportOn{\naturals}{f}{\ringZero[R]}$.
+    Then
+        $\graphOnDomainOp{S}{i}{\ringMul[R](\apply{f}{i},
+                \ringPower{R}{x}{i})}\in\funs{S}{\carrier[R]}$.
+\end{lemma}
+\begin{proof}
+    Let $A=\carrier[R]$.
+    Show that for every $i\in S$ we have
+        $\ringMul[R](\apply{f}{i},\ringPower{R}{x}{i})\in A$.
+    \begin{subproof}
+        Fix $i\in S$.
+        $i\in\naturals$ by \auto{support_on_subseteq,subseteq}.
+        $\apply{f}{i}\in A$ by \auto{funs_type_apply}.
+        $\ringPower{R}{x}{i}\in A$ by \auto{ring_power_type}.
+        Follows by \auto{ring_mul_type}.
+    \end{subproof}
+    Follows by \auto{logical_graph_on_domain_type}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_eval_summand_type_on}
+    Let $R$ be a ring.
+    Let $f\in\funs{\naturals}{\carrier[R]}$.
+    Let $x\in \carrier[R]$.
+    Let $S$ be a set.
+    Suppose $S\subseteq\naturals$.
+    Then
+        $\graphOnDomainOp{S}{i}{\ringMul[R](\apply{f}{i},
+                \ringPower{R}{x}{i})}\in\funs{S}{\carrier[R]}$.
+\end{lemma}
+\begin{proof}
+    Let $A=\carrier[R]$.
+    Show that for every $i\in S$ we have
+        $\ringMul[R](\apply{f}{i},\ringPower{R}{x}{i})\in A$.
+    \begin{subproof}
+        Fix $i\in S$.
+        $i\in\naturals$ by \auto{subseteq}.
+        $\apply{f}{i}\in A$ by \auto{funs_type_apply}.
+        $\ringPower{R}{x}{i}\in A$ by \auto{ring_power_type}.
+        Follows by \auto{ring_mul_type}.
+    \end{subproof}
+    Follows by \auto{logical_graph_on_domain_type}.
+\end{proof}
+
+A finite set containing the coefficient support gives the same evaluation.
+The coefficient graph remains defined on all natural numbers; only the
+summation domain changes. This permits a common domain for addition and scaling.
+
+\begin{lemma}\label{polynomial_eval_on_finite_superset}
+    Let $R$ be a ring.
+    Let $f\in\funs{\naturals}{\carrier[R]}$.
+    Let $x\in \carrier[R]$.
+    Let $S$ be a finite set.
+    Suppose $S\subseteq\naturals$.
+    Let $z=\ringZero[R]$.
+    Suppose $\supportOn{\naturals}{f}{z}\subseteq S$.
+    Then $\polynomialEval{R}{f}{x}
+        =\finiteSum{\AdditiveGroup{R}}{S}
+            {\graphOnDomainOp{S}{i}{\ringMul[R](\apply{f}{i},
+                    \ringPower{R}{x}{i})}}$.
+\end{lemma}
+\begin{proof}
+    Let $A=\carrier[R]$.
+    Let $T=\supportOn{\naturals}{f}{z}$.
+    Let $H=\graphOnDomainOp{S}{i}{\ringMul[R](\apply{f}{i},\ringPower{R}{x}{i})}$.
+    $H\in\funs{S}{A}$ by \auto{polynomial_eval_summand_type_on}.
+    Show that for every $i\in S\setminus T$ we have $\apply{H}{i}=z$.
+    \begin{subproof}
+        Fix $i\in S\setminus T$.
+        $i\in S$ and $i\notin T$ by \auto{setminus}.
+        $i\in\naturals$ by \auto{subseteq}.
+        $\apply{f}{i}=z$ by \auto{support_on_iff}.
+        $\ringPower{R}{x}{i}\in A$ by \auto{ring_power_type}.
+        $\apply{H}{i}=\ringMul[R](\apply{f}{i},\ringPower{R}{x}{i})$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{ring_mul_zero_left}.
+    \end{subproof}
+    $\finiteSum{\AdditiveGroup{R}}{S}{H}
+        =\finiteSum{\AdditiveGroup{R}}{T}{\restrl{H}{T}}$ by
+        \auto{ring_finite_sum_zero_extension}.
+    $\restrl{H}{T}=\graphOnDomainOp{T}{i}{\ringMul[R](\apply{f}{i},\ringPower{R}{x}{i})}$ by
+        \auto{logical_graph_on_domain_restrl_of_subset}.
+    Follows by \auto{polynomial_eval}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_eval_type}
+    Let $R$ be a ring.
+    Let $A=\carrier[R]$.
+    Let $z=\ringZero[R]$.
+    Let $f\in\funs{\naturals}{A}$.
+    Suppose $\supportOn{\naturals}{f}{z}$ is finite.
+    Let $x\in A$.
+    Then $\polynomialEval{R}{f}{x}\in A$.
+\end{lemma}
+\begin{proof}
+    $\graphOnDomainOp{\supportOn{\naturals}{f}{z}}{i}{\ringMul[R](\apply{f}{i},
+            \ringPower{R}{x}{i})}\in\funs{\supportOn{\naturals}{f}{z}}{A}$ by
+        \auto{polynomial_eval_summand_type}.
+    Hence
+        $\finiteSum{\AdditiveGroup{R}}
+            {\supportOn{\naturals}{f}{z}}
+            {\graphOnDomainOp{\supportOn{\naturals}{f}{z}}{i}{\ringMul[R](\apply{f}{i},
+                    \ringPower{R}{x}{i})}}\in A$ by
+        \auto{ring_finite_sum_type}.
+    Follows by \auto{polynomial_eval}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_eval_zero}
+    Let $R$ be a ring.
+    Let $A=\carrier[R]$.
+    Let $z=\ringZero[R]$.
+    Let $x\in A$.
+    Then $\polynomialEval{R}{\naturals\times\{z\}}{x}=z$.
+\end{lemma}
+\begin{proof}
+    Let $I=\naturals$.
+    $z\in A$ by \auto{ring_zero_type}.
+    $I\times\{z\}\in\funs{I}{A}$ by \auto{constant_graph_type,funs_weaken_codom,singleton_subset_intro}.
+    Show that $\supportOn{I}{I\times\{z\}}{z}=\emptyset$.
+    \begin{subproof}
+        Show that $\supportOn{I}{I\times\{z\}}{z}\subseteq\emptyset$.
+        \begin{subproof}
+            Show that for every $i\in\supportOn{I}{I\times\{z\}}{z}$ we have
+                $i\in\emptyset$.
+            \begin{subproof}
+                Fix $i\in\supportOn{I}{I\times\{z\}}{z}$.
+                $i\in I$ and $\apply{I\times\{z\}}{i}\neq z$ by
+                    \obv{support_on_iff}.
+                $\apply{I\times\{z\}}{i}=z$ by \auto{polynomial_zero_apply}.
+                Contradiction.
+            \end{subproof}
+            Follows by \obv{subseteq}.
+        \end{subproof}
+        Follows by \auto{emptyset_subseteq,subseteq_antisymmetric}.
+    \end{subproof}
+    Hence $\supportOn{I}{I\times\{z\}}{z}$ is finite by
+        \auto{emptyset_is_finite}.
+    $\graphOnDomainOp{\supportOn{I}{I\times\{z\}}{z}}{i}{\ringMul[R](\apply{I\times\{z\}}{i},
+            \ringPower{R}{x}{i})}\in\funs{\supportOn{I}{I\times\{z\}}{z}}{A}$ by
+        \auto{polynomial_eval_summand_type}.
+    Show that for every $i\in\supportOn{I}{I\times\{z\}}{z}$ we have
+        $\apply{\graphOnDomainOp{\supportOn{I}{I\times\{z\}}{z}}{j}{\ringMul[R](\apply{I\times\{z\}}{j},
+                \ringPower{R}{x}{j})}}{i}=z$.
+    \begin{subproof}
+        Fix $i\in\supportOn{I}{I\times\{z\}}{z}$.
+        Hence $i\in\emptyset$ by \auto.
+        Contradiction by \obv{emptyset}.
+    \end{subproof}
+    Hence
+        $\finiteSum{\AdditiveGroup{R}}{\supportOn{I}{I\times\{z\}}{z}}
+            {\graphOnDomainOp{\supportOn{I}{I\times\{z\}}{z}}{j}{\ringMul[R](\apply{I\times\{z\}}{j},
+                    \ringPower{R}{x}{j})}}=z$ by
+        \auto{ring_finite_sum_zero}.
+    Follows by \auto{polynomial_eval}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_eval_one}
+    Let $R$ be a ring.
+    Let $A=\carrier[R]$.
+    Let $u=\pointMass{\naturals}{A}{\ringZero[R]}{\emptyset}{\ringOne[R]}$.
+    Let $x\in A$.
+    Then $\polynomialEval{R}{u}{x}=\ringOne[R]$.
+\end{lemma}
+\begin{proof}
+    Let $z=\ringZero[R]$.
+    Let $I=\naturals$.
+    $z\in A$ and $\ringOne[R]\in A$ by
+        \auto{ring_zero_type,ring_one_type}.
+    $\emptyset\in I$ by \obv{omega_empty}.
+    $u\in\funs{I}{A}$ by \auto{polynomial_monomial_type}.
+    $\ringOne[R]=z$ or $\ringOne[R]\neq z$.
+    \begin{byCase}
+    \caseOf{$\ringOne[R]=z$.}
+        Hence $u=I\times\{z\}$ by \auto{polynomial_monomial_zero}.
+        Hence $\polynomialEval{R}{u}{x}=z$ by \auto{polynomial_eval_zero}.
+        Follows by \auto.
+    \caseOf{$\ringOne[R]\neq z$.}
+        Hence $\supportOn{I}{u}{z}=\{\emptyset\}$ by
+            \auto{polynomial_monomial_support}.
+        $\supportOn{I}{u}{z}$ is finite by \auto{singleton_is_finite}.
+        $\emptyset\in\supportOn{I}{u}{z}$ by \auto.
+        $\graphOnDomainOp{\supportOn{I}{u}{z}}{i}{\ringMul[R](\apply{u}{i},
+                \ringPower{R}{x}{i})}\in\funs{\supportOn{I}{u}{z}}{A}$ by
+            \auto{polynomial_eval_summand_type}.
+        Show that for every $i\in\supportOn{I}{u}{z}\setminus\{\emptyset\}$
+            we have
+            $\apply{\graphOnDomainOp{\supportOn{I}{u}{z}}{j}{\ringMul[R](\apply{u}{j},
+                    \ringPower{R}{x}{j})}}{i}=z$.
+        \begin{subproof}
+            Fix $i\in\supportOn{I}{u}{z}\setminus\{\emptyset\}$.
+            $i\in\supportOn{I}{u}{z}$ and $i\notin\{\emptyset\}$ by
+                \auto{setminus}.
+            Hence $i\in\{\emptyset\}$ by \auto.
+            Contradiction by \auto.
+        \end{subproof}
+        Hence
+            $\finiteSum{\AdditiveGroup{R}}{\supportOn{I}{u}{z}}
+                {\graphOnDomainOp{\supportOn{I}{u}{z}}{j}{\ringMul[R](\apply{u}{j},
+                        \ringPower{R}{x}{j})}}
+                =\apply{\graphOnDomainOp{\supportOn{I}{u}{z}}{j}{\ringMul[R](\apply{u}{j},
+                        \ringPower{R}{x}{j})}}{\emptyset}$ by
+            \auto{ring_finite_sum_single}.
+        $\apply{\graphOnDomainOp{\supportOn{I}{u}{z}}{j}{\ringMul[R](\apply{u}{j},
+                \ringPower{R}{x}{j})}}{\emptyset}
+            =\ringMul[R](\apply{u}{0},
+                \ringPower{R}{x}{0})$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\apply{u}{0}=\ringOne[R]$ by
+            \auto{polynomial_monomial_apply}.
+        $\ringPower{R}{x}{0}=\ringOne[R]$ by
+            \auto{ring_power_zero}.
+        Hence $\ringMul[R](\apply{u}{0},
+            \ringPower{R}{x}{0})=\ringOne[R]$ by
+            \auto{ring_mul_one_left_proposition}.
+        Follows by \auto{polynomial_eval}.
+    \end{byCase}
+\end{proof}
+
+\begin{lemma}\label{polynomial_eval_add}
+    Let $R$ be a ring.
+    Let $A=\carrier[R]$.
+    Let $f\in\funs{\naturals}{A}$.
+    Let $g\in\funs{\naturals}{A}$.
+    Suppose $\supportOn{\naturals}{f}{\ringZero[R]}$ is finite.
+    Suppose $\supportOn{\naturals}{g}{\ringZero[R]}$ is finite.
+    Let $x\in A$.
+    Then
+        $\polynomialEval{R}{\supportPointwiseBinary{\naturals}{\ringAdd[R]}{f}{g}}{x}
+            =\ringAdd[R](\polynomialEval{R}{f}{x},
+                \polynomialEval{R}{g}{x})$.
+\end{lemma}
+\begin{proof}
+    Let $z=\ringZero[R]$.
+    $z\in A$ by \auto{ring_zero_type}.
+    $\ringAdd[R]\in\funs{A\times A}{A}$ by \auto{ring_add_graph}.
+    $\apply{\ringAdd[R]}{(z,z)}=z$ by \auto{ring_add_zero_left}.
+    Let $I=\naturals$.
+    Let $h=\supportPointwiseBinary{I}{\ringAdd[R]}{f}{g}$.
+    Let $S_f=\supportOn{I}{f}{z}$.
+    Let $S_g=\supportOn{I}{g}{z}$.
+    Let $S=\supportOn{I}{h}{z}$.
+    Let $U=S_f\union S_g$.
+    $S_f$ and $S_g$ are finite.
+    $U$ is finite by \auto{union_of_finite_is_finite}.
+    $S\subseteq U$ by \auto{support_pointwise_binary_bound}.
+    $S$ is finite by \auto{subseteq_finite_is_finite}.
+    $S_f\subseteq U$ by \auto{subseteq,union_iff}.
+    $S_g\subseteq U$ by \auto{subseteq,union_iff}.
+    $S_f\subseteq I$ by \auto{support_on_subseteq}.
+    $S_g\subseteq I$ by \auto{support_on_subseteq}.
+    $S\subseteq I$ by \auto{support_on_subseteq}.
+    $U\subseteq I$ by \auto{subseteq,union_iff,support_on_subseteq}.
+    $h\in\funs{I}{A}$ by \auto{support_pointwise_binary_type}.
+    Let $F=\graphOnDomainOp{U}{i}{\ringMul[R](\apply{f}{i},\ringPower{R}{x}{i})}$.
+    Let $J=\graphOnDomainOp{U}{i}{\ringMul[R](\apply{g}{i},\ringPower{R}{x}{i})}$.
+    Let $H=\graphOnDomainOp{U}{i}{\ringMul[R](\apply{h}{i},\ringPower{R}{x}{i})}$.
+    $F\in\funs{U}{A}$ and $J\in\funs{U}{A}$ and
+        $H\in\funs{U}{A}$ by \auto{polynomial_eval_summand_type_on}.
+    Show that for every $i\in U$ we have
+        $\apply{H}{i}=\ringAdd[R](\apply{F}{i},\apply{J}{i})$.
+    \begin{subproof}
+        Fix $i\in U$.
+        $i\in I$ by \auto{subseteq}.
+        $\apply{F}{i}=\ringMul[R](\apply{f}{i},\ringPower{R}{x}{i})$ and
+            $\apply{J}{i}=\ringMul[R](\apply{g}{i},\ringPower{R}{x}{i})$ and
+            $\apply{H}{i}=\ringMul[R](\apply{h}{i},\ringPower{R}{x}{i})$ by
+            \auto{logical_graph_on_domain_apply}.
+        $\apply{h}{i}=\ringAdd[R](\apply{f}{i},\apply{g}{i})$ by
+            \auto{support_pointwise_binary_apply}.
+        Hence $\apply{H}{i}
+            =\ringMul[R](\ringAdd[R](\apply{f}{i},\apply{g}{i}),
+                \ringPower{R}{x}{i})$ by \auto.
+        $\apply{f}{i}\in A$ and $\apply{g}{i}\in A$ and
+            $\ringPower{R}{x}{i}\in A$ by
+            \auto{funs_type_apply,ring_power_type}.
+        $\ringMul[R](\ringAdd[R](\apply{f}{i},\apply{g}{i}),
+                \ringPower{R}{x}{i})
+            =\ringAdd[R](
+                \ringMul[R](\apply{f}{i},\ringPower{R}{x}{i}),
+                \ringMul[R](\apply{g}{i},\ringPower{R}{x}{i}))$ by
+            \auto{ring_distributive_right_proposition}.
+        Follows by \auto.
+    \end{subproof}
+    Hence $\finiteSum{\AdditiveGroup{R}}{U}{H}
+        =\ringAdd[R](\finiteSum{\AdditiveGroup{R}}{U}{F},
+            \finiteSum{\AdditiveGroup{R}}{U}{J})$ by
+        \auto{ring_finite_sum_add_values}.
+    $\polynomialEval{R}{f}{x}=\finiteSum{\AdditiveGroup{R}}{U}{F}$ and
+        $\polynomialEval{R}{g}{x}=\finiteSum{\AdditiveGroup{R}}{U}{J}$ and
+        $\polynomialEval{R}{h}{x}=\finiteSum{\AdditiveGroup{R}}{U}{H}$ by
+        \auto{polynomial_eval_on_finite_superset}.
+    Follows by \auto.
+\end{proof}

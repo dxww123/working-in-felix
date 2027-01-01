@@ -1,0 +1,772 @@
+\import{algebraic-geometry/scheme/affine-scheme.tex}
+\import{algebraic-geometry/scheme/algebra-tensor-product.tex}
+\import{nat/numeral-values.tex}
+
+\section{Graded commutative rings and degree-zero localizations}
+
+An $\naturals$-graded commutative ring $S=\bigoplus_{d\in\naturals}S_d$ has a
+degree-zero subring $S_0$ and, for every homogeneous element $f\in S_d$, a
+degree-zero localization subring $S_{(f)}\subseteq S_f$ whose elements are
+fractions $a/f^k$ with $a\in S_{kd}$.  We establish the ring structure of
+$S_0$ and $S_{(f)}$, prove the canonical overlap localization isomorphism
+$(S_{(f)})_{g^d/f^e}\cong S_{(fg)}$ for positive-degree homogeneous elements
+$f\in S_d$ and $g\in S_e$, and record the cross-chart fraction identity used
+to glue the affine charts of the projective spectrum of $S$.
+
+\subsection{Graded commutative rings and homogeneous ideals}
+
+\begin{struct}[Graded commutative ring]\label{graded_ring}
+    % @doc N-graded commutative ring pairing a commutative ring `S` with homogeneous subgroups `S_d` and degree-d component projections `x \mapsto x_d`
+    % @render[structop/1:grRing] \mathrm{ring}(#1)
+    % @render[structop/1:grPart] \mathrm{deg}(#1)
+    % @render[structop/1:grComp] \mathrm{comp}(#1)
+    A graded commutative ring $G$ is a record equipped with
+    \begin{enumerate}
+        \item a set $\grRing[G]$;
+        \item a set $\grPart[G]$;
+        \item a set $\grComp[G]$;
+    \end{enumerate}
+    such that
+    \begin{enumerate}
+        \item\label{graded_ring_is_comm}
+            $\grRing[G]$ is a commutative ring.
+        \item\label{graded_ring_part_dom}
+            $\grPart[G]$ is a function on $\naturals$.
+        \item\label{graded_ring_part_subgroup}
+            for every $d\in\naturals$ we have
+                $\subgroup{\apply{\grPart[G]}{d}}{\AdditiveGroup{\grRing[G]}}$.
+        \item\label{graded_ring_one_deg_zero}
+            $\ringOne[\grRing[G]]\in\apply{\grPart[G]}{0}$.
+        \item\label{graded_ring_mul_closed}
+            for all $d,e\in\naturals$ we have
+            for every $x\in\apply{\grPart[G]}{d}$ we have
+            for every $y\in\apply{\grPart[G]}{e}$ we have
+                $x*_{\grRing[G]}y\in\apply{\grPart[G]}{d+e}$.
+        \item\label{graded_ring_comp_type}
+            $\grComp[G]\in\funs{\naturals\times\carrier[\grRing[G]]}{\carrier[\grRing[G]]}$.
+        \item\label{graded_ring_comp_laws}
+            for every $x\in\carrier[\grRing[G]]$ we have
+                (for every $d\in\naturals$ we have $\apply{\grComp[G]}{(d,x)}\in\apply{\grPart[G]}{d}$) and
+                $\{d\in\naturals\mid \apply{\grComp[G]}{(d,x)}\neq\ringZero[\grRing[G]]\}$ is finite and
+                $x=\finiteSum{\AdditiveGroup{\grRing[G]}}{
+                    \{d\in\naturals\mid \apply{\grComp[G]}{(d,x)}\neq\ringZero[\grRing[G]]\}}{
+                    \graphOnDomainOp{
+                        \{d\in\naturals\mid \apply{\grComp[G]}{(d,x)}\neq\ringZero[\grRing[G]]\}}{d}{\apply{\grComp[G]}{(d,x)}}}$ and
+                (for every $d\in\naturals$ we have
+                    if $x\in\apply{\grPart[G]}{d}$ then
+                        $\apply{\grComp[G]}{(d,x)}=x$ and
+                        for every $e\in\naturals$ such that $e\neq d$ we have
+                            $\apply{\grComp[G]}{(e,x)}=\ringZero[\grRing[G]]$).
+    \end{enumerate}
+\end{struct}
+
+\begin{definition}[Irrelevant ideal of a graded ring]\label{proj_irrelevant}
+    % @doc irrelevant ideal `S_+` of elements of a graded commutative ring whose degree-zero component vanishes
+    % @render #1_{+}
+    $\ProjIrrelevant{G}=\{x\in\carrier[\grRing[G]]\mid \apply{\grComp[G]}{(0,x)}=\ringZero[\grRing[G]]\}$.
+\end{definition}
+
+\begin{definition}[Homogeneous ideal of a graded ring]\label{is_homogeneous_ideal}
+    % @doc ideal of `grRing[G]` closed under taking homogeneous components `x \mapsto x_d`
+    $I$ is a homogeneous ideal of $G$ iff
+    \begin{itemize}
+        \item $G$ is a graded commutative ring
+        \item $I$ is an ideal of $\grRing[G]$
+        \item for every $x\in I$ we have for every $d\in\naturals$ we have $\apply{\grComp[G]}{(d,x)}\in I$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[Homogeneous prime spectrum carrier]\label{proj_carrier}
+    % @doc underlying set of `Proj(G)` consisting of homogeneous prime ideals not containing the irrelevant ideal `G_+`
+    % @render |\mathrm{Proj}(#1)|
+    $\ProjCarrier{G}=\{P\in\SpecCarrier{\grRing[G]}\mid
+        \text{$P$ is a homogeneous ideal of $G$ and there exists $x\in\ProjIrrelevant{G}$ such that $x\notin P$}\}$.
+\end{definition}
+
+\begin{definition}[Degree-zero subring of a graded ring]\label{graded_deg_zero_ring}
+    % @doc degree-zero subring `S_0` of an N-graded commutative ring `G`
+    % @render (#1)_{0}
+    $\GradedDegZeroRing{G}=\InducedSubring{\grRing[G]}{\apply{\grPart[G]}{0}}$.
+\end{definition}
+
+\begin{proposition}[The degree-zero component is a commutative ring]\label{graded_deg_zero_ring_is_commutative_ring}
+    Suppose $G$ is a graded commutative ring.
+    Then
+    \begin{enumerate}
+        \item $\apply{\grPart[G]}{0}$ is a subring of $\grRing[G]$
+        \item $\GradedDegZeroRing{G}$ is a commutative ring
+        \item $\carrier[\GradedDegZeroRing{G}]=\apply{\grPart[G]}{0}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Let $S=\grRing[G]$ and $A=\apply{\grPart[G]}{0}$.
+    $S$ is a commutative ring and $S$ is a ring by \obv{graded_ring_is_comm,commutative_ring_is_ring}.
+    $0\in\naturals$ and $0+0=0$ by \obv{omega_empty,num_addition_zero_left}.
+    $\subgroup{A}{\AdditiveGroup{S}}$ and $\ringOne[S]\in A$ and
+        for all $x,y\in A$ we have $x*_{S}y\in A$ by
+        \auto{graded_ring_part_subgroup,graded_ring_one_deg_zero,graded_ring_mul_closed}.
+    $A$ is a subring of $S$ by \auto{subring,subgroup,additive_group_fields}.
+    $\GradedDegZeroRing{G}$ is a commutative ring and $\carrier[\GradedDegZeroRing{G}]=A$ by
+        \auto{graded_deg_zero_ring,induced_subring_is_commutative,induced_subring_agreement}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Powers of homogeneous elements are homogeneous]\label{graded_ring_power_homog}
+    Suppose $G$ is a graded commutative ring.
+    Let $e,m\in\naturals$ and $x\in\apply{\grPart[G]}{e}$.
+    Then
+        $x\in\carrier[\grRing[G]]$ and
+        $\ringPower{\grRing[G]}{x}{m}\in\apply{\grPart[G]}{\naturalMul{m}{e}}$.
+\end{proposition}
+\begin{proof}
+    Let $S=\grRing[G]$.
+    $S$ is a commutative ring and $S$ is a ring by \obv{graded_ring_is_comm,commutative_ring_is_ring}.
+    $\subgroup{\apply{\grPart[G]}{e}}{\AdditiveGroup{S}}$ by \auto{graded_ring_part_subgroup}.
+    $x\in\carrier[S]$ by \auto{subgroup,additive_group_fields,subseteq}.
+    Let $K=\{k\in\naturals\mid \ringPower{S}{x}{k}\in\apply{\grPart[G]}{\naturalMul{k}{e}}\}$.
+    $0\in K$ by \auto{omega_empty,ring_power_zero,natural_multiplication_zero_left,graded_ring_one_deg_zero}.
+    Show that for every $k\in K$ we have $\suc{k}\in K$.
+    \begin{subproof}
+        Fix $k\in K$.
+        $k\in\naturals$ and $\suc{k}\in\naturals$ and $\naturalMul{k}{e}\in\naturals$ by
+            \obv{omega_successor,natural_multiplication_closed}.
+        $\ringPower{S}{x}{\suc{k}}=\ringPower{S}{x}{k}*_{S}x$ and
+            $\naturalMul{\suc{k}}{e}=\naturalMul{k}{e}+e$ by
+            \auto{ring_power_successor,natural_multiplication_successor_left}.
+        Follows by \auto{graded_ring_mul_closed}.
+    \end{subproof}
+    $K$ is an inductive set by \obv{inductive_set}.
+    $m\in K$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Degree-zero localizations and overlap isomorphisms}
+
+\begin{definition}[Degree-zero localization carrier]\label{proj_deg_zero_carrier}
+    % @doc elements of `S_f` expressible as `a / f^k` with `a \in S_{k d}` for `f \in S_d`
+    % @render \mathrm{Carr}_{#1,(#3)}
+    % @hide d
+    $\ProjDegZeroCarrier{G}{d}{f}=
+        \{x\in\carrier[\LocAway{\grRing[G]}{f}]\mid
+            \text{there exists $k\in\naturals$ such that there exists $a\in\apply{\grPart[G]}{\naturalMul{k}{d}}$ such that
+                $x=\LocMk{\grRing[G]}{\RingPowersSet{\grRing[G]}{f}}{a}{\ringPower{\grRing[G]}{f}{k}}$}\}$.
+\end{definition}
+
+\begin{definition}[Degree-zero localization ring]\label{proj_deg_zero_ring}
+    % @doc degree-zero subring `S_{(f)}` of the principal localization `S_f`
+    % @render #1_{(#3)}
+    % @hide d
+    $\ProjDegZeroRing{G}{d}{f}=\InducedSubring{\LocAway{\grRing[G]}{f}}{\ProjDegZeroCarrier{G}{d}{f}}$.
+\end{definition}
+
+\begin{definition}[Transition element in a degree-zero localization]\label{proj_deg_zero_ratio}
+    % @doc canonical element `g^d / f^e` of `S_{(f)}` for homogeneous elements `f \in S_d`, `g \in S_e`
+    % @render (#5^{#2}/#3^{#4})
+    % @hide G
+    $\ProjDegZeroRatio{G}{d}{f}{e}{g}=
+        \LocMk{\grRing[G]}{\RingPowersSet{\grRing[G]}{f}}{\ringPower{\grRing[G]}{g}{d}}{\ringPower{\grRing[G]}{f}{e}}$.
+\end{definition}
+
+\begin{theorem}[Degree-zero localization is a commutative subring]\label{proj_deg_zero_ring_is_commutative_ring}
+    Suppose $G$ is a graded commutative ring.
+    Let $d\in\naturals$ and $f\in\apply{\grPart[G]}{d}$.
+    Then
+    \begin{enumerate}
+        \item $\ProjDegZeroCarrier{G}{d}{f}$ is a subring of $\LocAway{\grRing[G]}{f}$
+        \item $\ProjDegZeroRing{G}{d}{f}$ is a commutative ring
+        \item $\carrier[\ProjDegZeroRing{G}{d}{f}]=\ProjDegZeroCarrier{G}{d}{f}$
+        \item for every $e\in\naturals$ we have for every $g\in\apply{\grPart[G]}{e}$ we have
+            $\ProjDegZeroRatio{G}{d}{f}{e}{g}\in\carrier[\ProjDegZeroRing{G}{d}{f}]$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Let $S=\grRing[G]$ and $S_f=\RingPowersSet{S}{f}$.
+    Let $L=\LocAway{S}{f}$ and $C=\ProjDegZeroCarrier{G}{d}{f}$.
+    $S$ is a commutative ring and $S$ is a ring and $f\in\carrier[S]$ by
+        \auto{graded_ring_is_comm,commutative_ring_is_ring,graded_ring_power_homog,omega_empty}.
+    $S_f$ is a multiplicative subset of $S$ and $L=\Localization{S}{S_f}$ and
+        $L$ is a commutative ring and $L$ is a ring by
+        \auto{powers_set_is_multiplicative_subset,loc_away,localization_is_commutative_ring,commutative_ring_is_ring}.
+    Show that $C$ is a subring of $L$.
+    \begin{subproof}
+        $C\subseteq\carrier[L]$ by \auto{proj_deg_zero_carrier,subseteq}.
+        $0\in\naturals$ and $\naturalMul{0}{d}=0$ and $\ringPower{S}{f}{0}=\ringOne[S]$ and $\ringOne[S]\in S_f$ by
+            \auto{omega_empty,natural_multiplication_zero_left,ring_power_zero,ring_powers_set_iff}.
+        $\ringZero[S]\in\apply{\grPart[G]}{0}$ and $\ringOne[S]\in\apply{\grPart[G]}{0}$ by
+            \auto{graded_ring_part_subgroup,subgroup,additive_group_fields,graded_ring_one_deg_zero}.
+        $\ringZero[L]=\LocMk{S}{S_f}{\ringZero[S]}{\ringPower{S}{f}{0}}$ and
+            $\ringOne[L]=\LocMk{S}{S_f}{\ringOne[S]}{\ringPower{S}{f}{0}}$ by
+            \auto{loc_mk_zero,loc_mk_one,ring_zero_type,ring_one_type}.
+        $\ringZero[L]\in C$ and $\ringOne[L]\in C$ by
+            \auto{proj_deg_zero_carrier,ring_zero_type,ring_one_type}.
+        Show that for all $x,y\in C$ we have $x+_{L}y\in C$ and $-_{L}x\in C$ and $x*_{L}y\in C$.
+        \begin{subproof}
+            Fix $x,y\in C$.
+            Take $k\in\naturals$ such that there exists $a\in\apply{\grPart[G]}{\naturalMul{k}{d}}$ such that
+                $x=\LocMk{S}{S_f}{a}{\ringPower{S}{f}{k}}$ by \auto{proj_deg_zero_carrier}.
+            Take $a\in\apply{\grPart[G]}{\naturalMul{k}{d}}$ such that $x=\LocMk{S}{S_f}{a}{\ringPower{S}{f}{k}}$.
+            Take $m\in\naturals$ such that there exists $b\in\apply{\grPart[G]}{\naturalMul{m}{d}}$ such that
+                $y=\LocMk{S}{S_f}{b}{\ringPower{S}{f}{m}}$ by \auto{proj_deg_zero_carrier}.
+            Take $b\in\apply{\grPart[G]}{\naturalMul{m}{d}}$ such that $y=\LocMk{S}{S_f}{b}{\ringPower{S}{f}{m}}$.
+            $k+m\in\naturals$ and $\naturalMul{k}{d}\in\naturals$ and $\naturalMul{m}{d}\in\naturals$ and
+                $\naturalMul{k+m}{d}\in\naturals$ and
+                $\naturalMul{k+m}{d}=\naturalMul{k}{d}+\naturalMul{m}{d}$ by
+                \auto{num_addition_on_naturals,natural_multiplication_closed,natural_multiplication_distributive_right}.
+            $a\in\carrier[S]$ and $b\in\carrier[S]$ and
+                $\ringPower{S}{f}{k}\in S_f$ and $\ringPower{S}{f}{m}\in S_f$ and
+                $\ringPower{S}{f}{k}\in\apply{\grPart[G]}{\naturalMul{k}{d}}$ and
+                $\ringPower{S}{f}{m}\in\apply{\grPart[G]}{\naturalMul{m}{d}}$ by
+                \auto{graded_ring_power_homog,ring_powers_set_iff}.
+            $\ringPower{S}{f}{k}*_{S}\ringPower{S}{f}{m}=\ringPower{S}{f}{k+m}$ by \obv{ring_power_addition}.
+            $a*_{S}\ringPower{S}{f}{m}\in\apply{\grPart[G]}{\naturalMul{k+m}{d}}$ and
+                $b*_{S}\ringPower{S}{f}{k}\in\apply{\grPart[G]}{\naturalMul{k+m}{d}}$ and
+                $a*_{S}b\in\apply{\grPart[G]}{\naturalMul{k+m}{d}}$ by
+                \auto{graded_ring_mul_closed,natural_addition_commutative}.
+            $\subgroup{\apply{\grPart[G]}{\naturalMul{k+m}{d}}}{\AdditiveGroup{S}}$ and
+                $\subgroup{\apply{\grPart[G]}{\naturalMul{k}{d}}}{\AdditiveGroup{S}}$ by
+                \auto{graded_ring_part_subgroup}.
+            $(a*_{S}\ringPower{S}{f}{m})+_{S}(b*_{S}\ringPower{S}{f}{k})\in\apply{\grPart[G]}{\naturalMul{k+m}{d}}$ and
+                $-_{S}a\in\apply{\grPart[G]}{\naturalMul{k}{d}}$ by
+                \auto{subgroup,additive_group_fields}.
+            $x+_{L}y=\LocMk{S}{S_f}{(a*_{S}\ringPower{S}{f}{m})+_{S}(b*_{S}\ringPower{S}{f}{k})}{\ringPower{S}{f}{k+m}}$ and
+                $-_{L}x=\LocMk{S}{S_f}{-_{S}a}{\ringPower{S}{f}{k}}$ and
+                $x*_{L}y=\LocMk{S}{S_f}{a*_{S}b}{\ringPower{S}{f}{k+m}}$ by
+                \auto{loc_mk_add,loc_mk_neg,loc_mk_mul}.
+            $x+_{L}y\in\carrier[L]$ and $-_{L}x\in\carrier[L]$ and $x*_{L}y\in\carrier[L]$ by
+                \auto{ring_add_type,ring_neg_type,ring_mul_type,subseteq}.
+            Follows by \auto{proj_deg_zero_carrier}.
+        \end{subproof}
+        $\AdditiveGroup{L}$ is a group by \obv{additive_group_is_exact_commutative_group,commutative_group_is_group}.
+        $\subgroup{C}{\AdditiveGroup{L}}$ by \auto{subgroup,additive_group_fields}.
+        Follows by \auto{subring}.
+    \end{subproof}
+    $\ProjDegZeroRing{G}{d}{f}$ is a commutative ring and $\carrier[\ProjDegZeroRing{G}{d}{f}]=C$ by
+        \auto{proj_deg_zero_ring,induced_subring_is_commutative,induced_subring_agreement}.
+    Show that for every $e\in\naturals$ we have for every $g\in\apply{\grPart[G]}{e}$ we have
+        $\ProjDegZeroRatio{G}{d}{f}{e}{g}\in C$.
+    \begin{subproof}
+        Fix $e\in\naturals$.
+        Fix $g\in\apply{\grPart[G]}{e}$.
+        $g\in\carrier[S]$ and $\ringPower{S}{g}{d}\in\apply{\grPart[G]}{\naturalMul{d}{e}}$ by
+            \obv{graded_ring_power_homog}.
+        $\naturalMul{d}{e}=\naturalMul{e}{d}$ by \obv{natural_multiplication_commutative}.
+        $\ringPower{S}{g}{d}\in\carrier[S]$ and $\ringPower{S}{f}{e}\in S_f$ by
+            \auto{ring_power_type,ring_powers_set_iff}.
+        $\ProjDegZeroRatio{G}{d}{f}{e}{g}\in\carrier[L]$ by
+            \auto{proj_deg_zero_ratio,loc_mk_in_carrier}.
+        Follows by \auto{proj_deg_zero_ratio,proj_deg_zero_carrier}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Canonical overlap ring isomorphism of degree-zero localizations]\label{proj_overlap_ring_iso}
+    % @doc canonical ring isomorphism `(S_{(f)})_{g^d / f^e} -> S_{(fg)}` sending `(a / f^k) / 1` to `(a g^k) / (fg)^k`
+    % @render \psi^{\mathrm{Proj}}_{#3,#5}
+    % @hide G d e
+    $\ProjOverlapRingIso{G}{d}{f}{e}{g}=
+        \LocLift{\ProjDegZeroRing{G}{d}{f}}{
+            \RingPowersSet{\ProjDegZeroRing{G}{d}{f}}{\ProjDegZeroRatio{G}{d}{f}{e}{g}}}{
+            \ProjDegZeroRing{G}{d+e}{f*_{\grRing[G]}g}}{
+            \restrl{\LocLift{\grRing[G]}{\RingPowersSet{\grRing[G]}{f}}{
+                \LocAway{\grRing[G]}{f*_{\grRing[G]}g}}{
+                \LocMap{\grRing[G]}{\RingPowersSet{\grRing[G]}{f*_{\grRing[G]}g}}}}{
+                \carrier[\ProjDegZeroRing{G}{d}{f}]}}$.
+\end{definition}
+
+\begin{theorem}[Overlap localization isomorphism for degree-zero localizations]\label{proj_deg_zero_overlap_iso}
+    Suppose $G$ is a graded commutative ring.
+    Let $d,e\in\naturals$.
+    Let $f\in\apply{\grPart[G]}{d}$ and $g\in\apply{\grPart[G]}{e}$.
+    Suppose $d\neq 0$ and $e\neq 0$.
+    Let $A=\ProjDegZeroRing{G}{d}{f}$ and $B=\ProjDegZeroRing{G}{d+e}{f*_{\grRing[G]}g}$.
+    Let $r=\ProjDegZeroRatio{G}{d}{f}{e}{g}$ and $\psi=\ProjOverlapRingIso{G}{d}{f}{e}{g}$.
+    Then
+        $\psi$ is a ring isomorphism from $\LocAway{A}{r}$ to $B$ and
+        (for every $k\in\naturals$ we have for every $a\in\apply{\grPart[G]}{\naturalMul{k}{d}}$ we have
+            $\apply{\psi}{\apply{\LocMap{A}{\RingPowersSet{A}{r}}}{
+                \LocMk{\grRing[G]}{\RingPowersSet{\grRing[G]}{f}}{a}{\ringPower{\grRing[G]}{f}{k}}}}=
+                \LocMk{\grRing[G]}{\RingPowersSet{\grRing[G]}{f*_{\grRing[G]}g}}{
+                    a*_{\grRing[G]}\ringPower{\grRing[G]}{g}{k}}{\ringPower{\grRing[G]}{f*_{\grRing[G]}g}{k}}$).
+\end{theorem}
+\begin{proof}
+    Let $S=\grRing[G]$ and $h=f*_{S}g$.
+    $S$ is a commutative ring and $S$ is a ring and $f\in\carrier[S]$ and $g\in\carrier[S]$ and
+        $h\in\carrier[S]$ and $d+e\in\naturals$ and $h\in\apply{\grPart[G]}{d+e}$ by
+        \auto{graded_ring_is_comm,commutative_ring_is_ring,graded_ring_power_homog,omega_empty,
+            ring_mul_type,graded_ring_mul_closed,num_addition_on_naturals}.
+    $A$ is a commutative ring and $A$ is a ring and $B$ is a commutative ring and $B$ is a ring and
+        $r\in\carrier[A]$ and
+        $\carrier[A]=\ProjDegZeroCarrier{G}{d}{f}$ and $\carrier[B]=\ProjDegZeroCarrier{G}{d+e}{h}$ by
+        \auto{proj_deg_zero_ring_is_commutative_ring,commutative_ring_is_ring}.
+    Let $S_f=\RingPowersSet{S}{f}$ and $S_h=\RingPowersSet{S}{h}$.
+    Let $S_r=\RingPowersSet{A}{r}$.
+    $S_f$ is a multiplicative subset of $S$ and $S_h$ is a multiplicative subset of $S$ and
+        $S_r$ is a multiplicative subset of $A$ and
+        $\LocAway{S}{f}$ is a commutative ring and $\LocAway{S}{h}$ is a commutative ring and
+        $\LocAway{A}{r}$ is a commutative ring by
+        \auto{powers_set_is_multiplicative_subset,loc_away,localization_is_commutative_ring}.
+    $\LocAway{S}{f}$ is a ring and $\LocAway{S}{h}$ is a ring and $\LocAway{A}{r}$ is a ring by
+        \obv{commutative_ring_is_ring}.
+    Show that for every $u\in S_f$ we have $\apply{\LocMap{S}{S_h}}{u}$ is a unit of $\MultiplicativeMonoid{\LocAway{S}{h}}$.
+    \begin{subproof}
+        Fix $u\in S_f$.
+        Take $k\in\naturals$ such that $u=\ringPower{S}{f}{k}$ by \obv{ring_powers_set_iff}.
+        Let $v=\LocMk{S}{S_h}{\ringPower{S}{g}{k}}{\ringPower{S}{h}{k}}$.
+        $\ringPower{S}{f}{k}\in\carrier[S]$ and $\ringPower{S}{g}{k}\in\carrier[S]$ and
+            $\ringPower{S}{h}{k}\in S_h$ and $\ringPower{S}{h}{k}=\ringPower{S}{f}{k}*_{S}\ringPower{S}{g}{k}$ by
+            \auto{ring_power_type,ring_powers_set_iff,ring_power_of_commuting_product,commutative_ring_mul_commutative}.
+        $\apply{\LocMap{S}{S_h}}{u}=\LocMk{S}{S_h}{\ringPower{S}{f}{k}}{\ringOne[S]}$ and
+            $\apply{\LocMap{S}{S_h}}{u}\in\carrier[\LocAway{S}{h}]$ and $v\in\carrier[\LocAway{S}{h}]$ by
+            \auto{loc_map_apply,loc_away,loc_mk_in_carrier,multiplicative_subset_one}.
+        $\apply{\LocMap{S}{S_h}}{u}*_{\LocAway{S}{h}}v=
+            \LocMk{S}{S_h}{\ringPower{S}{f}{k}*_{S}\ringPower{S}{g}{k}}{\ringOne[S]*_{S}\ringPower{S}{h}{k}}=
+            \LocMk{S}{S_h}{\ringPower{S}{h}{k}}{\ringPower{S}{h}{k}}=\ringOne[\LocAway{S}{h}]$ by
+            \auto{loc_away,loc_mk_mul,loc_mk_one,multiplicative_subset_one,ring_mul_one_left,ring_power_type}.
+        $v*_{\LocAway{S}{h}}\apply{\LocMap{S}{S_h}}{u}=\ringOne[\LocAway{S}{h}]$ by
+            \obv{commutative_ring_mul_commutative}.
+        Follows by \auto{monoid_unit,multiplicative_monoid_is_exact_monoid,multiplicative_monoid_fields}.
+    \end{subproof}
+    Let $j=\LocLift{S}{S_f}{\LocAway{S}{h}}{\LocMap{S}{S_h}}$.
+    $j$ is a ring homomorphism from $\LocAway{S}{f}$ to $\LocAway{S}{h}$ and
+        $j\circ\LocMap{S}{S_f}=\LocMap{S}{S_h}$ by
+        \auto{loc_away,loc_lift_is_ring_hom,loc_lift_comp,loc_map_is_ring_hom}.
+    Show that for every $k\in\naturals$ we have for every $a\in\carrier[S]$ we have
+        $\apply{j}{\LocMk{S}{S_f}{a}{\ringPower{S}{f}{k}}}=
+            \LocMk{S}{S_h}{a*_{S}\ringPower{S}{g}{k}}{\ringPower{S}{h}{k}}$.
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        Fix $a\in\carrier[S]$.
+        Let $x=\LocMk{S}{S_f}{a}{\ringPower{S}{f}{k}}$ and
+            $y=\LocMk{S}{S_h}{a*_{S}\ringPower{S}{g}{k}}{\ringPower{S}{h}{k}}$.
+        $\ringPower{S}{f}{k}\in S_f$ and $\ringPower{S}{g}{k}\in\carrier[S]$ and $\ringPower{S}{h}{k}\in S_h$ and
+            $\ringPower{S}{h}{k}=\ringPower{S}{f}{k}*_{S}\ringPower{S}{g}{k}$ by
+            \auto{ring_powers_set_iff,ring_power_type,ring_power_of_commuting_product,commutative_ring_mul_commutative}.
+        $x\in\carrier[\LocAway{S}{f}]$ and $y\in\carrier[\LocAway{S}{h}]$ and $\apply{j}{x}\in\carrier[\LocAway{S}{h}]$ by
+            \auto{loc_away,loc_mk_in_carrier,ring_mul_type,ring_hom_apply_type}.
+        Let $w=\apply{\LocMap{S}{S_h}}{\ringPower{S}{f}{k}}$.
+        $\apply{j}{x}*_{\LocAway{S}{h}}w=\apply{\LocMap{S}{S_h}}{a}$ by
+            \auto{loc_away,loc_mk_mul_denom,ring_hom_mul,loc_map_is_ring_hom,ring_hom_type,
+                ring_hom_apply_type,circ_apply,funs_is_function,funs_elim,funs_ran,ring_power_type}.
+        $y*_{\LocAway{S}{h}}w=\apply{\LocMap{S}{S_h}}{a}$ by
+            \auto{loc_away,loc_map_apply,loc_mk_mul,loc_mk_cancel,multiplicative_subset_one,
+                ring_mul_one_right,ring_mul_associative,commutative_ring_mul_commutative,ring_mul_type,ring_power_type}.
+        Take $v\in\carrier[\LocAway{S}{h}]$ such that
+            $w*_{\LocAway{S}{h}}v=\ringOne[\LocAway{S}{h}]$ by
+            \auto{monoid_unit,multiplicative_monoid_fields}.
+        $\apply{j}{x}=(\apply{j}{x}*_{\LocAway{S}{h}}w)*_{\LocAway{S}{h}}v=
+            (y*_{\LocAway{S}{h}}w)*_{\LocAway{S}{h}}v=y$ by
+            \auto{ring_mul_associative,ring_mul_one_right,loc_away,loc_map_is_ring_hom,ring_hom_apply_type,ring_power_type}.
+        Follows by \auto.
+    \end{subproof}
+    Let $j_0=\restrl{j}{\carrier[A]}$.
+    Show that for every $x\in\carrier[A]$ we have $\apply{j}{x}\in\carrier[B]$.
+    \begin{subproof}
+        Fix $x\in\carrier[A]$.
+        Take $k\in\naturals$ such that there exists $a\in\apply{\grPart[G]}{\naturalMul{k}{d}}$ such that
+            $x=\LocMk{S}{S_f}{a}{\ringPower{S}{f}{k}}$ by \auto{proj_deg_zero_carrier}.
+        Take $a\in\apply{\grPart[G]}{\naturalMul{k}{d}}$ such that $x=\LocMk{S}{S_f}{a}{\ringPower{S}{f}{k}}$.
+        $a\in\carrier[S]$ and $\ringPower{S}{g}{k}\in\apply{\grPart[G]}{\naturalMul{k}{e}}$ and
+            $\naturalMul{k}{d}\in\naturals$ and $\naturalMul{k}{e}\in\naturals$ and
+            $\naturalMul{k}{d}+\naturalMul{k}{e}=\naturalMul{k}{d+e}$ by
+            \auto{graded_ring_power_homog,omega_empty,natural_multiplication_closed,
+                natural_multiplication_distributive_left}.
+        $a*_{S}\ringPower{S}{g}{k}\in\apply{\grPart[G]}{\naturalMul{k}{d+e}}$ by \auto{graded_ring_mul_closed}.
+        $\apply{j}{x}=\LocMk{S}{S_h}{a*_{S}\ringPower{S}{g}{k}}{\ringPower{S}{h}{k}}$ and
+            $\apply{j}{x}\in\carrier[\LocAway{S}{h}]$ by
+            \auto{loc_away,loc_mk_in_carrier,ring_mul_type,ring_power_type,ring_powers_set_iff}.
+        Follows by \auto{proj_deg_zero_carrier}.
+    \end{subproof}
+    Show that $j_0$ is a ring homomorphism from $A$ to $B$.
+    \begin{subproof}
+        $\carrier[A]\subseteq\carrier[\LocAway{S}{f}]$ and $\carrier[B]\subseteq\carrier[\LocAway{S}{h}]$ by
+            \auto{proj_deg_zero_carrier,subseteq}.
+        $j_0$ is a function on $\carrier[A]$ and
+            for every $x\in\carrier[A]$ we have $\apply{j_0}{x}=\apply{j}{x}$ and $\apply{j_0}{x}\in\carrier[B]$ by
+            \auto{ring_hom_type,funs_restrl,funs_is_function,funs,restrl_apply}.
+        $j_0\in\funs{\carrier[A]}{\carrier[B]}$ by \obv{funs_intro}.
+        For all $x,y\in\carrier[A]$ we have
+            $\apply{j_0}{x+_{A}y}=\apply{j_0}{x}+_{B}\apply{j_0}{y}$ and
+            $\apply{j_0}{x*_{A}y}=\apply{j_0}{x}*_{B}\apply{j_0}{y}$ by
+            \auto{proj_deg_zero_ring,induced_subring_agreement,proj_deg_zero_ring_is_commutative_ring,
+                restrl_apply,ring_hom_add,ring_hom_mul,ring_add_type,ring_mul_type,subseteq}.
+        $\apply{j_0}{\ringOne[A]}=\ringOne[B]$ by
+            \auto{proj_deg_zero_ring,induced_subring_agreement,proj_deg_zero_ring_is_commutative_ring,
+                restrl_apply,ring_hom_one,ring_one_type}.
+        Follows by \auto{alg_tensor_ring_hom_intro}.
+    \end{subproof}
+    Show that $\apply{j_0}{r}$ is a unit of $\MultiplicativeMonoid{B}$.
+    \begin{subproof}
+        $\ringPower{S}{g}{d}\in\apply{\grPart[G]}{\naturalMul{e}{d}}$ and
+            $\ringPower{S}{g}{d}\in\carrier[S]$ and $\ringPower{S}{g}{e}\in\carrier[S]$ by
+            \auto{graded_ring_power_homog,natural_multiplication_commutative,ring_power_type}.
+        $\apply{j_0}{r}\in\carrier[B]$ and
+            $\apply{j_0}{r}=\LocMk{S}{S_h}{\ringPower{S}{g}{d+e}}{\ringPower{S}{h}{e}}$ by
+            \auto{ring_hom_apply_type,restrl_apply,proj_deg_zero_ratio,ring_power_addition}.
+        Let $u=\LocMk{S}{S_h}{\ringPower{S}{f}{d+e}}{\ringPower{S}{h}{d}}$.
+        $\ringPower{S}{f}{d+e}\in\apply{\grPart[G]}{\naturalMul{d}{d+e}}$ and
+            $\ringPower{S}{f}{d+e}\in\carrier[S]$ and $\ringPower{S}{h}{d}\in S_h$ and $\ringPower{S}{h}{e}\in S_h$ by
+            \auto{graded_ring_power_homog,natural_multiplication_commutative,ring_power_type,ring_powers_set_iff}.
+        $u\in\carrier[B]$ by \auto{proj_deg_zero_carrier,loc_away,loc_mk_in_carrier}.
+        $\ringPower{S}{g}{d+e}*_{S}\ringPower{S}{f}{d+e}=\ringPower{S}{h}{d+e}$ and
+            $\ringPower{S}{h}{e}*_{S}\ringPower{S}{h}{d}=\ringPower{S}{h}{d+e}$ by
+            \auto{ring_power_of_commuting_product,ring_power_addition,commutative_ring_mul_commutative,
+                natural_addition_commutative,ring_power_type}.
+        $\apply{j_0}{r}*_{\LocAway{S}{h}}u=\LocMk{S}{S_h}{\ringPower{S}{h}{d+e}}{\ringPower{S}{h}{d+e}}=
+            \ringOne[\LocAway{S}{h}]$ by
+            \auto{loc_away,loc_mk_mul,loc_mk_one,ring_power_type,ring_powers_set_iff}.
+        $\apply{j_0}{r}*_{B}u=\ringOne[B]$ by
+            \auto{proj_deg_zero_ring,induced_subring_agreement,proj_deg_zero_ring_is_commutative_ring}.
+        $u*_{B}\apply{j_0}{r}=\ringOne[B]$ by \obv{commutative_ring_mul_commutative}.
+        Follows by \auto{monoid_unit,multiplicative_monoid_is_exact_monoid,multiplicative_monoid_fields}.
+    \end{subproof}
+    For every $w\in S_r$ we have $\apply{j_0}{w}$ is a unit of $\MultiplicativeMonoid{B}$ by
+        \auto{ring_powers_set_iff,ring_hom_preserves_power,monoid_unit_power,ring_power,multiplicative_monoid_fields}.
+    $\psi=\LocLift{A}{S_r}{B}{j_0}$ by \obv{proj_overlap_ring_iso}.
+    $\psi$ is a ring homomorphism from $\LocAway{A}{r}$ to $B$ and
+        $\psi\circ\LocMap{A}{S_r}=j_0$ by
+        \auto{loc_away,loc_lift_is_ring_hom,loc_lift_comp}.
+    Show that for every $m\in\naturals$ we have
+        $\ringPower{A}{r}{m}=\LocMk{S}{S_f}{\ringPower{S}{g}{\naturalMul{m}{d}}}{\ringPower{S}{f}{\naturalMul{m}{e}}}$.
+    \begin{subproof}
+        Let $K=\{m\in\naturals\mid
+            \ringPower{A}{r}{m}=\LocMk{S}{S_f}{\ringPower{S}{g}{\naturalMul{m}{d}}}{\ringPower{S}{f}{\naturalMul{m}{e}}}\}$.
+        $0\in K$ by
+            \auto{omega_empty,ring_power_zero,natural_multiplication_zero_left,proj_deg_zero_ring,
+                induced_subring_agreement,proj_deg_zero_ring_is_commutative_ring,loc_away,loc_mk_one,
+                multiplicative_subset_one}.
+        Show that for every $m\in K$ we have $\suc{m}\in K$.
+        \begin{subproof}
+            Fix $m\in K$.
+            $m\in\naturals$ and $\suc{m}\in\naturals$ and $\naturalMul{m}{d}\in\naturals$ and
+                $\naturalMul{m}{e}\in\naturals$ by \obv{omega_successor,natural_multiplication_closed}.
+            $\ringPower{A}{r}{\suc{m}}=\ringPower{A}{r}{m}*_{A}r$ and
+                $\ringPower{A}{r}{m}\in\carrier[A]$ by \obv{ring_power_successor,ring_power_type}.
+            $\ringPower{A}{r}{m}*_{A}r=\LocMk{S}{S_f}{\ringPower{S}{g}{\naturalMul{m}{d}}*_{S}\ringPower{S}{g}{d}}{
+                \ringPower{S}{f}{\naturalMul{m}{e}}*_{S}\ringPower{S}{f}{e}}$ by
+                \auto{proj_deg_zero_ring,induced_subring_agreement,proj_deg_zero_ring_is_commutative_ring,
+                    proj_deg_zero_ratio,loc_away,loc_mk_mul,ring_power_type,ring_powers_set_iff}.
+            Follows by \auto{ring_power_addition,natural_multiplication_successor_left}.
+        \end{subproof}
+        $K$ is an inductive set by \obv{inductive_set}.
+        Follows by \obv{omega_minimal}.
+    \end{subproof}
+    Take $d_0\in\naturals$ such that $d=\suc{d_0}$ by \obv{natural_zero_or_successor}.
+    Show that $\psi\in\bijections{\carrier[\LocAway{A}{r}]}{\carrier[B]}$.
+    \begin{subproof}
+        Show that for all $y_1,y_2\in\carrier[\LocAway{A}{r}]$ such that $\apply{\psi}{y_1}=\apply{\psi}{y_2}$
+            we have $y_1=y_2$.
+        \begin{subproof}
+            Fix $y_1,y_2\in\carrier[\LocAway{A}{r}]$.
+            Assume $\apply{\psi}{y_1}=\apply{\psi}{y_2}$.
+            Take $x_1\in\carrier[A]$ such that there exists $w_1\in S_r$ such that
+                $y_1=\LocMk{A}{S_r}{x_1}{w_1}$ by \auto{loc_away,localization_fields,loc_carrier_iff}.
+            Take $w_1\in S_r$ such that $y_1=\LocMk{A}{S_r}{x_1}{w_1}$.
+            Take $x_2\in\carrier[A]$ such that there exists $w_2\in S_r$ such that
+                $y_2=\LocMk{A}{S_r}{x_2}{w_2}$ by \auto{loc_away,localization_fields,loc_carrier_iff}.
+            Take $w_2\in S_r$ such that $y_2=\LocMk{A}{S_r}{x_2}{w_2}$.
+            $w_1\in\carrier[A]$ and $w_2\in\carrier[A]$ by \obv{multiplicative_subset_subseteq_carrier,subseteq}.
+            Let $z_1=x_1*_{A}w_2$ and $z_2=x_2*_{A}w_1$.
+            $z_1\in\carrier[A]$ and $z_2\in\carrier[A]$ by \obv{ring_mul_type}.
+            $\apply{j_0}{z_1}=\apply{\psi}{y_1}*_{B}\apply{j_0}{w_1*_{A}w_2}$ and
+                $\apply{j_0}{z_2}=\apply{\psi}{y_2}*_{B}\apply{j_0}{w_1*_{A}w_2}$ by
+                \auto{loc_away,loc_mk_mul_denom,ring_hom_mul,ring_hom_type,ring_hom_apply_type,
+                    circ_apply,funs_is_function,funs_elim,funs_ran,loc_map_is_ring_hom,
+                    ring_mul_associative,commutative_ring_mul_commutative}.
+            $\apply{j_0}{z_1}=\apply{j_0}{z_2}$ by \auto.
+            Take $k_1\in\naturals$ such that there exists $a_1\in\apply{\grPart[G]}{\naturalMul{k_1}{d}}$ such that
+                $z_1=\LocMk{S}{S_f}{a_1}{\ringPower{S}{f}{k_1}}$ by \auto{proj_deg_zero_carrier}.
+            Take $a_1\in\apply{\grPart[G]}{\naturalMul{k_1}{d}}$ such that $z_1=\LocMk{S}{S_f}{a_1}{\ringPower{S}{f}{k_1}}$.
+            Take $k_2\in\naturals$ such that there exists $a_2\in\apply{\grPart[G]}{\naturalMul{k_2}{d}}$ such that
+                $z_2=\LocMk{S}{S_f}{a_2}{\ringPower{S}{f}{k_2}}$ by \auto{proj_deg_zero_carrier}.
+            Take $a_2\in\apply{\grPart[G]}{\naturalMul{k_2}{d}}$ such that $z_2=\LocMk{S}{S_f}{a_2}{\ringPower{S}{f}{k_2}}$.
+            $a_1\in\carrier[S]$ and $a_2\in\carrier[S]$ by \auto{graded_ring_power_homog,omega_empty,natural_multiplication_closed}.
+            $\LocMk{S}{S_h}{a_1*_{S}\ringPower{S}{g}{k_1}}{\ringPower{S}{h}{k_1}}=
+                \LocMk{S}{S_h}{a_2*_{S}\ringPower{S}{g}{k_2}}{\ringPower{S}{h}{k_2}}$ by \auto{restrl_apply}.
+            Take $v_h\in S_h$ such that
+                $v_h*_{S}((a_1*_{S}\ringPower{S}{g}{k_1})*_{S}\ringPower{S}{h}{k_2})=
+                v_h*_{S}((a_2*_{S}\ringPower{S}{g}{k_2})*_{S}\ringPower{S}{h}{k_1})$ by
+                \auto{loc_mk_eq_cross_iff,ring_mul_type,ring_power_type,ring_powers_set_iff}.
+            Take $t\in\naturals$ such that $v_h=\ringPower{S}{h}{t}$ by \obv{ring_powers_set_iff}.
+            Let $n=(t+k_1)+k_2$.
+            $n\in\naturals$ and $t+k_1\in\naturals$ and $t+k_2\in\naturals$ and
+                $\naturalMul{n}{d}=n+\naturalMul{n}{d_0}$ and $\naturalMul{n}{e}\in\naturals$ and
+                $(t+k_2)+k_1=n$ and $(t+k_1)+k_2=n$ by
+                \auto{num_addition_on_naturals,natural_multiplication_closed,natural_multiplication_successor_right,
+                    natural_addition_commutative,natural_addition_associative}.
+            $v_h*_{S}\ringPower{S}{h}{k_2}=\ringPower{S}{f}{t+k_2}*_{S}\ringPower{S}{g}{t+k_2}$ and
+                $v_h*_{S}\ringPower{S}{h}{k_1}=\ringPower{S}{f}{t+k_1}*_{S}\ringPower{S}{g}{t+k_1}$ by
+                \auto{ring_power_addition,ring_power_of_commuting_product,commutative_ring_mul_commutative}.
+            $(v_h*_{S}\ringPower{S}{h}{k_2})*_{S}\ringPower{S}{g}{k_1}=
+                \ringPower{S}{f}{t+k_2}*_{S}\ringPower{S}{g}{n}$ and
+                $(v_h*_{S}\ringPower{S}{h}{k_1})*_{S}\ringPower{S}{g}{k_2}=
+                \ringPower{S}{f}{t+k_1}*_{S}\ringPower{S}{g}{n}$ by
+                \auto{ring_power_addition,ring_power_type,ring_mul_associative}.
+            $(\ringPower{S}{f}{t+k_2}*_{S}\ringPower{S}{g}{n})*_{S}a_1=
+                (\ringPower{S}{f}{t+k_1}*_{S}\ringPower{S}{g}{n})*_{S}a_2$ by
+                \auto{ring_mul_associative,commutative_ring_mul_commutative,ring_power_type,ring_mul_type}.
+            Let $c=\ringPower{S}{g}{\naturalMul{n}{d_0}}*_{S}\ringPower{S}{f}{\naturalMul{n}{e}}$.
+            $c\in\carrier[S]$ and $\ringPower{S}{g}{\naturalMul{n}{d}}=\ringPower{S}{g}{n}*_{S}\ringPower{S}{g}{\naturalMul{n}{d_0}}$ by
+                \auto{ring_power_type,ring_mul_type,ring_power_addition,natural_multiplication_closed}.
+            $c*_{S}((\ringPower{S}{f}{t+k_2}*_{S}\ringPower{S}{g}{n})*_{S}a_1)=
+                c*_{S}((\ringPower{S}{f}{t+k_1}*_{S}\ringPower{S}{g}{n})*_{S}a_2)$ by \auto.
+            $\naturalMul{n}{e}+(t+k_2)=t+(\naturalMul{n}{e}+k_2)$ and
+                $\naturalMul{n}{e}+(t+k_1)=t+(\naturalMul{n}{e}+k_1)$ by
+                \auto{num_addition_on_naturals,natural_addition_commutative,natural_addition_associative,
+                    natural_multiplication_closed}.
+            $\ringPower{S}{f}{\naturalMul{n}{e}}*_{S}\ringPower{S}{f}{t+k_2}=
+                \ringPower{S}{f}{t}*_{S}\ringPower{S}{f}{\naturalMul{n}{e}+k_2}$ and
+                $\ringPower{S}{f}{\naturalMul{n}{e}}*_{S}\ringPower{S}{f}{t+k_1}=
+                \ringPower{S}{f}{t}*_{S}\ringPower{S}{f}{\naturalMul{n}{e}+k_1}$ by
+                \auto{ring_power_addition,num_addition_on_naturals,natural_multiplication_closed}.
+            $c*_{S}(\ringPower{S}{f}{t+k_2}*_{S}\ringPower{S}{g}{n})=
+                (\ringPower{S}{f}{t}*_{S}\ringPower{S}{f}{\naturalMul{n}{e}+k_2})*_{S}\ringPower{S}{g}{\naturalMul{n}{d}}$ and
+                $c*_{S}(\ringPower{S}{f}{t+k_1}*_{S}\ringPower{S}{g}{n})=
+                (\ringPower{S}{f}{t}*_{S}\ringPower{S}{f}{\naturalMul{n}{e}+k_1})*_{S}\ringPower{S}{g}{\naturalMul{n}{d}}$ by
+                \auto{ring_power_type,ring_mul_type,ring_mul_associative,commutative_ring_mul_commutative,
+                    num_addition_on_naturals,natural_multiplication_closed}.
+            $c*_{S}((\ringPower{S}{f}{t+k_2}*_{S}\ringPower{S}{g}{n})*_{S}a_1)=
+                \ringPower{S}{f}{t}*_{S}((\ringPower{S}{g}{\naturalMul{n}{d}}*_{S}a_1)*_{S}
+                    \ringPower{S}{f}{\naturalMul{n}{e}+k_2})$ and
+                $c*_{S}((\ringPower{S}{f}{t+k_1}*_{S}\ringPower{S}{g}{n})*_{S}a_2)=
+                \ringPower{S}{f}{t}*_{S}((\ringPower{S}{g}{\naturalMul{n}{d}}*_{S}a_2)*_{S}
+                    \ringPower{S}{f}{\naturalMul{n}{e}+k_1})$ by
+                \auto{ring_power_type,ring_mul_type,ring_mul_associative,commutative_ring_mul_commutative,
+                    num_addition_on_naturals,natural_multiplication_closed}.
+            $\ringPower{A}{r}{n}*_{A}z_1=
+                \LocMk{S}{S_f}{\ringPower{S}{g}{\naturalMul{n}{d}}*_{S}a_1}{\ringPower{S}{f}{\naturalMul{n}{e}+k_1}}$ and
+                $\ringPower{A}{r}{n}*_{A}z_2=
+                \LocMk{S}{S_f}{\ringPower{S}{g}{\naturalMul{n}{d}}*_{S}a_2}{\ringPower{S}{f}{\naturalMul{n}{e}+k_2}}$ by
+                \auto{proj_deg_zero_ring,induced_subring_agreement,proj_deg_zero_ring_is_commutative_ring,
+                    loc_away,loc_mk_mul,ring_power_addition,ring_power_type,ring_powers_set_iff,
+                    natural_multiplication_closed}.
+            $\ringPower{A}{r}{n}*_{A}z_1=\ringPower{A}{r}{n}*_{A}z_2$ by
+                \auto{loc_mk_eq_cross_iff,ring_power_type,ring_mul_type,ring_powers_set_iff,
+                    natural_multiplication_closed,num_addition_on_naturals}.
+            $\ringPower{A}{r}{n}\in S_r$ by \obv{ring_powers_set_iff}.
+            Follows by \auto{loc_away,loc_mk_eq_cross_iff}.
+        \end{subproof}
+        $\psi$ is injective by \auto{injective_function,ring_hom_type,funs_is_function,funs_elim,function_apply_iff}.
+        Show that for every $y\in\carrier[B]$ there exists $x\in\carrier[\LocAway{A}{r}]$ such that $\apply{\psi}{x}=y$.
+        \begin{subproof}
+            Fix $y\in\carrier[B]$.
+            Take $m\in\naturals$ such that there exists $b\in\apply{\grPart[G]}{\naturalMul{m}{d+e}}$ such that
+                $y=\LocMk{S}{S_h}{b}{\ringPower{S}{h}{m}}$ by \auto{proj_deg_zero_carrier}.
+            Take $b\in\apply{\grPart[G]}{\naturalMul{m}{d+e}}$ such that $y=\LocMk{S}{S_h}{b}{\ringPower{S}{h}{m}}$.
+            $b\in\carrier[S]$ by \auto{graded_ring_power_homog,omega_empty,natural_multiplication_closed}.
+            Let $k_0=m+\naturalMul{m}{e}$.
+            $k_0\in\naturals$ and $\naturalMul{m}{d_0}\in\naturals$ and $\naturalMul{m}{e}\in\naturals$ and
+                $\naturalMul{m}{d}\in\naturals$ by \auto{num_addition_on_naturals,natural_multiplication_closed}.
+            $\naturalMul{m}{d+e}+\naturalMul{\naturalMul{m}{d_0}}{e}=\naturalMul{k_0}{d}$ and
+                $\naturalMul{m}{d_0}+k_0=\naturalMul{m}{d}+\naturalMul{m}{e}$ by
+                \auto{natural_multiplication_distributive_left,natural_multiplication_distributive_right,
+                    natural_multiplication_associative,natural_multiplication_commutative,
+                    natural_multiplication_successor_right,natural_multiplication_closed,
+                    natural_addition_associative,natural_addition_commutative,num_addition_on_naturals}.
+            $b*_{S}\ringPower{S}{g}{\naturalMul{m}{d_0}}\in\apply{\grPart[G]}{\naturalMul{k_0}{d}}$ by
+                \auto{graded_ring_power_homog,graded_ring_mul_closed,natural_multiplication_closed}.
+            Let $x_0=\LocMk{S}{S_f}{b*_{S}\ringPower{S}{g}{\naturalMul{m}{d_0}}}{\ringPower{S}{f}{k_0}}$.
+            $x_0\in\carrier[A]$ by
+                \auto{proj_deg_zero_carrier,loc_away,loc_mk_in_carrier,ring_mul_type,ring_power_type,ring_powers_set_iff}.
+            Let $x=\LocMk{A}{S_r}{x_0}{\ringPower{A}{r}{m}}$.
+            $x\in\carrier[\LocAway{A}{r}]$ and $\ringPower{A}{r}{m}\in S_r$ by
+                \auto{loc_away,loc_mk_in_carrier,ring_powers_set_iff}.
+            $\apply{\psi}{x}*_{B}\apply{j_0}{\ringPower{A}{r}{m}}=\apply{j_0}{x_0}$ by
+                \auto{loc_away,loc_mk_mul_denom,ring_hom_mul,ring_hom_type,ring_hom_apply_type,
+                    circ_apply,funs_is_function,funs_elim,funs_ran,loc_map_is_ring_hom,ring_power_type}.
+            $\apply{j_0}{x_0}=
+                \LocMk{S}{S_h}{(b*_{S}\ringPower{S}{g}{\naturalMul{m}{d_0}})*_{S}\ringPower{S}{g}{k_0}}{\ringPower{S}{h}{k_0}}=
+                \LocMk{S}{S_h}{b*_{S}\ringPower{S}{g}{\naturalMul{m}{d}+\naturalMul{m}{e}}}{\ringPower{S}{h}{m+\naturalMul{m}{e}}}$ by
+                \auto{restrl_apply,ring_power_addition,ring_power_type,ring_mul_type,ring_mul_associative}.
+            $\apply{j_0}{\ringPower{A}{r}{m}}=
+                \LocMk{S}{S_h}{\ringPower{S}{g}{\naturalMul{m}{d}+\naturalMul{m}{e}}}{\ringPower{S}{h}{\naturalMul{m}{e}}}$ by
+                \auto{restrl_apply,ring_power_addition,ring_power_type,natural_multiplication_closed}.
+            $y*_{B}\apply{j_0}{\ringPower{A}{r}{m}}=\apply{j_0}{x_0}$ by
+                \auto{proj_deg_zero_ring,induced_subring_agreement,proj_deg_zero_ring_is_commutative_ring,
+                    loc_away,loc_mk_mul,ring_power_addition,ring_power_type,ring_powers_set_iff,
+                    num_addition_on_naturals,natural_multiplication_closed}.
+            Take $v\in\carrier[B]$ such that
+                $\apply{j_0}{\ringPower{A}{r}{m}}*_{B}v=\ringOne[B]$ by
+                \auto{monoid_unit,multiplicative_monoid_fields}.
+            $\apply{\psi}{x}=(\apply{\psi}{x}*_{B}\apply{j_0}{\ringPower{A}{r}{m}})*_{B}v=
+                (y*_{B}\apply{j_0}{\ringPower{A}{r}{m}})*_{B}v=y$ by
+                \auto{ring_mul_associative,ring_mul_one_right,ring_hom_apply_type,ring_power_type}.
+            Follows with witness $x$ by \auto.
+        \end{subproof}
+        $\psi\in\surj{\carrier[\LocAway{A}{r}]}{\carrier[B]}$ by \auto{surj,ring_hom_type}.
+        Follows by \obv{bijections}.
+    \end{subproof}
+    $\psi$ is a ring isomorphism from $\LocAway{A}{r}$ to $B$ by \obv{ring_isomorphism}.
+    Show that for every $k\in\naturals$ we have for every $a\in\apply{\grPart[G]}{\naturalMul{k}{d}}$ we have
+        $\apply{\psi}{\apply{\LocMap{A}{S_r}}{\LocMk{S}{S_f}{a}{\ringPower{S}{f}{k}}}}=
+            \LocMk{S}{S_h}{a*_{S}\ringPower{S}{g}{k}}{\ringPower{S}{h}{k}}$.
+    \begin{subproof}
+        Fix $k\in\naturals$.
+        Fix $a\in\apply{\grPart[G]}{\naturalMul{k}{d}}$.
+        $a\in\carrier[S]$ by \auto{graded_ring_power_homog,omega_empty,natural_multiplication_closed}.
+        Let $x=\LocMk{S}{S_f}{a}{\ringPower{S}{f}{k}}$.
+        $x\in\carrier[A]$ by \auto{proj_deg_zero_carrier,loc_away,loc_mk_in_carrier,ring_powers_set_iff}.
+        $\apply{\psi}{\apply{\LocMap{A}{S_r}}{x}}=\apply{j_0}{x}=\apply{j}{x}$ by
+            \auto{circ_apply,ring_hom_type,loc_map_is_ring_hom,loc_away,funs_is_function,funs_elim,funs_ran,restrl_apply}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Cross-chart fraction identity for Proj overlap isomorphisms]\label{proj_overlap_ring_iso_cross_formula}
+    Suppose $G$ is a graded commutative ring.
+    Let $d,d_0,e,k\in\naturals$.
+    Suppose $d=\suc{d_0}$ and $e\neq 0$.
+    Let $f\in\apply{\grPart[G]}{d}$ and $g\in\apply{\grPart[G]}{e}$.
+    Let $b\in\apply{\grPart[G]}{\naturalMul{k}{e}}$.
+    Let $S=\grRing[G]$ and $A=\ProjDegZeroRing{G}{d}{f}$.
+    Let $C=\ProjDegZeroRing{G}{e}{g}$.
+    Let $r_1=\ProjDegZeroRatio{G}{d}{f}{e}{g}$ and $r_2=\ProjDegZeroRatio{G}{e}{g}{d}{f}$.
+    Let $L_1=\LocAway{A}{r_1}$ and $L_2=\LocAway{C}{r_2}$.
+    Let $\alpha=\converse{\ProjOverlapRingIso{G}{d}{f}{e}{g}}\circ\ProjOverlapRingIso{G}{e}{g}{d}{f}$.
+    Then
+    \begin{enumerate}
+        \item $b*_{S}\ringPower{S}{g}{\naturalMul{k}{d_0}}\in\apply{\grPart[G]}{\naturalMul{\naturalMul{k}{e}}{d}}$
+        \item $\LocMk{S}{\RingPowersSet{S}{f}}{b*_{S}\ringPower{S}{g}{\naturalMul{k}{d_0}}}{
+            \ringPower{S}{f}{\naturalMul{k}{e}}}\in\carrier[A]$
+        \item $\apply{\LocMap{A}{\RingPowersSet{A}{r_1}}}{\ringPower{A}{r_1}{k}}*_{L_1}
+            \apply{\alpha}{\apply{\LocMap{C}{\RingPowersSet{C}{r_2}}}{\LocMk{S}{\RingPowersSet{S}{g}}{b}{\ringPower{S}{g}{k}}}}=
+            \apply{\LocMap{A}{\RingPowersSet{A}{r_1}}}{\LocMk{S}{\RingPowersSet{S}{f}}{
+                b*_{S}\ringPower{S}{g}{\naturalMul{k}{d_0}}}{\ringPower{S}{f}{\naturalMul{k}{e}}}}$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Let $h=f*_{S}g$.
+    $S$ is a commutative ring and $S$ is a ring and $f\in\carrier[S]$ and $g\in\carrier[S]$ and
+        $b\in\carrier[S]$ and $h\in\carrier[S]$ and $d\neq 0$ and
+        $g*_{S}f=h$ and $e+d=d+e$ by
+        \auto{graded_ring_is_comm,commutative_ring_is_ring,graded_ring_power_homog,omega_empty,
+            natural_multiplication_closed,ring_mul_type,commutative_ring_mul_commutative,
+            natural_addition_commutative,suc_neq_emptyset}.
+    Let $B=\ProjDegZeroRing{G}{d+e}{h}$.
+    $A$ is a commutative ring and $C$ is a commutative ring and $B$ is a commutative ring and
+        $r_1\in\carrier[A]$ and $r_2\in\carrier[C]$ and
+        $A$ is a ring and $C$ is a ring and $B$ is a ring by
+        \auto{proj_deg_zero_ring_is_commutative_ring,graded_ring_mul_closed,num_addition_on_naturals,
+            commutative_ring_is_ring}.
+    Let $\psi_1=\ProjOverlapRingIso{G}{d}{f}{e}{g}$ and $\psi_2=\ProjOverlapRingIso{G}{e}{g}{d}{f}$.
+    $\psi_1$ is a ring isomorphism from $L_1$ to $B$ and $\psi_2$ is a ring isomorphism from $L_2$ to $B$ by
+        \auto{proj_deg_zero_overlap_iso}.
+    $L_1$ is a commutative ring and $L_2$ is a commutative ring and $L_1$ is a ring and $L_2$ is a ring by
+        \auto{loc_away,powers_set_is_multiplicative_subset,localization_is_commutative_ring,commutative_ring_is_ring}.
+    $\naturalMul{k}{e}+\naturalMul{\naturalMul{k}{d_0}}{e}=\naturalMul{\naturalMul{k}{e}}{d}$ by
+        \auto{natural_multiplication_successor_right,natural_multiplication_distributive_left,
+            natural_multiplication_associative,natural_multiplication_commutative,
+            natural_multiplication_closed,natural_addition_commutative,num_addition_on_naturals}.
+    $b*_{S}\ringPower{S}{g}{\naturalMul{k}{d_0}}\in\apply{\grPart[G]}{\naturalMul{\naturalMul{k}{e}}{d}}$ by
+        \auto{graded_ring_power_homog,graded_ring_mul_closed,natural_multiplication_closed}.
+    Let $S_f=\RingPowersSet{S}{f}$ and $S_g=\RingPowersSet{S}{g}$.
+    Let $S_h=\RingPowersSet{S}{h}$.
+    Let $x=\LocMk{S}{S_f}{b*_{S}\ringPower{S}{g}{\naturalMul{k}{d_0}}}{\ringPower{S}{f}{\naturalMul{k}{e}}}$ and
+        $y=\LocMk{S}{S_g}{b}{\ringPower{S}{g}{k}}$.
+    $x\in\carrier[A]$ and $y\in\carrier[C]$ by
+        \auto{proj_deg_zero_ring_is_commutative_ring,proj_deg_zero_carrier,loc_away,loc_mk_in_carrier,
+            powers_set_is_multiplicative_subset,ring_mul_type,ring_power_type,ring_powers_set_iff,
+            natural_multiplication_closed}.
+    $\apply{\psi_1}{\apply{\LocMap{A}{\RingPowersSet{A}{r_1}}}{r_1}}=
+        \LocMk{S}{S_h}{\ringPower{S}{g}{d+e}}{\ringPower{S}{h}{e}}$ by
+        \auto{proj_deg_zero_overlap_iso,proj_deg_zero_ratio,graded_ring_power_homog,
+            natural_multiplication_commutative,ring_power_addition,ring_power_type}.
+    Show that $\apply{\psi_1}{\apply{\LocMap{A}{\RingPowersSet{A}{r_1}}}{\ringPower{A}{r_1}{k}}}=
+        \LocMk{S}{S_h}{\ringPower{S}{g}{\naturalMul{k}{d}+\naturalMul{k}{e}}}{\ringPower{S}{h}{\naturalMul{k}{e}}}$.
+    \begin{subproof}
+        Let $K=\{m\in\naturals\mid
+            \apply{\psi_1}{\apply{\LocMap{A}{\RingPowersSet{A}{r_1}}}{\ringPower{A}{r_1}{m}}}=
+            \LocMk{S}{S_h}{\ringPower{S}{g}{\naturalMul{m}{d}+\naturalMul{m}{e}}}{\ringPower{S}{h}{\naturalMul{m}{e}}}\}$.
+        $0\in K$ by
+            \auto{omega_empty,ring_power_zero,natural_multiplication_zero_left,num_addition_zero_left,
+                ring_isomorphism_is_hom,loc_away,powers_set_is_multiplicative_subset,loc_map_is_ring_hom,
+                ring_hom_one,proj_deg_zero_ring,induced_subring_agreement,proj_deg_zero_ring_is_commutative_ring,
+                loc_mk_one,multiplicative_subset_one,graded_ring_mul_closed,num_addition_on_naturals}.
+        Show that for every $m\in K$ we have $\suc{m}\in K$.
+        \begin{subproof}
+            Fix $m\in K$.
+            $m\in\naturals$ and $\suc{m}\in\naturals$ and $\naturalMul{m}{d}\in\naturals$ and
+                $\naturalMul{m}{e}\in\naturals$ and
+                $(\naturalMul{m}{d}+\naturalMul{m}{e})+(d+e)=\naturalMul{\suc{m}}{d}+\naturalMul{\suc{m}}{e}$ and
+                $\naturalMul{m}{e}+e=\naturalMul{\suc{m}}{e}$ by
+                \auto{omega_successor,natural_multiplication_closed,natural_multiplication_successor_left,
+                    natural_addition_associative,natural_addition_commutative,num_addition_on_naturals}.
+            Let $p_m=\apply{\psi_1}{\apply{\LocMap{A}{\RingPowersSet{A}{r_1}}}{\ringPower{A}{r_1}{m}}}$ and
+                $p_r=\apply{\psi_1}{\apply{\LocMap{A}{\RingPowersSet{A}{r_1}}}{r_1}}$.
+            $p_m\in\carrier[B]$ and $p_r\in\carrier[B]$ by
+                \auto{ring_power_type,ring_isomorphism_is_hom,loc_away,powers_set_is_multiplicative_subset,
+                    loc_map_is_ring_hom,ring_hom_apply_type}.
+            $\apply{\psi_1}{\apply{\LocMap{A}{\RingPowersSet{A}{r_1}}}{\ringPower{A}{r_1}{\suc{m}}}}=p_m*_{B}p_r$ by
+                \auto{ring_power_successor,ring_power_type,ring_isomorphism_is_hom,loc_away,
+                    powers_set_is_multiplicative_subset,loc_map_is_ring_hom,ring_hom_mul,ring_hom_apply_type}.
+            $p_m*_{B}p_r=p_m*_{\LocAway{S}{h}}p_r$ by
+                \auto{proj_deg_zero_ring,induced_subring_agreement,proj_deg_zero_ring_is_commutative_ring,
+                    graded_ring_mul_closed,num_addition_on_naturals}.
+            $p_m*_{\LocAway{S}{h}}p_r=
+                \LocMk{S}{S_h}{\ringPower{S}{g}{\naturalMul{m}{d}+\naturalMul{m}{e}}*_{S}\ringPower{S}{g}{d+e}}{
+                    \ringPower{S}{h}{\naturalMul{m}{e}}*_{S}\ringPower{S}{h}{e}}$ by
+                \auto{loc_away,powers_set_is_multiplicative_subset,loc_mk_mul,ring_power_type,ring_powers_set_iff,
+                    num_addition_on_naturals}.
+            Follows by \auto{ring_power_addition,num_addition_on_naturals}.
+        \end{subproof}
+        $K$ is an inductive set by \obv{inductive_set}.
+        Follows by \obv{omega_minimal}.
+    \end{subproof}
+    $\apply{\psi_1}{\apply{\LocMap{A}{\RingPowersSet{A}{r_1}}}{x}}=
+        \LocMk{S}{S_h}{b*_{S}\ringPower{S}{g}{\naturalMul{k}{d_0}+\naturalMul{k}{e}}}{\ringPower{S}{h}{\naturalMul{k}{e}}}$ by
+        \auto{proj_deg_zero_overlap_iso,ring_power_addition,ring_power_type,ring_mul_associative,
+            natural_multiplication_closed}.
+    $\apply{\psi_2}{\apply{\LocMap{C}{\RingPowersSet{C}{r_2}}}{y}}=
+        \LocMk{S}{S_h}{b*_{S}\ringPower{S}{f}{k}}{\ringPower{S}{h}{k}}$ by
+        \auto{proj_deg_zero_overlap_iso}.
+    $\ringPower{S}{h}{k}=\ringPower{S}{f}{k}*_{S}\ringPower{S}{g}{k}$ and
+        $\naturalMul{k}{d}+\naturalMul{k}{e}=k+(\naturalMul{k}{d_0}+\naturalMul{k}{e})$ by
+        \auto{ring_power_of_commuting_product,commutative_ring_mul_commutative,
+            natural_multiplication_successor_right,natural_addition_associative,
+            natural_addition_commutative,natural_multiplication_closed,num_addition_on_naturals}.
+    Let $q_1=\apply{\psi_1}{\apply{\LocMap{A}{\RingPowersSet{A}{r_1}}}{\ringPower{A}{r_1}{k}}}$ and
+        $q_2=\apply{\psi_2}{\apply{\LocMap{C}{\RingPowersSet{C}{r_2}}}{y}}$.
+    $q_1\in\carrier[B]$ and $q_2\in\carrier[B]$ by
+        \auto{ring_isomorphism_is_hom,loc_away,powers_set_is_multiplicative_subset,loc_map_is_ring_hom,
+            ring_hom_apply_type,ring_power_type}.
+    $q_1*_{B}q_2=q_1*_{\LocAway{S}{h}}q_2$ by
+        \auto{proj_deg_zero_ring,induced_subring_agreement,proj_deg_zero_ring_is_commutative_ring,
+            graded_ring_mul_closed,num_addition_on_naturals}.
+    $q_1*_{\LocAway{S}{h}}q_2=
+        \LocMk{S}{S_h}{\ringPower{S}{g}{\naturalMul{k}{d}+\naturalMul{k}{e}}*_{S}(b*_{S}\ringPower{S}{f}{k})}{
+            \ringPower{S}{h}{\naturalMul{k}{e}}*_{S}\ringPower{S}{h}{k}}$ by
+        \auto{loc_away,powers_set_is_multiplicative_subset,loc_mk_mul,ring_power_type,ring_powers_set_iff,
+            ring_mul_type,natural_multiplication_closed,num_addition_on_naturals}.
+    $\ringPower{S}{g}{\naturalMul{k}{d}+\naturalMul{k}{e}}=
+        \ringPower{S}{g}{k}*_{S}\ringPower{S}{g}{\naturalMul{k}{d_0}+\naturalMul{k}{e}}$ by
+        \auto{ring_power_addition,natural_multiplication_closed,num_addition_on_naturals}.
+    $\ringPower{S}{g}{\naturalMul{k}{d}+\naturalMul{k}{e}}*_{S}(b*_{S}\ringPower{S}{f}{k})=
+        \ringPower{S}{h}{k}*_{S}(b*_{S}\ringPower{S}{g}{\naturalMul{k}{d_0}+\naturalMul{k}{e}})$ and
+        $\ringPower{S}{h}{\naturalMul{k}{e}}*_{S}\ringPower{S}{h}{k}=
+        \ringPower{S}{h}{k}*_{S}\ringPower{S}{h}{\naturalMul{k}{e}}$ by
+        \auto{ring_power_type,ring_mul_type,ring_mul_associative,commutative_ring_mul_commutative,
+            natural_multiplication_closed,num_addition_on_naturals}.
+    $q_1*_{B}q_2=\apply{\psi_1}{\apply{\LocMap{A}{\RingPowersSet{A}{r_1}}}{x}}$ by
+        \auto{loc_mk_cancel,powers_set_is_multiplicative_subset,ring_power_type,ring_mul_type,ring_powers_set_iff,
+            natural_multiplication_closed,num_addition_on_naturals}.
+    Let $z_1=\apply{\LocMap{A}{\RingPowersSet{A}{r_1}}}{\ringPower{A}{r_1}{k}}*_{L_1}
+        \apply{\alpha}{\apply{\LocMap{C}{\RingPowersSet{C}{r_2}}}{y}}$ and
+        $z_2=\apply{\LocMap{A}{\RingPowersSet{A}{r_1}}}{x}$.
+    $\alpha$ is a ring isomorphism from $L_2$ to $L_1$ and $\psi_1\circ\alpha=\psi_2$ by
+        \auto{ring_isomorphism_converse,ring_isomorphism_composition,ring_isomorphism_circ_converse,
+            ring_isomorphism_is_hom,ring_hom_type,circ_assoc,funs_identity_circ_left}.
+    $\apply{\LocMap{C}{\RingPowersSet{C}{r_2}}}{y}\in\carrier[L_2]$ and
+        $\apply{\alpha}{\apply{\LocMap{C}{\RingPowersSet{C}{r_2}}}{y}}\in\carrier[L_1]$ and
+        $\apply{\psi_1}{\apply{\alpha}{\apply{\LocMap{C}{\RingPowersSet{C}{r_2}}}{y}}}=
+        \apply{\psi_2}{\apply{\LocMap{C}{\RingPowersSet{C}{r_2}}}{y}}$ by
+        \auto{ring_isomorphism_is_hom,ring_hom_type,ring_hom_apply_type,loc_away,
+            powers_set_is_multiplicative_subset,loc_map_is_ring_hom,
+            circ_apply,funs_is_function,funs_elim,funs_ran}.
+    $z_1\in\carrier[L_1]$ and $z_2\in\carrier[L_1]$ and $\apply{\psi_1}{z_1}=\apply{\psi_1}{z_2}$ by
+        \auto{ring_isomorphism_is_hom,ring_hom_mul,ring_hom_apply_type,ring_mul_type,
+            loc_away,powers_set_is_multiplicative_subset,loc_map_is_ring_hom,ring_power_type}.
+    $\psi_1\in\bijections{\carrier[L_1]}{\carrier[B]}$ and $\psi_1$ is injective by
+        \obv{ring_isomorphism_is_bijection,bijections}.
+    $z_1=z_2$ by \auto{injective_function,bijections,surj,funs_is_function,funs_elim,function_apply_iff}.
+    Follows by \auto.
+\end{proof}

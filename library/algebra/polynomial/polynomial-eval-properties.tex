@@ -1,0 +1,314 @@
+\import{algebra/polynomial/polynomial-eval.tex}
+\import{algebra/ring/power.tex}
+\import{algebra/ring/finite.tex}
+\import{algebra/ring.tex}
+\import{set/cons.tex}
+\import{set/finite.tex}
+\import{set/logical-graph.tex}
+\import{set/support.tex}
+\import{nat.tex}
+\import{algebra/ring/homomorphism.tex}
+\import{algebra/polynomial/polynomial-monomial.tex}
+\import{set/finitely-supported-function.tex}
+\import{algebra/polynomial/polynomial-neg.tex}
+\import{function.tex}
+\import{algebra/ring/finite-mul.tex}
+\import{algebra/ring/mul-propositions.tex}
+\import{algebra/polynomial/polynomial-scale.tex}
+
+\section{Polynomial eval properties}
+
+\subsection{Evaluation at zero}
+
+Evaluating a polynomial at the zero of the coefficient ring leaves only the
+constant coefficient.  The zero-exponent term is the constant graph at
+$\emptyset$, while every positive exponent is a positive power of zero and
+therefore contributes the zero coefficient value.  The finite sum is isolated
+on the enlarged finite set consisting of the support together with
+$\emptyset$; no convolution is expanded and no commutativity of the
+coefficient ring is used.
+
+\begin{theorem}\label{polynomial_eval_at_zero}
+    Let $R$ be a ring and $A=\carrier[R]$.
+    Let $z=\ringZero[R]$ and
+        $f\in\funs{\naturals}{A}$.
+    Suppose $\supportOn{\naturals}{f}{z}$ is finite.
+    Then
+        $\polynomialEval{R}{f}{z}
+            =\apply{f}{0}$.
+\end{theorem}
+\begin{proof}
+    Let $S=\cons{\emptyset}{\supportOn{\naturals}{f}{z}}$.
+    $z\in A$ by \auto{ring_zero_type}.
+    $\supportOn{\naturals}{f}{z}$ is finite by assumption.
+    Hence $S$ is finite by \auto{finite_cons}.
+    $\supportOn{\naturals}{f}{z}\subseteq\naturals$ by
+        \auto{support_on_subseteq}.
+    $0\in\naturals$ by notion.
+    Hence $S\subseteq\naturals$ by
+        \auto{cons_subseteq_intro}.
+    $\supportOn{\naturals}{f}{z}\subseteq S$ by
+        \obv{subseteq_cons_self}.
+    $\emptyset\in S$ by \auto{cons_iff}.
+    Let
+        $H=\graphOnDomainOp{S}{i}{\ringMul[R](\apply{f}{i},
+                \ringPower{R}{z}{i})}$.
+    $H\in\funs{S}{A}$ by
+        \auto{polynomial_eval_summand_type_on}.
+    $\polynomialEval{R}{f}{z}
+        =\finiteSum{\AdditiveGroup{R}}{S}{H}$ by
+        \auto{polynomial_eval_on_finite_superset}.
+    Show that for every $j\in S\setminus\{\emptyset\}$ we have
+        $\apply{H}{j}=z$.
+    \begin{subproof}
+        Fix $j\in S\setminus\{\emptyset\}$.
+        $j\in S$ and $j\neq\emptyset$ by \auto{setminus,singleton_iff}.
+        $j\in\naturals$ by \auto{subseteq}.
+        $\ringPower{R}{z}{j}=z$ by
+            \auto{ring_power_of_zero_positive}.
+        $\apply{f}{j}\in A$ by \auto{funs_type_apply}.
+        $\apply{H}{j}
+            =\ringMul[R](\apply{f}{j},\ringPower{R}{z}{j})$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{ring_mul_zero_right}.
+    \end{subproof}
+    $\ringPower{R}{z}{0}=\ringOne[R]$ by
+        \auto{ring_power_zero}.
+    $\apply{f}{0}\in A$ by \auto{funs_type_apply}.
+    $\apply{H}{0}
+        =\ringMul[R](\apply{f}{0},
+            \ringPower{R}{z}{0})$ by
+        \auto{logical_graph_on_domain_apply}.
+    Hence $\apply{H}{0}=\apply{f}{0}$ by
+        \auto{ring_mul_one_right}.
+    $\finiteSum{\AdditiveGroup{R}}{S}{H}
+        =\apply{H}{0}$ by
+        \auto{ring_finite_sum_single}.
+    Hence $\polynomialEval{R}{f}{z}
+        =\apply{f}{0}$ by \auto.
+    Follows.
+\end{proof}
+
+\subsection{Transporting polynomial evaluation along a ring homomorphism}
+
+Applying a unital ring homomorphism to the original coefficient graph
+can shrink its support. Evaluating the resulting graph over the old
+finite support, with zero padding, proves the evaluation identity
+without requiring injectivity or commutativity of multiplication.
+
+\begin{theorem}\label{polynomial_eval_ring_hom}
+    Let $R,S$ be rings.
+    Suppose $h$ is a ring homomorphism from $R$ to $S$.
+    Let $f\in\funs{\naturals}{\carrier[R]}$ and $x\in\carrier[R]$.
+    Let $P=\supportOn{\naturals}{f}{\ringZero[R]}$.
+    Suppose $P$ is finite.
+    Let $g=h\circ f$.
+    Then $g\in\funs{\naturals}{\carrier[S]}$ and
+        $\supportOn{\naturals}{g}{\ringZero[S]}\subseteq P$ and
+        $h(\polynomialEval{R}{f}{x})=\polynomialEval{S}{g}{h(x)}$.
+\end{theorem}
+\begin{proof}
+    $h\in\funs{\carrier[R]}{\carrier[S]}$ by \auto{ring_hom_type}.
+    $g\in\funs{\naturals}{\carrier[S]}$ by \auto{funs_circ}.
+    $h(x)\in\carrier[S]$ by \auto{funs_type_apply}.
+    $h(\ringZero[R])=\ringZero[S]$ by \auto{ring_hom_zero}.
+    $h$ is a function and $f$ is a function and
+        $\dom{h}=\carrier[R]$ and $\dom{f}=\naturals$ by \auto{funs_is_function,funs}.
+    $\ran{f}\subseteq\carrier[R]$ by \auto{funs_ran}.
+    $h$ is composable with $f$ by \auto{funs_ran,funs}.
+    For every $i\in\naturals$ we have $g(i)=h(f(i))$ by \auto{circ_apply}.
+    Show that for every $i\in\supportOn{\naturals}{g}{\ringZero[S]}$ we have $i\in P$.
+    \begin{subproof}
+        Fix $i\in\supportOn{\naturals}{g}{\ringZero[S]}$.
+        $i\in\naturals$ and $g(i)\neq\ringZero[S]$ by \auto{support_on_iff}.
+        $f(i)\neq\ringZero[R]$ by \auto.
+        Follows by \auto{support_on_iff}.
+    \end{subproof}
+    $\supportOn{\naturals}{g}{\ringZero[S]}\subseteq P$ by \auto{subseteq}.
+    $P\subseteq\naturals$ by \auto{support_on_subseteq}.
+    Let $u=\graphOnDomainOp{P}{i}{\ringMul[R](\apply{f}{i},\ringPower{R}{x}{i})}$.
+    Let $v=\graphOnDomainOp{P}{i}{\ringMul[S](\apply{g}{i},\ringPower{S}{h(x)}{i})}$.
+    $u\in\funs{P}{\carrier[R]}$ and $v\in\funs{P}{\carrier[S]}$ by
+        \auto{polynomial_eval_summand_type_on}.
+    $\polynomialEval{R}{f}{x}=\finiteSum{\AdditiveGroup{R}}{P}{u}$ by \auto{polynomial_eval}.
+    $\polynomialEval{S}{g}{h(x)}=\finiteSum{\AdditiveGroup{S}}{P}{v}$ by
+        \auto{polynomial_eval_on_finite_superset}.
+    $h\circ u\in\funs{P}{\carrier[S]}$ by \auto{funs_circ}.
+    $u$ is a function and $\dom{u}=P$ by \auto{funs_is_function,funs}.
+    $\ran{u}\subseteq\carrier[R]$ by \auto{funs_ran}.
+    $h$ is composable with $u$ by \auto{funs_ran,funs}.
+    Show that for every $i\in P$ we have $\apply{h\circ u}{i}=v(i)$.
+    \begin{subproof}
+        Fix $i\in P$.
+        $i\in\naturals$ by \auto{subseteq}.
+        $f(i)\in\carrier[R]$ by \auto{funs_type_apply}.
+        $\ringPower{R}{x}{i}\in\carrier[R]$ by \auto{ring_power_type}.
+        $u(i)=\ringMul[R](f(i),\ringPower{R}{x}{i})$ by \auto{logical_graph_on_domain_apply}.
+        $v(i)=\ringMul[S](g(i),\ringPower{S}{h(x)}{i})$ by \auto{logical_graph_on_domain_apply}.
+        $\apply{h\circ u}{i}=h(u(i))$ by \auto{circ_apply}.
+        $h(u(i))=\ringMul[S](h(f(i)),h(\ringPower{R}{x}{i}))$ by \auto{ring_hom_mul}.
+        $h(\ringPower{R}{x}{i})=\ringPower{S}{h(x)}{i}$ by \auto{ring_hom_preserves_power}.
+        Follows by \auto.
+    \end{subproof}
+    $h\circ u=v$ by \auto{typed_functions_equal_from_agreement}.
+    Let $G=\AdditiveGroup{R}$ and $H=\AdditiveGroup{S}$.
+    $h$ is a monoid homomorphism from $G$ to $H$ by
+        \auto{ring_hom_is_additive_group_hom,group_hom_is_monoid_hom}.
+    $u\in\funs{P}{\carrier[G]}$ by \auto{additive_group_fields}.
+    For every $a,b\in\carrier[G]$ we have $\mul[G](a,b)=\mul[G](b,a)$ by
+        \auto{additive_group_is_exact_commutative_group,commutative_group_commutative}.
+    For every $a,b\in\carrier[H]$ we have $\mul[H](a,b)=\mul[H](b,a)$ by
+        \auto{additive_group_is_exact_commutative_group,commutative_group_commutative}.
+    $h(\finiteFold{G}{P}{u})=\finiteFold{H}{P}{h\circ u}$ by \auto{monoid_hom_preserves_finite_fold}.
+    Follows by \auto{finite_sum}.
+\end{proof}
+
+\subsection{Evaluation of a monomial}
+
+The support of a monomial is contained in its exponent singleton for
+every coefficient. Evaluate on this singleton. Its sole summand is the
+coefficient multiplied on the right by the corresponding power.
+
+\begin{theorem}\label{polynomial_eval_monomial}
+    Let $R$ be a ring.
+    Let $n\in \naturals$ and $c,x\in \carrier[R]$.
+    Then
+        $\polynomialEval{R}{\pointMass{\naturals}{\carrier[R]}{\ringZero[R]}{n}{c}}{x}
+            =\ringMul[R](c,\ringPower{R}{x}{n})$.
+\end{theorem}
+\begin{proof}
+    Let $A=\carrier[R]$.
+    Let $z=\ringZero[R]$.
+    Let $I=\naturals$.
+    Let $f=\pointMass{I}{A}{z}{n}{c}$.
+    $f\in\funs{I}{A}$ by \auto{polynomial_monomial_type,singleton_is_finite,singleton_iff,singleton_subset_intro}.
+    Let $S=\{n\}$.
+    $S$ is finite and
+        $n\in S$ and
+        $S\subseteq I$ by \auto{polynomial_monomial_type,singleton_is_finite,singleton_iff,singleton_subset_intro}.
+    For every $i\in\supportOn{I}{f}{z}$ we have $i\in I$ and $f(i)\neq z$ by \auto{support_on_iff}.
+    For every $i\in I$ such that $i\neq n$ we have $f(i)=z$ by \auto{polynomial_monomial_other}.
+    $\supportOn{I}{f}{z}\subseteq S$ by \auto{subseteq,singleton_iff}.
+    Let $H=\graphOnDomainOp{S}{i}{\ringMul[R](f(i),\ringPower{R}{x}{i})}$.
+    $H\in\funs{S}{A}$ and $\polynomialEval{R}{f}{x}=\finiteSum{\AdditiveGroup{R}}{S}{H}$ by
+        \auto{polynomial_eval_summand_type_on,polynomial_eval_on_finite_superset}.
+    For every $j\in S\setminus\{n\}$ we have $H(j)=z$ by \auto{setminus}.
+    $\finiteSum{\AdditiveGroup{R}}{S}{H}=H(n)$ by \auto{ring_finite_sum_single}.
+    $H(n)=\ringMul[R](f(n),\ringPower{R}{x}{n})$ and $f(n)=c$ by \auto{logical_graph_on_domain_apply,polynomial_monomial_apply}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{Evaluation of a negated polynomial family}
+
+Negating a coefficient family pointwise commutes with evaluation.  The proof
+is the general ring argument: the pointwise sum of a family with its negative
+is the zero family, evaluation is additive, and the additive inverse in a ring
+is unique.  No special complex structure is used.
+
+\begin{theorem}\label{polynomial_eval_neg}
+    Let $R$ be a ring, $A=\carrier[R]$, $z=\ringZero[R]$, and $I=\naturals$.
+    Suppose $f\in\funs{I}{A}$ and $\supportOn{I}{f}{z}$ is finite.
+    Let $x\in A$ and $h=\ringNeg[R]\circ f$.
+    Then
+        $\polynomialEval{R}{h}{x}
+            =\ringNeg[R](\polynomialEval{R}{f}{x})$.
+\end{theorem}
+\begin{proof}
+    $h\in\funs{I}{A}$ and
+        $\supportOn{I}{h}{z}$ is finite by
+        \auto{polynomial_neg_finitely_supported,
+            finitely_supported_functions_iff}.
+    $\supportPointwiseBinary{I}{\ringAdd[R]}{f}{h}
+        =I\times\{z\}$ by \auto{polynomial_add_neg}.
+    $\polynomialEval{R}{
+        \supportPointwiseBinary{I}{\ringAdd[R]}{f}{h}}{x}=z$ by
+        \auto{polynomial_eval_zero}.
+    $\polynomialEval{R}{
+            \supportPointwiseBinary{I}{\ringAdd[R]}{f}{h}}{x}
+        =\ringAdd[R](\polynomialEval{R}{f}{x},
+            \polynomialEval{R}{h}{x})$ by
+        \auto{polynomial_eval_add}.
+    Hence
+        $\ringAdd[R](\polynomialEval{R}{f}{x},
+            \polynomialEval{R}{h}{x})=z$ by \auto.
+    $\polynomialEval{R}{f}{x}\in A$ and
+        $\polynomialEval{R}{h}{x}\in A$ by
+        \auto{polynomial_eval_type}.
+    Follows by \auto{ring_neg_unique}.
+\end{proof}
+
+\subsection{Evaluation is compatible with scalar multiplication}
+
+Scaling a coefficient family by a ring element multiplies the value of the
+evaluation at every ring element by that scalar. Both evaluations are written
+over the support of the original family. Associativity then identifies the
+scaled summands, and left multiplication distributes over their finite sum.
+
+\begin{lemma}\label{polynomial_eval_scale}
+    Let $R$ be a ring.
+    Let $A=\carrier[R]$.
+    Let $c\in A$.
+    Let $f\in\funs{\naturals}{A}$.
+    Suppose $\supportOn{\naturals}{f}{\ringZero[R]}$ is finite.
+    Let $x\in A$.
+    Then
+        $\polynomialEval{R}
+            {\supportPointwiseBinary{\naturals}{\ringMul[R]}
+                {\naturals\times\{c\}}{f}}{x}
+            =\ringMul[R](c,\polynomialEval{R}{f}{x})$.
+\end{lemma}
+\begin{proof}
+    Let $z=\ringZero[R]$.
+    Let $s=\supportPointwiseBinary{\naturals}{\ringMul[R]}
+        {\naturals\times\{c\}}{f}$.
+    Let $S_f=\supportOn{\naturals}{f}{z}$.
+    Let $S_s=\supportOn{\naturals}{s}{z}$.
+    $z\in A$ by \auto{ring_zero_type}.
+    $\ringMul[R]\in\funs{A\times A}{A}$ by \auto{ring_mul_is_funs}.
+    $\naturals\times\{c\}\in\funs{\naturals}{A}$ by
+        \auto{polynomial_scale_const_type}.
+    $s\in\funs{\naturals}{A}$ by \auto{support_pointwise_binary_type}.
+    Show that $S_s\subseteq S_f$.
+    \begin{subproof}
+        Show that for every $i\in S_s$ we have $i\in S_f$.
+        \begin{subproof}
+            Fix $i\in S_s$.
+            $i\in\naturals$ and $\apply{s}{i}\neq z$ by
+                \obv{support_on_iff}.
+            $\apply{s}{i}=\ringMul[R](c,\apply{f}{i})$ by
+                \auto{polynomial_scale_apply}.
+            Suppose not.
+            Hence $\apply{f}{i}=z$ by \auto{support_on_iff}.
+            $\ringMul[R](c,z)=z$ by \auto{ring_mul_zero_right}.
+            Contradiction.
+        \end{subproof}
+        Follows by \obv{subseteq}.
+    \end{subproof}
+    $S_s$ is finite by \auto{subseteq_finite_is_finite}.
+    $S_f\subseteq\naturals$ by \auto{support_on_subseteq}.
+    Let $P=\graphOnDomainOp{S_f}{i}{\ringMul[R](\apply{f}{i},\ringPower{R}{x}{i})}$.
+    Let $H=\graphOnDomainOp{S_f}{i}{\ringMul[R](\apply{s}{i},\ringPower{R}{x}{i})}$.
+    $P,H\in\funs{S_f}{A}$ by \auto{polynomial_eval_summand_type_on}.
+    Show that for every $i\in S_f$ we have
+        $\apply{H}{i}=\ringMul[R](c,\apply{P}{i})$.
+    \begin{subproof}
+        Fix $i\in S_f$.
+        $i\in\naturals$ by \auto{subseteq}.
+        $\apply{f}{i}\in A$ and $\ringPower{R}{x}{i}\in A$ by
+            \auto{funs_type_apply,ring_power_type}.
+        $\apply{s}{i}=\ringMul[R](c,\apply{f}{i})$ by
+            \auto{polynomial_scale_apply}.
+        $\apply{H}{i}=\ringMul[R](\apply{s}{i},\ringPower{R}{x}{i})$ and
+            $\apply{P}{i}=\ringMul[R](\apply{f}{i},\ringPower{R}{x}{i})$ by
+            \auto{logical_graph_on_domain_apply}.
+        Follows by \auto{ring_mul_associative_proposition}.
+    \end{subproof}
+    $\ringMul[R](c,\finiteSum{\AdditiveGroup{R}}{S_f}{P})
+        =\finiteSum{\AdditiveGroup{R}}{S_f}{H}$ by
+        \auto{ring_finite_sum_multiply_left_explicit}.
+    $\polynomialEval{R}{s}{x}=\finiteSum{\AdditiveGroup{R}}{S_f}{H}$ by
+        \auto{polynomial_eval_on_finite_superset}.
+    $\polynomialEval{R}{f}{x}=\finiteSum{\AdditiveGroup{R}}{S_f}{P}$ by
+        \auto{polynomial_eval}.
+    Follows by \auto.
+\end{proof}

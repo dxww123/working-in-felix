@@ -1,0 +1,2116 @@
+\import{algebraic-geometry/cohomology/o-module-sheafification.tex}
+\import{category/abelian/ab-mod-categories.tex}
+\import{algebra/module/basic/module-quotient-descent.tex}
+
+\section{Morphisms, products, kernels and cokernels of sheaves of modules}
+
+Addition of morphisms is defined on sections, as are finite products
+and kernels. For a cokernel we first take the quotient on each open
+set and then sheafify. Sheafification preserves stalks, so taking
+a stalk recovers the corresponding quotient of modules.
+
+\subsection{Morphism operations, Hom-groups, and stalk functoriality}
+
+\begin{definition}[Identity morphism of a module presheaf]\label{o_module_id}
+    % @doc identity morphism `id_F : F -> F` of an `𝒪_X`-module presheaf
+    % @render \mathrm{id}_{#2}
+    % @hide X
+    $\OModuleId{X}{F}=
+        \graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{\identity{\carrier[\SheafSec{F}{U}]}}$.
+\end{definition}
+
+\begin{definition}[Composition of module presheaf morphisms]\label{o_module_comp}
+    % @doc sectionwise composition `g \circ f` of `𝒪_X`-module presheaf morphisms
+    % @render (#2\binary{∘}#3)
+    % @hide X
+    $\OModuleComp{X}{g}{f}=
+        \graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{\apply{g}{U}\circ\apply{f}{U}}$.
+\end{definition}
+
+\begin{definition}[Zero morphism of module presheaves]\label{o_module_zero_hom}
+    % @doc zero morphism `0 : F -> G` of `𝒪_X`-module presheaves
+    % @render 0_{#2,#3}
+    % @hide X
+    $\OModuleZeroHom{X}{F}{G}=
+        \graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{
+            \carrier[\SheafSec{F}{U}]\times\{\vectorZero[\SheafSec{G}{U}]\}}$.
+\end{definition}
+
+\begin{definition}[Pointwise sum of module presheaf morphisms]\label{o_module_add_hom}
+    % @doc sectionwise sum `f + g` of `𝒪_X`-module presheaf morphisms
+    % @render (#4+#5)
+    % @hide X F G
+    $\OModuleAddHom{X}{F}{G}{f}{g}=
+        \graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{\graphOnDomainOp{\carrier[\SheafSec{F}{U}]}{s}{
+                \vectorAdd[\SheafSec{G}{U}](\apply{\apply{f}{U}}{s},\apply{\apply{g}{U}}{s})}}$.
+\end{definition}
+
+\begin{definition}[Pointwise negation of a module presheaf morphism]\label{o_module_neg_hom}
+    % @doc sectionwise negation `-f` of an `𝒪_X`-module presheaf morphism
+    % @render (−#4)
+    % @hide X F G
+    $\OModuleNegHom{X}{F}{G}{f}=
+        \graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{\graphOnDomainOp{\carrier[\SheafSec{F}{U}]}{s}{
+                \vectorNeg[\SheafSec{G}{U}](\apply{\apply{f}{U}}{s})}}$.
+\end{definition}
+
+\begin{theorem}[Identity, composition, zero, addition, and negation of module presheaf morphisms]\label{o_module_hom_ops_laws}
+    Suppose $F$ is a structure module presheaf on $X$ and $G$ is a structure module presheaf on $X$.
+    Let $T=\underlyingSpace[X]$.
+    Then
+    \begin{enumerate}
+        \item $\OModuleId{X}{F}$ is a structure module presheaf morphism from $F$ to $F$ on $X$
+        \item $\OModuleZeroHom{X}{F}{G}$ is a structure module presheaf morphism from $F$ to $G$ on $X$
+        \item for every $U\in\opens[T]$ we have
+            $\apply{\OModuleId{X}{F}}{U}=\identity{\carrier[\SheafSec{F}{U}]}$ and
+            $\apply{\OModuleZeroHom{X}{F}{G}}{U}=\carrier[\SheafSec{F}{U}]\times\{\vectorZero[\SheafSec{G}{U}]\}$
+        \item for every $H$ such that $H$ is a structure module presheaf on $X$ we have
+            for every $f$ such that $f$ is a structure module presheaf morphism from $F$ to $G$ on $X$ we have
+            for every $g$ such that $g$ is a structure module presheaf morphism from $G$ to $H$ on $X$ we have
+               $\OModuleComp{X}{g}{f}$ is a structure module presheaf morphism from $F$ to $H$ on $X$ and
+               for every $U\in\opens[T]$ we have $\apply{\OModuleComp{X}{g}{f}}{U}=\apply{g}{U}\circ\apply{f}{U}$
+        \item for all $f,g$ such that $f$ is a structure module presheaf morphism from $F$ to $G$ on $X$ and $g$ is a structure module presheaf morphism from $F$ to $G$ on $X$ we have
+            \begin{itemize}
+                \item $\OModuleAddHom{X}{F}{G}{f}{g}$ is a structure module presheaf morphism from $F$ to $G$ on $X$
+                \item $\OModuleNegHom{X}{F}{G}{f}$ is a structure module presheaf morphism from $F$ to $G$ on $X$
+                \item for every $U\in\opens[T]$ we have for every $s\in\carrier[\SheafSec{F}{U}]$ we have
+                    $\apply{\apply{\OModuleAddHom{X}{F}{G}{f}{g}}{U}}{s}=
+                        \vectorAdd[\SheafSec{G}{U}](\apply{\apply{f}{U}}{s},\apply{\apply{g}{U}}{s})$ and
+                    $\apply{\apply{\OModuleNegHom{X}{F}{G}{f}}{U}}{s}=
+                        \vectorNeg[\SheafSec{G}{U}](\apply{\apply{f}{U}}{s})$
+            \end{itemize}
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $X$ is a ringed space and $T$ is a topological space by \obv{o_module_presheaf,ringed_space_top}.
+    Show that $\OModuleId{X}{F}$ is a structure module presheaf morphism from $F$ to $F$ on $X$ and
+        for every $U\in\opens[T]$ we have $\apply{\OModuleId{X}{F}}{U}=\identity{\carrier[\SheafSec{F}{U}]}$.
+    \begin{subproof}
+        $\OModuleId{X}{F}$ is a function on $\opens[T]$ and
+            for every $U\in\opens[T]$ we have $\apply{\OModuleId{X}{F}}{U}=\identity{\carrier[\SheafSec{F}{U}]}$ by
+            \auto{o_module_id,logical_graph_on_domain_function,funs_is_function,funs,logical_graph_on_domain_apply}.
+        For every $U\in\opens[T]$ we have
+            $\apply{\OModuleId{X}{F}}{U}$ is a linear map from $\SheafSec{F}{U}$ to $\SheafSec{F}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$ by
+            \auto{o_module_presheaf,identity_linear_map}.
+        For all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+            $\SheafRes{F}{U}{V}\circ\apply{\OModuleId{X}{F}}{U}=\apply{\OModuleId{X}{F}}{V}\circ\SheafRes{F}{U}{V}$ by
+            \auto{o_module_presheaf,funs_identity_circ_left,funs_circ_identity_right}.
+        Follows by \auto{o_module_presheaf_hom}.
+    \end{subproof}
+    Show that $\OModuleZeroHom{X}{F}{G}$ is a structure module presheaf morphism from $F$ to $G$ on $X$ and
+        for every $U\in\opens[T]$ we have
+            $\apply{\OModuleZeroHom{X}{F}{G}}{U}=\carrier[\SheafSec{F}{U}]\times\{\vectorZero[\SheafSec{G}{U}]\}$.
+    \begin{subproof}
+        $\OModuleZeroHom{X}{F}{G}$ is a function on $\opens[T]$ and
+            for every $U\in\opens[T]$ we have
+                $\apply{\OModuleZeroHom{X}{F}{G}}{U}=\carrier[\SheafSec{F}{U}]\times\{\vectorZero[\SheafSec{G}{U}]\}$ by
+            \auto{o_module_zero_hom,logical_graph_on_domain_function,funs_is_function,funs,logical_graph_on_domain_apply}.
+        For every $U\in\opens[T]$ we have
+            $\apply{\OModuleZeroHom{X}{F}{G}}{U}$ is a linear map from $\SheafSec{F}{U}$ to $\SheafSec{G}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$ by
+            \auto{o_module_presheaf,constant_zero_graph_linear_map}.
+        Show that for all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+            $\SheafRes{G}{U}{V}\circ\apply{\OModuleZeroHom{X}{F}{G}}{U}=\apply{\OModuleZeroHom{X}{F}{G}}{V}\circ\SheafRes{F}{U}{V}$.
+        \begin{subproof}
+            Fix $U,V\in\opens[T]$.
+            Assume $V\subseteq U$.
+            $\SheafRes{G}{U}{V}\circ\apply{\OModuleZeroHom{X}{F}{G}}{U}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{V}]}$ and
+                $\apply{\OModuleZeroHom{X}{F}{G}}{V}\circ\SheafRes{F}{U}{V}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{V}]}$ by
+                \auto{o_module_presheaf,linear_map_type,funs_circ}.
+            Show that for every $s\in\carrier[\SheafSec{F}{U}]$ we have
+                $\apply{\SheafRes{G}{U}{V}\circ\apply{\OModuleZeroHom{X}{F}{G}}{U}}{s}=
+                    \apply{\apply{\OModuleZeroHom{X}{F}{G}}{V}\circ\SheafRes{F}{U}{V}}{s}$.
+            \begin{subproof}
+                Fix $s\in\carrier[\SheafSec{F}{U}]$.
+                $\SheafResApply{F}{U}{V}{s}\in\carrier[\SheafSec{F}{V}]$ by \auto{o_module_res_eval}.
+                $\apply{\SheafRes{G}{U}{V}\circ\apply{\OModuleZeroHom{X}{F}{G}}{U}}{s}=
+                    \SheafResApply{G}{U}{V}{\vectorZero[\SheafSec{G}{U}]}=\vectorZero[\SheafSec{G}{V}]$ by
+                    \auto{sheaf_res_apply,circ_apply,constant_graph_application,o_module_presheaf,linear_map_type,
+                        funs_elim,funs_ran,o_module_res_eval}.
+                $\apply{\apply{\OModuleZeroHom{X}{F}{G}}{V}\circ\SheafRes{F}{U}{V}}{s}=\vectorZero[\SheafSec{G}{V}]$ by
+                    \auto{sheaf_res_apply,circ_apply,constant_graph_application,o_module_presheaf,linear_map_type,
+                        funs_elim,funs_ran}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \auto{o_module_presheaf_hom}.
+    \end{subproof}
+    Show that for every $H$ such that $H$ is a structure module presheaf on $X$ we have
+        for every $f$ such that $f$ is a structure module presheaf morphism from $F$ to $G$ on $X$ we have
+        for every $g$ such that $g$ is a structure module presheaf morphism from $G$ to $H$ on $X$ we have
+            $\OModuleComp{X}{g}{f}$ is a structure module presheaf morphism from $F$ to $H$ on $X$ and
+            for every $U\in\opens[T]$ we have $\apply{\OModuleComp{X}{g}{f}}{U}=\apply{g}{U}\circ\apply{f}{U}$.
+    \begin{subproof}
+        Fix $H$.
+        Assume $H$ is a structure module presheaf on $X$.
+        Fix $f$.
+        Assume $f$ is a structure module presheaf morphism from $F$ to $G$ on $X$.
+        Fix $g$.
+        Assume $g$ is a structure module presheaf morphism from $G$ to $H$ on $X$.
+        $\OModuleComp{X}{g}{f}$ is a function on $\opens[T]$ and
+            for every $U\in\opens[T]$ we have $\apply{\OModuleComp{X}{g}{f}}{U}=\apply{g}{U}\circ\apply{f}{U}$ by
+            \auto{o_module_comp,logical_graph_on_domain_function,funs_is_function,funs,logical_graph_on_domain_apply}.
+        For every $U\in\opens[T]$ we have
+            $\apply{\OModuleComp{X}{g}{f}}{U}$ is a linear map from $\SheafSec{F}{U}$ to $\SheafSec{H}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$ by
+            \auto{o_module_presheaf_hom,linear_map_composition}.
+        Show that for all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+            $\SheafRes{H}{U}{V}\circ\apply{\OModuleComp{X}{g}{f}}{U}=\apply{\OModuleComp{X}{g}{f}}{V}\circ\SheafRes{F}{U}{V}$.
+        \begin{subproof}
+            Fix $U,V\in\opens[T]$.
+            Assume $V\subseteq U$.
+            $\SheafRes{H}{U}{V}$ is a relation and $\SheafRes{G}{U}{V}$ is a relation and $\SheafRes{F}{U}{V}$ is a relation and
+                $\apply{g}{U}$ is a relation and $\apply{f}{U}$ is a relation and
+                $\apply{g}{V}$ is a relation and $\apply{f}{V}$ is a relation by
+                \auto{o_module_presheaf,o_module_presheaf_hom,linear_map_type,funs_is_relation}.
+            \begin{align*}
+                \SheafRes{H}{U}{V}\circ(\apply{g}{U}\circ\apply{f}{U})
+                    &= (\SheafRes{H}{U}{V}\circ\apply{g}{U})\circ\apply{f}{U}
+                        \explanation{by \obv{circ_assoc}}
+                    \\
+                    &= (\apply{g}{V}\circ\SheafRes{G}{U}{V})\circ\apply{f}{U}
+                        \explanation{by \auto{o_module_presheaf_hom}}
+                    \\
+                    &= \apply{g}{V}\circ(\SheafRes{G}{U}{V}\circ\apply{f}{U})
+                        \explanation{by \obv{circ_assoc}}
+                    \\
+                    &= \apply{g}{V}\circ(\apply{f}{V}\circ\SheafRes{F}{U}{V})
+                        \explanation{by \auto{o_module_presheaf_hom}}
+                    \\
+                    &= (\apply{g}{V}\circ\apply{f}{V})\circ\SheafRes{F}{U}{V}
+                        \explanation{by \obv{circ_assoc}}
+            \end{align*}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto{o_module_presheaf_hom}.
+    \end{subproof}
+    Show that for all $f,g$ such that
+        $f$ is a structure module presheaf morphism from $F$ to $G$ on $X$ and
+        $g$ is a structure module presheaf morphism from $F$ to $G$ on $X$
+        we have
+    \begin{itemize}
+        \item $\OModuleAddHom{X}{F}{G}{f}{g}$ is a structure module presheaf morphism from $F$ to $G$ on $X$
+        \item $\OModuleNegHom{X}{F}{G}{f}$ is a structure module presheaf morphism from $F$ to $G$ on $X$
+        \item for every $U\in\opens[T]$ we have for every $s\in\carrier[\SheafSec{F}{U}]$ we have
+            $\apply{\apply{\OModuleAddHom{X}{F}{G}{f}{g}}{U}}{s}=
+                \vectorAdd[\SheafSec{G}{U}](\apply{\apply{f}{U}}{s},\apply{\apply{g}{U}}{s})$ and
+            $\apply{\apply{\OModuleNegHom{X}{F}{G}{f}}{U}}{s}=
+                \vectorNeg[\SheafSec{G}{U}](\apply{\apply{f}{U}}{s})$
+    \end{itemize}.
+    \begin{subproof}
+        Fix $f,g$.
+        Assume $f$ is a structure module presheaf morphism from $F$ to $G$ on $X$ and
+            $g$ is a structure module presheaf morphism from $F$ to $G$ on $X$.
+        Let $a=\OModuleAddHom{X}{F}{G}{f}{g}$ and $n=\OModuleNegHom{X}{F}{G}{f}$.
+        $a$ is a function on $\opens[T]$ and $n$ is a function on $\opens[T]$ by
+            \auto{o_module_add_hom,o_module_neg_hom,logical_graph_on_domain_function,funs_is_function,funs}.
+        Show that for every $U\in\opens[T]$ we have
+        \begin{itemize}
+            \item $\apply{a}{U}$ is a linear map from $\SheafSec{F}{U}$ to $\SheafSec{G}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$
+            \item $\apply{n}{U}$ is a linear map from $\SheafSec{F}{U}$ to $\SheafSec{G}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$
+            \item for every $s\in\carrier[\SheafSec{F}{U}]$ we have
+                $\apply{\apply{a}{U}}{s}=\vectorAdd[\SheafSec{G}{U}](\apply{\apply{f}{U}}{s},\apply{\apply{g}{U}}{s})$ and
+                $\apply{\apply{n}{U}}{s}=\vectorNeg[\SheafSec{G}{U}](\apply{\apply{f}{U}}{s})$
+        \end{itemize}.
+        \begin{subproof}
+            Fix $U\in\opens[T]$.
+            Let $R=\SheafSec{\structureSheaf[X]}{U}$ and $M=\SheafSec{F}{U}$.
+            Let $N=\SheafSec{G}{U}$.
+            $M$ is a left module over $R$ and $N$ is a left module over $R$ and
+                $\apply{f}{U}$ is a linear map from $M$ to $N$ over $R$ and
+                $\apply{g}{U}$ is a linear map from $M$ to $N$ over $R$ by
+                \auto{o_module_presheaf,o_module_presheaf_hom}.
+            $N$ is a commutative group and $N$ is a group and $N$ is a monoid and $N$ is a magma by
+                \obv{module_is_commutative_group,commutative_group_is_group,group_is_monoid,monoid_is_magma}.
+            For every $s\in\carrier[M]$ we have
+                $\apply{\apply{a}{U}}{s}=\vectorAdd[N](\apply{\apply{f}{U}}{s},\apply{\apply{g}{U}}{s})\in\carrier[N]$ and
+                $\apply{\apply{n}{U}}{s}=\vectorNeg[N](\apply{\apply{f}{U}}{s})\in\carrier[N]$ by
+                \auto{o_module_add_hom,o_module_neg_hom,logical_graph_on_domain_apply,
+                    linear_map_apply_type,magma_welldef,group_inverse_type}.
+            $\apply{a}{U}\in\funs{\carrier[M]}{\carrier[N]}$ and
+                $\apply{n}{U}\in\funs{\carrier[M]}{\carrier[N]}$ by
+                \auto{o_module_add_hom,o_module_neg_hom,logical_graph_on_domain_apply,logical_graph_on_domain_type}.
+            Show that for all $s_1,s_2\in\carrier[M]$ we have
+                $\apply{\apply{a}{U}}{\vectorAdd[M](s_1,s_2)}=\vectorAdd[N](\apply{\apply{a}{U}}{s_1},\apply{\apply{a}{U}}{s_2})$ and
+                $\apply{\apply{n}{U}}{\vectorAdd[M](s_1,s_2)}=\vectorAdd[N](\apply{\apply{n}{U}}{s_1},\apply{\apply{n}{U}}{s_2})$.
+            \begin{subproof}
+                Fix $s_1,s_2\in\carrier[M]$.
+                $\vectorAdd[M](s_1,s_2)\in\carrier[M]$ by
+                    \obv{module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+                $\apply{\apply{f}{U}}{s_1},\apply{\apply{f}{U}}{s_2},
+                    \apply{\apply{g}{U}}{s_1},\apply{\apply{g}{U}}{s_2}\in\carrier[N]$ by \obv{linear_map_apply_type}.
+                $\apply{\apply{a}{U}}{\vectorAdd[M](s_1,s_2)}=
+                    \vectorAdd[N](\vectorAdd[N](\apply{\apply{f}{U}}{s_1},\apply{\apply{f}{U}}{s_2}),
+                        \vectorAdd[N](\apply{\apply{g}{U}}{s_1},\apply{\apply{g}{U}}{s_2}))$ by
+                    \auto{linear_map_addition}.
+                $\vectorAdd[N](\vectorAdd[N](\apply{\apply{f}{U}}{s_1},\apply{\apply{f}{U}}{s_2}),
+                        \vectorAdd[N](\apply{\apply{g}{U}}{s_1},\apply{\apply{g}{U}}{s_2}))=
+                    \vectorAdd[N](\vectorAdd[N](\apply{\apply{f}{U}}{s_1},\apply{\apply{g}{U}}{s_1}),
+                        \vectorAdd[N](\apply{\apply{f}{U}}{s_2},\apply{\apply{g}{U}}{s_2}))$ by
+                    \auto{monoid_assoc,commutative_group_commutative,magma_welldef}.
+                $\apply{\apply{n}{U}}{\vectorAdd[M](s_1,s_2)}=
+                    \vectorNeg[N](\vectorAdd[N](\apply{\apply{f}{U}}{s_1},\apply{\apply{f}{U}}{s_2}))=
+                    \vectorAdd[N](\vectorNeg[N](\apply{\apply{f}{U}}{s_2}),\vectorNeg[N](\apply{\apply{f}{U}}{s_1}))=
+                    \vectorAdd[N](\vectorNeg[N](\apply{\apply{f}{U}}{s_1}),\vectorNeg[N](\apply{\apply{f}{U}}{s_2}))$ by
+                    \auto{linear_map_addition,group_inverse_product,commutative_group_commutative,group_inverse_type}.
+                Follows by \auto.
+            \end{subproof}
+            Show that for all $c,s$ such that $c\in\carrier[R]$ and $s\in\carrier[M]$ we have
+                $\apply{\apply{a}{U}}{c\bullet_{M}s}=c\bullet_{N}\apply{\apply{a}{U}}{s}$ and
+                $\apply{\apply{n}{U}}{c\bullet_{M}s}=c\bullet_{N}\apply{\apply{n}{U}}{s}$.
+            \begin{subproof}
+                Fix $c,s$.
+                Assume $c\in\carrier[R]$ and $s\in\carrier[M]$.
+                $c\bullet_{M}s\in\carrier[M]$ by \obv{module_scalar_type}.
+                $\apply{\apply{f}{U}}{s},\apply{\apply{g}{U}}{s}\in\carrier[N]$ by \obv{linear_map_apply_type}.
+                $\apply{\apply{a}{U}}{c\bullet_{M}s}=c\bullet_{N}\apply{\apply{a}{U}}{s}$ by
+                    \auto{linear_map_scalar,module_scalar_vector_distributive}.
+                $R$ is a ring by \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+                $\apply{\apply{n}{U}}{c\bullet_{M}s}=\vectorNeg[N](c\bullet_{N}\apply{\apply{f}{U}}{s})=
+                    c\bullet_{N}\vectorNeg[N](\apply{\apply{f}{U}}{s})$ by
+                    \auto{linear_map_scalar,module_vector_negation_scalar}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{linear_map_expanded_iff}.
+        \end{subproof}
+        Show that for all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+            $\SheafRes{G}{U}{V}\circ\apply{a}{U}=\apply{a}{V}\circ\SheafRes{F}{U}{V}$ and
+            $\SheafRes{G}{U}{V}\circ\apply{n}{U}=\apply{n}{V}\circ\SheafRes{F}{U}{V}$.
+        \begin{subproof}
+            Fix $U,V\in\opens[T]$.
+            Assume $V\subseteq U$.
+            $\SheafRes{G}{U}{V}\circ\apply{a}{U}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{V}]}$ and
+                $\apply{a}{V}\circ\SheafRes{F}{U}{V}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{V}]}$ and
+                $\SheafRes{G}{U}{V}\circ\apply{n}{U}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{V}]}$ and
+                $\apply{n}{V}\circ\SheafRes{F}{U}{V}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{V}]}$ by
+                \auto{o_module_presheaf,linear_map_type,funs_circ}.
+            Show that for every $s\in\carrier[\SheafSec{F}{U}]$ we have
+                $\apply{\SheafRes{G}{U}{V}\circ\apply{a}{U}}{s}=\apply{\apply{a}{V}\circ\SheafRes{F}{U}{V}}{s}$ and
+                $\apply{\SheafRes{G}{U}{V}\circ\apply{n}{U}}{s}=\apply{\apply{n}{V}\circ\SheafRes{F}{U}{V}}{s}$.
+            \begin{subproof}
+                Fix $s\in\carrier[\SheafSec{F}{U}]$.
+                $\SheafResApply{F}{U}{V}{s}\in\carrier[\SheafSec{F}{V}]$ and
+                    $\apply{\apply{f}{U}}{s},\apply{\apply{g}{U}}{s}\in\carrier[\SheafSec{G}{U}]$ by
+                    \auto{o_module_res_eval,o_module_presheaf_hom,linear_map_apply_type}.
+                $\SheafResApply{G}{U}{V}{\apply{\apply{f}{U}}{s}}=\apply{\apply{f}{V}}{\SheafResApply{F}{U}{V}{s}}$ and
+                    $\SheafResApply{G}{U}{V}{\apply{\apply{g}{U}}{s}}=\apply{\apply{g}{V}}{\SheafResApply{F}{U}{V}{s}}$ by
+                    \auto{sheaf_res_apply,o_module_presheaf_hom,o_module_presheaf,linear_map_type,
+                        circ_apply,funs_elim,funs_ran}.
+                Follows by \auto{sheaf_res_apply,circ_apply,o_module_presheaf,linear_map_type,
+                    funs_elim,funs_ran,o_module_res_eval}.
+            \end{subproof}
+            Follows by \obv{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \auto{o_module_presheaf_hom}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Hom-group of structure module sheaves]\label{o_module_hom_group}
+    % @doc commutative group `Hom_{𝒪_X}(F, G)` of `𝒪_X`-module sheaf morphisms under pointwise addition
+    % @render \mathrm{Hom}^{\mathrm{gp}}_{𝒪_{#1}}(#2,#3)
+    $\OModuleHomGroup{X}{F}{G}=
+        \structure[group]{
+            \carrier=\{f\in\funs{\opens[\underlyingSpace[X]]}{
+                \unions{\{\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{U}]}\mid U\in\opens[\underlyingSpace[X]]\}}}\mid
+                \text{$f$ is a structure module sheaf morphism from $F$ to $G$ on $X$}\},
+            \mul=\Apply{\heteroBinaryGraphOnOp}{
+                \{f\in\funs{\opens[\underlyingSpace[X]]}{
+                    \unions{\{\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{U}]}\mid U\in\opens[\underlyingSpace[X]]\}}}\mid
+                    \text{$f$ is a structure module sheaf morphism from $F$ to $G$ on $X$}\},
+                \{f\in\funs{\opens[\underlyingSpace[X]]}{
+                    \unions{\{\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{U}]}\mid U\in\opens[\underlyingSpace[X]]\}}}\mid
+                    \text{$f$ is a structure module sheaf morphism from $F$ to $G$ on $X$}\},
+                \fun{f,g:\Set}{\OModuleAddHom{X}{F}{G}{f}{g}}},
+            \neutral=\OModuleZeroHom{X}{F}{G},
+            \groupInv=\graphOnDomainOp{\{f\in\funs{\opens[\underlyingSpace[X]]}{
+                    \unions{\{\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{U}]}\mid U\in\opens[\underlyingSpace[X]]\}}}\mid
+                    \text{$f$ is a structure module sheaf morphism from $F$ to $G$ on $X$}\}}{f}{
+                \OModuleNegHom{X}{F}{G}{f}}
+        }$.
+\end{definition}
+
+\begin{theorem}[The Hom-group of structure module sheaves is an exact commutative group]\label{o_module_hom_group_ops}
+    Suppose $F$ is a structure module sheaf on $X$ and $G$ is a structure module sheaf on $X$.
+    Let $E=\OModuleHomGroup{X}{F}{G}$.
+    Then
+    \begin{enumerate}
+        \item $E$ is an exact commutative group
+        \item for every $f$ we have $f\in\carrier[E]$ iff $f$ is a structure module sheaf morphism from $F$ to $G$ on $X$
+        \item $\neutral[E]=\OModuleZeroHom{X}{F}{G}$
+        \item for all $f,g\in\carrier[E]$ we have
+            $\mul[E](f,g)=\OModuleAddHom{X}{F}{G}{f}{g}$ and
+            $\groupInv[E](f)=\OModuleNegHom{X}{F}{G}{f}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $F$ is a structure module presheaf on $X$ and $G$ is a structure module presheaf on $X$ and
+        $X$ is a ringed space and $\underlyingSpace[X]$ is a topological space by
+        \obv{o_module_is_presheaf,o_module_presheaf,ringed_space_top}.
+    Let $T=\underlyingSpace[X]$ and
+        $U_0=\unions{\{\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{U}]}\mid U\in\opens[T]\}}$.
+    Let $S=\{f\in\funs{\opens[T]}{U_0}\mid\text{$f$ is a structure module sheaf morphism from $F$ to $G$ on $X$}\}$.
+    $\carrier[E]=S$ and
+        $\mul[E]=\Apply{\heteroBinaryGraphOnOp}{S,S,\fun{f,g:\Set}{\OModuleAddHom{X}{F}{G}{f}{g}}}$ and
+        $\neutral[E]=\OModuleZeroHom{X}{F}{G}$ and
+        $\groupInv[E]=\graphOnDomainOp{S}{f}{\OModuleNegHom{X}{F}{G}{f}}$ by
+        \auto{o_module_hom_group,
+            groupaggregateprojection_carrier,
+            groupaggregateprojection_mul,
+            groupaggregateprojection_neutral,
+            groupaggregateprojection_groupInv}.
+    Show that for every $f$ we have $f\in S$ iff $f$ is a structure module sheaf morphism from $F$ to $G$ on $X$.
+    \begin{subproof}
+        Fix $f$.
+        Show that if $f$ is a structure module sheaf morphism from $F$ to $G$ on $X$ then $f\in S$.
+        \begin{subproof}
+            Assume $f$ is a structure module sheaf morphism from $F$ to $G$ on $X$.
+            $f$ is a function on $\opens[T]$ by \obv{o_module_hom}.
+            For every $U\in\opens[T]$ we have $\apply{f}{U}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{G}{U}]}$ and
+                $\apply{f}{U}\in U_0$ by \auto{o_module_hom,linear_map_type,unions_iff}.
+            $f\in\funs{\opens[T]}{U_0}$ by \auto{funs_intro}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $\neutral[E]\in S$ and
+        (for all $f,g\in S$ we have $\OModuleAddHom{X}{F}{G}{f}{g}\in S$ and $\OModuleNegHom{X}{F}{G}{f}\in S$) by
+        \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws}.
+    $\mul[E]\in\funs{S\times S}{S}$ and $\groupInv[E]\in\funs{S}{S}$ and
+        (for all $f,g\in S$ we have $\mul[E](f,g)=\OModuleAddHom{X}{F}{G}{f}{g}$ and
+            $\groupInv[E](f)=\OModuleNegHom{X}{F}{G}{f}$) by
+        \auto{logical_heterogeneous_binary_graph_on_type,logical_heterogeneous_binary_graph_on_apply,
+            logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+    Show that for all $f_1,f_2,f_3\in S$ we have
+        $\mul[E](\mul[E](f_1,f_2),f_3)=\mul[E](f_1,\mul[E](f_2,f_3))$ and
+        $\mul[E](f_1,f_2)=\mul[E](f_2,f_1)$ and
+        $\mul[E](f_1,\neutral[E])=f_1$ and $\mul[E](\neutral[E],f_1)=f_1$ and
+        $\mul[E](f_1,\groupInv[E](f_1))=\neutral[E]$ and
+        $\mul[E](\groupInv[E](f_1),f_1)=\neutral[E]$.
+    \begin{subproof}
+        Fix $f_1,f_2,f_3\in S$.
+        Show that for every $U\in\opens[T]$ we have
+        \begin{itemize}
+            \item $\apply{\mul[E](\mul[E](f_1,f_2),f_3)}{U}=\apply{\mul[E](f_1,\mul[E](f_2,f_3))}{U}$
+            \item $\apply{\mul[E](f_1,f_2)}{U}=\apply{\mul[E](f_2,f_1)}{U}$
+            \item $\apply{\mul[E](f_1,\neutral[E])}{U}=\apply{f_1}{U}$
+            \item $\apply{\mul[E](\neutral[E],f_1)}{U}=\apply{f_1}{U}$
+            \item $\apply{\mul[E](f_1,\groupInv[E](f_1))}{U}=\apply{\neutral[E]}{U}$
+            \item $\apply{\mul[E](\groupInv[E](f_1),f_1)}{U}=\apply{\neutral[E]}{U}$
+        \end{itemize}.
+        \begin{subproof}
+            Fix $U\in\opens[T]$.
+            Let $M=\SheafSec{F}{U}$ and $N=\SheafSec{G}{U}$.
+            $N$ is a commutative group and $N$ is a group and $N$ is a monoid and $N$ is a unital magma by
+                \auto{o_module_presheaf,module_is_commutative_group,commutative_group_is_group,
+                    group_is_monoid,monoid_is_unital_magma}.
+            Show that for every $s\in\carrier[M]$ we have
+            \begin{itemize}
+                \item $\apply{\apply{\mul[E](\mul[E](f_1,f_2),f_3)}{U}}{s}=\apply{\apply{\mul[E](f_1,\mul[E](f_2,f_3))}{U}}{s}$
+                \item $\apply{\apply{\mul[E](f_1,f_2)}{U}}{s}=\apply{\apply{\mul[E](f_2,f_1)}{U}}{s}$
+                \item $\apply{\apply{\mul[E](f_1,\neutral[E])}{U}}{s}=\apply{\apply{f_1}{U}}{s}$
+                \item $\apply{\apply{\mul[E](\neutral[E],f_1)}{U}}{s}=\apply{\apply{f_1}{U}}{s}$
+                \item $\apply{\apply{\mul[E](f_1,\groupInv[E](f_1))}{U}}{s}=\apply{\apply{\neutral[E]}{U}}{s}$
+                \item $\apply{\apply{\mul[E](\groupInv[E](f_1),f_1)}{U}}{s}=\apply{\apply{\neutral[E]}{U}}{s}$
+            \end{itemize}.
+            \begin{subproof}
+                Fix $s\in\carrier[M]$.
+                Let $y_1=\apply{\apply{f_1}{U}}{s}$ and $y_2=\apply{\apply{f_2}{U}}{s}$.
+                Let $y_3=\apply{\apply{f_3}{U}}{s}$.
+                $y_1,y_2,y_3\in\carrier[N]$ by
+                    \auto{o_module_hom,linear_map_apply_type}.
+                $\apply{\apply{\neutral[E]}{U}}{s}=\vectorZero[N]$ by
+                    \auto{o_module_hom_ops_laws,constant_graph_application}.
+                $\apply{\apply{\mul[E](f_1,f_2)}{U}}{s}=\vectorAdd[N](y_1,y_2)$ and
+                    $\apply{\apply{\mul[E](f_2,f_3)}{U}}{s}=\vectorAdd[N](y_2,y_3)$ and
+                    $\apply{\apply{\mul[E](f_2,f_1)}{U}}{s}=\vectorAdd[N](y_2,y_1)$ and
+                    $\apply{\apply{\groupInv[E](f_1)}{U}}{s}=\vectorNeg[N](y_1)$ by
+                    \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws}.
+                $\apply{\apply{\mul[E](\mul[E](f_1,f_2),f_3)}{U}}{s}=\vectorAdd[N](\vectorAdd[N](y_1,y_2),y_3)=
+                    \vectorAdd[N](y_1,\vectorAdd[N](y_2,y_3))=\apply{\apply{\mul[E](f_1,\mul[E](f_2,f_3))}{U}}{s}$ by
+                    \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,monoid_assoc}.
+                $\apply{\apply{\mul[E](f_1,f_2)}{U}}{s}=\vectorAdd[N](y_1,y_2)=
+                    \vectorAdd[N](y_2,y_1)=\apply{\apply{\mul[E](f_2,f_1)}{U}}{s}$ by
+                    \auto{commutative_group_commutative}.
+                $\apply{\apply{\mul[E](f_1,\neutral[E])}{U}}{s}=\vectorAdd[N](y_1,\vectorZero[N])=y_1$ and
+                    $\apply{\apply{\mul[E](\neutral[E],f_1)}{U}}{s}=\vectorAdd[N](\vectorZero[N],y_1)=y_1$ by
+                    \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,unitalmagma_left,unitalmagma_right}.
+                $\apply{\apply{\mul[E](f_1,\groupInv[E](f_1))}{U}}{s}=\vectorAdd[N](y_1,\vectorNeg[N](y_1))=\vectorZero[N]$ and
+                    $\apply{\apply{\mul[E](\groupInv[E](f_1),f_1)}{U}}{s}=\vectorAdd[N](\vectorNeg[N](y_1),y_1)=\vectorZero[N]$ by
+                    \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,group_inverse_left,group_inverse_right}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{o_module_hom,linear_map_type,typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \auto{o_module_hom,funext_on_domain}.
+    \end{subproof}
+    $E$ is an exact commutative group by
+        \auto{o_module_hom_group,groupaggregateexact,magma,unitalmagma,monoid,group,commutative_group}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Functoriality of induced stalk maps]\label{o_module_stalk_map_functorial}
+    Suppose $F$ is a structure module presheaf on $X$ and $G$ is a structure module presheaf on $X$ and
+        $H$ is a structure module presheaf on $X$.
+    Let $x\in\carrier[\underlyingSpace[X]]$.
+    Then
+    \begin{enumerate}
+        \item $\OModuleStalkMap{X}{F}{F}{\OModuleId{X}{F}}{x}=\identity{\carrier[\OModuleStalk{X}{F}{x}]}$
+        \item for every $f$ such that $f$ is a structure module presheaf morphism from $F$ to $G$ on $X$ we have
+            for every $g$ such that $g$ is a structure module presheaf morphism from $G$ to $H$ on $X$ we have
+               $\OModuleStalkMap{X}{F}{H}{\OModuleComp{X}{g}{f}}{x}=
+                   \OModuleStalkMap{X}{G}{H}{g}{x}\circ\OModuleStalkMap{X}{F}{G}{f}{x}$
+        \item for every $s\in\carrier[\OModuleStalk{X}{F}{x}]$ we have
+            $\apply{\OModuleStalkMap{X}{F}{G}{\OModuleZeroHom{X}{F}{G}}{x}}{s}=\vectorZero[\OModuleStalk{X}{G}{x}]$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Let $T=\underlyingSpace[X]$.
+    $X$ is a ringed space and $T$ is a topological space by \obv{o_module_presheaf,ringed_space_top}.
+    Show that $\OModuleStalkMap{X}{F}{F}{\OModuleId{X}{F}}{x}=\identity{\carrier[\OModuleStalk{X}{F}{x}]}$.
+    \begin{subproof}
+        $\OModuleId{X}{F}$ is a structure module presheaf morphism from $F$ to $F$ on $X$ by \obv{o_module_hom_ops_laws}.
+        Let $h=\OModuleStalkMap{X}{F}{F}{\OModuleId{X}{F}}{x}$.
+        $h\in\funs{\carrier[\OModuleStalk{X}{F}{x}]}{\carrier[\OModuleStalk{X}{F}{x}]}$ by
+            \obv{o_module_stalk_map_props,linear_map_type}.
+        Show that for every $g\in\carrier[\OModuleStalk{X}{F}{x}]$ we have
+            $\apply{h}{g}=\apply{\identity{\carrier[\OModuleStalk{X}{F}{x}]}}{g}$.
+        \begin{subproof}
+            Fix $g\in\carrier[\OModuleStalk{X}{F}{x}]$.
+            Take $U\in\opens[T]$ such that there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+                $x\in U$ and $g=\SheafGermMk{T}{F}{x}{U}{s}$ by \auto{o_module_stalk_fields,o_module_germ_mk_laws}.
+            Take $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $g=\SheafGermMk{T}{F}{x}{U}{s}$.
+            $\apply{h}{g}=\SheafGermMk{T}{F}{x}{U}{\apply{\apply{\OModuleId{X}{F}}{U}}{s}}=g$ by
+                \auto{o_module_stalk_map_props,o_module_hom_ops_laws,id_apply}.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement,id_elem_funs}.
+    \end{subproof}
+    Show that for every $f$ such that $f$ is a structure module presheaf morphism from $F$ to $G$ on $X$ we have
+        for every $g$ such that $g$ is a structure module presheaf morphism from $G$ to $H$ on $X$ we have
+            $\OModuleStalkMap{X}{F}{H}{\OModuleComp{X}{g}{f}}{x}=
+                \OModuleStalkMap{X}{G}{H}{g}{x}\circ\OModuleStalkMap{X}{F}{G}{f}{x}$.
+    \begin{subproof}
+        Fix $f$.
+        Assume $f$ is a structure module presheaf morphism from $F$ to $G$ on $X$.
+        Fix $g$.
+        Assume $g$ is a structure module presheaf morphism from $G$ to $H$ on $X$.
+        $\OModuleComp{X}{g}{f}$ is a structure module presheaf morphism from $F$ to $H$ on $X$ by
+            \auto{o_module_hom_ops_laws}.
+        Let $u_1=\OModuleStalkMap{X}{F}{H}{\OModuleComp{X}{g}{f}}{x}$ and
+            $u_2=\OModuleStalkMap{X}{G}{H}{g}{x}\circ\OModuleStalkMap{X}{F}{G}{f}{x}$.
+        $u_1\in\funs{\carrier[\OModuleStalk{X}{F}{x}]}{\carrier[\OModuleStalk{X}{H}{x}]}$ and
+            $u_2\in\funs{\carrier[\OModuleStalk{X}{F}{x}]}{\carrier[\OModuleStalk{X}{H}{x}]}$ by
+            \auto{o_module_stalk_map_props,linear_map_type,funs_circ}.
+        Show that for every $z\in\carrier[\OModuleStalk{X}{F}{x}]$ we have $\apply{u_1}{z}=\apply{u_2}{z}$.
+        \begin{subproof}
+            Fix $z\in\carrier[\OModuleStalk{X}{F}{x}]$.
+            Take $U\in\opens[T]$ such that there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+                $x\in U$ and $z=\SheafGermMk{T}{F}{x}{U}{s}$ by \auto{o_module_stalk_fields,o_module_germ_mk_laws}.
+            Take $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $z=\SheafGermMk{T}{F}{x}{U}{s}$.
+            $\apply{u_1}{z}=\SheafGermMk{T}{H}{x}{U}{\apply{\apply{g}{U}\circ\apply{f}{U}}{s}}=
+                \SheafGermMk{T}{H}{x}{U}{\apply{\apply{g}{U}}{\apply{\apply{f}{U}}{s}}}$ by
+                \auto{o_module_stalk_map_props,o_module_hom_ops_laws,o_module_presheaf_hom,
+                    linear_map_type,circ_apply,funs_elim,funs_ran}.
+            $\apply{u_2}{z}=\apply{\OModuleStalkMap{X}{G}{H}{g}{x}}{\apply{\OModuleStalkMap{X}{F}{G}{f}{x}}{z}}=
+                \SheafGermMk{T}{H}{x}{U}{\apply{\apply{g}{U}}{\apply{\apply{f}{U}}{s}}}$ by
+                \auto{o_module_stalk_map_props,linear_map_type,linear_map_apply_type,
+                    o_module_presheaf_hom,circ_apply,funs_elim,funs_ran}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that for every $s\in\carrier[\OModuleStalk{X}{F}{x}]$ we have
+        $\apply{\OModuleStalkMap{X}{F}{G}{\OModuleZeroHom{X}{F}{G}}{x}}{s}=\vectorZero[\OModuleStalk{X}{G}{x}]$.
+    \begin{subproof}
+        Fix $s\in\carrier[\OModuleStalk{X}{F}{x}]$.
+        $\OModuleZeroHom{X}{F}{G}$ is a structure module presheaf morphism from $F$ to $G$ on $X$ by
+            \obv{o_module_hom_ops_laws}.
+        Take $U\in\opens[T]$ such that there exists $t\in\carrier[\SheafSec{F}{U}]$ such that
+            $x\in U$ and $s=\SheafGermMk{T}{F}{x}{U}{t}$ by \auto{o_module_stalk_fields,o_module_germ_mk_laws}.
+        Take $t\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $s=\SheafGermMk{T}{F}{x}{U}{t}$.
+        $\apply{\OModuleStalkMap{X}{F}{G}{\OModuleZeroHom{X}{F}{G}}{x}}{s}=
+            \SheafGermMk{T}{G}{x}{U}{\vectorZero[\SheafSec{G}{U}]}=\vectorZero[\OModuleStalk{X}{G}{x}]$ by
+            \auto{o_module_stalk_map_props,o_module_hom_ops_laws,constant_graph_application,o_module_germ_mk_ops}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Zero sheaf and binary product sheaf}
+
+\begin{definition}[Zero module sheaf on a ringed space]\label{zero_o_module}
+    % @doc zero sheaf `0_X` of `𝒪_X`-modules with trivial singleton sections over every open set
+    % @render 0_{𝒪_{#1}}
+    $\ZeroOModule{X}=
+        \structure[presheaf datum]{
+            \presheafSections=\graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{
+                    \structure[left module over \SheafSec{\structureSheaf[X]}{U}]{
+                        \carrier=\{\emptyset\},
+                        \mul=(\{\emptyset\}\times\{\emptyset\})\times\{\emptyset\},
+                        \neutral=\emptyset,
+                        \groupInv=\{\emptyset\}\times\{\emptyset\},
+                        \scalarMul=(\carrier[\SheafSec{\structureSheaf[X]}{U}]\times\{\emptyset\})\times\{\emptyset\}
+                    }},
+            \presheafRes=\graphOnDomainOp{\OpenInclusions{\underlyingSpace[X]}}{p}{\{\emptyset\}\times\{\emptyset\}}
+        }$.
+\end{definition}
+
+\begin{theorem}[The zero module sheaf is a structure module sheaf]\label{zero_o_module_is_sheaf}
+    Let $X$ be a ringed space.
+    Let $Z=\ZeroOModule{X}$ and $T=\underlyingSpace[X]$.
+    Then
+    \begin{enumerate}
+        \item $Z$ is a structure module sheaf on $X$
+        \item for every $U\in\opens[T]$ we have
+            \begin{itemize}
+                \item $\carrier[\SheafSec{Z}{U}]=\{\emptyset\}$
+                \item $\vectorZero[\SheafSec{Z}{U}]=\emptyset$
+                \item if $\SheafSec{\structureSheaf[X]}{U}$ is a ring then
+                    $\SheafSec{Z}{U}=\ZeroModule{\SheafSec{\structureSheaf[X]}{U}}$
+            \end{itemize}
+        \item $\OModuleId{X}{Z}=\OModuleZeroHom{X}{Z}{Z}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $T$ is a topological space and $\structureSheaf[X]$ is a ring presheaf on $T$ by
+        \obv{ringed_space_top,ringed_space_sheaf,ring_sheaf_is_ring_presheaf}.
+    $Z$ is a presheaf datum and
+        $\presheafSections[Z]=\graphOnDomainOp{\opens[T]}{U}{
+                \structure[left module over \SheafSec{\structureSheaf[X]}{U}]{
+                    \carrier=\{\emptyset\},
+                    \mul=(\{\emptyset\}\times\{\emptyset\})\times\{\emptyset\},
+                    \neutral=\emptyset,
+                    \groupInv=\{\emptyset\}\times\{\emptyset\},
+                    \scalarMul=(\carrier[\SheafSec{\structureSheaf[X]}{U}]\times\{\emptyset\})\times\{\emptyset\}
+                }}$ and
+        $\presheafRes[Z]=\graphOnDomainOp{\OpenInclusions{T}}{p}{\{\emptyset\}\times\{\emptyset\}}$ by
+        \auto{zero_o_module,presheaf_datum,presheaf_datumaggregateexact,
+            presheaf_datumaggregateprojection_presheafSections,
+            presheaf_datumaggregateprojection_presheafRes}.
+    $\presheafSections[Z]$ is a function on $\opens[T]$ and
+        $\presheafRes[Z]$ is a function on $\OpenInclusions{T}$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    Show that for every $U\in\opens[T]$ we have
+    \begin{itemize}
+        \item $\SheafSec{Z}{U}$ is a left module over $\SheafSec{\structureSheaf[X]}{U}$
+        \item $\carrier[\SheafSec{Z}{U}]=\{\emptyset\}$
+        \item $\vectorZero[\SheafSec{Z}{U}]=\emptyset$
+        \item if $\SheafSec{\structureSheaf[X]}{U}$ is a ring then
+            $\SheafSec{Z}{U}=\ZeroModule{\SheafSec{\structureSheaf[X]}{U}}$
+    \end{itemize}.
+    \begin{subproof}
+        Fix $U\in\opens[T]$.
+        Let $R_U=\SheafSec{\structureSheaf[X]}{U}$.
+        $R_U$ is a ring by \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+        $\SheafSec{Z}{U}=\ZeroModule{R_U}$ by
+            \auto{sheaf_sec,logical_graph_on_domain_apply,zero_module}.
+        Follows by \obv{zero_module_is_exact,zero_module_fields}.
+    \end{subproof}
+    For all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+        $\SheafRes{Z}{U}{V}=\{\emptyset\}\times\{\emptyset\}$ and
+        $\SheafRes{Z}{U}{V}\in\funs{\{\emptyset\}}{\{\emptyset\}}$ and
+        (for every $s\in\{\emptyset\}$ we have $\SheafResApply{Z}{U}{V}{s}=\emptyset$) by
+        \auto{sheaf_res,sheaf_res_apply,open_inclusions_iff,logical_graph_on_domain_apply,
+            constant_graph_type,constant_graph_application}.
+    For every $U\in\opens[T]$ we have $\SheafRes{Z}{U}{U}=\identity{\carrier[\SheafSec{Z}{U}]}$ by
+        \auto{typed_functions_equal_from_agreement,id_elem_funs,id_apply,singleton_iff,subseteq_refl,sheaf_res_apply}.
+    For all $U,V,W\in\opens[T]$ such that $W\subseteq V$ and $V\subseteq U$ we have
+        $\SheafRes{Z}{V}{W}\circ\SheafRes{Z}{U}{V}=\SheafRes{Z}{U}{W}$ by
+        \auto{typed_functions_equal_from_agreement,funs_circ,circ_apply,funs_elim,funs_ran,
+            singleton_iff,subseteq_transitive}.
+    For all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+        (for all $s,t\in\carrier[\SheafSec{Z}{U}]$ we have
+            $\SheafResApply{Z}{U}{V}{\vectorAdd[\SheafSec{Z}{U}](s,t)}=
+                \vectorAdd[\SheafSec{Z}{V}](\SheafResApply{Z}{U}{V}{s},\SheafResApply{Z}{U}{V}{t})$) and
+        (for every $a\in\carrier[\SheafSec{\structureSheaf[X]}{U}]$ we have
+         for every $s\in\carrier[\SheafSec{Z}{U}]$ we have
+            $\SheafResApply{Z}{U}{V}{a\bullet_{\SheafSec{Z}{U}}s}=
+                \SheafResApply{\structureSheaf[X]}{U}{V}{a}\bullet_{\SheafSec{Z}{V}}\SheafResApply{Z}{U}{V}{s}$) by
+        \auto{singleton_iff,zero_module_addition,zero_module_scalar,ring_presheaf_res_eval,
+            ring_presheaf_sec_ring,commutative_ring_is_ring,subseteq_refl}.
+    For every $U\in\opens[T]$ we have
+        for every $C\subseteq\opens[T]$ such that $\unions{C}=U$ we have
+            (for all $s,t\in\carrier[\SheafSec{Z}{U}]$ we have $s=t$) and
+            (for every $a$ such that
+                $a$ is a function on $C$ and
+                (for every $V\in C$ we have $\apply{a}{V}\in\carrier[\SheafSec{Z}{V}]$)
+             we have $\emptyset\in\carrier[\SheafSec{Z}{U}]$ and
+                for every $V\in C$ we have $\SheafResApply{Z}{U}{V}{\emptyset}=\apply{a}{V}$) by
+        \auto{singleton_iff,singleton_intro,subseteq,unions_iff}.
+    $Z$ is a structure module sheaf on $X$ by \auto{o_module}.
+    Show that $\OModuleId{X}{Z}=\OModuleZeroHom{X}{Z}{Z}$.
+    \begin{subproof}
+        $\OModuleId{X}{Z}$ is a function on $\opens[T]$ and $\OModuleZeroHom{X}{Z}{Z}$ is a function on $\opens[T]$ by
+            \auto{o_module_is_presheaf,o_module_hom_ops_laws,o_module_presheaf_hom}.
+        For every $U\in\opens[T]$ we have
+            $\apply{\OModuleId{X}{Z}}{U}=\identity{\{\emptyset\}}=\{\emptyset\}\times\{\emptyset\}=\apply{\OModuleZeroHom{X}{Z}{Z}}{U}$ by
+            \auto{o_module_is_presheaf,o_module_hom_ops_laws,typed_functions_equal_from_agreement,
+                id_elem_funs,constant_graph_type,id_apply,constant_graph_application,singleton_iff}.
+        Follows by \obv{funext_on_domain}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Binary product module sheaf]\label{binary_product_o_module}
+    % @doc binary product sheaf `F \times G` of `𝒪_X`-modules with sectionwise binary product modules
+    % @render (#2\binary{×}#3)
+    % @hide X
+    $\BinaryProductOModule{X}{F}{G}=
+        \structure[presheaf datum]{
+            \presheafSections=\graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{
+                \BinaryProductModule{\SheafSec{\structureSheaf[X]}{U}}{\SheafSec{F}{U}}{\SheafSec{G}{U}}},
+            \presheafRes=\graphOnDomainOp{\OpenInclusions{\underlyingSpace[X]}}{p}{
+                \graphOnDomainOp{\carrier[\BinaryProductModule{\SheafSec{\structureSheaf[X]}{\fst{p}}}{\SheafSec{F}{\fst{p}}}{\SheafSec{G}{\fst{p}}}]}{s}{
+                    \binaryFamily{\SheafResApply{F}{\fst{p}}{\snd{p}}{\apply{s}{0}}}{\SheafResApply{G}{\fst{p}}{\snd{p}}{\apply{s}{1}}}}}
+        }$.
+\end{definition}
+
+\begin{definition}[Projections and mediator of the binary product module sheaf]\label{binary_product_o_module_maps}
+    % @doc canonical projection and mediator morphisms for the binary product sheaf `F \times G`
+    % @render \pi^{1}_{#2,#3}
+    % @hide X
+    $\BinaryProductOModuleProjLeft{X}{F}{G}=
+        \graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{
+            \dependentProjection{2}{\productMonoidCarrierFamily{2}{\moduleAdditiveGroupFamily{2}{
+                \binaryFamily{\SheafSec{F}{U}}{\SheafSec{G}{U}}}}}{0}}$.
+\end{definition}
+
+\begin{definition}[Second projection of the binary product module sheaf]\label{binary_product_o_module_proj_right}
+    % @doc canonical second projection `F \times G -> G` of the binary product sheaf
+    % @render \pi^{2}_{#2,#3}
+    % @hide X
+    $\BinaryProductOModuleProjRight{X}{F}{G}=
+        \graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{
+            \dependentProjection{2}{\productMonoidCarrierFamily{2}{\moduleAdditiveGroupFamily{2}{
+                \binaryFamily{\SheafSec{F}{U}}{\SheafSec{G}{U}}}}}{1}}$.
+\end{definition}
+
+\begin{definition}[Mediator morphism into a binary product module sheaf]\label{binary_product_o_module_mediator}
+    % @doc canonical pairing morphism `(u, v) : W -> F \times G` of `𝒪_X`-module morphisms
+    % @render \langle #5,#6\rangle
+    % @hide X W F G
+    $\BinaryProductOModuleMediator{X}{W}{F}{G}{u}{v}=
+        \graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{\dependentMediator{\carrier[\SheafSec{W}{U}]}{2}{
+                \productMonoidCarrierFamily{2}{\moduleAdditiveGroupFamily{2}{
+                    \binaryFamily{\SheafSec{F}{U}}{\SheafSec{G}{U}}}}}{\binaryFamily{\apply{u}{U}}{\apply{v}{U}}}}$.
+\end{definition}
+
+\begin{theorem}[Binary product module sheaf and its universal property]\label{binary_product_o_module_props}
+    Suppose $F$ is a structure module sheaf on $X$ and $G$ is a structure module sheaf on $X$.
+    Let $B=\BinaryProductOModule{X}{F}{G}$ and $p_1=\BinaryProductOModuleProjLeft{X}{F}{G}$.
+    Let $p_2=\BinaryProductOModuleProjRight{X}{F}{G}$ and $T=\underlyingSpace[X]$.
+    Then
+    \begin{enumerate}
+        \item $B$ is a structure module sheaf on $X$
+        \item for every $U\in\opens[T]$ we have
+            $\SheafSec{B}{U}=\BinaryProductModule{\SheafSec{\structureSheaf[X]}{U}}{\SheafSec{F}{U}}{\SheafSec{G}{U}}$
+        \item $p_1$ is a structure module sheaf morphism from $B$ to $F$ on $X$
+        \item $p_2$ is a structure module sheaf morphism from $B$ to $G$ on $X$
+        \item for every $W$ such that $W$ is a structure module sheaf on $X$ we have for every $u$ such that $u$ is a structure module sheaf morphism from $W$ to $F$ on $X$ we have for every $v$ such that $v$ is a structure module sheaf morphism from $W$ to $G$ on $X$ we have
+            \begin{itemize}
+                \item $\BinaryProductOModuleMediator{X}{W}{F}{G}{u}{v}$ is a structure module sheaf morphism from $W$ to $B$ on $X$
+                \item $\OModuleComp{X}{p_1}{\BinaryProductOModuleMediator{X}{W}{F}{G}{u}{v}}=u$
+                \item $\OModuleComp{X}{p_2}{\BinaryProductOModuleMediator{X}{W}{F}{G}{u}{v}}=v$
+                \item for every $h$ such that
+                       $h$ is a structure module sheaf morphism from $W$ to $B$ on $X$ and
+                       $\OModuleComp{X}{p_1}{h}=u$ and $\OModuleComp{X}{p_2}{h}=v$
+                    we have $h=\BinaryProductOModuleMediator{X}{W}{F}{G}{u}{v}$
+            \end{itemize}
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $F$ is a structure module presheaf on $X$ and $G$ is a structure module presheaf on $X$ and
+        $X$ is a ringed space and $T$ is a topological space and $\structureSheaf[X]$ is a ring presheaf on $T$ by
+        \obv{o_module_is_presheaf,o_module_presheaf,ringed_space_top,ringed_space_sheaf,ring_sheaf_is_ring_presheaf}.
+    $B$ is a presheaf datum and
+        $\presheafSections[B]=\graphOnDomainOp{\opens[T]}{U}{
+            \BinaryProductModule{\SheafSec{\structureSheaf[X]}{U}}{\SheafSec{F}{U}}{\SheafSec{G}{U}}}$ and
+        $\presheafRes[B]=\graphOnDomainOp{\OpenInclusions{T}}{p}{
+            \graphOnDomainOp{\carrier[\BinaryProductModule{\SheafSec{\structureSheaf[X]}{\fst{p}}}{\SheafSec{F}{\fst{p}}}{\SheafSec{G}{\fst{p}}}]}{s}{
+                \binaryFamily{\SheafResApply{F}{\fst{p}}{\snd{p}}{\apply{s}{0}}}{\SheafResApply{G}{\fst{p}}{\snd{p}}{\apply{s}{1}}}}}$ by
+        \auto{binary_product_o_module,presheaf_datum,presheaf_datumaggregateexact,
+            presheaf_datumaggregateprojection_presheafSections,
+            presheaf_datumaggregateprojection_presheafRes}.
+    $\presheafSections[B]$ is a function on $\opens[T]$ and $\presheafRes[B]$ is a function on $\OpenInclusions{T}$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $U\in\opens[T]$ we have
+        $\SheafSec{B}{U}=\BinaryProductModule{\SheafSec{\structureSheaf[X]}{U}}{\SheafSec{F}{U}}{\SheafSec{G}{U}}$ and
+        $\SheafSec{B}{U}$ is a left module over $\SheafSec{\structureSheaf[X]}{U}$ by
+        \auto{sheaf_sec,logical_graph_on_domain_apply,o_module_presheaf,ring_presheaf_sec_ring,
+            commutative_ring_is_ring,binary_product_module_is_exact}.
+    Show that for every $U\in\opens[T]$ we have
+        (for every $s\in\carrier[\SheafSec{B}{U}]$ we have
+            $\apply{s}{0}\in\carrier[\SheafSec{F}{U}]$ and $\apply{s}{1}\in\carrier[\SheafSec{G}{U}]$ and
+            $s=\binaryFamily{\apply{s}{0}}{\apply{s}{1}}$) and
+        (for every $x\in\carrier[\SheafSec{F}{U}]$ we have for every $y\in\carrier[\SheafSec{G}{U}]$ we have
+            $\binaryFamily{x}{y}\in\carrier[\SheafSec{B}{U}]$).
+    \begin{subproof}
+        Fix $U\in\opens[T]$.
+        Let $R=\SheafSec{\structureSheaf[X]}{U}$ and $C=\productMonoidCarrierFamily{2}{\moduleAdditiveGroupFamily{2}{\binaryFamily{\SheafSec{F}{U}}{\SheafSec{G}{U}}}}$.
+        $R$ is a ring and $\SheafSec{F}{U}$ is a left module over $R$ and $\SheafSec{G}{U}$ is a left module over $R$ by
+            \auto{ring_presheaf_sec_ring,commutative_ring_is_ring,o_module_presheaf}.
+        $\carrier[\SheafSec{B}{U}]=\dependentProduct{2}{C}$ and $C$ is a function on $2$ and
+            $\apply{C}{0}=\carrier[\SheafSec{F}{U}]$ and $\apply{C}{1}=\carrier[\SheafSec{G}{U}]$ by
+            \auto{binary_product_module_projection_interfaces,module_product_carrier_coordinate,
+                binary_family_type,funs_is_function,funs,binary_family_left,binary_family_right,
+                omega_empty,omega_successor,suc_iff}.
+        Show that for every $s\in\carrier[\SheafSec{B}{U}]$ we have
+            $\apply{s}{0}\in\carrier[\SheafSec{F}{U}]$ and $\apply{s}{1}\in\carrier[\SheafSec{G}{U}]$ and
+            $s=\binaryFamily{\apply{s}{0}}{\apply{s}{1}}$.
+        \begin{subproof}
+            Fix $s\in\carrier[\SheafSec{B}{U}]$.
+            $\apply{s}{0}\in\carrier[\SheafSec{F}{U}]$ and $\apply{s}{1}\in\carrier[\SheafSec{G}{U}]$ by
+                \auto{dependent_product_coordinate,omega_empty,omega_successor,suc_iff}.
+            $s$ is a function on $2$ and $\binaryFamily{\apply{s}{0}}{\apply{s}{1}}$ is a function on $2$ by
+                \auto{dependent_product_iff,funs_is_function,funs,binary_family_type}.
+            For every $j\in\Fin{2}$ we have $j=0$ or $j=1$ by \auto{omega_empty,omega_successor,suc_elim,emptyset}.
+            For every $j\in\Fin{2}$ we have $\apply{s}{j}=\apply{\binaryFamily{\apply{s}{0}}{\apply{s}{1}}}{j}$ by
+                \auto{binary_family_left,binary_family_right}.
+            Follows by \obv{funext_on_domain}.
+        \end{subproof}
+        Show that for every $x\in\carrier[\SheafSec{F}{U}]$ we have for every $y\in\carrier[\SheafSec{G}{U}]$ we have
+            $\binaryFamily{x}{y}\in\carrier[\SheafSec{B}{U}]$.
+        \begin{subproof}
+            Fix $x\in\carrier[\SheafSec{F}{U}]$.
+            Fix $y\in\carrier[\SheafSec{G}{U}]$.
+            Let $b=\binaryFamily{x}{y}$.
+            $b$ is a function on $2$ and $\apply{b}{0}=x$ and $\apply{b}{1}=y$ by
+                \auto{binary_family_type,funs_is_function,funs,binary_family_left,binary_family_right}.
+            For every $j\in\Fin{2}$ we have $j=0$ or $j=1$ by \auto{omega_empty,omega_successor,suc_elim,emptyset}.
+            For every $j\in\Fin{2}$ we have $\apply{b}{j}\in\apply{C}{j}$ and $\apply{b}{j}\in\unions{\ran{C}}$ by
+                \auto{indexed_family_member_union}.
+            $b\in\funs{2}{\unions{\ran{C}}}$ by \auto{funs_intro}.
+            Follows by \auto{dependent_product_iff}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+    \begin{itemize}
+        \item $\SheafRes{B}{U}{V}\in\funs{\carrier[\SheafSec{B}{U}]}{\carrier[\SheafSec{B}{V}]}$
+        \item for every $s\in\carrier[\SheafSec{B}{U}]$ we have
+            $\SheafResApply{B}{U}{V}{s}=\binaryFamily{\SheafResApply{F}{U}{V}{\apply{s}{0}}}{\SheafResApply{G}{U}{V}{\apply{s}{1}}}$
+        \item for all $s_1,s_2\in\carrier[\SheafSec{B}{U}]$ we have
+            $\SheafResApply{B}{U}{V}{\vectorAdd[\SheafSec{B}{U}](s_1,s_2)}=
+                \vectorAdd[\SheafSec{B}{V}](\SheafResApply{B}{U}{V}{s_1},\SheafResApply{B}{U}{V}{s_2})$
+        \item for every $a\in\carrier[\SheafSec{\structureSheaf[X]}{U}]$ we have
+            for every $s\in\carrier[\SheafSec{B}{U}]$ we have
+               $\SheafResApply{B}{U}{V}{a\bullet_{\SheafSec{B}{U}}s}=
+                   \SheafResApply{\structureSheaf[X]}{U}{V}{a}\bullet_{\SheafSec{B}{V}}\SheafResApply{B}{U}{V}{s}$
+    \end{itemize}.
+    \begin{subproof}
+        Fix $U,V\in\opens[T]$.
+        Assume $V\subseteq U$.
+        $(U,V)\in\OpenInclusions{T}$ by \obv{open_inclusions_iff}.
+        $\SheafRes{B}{U}{V}=\graphOnDomainOp{\carrier[\SheafSec{B}{U}]}{s}{
+            \binaryFamily{\SheafResApply{F}{U}{V}{\apply{s}{0}}}{\SheafResApply{G}{U}{V}{\apply{s}{1}}}}$ by
+            \auto{sheaf_res,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+        For every $s\in\carrier[\SheafSec{B}{U}]$ we have
+            $\binaryFamily{\SheafResApply{F}{U}{V}{\apply{s}{0}}}{\SheafResApply{G}{U}{V}{\apply{s}{1}}}\in\carrier[\SheafSec{B}{V}]$ by
+            \auto{o_module_res_eval}.
+        $\SheafRes{B}{U}{V}\in\funs{\carrier[\SheafSec{B}{U}]}{\carrier[\SheafSec{B}{V}]}$ and
+            for every $s\in\carrier[\SheafSec{B}{U}]$ we have
+                $\SheafResApply{B}{U}{V}{s}=\binaryFamily{\SheafResApply{F}{U}{V}{\apply{s}{0}}}{\SheafResApply{G}{U}{V}{\apply{s}{1}}}$ by
+            \auto{sheaf_res_apply,logical_graph_on_domain_type,logical_graph_on_domain_apply}.
+        Show that for all $s_1,s_2\in\carrier[\SheafSec{B}{U}]$ we have
+            $\SheafResApply{B}{U}{V}{\vectorAdd[\SheafSec{B}{U}](s_1,s_2)}=
+                \vectorAdd[\SheafSec{B}{V}](\SheafResApply{B}{U}{V}{s_1},\SheafResApply{B}{U}{V}{s_2})$.
+        \begin{subproof}
+            Fix $s_1,s_2\in\carrier[\SheafSec{B}{U}]$.
+            Let $u_1=\SheafResApply{B}{U}{V}{\vectorAdd[\SheafSec{B}{U}](s_1,s_2)}$ and
+                $u_2=\vectorAdd[\SheafSec{B}{V}](\SheafResApply{B}{U}{V}{s_1},\SheafResApply{B}{U}{V}{s_2})$.
+            $\vectorAdd[\SheafSec{B}{U}](s_1,s_2)\in\carrier[\SheafSec{B}{U}]$ and
+                $u_1,u_2\in\carrier[\SheafSec{B}{V}]$ by
+                \auto{funs_type_apply,module_is_group,group_is_monoid,monoid_is_magma,magma_welldef}.
+            $\apply{\vectorAdd[\SheafSec{B}{U}](s_1,s_2)}{0}=\vectorAdd[\SheafSec{F}{U}](\apply{s_1}{0},\apply{s_2}{0})$ and
+                $\apply{\vectorAdd[\SheafSec{B}{U}](s_1,s_2)}{1}=\vectorAdd[\SheafSec{G}{U}](\apply{s_1}{1},\apply{s_2}{1})$ by
+                \auto{binary_product_module_projection_interfaces,linear_map_addition,
+                    ring_presheaf_sec_ring,commutative_ring_is_ring,o_module_presheaf}.
+            $\apply{u_2}{0}=\vectorAdd[\SheafSec{F}{V}](\SheafResApply{F}{U}{V}{\apply{s_1}{0}},\SheafResApply{F}{U}{V}{\apply{s_2}{0}})$ and
+                $\apply{u_2}{1}=\vectorAdd[\SheafSec{G}{V}](\SheafResApply{G}{U}{V}{\apply{s_1}{1}},\SheafResApply{G}{U}{V}{\apply{s_2}{1}})$ by
+                \auto{binary_product_module_projection_interfaces,linear_map_addition,binary_family_left,
+                    binary_family_right,ring_presheaf_sec_ring,commutative_ring_is_ring,o_module_presheaf,funs_type_apply}.
+            $\apply{u_1}{0}=\apply{u_2}{0}$ and $\apply{u_1}{1}=\apply{u_2}{1}$ by
+                \auto{binary_family_left,binary_family_right,o_module_res_eval}.
+            Follows by \auto.
+        \end{subproof}
+        Show that for every $a\in\carrier[\SheafSec{\structureSheaf[X]}{U}]$ we have
+            for every $s\in\carrier[\SheafSec{B}{U}]$ we have
+                $\SheafResApply{B}{U}{V}{a\bullet_{\SheafSec{B}{U}}s}=
+                    \SheafResApply{\structureSheaf[X]}{U}{V}{a}\bullet_{\SheafSec{B}{V}}\SheafResApply{B}{U}{V}{s}$.
+        \begin{subproof}
+            Fix $a\in\carrier[\SheafSec{\structureSheaf[X]}{U}]$.
+            Fix $s\in\carrier[\SheafSec{B}{U}]$.
+            Let $a'=\SheafResApply{\structureSheaf[X]}{U}{V}{a}$.
+            $a'\in\carrier[\SheafSec{\structureSheaf[X]}{V}]$ by \auto{ring_presheaf_res_eval,subseteq_refl}.
+            $\SheafSec{\structureSheaf[X]}{U}$ is a ring and $\SheafSec{\structureSheaf[X]}{V}$ is a ring by
+                \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+            Let $u_1=\SheafResApply{B}{U}{V}{a\bullet_{\SheafSec{B}{U}}s}$ and
+                $u_2=a'\bullet_{\SheafSec{B}{V}}\SheafResApply{B}{U}{V}{s}$.
+            $a\bullet_{\SheafSec{B}{U}}s\in\carrier[\SheafSec{B}{U}]$ and
+                $\SheafResApply{B}{U}{V}{s}\in\carrier[\SheafSec{B}{V}]$ and
+                $u_1,u_2\in\carrier[\SheafSec{B}{V}]$ by
+                \auto{sheaf_res_apply,funs_type_apply,module_scalar_type}.
+            $\apply{a\bullet_{\SheafSec{B}{U}}s}{0}=a\bullet_{\SheafSec{F}{U}}\apply{s}{0}$ and
+                $\apply{a\bullet_{\SheafSec{B}{U}}s}{1}=a\bullet_{\SheafSec{G}{U}}\apply{s}{1}$ by
+                \auto{binary_product_module_projection_interfaces,linear_map_scalar,
+                    ring_presheaf_sec_ring,commutative_ring_is_ring,o_module_presheaf}.
+            $\apply{u_2}{0}=a'\bullet_{\SheafSec{F}{V}}\SheafResApply{F}{U}{V}{\apply{s}{0}}$ and
+                $\apply{u_2}{1}=a'\bullet_{\SheafSec{G}{V}}\SheafResApply{G}{U}{V}{\apply{s}{1}}$ by
+                \auto{binary_product_module_projection_interfaces,linear_map_scalar,binary_family_left,
+                    binary_family_right,ring_presheaf_sec_ring,commutative_ring_is_ring,o_module_presheaf,funs_type_apply}.
+            $\apply{u_1}{0}=\apply{u_2}{0}$ and $\apply{u_1}{1}=\apply{u_2}{1}$ by
+                \auto{binary_family_left,binary_family_right,o_module_res_eval}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $U\in\opens[T]$ we have $\SheafRes{B}{U}{U}=\identity{\carrier[\SheafSec{B}{U}]}$.
+    \begin{subproof}
+        Fix $U\in\opens[T]$.
+        $U\subseteq U$ by \obv{subseteq_refl}.
+        $\SheafRes{B}{U}{U}\in\funs{\carrier[\SheafSec{B}{U}]}{\carrier[\SheafSec{B}{U}]}$ by \auto.
+        For every $s\in\carrier[\SheafSec{B}{U}]$ we have
+            $\apply{\SheafRes{B}{U}{U}}{s}=\binaryFamily{\apply{s}{0}}{\apply{s}{1}}=s=\apply{\identity{\carrier[\SheafSec{B}{U}]}}{s}$ by
+            \auto{sheaf_res_apply,o_module_res_eval,id_apply}.
+        Follows by \auto{typed_functions_equal_from_agreement,id_elem_funs}.
+    \end{subproof}
+    Show that for all $U,V,W\in\opens[T]$ such that $W\subseteq V$ and $V\subseteq U$ we have
+        $\SheafRes{B}{V}{W}\circ\SheafRes{B}{U}{V}=\SheafRes{B}{U}{W}$.
+    \begin{subproof}
+        Fix $U,V,W\in\opens[T]$.
+        Assume $W\subseteq V$ and $V\subseteq U$.
+        $W\subseteq U$ by \obv{subseteq_transitive}.
+        $\SheafRes{B}{U}{W}\in\funs{\carrier[\SheafSec{B}{U}]}{\carrier[\SheafSec{B}{W}]}$ and
+            $\SheafRes{B}{V}{W}\circ\SheafRes{B}{U}{V}\in\funs{\carrier[\SheafSec{B}{U}]}{\carrier[\SheafSec{B}{W}]}$ by
+            \auto{funs_circ}.
+        For every $s\in\carrier[\SheafSec{B}{U}]$ we have
+            $\apply{\SheafRes{B}{V}{W}\circ\SheafRes{B}{U}{V}}{s}=
+                \binaryFamily{\SheafResApply{F}{U}{W}{\apply{s}{0}}}{\SheafResApply{G}{U}{W}{\apply{s}{1}}}=
+                \apply{\SheafRes{B}{U}{W}}{s}$ by
+            \auto{sheaf_res_apply,circ_apply,funs_elim,funs_ran,binary_family_left,binary_family_right,o_module_res_eval}.
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that for every $U\in\opens[T]$ we have
+        for every $C\subseteq\opens[T]$ such that $\unions{C}=U$ we have
+    \begin{itemize}
+        \item for all $s,t\in\carrier[\SheafSec{B}{U}]$ such that
+            (for every $V\in C$ we have $\SheafResApply{B}{U}{V}{s}=\SheafResApply{B}{U}{V}{t}$)
+            we have $s=t$
+        \item for every $a$ such that
+            $a$ is a function on $C$ and
+            (for every $V\in C$ we have $\apply{a}{V}\in\carrier[\SheafSec{B}{V}]$) and
+            (for all $V,W\in C$ we have
+                $\SheafResApply{B}{V}{V\inter W}{\apply{a}{V}}=\SheafResApply{B}{W}{V\inter W}{\apply{a}{W}}$)
+            there exists $s\in\carrier[\SheafSec{B}{U}]$ such that
+                for every $V\in C$ we have $\SheafResApply{B}{U}{V}{s}=\apply{a}{V}$
+    \end{itemize}.
+    \begin{subproof}
+        Fix $U\in\opens[T]$.
+        Fix $C\subseteq\opens[T]$.
+        Assume $\unions{C}=U$.
+        Show that for all $s,t\in\carrier[\SheafSec{B}{U}]$ such that
+            (for every $V\in C$ we have $\SheafResApply{B}{U}{V}{s}=\SheafResApply{B}{U}{V}{t}$)
+            we have $s=t$.
+        \begin{subproof}
+            Fix $s,t\in\carrier[\SheafSec{B}{U}]$.
+            Assume for every $V\in C$ we have $\SheafResApply{B}{U}{V}{s}=\SheafResApply{B}{U}{V}{t}$.
+            For every $V\in C$ we have $V\in\opens[T]$ and $V\subseteq U$ and
+                $\SheafResApply{F}{U}{V}{\apply{s}{0}}=\SheafResApply{F}{U}{V}{\apply{t}{0}}$ and
+                $\SheafResApply{G}{U}{V}{\apply{s}{1}}=\SheafResApply{G}{U}{V}{\apply{t}{1}}$ by
+                \auto{subseteq,unions_iff,binary_family_left,binary_family_right}.
+            $\apply{s}{0}=\apply{t}{0}$ and $\apply{s}{1}=\apply{t}{1}$ by \auto{o_module}.
+            Follows by \auto.
+        \end{subproof}
+        Show that for every $a$ such that
+            $a$ is a function on $C$ and
+            (for every $V\in C$ we have $\apply{a}{V}\in\carrier[\SheafSec{B}{V}]$) and
+            (for all $V,W\in C$ we have
+                $\SheafResApply{B}{V}{V\inter W}{\apply{a}{V}}=\SheafResApply{B}{W}{V\inter W}{\apply{a}{W}}$)
+            there exists $s\in\carrier[\SheafSec{B}{U}]$ such that
+                for every $V\in C$ we have $\SheafResApply{B}{U}{V}{s}=\apply{a}{V}$.
+        \begin{subproof}
+            Fix $a$.
+            Assume $a$ is a function on $C$ and
+                (for every $V\in C$ we have $\apply{a}{V}\in\carrier[\SheafSec{B}{V}]$) and
+                (for all $V,W\in C$ we have
+                    $\SheafResApply{B}{V}{V\inter W}{\apply{a}{V}}=\SheafResApply{B}{W}{V\inter W}{\apply{a}{W}}$).
+            Let $a_0=\graphOnDomainOp{C}{V}{\apply{\apply{a}{V}}{0}}$ and
+                $a_1=\graphOnDomainOp{C}{V}{\apply{\apply{a}{V}}{1}}$.
+            $a_0$ is a function on $C$ and $a_1$ is a function on $C$ by
+                \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+            For every $V\in C$ we have
+                $\apply{a_0}{V}=\apply{\apply{a}{V}}{0}\in\carrier[\SheafSec{F}{V}]$ and
+                $\apply{a_1}{V}=\apply{\apply{a}{V}}{1}\in\carrier[\SheafSec{G}{V}]$ by
+                \auto{logical_graph_on_domain_apply,subseteq}.
+            For all $V,W\in C$ we have
+                $\SheafResApply{F}{V}{V\inter W}{\apply{a_0}{V}}=\SheafResApply{F}{W}{V\inter W}{\apply{a_0}{W}}$ and
+                $\SheafResApply{G}{V}{V\inter W}{\apply{a_1}{V}}=\SheafResApply{G}{W}{V\inter W}{\apply{a_1}{W}}$ by
+                \auto{subseteq,opens_inter,inter_lower_left,inter_lower_right,binary_family_left,binary_family_right}.
+            Take $s_0\in\carrier[\SheafSec{F}{U}]$ such that
+                for every $V\in C$ we have $\SheafResApply{F}{U}{V}{s_0}=\apply{a_0}{V}$ by \auto{o_module}.
+            Take $s_1\in\carrier[\SheafSec{G}{U}]$ such that
+                for every $V\in C$ we have $\SheafResApply{G}{U}{V}{s_1}=\apply{a_1}{V}$ by \auto{o_module}.
+            Let $s=\binaryFamily{s_0}{s_1}$.
+            $s\in\carrier[\SheafSec{B}{U}]$ by \auto.
+            For every $V\in C$ we have $V\in\opens[T]$ and $V\subseteq U$ and
+                $\SheafResApply{B}{U}{V}{s}=\binaryFamily{\apply{\apply{a}{V}}{0}}{\apply{\apply{a}{V}}{1}}=\apply{a}{V}$ by
+                \auto{subseteq,unions_iff,binary_family_left,binary_family_right}.
+            Follows with witness $s$ by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $B$ is a structure module sheaf on $X$ by \auto{o_module}.
+    $p_1$ is a function on $\opens[T]$ and $p_2$ is a function on $\opens[T]$ by
+        \auto{binary_product_o_module_maps,binary_product_o_module_proj_right,
+            logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $U\in\opens[T]$ we have
+        $\apply{p_1}{U}$ is a linear map from $\SheafSec{B}{U}$ to $\SheafSec{F}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$ and
+        $\apply{p_2}{U}$ is a linear map from $\SheafSec{B}{U}$ to $\SheafSec{G}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$ and
+        (for every $s\in\carrier[\SheafSec{B}{U}]$ we have
+            $\apply{\apply{p_1}{U}}{s}=\apply{s}{0}$ and $\apply{\apply{p_2}{U}}{s}=\apply{s}{1}$) by
+        \auto{binary_product_o_module_maps,binary_product_o_module_proj_right,logical_graph_on_domain_apply,
+            binary_product_module_projection_interfaces,ring_presheaf_sec_ring,commutative_ring_is_ring,o_module_presheaf}.
+    Show that for all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+        $\SheafRes{F}{U}{V}\circ\apply{p_1}{U}=\apply{p_1}{V}\circ\SheafRes{B}{U}{V}$ and
+        $\SheafRes{G}{U}{V}\circ\apply{p_2}{U}=\apply{p_2}{V}\circ\SheafRes{B}{U}{V}$.
+    \begin{subproof}
+        Fix $U,V\in\opens[T]$.
+        Assume $V\subseteq U$.
+        For every $s\in\carrier[\SheafSec{B}{U}]$ we have
+            $\apply{\SheafRes{F}{U}{V}\circ\apply{p_1}{U}}{s}=\SheafResApply{F}{U}{V}{\apply{s}{0}}=
+                \apply{\apply{p_1}{V}\circ\SheafRes{B}{U}{V}}{s}$ and
+            $\apply{\SheafRes{G}{U}{V}\circ\apply{p_2}{U}}{s}=\SheafResApply{G}{U}{V}{\apply{s}{1}}=
+                \apply{\apply{p_2}{V}\circ\SheafRes{B}{U}{V}}{s}$ by
+            \auto{sheaf_res_apply,circ_apply,linear_map_type,o_module_presheaf,funs_elim,funs_ran,
+                funs_type_apply,binary_family_left,binary_family_right}.
+        Follows by \auto{linear_map_type,o_module_presheaf,funs_circ,typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $p_1$ is a structure module sheaf morphism from $B$ to $F$ on $X$ and
+        $p_2$ is a structure module sheaf morphism from $B$ to $G$ on $X$ by \auto{o_module_hom}.
+    Show that for every $W$ such that $W$ is a structure module sheaf on $X$ we have
+        for every $u$ such that $u$ is a structure module sheaf morphism from $W$ to $F$ on $X$ we have
+        for every $v$ such that $v$ is a structure module sheaf morphism from $W$ to $G$ on $X$ we have
+    \begin{itemize}
+        \item $\BinaryProductOModuleMediator{X}{W}{F}{G}{u}{v}$ is a structure module sheaf morphism from $W$ to $B$ on $X$
+        \item $\OModuleComp{X}{p_1}{\BinaryProductOModuleMediator{X}{W}{F}{G}{u}{v}}=u$
+        \item $\OModuleComp{X}{p_2}{\BinaryProductOModuleMediator{X}{W}{F}{G}{u}{v}}=v$
+        \item for every $h$ such that
+               $h$ is a structure module sheaf morphism from $W$ to $B$ on $X$ and
+               $\OModuleComp{X}{p_1}{h}=u$ and $\OModuleComp{X}{p_2}{h}=v$
+            we have $h=\BinaryProductOModuleMediator{X}{W}{F}{G}{u}{v}$
+    \end{itemize}.
+    \begin{subproof}
+        Fix $W$.
+        Assume $W$ is a structure module sheaf on $X$.
+        $W$ is a structure module presheaf on $X$ by \obv{o_module_is_presheaf}.
+        Fix $u$.
+        Assume $u$ is a structure module sheaf morphism from $W$ to $F$ on $X$.
+        Fix $v$.
+        Assume $v$ is a structure module sheaf morphism from $W$ to $G$ on $X$.
+        Let $m=\BinaryProductOModuleMediator{X}{W}{F}{G}{u}{v}$.
+        $m$ is a function on $\opens[T]$ by
+            \auto{binary_product_o_module_mediator,logical_graph_on_domain_function,funs_is_function,funs}.
+        Show that for every $U\in\opens[T]$ we have
+            $\apply{m}{U}$ is a linear map from $\SheafSec{W}{U}$ to $\SheafSec{B}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$ and
+            (for every $w\in\carrier[\SheafSec{W}{U}]$ we have
+                $\apply{\apply{\apply{m}{U}}{w}}{0}=\apply{\apply{u}{U}}{w}$ and
+                $\apply{\apply{\apply{m}{U}}{w}}{1}=\apply{\apply{v}{U}}{w}$).
+        \begin{subproof}
+            Fix $U\in\opens[T]$.
+            Let $R_U=\SheafSec{\structureSheaf[X]}{U}$.
+            $R_U$ is a ring by \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+            $\apply{u}{U}$ is a linear map from $\SheafSec{W}{U}$ to $\SheafSec{F}{U}$ over $R_U$ and
+                $\apply{v}{U}$ is a linear map from $\SheafSec{W}{U}$ to $\SheafSec{G}{U}$ over $R_U$ by
+                \obv{o_module_hom}.
+            $\apply{u}{U}\in\funs{\carrier[\SheafSec{W}{U}]}{\carrier[\SheafSec{F}{U}]}$ and
+                $\apply{v}{U}\in\funs{\carrier[\SheafSec{W}{U}]}{\carrier[\SheafSec{G}{U}]}$ by
+                \obv{linear_map_type}.
+            $\apply{m}{U}=\binaryModuleMediator{\carrier[\SheafSec{W}{U}]}{\SheafSec{F}{U}}{\SheafSec{G}{U}}{
+                \apply{u}{U}}{\apply{v}{U}}$ by
+                \auto{binary_product_o_module_mediator,logical_graph_on_domain_apply}.
+            Follows by
+                \auto{binary_product_module_mediator_linear,binary_product_module_mediator_interfaces,o_module_presheaf}.
+        \end{subproof}
+        Show that for all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+            $\SheafRes{B}{U}{V}\circ\apply{m}{U}=\apply{m}{V}\circ\SheafRes{W}{U}{V}$.
+        \begin{subproof}
+            Fix $U,V\in\opens[T]$.
+            Assume $V\subseteq U$.
+            Show that for every $w\in\carrier[\SheafSec{W}{U}]$ we have
+                $\apply{\SheafRes{B}{U}{V}\circ\apply{m}{U}}{w}=\apply{\apply{m}{V}\circ\SheafRes{W}{U}{V}}{w}$.
+            \begin{subproof}
+                Fix $w\in\carrier[\SheafSec{W}{U}]$.
+                Let $z_1=\SheafResApply{B}{U}{V}{\apply{\apply{m}{U}}{w}}$ and
+                    $z_2=\apply{\apply{m}{V}}{\SheafResApply{W}{U}{V}{w}}$.
+                $z_1,z_2\in\carrier[\SheafSec{B}{V}]$ by
+                    \auto{o_module_res_eval,linear_map_apply_type,funs_type_apply}.
+                $\apply{z_1}{0}=\SheafResApply{F}{U}{V}{\apply{\apply{u}{U}}{w}}=
+                    \apply{\apply{u}{V}}{\SheafResApply{W}{U}{V}{w}}=\apply{z_2}{0}$ and
+                    $\apply{z_1}{1}=\SheafResApply{G}{U}{V}{\apply{\apply{v}{U}}{w}}=
+                    \apply{\apply{v}{V}}{\SheafResApply{W}{U}{V}{w}}=\apply{z_2}{1}$ by
+                    \auto{sheaf_res_apply,binary_family_left,binary_family_right,o_module_hom,o_module_presheaf,
+                        linear_map_type,linear_map_apply_type,o_module_res_eval,circ_apply,funs_elim,funs_ran}.
+                $z_1=z_2$ by \auto.
+                Follows by \auto{sheaf_res_apply,circ_apply,linear_map_type,o_module_presheaf,funs_elim,funs_ran}.
+            \end{subproof}
+            Follows by \auto{linear_map_type,o_module_presheaf,funs_circ,typed_functions_equal_from_agreement}.
+        \end{subproof}
+        $m$ is a structure module sheaf morphism from $W$ to $B$ on $X$ by \auto{o_module_hom}.
+        Show that $\OModuleComp{X}{p_1}{m}=u$ and $\OModuleComp{X}{p_2}{m}=v$.
+        \begin{subproof}
+            $\OModuleComp{X}{p_1}{m}$ is a function on $\opens[T]$ and $\OModuleComp{X}{p_2}{m}$ is a function on $\opens[T]$ by
+                \auto{o_module_is_presheaf,o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,o_module_presheaf_hom}.
+            Show that for every $U\in\opens[T]$ we have
+                $\apply{\OModuleComp{X}{p_1}{m}}{U}=\apply{u}{U}$ and
+                $\apply{\OModuleComp{X}{p_2}{m}}{U}=\apply{v}{U}$.
+            \begin{subproof}
+                Fix $U\in\opens[T]$.
+                $\apply{\OModuleComp{X}{p_1}{m}}{U}=\apply{p_1}{U}\circ\apply{m}{U}$ and
+                    $\apply{\OModuleComp{X}{p_2}{m}}{U}=\apply{p_2}{U}\circ\apply{m}{U}$ by
+                    \auto{o_module_is_presheaf,o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws}.
+                $\apply{p_1}{U}\circ\apply{m}{U}\in\funs{\carrier[\SheafSec{W}{U}]}{\carrier[\SheafSec{F}{U}]}$ and
+                    $\apply{u}{U}\in\funs{\carrier[\SheafSec{W}{U}]}{\carrier[\SheafSec{F}{U}]}$ and
+                    $\apply{p_2}{U}\circ\apply{m}{U}\in\funs{\carrier[\SheafSec{W}{U}]}{\carrier[\SheafSec{G}{U}]}$ and
+                    $\apply{v}{U}\in\funs{\carrier[\SheafSec{W}{U}]}{\carrier[\SheafSec{G}{U}]}$ by
+                    \auto{o_module_hom,linear_map_type,funs_circ}.
+                For every $w\in\carrier[\SheafSec{W}{U}]$ we have
+                    $\apply{\apply{p_1}{U}\circ\apply{m}{U}}{w}=\apply{\apply{u}{U}}{w}$ and
+                    $\apply{\apply{p_2}{U}\circ\apply{m}{U}}{w}=\apply{\apply{v}{U}}{w}$ by
+                    \auto{linear_map_type,linear_map_apply_type,circ_apply,funs_elim,funs_ran}.
+                Follows by \auto{typed_functions_equal_from_agreement}.
+            \end{subproof}
+            Follows by \auto{o_module_hom,funext_on_domain}.
+        \end{subproof}
+        Show that for every $h$ such that
+            $h$ is a structure module sheaf morphism from $W$ to $B$ on $X$ and
+            $\OModuleComp{X}{p_1}{h}=u$ and $\OModuleComp{X}{p_2}{h}=v$
+            we have $h=m$.
+        \begin{subproof}
+            Fix $h$.
+            Assume $h$ is a structure module sheaf morphism from $W$ to $B$ on $X$ and
+                $\OModuleComp{X}{p_1}{h}=u$ and $\OModuleComp{X}{p_2}{h}=v$.
+            Show that for every $U\in\opens[T]$ we have $\apply{h}{U}=\apply{m}{U}$.
+            \begin{subproof}
+                Fix $U\in\opens[T]$.
+                $\apply{p_1}{U}\circ\apply{h}{U}=\apply{u}{U}$ and
+                    $\apply{p_2}{U}\circ\apply{h}{U}=\apply{v}{U}$ by
+                    \auto{o_module_is_presheaf,o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws}.
+                For every $w\in\carrier[\SheafSec{W}{U}]$ we have
+                    $\apply{\apply{\apply{h}{U}}{w}}{0}=\apply{\apply{p_1}{U}\circ\apply{h}{U}}{w}=\apply{\apply{u}{U}}{w}=
+                        \apply{\apply{\apply{m}{U}}{w}}{0}$ and
+                    $\apply{\apply{\apply{h}{U}}{w}}{1}=\apply{\apply{p_2}{U}\circ\apply{h}{U}}{w}=\apply{\apply{v}{U}}{w}=
+                        \apply{\apply{\apply{m}{U}}{w}}{1}$ by
+                    \auto{o_module_hom,linear_map_type,linear_map_apply_type,circ_apply,funs_elim,funs_ran}.
+                For every $w\in\carrier[\SheafSec{W}{U}]$ we have $\apply{\apply{h}{U}}{w}=\apply{\apply{m}{U}}{w}$ by
+                    \auto{o_module_hom,linear_map_apply_type}.
+                Follows by \auto{o_module_hom,linear_map_type,typed_functions_equal_from_agreement}.
+            \end{subproof}
+            Follows by \auto{o_module_hom,funext_on_domain}.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Kernel sheaf and cokernel sheaf}
+
+\begin{definition}[Kernel module sheaf]\label{kernel_o_module}
+    % @doc kernel sheaf `\ker(m)` of an `𝒪_X`-module sheaf morphism `m : F -> G`
+    % @render \mathrm{ker}(#4)
+    % @hide X F G
+    $\KernelOModule{X}{F}{G}{m}=
+        \structure[presheaf datum]{
+            \presheafSections=\graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{
+                \InducedSubmodule{\SheafSec{\structureSheaf[X]}{U}}{\SheafSec{F}{U}}{
+                    \moduleKernel{\apply{m}{U}}{\SheafSec{F}{U}}}},
+            \presheafRes=\graphOnDomainOp{\OpenInclusions{\underlyingSpace[X]}}{p}{
+                \restrl{\SheafRes{F}{\fst{p}}{\snd{p}}}{\moduleKernel{\apply{m}{\fst{p}}}{\SheafSec{F}{\fst{p}}}}}
+        }$.
+\end{definition}
+
+\begin{definition}[Inclusion of the kernel module sheaf]\label{kernel_o_module_incl}
+    % @doc canonical inclusion morphism `\ker(m) -> F`
+    % @render \iota^{\mathrm{ker}}_{#4}
+    % @hide X F G
+    $\KernelOModuleIncl{X}{F}{G}{m}=
+        \graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{\subgroupInclusion{\ModuleAdditiveGroup{\SheafSec{F}{U}}}{
+                \moduleKernel{\apply{m}{U}}{\SheafSec{F}{U}}}}$.
+\end{definition}
+
+\begin{theorem}[Kernel module sheaf, universal property, and stalk exactness]\label{kernel_o_module_props}
+    Suppose $m$ is a structure module sheaf morphism from $F$ to $G$ on $X$.
+    Let $K=\KernelOModule{X}{F}{G}{m}$ and $k=\KernelOModuleIncl{X}{F}{G}{m}$.
+    Let $T=\underlyingSpace[X]$.
+    Then
+    \begin{enumerate}
+        \item $K$ is a structure module sheaf on $X$
+        \item for every $U\in\opens[T]$ we have
+            $\SheafSec{K}{U}=\InducedSubmodule{\SheafSec{\structureSheaf[X]}{U}}{\SheafSec{F}{U}}{\moduleKernel{\apply{m}{U}}{\SheafSec{F}{U}}}$ and
+            $\carrier[\SheafSec{K}{U}]=\moduleKernel{\apply{m}{U}}{\SheafSec{F}{U}}$
+        \item $k$ is a structure module sheaf morphism from $K$ to $F$ on $X$
+        \item $\OModuleComp{X}{m}{k}=\OModuleZeroHom{X}{K}{G}$
+        \item for every $W$ such that $W$ is a structure module sheaf on $X$ we have for every $h$ such that $h$ is a structure module sheaf morphism from $W$ to $F$ on $X$ and $\OModuleComp{X}{m}{h}=\OModuleZeroHom{X}{W}{G}$ we have
+            \begin{itemize}
+                \item $h$ is a structure module sheaf morphism from $W$ to $K$ on $X$
+                \item $\OModuleComp{X}{k}{h}=h$
+                \item for every $u$ such that
+                       $u$ is a structure module sheaf morphism from $W$ to $K$ on $X$ and
+                       $\OModuleComp{X}{k}{u}=h$
+                    we have $u=h$
+            \end{itemize}
+        \item for every $x\in\carrier[T]$ we have
+            $\OModuleStalkMap{X}{K}{F}{k}{x}$ is injective and
+            $\moduleImage{\OModuleStalkMap{X}{K}{F}{k}{x}}{\OModuleStalk{X}{K}{x}}=
+                \moduleKernel{\OModuleStalkMap{X}{F}{G}{m}{x}}{\OModuleStalk{X}{F}{x}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $F$ is a structure module sheaf on $X$ and $G$ is a structure module sheaf on $X$ and
+        $F$ is a structure module presheaf on $X$ and $G$ is a structure module presheaf on $X$ and
+        $X$ is a ringed space and $T$ is a topological space by
+        \obv{o_module_hom,o_module_is_presheaf,o_module_presheaf,ringed_space_top}.
+    $K$ is a presheaf datum and
+        $\presheafSections[K]=\graphOnDomainOp{\opens[T]}{U}{
+            \InducedSubmodule{\SheafSec{\structureSheaf[X]}{U}}{\SheafSec{F}{U}}{\moduleKernel{\apply{m}{U}}{\SheafSec{F}{U}}}}$ and
+        $\presheafRes[K]=\graphOnDomainOp{\OpenInclusions{T}}{p}{
+            \restrl{\SheafRes{F}{\fst{p}}{\snd{p}}}{\moduleKernel{\apply{m}{\fst{p}}}{\SheafSec{F}{\fst{p}}}}}$ by
+        \auto{kernel_o_module,presheaf_datum,presheaf_datumaggregateexact,
+            presheaf_datumaggregateprojection_presheafSections,
+            presheaf_datumaggregateprojection_presheafRes}.
+    $\presheafSections[K]$ is a function on $\opens[T]$ and $\presheafRes[K]$ is a function on $\OpenInclusions{T}$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $U\in\opens[T]$ we have
+        $\moduleKernel{\apply{m}{U}}{\SheafSec{F}{U}}$ is a submodule of $\SheafSec{F}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$ and
+        $\SheafSec{K}{U}=\InducedSubmodule{\SheafSec{\structureSheaf[X]}{U}}{\SheafSec{F}{U}}{\moduleKernel{\apply{m}{U}}{\SheafSec{F}{U}}}$ and
+        $\SheafSec{K}{U}$ is a left module over $\SheafSec{\structureSheaf[X]}{U}$ and
+        $\carrier[\SheafSec{K}{U}]=\moduleKernel{\apply{m}{U}}{\SheafSec{F}{U}}$ by
+        \auto{sheaf_sec,logical_graph_on_domain_apply,o_module_hom,module_kernel_is_submodule,
+            induced_module_kernel_is_exact,induced_submodule_carrier}.
+    Show that for all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+    \begin{itemize}
+        \item $\SheafRes{K}{U}{V}\in\funs{\carrier[\SheafSec{K}{U}]}{\carrier[\SheafSec{K}{V}]}$
+        \item for every $s\in\carrier[\SheafSec{K}{U}]$ we have $\SheafResApply{K}{U}{V}{s}=\SheafResApply{F}{U}{V}{s}$
+        \item for all $s_1,s_2\in\carrier[\SheafSec{K}{U}]$ we have
+            $\SheafResApply{K}{U}{V}{\vectorAdd[\SheafSec{K}{U}](s_1,s_2)}=
+                \vectorAdd[\SheafSec{K}{V}](\SheafResApply{K}{U}{V}{s_1},\SheafResApply{K}{U}{V}{s_2})$
+        \item for every $a\in\carrier[\SheafSec{\structureSheaf[X]}{U}]$ we have
+            for every $s\in\carrier[\SheafSec{K}{U}]$ we have
+               $\SheafResApply{K}{U}{V}{a\bullet_{\SheafSec{K}{U}}s}=
+                   \SheafResApply{\structureSheaf[X]}{U}{V}{a}\bullet_{\SheafSec{K}{V}}\SheafResApply{K}{U}{V}{s}$
+    \end{itemize}.
+    \begin{subproof}
+        Fix $U,V\in\opens[T]$.
+        Assume $V\subseteq U$.
+        $(U,V)\in\OpenInclusions{T}$ by \obv{open_inclusions_iff}.
+        Let $S_U=\moduleKernel{\apply{m}{U}}{\SheafSec{F}{U}}$ and $S_V=\moduleKernel{\apply{m}{V}}{\SheafSec{F}{V}}$.
+        $S_U\subseteq\carrier[\SheafSec{F}{U}]$ and $S_V\subseteq\carrier[\SheafSec{F}{V}]$ by \auto{submodule_subseteq}.
+        $\SheafRes{K}{U}{V}=\restrl{\SheafRes{F}{U}{V}}{S_U}$ by
+            \auto{sheaf_res,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+        $\SheafRes{F}{U}{V}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{F}{V}]}$ by \auto{o_module_presheaf}.
+        Show that for every $s\in S_U$ we have $\SheafResApply{F}{U}{V}{s}\in S_V$ and
+            $\SheafResApply{K}{U}{V}{s}=\SheafResApply{F}{U}{V}{s}$.
+        \begin{subproof}
+            Fix $s\in S_U$.
+            $s\in\carrier[\SheafSec{F}{U}]$ and $\apply{\apply{m}{U}}{s}=\vectorZero[\SheafSec{G}{U}]$ by
+                \auto{o_module_hom,module_kernel_iff}.
+            $\SheafResApply{F}{U}{V}{s}\in\carrier[\SheafSec{F}{V}]$ by \auto{o_module_res_eval}.
+            $\apply{\apply{m}{V}}{\SheafResApply{F}{U}{V}{s}}=\SheafResApply{G}{U}{V}{\apply{\apply{m}{U}}{s}}=
+                \SheafResApply{G}{U}{V}{\vectorZero[\SheafSec{G}{U}]}=\vectorZero[\SheafSec{G}{V}]$ by
+                \auto{sheaf_res_apply,o_module_hom,o_module_presheaf,linear_map_type,circ_apply,
+                    funs_elim,funs_ran,o_module_res_eval}.
+            $\SheafResApply{F}{U}{V}{s}\in S_V$ by \auto{o_module_hom,module_kernel_iff}.
+            $\SheafResApply{K}{U}{V}{s}=\SheafResApply{F}{U}{V}{s}$ by
+                \auto{sheaf_res_apply,funs_is_function,funs_elim,restrl_of_function_apply}.
+            Follows by \auto.
+        \end{subproof}
+        $\SheafRes{K}{U}{V}$ is a function by
+            \auto{funs_is_function,funs_elim,restrl_of_function_is_function}.
+        For every $x$ we have $x\in\dom{\SheafRes{K}{U}{V}}$ iff $x\in S_U$ by
+            \auto{funs_is_function,funs_elim,dom_iff,restrl_iff,subseteq}.
+        $\SheafRes{K}{U}{V}$ is a function on $S_U$ by \auto{setext}.
+        $\SheafRes{K}{U}{V}\in\funs{S_U}{S_V}$ by \auto{sheaf_res_apply,funs_intro}.
+        $\subgroup{S_U}{\ModuleAdditiveGroup{\SheafSec{F}{U}}}$ and
+            $\subgroup{S_V}{\ModuleAdditiveGroup{\SheafSec{F}{V}}}$ by \obv{submodule_additive_subgroup}.
+        For all $s_1,s_2\in S_U$ we have
+            $\vectorAdd[\SheafSec{K}{U}](s_1,s_2)=\vectorAdd[\SheafSec{F}{U}](s_1,s_2)\in S_U$ and
+            $\vectorAdd[\SheafSec{K}{V}](\SheafResApply{K}{U}{V}{s_1},\SheafResApply{K}{U}{V}{s_2})=
+                \vectorAdd[\SheafSec{F}{V}](\SheafResApply{F}{U}{V}{s_1},\SheafResApply{F}{U}{V}{s_2})$ by
+            \auto{induced_submodule_fields,subgroup_structure_mul_apply,module_additive_group_fields,submodule_addition,o_module_presheaf}.
+        For every $a\in\carrier[\SheafSec{\structureSheaf[X]}{U}]$ we have for every $s\in S_U$ we have
+            $a\bullet_{\SheafSec{K}{U}}s=a\bullet_{\SheafSec{F}{U}}s\in S_U$ and
+            $\SheafResApply{\structureSheaf[X]}{U}{V}{a}\bullet_{\SheafSec{K}{V}}\SheafResApply{K}{U}{V}{s}=
+                \SheafResApply{\structureSheaf[X]}{U}{V}{a}\bullet_{\SheafSec{F}{V}}\SheafResApply{F}{U}{V}{s}$ by
+            \auto{induced_submodule_scalar_apply,submodule_scalar,o_module_presheaf,ringed_space_sheaf,ring_sheaf_is_ring_presheaf,ring_presheaf_res_eval,subseteq_refl}.
+        Follows by \auto{o_module_res_eval,subseteq}.
+    \end{subproof}
+    For every $U\in\opens[T]$ we have $\SheafRes{K}{U}{U}=\identity{\carrier[\SheafSec{K}{U}]}$ by
+        \auto{typed_functions_equal_from_agreement,id_elem_funs,id_apply,sheaf_res_apply,o_module_res_eval,
+            submodule_subseteq,subseteq,subseteq_refl}.
+    Show that for all $U,V,W\in\opens[T]$ such that $W\subseteq V$ and $V\subseteq U$ we have
+        $\SheafRes{K}{V}{W}\circ\SheafRes{K}{U}{V}=\SheafRes{K}{U}{W}$.
+    \begin{subproof}
+        Fix $U,V,W\in\opens[T]$.
+        Assume $W\subseteq V$ and $V\subseteq U$.
+        $W\subseteq U$ by \obv{subseteq_transitive}.
+        $\SheafRes{K}{U}{W}\in\funs{\carrier[\SheafSec{K}{U}]}{\carrier[\SheafSec{K}{W}]}$ and
+            $\SheafRes{K}{V}{W}\circ\SheafRes{K}{U}{V}\in\funs{\carrier[\SheafSec{K}{U}]}{\carrier[\SheafSec{K}{W}]}$ by
+            \auto{funs_circ}.
+        For every $s\in\carrier[\SheafSec{K}{U}]$ we have
+            $\apply{\SheafRes{K}{V}{W}\circ\SheafRes{K}{U}{V}}{s}=
+                \SheafResApply{F}{V}{W}{\SheafResApply{F}{U}{V}{s}}=
+                \SheafResApply{F}{U}{W}{s}=\apply{\SheafRes{K}{U}{W}}{s}$ by
+            \auto{sheaf_res_apply,circ_apply,funs_elim,funs_ran,funs_type_apply,o_module_res_eval,submodule_subseteq,subseteq}.
+        Follows by \auto{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    Show that for every $U\in\opens[T]$ we have
+        for every $C\subseteq\opens[T]$ such that $\unions{C}=U$ we have
+    \begin{itemize}
+        \item for all $s,t\in\carrier[\SheafSec{K}{U}]$ such that
+            (for every $V\in C$ we have $\SheafResApply{K}{U}{V}{s}=\SheafResApply{K}{U}{V}{t}$)
+            we have $s=t$
+        \item for every $a$ such that
+            $a$ is a function on $C$ and
+            (for every $V\in C$ we have $\apply{a}{V}\in\carrier[\SheafSec{K}{V}]$) and
+            (for all $V,W\in C$ we have
+                $\SheafResApply{K}{V}{V\inter W}{\apply{a}{V}}=\SheafResApply{K}{W}{V\inter W}{\apply{a}{W}}$)
+            there exists $s\in\carrier[\SheafSec{K}{U}]$ such that
+                for every $V\in C$ we have $\SheafResApply{K}{U}{V}{s}=\apply{a}{V}$
+    \end{itemize}.
+    \begin{subproof}
+        Fix $U\in\opens[T]$.
+        Fix $C\subseteq\opens[T]$.
+        Assume $\unions{C}=U$.
+        Show that for all $s,t\in\carrier[\SheafSec{K}{U}]$ such that
+            (for every $V\in C$ we have $\SheafResApply{K}{U}{V}{s}=\SheafResApply{K}{U}{V}{t}$)
+            we have $s=t$.
+        \begin{subproof}
+            Fix $s,t\in\carrier[\SheafSec{K}{U}]$.
+            Assume for every $V\in C$ we have $\SheafResApply{K}{U}{V}{s}=\SheafResApply{K}{U}{V}{t}$.
+            $s,t\in\carrier[\SheafSec{F}{U}]$ by \auto{submodule_subseteq,subseteq}.
+            For every $V\in C$ we have $V\in\opens[T]$ and $V\subseteq U$ and
+                $\SheafResApply{F}{U}{V}{s}=\SheafResApply{F}{U}{V}{t}$ by \auto{subseteq,unions_iff}.
+            Follows by \auto{o_module}.
+        \end{subproof}
+        Show that for every $a$ such that
+            $a$ is a function on $C$ and
+            (for every $V\in C$ we have $\apply{a}{V}\in\carrier[\SheafSec{K}{V}]$) and
+            (for all $V,W\in C$ we have
+                $\SheafResApply{K}{V}{V\inter W}{\apply{a}{V}}=\SheafResApply{K}{W}{V\inter W}{\apply{a}{W}}$)
+            there exists $s\in\carrier[\SheafSec{K}{U}]$ such that
+                for every $V\in C$ we have $\SheafResApply{K}{U}{V}{s}=\apply{a}{V}$.
+        \begin{subproof}
+            Fix $a$.
+            Assume $a$ is a function on $C$ and
+                (for every $V\in C$ we have $\apply{a}{V}\in\carrier[\SheafSec{K}{V}]$) and
+                (for all $V,W\in C$ we have
+                    $\SheafResApply{K}{V}{V\inter W}{\apply{a}{V}}=\SheafResApply{K}{W}{V\inter W}{\apply{a}{W}}$).
+            For every $V\in C$ we have $\apply{a}{V}\in\carrier[\SheafSec{F}{V}]$ by
+                \auto{subseteq,submodule_subseteq}.
+            For all $V,W\in C$ we have
+                $\SheafResApply{F}{V}{V\inter W}{\apply{a}{V}}=\SheafResApply{F}{W}{V\inter W}{\apply{a}{W}}$ by
+                \auto{subseteq,opens_inter,inter_lower_left,inter_lower_right}.
+            Take $s\in\carrier[\SheafSec{F}{U}]$ such that
+                for every $V\in C$ we have $\SheafResApply{F}{U}{V}{s}=\apply{a}{V}$ by \auto{o_module}.
+            Show that $\apply{\apply{m}{U}}{s}=\vectorZero[\SheafSec{G}{U}]$.
+            \begin{subproof}
+                $\apply{\apply{m}{U}}{s}\in\carrier[\SheafSec{G}{U}]$ and
+                    $\vectorZero[\SheafSec{G}{U}]\in\carrier[\SheafSec{G}{U}]$ by
+                    \auto{o_module_hom,linear_map_apply_type,o_module_presheaf,module_is_group,
+                        group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+                For every $V\in C$ we have $V\in\opens[T]$ and $V\subseteq U$ and
+                    $\SheafResApply{G}{U}{V}{\apply{\apply{m}{U}}{s}}=\apply{\apply{m}{V}}{\apply{a}{V}}=
+                        \vectorZero[\SheafSec{G}{V}]=\SheafResApply{G}{U}{V}{\vectorZero[\SheafSec{G}{U}]}$ by
+                    \auto{subseteq,unions_iff,sheaf_res_apply,o_module_hom,o_module_presheaf,linear_map_type,
+                        circ_apply,funs_elim,funs_ran,module_kernel_iff,o_module_res_eval}.
+                Follows by \auto{o_module}.
+            \end{subproof}
+            $s\in\carrier[\SheafSec{K}{U}]$ by \auto{o_module_hom,module_kernel_iff}.
+            For every $V\in C$ we have $\SheafResApply{K}{U}{V}{s}=\apply{a}{V}$ by \auto{subseteq,unions_iff}.
+            Follows with witness $s$ by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $K$ is a structure module sheaf on $X$ and $K$ is a structure module presheaf on $X$ by
+        \auto{o_module,o_module_is_presheaf}.
+    $k$ is a function on $\opens[T]$ by
+        \auto{kernel_o_module_incl,logical_graph_on_domain_function,funs_is_function,funs}.
+    For every $U\in\opens[T]$ we have
+        $\apply{k}{U}=\identity{\carrier[\SheafSec{K}{U}]}$ and
+        $\apply{k}{U}$ is a linear map from $\SheafSec{K}{U}$ to $\SheafSec{F}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$ by
+        \auto{kernel_o_module_incl,logical_graph_on_domain_apply,subgroup_inclusion,
+            o_module_hom,module_kernel_inclusion_is_embedding,module_embedding_is_linear_map}.
+    For all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+        $\SheafRes{F}{U}{V}\circ\apply{k}{U}=\apply{k}{V}\circ\SheafRes{K}{U}{V}$ by
+        \auto{sheaf_res_apply,o_module_presheaf,linear_map_type,funs_circ,circ_apply,
+            funs_elim,funs_ran,id_apply,typed_functions_equal_from_agreement,funs_type_apply}.
+    $k$ is a structure module sheaf morphism from $K$ to $F$ on $X$ by \auto{o_module_hom}.
+    Show that $\OModuleComp{X}{m}{k}=\OModuleZeroHom{X}{K}{G}$.
+    \begin{subproof}
+        $\OModuleComp{X}{m}{k}$ is a function on $\opens[T]$ and $\OModuleZeroHom{X}{K}{G}$ is a function on $\opens[T]$ by
+            \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,o_module_presheaf_hom}.
+        Show that for every $U\in\opens[T]$ we have
+            $\apply{\OModuleComp{X}{m}{k}}{U}=\apply{\OModuleZeroHom{X}{K}{G}}{U}$.
+        \begin{subproof}
+            Fix $U\in\opens[T]$.
+            $\apply{\OModuleComp{X}{m}{k}}{U}=\apply{m}{U}\circ\apply{k}{U}$ and
+                $\apply{\OModuleZeroHom{X}{K}{G}}{U}=\carrier[\SheafSec{K}{U}]\times\{\vectorZero[\SheafSec{G}{U}]\}$ by
+                \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws}.
+            $\apply{m}{U}\circ\apply{k}{U}\in\funs{\carrier[\SheafSec{K}{U}]}{\carrier[\SheafSec{G}{U}]}$ and
+                $\apply{\OModuleZeroHom{X}{K}{G}}{U}\in\funs{\carrier[\SheafSec{K}{U}]}{\carrier[\SheafSec{G}{U}]}$ by
+                \auto{o_module_hom,o_module_hom_ops_laws,o_module_presheaf_hom,linear_map_type,funs_circ}.
+            For every $s\in\carrier[\SheafSec{K}{U}]$ we have
+                $\apply{\apply{m}{U}\circ\apply{k}{U}}{s}=\apply{\apply{m}{U}}{s}=\vectorZero[\SheafSec{G}{U}]=
+                    \apply{\apply{\OModuleZeroHom{X}{K}{G}}{U}}{s}$ by
+                \auto{o_module_hom,linear_map_type,circ_apply,funs_elim,funs_ran,id_apply,
+                    module_kernel_iff,constant_graph_application}.
+            Follows by \auto{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \obv{funext_on_domain}.
+    \end{subproof}
+    Show that for every $W$ such that $W$ is a structure module sheaf on $X$ we have
+        for every $h$ such that
+            $h$ is a structure module sheaf morphism from $W$ to $F$ on $X$ and
+            $\OModuleComp{X}{m}{h}=\OModuleZeroHom{X}{W}{G}$
+        we have
+            $h$ is a structure module sheaf morphism from $W$ to $K$ on $X$ and
+            $\OModuleComp{X}{k}{h}=h$ and
+            (for every $u$ such that
+                $u$ is a structure module sheaf morphism from $W$ to $K$ on $X$ and
+                $\OModuleComp{X}{k}{u}=h$
+             we have $u=h$).
+    \begin{subproof}
+        Fix $W$.
+        Assume $W$ is a structure module sheaf on $X$.
+        $W$ is a structure module presheaf on $X$ by \obv{o_module_is_presheaf}.
+        Fix $h$.
+        Assume $h$ is a structure module sheaf morphism from $W$ to $F$ on $X$ and
+            $\OModuleComp{X}{m}{h}=\OModuleZeroHom{X}{W}{G}$.
+        Show that for every $U\in\opens[T]$ we have
+            $\apply{h}{U}$ is a linear map from $\SheafSec{W}{U}$ to $\SheafSec{K}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$.
+        \begin{subproof}
+            Fix $U\in\opens[T]$.
+            Show that $\img{\apply{h}{U}}{\carrier[\SheafSec{W}{U}]}\subseteq\carrier[\SheafSec{K}{U}]$.
+            \begin{subproof}
+                Show that for every $y\in\img{\apply{h}{U}}{\carrier[\SheafSec{W}{U}]}$ we have $y\in\carrier[\SheafSec{K}{U}]$.
+                \begin{subproof}
+                    Fix $y\in\img{\apply{h}{U}}{\carrier[\SheafSec{W}{U}]}$.
+                    Take $w\in\carrier[\SheafSec{W}{U}]$ such that $\apply{\apply{h}{U}}{w}=y$ by
+                        \auto{o_module_hom,module_image,module_image_iff}.
+                    $y\in\carrier[\SheafSec{F}{U}]$ by \auto{o_module_hom,linear_map_apply_type}.
+                    $\apply{\apply{m}{U}}{y}=\apply{\apply{\OModuleComp{X}{m}{h}}{U}}{w}=\vectorZero[\SheafSec{G}{U}]$ by
+                        \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,o_module_hom,linear_map_type,
+                            circ_apply,funs_elim,funs_ran,constant_graph_application}.
+                    Follows by \auto{o_module_hom,module_kernel_iff}.
+                \end{subproof}
+                Follows by \obv{subseteq}.
+            \end{subproof}
+            Follows by \auto{o_module_hom,linear_map_codomain_corestriction}.
+        \end{subproof}
+        Show that for all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+            $\SheafRes{K}{U}{V}\circ\apply{h}{U}=\apply{h}{V}\circ\SheafRes{W}{U}{V}$.
+        \begin{subproof}
+            Fix $U,V\in\opens[T]$.
+            Assume $V\subseteq U$.
+            For every $w\in\carrier[\SheafSec{W}{U}]$ we have
+                $\apply{\SheafRes{K}{U}{V}\circ\apply{h}{U}}{w}=
+                    \SheafResApply{F}{U}{V}{\apply{\apply{h}{U}}{w}}=
+                    \apply{\apply{h}{V}}{\SheafResApply{W}{U}{V}{w}}=
+                    \apply{\apply{h}{V}\circ\SheafRes{W}{U}{V}}{w}$ by
+                \auto{sheaf_res_apply,circ_apply,o_module_hom,o_module_presheaf,linear_map_type,
+                    linear_map_apply_type,funs_elim,funs_ran,o_module_res_eval}.
+            Follows by \auto{o_module_presheaf,linear_map_type,funs_circ,typed_functions_equal_from_agreement}.
+        \end{subproof}
+        $h$ is a structure module sheaf morphism from $W$ to $K$ on $X$ by \auto{o_module_hom}.
+        For every $u$ such that $u$ is a structure module sheaf morphism from $W$ to $K$ on $X$ we have
+            $\OModuleComp{X}{k}{u}=u$ by
+            \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,o_module_hom,linear_map_type,
+                funs_identity_circ_left,funext_on_domain}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $x\in\carrier[T]$ we have
+        $\OModuleStalkMap{X}{K}{F}{k}{x}$ is injective and
+        $\moduleImage{\OModuleStalkMap{X}{K}{F}{k}{x}}{\OModuleStalk{X}{K}{x}}=
+            \moduleKernel{\OModuleStalkMap{X}{F}{G}{m}{x}}{\OModuleStalk{X}{F}{x}}$.
+    \begin{subproof}
+        Fix $x\in\carrier[T]$.
+        Let $k_x=\OModuleStalkMap{X}{K}{F}{k}{x}$ and $m_x=\OModuleStalkMap{X}{F}{G}{m}{x}$.
+        $k_x$ is a linear map from $\OModuleStalk{X}{K}{x}$ to $\OModuleStalk{X}{F}{x}$ over $\LRSStalk{X}{x}$ and
+            $m_x$ is a linear map from $\OModuleStalk{X}{F}{x}$ to $\OModuleStalk{X}{G}{x}$ over $\LRSStalk{X}{x}$ by
+            \obv{o_module_hom_iff_presheaf_hom,o_module_stalk_map_props}.
+        Show that $k_x$ is injective.
+        \begin{subproof}
+            Show that for all $z_1,z_2\in\carrier[\OModuleStalk{X}{K}{x}]$ such that $\apply{k_x}{z_1}=\apply{k_x}{z_2}$
+                we have $z_1=z_2$.
+            \begin{subproof}
+                Fix $z_1,z_2\in\carrier[\OModuleStalk{X}{K}{x}]$.
+                Assume $\apply{k_x}{z_1}=\apply{k_x}{z_2}$.
+                Take $U_1\in\opens[T]$ such that there exists $s_1\in\carrier[\SheafSec{K}{U_1}]$ such that
+                    $x\in U_1$ and $z_1=\SheafGermMk{T}{K}{x}{U_1}{s_1}$ by \auto{o_module_stalk_fields,o_module_germ_mk_laws}.
+                Take $s_1\in\carrier[\SheafSec{K}{U_1}]$ such that $x\in U_1$ and $z_1=\SheafGermMk{T}{K}{x}{U_1}{s_1}$.
+                Take $U_2\in\opens[T]$ such that there exists $s_2\in\carrier[\SheafSec{K}{U_2}]$ such that
+                    $x\in U_2$ and $z_2=\SheafGermMk{T}{K}{x}{U_2}{s_2}$ by \auto{o_module_stalk_fields,o_module_germ_mk_laws}.
+                Take $s_2\in\carrier[\SheafSec{K}{U_2}]$ such that $x\in U_2$ and $z_2=\SheafGermMk{T}{K}{x}{U_2}{s_2}$.
+                $\apply{k_x}{z_1}=\SheafGermMk{T}{F}{x}{U_1}{s_1}$ and
+                    $\apply{k_x}{z_2}=\SheafGermMk{T}{F}{x}{U_2}{s_2}$ by
+                    \auto{o_module_hom_iff_presheaf_hom,o_module_stalk_map_props,id_apply}.
+                Take $W\in\opens[T]$ such that $x\in W$ and $W\subseteq U_1$ and $W\subseteq U_2$ and
+                    $\SheafResApply{F}{U_1}{W}{s_1}=\SheafResApply{F}{U_2}{W}{s_2}$ by
+                    \auto{o_module_germ_mk_laws,submodule_subseteq,subseteq}.
+                $\SheafResApply{K}{U_1}{W}{s_1}=\SheafResApply{K}{U_2}{W}{s_2}$ by \auto.
+                Follows by \auto{o_module_germ_mk_laws}.
+            \end{subproof}
+            Follows by \auto{linear_map_type,injective_function,funs_is_function,funs_elim,function_apply_iff}.
+        \end{subproof}
+        Show that for every $y$ we have
+            $y\in\moduleImage{k_x}{\OModuleStalk{X}{K}{x}}$ iff $y\in\moduleKernel{m_x}{\OModuleStalk{X}{F}{x}}$.
+        \begin{subproof}
+            Fix $y$.
+            Show that if $y\in\moduleImage{k_x}{\OModuleStalk{X}{K}{x}}$ then $y\in\moduleKernel{m_x}{\OModuleStalk{X}{F}{x}}$.
+            \begin{subproof}
+                Assume $y\in\moduleImage{k_x}{\OModuleStalk{X}{K}{x}}$.
+                Take $z\in\carrier[\OModuleStalk{X}{K}{x}]$ such that $\apply{k_x}{z}=y$ by \obv{module_image_iff}.
+                $y\in\carrier[\OModuleStalk{X}{F}{x}]$ by \obv{linear_map_apply_type}.
+                $\apply{m_x}{y}=\apply{m_x\circ k_x}{z}=
+                    \apply{\OModuleStalkMap{X}{K}{G}{\OModuleComp{X}{m}{k}}{x}}{z}=
+                    \vectorZero[\OModuleStalk{X}{G}{x}]$ by
+                    \auto{linear_map_type,circ_apply,funs_elim,funs_ran,o_module_hom_iff_presheaf_hom,
+                        o_module_stalk_map_functorial}.
+                Follows by \obv{module_kernel_iff}.
+            \end{subproof}
+            Show that if $y\in\moduleKernel{m_x}{\OModuleStalk{X}{F}{x}}$ then $y\in\moduleImage{k_x}{\OModuleStalk{X}{K}{x}}$.
+            \begin{subproof}
+                Assume $y\in\moduleKernel{m_x}{\OModuleStalk{X}{F}{x}}$.
+                $y\in\carrier[\OModuleStalk{X}{F}{x}]$ and $\apply{m_x}{y}=\vectorZero[\OModuleStalk{X}{G}{x}]$ by
+                    \obv{module_kernel_iff}.
+                Take $U\in\opens[T]$ such that there exists $s\in\carrier[\SheafSec{F}{U}]$ such that
+                    $x\in U$ and $y=\SheafGermMk{T}{F}{x}{U}{s}$ by \auto{o_module_stalk_fields,o_module_germ_mk_laws}.
+                Take $s\in\carrier[\SheafSec{F}{U}]$ such that $x\in U$ and $y=\SheafGermMk{T}{F}{x}{U}{s}$.
+                $\SheafGermMk{T}{G}{x}{U}{\apply{\apply{m}{U}}{s}}=\SheafGermMk{T}{G}{x}{U}{\vectorZero[\SheafSec{G}{U}]}$ by
+                    \auto{o_module_hom_iff_presheaf_hom,o_module_stalk_map_props,o_module_germ_mk_ops}.
+                Take $W\in\opens[T]$ such that $x\in W$ and $W\subseteq U$ and
+                    $\SheafResApply{G}{U}{W}{\apply{\apply{m}{U}}{s}}=\SheafResApply{G}{U}{W}{\vectorZero[\SheafSec{G}{U}]}$ by
+                    \auto{o_module_germ_mk_laws,o_module_hom,linear_map_apply_type,o_module_presheaf,
+                        module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+                Let $t=\SheafResApply{F}{U}{W}{s}$.
+                $t\in\carrier[\SheafSec{F}{W}]$ by \auto{o_module_res_eval}.
+                $\apply{\apply{m}{W}}{t}=\SheafResApply{G}{U}{W}{\apply{\apply{m}{U}}{s}}=\vectorZero[\SheafSec{G}{W}]$ by
+                    \auto{sheaf_res_apply,o_module_hom,o_module_presheaf,linear_map_type,circ_apply,
+                        funs_elim,funs_ran,o_module_res_eval}.
+                $t\in\carrier[\SheafSec{K}{W}]$ by \auto{o_module_hom,module_kernel_iff}.
+                Let $z=\SheafGermMk{T}{K}{x}{W}{t}$.
+                $z\in\carrier[\OModuleStalk{X}{K}{x}]$ and
+                    $\apply{k_x}{z}=\SheafGermMk{T}{F}{x}{W}{t}=y$ by
+                    \auto{o_module_stalk_fields,o_module_germ_mk_laws,o_module_hom_iff_presheaf_hom,
+                        o_module_stalk_map_props,id_apply}.
+                Follows by \obv{module_image_iff}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        $\moduleImage{k_x}{\OModuleStalk{X}{K}{x}}=\moduleKernel{m_x}{\OModuleStalk{X}{F}{x}}$ by \auto{setext}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Presheaf cokernel of a module sheaf morphism]\label{presheaf_cokernel_o_module}
+    % @doc sectionwise quotient presheaf `U |-> G(U) / im(m_U)` of an `𝒪_X`-module sheaf morphism `m : F -> G`
+    % @render \mathrm{coker}^{\mathrm{pre}}(#4)
+    % @hide X F G
+    $\PresheafCokernelOModule{X}{F}{G}{m}=
+        \structure[presheaf datum]{
+            \presheafSections=\graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{
+                \QuotientModule{\SheafSec{\structureSheaf[X]}{U}}{\SheafSec{G}{U}}{
+                    \moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}}},
+            \presheafRes=\graphOnDomainOp{\OpenInclusions{\underlyingSpace[X]}}{p}{\groupQuotientLift{
+                    \groupQuotientProjection{\ModuleAdditiveGroup{\SheafSec{G}{\snd{p}}}}{
+                        \moduleImage{\apply{m}{\snd{p}}}{\SheafSec{F}{\snd{p}}}}\circ
+                    \SheafRes{G}{\fst{p}}{\snd{p}}}{
+                    \ModuleAdditiveGroup{\SheafSec{G}{\fst{p}}}}{
+                    \moduleImage{\apply{m}{\fst{p}}}{\SheafSec{F}{\fst{p}}}}}
+        }$.
+\end{definition}
+
+\begin{definition}[Canonical projection to the presheaf cokernel]\label{presheaf_cokernel_o_module_proj}
+    % @doc sectionwise quotient projection `G -> coker^{pre}(m)`
+    % @render q^{\mathrm{pre}}_{#4}
+    % @hide X F G
+    $\PresheafCokernelOModuleProj{X}{F}{G}{m}=
+        \graphOnDomainOp{\opens[\underlyingSpace[X]]}{U}{
+            \groupQuotientProjection{\ModuleAdditiveGroup{\SheafSec{G}{U}}}{
+                \moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}}}$.
+\end{definition}
+
+\begin{definition}[Cokernel module sheaf]\label{cokernel_o_module}
+    % @doc cokernel sheaf `\mathrm{coker}(m) = (\mathrm{coker}^{\mathrm{pre}}(m))^+` of an `𝒪_X`-module sheaf morphism `m : F -> G`
+    % @render \mathrm{coker}(#4)
+    % @hide X F G
+    $\CokernelOModule{X}{F}{G}{m}=
+        \OModuleSheafify{X}{\PresheafCokernelOModule{X}{F}{G}{m}}$.
+\end{definition}
+
+\begin{definition}[Canonical projection to the cokernel module sheaf]\label{cokernel_o_module_proj}
+    % @doc canonical cokernel morphism `G -> \mathrm{coker}(m)`
+    % @render q^{\mathrm{coker}}_{#4}
+    % @hide X F G
+    $\CokernelOModuleProj{X}{F}{G}{m}=
+        \OModuleComp{X}{\OModuleSheafifyUnit{X}{\PresheafCokernelOModule{X}{F}{G}{m}}}{
+            \PresheafCokernelOModuleProj{X}{F}{G}{m}}$.
+\end{definition}
+
+\begin{theorem}[Presheaf cokernel properties]\label{presheaf_cokernel_o_module_props}
+    Suppose $m$ is a structure module sheaf morphism from $F$ to $G$ on $X$.
+    Let $P=\PresheafCokernelOModule{X}{F}{G}{m}$ and $q_0=\PresheafCokernelOModuleProj{X}{F}{G}{m}$.
+    Let $T=\underlyingSpace[X]$.
+    Then
+    \begin{enumerate}
+        \item $P$ is a structure module presheaf on $X$
+        \item for every $U\in\opens[T]$ we have
+            $\SheafSec{P}{U}=\QuotientModule{\SheafSec{\structureSheaf[X]}{U}}{\SheafSec{G}{U}}{\moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}}$ and
+            $\apply{q_0}{U}=\groupQuotientProjection{\ModuleAdditiveGroup{\SheafSec{G}{U}}}{\moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}}$
+        \item $q_0$ is a structure module presheaf morphism from $G$ to $P$ on $X$
+        \item $\OModuleComp{X}{q_0}{m}=\OModuleZeroHom{X}{F}{P}$
+        \item for every $W$ such that $W$ is a structure module presheaf on $X$ we have for every $h$ such that $h$ is a structure module presheaf morphism from $G$ to $W$ on $X$ and $\OModuleComp{X}{h}{m}=\OModuleZeroHom{X}{F}{W}$ there exists $u$ such that
+            \begin{itemize}
+                \item $u$ is a structure module presheaf morphism from $P$ to $W$ on $X$
+                \item $\OModuleComp{X}{u}{q_0}=h$
+                \item for every $u_1$ such that
+                       $u_1$ is a structure module presheaf morphism from $P$ to $W$ on $X$ and
+                       $\OModuleComp{X}{u_1}{q_0}=h$
+                    we have $u_1=u$
+            \end{itemize}
+        \item for every $x\in\carrier[T]$ we have
+            $\OModuleStalkMap{X}{G}{P}{q_0}{x}\in\surj{\carrier[\OModuleStalk{X}{G}{x}]}{\carrier[\OModuleStalk{X}{P}{x}]}$ and
+            $\moduleKernel{\OModuleStalkMap{X}{G}{P}{q_0}{x}}{\OModuleStalk{X}{G}{x}}=
+                \moduleImage{\OModuleStalkMap{X}{F}{G}{m}{x}}{\OModuleStalk{X}{F}{x}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $F$ is a structure module sheaf on $X$ and $G$ is a structure module sheaf on $X$ and
+        $F$ is a structure module presheaf on $X$ and $G$ is a structure module presheaf on $X$ and
+        $X$ is a ringed space and $T$ is a topological space and $\structureSheaf[X]$ is a ring presheaf on $T$ by
+        \obv{o_module_hom,o_module_is_presheaf,o_module_presheaf,ringed_space_top,
+            ringed_space_sheaf,ring_sheaf_is_ring_presheaf}.
+    $P$ is a presheaf datum and
+        $\presheafSections[P]=\graphOnDomainOp{\opens[T]}{U}{
+            \QuotientModule{\SheafSec{\structureSheaf[X]}{U}}{\SheafSec{G}{U}}{\moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}}}$ and
+        $\presheafRes[P]=\graphOnDomainOp{\OpenInclusions{T}}{p}{\groupQuotientLift{
+                \groupQuotientProjection{\ModuleAdditiveGroup{\SheafSec{G}{\snd{p}}}}{\moduleImage{\apply{m}{\snd{p}}}{\SheafSec{F}{\snd{p}}}}\circ
+                \SheafRes{G}{\fst{p}}{\snd{p}}}{
+                \ModuleAdditiveGroup{\SheafSec{G}{\fst{p}}}}{\moduleImage{\apply{m}{\fst{p}}}{\SheafSec{F}{\fst{p}}}}}$ by
+        \auto{presheaf_cokernel_o_module,presheaf_datum,presheaf_datumaggregateexact,
+            presheaf_datumaggregateprojection_presheafSections,
+            presheaf_datumaggregateprojection_presheafRes}.
+    $\presheafSections[P]$ is a function on $\opens[T]$ and $\presheafRes[P]$ is a function on $\OpenInclusions{T}$ and
+        $q_0$ is a function on $\opens[T]$ by
+        \auto{presheaf_cokernel_o_module_proj,logical_graph_on_domain_function,funs_is_function,funs}.
+    Show that for every $U\in\opens[T]$ we have
+    \begin{itemize}
+        \item $\moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}$ is a submodule of $\SheafSec{G}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$
+        \item $\SheafSec{P}{U}=\QuotientModule{\SheafSec{\structureSheaf[X]}{U}}{\SheafSec{G}{U}}{\moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}}$
+        \item $\SheafSec{P}{U}$ is a left module over $\SheafSec{\structureSheaf[X]}{U}$
+        \item $\apply{q_0}{U}=\groupQuotientProjection{\ModuleAdditiveGroup{\SheafSec{G}{U}}}{\moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}}$
+        \item $\apply{q_0}{U}$ is a linear map from $\SheafSec{G}{U}$ to $\SheafSec{P}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$
+        \item $\moduleKernel{\apply{q_0}{U}}{\SheafSec{G}{U}}=\moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}$
+        \item for every $x\in\carrier[\SheafSec{P}{U}]$ there exists $y\in\carrier[\SheafSec{G}{U}]$ such that
+            $\apply{\apply{q_0}{U}}{y}=x$
+    \end{itemize}.
+    \begin{subproof}
+        Fix $U\in\opens[T]$.
+        Let $R_U=\SheafSec{\structureSheaf[X]}{U}$ and $I_U=\moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}$.
+        $R_U$ is a ring by \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+        $I_U$ is a submodule of $\SheafSec{G}{U}$ over $R_U$ by \auto{o_module_hom,module_image_is_submodule}.
+        $\SheafSec{P}{U}=\QuotientModule{R_U}{\SheafSec{G}{U}}{I_U}$ and
+            $\apply{q_0}{U}=\groupQuotientProjection{\ModuleAdditiveGroup{\SheafSec{G}{U}}}{I_U}$ by
+            \auto{sheaf_sec,presheaf_cokernel_o_module_proj,logical_graph_on_domain_apply}.
+        $\SheafSec{P}{U}$ is a left module over $R_U$ and
+            $\apply{q_0}{U}$ is a linear map from $\SheafSec{G}{U}$ to $\SheafSec{P}{U}$ over $R_U$ and
+            $\moduleKernel{\apply{q_0}{U}}{\SheafSec{G}{U}}=I_U$ by
+            \auto{o_module_presheaf,quotient_module_is_module,quotient_module_projection_linear,
+                quotient_module_projection_kernel}.
+        $\apply{q_0}{U}\in\surj{\carrier[\SheafSec{G}{U}]}{\carrier[\SheafSec{P}{U}]}$ by
+            \auto{o_module_presheaf,module_additive_group_is_exact_commutative_group,submodule_additive_subgroup,
+                commutative_group_subgroup_is_normal,group_quotient_projection_surjective,
+                quotient_module_carrier,module_additive_group_fields}.
+        Follows by \auto{surj}.
+    \end{subproof}
+    Show that for all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+    \begin{itemize}
+        \item $\SheafRes{P}{U}{V}\in\funs{\carrier[\SheafSec{P}{U}]}{\carrier[\SheafSec{P}{V}]}$
+        \item $\SheafRes{P}{U}{V}\circ\apply{q_0}{U}=\apply{q_0}{V}\circ\SheafRes{G}{U}{V}$
+        \item for all $x_1,x_2\in\carrier[\SheafSec{P}{U}]$ we have
+            $\SheafResApply{P}{U}{V}{\vectorAdd[\SheafSec{P}{U}](x_1,x_2)}=
+                \vectorAdd[\SheafSec{P}{V}](\SheafResApply{P}{U}{V}{x_1},\SheafResApply{P}{U}{V}{x_2})$
+        \item for every $a\in\carrier[\SheafSec{\structureSheaf[X]}{U}]$ we have
+            for every $x\in\carrier[\SheafSec{P}{U}]$ we have
+               $\SheafResApply{P}{U}{V}{a\bullet_{\SheafSec{P}{U}}x}=
+                   \SheafResApply{\structureSheaf[X]}{U}{V}{a}\bullet_{\SheafSec{P}{V}}\SheafResApply{P}{U}{V}{x}$
+    \end{itemize}.
+    \begin{subproof}
+        Fix $U,V\in\opens[T]$.
+        Assume $V\subseteq U$.
+        $(U,V)\in\OpenInclusions{T}$ by \obv{open_inclusions_iff}.
+        Let $I_U=\moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}$ and $I_V=\moduleImage{\apply{m}{V}}{\SheafSec{F}{V}}$.
+        Let $G_U=\ModuleAdditiveGroup{\SheafSec{G}{U}}$ and $G_V=\ModuleAdditiveGroup{\SheafSec{G}{V}}$.
+        Let $Q_U=\ModuleAdditiveGroup{\SheafSec{P}{U}}$ and $Q_V=\ModuleAdditiveGroup{\SheafSec{P}{V}}$.
+        $\SheafSec{\structureSheaf[X]}{U}$ is a ring and $\SheafSec{\structureSheaf[X]}{V}$ is a ring by
+            \obv{ring_presheaf_sec_ring,commutative_ring_is_ring}.
+        $G_U$ is a commutative group and $G_V$ is a commutative group and
+            $\subgroup{I_U}{G_U}$ and $\normalSubgroup{I_U}{G_U}$ and
+            $Q_U=\quotientGroup{G_U}{I_U}$ and $Q_V=\quotientGroup{G_V}{I_V}$ by
+            \auto{o_module_presheaf,module_additive_group_is_exact_commutative_group,
+                submodule_additive_subgroup,commutative_group_subgroup_is_normal,
+                quotient_module_additive_group_exact}.
+        Let $f=\apply{q_0}{V}\circ\SheafRes{G}{U}{V}$.
+        $\groupHom{\SheafRes{G}{U}{V}}{G_U}{G_V}$ by
+            \auto{group_hom,sheaf_res_apply,o_module_presheaf,o_module_res_eval,
+                module_additive_group_fields,commutative_group_is_group}.
+        $\groupHom{\apply{q_0}{V}}{G_V}{Q_V}$ and $\groupHom{f}{G_U}{Q_V}$ by
+            \auto{linear_map_is_additive_group_hom,group_hom_composition,commutative_group_is_group}.
+        Show that $I_U\subseteq\groupKernel{f}{G_U}$.
+        \begin{subproof}
+            Show that for every $y\in I_U$ we have $y\in\groupKernel{f}{G_U}$.
+            \begin{subproof}
+                Fix $y\in I_U$.
+                Take $s\in\carrier[\SheafSec{F}{U}]$ such that $\apply{\apply{m}{U}}{s}=y$ by
+                    \auto{o_module_hom,module_image_iff}.
+                $y\in\carrier[\SheafSec{G}{U}]$ by \auto{o_module_hom,linear_map_apply_type}.
+                $\SheafResApply{G}{U}{V}{y}=\apply{\apply{m}{V}}{\SheafResApply{F}{U}{V}{s}}\in I_V$ by
+                    \auto{sheaf_res_apply,o_module_hom,o_module_presheaf,linear_map_type,circ_apply,
+                        funs_elim,funs_ran,o_module_res_eval,module_image_iff}.
+                $\apply{f}{y}=\apply{\apply{q_0}{V}}{\SheafResApply{G}{U}{V}{y}}=\vectorZero[\SheafSec{P}{V}]$ by
+                    \auto{sheaf_res_apply,circ_apply,o_module_presheaf,linear_map_type,funs_elim,funs_ran,
+                        module_kernel_iff}.
+                Follows by \auto{group_kernel_iff,module_additive_group_fields}.
+            \end{subproof}
+            Follows by \obv{subseteq}.
+        \end{subproof}
+        $\SheafRes{P}{U}{V}=\groupQuotientLift{f}{G_U}{I_U}$ by
+            \auto{sheaf_res,logical_graph_on_domain_apply,fst_eq,snd_eq}.
+        $\groupHom{\SheafRes{P}{U}{V}}{Q_U}{Q_V}$ and
+            $\SheafRes{P}{U}{V}\in\funs{\carrier[\SheafSec{P}{U}]}{\carrier[\SheafSec{P}{V}]}$ and
+            $\SheafRes{P}{U}{V}\circ\apply{q_0}{U}=f$ by
+            \auto{group_quotient_lift_hom,group_quotient_lift_type,group_quotient_lift_factorization,
+                module_additive_group_fields}.
+        For all $x_1,x_2\in\carrier[\SheafSec{P}{U}]$ we have
+            $\SheafResApply{P}{U}{V}{\vectorAdd[\SheafSec{P}{U}](x_1,x_2)}=
+                \vectorAdd[\SheafSec{P}{V}](\SheafResApply{P}{U}{V}{x_1},\SheafResApply{P}{U}{V}{x_2})$ by
+            \auto{sheaf_res_apply,group_hom_mul,module_additive_group_fields}.
+        Show that for every $a\in\carrier[\SheafSec{\structureSheaf[X]}{U}]$ we have
+            for every $x\in\carrier[\SheafSec{P}{U}]$ we have
+                $\SheafResApply{P}{U}{V}{a\bullet_{\SheafSec{P}{U}}x}=
+                    \SheafResApply{\structureSheaf[X]}{U}{V}{a}\bullet_{\SheafSec{P}{V}}\SheafResApply{P}{U}{V}{x}$.
+        \begin{subproof}
+            Fix $a\in\carrier[\SheafSec{\structureSheaf[X]}{U}]$.
+            Fix $x\in\carrier[\SheafSec{P}{U}]$.
+            Take $y\in\carrier[\SheafSec{G}{U}]$ such that $\apply{\apply{q_0}{U}}{y}=x$ by \auto.
+            $\SheafSec{\structureSheaf[X]}{U}$ is a ring and
+                $\SheafSec{G}{U}$ is a left module over $\SheafSec{\structureSheaf[X]}{U}$ by
+                \auto{ring_presheaf_sec_ring,commutative_ring_is_ring,o_module_presheaf}.
+            $a\bullet_{\SheafSec{G}{U}}y\in\carrier[\SheafSec{G}{U}]$ by \obv{module_scalar_type}.
+            $\apply{\apply{q_0}{U}}{a\bullet_{\SheafSec{G}{U}}y}=a\bullet_{\SheafSec{P}{U}}x$ by
+                \auto{linear_map_scalar}.
+            $\SheafResApply{P}{U}{V}{a\bullet_{\SheafSec{P}{U}}x}=
+                \apply{\SheafRes{P}{U}{V}\circ\apply{q_0}{U}}{a\bullet_{\SheafSec{G}{U}}y}=
+                \apply{\apply{q_0}{V}}{\SheafResApply{G}{U}{V}{a\bullet_{\SheafSec{G}{U}}y}}=
+                \apply{\apply{q_0}{V}}{\SheafResApply{\structureSheaf[X]}{U}{V}{a}\bullet_{\SheafSec{G}{V}}\SheafResApply{G}{U}{V}{y}}$ by
+                \auto{sheaf_res_apply,circ_apply,o_module_presheaf,linear_map_type,funs_elim,funs_ran,o_module_res_eval}.
+            $\apply{\apply{q_0}{V}}{\SheafResApply{\structureSheaf[X]}{U}{V}{a}\bullet_{\SheafSec{G}{V}}\SheafResApply{G}{U}{V}{y}}=
+                \SheafResApply{\structureSheaf[X]}{U}{V}{a}\bullet_{\SheafSec{P}{V}}\apply{\apply{q_0}{V}}{\SheafResApply{G}{U}{V}{y}}=
+                \SheafResApply{\structureSheaf[X]}{U}{V}{a}\bullet_{\SheafSec{P}{V}}\SheafResApply{P}{U}{V}{x}$ by
+                \auto{ring_presheaf_res_eval,o_module_res_eval,linear_map_scalar,sheaf_res_apply,circ_apply,
+                    o_module_presheaf,linear_map_type,funs_elim,funs_ran,subseteq_refl}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Show that for every $U\in\opens[T]$ we have $\SheafRes{P}{U}{U}=\identity{\carrier[\SheafSec{P}{U}]}$.
+    \begin{subproof}
+        Fix $U\in\opens[T]$.
+        $U\subseteq U$ by \obv{subseteq_refl}.
+        Show that for every $x\in\carrier[\SheafSec{P}{U}]$ we have
+            $\apply{\SheafRes{P}{U}{U}}{x}=\apply{\identity{\carrier[\SheafSec{P}{U}]}}{x}$.
+        \begin{subproof}
+            Fix $x\in\carrier[\SheafSec{P}{U}]$.
+            Take $y\in\carrier[\SheafSec{G}{U}]$ such that $\apply{\apply{q_0}{U}}{y}=x$ by \auto.
+            $\apply{\SheafRes{P}{U}{U}}{x}=\apply{\apply{q_0}{U}}{\SheafResApply{G}{U}{U}{y}}=x$ by
+                \auto{sheaf_res_apply,circ_apply,o_module_presheaf,linear_map_type,funs_elim,funs_ran,o_module_res_eval}.
+            Follows by \auto{id_apply}.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement,id_elem_funs}.
+    \end{subproof}
+    Show that for all $U,V,W\in\opens[T]$ such that $W\subseteq V$ and $V\subseteq U$ we have
+        $\SheafRes{P}{V}{W}\circ\SheafRes{P}{U}{V}=\SheafRes{P}{U}{W}$.
+    \begin{subproof}
+        Fix $U,V,W\in\opens[T]$.
+        Assume $W\subseteq V$ and $V\subseteq U$.
+        $W\subseteq U$ by \obv{subseteq_transitive}.
+        $\SheafRes{P}{V}{W}\circ\SheafRes{P}{U}{V}\in\funs{\carrier[\SheafSec{P}{U}]}{\carrier[\SheafSec{P}{W}]}$ by
+            \auto{funs_circ}.
+        Show that for every $x\in\carrier[\SheafSec{P}{U}]$ we have
+            $\apply{\SheafRes{P}{V}{W}\circ\SheafRes{P}{U}{V}}{x}=\apply{\SheafRes{P}{U}{W}}{x}$.
+        \begin{subproof}
+            Fix $x\in\carrier[\SheafSec{P}{U}]$.
+            Take $y\in\carrier[\SheafSec{G}{U}]$ such that $\apply{\apply{q_0}{U}}{y}=x$ by \auto.
+            $\apply{\SheafRes{P}{V}{W}\circ\SheafRes{P}{U}{V}}{x}=
+                \apply{\apply{q_0}{W}}{\SheafResApply{G}{V}{W}{\SheafResApply{G}{U}{V}{y}}}=
+                \apply{\apply{q_0}{W}}{\SheafResApply{G}{U}{W}{y}}=\apply{\SheafRes{P}{U}{W}}{x}$ by
+                \auto{sheaf_res_apply,circ_apply,o_module_presheaf,linear_map_type,funs_elim,funs_ran,
+                    o_module_res_eval,funs_type_apply}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \obv{typed_functions_equal_from_agreement}.
+    \end{subproof}
+    $P$ is a structure module presheaf on $X$ and
+        $q_0$ is a structure module presheaf morphism from $G$ to $P$ on $X$ by
+        \auto{o_module_presheaf,o_module_presheaf_hom}.
+    Show that $\OModuleComp{X}{q_0}{m}=\OModuleZeroHom{X}{F}{P}$.
+    \begin{subproof}
+        $\OModuleComp{X}{q_0}{m}$ is a function on $\opens[T]$ and $\OModuleZeroHom{X}{F}{P}$ is a function on $\opens[T]$ by
+            \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,o_module_presheaf_hom}.
+        Show that for every $U\in\opens[T]$ we have
+            $\apply{\OModuleComp{X}{q_0}{m}}{U}=\apply{\OModuleZeroHom{X}{F}{P}}{U}$.
+        \begin{subproof}
+            Fix $U\in\opens[T]$.
+            $\apply{\OModuleComp{X}{q_0}{m}}{U}=\apply{q_0}{U}\circ\apply{m}{U}$ and
+                $\apply{\OModuleZeroHom{X}{F}{P}}{U}=\carrier[\SheafSec{F}{U}]\times\{\vectorZero[\SheafSec{P}{U}]\}$ by
+                \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws}.
+            $\apply{q_0}{U}\circ\apply{m}{U}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{P}{U}]}$ and
+                $\apply{\OModuleZeroHom{X}{F}{P}}{U}\in\funs{\carrier[\SheafSec{F}{U}]}{\carrier[\SheafSec{P}{U}]}$ by
+                \auto{o_module_hom,o_module_hom_ops_laws,o_module_presheaf_hom,linear_map_type,funs_circ}.
+            For every $s\in\carrier[\SheafSec{F}{U}]$ we have
+                $\apply{\apply{q_0}{U}\circ\apply{m}{U}}{s}=\apply{\apply{q_0}{U}}{\apply{\apply{m}{U}}{s}}=
+                    \vectorZero[\SheafSec{P}{U}]=\apply{\apply{\OModuleZeroHom{X}{F}{P}}{U}}{s}$ by
+                \auto{o_module_hom,linear_map_type,linear_map_apply_type,circ_apply,funs_elim,funs_ran,
+                    module_image_iff,module_kernel_iff,constant_graph_application}.
+            Follows by \auto{typed_functions_equal_from_agreement}.
+        \end{subproof}
+        Follows by \obv{funext_on_domain}.
+    \end{subproof}
+    Show that for every $W$ such that $W$ is a structure module presheaf on $X$ we have
+        for every $h$ such that
+            $h$ is a structure module presheaf morphism from $G$ to $W$ on $X$ and
+            $\OModuleComp{X}{h}{m}=\OModuleZeroHom{X}{F}{W}$
+        there exists $u$ such that
+            $u$ is a structure module presheaf morphism from $P$ to $W$ on $X$ and
+            $\OModuleComp{X}{u}{q_0}=h$ and
+            (for every $u_1$ such that
+                $u_1$ is a structure module presheaf morphism from $P$ to $W$ on $X$ and
+                $\OModuleComp{X}{u_1}{q_0}=h$
+             we have $u_1=u$).
+    \begin{subproof}
+        Fix $W$.
+        Assume $W$ is a structure module presheaf on $X$.
+        Fix $h$.
+        Assume $h$ is a structure module presheaf morphism from $G$ to $W$ on $X$ and
+            $\OModuleComp{X}{h}{m}=\OModuleZeroHom{X}{F}{W}$.
+        Let $u=\graphOnDomainOp{\opens[T]}{U}{
+            \groupQuotientLift{\apply{h}{U}}{\ModuleAdditiveGroup{\SheafSec{G}{U}}}{
+                \moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}}}$.
+        $u$ is a function on $\opens[T]$ by \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+        Show that for every $U\in\opens[T]$ we have
+            $\apply{u}{U}$ is a linear map from $\SheafSec{P}{U}$ to $\SheafSec{W}{U}$ over $\SheafSec{\structureSheaf[X]}{U}$ and
+            $\apply{u}{U}\circ\apply{q_0}{U}=\apply{h}{U}$.
+        \begin{subproof}
+            Fix $U\in\opens[T]$.
+            Show that $\moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}\subseteq\moduleKernel{\apply{h}{U}}{\SheafSec{G}{U}}$.
+            \begin{subproof}
+                Show that for every $y\in\moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}$ we have
+                    $y\in\moduleKernel{\apply{h}{U}}{\SheafSec{G}{U}}$.
+                \begin{subproof}
+                    Fix $y\in\moduleImage{\apply{m}{U}}{\SheafSec{F}{U}}$.
+                    Take $s\in\carrier[\SheafSec{F}{U}]$ such that $\apply{\apply{m}{U}}{s}=y$ by
+                        \auto{o_module_hom,module_image_iff}.
+                    $y\in\carrier[\SheafSec{G}{U}]$ by \auto{o_module_hom,linear_map_apply_type}.
+                    $\apply{\apply{h}{U}}{y}=\apply{\apply{\OModuleComp{X}{h}{m}}{U}}{s}=\vectorZero[\SheafSec{W}{U}]$ by
+                        \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,o_module_hom,
+                            o_module_presheaf_hom,linear_map_type,circ_apply,funs_elim,funs_ran,
+                            constant_graph_application}.
+                    Follows by \auto{o_module_presheaf_hom,module_kernel_iff}.
+                \end{subproof}
+                Follows by \obv{subseteq}.
+            \end{subproof}
+            Follows by \auto{logical_graph_on_domain_apply,o_module_presheaf_hom,module_quotient_lift}.
+        \end{subproof}
+        Show that for all $U,V\in\opens[T]$ such that $V\subseteq U$ we have
+            $\SheafRes{W}{U}{V}\circ\apply{u}{U}=\apply{u}{V}\circ\SheafRes{P}{U}{V}$.
+        \begin{subproof}
+            Fix $U,V\in\opens[T]$.
+            Assume $V\subseteq U$.
+            Show that for every $x\in\carrier[\SheafSec{P}{U}]$ we have
+                $\apply{\SheafRes{W}{U}{V}\circ\apply{u}{U}}{x}=\apply{\apply{u}{V}\circ\SheafRes{P}{U}{V}}{x}$.
+            \begin{subproof}
+                Fix $x\in\carrier[\SheafSec{P}{U}]$.
+                Take $y\in\carrier[\SheafSec{G}{U}]$ such that $\apply{\apply{q_0}{U}}{y}=x$ by \auto.
+                $\apply{\SheafRes{W}{U}{V}\circ\apply{u}{U}}{x}=\SheafResApply{W}{U}{V}{\apply{\apply{h}{U}}{y}}=
+                    \apply{\apply{h}{V}}{\SheafResApply{G}{U}{V}{y}}=
+                    \apply{\apply{u}{V}}{\apply{\apply{q_0}{V}}{\SheafResApply{G}{U}{V}{y}}}=
+                    \apply{\apply{u}{V}\circ\SheafRes{P}{U}{V}}{x}$ by
+                    \auto{sheaf_res_apply,circ_apply,o_module_presheaf,o_module_presheaf_hom,
+                        linear_map_type,linear_map_apply_type,funs_elim,funs_ran,o_module_res_eval}.
+            \end{subproof}
+            Follows by \auto{o_module_presheaf,linear_map_type,funs_circ,typed_functions_equal_from_agreement}.
+        \end{subproof}
+        $u$ is a structure module presheaf morphism from $P$ to $W$ on $X$ by \auto{o_module_presheaf_hom}.
+        $\OModuleComp{X}{u}{q_0}=h$ by \auto{o_module_hom_ops_laws,o_module_presheaf_hom,funext_on_domain}.
+        Show that for every $u_1$ such that
+            $u_1$ is a structure module presheaf morphism from $P$ to $W$ on $X$ and
+            $\OModuleComp{X}{u_1}{q_0}=h$
+            we have $u_1=u$.
+        \begin{subproof}
+            Fix $u_1$.
+            Assume $u_1$ is a structure module presheaf morphism from $P$ to $W$ on $X$ and
+                $\OModuleComp{X}{u_1}{q_0}=h$.
+            Show that for every $U\in\opens[T]$ we have $\apply{u_1}{U}=\apply{u}{U}$.
+            \begin{subproof}
+                Fix $U\in\opens[T]$.
+                $\apply{u_1}{U}\circ\apply{q_0}{U}=\apply{h}{U}=\apply{u}{U}\circ\apply{q_0}{U}$ by
+                    \auto{o_module_hom_ops_laws}.
+                Show that for every $x\in\carrier[\SheafSec{P}{U}]$ we have $\apply{\apply{u_1}{U}}{x}=\apply{\apply{u}{U}}{x}$.
+                \begin{subproof}
+                    Fix $x\in\carrier[\SheafSec{P}{U}]$.
+                    Take $y\in\carrier[\SheafSec{G}{U}]$ such that $\apply{\apply{q_0}{U}}{y}=x$ by \auto.
+                    $\apply{\apply{u_1}{U}}{x}=\apply{\apply{u_1}{U}\circ\apply{q_0}{U}}{y}=
+                        \apply{\apply{h}{U}}{y}=\apply{\apply{u}{U}\circ\apply{q_0}{U}}{y}=
+                        \apply{\apply{u}{U}}{x}$ by
+                        \auto{o_module_presheaf_hom,linear_map_type,circ_apply,funs_elim,funs_ran}.
+                \end{subproof}
+                Follows by \auto{o_module_presheaf_hom,linear_map_type,typed_functions_equal_from_agreement}.
+            \end{subproof}
+            Follows by \auto{o_module_presheaf_hom,funext_on_domain}.
+        \end{subproof}
+        Follows with witness $u$ by \auto.
+    \end{subproof}
+    Show that for every $x\in\carrier[T]$ we have
+        $\OModuleStalkMap{X}{G}{P}{q_0}{x}\in\surj{\carrier[\OModuleStalk{X}{G}{x}]}{\carrier[\OModuleStalk{X}{P}{x}]}$ and
+        $\moduleKernel{\OModuleStalkMap{X}{G}{P}{q_0}{x}}{\OModuleStalk{X}{G}{x}}=
+            \moduleImage{\OModuleStalkMap{X}{F}{G}{m}{x}}{\OModuleStalk{X}{F}{x}}$.
+    \begin{subproof}
+        Fix $x\in\carrier[T]$.
+        Let $q_x=\OModuleStalkMap{X}{G}{P}{q_0}{x}$ and $m_x=\OModuleStalkMap{X}{F}{G}{m}{x}$.
+        $q_x$ is a linear map from $\OModuleStalk{X}{G}{x}$ to $\OModuleStalk{X}{P}{x}$ over $\LRSStalk{X}{x}$ and
+            $m_x$ is a linear map from $\OModuleStalk{X}{F}{x}$ to $\OModuleStalk{X}{G}{x}$ over $\LRSStalk{X}{x}$ by
+            \obv{o_module_hom_iff_presheaf_hom,o_module_stalk_map_props}.
+        Show that $q_x\in\surj{\carrier[\OModuleStalk{X}{G}{x}]}{\carrier[\OModuleStalk{X}{P}{x}]}$.
+        \begin{subproof}
+            Show that for every $z\in\carrier[\OModuleStalk{X}{P}{x}]$ there exists
+                $g\in\carrier[\OModuleStalk{X}{G}{x}]$ such that $\apply{q_x}{g}=z$.
+            \begin{subproof}
+                Fix $z\in\carrier[\OModuleStalk{X}{P}{x}]$.
+                Take $U\in\opens[T]$ such that there exists $b\in\carrier[\SheafSec{P}{U}]$ such that
+                    $x\in U$ and $z=\SheafGermMk{T}{P}{x}{U}{b}$ by \auto{o_module_stalk_fields,o_module_germ_mk_laws}.
+                Take $b\in\carrier[\SheafSec{P}{U}]$ such that $x\in U$ and $z=\SheafGermMk{T}{P}{x}{U}{b}$.
+                Take $y\in\carrier[\SheafSec{G}{U}]$ such that $\apply{\apply{q_0}{U}}{y}=b$ by \auto.
+                Let $g=\SheafGermMk{T}{G}{x}{U}{y}$.
+                $g\in\carrier[\OModuleStalk{X}{G}{x}]$ and $\apply{q_x}{g}=z$ by
+                    \auto{o_module_stalk_fields,o_module_germ_mk_laws,o_module_stalk_map_props}.
+                Follows with witness $g$ by \auto.
+            \end{subproof}
+            Follows by \auto{linear_map_type,surj}.
+        \end{subproof}
+        Show that for every $g$ we have
+            $g\in\moduleKernel{q_x}{\OModuleStalk{X}{G}{x}}$ iff $g\in\moduleImage{m_x}{\OModuleStalk{X}{F}{x}}$.
+        \begin{subproof}
+            Fix $g$.
+            Show that if $g\in\moduleImage{m_x}{\OModuleStalk{X}{F}{x}}$ then $g\in\moduleKernel{q_x}{\OModuleStalk{X}{G}{x}}$.
+            \begin{subproof}
+                Assume $g\in\moduleImage{m_x}{\OModuleStalk{X}{F}{x}}$.
+                Take $z\in\carrier[\OModuleStalk{X}{F}{x}]$ such that $\apply{m_x}{z}=g$ by \obv{module_image_iff}.
+                $g\in\carrier[\OModuleStalk{X}{G}{x}]$ by \obv{linear_map_apply_type}.
+                $\apply{q_x}{g}=\apply{q_x\circ m_x}{z}=
+                    \apply{\OModuleStalkMap{X}{F}{P}{\OModuleComp{X}{q_0}{m}}{x}}{z}=
+                    \vectorZero[\OModuleStalk{X}{P}{x}]$ by
+                    \auto{linear_map_type,circ_apply,funs_elim,funs_ran,o_module_hom_iff_presheaf_hom,
+                        o_module_stalk_map_functorial}.
+                Follows by \obv{module_kernel_iff}.
+            \end{subproof}
+            Show that if $g\in\moduleKernel{q_x}{\OModuleStalk{X}{G}{x}}$ then $g\in\moduleImage{m_x}{\OModuleStalk{X}{F}{x}}$.
+            \begin{subproof}
+                Assume $g\in\moduleKernel{q_x}{\OModuleStalk{X}{G}{x}}$.
+                $g\in\carrier[\OModuleStalk{X}{G}{x}]$ and $\apply{q_x}{g}=\vectorZero[\OModuleStalk{X}{P}{x}]$ by
+                    \obv{module_kernel_iff}.
+                Take $U\in\opens[T]$ such that there exists $y\in\carrier[\SheafSec{G}{U}]$ such that
+                    $x\in U$ and $g=\SheafGermMk{T}{G}{x}{U}{y}$ by \auto{o_module_stalk_fields,o_module_germ_mk_laws}.
+                Take $y\in\carrier[\SheafSec{G}{U}]$ such that $x\in U$ and $g=\SheafGermMk{T}{G}{x}{U}{y}$.
+                $\SheafGermMk{T}{P}{x}{U}{\apply{\apply{q_0}{U}}{y}}=\SheafGermMk{T}{P}{x}{U}{\vectorZero[\SheafSec{P}{U}]}$ by
+                    \auto{o_module_stalk_map_props,o_module_germ_mk_ops}.
+                Take $W\in\opens[T]$ such that $x\in W$ and $W\subseteq U$ and
+                    $\SheafResApply{P}{U}{W}{\apply{\apply{q_0}{U}}{y}}=\SheafResApply{P}{U}{W}{\vectorZero[\SheafSec{P}{U}]}$ by
+                    \auto{o_module_germ_mk_laws,linear_map_apply_type,o_module_presheaf,
+                        module_is_group,group_is_monoid,monoid_is_unital_magma,unitalmagma_type}.
+                Let $y'=\SheafResApply{G}{U}{W}{y}$.
+                $y'\in\carrier[\SheafSec{G}{W}]$ by \auto{o_module_res_eval}.
+                $\apply{\apply{q_0}{W}}{y'}=\vectorZero[\SheafSec{P}{W}]$ by
+                    \auto{sheaf_res_apply,circ_apply,o_module_presheaf,linear_map_type,funs_elim,funs_ran,
+                        o_module_res_eval}.
+                $y'\in\moduleImage{\apply{m}{W}}{\SheafSec{F}{W}}$ by \auto{module_kernel_iff}.
+                Take $s\in\carrier[\SheafSec{F}{W}]$ such that $\apply{\apply{m}{W}}{s}=y'$ by
+                    \auto{o_module_hom,module_image_iff}.
+                Let $z=\SheafGermMk{T}{F}{x}{W}{s}$.
+                $z\in\carrier[\OModuleStalk{X}{F}{x}]$ and
+                    $\apply{m_x}{z}=\SheafGermMk{T}{G}{x}{W}{y'}=g$ by
+                    \auto{o_module_stalk_fields,o_module_germ_mk_laws,o_module_hom_iff_presheaf_hom,
+                        o_module_stalk_map_props}.
+                Follows by \obv{module_image_iff}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        $\moduleKernel{q_x}{\OModuleStalk{X}{G}{x}}=\moduleImage{m_x}{\OModuleStalk{X}{F}{x}}$ by \auto{setext}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Cokernel module sheaf, universal property, and stalk exactness]\label{cokernel_o_module_props}
+    Suppose $m$ is a structure module sheaf morphism from $F$ to $G$ on $X$.
+    Let $Q=\CokernelOModule{X}{F}{G}{m}$ and $q=\CokernelOModuleProj{X}{F}{G}{m}$.
+    Let $T=\underlyingSpace[X]$.
+    Then
+    \begin{enumerate}
+        \item $Q$ is a structure module sheaf on $X$
+        \item $q$ is a structure module sheaf morphism from $G$ to $Q$ on $X$
+        \item $\OModuleComp{X}{q}{m}=\OModuleZeroHom{X}{F}{Q}$
+        \item for every $W$ such that $W$ is a structure module sheaf on $X$ we have for every $h$ such that $h$ is a structure module sheaf morphism from $G$ to $W$ on $X$ and $\OModuleComp{X}{h}{m}=\OModuleZeroHom{X}{F}{W}$ there exists $u$ such that
+            \begin{itemize}
+                \item $u$ is a structure module sheaf morphism from $Q$ to $W$ on $X$
+                \item $\OModuleComp{X}{u}{q}=h$
+                \item for every $u_1$ such that
+                       $u_1$ is a structure module sheaf morphism from $Q$ to $W$ on $X$ and
+                       $\OModuleComp{X}{u_1}{q}=h$
+                    we have $u_1=u$
+            \end{itemize}
+        \item for every $x\in\carrier[T]$ we have
+            $\OModuleStalkMap{X}{G}{Q}{q}{x}\in\surj{\carrier[\OModuleStalk{X}{G}{x}]}{\carrier[\OModuleStalk{X}{Q}{x}]}$ and
+            $\moduleKernel{\OModuleStalkMap{X}{G}{Q}{q}{x}}{\OModuleStalk{X}{G}{x}}=
+                \moduleImage{\OModuleStalkMap{X}{F}{G}{m}{x}}{\OModuleStalk{X}{F}{x}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $F$ is a structure module sheaf on $X$ and $G$ is a structure module sheaf on $X$ and
+        $F$ is a structure module presheaf on $X$ and $G$ is a structure module presheaf on $X$ and
+        $X$ is a ringed space and $T$ is a topological space by
+        \obv{o_module_hom,o_module_is_presheaf,o_module_presheaf,ringed_space_top}.
+    Let $P=\PresheafCokernelOModule{X}{F}{G}{m}$ and $q_0=\PresheafCokernelOModuleProj{X}{F}{G}{m}$.
+    Let $\eta=\OModuleSheafifyUnit{X}{P}$.
+    $P$ is a structure module presheaf on $X$ and
+        $q_0$ is a structure module presheaf morphism from $G$ to $P$ on $X$ and
+        $\OModuleComp{X}{q_0}{m}=\OModuleZeroHom{X}{F}{P}$ by \obv{presheaf_cokernel_o_module_props}.
+    $Q$ is a structure module sheaf on $X$ and $Q$ is a structure module presheaf on $X$ and
+        $\eta$ is a structure module presheaf morphism from $P$ to $Q$ on $X$ by
+        \obv{cokernel_o_module,o_module_sheafify_is_sheaf,o_module_is_presheaf,o_module_sheafify_unit_props}.
+    $q=\OModuleComp{X}{\eta}{q_0}$ by \obv{cokernel_o_module_proj}.
+    $q$ is a structure module sheaf morphism from $G$ to $Q$ on $X$ by
+        \auto{o_module_hom_ops_laws,o_module_hom_iff_presheaf_hom}.
+    Show that $\OModuleComp{X}{q}{m}=\OModuleZeroHom{X}{F}{Q}$.
+    \begin{subproof}
+        For every $x\in\carrier[T]$ we have
+            $\OModuleStalkMap{X}{F}{Q}{\OModuleComp{X}{q}{m}}{x}=
+                \OModuleStalkMap{X}{P}{Q}{\eta}{x}\circ\OModuleStalkMap{X}{F}{P}{\OModuleComp{X}{q_0}{m}}{x}$ by
+            \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,o_module_stalk_map_functorial,
+                o_module_stalk_map_props,linear_map_type,funs_is_relation,circ_assoc}.
+        For every $x\in\carrier[T]$ we have
+            $\OModuleStalkMap{X}{F}{Q}{\OModuleComp{X}{q}{m}}{x}=\OModuleStalkMap{X}{F}{Q}{\OModuleZeroHom{X}{F}{Q}}{x}$ by
+            \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,o_module_stalk_map_functorial,
+                o_module_stalk_map_props,linear_map_type,linear_map_zero,funs_circ,circ_apply,
+                funs_elim,funs_ran,typed_functions_equal_from_agreement}.
+        Follows by \auto{o_module_sheaf_stalk_detection,carrier_open,o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws}.
+    \end{subproof}
+    Show that for every $W$ such that $W$ is a structure module sheaf on $X$ we have
+        for every $h$ such that
+            $h$ is a structure module sheaf morphism from $G$ to $W$ on $X$ and
+            $\OModuleComp{X}{h}{m}=\OModuleZeroHom{X}{F}{W}$
+        there exists $u$ such that
+            $u$ is a structure module sheaf morphism from $Q$ to $W$ on $X$ and
+            $\OModuleComp{X}{u}{q}=h$ and
+            (for every $u_1$ such that
+                $u_1$ is a structure module sheaf morphism from $Q$ to $W$ on $X$ and
+                $\OModuleComp{X}{u_1}{q}=h$
+             we have $u_1=u$).
+    \begin{subproof}
+        Fix $W$.
+        Assume $W$ is a structure module sheaf on $X$.
+        $W$ is a structure module presheaf on $X$ by \obv{o_module_is_presheaf}.
+        Fix $h$.
+        Assume $h$ is a structure module sheaf morphism from $G$ to $W$ on $X$ and
+            $\OModuleComp{X}{h}{m}=\OModuleZeroHom{X}{F}{W}$.
+        Take $v$ such that
+            $v$ is a structure module presheaf morphism from $P$ to $W$ on $X$ and
+            $\OModuleComp{X}{v}{q_0}=h$ and
+            (for every $v_1$ such that
+                $v_1$ is a structure module presheaf morphism from $P$ to $W$ on $X$ and
+                $\OModuleComp{X}{v_1}{q_0}=h$
+             we have $v_1=v$) by \auto{o_module_hom_iff_presheaf_hom,presheaf_cokernel_o_module_props}.
+        Let $u=\OModuleSheafifyLift{X}{P}{W}{v}$.
+        $u$ is a structure module sheaf morphism from $Q$ to $W$ on $X$ and
+            for every $U\in\opens[T]$ we have $\apply{u}{U}\circ\apply{\eta}{U}=\apply{v}{U}$ by
+            \auto{cokernel_o_module,o_module_sheafify_universal}.
+        Show that $\OModuleComp{X}{u}{q}=h$.
+        \begin{subproof}
+            For every $U\in\opens[T]$ we have
+                $\apply{\OModuleComp{X}{u}{q}}{U}=\apply{u}{U}\circ(\apply{\eta}{U}\circ\apply{q_0}{U})=
+                    (\apply{u}{U}\circ\apply{\eta}{U})\circ\apply{q_0}{U}=\apply{v}{U}\circ\apply{q_0}{U}=\apply{h}{U}$ by
+                \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,o_module_presheaf_hom,
+                    linear_map_type,funs_is_relation,circ_assoc}.
+            Follows by \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,o_module_presheaf_hom,funext_on_domain}.
+        \end{subproof}
+        Show that for every $u_1$ such that
+            $u_1$ is a structure module sheaf morphism from $Q$ to $W$ on $X$ and
+            $\OModuleComp{X}{u_1}{q}=h$
+            we have $u_1=u$.
+        \begin{subproof}
+            Fix $u_1$.
+            Assume $u_1$ is a structure module sheaf morphism from $Q$ to $W$ on $X$ and
+                $\OModuleComp{X}{u_1}{q}=h$.
+            Let $v_1=\OModuleComp{X}{u_1}{\eta}$.
+            $v_1$ is a structure module presheaf morphism from $P$ to $W$ on $X$ by
+                \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws}.
+            For every $U\in\opens[T]$ we have
+                $\apply{\OModuleComp{X}{v_1}{q_0}}{U}=(\apply{u_1}{U}\circ\apply{\eta}{U})\circ\apply{q_0}{U}=
+                    \apply{u_1}{U}\circ(\apply{\eta}{U}\circ\apply{q_0}{U})=\apply{h}{U}$ by
+                \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,o_module_presheaf_hom,
+                    linear_map_type,funs_is_relation,circ_assoc}.
+            $\OModuleComp{X}{v_1}{q_0}=h$ by
+                \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws,o_module_presheaf_hom,funext_on_domain}.
+            $v_1=v$ by \auto.
+            For every $U\in\opens[T]$ we have $\apply{u_1}{U}\circ\apply{\eta}{U}=\apply{v}{U}$ by
+                \auto{o_module_hom_iff_presheaf_hom,o_module_hom_ops_laws}.
+            Follows by \auto{cokernel_o_module,o_module_sheafify_universal}.
+        \end{subproof}
+        Follows with witness $u$ by \auto.
+    \end{subproof}
+    Show that for every $x\in\carrier[T]$ we have
+        $\OModuleStalkMap{X}{G}{Q}{q}{x}\in\surj{\carrier[\OModuleStalk{X}{G}{x}]}{\carrier[\OModuleStalk{X}{Q}{x}]}$ and
+        $\moduleKernel{\OModuleStalkMap{X}{G}{Q}{q}{x}}{\OModuleStalk{X}{G}{x}}=
+            \moduleImage{\OModuleStalkMap{X}{F}{G}{m}{x}}{\OModuleStalk{X}{F}{x}}$.
+    \begin{subproof}
+        Fix $x\in\carrier[T]$.
+        Let $q_x=\OModuleStalkMap{X}{G}{Q}{q}{x}$ and $q_{0x}=\OModuleStalkMap{X}{G}{P}{q_0}{x}$.
+        Let $e_x=\OModuleStalkMap{X}{P}{Q}{\eta}{x}$ and $m_x=\OModuleStalkMap{X}{F}{G}{m}{x}$.
+        $q_x=e_x\circ q_{0x}$ by \auto{o_module_stalk_map_functorial}.
+        $q_{0x}\in\surj{\carrier[\OModuleStalk{X}{G}{x}]}{\carrier[\OModuleStalk{X}{P}{x}]}$ and
+            $\moduleKernel{q_{0x}}{\OModuleStalk{X}{G}{x}}=\moduleImage{m_x}{\OModuleStalk{X}{F}{x}}$ and
+            $e_x\in\bijections{\carrier[\OModuleStalk{X}{P}{x}]}{\carrier[\OModuleStalk{X}{Q}{x}]}$ and
+            $e_x$ is a linear map from $\OModuleStalk{X}{P}{x}$ to $\OModuleStalk{X}{Q}{x}$ over $\LRSStalk{X}{x}$ by
+            \auto{presheaf_cokernel_o_module_props,cokernel_o_module,o_module_sheafify_unit_props}.
+        $q_x\in\surj{\carrier[\OModuleStalk{X}{G}{x}]}{\carrier[\OModuleStalk{X}{Q}{x}]}$ by
+            \auto{bijections_surj,surj,o_module_hom_iff_presheaf_hom,o_module_stalk_map_props,
+                linear_map_type,circ_apply,funs_elim,funs_ran}.
+        Show that for every $g$ we have
+            $g\in\moduleKernel{q_x}{\OModuleStalk{X}{G}{x}}$ iff $g\in\moduleKernel{q_{0x}}{\OModuleStalk{X}{G}{x}}$.
+        \begin{subproof}
+            Fix $g$.
+            $e_x$ is injective and $\apply{e_x}{\vectorZero[\OModuleStalk{X}{P}{x}]}=\vectorZero[\OModuleStalk{X}{Q}{x}]$ by
+                \auto{bijections,inj,linear_map_zero}.
+            For every $g_0\in\carrier[\OModuleStalk{X}{G}{x}]$ we have
+                $\apply{q_x}{g_0}=\apply{e_x}{\apply{q_{0x}}{g_0}}$ and
+                ($\apply{e_x}{\apply{q_{0x}}{g_0}}=\vectorZero[\OModuleStalk{X}{Q}{x}]$ iff
+                    $\apply{q_{0x}}{g_0}=\vectorZero[\OModuleStalk{X}{P}{x}]$) by
+                \auto{o_module_hom_iff_presheaf_hom,o_module_stalk_map_props,linear_map_type,
+                    linear_map_apply_type,circ_apply,funs_elim,funs_ran,injective_function,
+                    function_apply_iff,o_module_stalk_is_exact,module_is_group,group_is_monoid,
+                    monoid_is_unital_magma,unitalmagma_type}.
+            Follows by \auto{o_module_hom_iff_presheaf_hom,o_module_stalk_map_props,module_kernel_iff}.
+        \end{subproof}
+        Follows by \auto{setext}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

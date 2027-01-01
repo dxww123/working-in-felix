@@ -1,0 +1,1856 @@
+\import{algebra/module/span/integral-coordinate-subsets.tex}
+\import{topology/homology/affine-chains.tex}
+\import{topology/homology/path-component-splitting.tex}
+
+\section{Affine barycentric subdivision, chain homotopy, and mesh contraction}
+
+We construct the affine barycentric subdivision chain map $S_k$ and chain
+homotopy $T_k : S_k \simeq \mathrm{id}$ on $C_\bullet^{\mathrm{aff}}(\Delta^m)$
+by induction on dimension using the cone operator at the barycenter, and we
+prove the Euclidean mesh contraction bound $\frac{k}{k+1}$ per subdivision step.
+
+\begin{definition}[Affine subdivision recursion step]\label{affine_subdiv_step}
+    % @doc recursion step building `S_{k+1}` from `S_k` by coning at the barycenter
+    % @render \mathrm{sdstep}
+    $\affineSubdivStepOp:\Set\to\Set\to\Set\to\Set=
+        \fun{m,k,S:\Set}{
+            \freeModuleLift{\IntegerRing}{\AffineSimplices{m}{\suc{k}}}{
+                \AffineChainModule{m}{\suc{k}}}{
+                \graphOnDomainOp{\AffineSimplices{m}{\suc{k}}}{v}{
+                        \apply{\AffineConeOp{m}{k}{
+                            \SimplexBarycenter{\suc{k}}{m}{v}}}{
+                            \apply{S}{\apply{\AffineBoundarySuc{m}{k}}{
+                                \freeBasisVector{\IntegerRing}{
+                                    \AffineSimplices{m}{\suc{k}}}{v}}}}}}}$.
+\end{definition}
+
+\begin{definition}[Affine barycentric subdivision]\label{affine_subdiv}
+    % @doc barycentric subdivision operator `S_k : C^{\mathrm{aff}}_k(Δ^m) -> C^{\mathrm{aff}}_k(Δ^m)`
+    % @render \mathrm{S}^{\mathrm{aff}}_{#1,#2}
+    $\AffineSubdiv{m}{k}=
+        \Apply{\naturalRecOp}{\identity{\carrier[\AffineChainModule{m}{0}]},
+            \Apply{\affineSubdivStepOp}{m},k}$.
+\end{definition}
+
+\begin{definition}[Affine subdivision homotopy recursion step]\label{affine_subdiv_homotopy_step}
+    % @doc recursion step building `T_{k+1}` from `T_k` by coning `S_{k+1} - id - T_k ∂` at the barycenter
+    % @render \mathrm{hstep}
+    $\affineSubdivHomotopyStepOp:\Set\to\Set\to\Set\to\Set=
+        \fun{m,k,T:\Set}{
+            \freeModuleLift{\IntegerRing}{\AffineSimplices{m}{\suc{k}}}{
+                \AffineChainModule{m}{\natPlusTwo{k}}}{
+                \graphOnDomainOp{\AffineSimplices{m}{\suc{k}}}{v}{
+                        \apply{\AffineConeOp{m}{\suc{k}}{
+                            \SimplexBarycenter{\suc{k}}{m}{v}}}{
+                            (\apply{\AffineSubdiv{m}{\suc{k}}}{
+                                \freeBasisVector{\IntegerRing}{
+                                    \AffineSimplices{m}{\suc{k}}}{v}}
+                             -_{\AffineChainModule{m}{\suc{k}}}
+                             \freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{\suc{k}}}{v})
+                            -_{\AffineChainModule{m}{\suc{k}}}
+                            \apply{T}{\apply{\AffineBoundarySuc{m}{k}}{
+                                \freeBasisVector{\IntegerRing}{
+                                    \AffineSimplices{m}{\suc{k}}}{v}}}}}}}$.
+\end{definition}
+
+\begin{definition}[Chain homotopy for affine subdivision]\label{affine_subdiv_homotopy}
+    % @doc chain homotopy operator `T_k : C^{\mathrm{aff}}_k(Δ^m) -> C^{\mathrm{aff}}_{k+1}(Δ^m)` from `id` to `S`
+    % @render \mathrm{T}^{\mathrm{aff}}_{#1,#2}
+    $\AffineSubdivHomotopy{m}{k}=
+        \Apply{\naturalRecOp}{
+            \carrier[\AffineChainModule{m}{0}]\times
+                \{\vectorZero[\AffineChainModule{m}{1}]\},
+            \Apply{\affineSubdivHomotopyStepOp}{m},k}$.
+\end{definition}
+
+\begin{lemma}[Membership and naturality of affine simplex barycenters]\label{simplex_barycenter_natural}
+    Let $m,p,k\in\naturals$ and $v\in\AffineSimplices{m}{k}$.
+    Then $\SimplexBarycenter{k}{m}{v}\in\StandardSimplex{m}$ and
+        for every $u\in\funs{\suc{m}}{\StandardSimplex{p}}$ we have
+            $\apply{\AffineSimplexMap{m}{p}{u}}{\SimplexBarycenter{k}{m}{v}}=
+                \SimplexBarycenter{k}{p}{\AffineSimplexMap{m}{p}{u}\circ v}$.
+\end{lemma}
+\begin{proof}
+    $\StandardBarycenter{k}\in\StandardSimplex{k}$ by
+        \auto{standard_barycenter_mem}.
+    $\AffineSimplexMap{k}{m}{v}\in\funs{\StandardSimplex{k}}{\StandardSimplex{m}}$
+        by \auto{affine_simplices,affine_simplex_map_props,continuous_map,
+            standard_simplex_topological_properties,standard_simplex_iff}.
+    $\SimplexBarycenter{k}{m}{v}\in\StandardSimplex{m}$ by
+        \auto{simplex_barycenter,funs_type_apply}.
+    Show that for every $u\in\funs{\suc{m}}{\StandardSimplex{p}}$ we have
+        $\apply{\AffineSimplexMap{m}{p}{u}}{\SimplexBarycenter{k}{m}{v}}=
+            \SimplexBarycenter{k}{p}{\AffineSimplexMap{m}{p}{u}\circ v}$.
+    \begin{subproof}
+        Fix $u\in\funs{\suc{m}}{\StandardSimplex{p}}$.
+        Let $f=\AffineSimplexMap{m}{p}{u}$.
+        $f\in\funs{\StandardSimplex{m}}{\StandardSimplex{p}}$ by
+            \auto{affine_simplex_map_props,continuous_map,
+                standard_simplex_topological_properties,standard_simplex_iff}.
+        $f\circ\AffineSimplexMap{k}{m}{v}=\AffineSimplexMap{k}{p}{f\circ v}$ by
+            \auto{affine_simplices,affine_simplex_map_id_comp}.
+        $\apply{f}{\SimplexBarycenter{k}{m}{v}}=
+            \apply{f\circ\AffineSimplexMap{k}{m}{v}}{\StandardBarycenter{k}}=
+            \apply{\AffineSimplexMap{k}{p}{f\circ v}}{\StandardBarycenter{k}}$
+            by \auto{simplex_barycenter,circ_apply,funs_is_function,funs,
+                funs_ran}.
+        Follows by \auto{simplex_barycenter}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{lemma}[Affine subdivision is a natural chain map]\label{affine_subdiv_induction_props}
+    Let $k\in\naturals$.
+    Then
+    \begin{enumerate}
+        \item for every $m\in\naturals$ we have
+            $\AffineSubdiv{m}{k}$ is a linear map from
+                $\AffineChainModule{m}{k}$ to $\AffineChainModule{m}{k}$ over
+                $\IntegerRing$
+        \item for all $m,p\in\naturals$ we have
+            for every $u\in\funs{\suc{m}}{\StandardSimplex{p}}$ we have
+            $\AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{k}\circ
+                \AffineSubdiv{m}{k}=
+            \AffineSubdiv{p}{k}\circ
+                \AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{k}$
+        \item (for every $r\in\naturals$ such that $k=\suc{r}$ we have
+            for every $m\in\naturals$ we have
+            \begin{itemize}
+                \item for every $v\in\AffineSimplices{m}{\suc{r}}$ we have
+                    $\apply{\AffineSubdiv{m}{\suc{r}}}{
+                        \freeBasisVector{\IntegerRing}{
+                            \AffineSimplices{m}{\suc{r}}}{v}}=
+                    \apply{\AffineConeOp{m}{r}{\SimplexBarycenter{\suc{r}}{m}{v}}}{
+                        \apply{\AffineSubdiv{m}{r}}{
+                            \apply{\AffineBoundarySuc{m}{r}}{
+                                \freeBasisVector{\IntegerRing}{
+                                    \AffineSimplices{m}{\suc{r}}}{v}}}}$
+                \item $\AffineBoundarySuc{m}{r}\circ\AffineSubdiv{m}{\suc{r}}=
+                    \AffineSubdiv{m}{r}\circ\AffineBoundarySuc{m}{r}$
+            \end{itemize})
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $\IntegerRing$ is a ring and $0,1\in\naturals$ by
+        \auto{integer_ring_is_ring,omega_empty,omega_successor}.
+    Let $P_1=\{n\in\naturals\mid
+        \text{(for every $m\in\naturals$ we have
+            $\AffineSubdiv{m}{n}$ is a linear map from
+                $\AffineChainModule{m}{n}$ to $\AffineChainModule{m}{n}$ over
+                $\IntegerRing$) and
+        (for all $m,p\in\naturals$ we have
+            for every $u\in\funs{\suc{m}}{\StandardSimplex{p}}$ we have
+            $\AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{n}\circ
+                \AffineSubdiv{m}{n}=
+            \AffineSubdiv{p}{n}\circ
+                \AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{n}$) and
+        (for every $r\in\naturals$ such that $n=\suc{r}$ we have
+            for every $m\in\naturals$ we have
+            ($\AffineSubdiv{m}{r}$ is a linear map from
+                $\AffineChainModule{m}{r}$ to $\AffineChainModule{m}{r}$ over
+                $\IntegerRing$) and
+            (for every $v\in\AffineSimplices{m}{\suc{r}}$ we have
+                $\apply{\AffineSubdiv{m}{\suc{r}}}{
+                    \freeBasisVector{\IntegerRing}{
+                        \AffineSimplices{m}{\suc{r}}}{v}}=
+                \apply{\AffineConeOp{m}{r}{\SimplexBarycenter{\suc{r}}{m}{v}}}{
+                    \apply{\AffineSubdiv{m}{r}}{
+                        \apply{\AffineBoundarySuc{m}{r}}{
+                            \freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{\suc{r}}}{v}}}}$) and
+            $\AffineBoundarySuc{m}{r}\circ\AffineSubdiv{m}{\suc{r}}=
+                \AffineSubdiv{m}{r}\circ\AffineBoundarySuc{m}{r}$)}\}$.
+    Show that $0\in P_1$.
+    \begin{subproof}
+        For every $m\in\naturals$ we have
+            $\AffineSubdiv{m}{0}=\identity{\carrier[\AffineChainModule{m}{0}]}$
+            and $\AffineSubdiv{m}{0}$ is a linear map from
+                $\AffineChainModule{m}{0}$ to $\AffineChainModule{m}{0}$ over
+                $\IntegerRing$ by
+            \auto{affine_subdiv,natural_recursion_zero,identity_linear_map,
+                affine_chain_module,free_module_is_exact}.
+        Show that for all $m,p\in\naturals$ we have
+            for every $u\in\funs{\suc{m}}{\StandardSimplex{p}}$ we have
+            $\AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{0}\circ
+                \AffineSubdiv{m}{0}=
+            \AffineSubdiv{p}{0}\circ
+                \AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{0}$.
+        \begin{subproof}
+            Fix $m,p\in\naturals$.
+            Fix $u\in\funs{\suc{m}}{\StandardSimplex{p}}$.
+            Let $F=\AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{0}$.
+            $F$ is a linear map from $\AffineChainModule{m}{0}$ to
+                $\AffineChainModule{p}{0}$ over $\IntegerRing$ by
+                \auto{affine_realize_and_pushforward_props}.
+            $F\circ\AffineSubdiv{m}{0}$ is a linear map from
+                $\AffineChainModule{m}{0}$ to $\AffineChainModule{p}{0}$ over
+                $\IntegerRing$ and
+                $\AffineSubdiv{p}{0}\circ F$ is a linear map from
+                $\AffineChainModule{m}{0}$ to $\AffineChainModule{p}{0}$ over
+                $\IntegerRing$ by \auto{linear_map_composition}.
+            For every $x\in\carrier[\AffineChainModule{m}{0}]$ we have
+                $\apply{F\circ\AffineSubdiv{m}{0}}{x}=F(x)=
+                    \apply{\AffineSubdiv{p}{0}\circ F}{x}$ by
+                \auto{linear_map_composition_apply,linear_map_apply_type,
+                    id_apply}.
+            Follows by
+                \auto{typed_functions_equal_from_agreement,linear_map_type}.
+        \end{subproof}
+        Follows by \auto{logical_separation_iff,suc_neq_emptyset}.
+    \end{subproof}
+    Show that for every $r\in P_1$ we have $\suc{r}\in P_1$.
+    \begin{subproof}
+        Fix $r\in P_1$.
+        $r\in\naturals$ and $\suc{r}\in\naturals$ by
+            \auto{logical_separation_iff,omega_successor}.
+        For every $m\in\naturals$ we have
+            $\AffineSubdiv{m}{r}$ is a linear map from
+                $\AffineChainModule{m}{r}$ to $\AffineChainModule{m}{r}$ over
+                $\IntegerRing$ and
+            $\AffineSubdiv{m}{\suc{r}}=
+                \Apply{\affineSubdivStepOp}{m,r,\AffineSubdiv{m}{r}}$ by
+            \auto{logical_separation_iff,affine_subdiv,
+                natural_recursion_successor}.
+        Show that for every $m\in\naturals$ we have
+            $\AffineSubdiv{m}{\suc{r}}$ is a linear map from
+                $\AffineChainModule{m}{\suc{r}}$ to
+                $\AffineChainModule{m}{\suc{r}}$ over $\IntegerRing$ and
+            (for every $v\in\AffineSimplices{m}{\suc{r}}$ we have
+                $\apply{\AffineSubdiv{m}{\suc{r}}}{
+                    \freeBasisVector{\IntegerRing}{
+                        \AffineSimplices{m}{\suc{r}}}{v}}=
+                \apply{\AffineConeOp{m}{r}{\SimplexBarycenter{\suc{r}}{m}{v}}}{
+                    \apply{\AffineSubdiv{m}{r}}{
+                        \apply{\AffineBoundarySuc{m}{r}}{
+                            \freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{\suc{r}}}{v}}}}$).
+        \begin{subproof}
+            Fix $m\in\naturals$.
+            Let $h=\graphOnDomainOp{\AffineSimplices{m}{\suc{r}}}{v}{\apply{\AffineConeOp{m}{r}{
+                    \SimplexBarycenter{\suc{r}}{m}{v}}}{
+                    \apply{\AffineSubdiv{m}{r}}{
+                        \apply{\AffineBoundarySuc{m}{r}}{
+                            \freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{\suc{r}}}{v}}}}}$.
+            For every $v\in\AffineSimplices{m}{\suc{r}}$ we have
+                $\SimplexBarycenter{\suc{r}}{m}{v}\in\StandardSimplex{m}$ and
+                $\apply{\AffineConeOp{m}{r}{\SimplexBarycenter{\suc{r}}{m}{v}}}{
+                    \apply{\AffineSubdiv{m}{r}}{
+                        \apply{\AffineBoundarySuc{m}{r}}{
+                            \freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{\suc{r}}}{v}}}}\in
+                    \carrier[\AffineChainModule{m}{\suc{r}}]$ by
+                \auto{simplex_barycenter_natural,affine_cone_op_props,
+                    affine_boundary_suc_props,affine_chain_module,
+                    free_basis_vector_type,linear_map_apply_type}.
+            $h\in\funs{\AffineSimplices{m}{\suc{r}}}{
+                \carrier[\AffineChainModule{m}{\suc{r}}]}$ by
+                \auto{logical_graph_on_domain_type}.
+            $\AffineSubdiv{m}{\suc{r}}=\freeModuleLift{\IntegerRing}{
+                \AffineSimplices{m}{\suc{r}}}{\AffineChainModule{m}{\suc{r}}}{h}$
+                by \auto{affine_subdiv_step}.
+            Follows by
+                \auto{affine_chain_module,free_module_is_exact,
+                    free_module_lift_linear,free_module_lift_basis_apply,
+                    logical_graph_on_domain_apply}.
+        \end{subproof}
+        Show that for all $m,p\in\naturals$ we have
+            for every $u\in\funs{\suc{m}}{\StandardSimplex{p}}$ we have
+            $\AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{\suc{r}}\circ
+                \AffineSubdiv{m}{\suc{r}}=
+            \AffineSubdiv{p}{\suc{r}}\circ
+                \AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{\suc{r}}$.
+        \begin{subproof}
+            Fix $m,p\in\naturals$.
+            Fix $u\in\funs{\suc{m}}{\StandardSimplex{p}}$.
+            Let $f=\AffineSimplexMap{m}{p}{u}$.
+            $f\in\funs{\StandardSimplex{m}}{\StandardSimplex{p}}$ by
+                \auto{affine_simplex_map_props,continuous_map,
+                    standard_simplex_topological_properties,
+                    standard_simplex_iff}.
+            Let $Q_1=\AffinePushforward{m}{p}{f}{\suc{r}}$, $L=Q_1\circ\AffineSubdiv{m}{\suc{r}}$, and $R_s=\AffineSubdiv{p}{\suc{r}}\circ Q_1$.
+            $L$ is a linear map from $\AffineChainModule{m}{\suc{r}}$ to
+                $\AffineChainModule{p}{\suc{r}}$ over $\IntegerRing$ and
+                $R_s$ is a linear map from $\AffineChainModule{m}{\suc{r}}$ to
+                $\AffineChainModule{p}{\suc{r}}$ over $\IntegerRing$ by
+                \auto{linear_map_composition,
+                    affine_realize_and_pushforward_props}.
+            Let $Q_0=\AffinePushforward{m}{p}{f}{r}$.
+            $Q_0\circ\AffineSubdiv{m}{r}=\AffineSubdiv{p}{r}\circ Q_0$ and
+                $\AffineBoundarySuc{p}{r}\circ Q_1=
+                    Q_0\circ\AffineBoundarySuc{m}{r}$ by
+                \auto{logical_separation_iff,
+                    affine_realize_and_pushforward_props}.
+            Show that for every $v\in\AffineSimplices{m}{\suc{r}}$ we have
+                $\apply{L}{\freeBasisVector{\IntegerRing}{
+                    \AffineSimplices{m}{\suc{r}}}{v}}=
+                \apply{R_s}{\freeBasisVector{\IntegerRing}{
+                    \AffineSimplices{m}{\suc{r}}}{v}}$.
+            \begin{subproof}
+                Fix $v\in\AffineSimplices{m}{\suc{r}}$.
+                Let $b=\SimplexBarycenter{\suc{r}}{m}{v}$,
+                    $e_v=\freeBasisVector{\IntegerRing}{
+                        \AffineSimplices{m}{\suc{r}}}{v}$, and
+                    $z=\apply{\AffineBoundarySuc{m}{r}}{e_v}$.
+                $b\in\StandardSimplex{m}$ and
+                    $f\circ v\in\AffineSimplices{p}{\suc{r}}$ and
+                    $f(b)=\SimplexBarycenter{\suc{r}}{p}{f\circ v}\in
+                        \StandardSimplex{p}$ and
+                    $e_v\in\carrier[\AffineChainModule{m}{\suc{r}}]$ and
+                    $z\in\carrier[\AffineChainModule{m}{r}]$ by
+                    \auto{simplex_barycenter_natural,affine_simplices,funs_circ,
+                        affine_chain_module,free_basis_vector_type,
+                        affine_boundary_suc_props,linear_map_apply_type}.
+                $Q_1\circ\AffineConeOp{m}{r}{b}=
+                    \AffineConeOp{p}{r}{f(b)}\circ Q_0$ and
+                    $\apply{\AffineSubdiv{m}{r}}{z}\in
+                        \carrier[\AffineChainModule{m}{r}]$ by
+                    \auto{affine_cone_op_props,linear_map_apply_type}.
+                $\apply{L}{e_v}=\apply{Q_1\circ\AffineConeOp{m}{r}{b}}{
+                    \apply{\AffineSubdiv{m}{r}}{z}}$ by
+                    \auto{linear_map_composition_apply,affine_cone_op_props,
+                        affine_realize_and_pushforward_props,
+                        linear_map_apply_type}.
+                $\apply{Q_1\circ\AffineConeOp{m}{r}{b}}{
+                    \apply{\AffineSubdiv{m}{r}}{z}}=
+                    \apply{\AffineConeOp{p}{r}{f(b)}\circ Q_0}{
+                        \apply{\AffineSubdiv{m}{r}}{z}}=
+                    \apply{\AffineConeOp{p}{r}{f(b)}}{
+                        \apply{Q_0\circ\AffineSubdiv{m}{r}}{z}}$ by
+                    \auto{linear_map_composition_apply,affine_cone_op_props,
+                        affine_realize_and_pushforward_props,
+                        linear_map_apply_type}.
+                $\apply{Q_0\circ\AffineSubdiv{m}{r}}{z}=
+                    \apply{\AffineSubdiv{p}{r}\circ Q_0}{z}=
+                    \apply{\AffineSubdiv{p}{r}}{
+                        \apply{Q_0\circ\AffineBoundarySuc{m}{r}}{e_v}}=
+                    \apply{\AffineSubdiv{p}{r}}{
+                        \apply{\AffineBoundarySuc{p}{r}\circ Q_1}{e_v}}=
+                    \apply{\AffineSubdiv{p}{r}}{
+                        \apply{\AffineBoundarySuc{p}{r}}{
+                            \freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{p}{\suc{r}}}{f\circ v}}}$ by
+                    \auto{linear_map_composition_apply,
+                        affine_boundary_suc_props,
+                        affine_realize_and_pushforward_props,
+                        linear_map_apply_type}.
+                $\apply{R_s}{e_v}=\apply{\AffineSubdiv{p}{\suc{r}}}{
+                    \freeBasisVector{\IntegerRing}{
+                        \AffineSimplices{p}{\suc{r}}}{f\circ v}}=
+                    \apply{\AffineConeOp{p}{r}{f(b)}}{
+                        \apply{\AffineSubdiv{p}{r}}{
+                            \apply{\AffineBoundarySuc{p}{r}}{
+                                \freeBasisVector{\IntegerRing}{
+                                    \AffineSimplices{p}{\suc{r}}}{f\circ v}}}}$
+                    by \auto{linear_map_composition_apply,
+                        affine_realize_and_pushforward_props}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by
+                \auto{free_module_maps_equal_on_basis,affine_chain_module,
+                    free_module_is_exact}.
+        \end{subproof}
+        Show that for every $m\in\naturals$ we have
+            $\AffineBoundarySuc{m}{r}\circ\AffineSubdiv{m}{\suc{r}}=
+                \AffineSubdiv{m}{r}\circ\AffineBoundarySuc{m}{r}$.
+        \begin{subproof}
+            Fix $m\in\naturals$.
+            Let $L=\AffineBoundarySuc{m}{r}\circ\AffineSubdiv{m}{\suc{r}}$ and
+                $R_d=\AffineSubdiv{m}{r}\circ\AffineBoundarySuc{m}{r}$.
+            $L$ is a linear map from $\AffineChainModule{m}{\suc{r}}$ to
+                $\AffineChainModule{m}{r}$ over $\IntegerRing$ and
+                $R_d$ is a linear map from $\AffineChainModule{m}{\suc{r}}$ to
+                $\AffineChainModule{m}{r}$ over $\IntegerRing$ by
+                \auto{linear_map_composition,affine_boundary_suc_props}.
+            Show that for every $v\in\AffineSimplices{m}{\suc{r}}$ we have
+                $\apply{L}{\freeBasisVector{\IntegerRing}{
+                    \AffineSimplices{m}{\suc{r}}}{v}}=
+                \apply{R_d}{\freeBasisVector{\IntegerRing}{
+                    \AffineSimplices{m}{\suc{r}}}{v}}$.
+            \begin{subproof}
+                Fix $v\in\AffineSimplices{m}{\suc{r}}$.
+                Let $b=\SimplexBarycenter{\suc{r}}{m}{v}$,
+                    $e_v=\freeBasisVector{\IntegerRing}{
+                        \AffineSimplices{m}{\suc{r}}}{v}$, and
+                    $z=\apply{\AffineBoundarySuc{m}{r}}{e_v}$.
+                $b\in\StandardSimplex{m}$ and
+                    $e_v\in\carrier[\AffineChainModule{m}{\suc{r}}]$ and
+                    $z\in\carrier[\AffineChainModule{m}{r}]$ by
+                    \auto{simplex_barycenter_natural,affine_chain_module,
+                        free_basis_vector_type,affine_boundary_suc_props,
+                        linear_map_apply_type}.
+                $\apply{L}{e_v}=\apply{\AffineBoundarySuc{m}{r}}{
+                    \apply{\AffineConeOp{m}{r}{b}}{
+                        \apply{\AffineSubdiv{m}{r}}{z}}}$ and
+                    $\apply{R_d}{e_v}=\apply{\AffineSubdiv{m}{r}}{z}$ by
+                    \auto{linear_map_composition_apply,
+                        affine_boundary_suc_props}.
+                \begin{byCase}
+                    \caseOf{$r=0$.}
+                        Let $C_0=\AffineChainModule{m}{0}$,
+                            $v_0=v\circ\SimplexSkip{0}{0}$,
+                            $v_1=v\circ\SimplexSkip{0}{1}$, and
+                            $c_b=1\times\{b\}$.
+                        $C_0$ is a left module over $\IntegerRing$ and
+                            $0\in\Fin{2}$ and $1\in\Fin{2}$ and
+                            $\{b\}\subseteq\StandardSimplex{m}$ by
+                            \auto{affine_chain_module,free_module_is_exact,
+                                suc_iff,subseteq,singleton_iff}.
+                        $v_0\in\AffineSimplices{m}{0}$ and
+                            $v_1\in\AffineSimplices{m}{0}$ and
+                            $c_b\in\AffineSimplices{m}{0}$ by
+                            \auto{affine_simplices,simplex_skip_props,funs_circ,
+                                constant_graph_type,funs_weaken_codom}.
+                        Let $t=\graphOnDomainOp{\Fin{2}}{i}{
+                            \IntSign{i}\bullet_{C_0}
+                            \freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{0}}{
+                                v\circ\SimplexSkip{0}{i}}}$.
+                        For every $i\in\Fin{2}$ we have $i\in\naturals$ and
+                            $v\circ\SimplexSkip{0}{i}\in\AffineSimplices{m}{0}$
+                            and $t(i)\in\carrier[C_0]$ by
+                            \auto{naturals_is_transitive_set,transitiveset,
+                                omega_successor,affine_simplices,
+                                simplex_skip_props,funs_circ,int_sign_laws,
+                                integer_ring_carrier,affine_chain_module,
+                                free_basis_vector_type,module_scalar_type,
+                                logical_graph_on_domain_apply}.
+                        $t\in\tuples{\carrier[C_0]}{2}$ and
+                            $t(0)=\freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{0}}{v_0}$ and
+                            $t(1)=\vectorNeg[C_0](\freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{0}}{v_1})$ by
+                            \auto{logical_graph_on_domain_type,
+                                logical_graph_on_domain_apply,suc_iff,emptyset,
+                                int_sign_laws,module_scalar_one,
+                                module_scalar_negation,ring_one_type,
+                                affine_chain_module,free_basis_vector_type}.
+                        $z=\finiteSum{\ModuleAdditiveGroup{C_0}}{\Fin{2}}{t}=
+                            \freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{0}}{v_0}
+                            -_{C_0}\freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{0}}{v_1}$ by
+                            \auto{affine_boundary_suc_props,
+                                module_finite_sum_two_terms}.
+                        $\apply{\AffineSubdiv{m}{0}}{z}=z$ by
+                            \auto{affine_subdiv,natural_recursion_zero,
+                                id_apply}.
+                        Let $x_0=\freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{0}}{v_0}$,
+                            $x_1=\freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{0}}{v_1}$, and
+                            $x_b=\freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{0}}{c_b}$.
+                        $x_0,x_1,x_b\in\carrier[C_0]$ by
+                            \auto{affine_chain_module,free_basis_vector_type}.
+                        $\apply{\AffineBoundarySuc{m}{0}\circ
+                                \AffineConeOp{m}{0}{b}}{x_0}=x_0-_{C_0}x_b$ and
+                            $\apply{\AffineBoundarySuc{m}{0}\circ
+                                \AffineConeOp{m}{0}{b}}{x_1}=x_1-_{C_0}x_b$ by
+                            \auto{linear_map_composition_apply,
+                                affine_boundary_suc_props,affine_cone_op_props}.
+                        $\apply{\AffineBoundarySuc{m}{0}}{
+                            \apply{\AffineConeOp{m}{0}{b}}{z}}=
+                            \apply{\AffineBoundarySuc{m}{0}\circ
+                                \AffineConeOp{m}{0}{b}}{x_0-_{C_0}x_1}=
+                            (x_0-_{C_0}x_b)-_{C_0}(x_1-_{C_0}x_b)$ by
+                            \auto{linear_map_composition,
+                                linear_map_composition_apply,
+                                linear_map_subtraction,affine_boundary_suc_props,
+                                affine_cone_op_props}.
+                        $(x_0-_{C_0}x_b)-_{C_0}(x_1-_{C_0}x_b)=x_0-_{C_0}x_1$ by
+                            \auto{module_is_group,module_is_commutative_group,
+                                commutative_group_commutative,group_is_monoid,
+                                monoid_assoc,group_inverse_product,
+                                group_inverse_involutive,group_inverse_right,
+                                group_inverse_left,monoid_is_unital_magma,
+                                unitalmagma_right,monoid_is_magma,magma_welldef,
+                                group_inverse_type}.
+                        Follows by \auto.
+                    \caseOf{$r\neq 0$.}
+                        Take $q\in\naturals$ such that $r=\suc{q}$ by
+                            \auto{natural_zero_or_successor}.
+                        $\AffineSubdiv{m}{q}$ is a linear map from
+                            $\AffineChainModule{m}{q}$ to
+                            $\AffineChainModule{m}{q}$ over $\IntegerRing$ and
+                            $\AffineBoundarySuc{m}{q}\circ
+                                \AffineSubdiv{m}{\suc{q}}=
+                            \AffineSubdiv{m}{q}\circ\AffineBoundarySuc{m}{q}$ by
+                            \auto{logical_separation_iff}.
+                        $\apply{\AffineBoundarySuc{m}{q}}{z}=
+                            \vectorZero[\AffineChainModule{m}{q}]$ by
+                            \auto{affine_boundary_suc_props}.
+                        $\apply{\AffineBoundarySuc{m}{q}}{
+                            \apply{\AffineSubdiv{m}{\suc{q}}}{z}}=
+                            \apply{\AffineSubdiv{m}{q}}{
+                                \apply{\AffineBoundarySuc{m}{q}}{z}}=
+                            \vectorZero[\AffineChainModule{m}{q}]$ by
+                            \auto{linear_map_composition_apply,
+                                affine_boundary_suc_props,
+                                logical_separation_iff,linear_map_zero}.
+                        $\apply{\AffineBoundarySuc{m}{\suc{q}}}{
+                            \apply{\AffineConeOp{m}{\suc{q}}{b}}{
+                                \apply{\AffineSubdiv{m}{\suc{q}}}{z}}}=
+                            \apply{\AffineSubdiv{m}{\suc{q}}}{z}
+                                -_{\AffineChainModule{m}{\suc{q}}}
+                            \apply{\AffineConeOp{m}{q}{b}}{
+                                \vectorZero[\AffineChainModule{m}{q}]}=
+                            \apply{\AffineSubdiv{m}{\suc{q}}}{z}$ by
+                            \auto{affine_cone_op_props,linear_map_apply_type,
+                                linear_map_zero,affine_chain_module,
+                                free_module_is_exact,module_is_group,
+                                group_inverse_neutral,group_is_monoid,
+                                monoid_is_unital_magma,unitalmagma_right}.
+                        Follows by \auto.
+                \end{byCase}
+            \end{subproof}
+            Follows by
+                \auto{free_module_maps_equal_on_basis,affine_chain_module,
+                    free_module_is_exact}.
+        \end{subproof}
+        Follows by
+            \auto{suc_injective,natural_number_is_ordinal,
+                logical_separation_iff}.
+    \end{subproof}
+    $P_1$ is an inductive set by \auto{inductive_set}.
+    $\naturals\subseteq P_1$ by \auto{omega_minimal,subseteq}.
+    Follows by \auto{subseteq,logical_separation_iff}.
+\end{proof}
+
+\begin{lemma}[Naturality and chain homotopy identity for affine subdivision]\label{affine_subdiv_homotopy_induction_props}
+    Let $k\in\naturals$.
+    Then
+    \begin{enumerate}
+        \item for every $m\in\naturals$ we have
+            $\AffineSubdivHomotopy{m}{k}$ is a linear map from
+                $\AffineChainModule{m}{k}$ to $\AffineChainModule{m}{\suc{k}}$
+                over $\IntegerRing$
+        \item for all $m,p\in\naturals$ we have
+            for every $u\in\funs{\suc{m}}{\StandardSimplex{p}}$ we have
+            $\AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{\suc{k}}
+                \circ\AffineSubdivHomotopy{m}{k}=
+            \AffineSubdivHomotopy{p}{k}\circ
+                \AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{k}$
+        \item if $k=0$ then for every $m\in\naturals$ we have
+            for every $x\in\carrier[\AffineChainModule{m}{0}]$ we have
+            $\apply{\AffineBoundarySuc{m}{0}}{
+                \apply{\AffineSubdivHomotopy{m}{0}}{x}}=
+            \apply{\AffineSubdiv{m}{0}}{x}-_{\AffineChainModule{m}{0}}x$
+        \item for every $r\in\naturals$ such that $k=\suc{r}$ we have
+            for every $m\in\naturals$ we have
+            for every $x\in\carrier[\AffineChainModule{m}{\suc{r}}]$ we have
+            $\vectorAdd[\AffineChainModule{m}{\suc{r}}](
+                \apply{\AffineBoundarySuc{m}{\suc{r}}}{
+                    \apply{\AffineSubdivHomotopy{m}{\suc{r}}}{x}},
+                \apply{\AffineSubdivHomotopy{m}{r}}{
+                    \apply{\AffineBoundarySuc{m}{r}}{x}})=
+            \apply{\AffineSubdiv{m}{\suc{r}}}{x}
+                -_{\AffineChainModule{m}{\suc{r}}}x$
+    \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    $\IntegerRing$ is a ring and $\IntegerRing$ is a commutative ring and
+        $0,1\in\naturals$ by
+        \auto{integer_ring_is_ring,integer_ring_is_commutative_ring,
+            omega_empty,omega_successor}.
+    Let $P_2=\{n\in\naturals\mid
+        \text{(for every $m\in\naturals$ we have
+            $\AffineSubdivHomotopy{m}{n}$ is a linear map from
+                $\AffineChainModule{m}{n}$ to $\AffineChainModule{m}{\suc{n}}$
+                over $\IntegerRing$) and
+        (for all $m,p\in\naturals$ we have
+            for every $u\in\funs{\suc{m}}{\StandardSimplex{p}}$ we have
+            $\AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{\suc{n}}
+                \circ\AffineSubdivHomotopy{m}{n}=
+            \AffineSubdivHomotopy{p}{n}\circ
+                \AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{n}$) and
+        (if $n=0$ then for every $m\in\naturals$ we have
+            for every $x\in\carrier[\AffineChainModule{m}{0}]$ we have
+            $\apply{\AffineBoundarySuc{m}{0}}{
+                \apply{\AffineSubdivHomotopy{m}{0}}{x}}=
+            \apply{\AffineSubdiv{m}{0}}{x}-_{\AffineChainModule{m}{0}}x$) and
+        (for every $r\in\naturals$ such that $n=\suc{r}$ we have
+            for every $m\in\naturals$ we have
+            ($\AffineSubdivHomotopy{m}{r}$ is a linear map from
+                $\AffineChainModule{m}{r}$ to $\AffineChainModule{m}{\suc{r}}$
+                over $\IntegerRing$) and
+            (for every $x\in\carrier[\AffineChainModule{m}{\suc{r}}]$ we have
+            $\vectorAdd[\AffineChainModule{m}{\suc{r}}](
+                \apply{\AffineBoundarySuc{m}{\suc{r}}}{
+                    \apply{\AffineSubdivHomotopy{m}{\suc{r}}}{x}},
+                \apply{\AffineSubdivHomotopy{m}{r}}{
+                    \apply{\AffineBoundarySuc{m}{r}}{x}})=
+            \apply{\AffineSubdiv{m}{\suc{r}}}{x}
+                -_{\AffineChainModule{m}{\suc{r}}}x$))}\}$.
+    Show that $0\in P_2$.
+    \begin{subproof}
+        For every $m\in\naturals$ we have
+            $\AffineSubdivHomotopy{m}{0}=
+                \carrier[\AffineChainModule{m}{0}]\times
+                \{\vectorZero[\AffineChainModule{m}{1}]\}$ and
+            $\AffineSubdivHomotopy{m}{0}$ is a linear map from
+                $\AffineChainModule{m}{0}$ to $\AffineChainModule{m}{1}$ over
+                $\IntegerRing$ by
+            \auto{affine_subdiv_homotopy,natural_recursion_zero,
+                constant_zero_graph_linear_map,affine_chain_module,
+                free_module_is_exact}.
+        Show that for all $m,p\in\naturals$ we have
+            for every $u\in\funs{\suc{m}}{\StandardSimplex{p}}$ we have
+            $\AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{1}\circ
+                \AffineSubdivHomotopy{m}{0}=
+            \AffineSubdivHomotopy{p}{0}\circ
+                \AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{0}$.
+        \begin{subproof}
+            Fix $m,p\in\naturals$.
+            Fix $u\in\funs{\suc{m}}{\StandardSimplex{p}}$.
+            Let $L=\AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{1}\circ
+                    \AffineSubdivHomotopy{m}{0}$ and
+                $R_z=\AffineSubdivHomotopy{p}{0}\circ
+                    \AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{0}$.
+            $L$ is a linear map from $\AffineChainModule{m}{0}$ to
+                $\AffineChainModule{p}{1}$ over $\IntegerRing$ and
+                $R_z$ is a linear map from $\AffineChainModule{m}{0}$ to
+                $\AffineChainModule{p}{1}$ over $\IntegerRing$ by
+                \auto{linear_map_composition,
+                    affine_realize_and_pushforward_props}.
+            For every $x\in\carrier[\AffineChainModule{m}{0}]$ we have
+                $\apply{L}{x}=\vectorZero[\AffineChainModule{p}{1}]=
+                    \apply{R_z}{x}$ by
+                \auto{linear_map_composition_apply,constant_graph_application,
+                    linear_map_zero,linear_map_apply_type,
+                    affine_realize_and_pushforward_props}.
+            Follows by
+                \auto{typed_functions_equal_from_agreement,linear_map_type}.
+        \end{subproof}
+        For every $m\in\naturals$ we have
+            for every $x\in\carrier[\AffineChainModule{m}{0}]$ we have
+            $\apply{\AffineBoundarySuc{m}{0}}{
+                \apply{\AffineSubdivHomotopy{m}{0}}{x}}=
+                \vectorZero[\AffineChainModule{m}{0}]=
+            \apply{\AffineSubdiv{m}{0}}{x}-_{\AffineChainModule{m}{0}}x$ by
+            \auto{constant_graph_application,linear_map_zero,
+                affine_boundary_suc_props,affine_subdiv,natural_recursion_zero,
+                id_apply,affine_chain_module,free_module_is_exact,
+                module_is_group,group_inverse_right}.
+        Follows by \auto{logical_separation_iff,suc_neq_emptyset}.
+    \end{subproof}
+    Show that for every $r\in P_2$ we have $\suc{r}\in P_2$.
+    \begin{subproof}
+        Fix $r\in P_2$.
+        $r\in\naturals$ and $\suc{r}\in\naturals$ and
+            $\natPlusTwo{r}\in\naturals$ by
+            \auto{logical_separation_iff,omega_successor}.
+        For every $m\in\naturals$ we have
+            $\AffineSubdivHomotopy{m}{r}$ is a linear map from
+                $\AffineChainModule{m}{r}$ to $\AffineChainModule{m}{\suc{r}}$
+                over $\IntegerRing$ and
+            $\AffineSubdivHomotopy{m}{\suc{r}}=
+                \Apply{\affineSubdivHomotopyStepOp}{m,r,
+                    \AffineSubdivHomotopy{m}{r}}$ by
+            \auto{logical_separation_iff,affine_subdiv_homotopy,
+                natural_recursion_successor}.
+        Show that for every $m\in\naturals$ we have
+            $\AffineSubdivHomotopy{m}{\suc{r}}$ is a linear map from
+                $\AffineChainModule{m}{\suc{r}}$ to
+                $\AffineChainModule{m}{\natPlusTwo{r}}$ over $\IntegerRing$ and
+            (for every $v\in\AffineSimplices{m}{\suc{r}}$ we have
+                $\apply{\AffineSubdivHomotopy{m}{\suc{r}}}{
+                    \freeBasisVector{\IntegerRing}{
+                        \AffineSimplices{m}{\suc{r}}}{v}}=
+                \apply{\AffineConeOp{m}{\suc{r}}{
+                    \SimplexBarycenter{\suc{r}}{m}{v}}}{
+                    (\apply{\AffineSubdiv{m}{\suc{r}}}{
+                        \freeBasisVector{\IntegerRing}{
+                            \AffineSimplices{m}{\suc{r}}}{v}}
+                     -_{\AffineChainModule{m}{\suc{r}}}
+                     \freeBasisVector{\IntegerRing}{
+                        \AffineSimplices{m}{\suc{r}}}{v})
+                    -_{\AffineChainModule{m}{\suc{r}}}
+                    \apply{\AffineSubdivHomotopy{m}{r}}{
+                        \apply{\AffineBoundarySuc{m}{r}}{
+                            \freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{\suc{r}}}{v}}}}$).
+        \begin{subproof}
+            Fix $m\in\naturals$.
+            Let $C_1=\AffineChainModule{m}{\suc{r}}$ and
+                $C_2=\AffineChainModule{m}{\natPlusTwo{r}}$.
+            Let $h=\graphOnDomainOp{\AffineSimplices{m}{\suc{r}}}{v}{\apply{\AffineConeOp{m}{\suc{r}}{
+                    \SimplexBarycenter{\suc{r}}{m}{v}}}{
+                    (\apply{\AffineSubdiv{m}{\suc{r}}}{
+                        \freeBasisVector{\IntegerRing}{
+                            \AffineSimplices{m}{\suc{r}}}{v}}
+                     -_{C_1}\freeBasisVector{\IntegerRing}{
+                        \AffineSimplices{m}{\suc{r}}}{v})
+                    -_{C_1}\apply{\AffineSubdivHomotopy{m}{r}}{
+                        \apply{\AffineBoundarySuc{m}{r}}{
+                            \freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{\suc{r}}}{v}}}}}$.
+            $C_1$ is a left module over $\IntegerRing$ by
+                \auto{affine_chain_module,free_module_is_exact}.
+            Show that for every $v\in\AffineSimplices{m}{\suc{r}}$ we have
+                $h(v)\in\carrier[C_2]$.
+            \begin{subproof}
+                Fix $v\in\AffineSimplices{m}{\suc{r}}$.
+                Let $e_v=\freeBasisVector{\IntegerRing}{
+                        \AffineSimplices{m}{\suc{r}}}{v}$ and $b=\SimplexBarycenter{\suc{r}}{m}{v}$.
+                $e_v\in\carrier[C_1]$ and $b\in\StandardSimplex{m}$ and
+                    $\apply{\AffineBoundarySuc{m}{r}}{e_v}\in
+                        \carrier[\AffineChainModule{m}{r}]$ by
+                    \auto{affine_chain_module,free_basis_vector_type,
+                        simplex_barycenter_natural,affine_boundary_suc_props,
+                        linear_map_apply_type}.
+                Let $u_2=\apply{\AffineSubdivHomotopy{m}{r}}{
+                        \apply{\AffineBoundarySuc{m}{r}}{e_v}}$.
+                $\apply{\AffineSubdiv{m}{\suc{r}}}{e_v}\in\carrier[C_1]$ and
+                    $u_2\in\carrier[C_1]$ by
+                    \auto{affine_subdiv_induction_props,linear_map_apply_type}.
+                Let $u_1=\apply{\AffineSubdiv{m}{\suc{r}}}{e_v}-_{C_1}e_v$ and $w=u_1-_{C_1}u_2$.
+                $u_1\in\carrier[C_1]$ and $w\in\carrier[C_1]$ by
+                    \auto{module_is_group,group_inverse_type,group_is_monoid,
+                        monoid_is_magma,magma_welldef}.
+                Follows by
+                    \auto{affine_cone_op_props,linear_map_apply_type,
+                        logical_graph_on_domain_apply}.
+            \end{subproof}
+            $h\in\funs{\AffineSimplices{m}{\suc{r}}}{\carrier[C_2]}$ by
+                \auto{logical_graph_on_domain_type,
+                    logical_graph_on_domain_apply}.
+            $\AffineSubdivHomotopy{m}{\suc{r}}=
+                \freeModuleLift{\IntegerRing}{\AffineSimplices{m}{\suc{r}}}{
+                    C_2}{h}$ by \auto{affine_subdiv_homotopy_step}.
+            Follows by
+                \auto{affine_chain_module,free_module_is_exact,
+                    free_module_lift_linear,free_module_lift_basis_apply,
+                    logical_graph_on_domain_apply}.
+        \end{subproof}
+        Show that for all $m,p\in\naturals$ we have
+            for every $u\in\funs{\suc{m}}{\StandardSimplex{p}}$ we have
+            $\AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{\natPlusTwo{r}}
+                \circ\AffineSubdivHomotopy{m}{\suc{r}}=
+            \AffineSubdivHomotopy{p}{\suc{r}}\circ
+                \AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{\suc{r}}$.
+        \begin{subproof}
+            Fix $m,p\in\naturals$.
+            Fix $u\in\funs{\suc{m}}{\StandardSimplex{p}}$.
+            Let $f=\AffineSimplexMap{m}{p}{u}$.
+            $f\in\funs{\StandardSimplex{m}}{\StandardSimplex{p}}$ by
+                \auto{affine_simplex_map_props,continuous_map,
+                    standard_simplex_topological_properties,
+                    standard_simplex_iff}.
+            Let $Q_2=\AffinePushforward{m}{p}{f}{\natPlusTwo{r}}$, $Q_1=\AffinePushforward{m}{p}{f}{\suc{r}}$, $L=Q_2\circ\AffineSubdivHomotopy{m}{\suc{r}}$, and $R_h=\AffineSubdivHomotopy{p}{\suc{r}}\circ Q_1$.
+            $L$ is a linear map from $\AffineChainModule{m}{\suc{r}}$ to
+                $\AffineChainModule{p}{\natPlusTwo{r}}$ over $\IntegerRing$ and
+                $R_h$ is a linear map from $\AffineChainModule{m}{\suc{r}}$ to
+                $\AffineChainModule{p}{\natPlusTwo{r}}$ over $\IntegerRing$ by
+                \auto{linear_map_composition,
+                    affine_realize_and_pushforward_props}.
+            Let $Q_0=\AffinePushforward{m}{p}{f}{r}$.
+            $Q_1\circ\AffineSubdiv{m}{\suc{r}}=
+                \AffineSubdiv{p}{\suc{r}}\circ Q_1$ and
+                $Q_1\circ\AffineSubdivHomotopy{m}{r}=
+                \AffineSubdivHomotopy{p}{r}\circ Q_0$ and
+                $\AffineBoundarySuc{p}{r}\circ Q_1=
+                Q_0\circ\AffineBoundarySuc{m}{r}$ by
+                \auto{affine_subdiv_induction_props,logical_separation_iff,
+                    affine_realize_and_pushforward_props}.
+            Show that for every $v\in\AffineSimplices{m}{\suc{r}}$ we have
+                $\apply{L}{\freeBasisVector{\IntegerRing}{
+                    \AffineSimplices{m}{\suc{r}}}{v}}=
+                \apply{R_h}{\freeBasisVector{\IntegerRing}{
+                    \AffineSimplices{m}{\suc{r}}}{v}}$.
+            \begin{subproof}
+                Fix $v\in\AffineSimplices{m}{\suc{r}}$.
+                Let $C_m=\AffineChainModule{m}{\suc{r}}$, $C_p=\AffineChainModule{p}{\suc{r}}$, $b=\SimplexBarycenter{\suc{r}}{m}{v}$, and $e_v=\freeBasisVector{\IntegerRing}{
+                        \AffineSimplices{m}{\suc{r}}}{v}$.
+                $C_m$ is a left module over $\IntegerRing$ and
+                    $C_p$ is a left module over $\IntegerRing$ and
+                    $b\in\StandardSimplex{m}$ and
+                    $f\circ v\in\AffineSimplices{p}{\suc{r}}$ and
+                    $f(b)=\SimplexBarycenter{\suc{r}}{p}{f\circ v}\in
+                        \StandardSimplex{p}$ and
+                    $e_v\in\carrier[C_m]$ by \auto{affine_chain_module,free_module_is_exact,
+                        simplex_barycenter_natural,affine_simplices,funs_circ,
+                        free_basis_vector_type}.
+                Let $e_{fv}=\freeBasisVector{\IntegerRing}{
+                        \AffineSimplices{p}{\suc{r}}}{f\circ v}$.
+                $e_{fv}\in\carrier[C_p]$ by \auto{affine_chain_module,free_module_is_exact,
+                        simplex_barycenter_natural,affine_simplices,funs_circ,
+                        free_basis_vector_type}.
+                Let $w_m=(\apply{\AffineSubdiv{m}{\suc{r}}}{e_v}-_{C_m}e_v)
+                        -_{C_m}\apply{\AffineSubdivHomotopy{m}{r}}{
+                            \apply{\AffineBoundarySuc{m}{r}}{e_v}}$ and $w_p=(\apply{\AffineSubdiv{p}{\suc{r}}}{e_{fv}}-_{C_p}e_{fv})
+                        -_{C_p}\apply{\AffineSubdivHomotopy{p}{r}}{
+                            \apply{\AffineBoundarySuc{p}{r}}{e_{fv}}}$.
+                Let $s_m=\apply{\AffineSubdiv{m}{\suc{r}}}{e_v}$,
+                    $t_m=\apply{\AffineSubdivHomotopy{m}{r}}{
+                        \apply{\AffineBoundarySuc{m}{r}}{e_v}}$,
+                    $s_p=\apply{\AffineSubdiv{p}{\suc{r}}}{e_{fv}}$, and
+                    $t_p=\apply{\AffineSubdivHomotopy{p}{r}}{
+                        \apply{\AffineBoundarySuc{p}{r}}{e_{fv}}}$.
+                $\apply{\AffineBoundarySuc{m}{r}}{e_v}\in
+                        \carrier[\AffineChainModule{m}{r}]$ and
+                    $\apply{\AffineBoundarySuc{p}{r}}{e_{fv}}\in
+                        \carrier[\AffineChainModule{p}{r}]$ and
+                    $s_m,t_m\in\carrier[C_m]$ and $s_p,t_p\in\carrier[C_p]$ by
+                    \auto{affine_boundary_suc_props,
+                        affine_subdiv_induction_props,linear_map_apply_type}.
+                $s_m-_{C_m}e_v\in\carrier[C_m]$ and $w_m\in\carrier[C_m]$ and
+                    $w_p\in\carrier[C_p]$ by
+                    \auto{module_is_group,group_inverse_type,group_is_monoid,
+                        monoid_is_magma,magma_welldef}.
+                $Q_1(e_v)=e_{fv}$ and
+                    $Q_0(\apply{\AffineBoundarySuc{m}{r}}{e_v})=
+                        \apply{\AffineBoundarySuc{p}{r}}{e_{fv}}$ by
+                    \auto{affine_realize_and_pushforward_props,
+                        linear_map_composition_apply,affine_boundary_suc_props}.
+                $Q_1(s_m)=\apply{Q_1\circ\AffineSubdiv{m}{\suc{r}}}{e_v}=
+                    \apply{\AffineSubdiv{p}{\suc{r}}\circ Q_1}{e_v}=s_p$ and
+                    $Q_1(t_m)=\apply{Q_1\circ\AffineSubdivHomotopy{m}{r}}{
+                        \apply{\AffineBoundarySuc{m}{r}}{e_v}}=
+                    \apply{\AffineSubdivHomotopy{p}{r}\circ Q_0}{
+                        \apply{\AffineBoundarySuc{m}{r}}{e_v}}=t_p$ by
+                    \auto{affine_realize_and_pushforward_props,
+                        affine_subdiv_induction_props,
+                        linear_map_composition_apply}.
+                $Q_1(s_m-_{C_m}e_v)=s_p-_{C_p}e_{fv}$ and
+                    $Q_1(w_m)=w_p$ by
+                    \auto{linear_map_subtraction,
+                        affine_realize_and_pushforward_props}.
+                $Q_2\circ\AffineConeOp{m}{\suc{r}}{b}=
+                    \AffineConeOp{p}{\suc{r}}{f(b)}\circ Q_1$ by
+                    \auto{affine_cone_op_props}.
+                $\apply{L}{e_v}=\apply{Q_2\circ\AffineConeOp{m}{\suc{r}}{b}}{
+                    w_m}=\apply{\AffineConeOp{p}{\suc{r}}{f(b)}\circ Q_1}{w_m}$
+                    by \auto{linear_map_composition_apply,affine_cone_op_props,
+                        affine_realize_and_pushforward_props,
+                        linear_map_apply_type}.
+                $\apply{\AffineConeOp{p}{\suc{r}}{f(b)}\circ Q_1}{w_m}=
+                    \apply{\AffineConeOp{p}{\suc{r}}{f(b)}}{w_p}=
+                    \apply{R_h}{e_v}$ by
+                    \auto{linear_map_composition_apply,affine_cone_op_props,
+                        affine_realize_and_pushforward_props}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by
+                \auto{free_module_maps_equal_on_basis,affine_chain_module,
+                    free_module_is_exact}.
+        \end{subproof}
+        Show that for every $m\in\naturals$ we have
+            for every $x\in\carrier[\AffineChainModule{m}{\suc{r}}]$ we have
+            $\vectorAdd[\AffineChainModule{m}{\suc{r}}](
+                \apply{\AffineBoundarySuc{m}{\suc{r}}}{
+                    \apply{\AffineSubdivHomotopy{m}{\suc{r}}}{x}},
+                \apply{\AffineSubdivHomotopy{m}{r}}{
+                    \apply{\AffineBoundarySuc{m}{r}}{x}})=
+            \apply{\AffineSubdiv{m}{\suc{r}}}{x}
+                -_{\AffineChainModule{m}{\suc{r}}}x$.
+        \begin{subproof}
+            Fix $m\in\naturals$.
+            Let $C_1=\AffineChainModule{m}{\suc{r}}$ and $C_0=\AffineChainModule{m}{r}$.
+            $C_1$ is a left module over $\IntegerRing$ and
+                $C_0$ is a left module over $\IntegerRing$ and
+                $-_{\IntegerRing}\ringOne[\IntegerRing]\in\carrier[\IntegerRing]$
+                by \auto{affine_chain_module,free_module_is_exact,ring_one_type,
+                    ring_neg_type}.
+            Let $L=\moduleMapAdd{C_1}{\carrier[C_1]}{
+                    \AffineBoundarySuc{m}{\suc{r}}\circ
+                        \AffineSubdivHomotopy{m}{\suc{r}}}{
+                    \AffineSubdivHomotopy{m}{r}\circ\AffineBoundarySuc{m}{r}}$.
+            $L$ is a linear map from $C_1$ to $C_1$ over $\IntegerRing$ and
+                (for every $x\in\carrier[C_1]$ we have
+                    $L(x)=\vectorAdd[C_1](
+                        \apply{\AffineBoundarySuc{m}{\suc{r}}}{
+                            \apply{\AffineSubdivHomotopy{m}{\suc{r}}}{x}},
+                        \apply{\AffineSubdivHomotopy{m}{r}}{
+                            \apply{\AffineBoundarySuc{m}{r}}{x}})$) by
+                \auto{linear_map_composition,linear_map_pointwise_add,
+                    module_map_add_apply,linear_map_type,
+                    linear_map_composition_apply,affine_boundary_suc_props}.
+            Let $N_1=\moduleMapScale{C_1}{\carrier[C_1]}{
+                    -_{\IntegerRing}\ringOne[\IntegerRing]}{
+                    \identity{\carrier[C_1]}}$.
+            $N_1$ is a linear map from $C_1$ to $C_1$ over $\IntegerRing$ and
+                (for every $x\in\carrier[C_1]$ we have
+                    $N_1(x)=\vectorNeg[C_1](x)$) by
+                \auto{identity_linear_map,linear_map_pointwise_scale,
+                    module_map_scale_apply,linear_map_type,id_apply,
+                    module_scalar_negation,module_scalar_one,ring_one_type}.
+            Let $R_t=\moduleMapAdd{C_1}{\carrier[C_1]}{
+                    \AffineSubdiv{m}{\suc{r}}}{N_1}$.
+            $R_t$ is a linear map from $C_1$ to $C_1$ over $\IntegerRing$ and
+                (for every $x\in\carrier[C_1]$ we have
+                    $R_t(x)=\apply{\AffineSubdiv{m}{\suc{r}}}{x}-_{C_1}x$) by
+                \auto{affine_subdiv_induction_props,linear_map_pointwise_add,
+                    module_map_add_apply,linear_map_type}.
+            Show that for every $v\in\AffineSimplices{m}{\suc{r}}$ we have
+                $\apply{L}{\freeBasisVector{\IntegerRing}{
+                    \AffineSimplices{m}{\suc{r}}}{v}}=
+                \apply{R_t}{\freeBasisVector{\IntegerRing}{
+                    \AffineSimplices{m}{\suc{r}}}{v}}$.
+            \begin{subproof}
+                Fix $v\in\AffineSimplices{m}{\suc{r}}$.
+                Let $e_v=\freeBasisVector{\IntegerRing}{
+                        \AffineSimplices{m}{\suc{r}}}{v}$, $b=\SimplexBarycenter{\suc{r}}{m}{v}$, and $y=\apply{\AffineBoundarySuc{m}{r}}{e_v}$.
+                $e_v\in\carrier[C_1]$ and $b\in\StandardSimplex{m}$ and $y\in\carrier[C_0]$
+                    by \auto{affine_chain_module,free_basis_vector_type,
+                        simplex_barycenter_natural,affine_boundary_suc_props,
+                        affine_subdiv_induction_props,linear_map_apply_type,
+                        module_is_group,group_inverse_type,group_is_monoid,
+                        monoid_is_magma,magma_welldef}.
+                Let $u_1=\apply{\AffineSubdiv{m}{\suc{r}}}{e_v}-_{C_1}e_v$, $u_2=\apply{\AffineSubdivHomotopy{m}{r}}{y}$, and $w=u_1-_{C_1}u_2$.
+                $u_1\in\carrier[C_1]$ and $u_2\in\carrier[C_1]$ and $w\in\carrier[C_1]$
+                    by \auto{affine_chain_module,free_basis_vector_type,
+                        simplex_barycenter_natural,affine_boundary_suc_props,
+                        affine_subdiv_induction_props,linear_map_apply_type,
+                        module_is_group,group_inverse_type,group_is_monoid,
+                        monoid_is_magma,magma_welldef}.
+                $\apply{\AffineBoundarySuc{m}{r}}{u_1}=
+                    \apply{\AffineSubdiv{m}{r}}{y}-_{C_0}y$ by
+                    \auto{linear_map_subtraction,affine_boundary_suc_props,
+                        affine_subdiv_induction_props,
+                        linear_map_composition_apply,linear_map_apply_type}.
+                Show that $\apply{\AffineBoundarySuc{m}{r}}{u_2}=
+                    \apply{\AffineSubdiv{m}{r}}{y}-_{C_0}y$.
+                \begin{subproof}
+                    \begin{byCase}
+                        \caseOf{$r=0$.}
+                            Follows by \auto{logical_separation_iff}.
+                        \caseOf{$r\neq 0$.}
+                            Take $q\in\naturals$ such that $r=\suc{q}$ by
+                                \auto{natural_zero_or_successor}.
+                            $\apply{\AffineBoundarySuc{m}{q}}{y}=
+                                \vectorZero[\AffineChainModule{m}{q}]$ by
+                                \auto{affine_boundary_suc_props}.
+                            $\vectorAdd[C_0](\apply{\AffineBoundarySuc{m}{\suc{q}}}{
+                                u_2},\apply{\AffineSubdivHomotopy{m}{q}}{
+                                \apply{\AffineBoundarySuc{m}{q}}{y}})=
+                                \apply{\AffineSubdiv{m}{\suc{q}}}{y}-_{C_0}y$ by
+                                \auto{logical_separation_iff}.
+                            $\AffineSubdivHomotopy{m}{q}$ is a linear map from
+                                $\AffineChainModule{m}{q}$ to
+                                $\AffineChainModule{m}{\suc{q}}$ over
+                                $\IntegerRing$ and
+                            $\apply{\AffineSubdivHomotopy{m}{q}}{
+                                \apply{\AffineBoundarySuc{m}{q}}{y}}=
+                                \vectorZero[C_0]$ by
+                                \auto{logical_separation_iff,linear_map_zero}.
+                            Follows by
+                                \auto{affine_boundary_suc_props,
+                                    linear_map_apply_type,module_is_group,
+                                    group_is_monoid,monoid_is_unital_magma,
+                                    unitalmagma_right}.
+                    \end{byCase}
+                \end{subproof}
+                $\apply{\AffineBoundarySuc{m}{r}}{w}=\vectorZero[C_0]$ by
+                    \auto{linear_map_subtraction,affine_boundary_suc_props,
+                        linear_map_apply_type,module_is_group,
+                        group_inverse_right}.
+                $\apply{\AffineBoundarySuc{m}{\suc{r}}}{
+                    \apply{\AffineSubdivHomotopy{m}{\suc{r}}}{e_v}}=
+                    \apply{\AffineBoundarySuc{m}{\suc{r}}}{
+                        \apply{\AffineConeOp{m}{\suc{r}}{b}}{w}}=
+                    w-_{C_1}\apply{\AffineConeOp{m}{r}{b}}{\vectorZero[C_0]}=w$
+                    by \auto{affine_cone_op_props,linear_map_zero,
+                        module_is_group,group_inverse_neutral,group_is_monoid,
+                        monoid_is_unital_magma,unitalmagma_right}.
+                $\vectorAdd[C_1](w,u_2)=u_1$ by
+                    \auto{module_is_group,group_is_monoid,monoid_assoc,
+                        group_inverse_left,monoid_is_unital_magma,
+                        unitalmagma_right,monoid_is_magma,magma_welldef,
+                        group_inverse_type}.
+                Follows by \auto.
+            \end{subproof}
+            $L=R_t$ by
+                \auto{free_module_maps_equal_on_basis,affine_chain_module}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by
+            \auto{suc_injective,natural_number_is_ordinal,suc_neq_emptyset,
+                logical_separation_iff}.
+    \end{subproof}
+    $P_2$ is an inductive set by \auto{inductive_set}.
+    $\naturals\subseteq P_2$ by \auto{omega_minimal,subseteq}.
+    Follows by \auto{subseteq,logical_separation_iff}.
+\end{proof}
+
+\begin{theorem}[Chain map, homotopy, and naturality of affine barycentric subdivision]\label{affine_subdiv_props}
+    Let $m,p\in\naturals$.
+    Then
+    \begin{enumerate}
+        \item for every $k\in\naturals$ we have
+            $\AffineSubdiv{m}{k}$ is a linear map from
+                $\AffineChainModule{m}{k}$ to $\AffineChainModule{m}{k}$ over
+                $\IntegerRing$ and
+            $\AffineSubdivHomotopy{m}{k}$ is a linear map from
+                $\AffineChainModule{m}{k}$ to $\AffineChainModule{m}{\suc{k}}$
+                over $\IntegerRing$ and
+            (for every $u\in\funs{\suc{m}}{\StandardSimplex{p}}$ we have
+                $\AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{k}\circ
+                    \AffineSubdiv{m}{k}=
+                \AffineSubdiv{p}{k}\circ
+                    \AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{k}$ and
+                $\AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{\suc{k}}
+                    \circ\AffineSubdivHomotopy{m}{k}=
+                \AffineSubdivHomotopy{p}{k}\circ
+                    \AffinePushforward{m}{p}{\AffineSimplexMap{m}{p}{u}}{k}$)
+        \item for every $k\in\naturals$ we have
+            $\AffineBoundarySuc{m}{k}\circ\AffineSubdiv{m}{\suc{k}}=
+                \AffineSubdiv{m}{k}\circ\AffineBoundarySuc{m}{k}$
+        \item for every $x\in\carrier[\AffineChainModule{m}{0}]$ we have
+            $\apply{\AffineBoundarySuc{m}{0}}{
+                \apply{\AffineSubdivHomotopy{m}{0}}{x}}=
+            \apply{\AffineSubdiv{m}{0}}{x}-_{\AffineChainModule{m}{0}}x$
+        \item for every $k\in\naturals$ we have
+            for every $x\in\carrier[\AffineChainModule{m}{\suc{k}}]$ we have
+            $\vectorAdd[\AffineChainModule{m}{\suc{k}}](
+                \apply{\AffineBoundarySuc{m}{\suc{k}}}{
+                    \apply{\AffineSubdivHomotopy{m}{\suc{k}}}{x}},
+                \apply{\AffineSubdivHomotopy{m}{k}}{
+                    \apply{\AffineBoundarySuc{m}{k}}{x}})=
+            \apply{\AffineSubdiv{m}{\suc{k}}}{x}
+                -_{\AffineChainModule{m}{\suc{k}}}x$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    Follows by
+        \auto{affine_subdiv_induction_props,
+            affine_subdiv_homotopy_induction_props,omega_empty,omega_successor}.
+\end{proof}
+
+\begin{definition}[Affine simplices of bounded diameter]\label{affine_small_simplices}
+    % @doc set of affine `k`-simplices in `Δ^m` whose vertices have pairwise Euclidean distance at most `d`
+    % @render \mathrm{Aff}^{\le #3}_{#2}(Δ^{#1})
+    $\AffineSmallSimplices{m}{k}{d}=
+        \{v\in\AffineSimplices{m}{k}\mid
+            \text{for all $i,j\in\suc{k}$ we have
+                $\metricDistance[\RealCoordinateEuclideanMetric{\suc{m}}](
+                    v(i),v(j))\realLe d$}\}$.
+\end{definition}
+
+\begin{definition}[Contained small affine simplices]\label{affine_contained_small_simplices}
+    % @doc set of affine `k`-simplices in `Δ^m` of vertex diameter at most `d` whose vertices lie in the image of `v`
+    % @render \mathrm{Aff}^{\le #4}_{#2}(Δ^{#1};#3)
+    $\AffineContainedSmallSimplices{m}{k}{v}{d}=
+        \{w\in\AffineSmallSimplices{m}{k}{d}\mid
+            \text{for every $i\in\suc{k}$ there exists
+                $t\in\StandardSimplex{k}$ such that
+                $w(i)=\apply{\AffineSimplexMap{k}{m}{v}}{t}$}\}$.
+\end{definition}
+
+\begin{lemma}[Coning preserves containment and diameter bounds]\label{affine_cone_contained_small_simplex}
+    Let $m,q\in\naturals$.
+    Let $d_0,d_1\in\reals$.
+    Suppose $d_0\realLe d_1$.
+    Let $v\in\AffineSimplices{m}{\suc{q}}$.
+    Suppose (for every $t\in\StandardSimplex{\suc{q}}$ we have
+            $\metricDistance[\RealCoordinateEuclideanMetric{\suc{m}}](\apply{\AffineSimplexMap{\suc{q}}{m}{v}}{t},\SimplexBarycenter{\suc{q}}{m}{v})
+                \realLe d_1$).
+    Let $r\in\natPlusTwo{q}$.
+    Let $w\in\AffineContainedSmallSimplices{m}{q}{v\circ\SimplexSkip{q}{r}}{d_0}$.
+    Then $\AffineConeVertex{q}{\SimplexBarycenter{\suc{q}}{m}{v}}{w}\in
+        \AffineContainedSmallSimplices{m}{\suc{q}}{v}{d_1}$.
+\end{lemma}
+\begin{proof}
+    Let $E=\RealCoordinateEuclideanMetric{\suc{m}}$.
+    Let $b=\SimplexBarycenter{\suc{q}}{m}{v}$.
+    Let $v_r=v\circ\SimplexSkip{q}{r}$.
+    $\suc{m}\in\naturals$ and $\suc{m}$ is finite and $E$ is a metric space and
+        $E$ is a pseudometric space and $\carrier[E]=\funs{\suc{m}}{\reals}$ and
+        $\suc{q}\in\naturals$ and $\natPlusTwo{q}\in\naturals$ by
+        \auto{omega_successor,natural_number_is_finite,
+            real_coordinate_euclidean_metric_is_metric,
+            metric_is_pseudometric_space,
+            real_coordinate_euclidean_metric_fields}.
+    $b\in\StandardSimplex{m}$ and $v_r\in\AffineSimplices{m}{q}$ and
+        $w\in\AffineSmallSimplices{m}{q}{d_0}$ and $w\in\AffineSimplices{m}{q}$
+        and $\AffineConeVertex{q}{b}{w}\in\AffineSimplices{m}{\suc{q}}$ by
+        \auto{simplex_barycenter_natural,affine_simplices,simplex_skip_props,
+            funs_circ,affine_contained_small_simplices,affine_small_simplices,
+            logical_separation_iff,affine_cone_vertex_props}.
+    Show that for every $j\in\natPlusTwo{q}$ there exists
+        $s\in\StandardSimplex{\suc{q}}$ such that
+        $\apply{\AffineConeVertex{q}{b}{w}}{j}=
+            \apply{\AffineSimplexMap{\suc{q}}{m}{v}}{s}$.
+    \begin{subproof}
+        Fix $j\in\natPlusTwo{q}$.
+        \begin{byCase}
+            \caseOf{$j=0$.}
+                $\apply{\AffineConeVertex{q}{b}{w}}{0}=b=
+                    \apply{\AffineSimplexMap{\suc{q}}{m}{v}}{
+                        \StandardBarycenter{\suc{q}}}$ by
+                    \auto{affine_cone_vertex_props,simplex_barycenter}.
+                Follows by \auto{standard_barycenter_mem}.
+            \caseOf{$j\neq 0$.}
+                $j\in\naturals$ by
+                    \auto{naturals_is_transitive_set,transitiveset}.
+                Take $i\in\naturals$ such that $j=\suc{i}$ by
+                    \auto{natural_zero_or_successor}.
+                $i\in\suc{q}$ by
+                    \auto{natural_successor_in_successor_bound,omega_successor,
+                        suc_iff,natural_number_is_ordinal,
+                        ordinal_elem_or_superset,
+                        ordinal_elem_implies_proper_subset,subset_irrefl,
+                        ordinal_transitivity,subseteq}.
+                Take $t\in\StandardSimplex{q}$ such that
+                    $w(i)=\apply{\AffineSimplexMap{q}{m}{v_r}}{t}$ by
+                    \auto{affine_contained_small_simplices,
+                        logical_separation_iff}.
+                $\SimplexFaceMap{q}{r}\in
+                        \funs{\StandardSimplex{q}}{\StandardSimplex{\suc{q}}}$
+                    and
+                    $\AffineSimplexMap{\suc{q}}{m}{v}\in
+                        \funs{\StandardSimplex{\suc{q}}}{\StandardSimplex{m}}$
+                    and
+                    $\AffineSimplexMap{\suc{q}}{m}{v}\circ\SimplexFaceMap{q}{r}=
+                        \AffineSimplexMap{q}{m}{v_r}$ by
+                    \auto{simplex_face_map_props,affine_simplex_map_props,
+                        continuous_map,standard_simplex_topological_properties,
+                        standard_simplex_iff,affine_simplices}.
+                Let $s=\apply{\SimplexFaceMap{q}{r}}{t}$.
+                $s\in\StandardSimplex{\suc{q}}$ and
+                    $\apply{\AffineSimplexMap{\suc{q}}{m}{v}}{s}=
+                        \apply{\AffineSimplexMap{\suc{q}}{m}{v}\circ
+                            \SimplexFaceMap{q}{r}}{t}=w(i)=
+                    \apply{\AffineConeVertex{q}{b}{w}}{j}$ by
+                    \auto{funs_type_apply,circ_apply,funs_is_function,funs,
+                        funs_ran,affine_cone_vertex_props}.
+                Follows by \auto.
+        \end{byCase}
+    \end{subproof}
+    Show that for all $j_1,j_2\in\natPlusTwo{q}$ we have
+        $\metricDistance[E](
+            \apply{\AffineConeVertex{q}{b}{w}}{j_1},
+            \apply{\AffineConeVertex{q}{b}{w}}{j_2})\realLe d_1$.
+    \begin{subproof}
+        Fix $j_1,j_2\in\natPlusTwo{q}$.
+        \begin{byCase}
+            \caseOf{$j_1=0$.}
+                Take $s\in\StandardSimplex{\suc{q}}$ such that
+                    $\apply{\AffineConeVertex{q}{b}{w}}{j_2}=
+                        \apply{\AffineSimplexMap{\suc{q}}{m}{v}}{s}$ by \auto.
+                $\apply{\AffineConeVertex{q}{b}{w}}{j_1}=b$ by
+                    \auto{affine_cone_vertex_props}.
+                Follows by
+                    \auto{pseudometric_distance_symmetric,standard_simplex_iff,
+                        affine_simplex_map_props,continuous_map,
+                        standard_simplex_topological_properties,
+                        affine_simplices,funs_type_apply}.
+            \caseOf{$j_1\neq 0$.}
+                \begin{byCase}
+                    \caseOf{$j_2=0$.}
+                        Take $s\in\StandardSimplex{\suc{q}}$ such that
+                            $\apply{\AffineConeVertex{q}{b}{w}}{j_1}=
+                                \apply{\AffineSimplexMap{\suc{q}}{m}{v}}{s}$ by
+                            \auto.
+                        $\apply{\AffineConeVertex{q}{b}{w}}{j_2}=b$ by
+                            \auto{affine_cone_vertex_props}.
+                        Follows by \auto.
+                    \caseOf{$j_2\neq 0$.}
+                        $j_1\in\naturals$ and $j_2\in\naturals$ by
+                            \auto{naturals_is_transitive_set,transitiveset}.
+                        Take $i_1\in\naturals$ such that $j_1=\suc{i_1}$ by
+                            \auto{natural_zero_or_successor}.
+                        Take $i_2\in\naturals$ such that $j_2=\suc{i_2}$ by
+                            \auto{natural_zero_or_successor}.
+                        $i_1\in\suc{q}$ and $i_2\in\suc{q}$ by
+                            \auto{natural_successor_in_successor_bound,
+                                omega_successor,suc_iff,
+                                natural_number_is_ordinal,
+                                ordinal_elem_or_superset,
+                                ordinal_elem_implies_proper_subset,
+                                subset_irrefl,ordinal_transitivity,subseteq}.
+                        $\metricDistance[E](w(i_1),w(i_2))\in\reals$ and
+                            $\metricDistance[E](w(i_1),w(i_2))\realLe d_0$ by
+                            \auto{affine_small_simplices,logical_separation_iff,
+                                pseudometric_distance_type,standard_simplex_iff,
+                                affine_simplices,funs_type_apply}.
+                        Follows by
+                            \auto{affine_cone_vertex_props,real_le_transitive}.
+                \end{byCase}
+        \end{byCase}
+    \end{subproof}
+    Follows by
+        \auto{affine_contained_small_simplices,affine_small_simplices,
+            logical_separation_iff}.
+\end{proof}
+
+\begin{lemma}[One subdivision preserves containment and contracts the mesh]\label{affine_subdiv_one_step_mesh_bound}
+    Let $m\in\naturals$.
+    Then for every $n\in\naturals$ we have for every $a\in\reals$ such that $a\realGe 0$ we have
+        for every $v\in\AffineSmallSimplices{m}{n}{a}$ we have $\apply{\AffineSubdiv{m}{n}}{
+                \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{n}}{v}}\in
+            \FreeBasisSubsetSubmodule{\AffineSimplices{m}{n}}{ \AffineContainedSmallSimplices{m}{n}{v}{
+                    \realMul{\realMul{n}{\realReciprocal{ \suc{n}}}}{a}}}$.
+\end{lemma}
+\begin{proof}
+    $\IntegerRing$ is a ring and $0,1\in\naturals$ by
+        \auto{integer_ring_is_ring,omega_empty,omega_successor}.
+    Let $E=\RealCoordinateEuclideanMetric{\suc{m}}$.
+    $\suc{m}\in\naturals$ and $\suc{m}$ is finite and $E$ is a metric space and
+        $E$ is a pseudometric space and $\carrier[E]=\funs{\suc{m}}{\reals}$ by
+        \auto{omega_successor,natural_number_is_finite,
+            real_coordinate_euclidean_metric_is_metric,
+            metric_is_pseudometric_space,
+            real_coordinate_euclidean_metric_fields}.
+    Show that for every $n\in\naturals$ we have
+        for every $a\in\reals$ such that $a\realGe 0$ we have
+        for every $v\in\AffineSmallSimplices{m}{n}{a}$ we have
+            $\apply{\AffineSubdiv{m}{n}}{
+                \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{n}}{v}}\in
+            \FreeBasisSubsetSubmodule{\AffineSimplices{m}{n}}{
+                \AffineContainedSmallSimplices{m}{n}{v}{
+                    \realMul{\realMul{n}{\realReciprocal{
+                        \suc{n}}}}{a}}}$.
+    \begin{subproof}
+        Let $P_3=\{n\in\naturals\mid
+            \text{for every $a\in\reals$ such that $a\realGe 0$ we have
+            for every $v\in\AffineSmallSimplices{m}{n}{a}$ we have
+                $\apply{\AffineSubdiv{m}{n}}{
+                    \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{n}}{v}}\in
+                \FreeBasisSubsetSubmodule{\AffineSimplices{m}{n}}{
+                    \AffineContainedSmallSimplices{m}{n}{v}{
+                        \realMul{\realMul{n}{\realReciprocal{
+                            \suc{n}}}}{a}}}$}\}$.
+        Show that $0\in P_3$.
+        \begin{subproof}
+            Show that for every $a\in\reals$ such that $a\realGe 0$ we
+                have for every $v\in\AffineSmallSimplices{m}{0}{a}$ we have
+                $\apply{\AffineSubdiv{m}{0}}{
+                    \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{0}}{v}}\in
+                \FreeBasisSubsetSubmodule{\AffineSimplices{m}{0}}{
+                    \AffineContainedSmallSimplices{m}{0}{v}{
+                        \realMul{\realMul{0}{\realReciprocal{
+                            1}}}{a}}}$.
+            \begin{subproof}
+                Fix $a\in\reals$.
+                Assume $a\realGe 0$.
+                Fix $v\in\AffineSmallSimplices{m}{0}{a}$.
+                Let $d_0=\realMul{\realMul{0}{\realReciprocal{
+                    1}}}{a}$.
+                $d_0=0$ by
+                    \auto{real_nat_pos,natural_is_real,
+                        real_reciprocal_closed,real_mul_zero_left,
+                        real_zero_is_real,suc_neq_emptyset}.
+                $v\in\AffineSimplices{m}{0}$ by
+                    \auto{affine_small_simplices,logical_separation_iff}.
+                For all $i,j\in\Fin{1}$ we have $i=0$ and $j=0$ and
+                    $\metricDistance[E](v(i),v(j))=0\realLe d_0$ by
+                    \auto{suc_iff,emptyset,pseudometric_distance_self,
+                        affine_simplices,funs_type_apply,standard_simplex_iff,
+                        real_zero_is_real,real_le_reflexive}.
+                $v\in\AffineSmallSimplices{m}{0}{d_0}$ by
+                    \auto{affine_small_simplices,logical_separation_iff}.
+                For every $i\in\Fin{1}$ we have
+                    $\SimplexVertex{0}{i}\in\StandardSimplex{0}$ and
+                    $v(i)=\apply{\AffineSimplexMap{0}{m}{v}}{
+                        \SimplexVertex{0}{i}}$ by
+                    \auto{simplex_vertex_props,affine_simplex_map_props,
+                        affine_simplices}.
+                $v\in\AffineContainedSmallSimplices{m}{0}{v}{d_0}$ and
+                    $\AffineContainedSmallSimplices{m}{0}{v}{d_0}\subseteq
+                        \AffineSimplices{m}{0}$ by
+                    \auto{affine_contained_small_simplices,
+                        affine_small_simplices,logical_separation_iff,subseteq}.
+                $\apply{\AffineSubdiv{m}{0}}{
+                    \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{0}}{v}}=
+                    \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{0}}{v}$
+                    by \auto{affine_subdiv,natural_recursion_zero,id_apply,
+                        affine_chain_module,free_basis_vector_type}.
+                Follows by \auto{free_basis_subset_submodule_props}.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        Show that for every $q\in P_3$ we have $\suc{q}\in P_3$.
+        \begin{subproof}
+            Fix $q\in P_3$.
+            $q\in\naturals$ and $\suc{q}\in\naturals$ and
+                $\natPlusTwo{q}\in\naturals$ by
+                \auto{logical_separation_iff,omega_successor}.
+            Show that for every $a\in\reals$ such that $a\realGe 0$ we
+                have for every $v\in\AffineSmallSimplices{m}{\suc{q}}{a}$ we
+                have
+                $\apply{\AffineSubdiv{m}{\suc{q}}}{
+                    \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{\suc{q}}}{
+                        v}}\in
+                \FreeBasisSubsetSubmodule{\AffineSimplices{m}{\suc{q}}}{
+                    \AffineContainedSmallSimplices{m}{\suc{q}}{v}{
+                        \realMul{\realMul{\suc{q}}{\realReciprocal{
+                            \natPlusTwo{q}}}}{a}}}$.
+            \begin{subproof}
+                Fix $a\in\reals$.
+                Assume $a\realGe 0$.
+                Fix $v\in\AffineSmallSimplices{m}{\suc{q}}{a}$.
+                Let $b=\SimplexBarycenter{\suc{q}}{m}{v}$,
+                    $\theta_1=\realMul{\suc{q}}{
+                        \realReciprocal{\natPlusTwo{q}}}$,
+                    $\theta_0=\realMul{q}{
+                        \realReciprocal{\suc{q}}}$, and
+                    $T_v=\AffineContainedSmallSimplices{m}{\suc{q}}{v}{
+                        \realMul{\theta_1}{a}}$.
+                $v\in\AffineSimplices{m}{\suc{q}}$ and $b\in\StandardSimplex{m}$
+                    and $T_v\subseteq\AffineSimplices{m}{\suc{q}}$ by
+                    \auto{affine_small_simplices,
+                        affine_contained_small_simplices,logical_separation_iff,
+                        simplex_barycenter_natural,subseteq}.
+                Show that $\theta_0\in\reals$ and $\theta_1\in\reals$ and
+                    $\theta_0\realGe 0$ and $\theta_0\realLe\theta_1$ and
+                    $\theta_1\realGe 0$ and
+                    $\realMul{\theta_0}{a}\realLe\realMul{\theta_1}{a}$ and
+                    $\realMul{\theta_1}{a}\realGe 0$.
+                \begin{subproof}
+                    Let $n_1=\suc{q}$ and $n_2=\natPlusTwo{q}$.
+                    $q,n_1,n_2\in\reals$ and $q\realGe 0$ and
+                        $n_1\realGt 0$ and $n_2\realGt 0$ and
+                        $n_1=\realAdd{q}{1}$ and
+                        $n_2=\realAdd{n_1}{1}$ by
+                        \auto{natural_is_real,real_nat_nonneg,real_nat_pos,
+                            real_nat_suc,suc_neq_emptyset}.
+                    $\theta_0\in\reals$ and $\theta_1\in\reals$ and
+                        $\theta_0\realGe 0$ and
+                        $\theta_1\realGe 0$ by
+                        \auto{real_reciprocal_closed,real_reciprocal_positive,
+                            real_mul_closed,real_mul_nonneg_nonneg,
+                            real_lt_implies_le}.
+                    $\realMul{q}{n_2}=\realAdd{\realMul{q}{n_1}}{q}$ and
+                        $\realMul{n_1}{n_1}=
+                            \realAdd{\realMul{q}{n_1}}{n_1}$ by
+                        \auto{real_one_is_real,real_mul_distributive_left,
+                            real_mul_distributive_right,real_mul_one_left,
+                            real_mul_one_right,real_mul_closed,real_add_closed}.
+                    $q\realLe n_1$ and
+                        $\realMul{q}{n_2}\realLe\realMul{n_1}{n_1}$ by
+                        \auto{real_one_is_real,real_zero_is_real,real_mul_closed,
+                            real_add_le_both,real_add_zero_right,
+                            real_zero_lt_one,real_lt_implies_le,
+                            real_le_reflexive}.
+                    $\realMul{\realMul{n_1}{n_2}}{\theta_0}=\realMul{q}{n_2}$
+                        and
+                        $\realMul{\realMul{n_1}{n_2}}{\theta_1}=
+                            \realMul{n_1}{n_1}$ by
+                        \auto{real_reciprocal_closed,
+                            real_reciprocal_inverse_right,real_mul_commutative,
+                            real_mul_associative,real_mul_one_right,
+                            real_mul_closed,real_lt_irreflexive}.
+                    $\realMul{n_1}{n_2}\realGt 0$ and
+                        $\theta_0\realLe\theta_1$ by
+                        \auto{real_mul_pos_pos,real_mul_closed,
+                            real_mul_le_cancel_left}.
+                    Follows by
+                        \auto{real_mul_le_mul_of_le_of_le,
+                            real_mul_nonneg_nonneg,real_le_reflexive}.
+                \end{subproof}
+                Show that for every $t\in\StandardSimplex{\suc{q}}$ we have
+                    $\metricDistance[E](\apply{\AffineSimplexMap{\suc{q}}{m}{v}}{
+                        t},b)\realLe\realMul{\theta_1}{a}$.
+                \begin{subproof}
+                    For every $i\in\natPlusTwo{q}$ we have
+                        $\metricDistance[E](v(i),b)\realLe\realMul{\theta_1}{a}$
+                        by \auto{simplex_euclidean_diameter_and_barycenter_shrink,
+                            affine_small_simplices,logical_separation_iff,
+                            affine_simplices,pseudometric_distance_symmetric,
+                            standard_simplex_iff,funs_type_apply}.
+                    Follows by
+                        \auto{simplex_euclidean_diameter_and_barycenter_shrink,
+                            affine_simplices,standard_simplex_iff,
+                            real_mul_closed}.
+                \end{subproof}
+                Show that for every $r\in\natPlusTwo{q}$ we have
+                    $\apply{\AffineConeOp{m}{q}{b}}{
+                        \apply{\AffineSubdiv{m}{q}}{
+                            \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{q}}{
+                                v\circ\SimplexSkip{q}{r}}}}\in
+                    \FreeBasisSubsetSubmodule{\AffineSimplices{m}{\suc{q}}}{T_v}$.
+                \begin{subproof}
+                    Fix $r\in\natPlusTwo{q}$.
+                    Let $v_r=v\circ\SimplexSkip{q}{r}$ and
+                        $A_r=\AffineContainedSmallSimplices{m}{q}{v_r}{
+                            \realMul{\theta_0}{a}}$.
+                    $v_r\in\AffineSmallSimplices{m}{q}{a}$ and
+                        $A_r\subseteq\AffineSimplices{m}{q}$ by
+                        \auto{affine_small_simplices,
+                            affine_contained_small_simplices,
+                            logical_separation_iff,affine_simplices,
+                            simplex_skip_props,funs_circ,circ_apply,
+                            funs_is_function,funs,funs_ran,funs_type_apply,
+                            subseteq}.
+                    $\apply{\AffineSubdiv{m}{q}}{
+                        \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{q}}{
+                            v_r}}\in
+                        \FreeBasisSubsetSubmodule{\AffineSimplices{m}{q}}{A_r}$
+                        by \auto{logical_separation_iff}.
+                    For every $w\in A_r$ we have
+                        $\AffineConeVertex{q}{b}{w}\in T_v$ by
+                        \auto{affine_cone_contained_small_simplex,
+                            real_mul_closed}.
+                    For every $w\in A_r$ we have
+                        $\apply{\AffineConeOp{m}{q}{b}}{
+                            \freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{q}}{w}}\in
+                            \FreeBasisSubsetSubmodule{
+                                \AffineSimplices{m}{\suc{q}}}{T_v}$ by
+                        \auto{affine_cone_op_props,
+                            free_basis_subset_submodule_props,subseteq}.
+                    Follows by
+                        \auto{free_basis_subset_submodule_props,
+                            affine_cone_op_props,affine_chain_module}.
+                \end{subproof}
+                Let $C_1=\AffineChainModule{m}{\suc{q}}$,
+                    $C_0=\AffineChainModule{m}{q}$,
+                    $L=\AffineConeOp{m}{q}{b}\circ\AffineSubdiv{m}{q}$,
+                    $I=\natPlusTwo{q}$,
+                    $t_0=\graphOnDomainOp{I}{r}{
+                        \IntSign{r}\bullet_{C_0}\freeBasisVector{\IntegerRing}{
+                            \AffineSimplices{m}{q}}{v\circ\SimplexSkip{q}{r}}}$,
+                    and
+                    $t_1=\graphOnDomainOp{I}{r}{
+                        \IntSign{r}\bullet_{C_1}\apply{L}{
+                            \freeBasisVector{\IntegerRing}{
+                                \AffineSimplices{m}{q}}{
+                                v\circ\SimplexSkip{q}{r}}}}$.
+                $I$ is finite and $C_0$ is a left module over $\IntegerRing$ and
+                    $C_1$ is a left module over $\IntegerRing$ and
+                    $L$ is a linear map from $C_0$ to $C_1$ over
+                    $\IntegerRing$ by
+                    \auto{natural_number_is_finite,affine_chain_module,
+                        free_module_is_exact,linear_map_composition,
+                        affine_cone_op_props,affine_subdiv_induction_props}.
+                Show that for every $r\in I$ we have
+                    $t_0(r)\in\carrier[C_0]$ and $t_1(r)\in\carrier[C_1]$ and
+                    $t_1(r)=L(t_0(r))$ and
+                    $t_1(r)\in\FreeBasisSubsetSubmodule{
+                        \AffineSimplices{m}{\suc{q}}}{T_v}$.
+                \begin{subproof}
+                    Fix $r\in I$.
+                    Let $e_r=\freeBasisVector{\IntegerRing}{
+                        \AffineSimplices{m}{q}}{v\circ\SimplexSkip{q}{r}}$.
+                    $r\in\naturals$ and
+                        $v\circ\SimplexSkip{q}{r}\in\AffineSimplices{m}{q}$ and
+                        $e_r\in\carrier[C_0]$ and
+                        $\IntSign{r}\in\carrier[\IntegerRing]$ by
+                        \auto{naturals_is_transitive_set,transitiveset,
+                            affine_simplices,simplex_skip_props,funs_circ,
+                            affine_chain_module,free_basis_vector_type,
+                            int_sign_laws,integer_ring_carrier}.
+                    $L(e_r)=\apply{\AffineConeOp{m}{q}{b}}{
+                        \apply{\AffineSubdiv{m}{q}}{e_r}}$ and
+                        $L(e_r)\in\carrier[C_1]$ and
+                        $L(e_r)\in\FreeBasisSubsetSubmodule{
+                            \AffineSimplices{m}{\suc{q}}}{T_v}$ by
+                        \auto{linear_map_composition_apply,
+                            affine_cone_op_props,affine_subdiv_induction_props,
+                            linear_map_apply_type}.
+                    $t_0(r)=\IntSign{r}\bullet_{C_0}e_r\in\carrier[C_0]$ and
+                        $t_1(r)=\IntSign{r}\bullet_{C_1}L(e_r)\in\carrier[C_1]$
+                        and $t_1(r)=L(t_0(r))$ by
+                        \auto{logical_graph_on_domain_apply,module_scalar_type,
+                            linear_map_scalar}.
+                    Follows by
+                        \auto{free_basis_subset_submodule_props,
+                            affine_chain_module,submodule_scalar}.
+                \end{subproof}
+                $t_0\in\funs{I}{\carrier[C_0]}$ and
+                    $t_1\in\funs{I}{\carrier[C_1]}$ by
+                    \auto{logical_graph_on_domain_type,
+                        logical_graph_on_domain_apply}.
+                $\apply{\AffineBoundarySuc{m}{q}}{
+                    \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{\suc{q}}}{
+                        v}}=\finiteSum{\ModuleAdditiveGroup{C_0}}{I}{t_0}$ by
+                    \auto{affine_boundary_suc_props}.
+                $\apply{\AffineSubdiv{m}{\suc{q}}}{
+                    \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{\suc{q}}}{
+                        v}}=
+                    L(\finiteSum{\ModuleAdditiveGroup{C_0}}{I}{t_0})$ by
+                    \auto{affine_subdiv_induction_props,
+                        linear_map_composition_apply,affine_cone_op_props,
+                        affine_boundary_suc_props,linear_map_apply_type,
+                        affine_chain_module,free_basis_vector_type}.
+                $L(\finiteSum{\ModuleAdditiveGroup{C_0}}{I}{t_0})=
+                    \finiteSum{\ModuleAdditiveGroup{C_1}}{I}{t_1}$ by
+                    \auto{linear_map_finite_sum_values}.
+                Let $S_T=\InducedSubmodule{\IntegerRing}{C_1}{
+                    \FreeBasisSubsetSubmodule{\AffineSimplices{m}{\suc{q}}}{
+                        T_v}}$.
+                $S_T$ is an exact left module over $\IntegerRing$ and
+                    $\carrier[S_T]=\FreeBasisSubsetSubmodule{
+                        \AffineSimplices{m}{\suc{q}}}{T_v}$ and
+                    $\identity{\carrier[S_T]}$ is a linear map from $S_T$ to
+                    $C_1$ over $\IntegerRing$ and
+                    $t_1\in\funs{I}{\carrier[S_T]}$ by
+                    \auto{free_basis_subset_submodule_props,affine_chain_module,
+                        free_module_is_exact,induced_submodule_is_exact,
+                        induced_submodule_carrier,
+                        induced_submodule_inclusion_linear,
+                        logical_graph_on_domain_type,
+                        logical_graph_on_domain_apply}.
+                $\finiteSum{\ModuleAdditiveGroup{C_1}}{I}{t_1}=
+                    \apply{\identity{\carrier[S_T]}}{
+                        \finiteSum{\ModuleAdditiveGroup{S_T}}{I}{t_1}}\in
+                    \carrier[S_T]$ by
+                    \auto{linear_map_finite_sum_values,id_apply,
+                        module_finite_sum_member,module_additive_group_fields}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{logical_separation_iff}.
+        \end{subproof}
+        $P_3$ is an inductive set by \auto{inductive_set}.
+        $\naturals\subseteq P_3$ by \auto{omega_minimal,subseteq}.
+        Follows by \auto{subseteq,logical_separation_iff}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Mesh contraction under iterated barycentric subdivision]\label{affine_subdiv_mesh_bound}
+    Let $m,k\in\naturals$ and $d\in\reals$.
+    Suppose $d\realGe 0$.
+    Let $\theta=\realMul{k}{\realReciprocal{\suc{k}}}$.
+    Then
+    \begin{enumerate}
+        \item for every $v\in\AffineSmallSimplices{m}{k}{d}$ we have
+            $\apply{\AffineSubdiv{m}{k}}{
+                \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{k}}{v}}\in
+            \FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+                \AffineSmallSimplices{m}{k}{\realMul{\theta}{d}}}$
+        \item for every $\epsilon\in\reals$ such that $\epsilon\realGt 0$
+            there exists $r\in\naturals$ such that
+            for every $x\in\FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+                \AffineSmallSimplices{m}{k}{d}}$ we have
+            $\Apply{\naturalRecOp}{x,\fun{j,y:\Set}{
+                \apply{\AffineSubdiv{m}{k}}{y}},r}\in
+            \FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+                \AffineSmallSimplices{m}{k}{\epsilon}}$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $\IntegerRing$ is a ring and $0,1\in\naturals$ by
+        \auto{integer_ring_is_ring,omega_empty,omega_successor}.
+    Let $E=\RealCoordinateEuclideanMetric{\suc{m}}$.
+    $\suc{m}\in\naturals$ and $\suc{m}$ is finite and $E$ is a metric space and
+        $E$ is a pseudometric space and $\carrier[E]=\funs{\suc{m}}{\reals}$ by
+        \auto{omega_successor,natural_number_is_finite,
+            real_coordinate_euclidean_metric_is_metric,
+            metric_is_pseudometric_space,
+            real_coordinate_euclidean_metric_fields}.
+    For every $n\in\naturals$ we have for every $a\in\reals$ such that $a\realGe 0$ we have
+        for every $v\in\AffineSmallSimplices{m}{n}{a}$ we have $\apply{\AffineSubdiv{m}{n}}{
+                \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{n}}{v}}\in
+            \FreeBasisSubsetSubmodule{\AffineSimplices{m}{n}}{ \AffineContainedSmallSimplices{m}{n}{v}{
+                    \realMul{\realMul{n}{\realReciprocal{
+                        \suc{n}}}}{a}}}$ by \auto{affine_subdiv_one_step_mesh_bound}.
+    Show that for every $a\in\reals$ such that $a\realGe 0$ we have
+        for every $x\in\FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+            \AffineSmallSimplices{m}{k}{a}}$ we have
+        $\apply{\AffineSubdiv{m}{k}}{x}\in
+            \FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+                \AffineSmallSimplices{m}{k}{\realMul{\theta}{a}}}$.
+    \begin{subproof}
+        Fix $a\in\reals$.
+        Assume $a\realGe 0$.
+        $\AffineSmallSimplices{m}{k}{a}\subseteq\AffineSimplices{m}{k}$ and
+            $\AffineSmallSimplices{m}{k}{\realMul{\theta}{a}}\subseteq
+                \AffineSimplices{m}{k}$ by
+            \auto{affine_small_simplices,logical_separation_iff,subseteq}.
+        For every $v\in\AffineSmallSimplices{m}{k}{a}$ we have
+            $\AffineContainedSmallSimplices{m}{k}{v}{\realMul{\theta}{a}}
+                \subseteq\AffineSmallSimplices{m}{k}{\realMul{\theta}{a}}$ and
+            $\apply{\AffineSubdiv{m}{k}}{
+                \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{k}}{v}}\in
+            \FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+                \AffineSmallSimplices{m}{k}{\realMul{\theta}{a}}}$ by
+            \auto{affine_contained_small_simplices,logical_separation_iff,
+                subseteq,free_basis_subset_submodule_props}.
+        Follows by
+            \auto{free_basis_subset_submodule_props,affine_subdiv_props,
+                affine_chain_module}.
+    \end{subproof}
+    For every $v\in\AffineSmallSimplices{m}{k}{d}$ we have
+        $\apply{\AffineSubdiv{m}{k}}{
+            \freeBasisVector{\IntegerRing}{\AffineSimplices{m}{k}}{v}}\in
+        \FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+            \AffineSmallSimplices{m}{k}{\realMul{\theta}{d}}}$ by
+        \auto{free_basis_subset_submodule_props,affine_small_simplices,
+            logical_separation_iff,subseteq}.
+    Show that for every $\epsilon\in\reals$ such that
+        $\epsilon\realGt 0$ there exists $r\in\naturals$ such that
+        for every $x\in\FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+            \AffineSmallSimplices{m}{k}{d}}$ we have
+        $\Apply{\naturalRecOp}{x,\fun{j,y:\Set}{\apply{\AffineSubdiv{m}{k}}{y}},r}
+            \in\FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+                \AffineSmallSimplices{m}{k}{\epsilon}}$.
+    \begin{subproof}
+        Fix $\epsilon\in\reals$.
+        Assume $\epsilon\realGt 0$.
+        $\theta\in\reals$ and $\theta\realGe 0$ by
+            \auto{natural_is_real,real_nat_nonneg,real_nat_pos,
+                real_reciprocal_closed,real_reciprocal_positive,
+                real_mul_closed,real_mul_nonneg_nonneg,real_lt_implies_le,
+                omega_successor,suc_neq_emptyset}.
+        Show that for every $s\in\naturals$ we have
+            $\Apply{\naturalRecOp}{d,\fun{j,t:\Set}{\realMul{\theta}{t}},s}\in
+                \reals$ and
+            $\Apply{\naturalRecOp}{d,
+                \fun{j,t:\Set}{\realMul{\theta}{t}},s}\realGe 0$ and
+            (for every $x\in\FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+                \AffineSmallSimplices{m}{k}{d}}$ we have
+            $\Apply{\naturalRecOp}{x,\fun{j,y:\Set}{
+                \apply{\AffineSubdiv{m}{k}}{y}},s}\in
+            \FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+                \AffineSmallSimplices{m}{k}{
+                    \Apply{\naturalRecOp}{d,\fun{j,t:\Set}{
+                        \realMul{\theta}{t}},s}}}$).
+        \begin{subproof}
+            Let $P_4=\{s\in\naturals\mid
+                \text{$\Apply{\naturalRecOp}{d,
+                    \fun{j,t:\Set}{\realMul{\theta}{t}},s}\in\reals$ and
+                $\Apply{\naturalRecOp}{d,
+                    \fun{j,t:\Set}{\realMul{\theta}{t}},s}\realGe 0$ and
+                (for every $x\in\FreeBasisSubsetSubmodule{
+                    \AffineSimplices{m}{k}}{\AffineSmallSimplices{m}{k}{d}}$ we
+                have $\Apply{\naturalRecOp}{x,\fun{j,y:\Set}{
+                    \apply{\AffineSubdiv{m}{k}}{y}},s}\in
+                \FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+                    \AffineSmallSimplices{m}{k}{
+                        \Apply{\naturalRecOp}{d,\fun{j,t:\Set}{
+                            \realMul{\theta}{t}},s}}}$)}\}$.
+            $0\in P_4$ by \auto{logical_separation_iff,natural_recursion_zero}.
+            For every $s\in P_4$ we have $\suc{s}\in P_4$ by
+                \auto{logical_separation_iff,natural_recursion_successor,
+                    real_mul_closed,real_mul_nonneg_nonneg,omega_successor}.
+            $P_4$ is an inductive set by \auto{inductive_set}.
+            $\naturals\subseteq P_4$ by \auto{omega_minimal,subseteq}.
+            Follows by \auto{subseteq,logical_separation_iff}.
+        \end{subproof}
+        Show that there exists $r\in\naturals$ such that
+            $\Apply{\naturalRecOp}{d,\fun{j,t:\Set}{\realMul{\theta}{t}},r}
+                \realLe\epsilon$.
+        \begin{subproof}
+            \begin{byCase}
+                \caseOf{$k=0$.}
+                    $\theta=0$ and $\realMul{\theta}{d}=0$ by
+                        \auto{real_mul_zero_left,real_nat_pos,
+                            natural_is_real,real_reciprocal_closed,
+                            suc_neq_emptyset}.
+                    $\Apply{\naturalRecOp}{d,
+                        \fun{j,t:\Set}{\realMul{\theta}{t}},1}=0$ and
+                        $\epsilon\realGe 0$ by
+                        \auto{natural_recursion_successor,natural_recursion_zero,
+                            real_lt_implies_le}.
+                    Follows by \auto.
+                \caseOf{$k\neq 0$.}
+                    Let $u=\realMul{\suc{k}}{
+                        \realReciprocal{k}}$.
+                    $k\realGt 0$ and
+                        $\suc{k}\realGt 0$ and
+                        $\suc{k}=\realAdd{k}{1}$ by
+                        \auto{real_nat_pos,real_nat_suc,suc_neq_emptyset,
+                            omega_successor}.
+                    $\suc{k}\in\naturals$ and $u\in\reals$ and
+                        $\realReciprocal{k}\in\reals$ and
+                        $\realReciprocal{k}\realGt 0$ and
+                        $\realReciprocal{\suc{k}}\in\reals$ by
+                        \auto{omega_successor,natural_is_real,
+                            real_reciprocal_closed,real_reciprocal_positive,
+                            real_mul_closed,real_lt_irreflexive}.
+                    $u=\realAdd{1}{\realReciprocal{k}}$ and
+                        $u\realGt 0$ by
+                        \auto{natural_is_real,real_one_is_real,
+                            real_reciprocal_inverse_right,
+                            real_mul_distributive_right,real_mul_one_left,
+                            real_mul_closed,real_add_pos,real_zero_lt_one,
+                            real_lt_irreflexive}.
+                    $\realMul{\theta}{u}=
+                        \realMul{\realMul{k}{
+                            \realReciprocal{k}}}{
+                            \realMul{\suc{k}}{
+                                \realReciprocal{\suc{k}}}}=
+                        1$ by
+                        \auto{natural_is_real,real_one_is_real,
+                            real_reciprocal_inverse_right,
+                            real_mul_four_rearrange,real_mul_commutative,
+                            real_mul_one_right,real_mul_closed,
+                            real_lt_irreflexive}.
+                    Show that for every $s\in\naturals$ we have
+                        $\Apply{\naturalRecOp}{1,
+                            \fun{j,t:\Set}{\realMul{u}{t}},s}\in\reals$ and
+                        $\realAdd{1}{\realMul{s}{
+                            \realReciprocal{k}}}\realLe
+                        \Apply{\naturalRecOp}{1,
+                            \fun{j,t:\Set}{\realMul{u}{t}},s}$ and
+                        $\realMul{
+                            \Apply{\naturalRecOp}{d,
+                                \fun{j,t:\Set}{\realMul{\theta}{t}},s}}{
+                            \Apply{\naturalRecOp}{1,
+                                \fun{j,t:\Set}{\realMul{u}{t}},s}}=d$.
+                    \begin{subproof}
+                        Let $B=\{s\in\naturals\mid
+                            \text{$\Apply{\naturalRecOp}{1,
+                                \fun{j,t:\Set}{\realMul{u}{t}},s}\in\reals$ and
+                            $\realAdd{1}{\realMul{s}{
+                                \realReciprocal{k}}}\realLe
+                            \Apply{\naturalRecOp}{1,
+                                \fun{j,t:\Set}{\realMul{u}{t}},s}$ and
+                            $\realMul{
+                                \Apply{\naturalRecOp}{d,
+                                    \fun{j,t:\Set}{\realMul{\theta}{t}},s}}{
+                                \Apply{\naturalRecOp}{1,
+                                    \fun{j,t:\Set}{\realMul{u}{t}},s}}=d$}\}$.
+                        $0\in B$ by
+                            \auto{logical_separation_iff,natural_recursion_zero,natural_is_real,
+                                real_reciprocal_closed,real_mul_zero_left,
+                                real_add_zero_right,real_mul_one_right,
+                                real_one_is_real,real_le_reflexive}.
+                        Show that for every $s\in B$ we have $\suc{s}\in B$.
+                        \begin{subproof}
+                            Fix $s\in B$.
+                            Let $a_s=\Apply{\naturalRecOp}{d,
+                                    \fun{j,t:\Set}{\realMul{\theta}{t}},s}$,
+                                $b_s=\Apply{\naturalRecOp}{1,
+                                    \fun{j,t:\Set}{\realMul{u}{t}},s}$, and
+                                $q_k=\realReciprocal{k}$.
+                            $s\in\naturals$ and $a_s,b_s,q_k\in\reals$ and
+                                $q_k\realGt 0$ and
+                                $\realAdd{1}{\realMul{s}{q_k}}
+                                    \realLe b_s$ and
+                                $\realMul{a_s}{b_s}=d$ by
+                                \auto{logical_separation_iff,
+                                    real_reciprocal_closed,
+                                    real_reciprocal_positive,natural_is_real}.
+                            $\realMul{\realMul{\theta}{a_s}}{\realMul{u}{b_s}}=
+                                \realMul{\realMul{\theta}{u}}{\realMul{a_s}{b_s}}=
+                                d$ by
+                                \auto{real_mul_commutative,real_mul_associative,
+                                    real_mul_closed,real_mul_one_left}.
+                            Let $c_s=\realAdd{1}{
+                                \realMul{s}{q_k}}$.
+                            $c_s\in\reals$ and
+                                $\realMul{s}{q_k}\realGe 0$ and
+                                $c_s\realGe 1$ and
+                                $c_s\realGe 0$ by
+                                \auto{real_one_is_real,real_zero_is_real,
+                                    natural_is_real,real_nat_nonneg,
+                                    real_mul_nonneg_nonneg,real_mul_closed,
+                                    real_add_closed,real_add_le_both,
+                                    real_add_zero_right,real_zero_lt_one,
+                                    real_lt_implies_le,real_le_reflexive,
+                                    real_le_transitive}.
+                            $\realAdd{1}{\realMul{\suc{s}}{q_k}}=
+                                \realAdd{c_s}{q_k}$ and
+                                $\realMul{u}{c_s}=\realAdd{c_s}{
+                                    \realMul{q_k}{c_s}}$ by
+                                \auto{real_one_is_real,natural_is_real,
+                                    real_nat_suc,real_mul_closed,real_add_closed,
+                                    real_mul_distributive_right,
+                                    real_mul_one_left,real_add_associative}.
+                            $q_k\realLe\realMul{q_k}{c_s}$ and
+                                $\realAdd{c_s}{q_k}\realLe\realMul{u}{c_s}$ and
+                                $\realMul{u}{c_s}\realLe\realMul{u}{b_s}$ by
+                                \auto{real_one_is_real,real_zero_lt_one,
+                                    real_mul_closed,real_mul_one_right,
+                                    real_add_le_both,
+                                    real_mul_le_mul_of_le_of_le,
+                                    real_lt_implies_le,real_le_reflexive}.
+                            $\realAdd{1}{\realMul{\suc{s}}{q_k}}
+                                \realLe\realMul{u}{b_s}$ by
+                                \auto{real_mul_closed,real_add_closed,
+                                    real_le_transitive}.
+                            $\Apply{\naturalRecOp}{1,
+                                \fun{j,t:\Set}{\realMul{u}{t}},\suc{s}}=
+                                \realMul{u}{b_s}$ and
+                                $\Apply{\naturalRecOp}{d,
+                                    \fun{j,t:\Set}{\realMul{\theta}{t}},\suc{s}}=
+                                \realMul{\theta}{a_s}$ by
+                                \auto{natural_recursion_successor}.
+                            Follows by
+                                \auto{logical_separation_iff,real_mul_closed,
+                                    omega_successor}.
+                        \end{subproof}
+                        $B$ is an inductive set by \auto{inductive_set}.
+                        $\naturals\subseteq B$ by \auto{omega_minimal,subseteq}.
+                        Follows by \auto{subseteq,logical_separation_iff}.
+                    \end{subproof}
+                    Let $y_0=\realMul{k}{
+                        \realMul{d}{\realReciprocal{\epsilon}}}$.
+                    $y_0\in\reals$ and $y_0\realGe 0$ by
+                        \auto{natural_is_real,real_nat_nonneg,
+                            real_reciprocal_closed,real_reciprocal_positive,
+                            real_mul_closed,real_mul_nonneg_nonneg,
+                            real_lt_implies_le}.
+                    Take $r\in\naturals$ such that
+                        $y_0\realLe\realMul{r}{1}$ by
+                        \auto{real_archimedean,real_one_is_real,
+                            real_zero_lt_one}.
+                    Let $a_r=\Apply{\naturalRecOp}{d,
+                            \fun{j,t:\Set}{\realMul{\theta}{t}},r}$ and
+                        $b_r=\Apply{\naturalRecOp}{1,
+                            \fun{j,t:\Set}{\realMul{u}{t}},r}$.
+                    $a_r\in\reals$ and $b_r\in\reals$ and
+                        $\realAdd{1}{\realMul{r}{
+                            \realReciprocal{k}}}\realLe b_r$ and
+                        $\realMul{a_r}{b_r}=d$ by \auto.
+                    $y_0\realLe r$ and
+                        $\realMul{k}{\realMul{r}{
+                            \realReciprocal{k}}}=r$ by
+                        \auto{natural_is_real,real_mul_one_right,
+                            real_reciprocal_inverse_right,real_mul_commutative,
+                            real_mul_associative,real_mul_closed,
+                            real_lt_irreflexive}.
+                    $\realMul{d}{\realReciprocal{\epsilon}}\realLe
+                        \realMul{r}{\realReciprocal{k}}$ by
+                        \auto{natural_is_real,real_reciprocal_closed,
+                            real_mul_closed,real_mul_le_cancel_left}.
+                    $\realMul{r}{\realReciprocal{k}}\realLe
+                        \realAdd{1}{\realMul{r}{
+                            \realReciprocal{k}}}$ and
+                        $\realAdd{1}{\realMul{r}{
+                            \realReciprocal{k}}}\realGt 0$ by
+                        \auto{real_one_is_real,real_zero_is_real,
+                            natural_is_real,real_nat_nonneg,
+                            real_mul_nonneg_nonneg,real_mul_closed,
+                            real_add_le_both,real_add_zero_left,
+                            real_zero_lt_one,real_lt_implies_le,
+                            real_le_reflexive,real_add_pos_nonneg}.
+                    $\realMul{d}{\realReciprocal{\epsilon}}\realLe b_r$ and
+                        $b_r\realGt 0$ by
+                        \auto{real_zero_is_real,real_one_is_real,
+                            natural_is_real,real_reciprocal_closed,
+                            real_mul_closed,real_add_closed,real_le_transitive,
+                            real_lt_le_transitive,real_lt_irreflexive}.
+                    $\realMul{d}{\realReciprocal{\epsilon}}\realGe 0$ and
+                        $\realMul{\realMul{d}{\realReciprocal{\epsilon}}}{
+                            \epsilon}=d$ and
+                        $d\realLe\realMul{b_r}{\epsilon}$ and
+                        $\realMul{a_r}{b_r}\realLe\realMul{\epsilon}{b_r}$ by
+                        \auto{real_reciprocal_closed,real_reciprocal_positive,
+                            real_reciprocal_inverse_right,real_mul_closed,
+                            real_mul_nonneg_nonneg,real_mul_commutative,
+                            real_mul_associative,real_mul_one_right,
+                            real_mul_le_mul_of_le_of_le,real_lt_implies_le,
+                            real_le_reflexive,real_lt_irreflexive}.
+                    $a_r\realLe\epsilon$ by
+                        \auto{real_mul_le_cancel_right}.
+                    Follows by \auto.
+            \end{byCase}
+        \end{subproof}
+        Take $r\in\naturals$ such that
+            $\Apply{\naturalRecOp}{d,\fun{j,t:\Set}{\realMul{\theta}{t}},r}
+                \realLe\epsilon$.
+        Let $d_r=\Apply{\naturalRecOp}{d,\fun{j,t:\Set}{\realMul{\theta}{t}},r}$.
+        $d_r\in\reals$ and
+            $\AffineSmallSimplices{m}{k}{d_r}\subseteq\AffineSimplices{m}{k}$
+            and
+            $\AffineSmallSimplices{m}{k}{\epsilon}\subseteq
+                \AffineSimplices{m}{k}$ and
+            $\AffineSmallSimplices{m}{k}{d_r}\subseteq
+                \AffineSmallSimplices{m}{k}{\epsilon}$ by
+            \auto{affine_small_simplices,logical_separation_iff,
+                pseudometric_distance_type,standard_simplex_iff,
+                affine_simplices,funs_type_apply,real_le_transitive,subseteq}.
+        $\FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+            \AffineSmallSimplices{m}{k}{d_r}}\subseteq
+            \FreeBasisSubsetSubmodule{\AffineSimplices{m}{k}}{
+                \AffineSmallSimplices{m}{k}{\epsilon}}$ by
+            \auto{free_basis_subset_submodule_props}.
+        Follows by \auto{subseteq}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

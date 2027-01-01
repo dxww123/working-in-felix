@@ -1,0 +1,1529 @@
+\import{category/abelian/diagram-chasing.tex}
+\import{real/integer-shifts.tex}
+
+\section{Integer-graded cochain complexes and cohomology}
+
+We construct $\mathbb{Z}$-graded cochain complexes in an arbitrary abelian
+category, cochain maps,
+cochain homotopies, cohomology objects $H^n(K)$ with functoriality and homotopy
+invariance, preservation of cohomology by additive exact functors, the shift
+complex $K[1]$ with sign rule $d_{K[1]}^n = -d_K^{n+1}$, acyclic complexes, and
+quasi-isomorphisms with the two-of-three property.
+
+\subsection{Cochain complexes, cochain maps, and cochain homotopies}
+
+\begin{struct}[Cochain complex record]\label{cochain_complex}
+    % @doc degreewise object family and differential family of a Z-graded cochain complex
+    % @render[structop/1:cochainObj] \mathrm{Obj}_{#1}
+    % @render[structop/1:cochainDiff] \mathrm{Diff}_{#1}
+    A cochain complex record $K$ is a record equipped with
+    \begin{enumerate}
+        \item a set $\cochainObj[K]$;
+        \item a set $\cochainDiff[K]$;
+    \end{enumerate}.
+\end{struct}
+
+\begin{definition}[Cochain complex record constructor]\label{cochain_complex_on}
+    % @doc exact cochain complex record bundling object family `C` and differential family `d`
+    % @render (#1,#2)
+    $\CochainComplexOn{C}{d}=
+        \structure[cochain complex record]{
+            \cochainObj=C,
+            \cochainDiff=d
+        }$.
+\end{definition}
+
+\begin{proposition}[Fields of a constructed cochain complex record]\label{cochain_complex_on_fields}
+    Let $K=\CochainComplexOn{C}{d}$.
+    Then $K$ is a cochain complex record and
+        $\cochainObj[K]=C$ and $\cochainDiff[K]=d$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{cochain_complex_on,cochain_complex,
+        cochain_complexaggregateexact,
+        cochain_complexaggregateprojection_cochainObj,
+        cochain_complexaggregateprojection_cochainDiff}.
+\end{proof}
+
+\begin{abbreviation}[Degree-n object of a cochain complex]\label{cochain_at}
+    % @doc object `K^n` of cochain complex `K` in degree `n \in \mathbb{Z}`
+    % @render #1^{#2}
+    $\CochainAt{K}{n}=\apply{\cochainObj[K]}{n}$.
+\end{abbreviation}
+
+\begin{abbreviation}[Degree-n differential of a cochain complex]\label{cochain_d}
+    % @doc differential `d_K^n : K^n -> K^{n+1}` of cochain complex `K` in degree `n \in \mathbb{Z}`
+    % @render d_{#1}^{#2}
+    $\CochainD{K}{n}=\apply{\cochainDiff[K]}{n}$.
+\end{abbreviation}
+
+\begin{definition}[Cochain complex in a preadditive category]\label{is_cochain_complex}
+    % @doc Z-graded cochain complex `K` in a preadditive category `A` satisfying `d^{n+1} \circ d^n = 0`
+    Let $A$ be a preadditive category.
+    $K$ is a cochain complex in $A$ iff
+    \begin{itemize}
+        \item $K$ is a cochain complex record
+        \item $\cochainObj[K]\in\funs{\Integers}{\catObj[A]}$
+        \item $\cochainDiff[K]$ is a function on $\Integers$
+        \item for every $n\in\Integers$ we have
+            $\CochainD{K}{n}\in
+                \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{K}{\ZSucc{n}}}$
+        \item for every $n\in\Integers$ we have
+            $\CatComp{A}{\CochainD{K}{\ZSucc{n}}}{\CochainD{K}{n}}=
+                \MorZero{A}{\CochainAt{K}{n}}{
+                    \CochainAt{K}{\ZSucc{\ZSucc{n}}}}$
+    \end{itemize}.
+\end{definition}
+
+\begin{proposition}[Degreewise properties of a cochain complex]\label{cochain_complex_props}
+    Let $A$ be a preadditive category.
+    Suppose $K$ is a cochain complex in $A$.
+    Let $n\in\Integers$.
+    Then
+    \begin{enumerate}
+        \item $\CochainAt{K}{n}\in\catObj[A]$
+        \item $\CochainD{K}{n}\in
+            \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{K}{\ZSucc{n}}}$
+        \item $\CatComp{A}{\CochainD{K}{\ZSucc{n}}}{\CochainD{K}{n}}=
+            \MorZero{A}{\CochainAt{K}{n}}{
+                \CochainAt{K}{\ZSucc{\ZSucc{n}}}}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{is_cochain_complex,funs_type_apply}.
+\end{proof}
+
+\begin{definition}[Cochain map]\label{is_cochain_map}
+    % @doc degreewise morphism family `f : K -> L` commuting with differentials in a preadditive category `A`
+    Let $A$ be a preadditive category.
+    $f$ is a cochain map from $K$ to $L$ in $A$ iff
+    \begin{itemize}
+        \item $K$ is a cochain complex in $A$
+        \item $L$ is a cochain complex in $A$
+        \item $f$ is a function on $\Integers$
+        \item for every $n\in\Integers$ we have
+            $\apply{f}{n}\in\CatHom{A}{\CochainAt{K}{n}}{\CochainAt{L}{n}}$
+        \item for every $n\in\Integers$ we have
+            $\CatComp{A}{\CochainD{L}{n}}{\apply{f}{n}}=
+                \CatComp{A}{\apply{f}{\ZSucc{n}}}{\CochainD{K}{n}}$
+    \end{itemize}.
+\end{definition}
+
+\begin{definition}[Identity cochain map]\label{cochain_id}
+    % @doc identity cochain map `n \mapsto \mathrm{id}_{K^n}` on a cochain complex `K` in `A`
+    % @render \mathrm{id}_{#2}
+    % @hide A
+    $\CochainId{A}{K}=
+        \graphOnDomainOp{\Integers}{n}{\CatId{A}{\CochainAt{K}{n}}}$.
+\end{definition}
+
+\begin{definition}[Composition of cochain maps]\label{cochain_comp}
+    % @doc degreewise composition `n \mapsto g^n \circ_A f^n` of cochain maps `f` and `g` in `A`
+    % @render (#2\binary{∘}_{#1}#3)
+    $\CochainComp{A}{g}{f}=
+        \graphOnDomainOp{\Integers}{n}{\CatComp{A}{\apply{g}{n}}{\apply{f}{n}}}$.
+\end{definition}
+
+\begin{proposition}[Identity and composition of cochain maps]\label{cochain_map_id_comp}
+    Let $A$ be a preadditive category.
+    Then
+    \begin{enumerate}
+        \item for every $K$ such that $K$ is a cochain complex in $A$ we have
+            $\CochainId{A}{K}$ is a cochain map from $K$ to $K$ in $A$ and
+            for every $n\in\Integers$ we have
+                $\apply{\CochainId{A}{K}}{n}=\CatId{A}{\CochainAt{K}{n}}$
+        \item for all $K,L,M,f,g$ such that
+               $f$ is a cochain map from $K$ to $L$ in $A$ and
+               $g$ is a cochain map from $L$ to $M$ in $A$
+            we have
+               $\CochainComp{A}{g}{f}$ is a cochain map from $K$ to $M$ in $A$ and
+               for every $n\in\Integers$ we have
+                   $\apply{\CochainComp{A}{g}{f}}{n}=
+                       \CatComp{A}{\apply{g}{n}}{\apply{f}{n}}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $A$ is a category by \obv{preadditive_is_category}.
+    Show that for every $K$ such that $K$ is a cochain complex in $A$ we have
+        $\CochainId{A}{K}$ is a cochain map from $K$ to $K$ in $A$ and
+        for every $n\in\Integers$ we have
+            $\apply{\CochainId{A}{K}}{n}=\CatId{A}{\CochainAt{K}{n}}$.
+    \begin{subproof}
+        Fix $K$.
+        Assume $K$ is a cochain complex in $A$.
+        Let $e=\CochainId{A}{K}$.
+        $e$ is a function on $\Integers$ by
+            \auto{cochain_id,logical_graph_on_domain_function,
+                funs_is_function,funs}.
+        For every $n\in\Integers$ we have
+            $\apply{e}{n}=\CatId{A}{\CochainAt{K}{n}}$ by
+            \auto{cochain_id,logical_graph_on_domain_apply}.
+        Show that for every $n\in\Integers$ we have
+            $\apply{e}{n}\in\CatHom{A}{\CochainAt{K}{n}}{\CochainAt{K}{n}}$ and
+            $\CatComp{A}{\CochainD{K}{n}}{\apply{e}{n}}=
+                \CatComp{A}{\apply{e}{\ZSucc{n}}}{\CochainD{K}{n}}$.
+        \begin{subproof}
+            Fix $n\in\Integers$.
+            $\ZSucc{n}\in\Integers$ by \obv{z_succ_pred_laws}.
+            $\CochainAt{K}{n},\CochainAt{K}{\ZSucc{n}}\in\catObj[A]$ and
+                $\CochainD{K}{n}\in
+                    \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{K}{\ZSucc{n}}}$ by
+                \obv{cochain_complex_props}.
+            $\apply{e}{n}\in\CatHom{A}{\CochainAt{K}{n}}{\CochainAt{K}{n}}$ by
+                \obv{cat_id_mem}.
+            $\CatComp{A}{\CochainD{K}{n}}{\apply{e}{n}}=\CochainD{K}{n}=
+                \CatComp{A}{\apply{e}{\ZSucc{n}}}{\CochainD{K}{n}}$ by
+                \auto{cat_comp_id,cat_id_comp}.
+        \end{subproof}
+        $e$ is a cochain map from $K$ to $K$ in $A$ by \auto{is_cochain_map}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $K,L,M,f,g$ such that
+        $f$ is a cochain map from $K$ to $L$ in $A$ and
+        $g$ is a cochain map from $L$ to $M$ in $A$
+        we have
+            $\CochainComp{A}{g}{f}$ is a cochain map from $K$ to $M$ in $A$ and
+            for every $n\in\Integers$ we have
+                $\apply{\CochainComp{A}{g}{f}}{n}=
+                    \CatComp{A}{\apply{g}{n}}{\apply{f}{n}}$.
+    \begin{subproof}
+        Fix $K,L,M,f,g$.
+        Assume $f$ is a cochain map from $K$ to $L$ in $A$ and
+            $g$ is a cochain map from $L$ to $M$ in $A$.
+        $K$ is a cochain complex in $A$ and $L$ is a cochain complex in $A$ and
+            $M$ is a cochain complex in $A$ by \obv{is_cochain_map}.
+        Let $h=\CochainComp{A}{g}{f}$.
+        $h$ is a function on $\Integers$ by
+            \auto{cochain_comp,logical_graph_on_domain_function,
+                funs_is_function,funs}.
+        For every $n\in\Integers$ we have
+            $\apply{h}{n}=\CatComp{A}{\apply{g}{n}}{\apply{f}{n}}$ by
+            \auto{cochain_comp,logical_graph_on_domain_apply}.
+        Show that for every $n\in\Integers$ we have
+            $\apply{h}{n}\in\CatHom{A}{\CochainAt{K}{n}}{\CochainAt{M}{n}}$ and
+            $\CatComp{A}{\CochainD{M}{n}}{\apply{h}{n}}=
+                \CatComp{A}{\apply{h}{\ZSucc{n}}}{\CochainD{K}{n}}$.
+        \begin{subproof}
+            Fix $n\in\Integers$.
+            $\ZSucc{n}\in\Integers$ by \obv{z_succ_pred_laws}.
+            $\CochainAt{K}{n},\CochainAt{K}{\ZSucc{n}}\in\catObj[A]$ and
+                $\CochainAt{L}{n},\CochainAt{L}{\ZSucc{n}}\in\catObj[A]$ and
+                $\CochainAt{M}{n},\CochainAt{M}{\ZSucc{n}}\in\catObj[A]$ by
+                \obv{cochain_complex_props}.
+            $\CochainD{K}{n}\in
+                    \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{K}{\ZSucc{n}}}$ and
+                $\CochainD{L}{n}\in
+                    \CatHom{A}{\CochainAt{L}{n}}{\CochainAt{L}{\ZSucc{n}}}$ and
+                $\CochainD{M}{n}\in
+                    \CatHom{A}{\CochainAt{M}{n}}{\CochainAt{M}{\ZSucc{n}}}$ by
+                \obv{cochain_complex_props}.
+            $\apply{f}{n}\in\CatHom{A}{\CochainAt{K}{n}}{\CochainAt{L}{n}}$ and
+                $\apply{f}{\ZSucc{n}}\in
+                    \CatHom{A}{\CochainAt{K}{\ZSucc{n}}}{\CochainAt{L}{\ZSucc{n}}}$
+                and
+                $\apply{g}{n}\in\CatHom{A}{\CochainAt{L}{n}}{\CochainAt{M}{n}}$
+                and
+                $\apply{g}{\ZSucc{n}}\in
+                    \CatHom{A}{\CochainAt{L}{\ZSucc{n}}}{\CochainAt{M}{\ZSucc{n}}}$
+                by \obv{is_cochain_map}.
+            $\apply{h}{n}\in\CatHom{A}{\CochainAt{K}{n}}{\CochainAt{M}{n}}$ by
+                \obv{cat_comp_mem}.
+            \begin{align*}
+                \CatComp{A}{\CochainD{M}{n}}{\apply{h}{n}}
+                    &= \CatComp{A}{\CatComp{A}{\CochainD{M}{n}}{\apply{g}{n}}}{
+                        \apply{f}{n}} \explanation{by \auto{cat_comp_assoc}}
+                    \\
+                    &= \CatComp{A}{\CatComp{A}{\apply{g}{\ZSucc{n}}}{
+                        \CochainD{L}{n}}}{\apply{f}{n}}
+                        \explanation{by \obv{is_cochain_map}}
+                    \\
+                    &= \CatComp{A}{\apply{g}{\ZSucc{n}}}{
+                        \CatComp{A}{\CochainD{L}{n}}{\apply{f}{n}}}
+                        \explanation{by \auto{cat_comp_assoc}}
+                    \\
+                    &= \CatComp{A}{\apply{g}{\ZSucc{n}}}{
+                        \CatComp{A}{\apply{f}{\ZSucc{n}}}{\CochainD{K}{n}}}
+                        \explanation{by \obv{is_cochain_map}}
+                    \\
+                    &= \CatComp{A}{\apply{h}{\ZSucc{n}}}{\CochainD{K}{n}}
+                        \explanation{by \auto{cat_comp_assoc}}
+            \end{align*}
+        \end{subproof}
+        $h$ is a cochain map from $K$ to $M$ in $A$ by \auto{is_cochain_map}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\begin{definition}[Cochain homotopy]\label{is_cochain_homotopy}
+    % @doc degree-(-1) homotopy `s^n : K^n -> L^{n-1}` witnessing `f^n - g^n = d_L^{n-1} s^n + s^{n+1} d_K^n`
+    Let $A$ be a preadditive category.
+    $s$ is a cochain homotopy from $f$ to $g$ between $K$ and $L$ in $A$ iff
+    \begin{itemize}
+        \item $f$ is a cochain map from $K$ to $L$ in $A$
+        \item $g$ is a cochain map from $K$ to $L$ in $A$
+        \item $s$ is a function on $\Integers$
+        \item for every $n\in\Integers$ we have
+            $\apply{s}{n}\in
+                \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{L}{\ZPred{n}}}$
+        \item for every $n\in\Integers$ we have
+            $\MorSub{A}{\CochainAt{K}{n}}{\CochainAt{L}{n}}{
+                    \apply{f}{n}}{\apply{g}{n}}=
+                \MorAdd{A}{\CochainAt{K}{n}}{\CochainAt{L}{n}}{
+                    \CatComp{A}{\CochainD{L}{\ZPred{n}}}{\apply{s}{n}}}{
+                    \CatComp{A}{\apply{s}{\ZSucc{n}}}{\CochainD{K}{n}}}$
+    \end{itemize}.
+\end{definition}
+
+\subsection{Cohomology objects, functoriality, and homotopy invariance}
+
+In any abelian category the degree-$n$ cohomology $H^n(K)$ is presented by a
+cycle kernel $k:Z^n\to K^n$ of $d_K^n$ together with a cokernel
+$q:Z^n\to H^n$ of the induced boundary map $b:K^{n-1}\to Z^n$ satisfying
+$k\circ b = d_K^{n-1}$.
+
+\begin{definition}[Cohomology presentation in degree n]\label{is_cohomology_at}
+    % @doc cohomology object `H` of cochain complex `K` at degree `n` presented by cycle kernel `k : Z -> K^n` and quotient `q : Z -> H`
+    Let $A$ be a preadditive category.
+    $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$ from $Z$ in
+        $A$ iff
+    \begin{itemize}
+        \item $K$ is a cochain complex in $A$
+        \item $n\in\Integers$
+        \item $k$ is a kernel from $Z$ of $\CochainD{K}{n}$ between $\CochainAt{K}{n}$
+            and $\CochainAt{K}{\ZSucc{n}}$ in $A$
+        \item there exists $b\in\CatHom{A}{\CochainAt{K}{\ZPred{n}}}{Z}$ such that
+            $\CatComp{A}{k}{b}=\CochainD{K}{\ZPred{n}}$ and
+            $q$ is a cokernel to $H$ of $b$ between $\CochainAt{K}{\ZPred{n}}$
+                and $Z$ in $A$
+    \end{itemize}.
+\end{definition}
+
+\begin{theorem}[Existence of cohomology objects]\label{cohomology_exists}
+    Let $A$ be an abelian category.
+    Suppose $K$ is a cochain complex in $A$.
+    Let $n\in\Integers$.
+    Then there exist $H,Z,k,q$ such that
+        $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$ from $Z$
+        in $A$.
+\end{theorem}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $\ZPred{n}\in\Integers$ and $\ZSucc{n}\in\Integers$ and
+        $\ZSucc{\ZPred{n}}=n$ by \obv{z_succ_pred_laws}.
+    $\CochainAt{K}{\ZPred{n}},\CochainAt{K}{n},\CochainAt{K}{\ZSucc{n}}
+        \in\catObj[A]$ by \obv{cochain_complex_props}.
+    $\CochainD{K}{\ZPred{n}}\in
+            \CatHom{A}{\CochainAt{K}{\ZPred{n}}}{\CochainAt{K}{n}}$ and
+        $\CochainD{K}{n}\in
+            \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{K}{\ZSucc{n}}}$ and
+        $\CatComp{A}{\CochainD{K}{n}}{\CochainD{K}{\ZPred{n}}}=
+            \MorZero{A}{\CochainAt{K}{\ZPred{n}}}{\CochainAt{K}{\ZSucc{n}}}$ by
+        \auto{cochain_complex_props}.
+    Take $Z,k$ such that
+        $k$ is a kernel from $Z$ of $\CochainD{K}{n}$ between $\CochainAt{K}{n}$
+        and $\CochainAt{K}{\ZSucc{n}}$ in $A$ by \obv{abelian_has_kernels}.
+    $Z\in\catObj[A]$ and $k\in\CatHom{A}{Z}{\CochainAt{K}{n}}$ by
+        \obv{is_kernel}.
+    Take $b\in\CatHom{A}{\CochainAt{K}{\ZPred{n}}}{Z}$ such that
+        $\CatComp{A}{k}{b}=\CochainD{K}{\ZPred{n}}$ by \auto{is_kernel}.
+    Take $H,q$ such that
+        $q$ is a cokernel to $H$ of $b$ between $\CochainAt{K}{\ZPred{n}}$ and
+        $Z$ in $A$ by \obv{abelian_has_cokernels}.
+    $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$ from $Z$ in
+        $A$ by \auto{is_cohomology_at}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Functoriality of cohomology]\label{cohomology_induced_map}
+    Let $A$ be a preadditive category.
+    Suppose $f$ is a cochain map from $K$ to $L$ in $A$.
+    Let $n\in\Integers$.
+    Suppose $q_K$ is a cohomology projection to $H_K$ of $K$ at $n$ through
+        $k_K$ from $Z_K$ in $A$.
+    Suppose $q_L$ is a cohomology projection to $H_L$ of $L$ at $n$ through
+        $k_L$ from $Z_L$ in $A$.
+    Then
+    \begin{enumerate}
+        \item there exist $f_Z,h$ such that
+            $f_Z\in\CatHom{A}{Z_K}{Z_L}$ and
+            $h\in\CatHom{A}{H_K}{H_L}$ and
+            $\CatComp{A}{k_L}{f_Z}=\CatComp{A}{\apply{f}{n}}{k_K}$ and
+            $\CatComp{A}{h}{q_K}=\CatComp{A}{q_L}{f_Z}$
+        \item for all $f_Z,h_1,h_2$ such that
+            \begin{itemize}
+                \item $f_Z\in\CatHom{A}{Z_K}{Z_L}$
+                \item $h_1\in\CatHom{A}{H_K}{H_L}$
+                \item $h_2\in\CatHom{A}{H_K}{H_L}$
+                \item $\CatComp{A}{k_L}{f_Z}=\CatComp{A}{\apply{f}{n}}{k_K}$
+                \item $\CatComp{A}{h_1}{q_K}=\CatComp{A}{q_L}{f_Z}$
+                \item $\CatComp{A}{h_2}{q_K}=\CatComp{A}{q_L}{f_Z}$
+            \end{itemize}
+            we have $h_1=h_2$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $A$ is a category by \obv{preadditive_is_category}.
+    $K$ is a cochain complex in $A$ and $L$ is a cochain complex in $A$ by
+        \obv{is_cochain_map}.
+    $\ZPred{n}\in\Integers$ and $\ZSucc{n}\in\Integers$ and
+        $\ZSucc{\ZPred{n}}=n$ by \obv{z_succ_pred_laws}.
+    $k_K$ is a kernel from $Z_K$ of $\CochainD{K}{n}$ between
+        $\CochainAt{K}{n}$ and $\CochainAt{K}{\ZSucc{n}}$ in $A$ and
+        $k_L$ is a kernel from $Z_L$ of $\CochainD{L}{n}$ between
+        $\CochainAt{L}{n}$ and $\CochainAt{L}{\ZSucc{n}}$ in $A$ by
+        \obv{is_cohomology_at}.
+    Take $b_K\in\CatHom{A}{\CochainAt{K}{\ZPred{n}}}{Z_K}$ such that
+        $\CatComp{A}{k_K}{b_K}=\CochainD{K}{\ZPred{n}}$ and
+        $q_K$ is a cokernel to $H_K$ of $b_K$ between $\CochainAt{K}{\ZPred{n}}$
+        and $Z_K$ in $A$ by \obv{is_cohomology_at}.
+    Take $b_L\in\CatHom{A}{\CochainAt{L}{\ZPred{n}}}{Z_L}$ such that
+        $\CatComp{A}{k_L}{b_L}=\CochainD{L}{\ZPred{n}}$ and
+        $q_L$ is a cokernel to $H_L$ of $b_L$ between $\CochainAt{L}{\ZPred{n}}$
+        and $Z_L$ in $A$ by \obv{is_cohomology_at}.
+    $Z_K,Z_L,H_K,H_L\in\catObj[A]$ and
+        $k_K\in\CatHom{A}{Z_K}{\CochainAt{K}{n}}$ and
+        $k_L\in\CatHom{A}{Z_L}{\CochainAt{L}{n}}$ and
+        $q_K\in\CatHom{A}{Z_K}{H_K}$ and
+        $q_L\in\CatHom{A}{Z_L}{H_L}$ and
+        $\CatComp{A}{\CochainD{K}{n}}{k_K}=
+            \MorZero{A}{Z_K}{\CochainAt{K}{\ZSucc{n}}}$ and
+        $\CatComp{A}{q_L}{b_L}=\MorZero{A}{\CochainAt{L}{\ZPred{n}}}{H_L}$ by
+        \obv{is_kernel,is_cokernel}.
+    $\CochainAt{K}{\ZPred{n}},\CochainAt{K}{n},\CochainAt{K}{\ZSucc{n}}
+        \in\catObj[A]$ and
+        $\CochainAt{L}{\ZPred{n}},\CochainAt{L}{n},\CochainAt{L}{\ZSucc{n}}
+        \in\catObj[A]$ by \obv{cochain_complex_props}.
+    $\apply{f}{\ZPred{n}}\in
+            \CatHom{A}{\CochainAt{K}{\ZPred{n}}}{\CochainAt{L}{\ZPred{n}}}$ and
+        $\apply{f}{n}\in\CatHom{A}{\CochainAt{K}{n}}{\CochainAt{L}{n}}$ and
+        $\apply{f}{\ZSucc{n}}\in
+            \CatHom{A}{\CochainAt{K}{\ZSucc{n}}}{\CochainAt{L}{\ZSucc{n}}}$ by
+        \obv{is_cochain_map}.
+    $\CochainD{K}{n}\in
+            \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{K}{\ZSucc{n}}}$ and
+        $\CochainD{L}{n}\in
+            \CatHom{A}{\CochainAt{L}{n}}{\CochainAt{L}{\ZSucc{n}}}$ and
+        $\CochainD{K}{\ZPred{n}}\in
+            \CatHom{A}{\CochainAt{K}{\ZPred{n}}}{\CochainAt{K}{n}}$ and
+        $\CochainD{L}{\ZPred{n}}\in
+            \CatHom{A}{\CochainAt{L}{\ZPred{n}}}{\CochainAt{L}{n}}$ by
+        \auto{cochain_complex_props}.
+    $\CatComp{A}{\apply{f}{n}}{k_K}\in\CatHom{A}{Z_K}{\CochainAt{L}{n}}$ by
+        \obv{cat_comp_mem}.
+    \begin{align*}
+        \CatComp{A}{\CochainD{L}{n}}{\CatComp{A}{\apply{f}{n}}{k_K}}
+            &= \CatComp{A}{\CatComp{A}{\CochainD{L}{n}}{\apply{f}{n}}}{k_K}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{\apply{f}{\ZSucc{n}}}{
+                \CochainD{K}{n}}}{k_K} \explanation{by \obv{is_cochain_map}}
+            \\
+            &= \CatComp{A}{\apply{f}{\ZSucc{n}}}{
+                \CatComp{A}{\CochainD{K}{n}}{k_K}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \MorZero{A}{Z_K}{\CochainAt{L}{\ZSucc{n}}}
+                \explanation{by \obv{cat_comp_zero_right}}
+    \end{align*}
+    Take $f_Z\in\CatHom{A}{Z_K}{Z_L}$ such that
+        $\CatComp{A}{k_L}{f_Z}=\CatComp{A}{\apply{f}{n}}{k_K}$ by
+        \auto{is_kernel}.
+    $k_L$ is a monomorphism from $Z_L$ to $\CochainAt{L}{n}$ in $A$ by
+        \obv{kernel_is_mono}.
+    $\CatComp{A}{f_Z}{b_K}\in\CatHom{A}{\CochainAt{K}{\ZPred{n}}}{Z_L}$ and
+        $\CatComp{A}{b_L}{\apply{f}{\ZPred{n}}}\in
+            \CatHom{A}{\CochainAt{K}{\ZPred{n}}}{Z_L}$ by \obv{cat_comp_mem}.
+    \begin{align*}
+        \CatComp{A}{k_L}{\CatComp{A}{f_Z}{b_K}}
+            &= \CatComp{A}{\CatComp{A}{k_L}{f_Z}}{b_K}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{\apply{f}{n}}{k_K}}{b_K}
+            \\
+            &= \CatComp{A}{\apply{f}{n}}{\CatComp{A}{k_K}{b_K}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{\apply{f}{n}}{\CochainD{K}{\ZPred{n}}}
+            \\
+            &= \CatComp{A}{\CochainD{L}{\ZPred{n}}}{\apply{f}{\ZPred{n}}}
+                \explanation{by \auto{is_cochain_map}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{k_L}{b_L}}{\apply{f}{\ZPred{n}}}
+            \\
+            &= \CatComp{A}{k_L}{\CatComp{A}{b_L}{\apply{f}{\ZPred{n}}}}
+                \explanation{by \auto{cat_comp_assoc}}
+    \end{align*}
+    $\CatComp{A}{f_Z}{b_K}=\CatComp{A}{b_L}{\apply{f}{\ZPred{n}}}$ by
+        \obv{cat_is_mono}.
+    $\CatComp{A}{q_L}{f_Z}\in\CatHom{A}{Z_K}{H_L}$ by \obv{cat_comp_mem}.
+    \begin{align*}
+        \CatComp{A}{\CatComp{A}{q_L}{f_Z}}{b_K}
+            &= \CatComp{A}{q_L}{\CatComp{A}{f_Z}{b_K}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{q_L}{\CatComp{A}{b_L}{\apply{f}{\ZPred{n}}}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{q_L}{b_L}}{\apply{f}{\ZPred{n}}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \MorZero{A}{\CochainAt{K}{\ZPred{n}}}{H_L}
+                \explanation{by \obv{cat_comp_zero_left}}
+    \end{align*}
+    Take $h\in\CatHom{A}{H_K}{H_L}$ such that
+        $\CatComp{A}{h}{q_K}=\CatComp{A}{q_L}{f_Z}$ by \auto{is_cokernel}.
+    $q_K$ is an epimorphism from $Z_K$ to $H_K$ in $A$ by \obv{cokernel_is_epi}.
+    For all $g_Z,h_1,h_2$ such that
+        $g_Z\in\CatHom{A}{Z_K}{Z_L}$ and
+        $h_1\in\CatHom{A}{H_K}{H_L}$ and
+        $h_2\in\CatHom{A}{H_K}{H_L}$ and
+        $\CatComp{A}{k_L}{g_Z}=\CatComp{A}{\apply{f}{n}}{k_K}$ and
+        $\CatComp{A}{h_1}{q_K}=\CatComp{A}{q_L}{g_Z}$ and
+        $\CatComp{A}{h_2}{q_K}=\CatComp{A}{q_L}{g_Z}$ we have $h_1=h_2$ by
+        \obv{cat_is_epi}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Cohomology is unique up to unique isomorphism]\label{cohomology_unique_up_to_iso}
+    Let $A$ be a preadditive category.
+    Suppose $q_1$ is a cohomology projection to $H_1$ of $K$ at $n$ through
+        $k_1$ from $Z_1$ in $A$.
+    Suppose $q_2$ is a cohomology projection to $H_2$ of $K$ at $n$ through
+        $k_2$ from $Z_2$ in $A$.
+    Then there exist $u_Z,u$ such that
+        \begin{enumerate}
+            \item $u_Z$ is an isomorphism from $Z_1$ to $Z_2$ in $A$
+            \item $u$ is an isomorphism from $H_1$ to $H_2$ in $A$
+            \item $\CatComp{A}{k_2}{u_Z}=k_1$
+            \item $\CatComp{A}{u}{q_1}=\CatComp{A}{q_2}{u_Z}$
+        \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    $A$ is a category by \obv{preadditive_is_category}.
+    $K$ is a cochain complex in $A$ and $n\in\Integers$ by
+        \obv{is_cohomology_at}.
+    $k_1$ is a kernel from $Z_1$ of $\CochainD{K}{n}$ between $\CochainAt{K}{n}$
+        and $\CochainAt{K}{\ZSucc{n}}$ in $A$ and
+        $k_2$ is a kernel from $Z_2$ of $\CochainD{K}{n}$ between
+        $\CochainAt{K}{n}$ and $\CochainAt{K}{\ZSucc{n}}$ in $A$ by
+        \obv{is_cohomology_at}.
+    $Z_1,Z_2\in\catObj[A]$ and $k_1\in\CatHom{A}{Z_1}{\CochainAt{K}{n}}$ and
+        $k_2\in\CatHom{A}{Z_2}{\CochainAt{K}{n}}$ by \obv{is_kernel}.
+    $\CochainAt{K}{n}\in\catObj[A]$ by \obv{cochain_complex_props}.
+    Let $e=\CochainId{A}{K}$.
+    $e$ is a cochain map from $K$ to $K$ in $A$ and
+        $\apply{e}{n}=\CatId{A}{\CochainAt{K}{n}}$ by \obv{cochain_map_id_comp}.
+    Take $u_Z,u$ such that
+        $u_Z\in\CatHom{A}{Z_1}{Z_2}$ and $u\in\CatHom{A}{H_1}{H_2}$ and
+        $\CatComp{A}{k_2}{u_Z}=\CatComp{A}{\apply{e}{n}}{k_1}$ and
+        $\CatComp{A}{u}{q_1}=\CatComp{A}{q_2}{u_Z}$ by
+        \obv{cohomology_induced_map}.
+    Take $v_Z,v$ such that
+        $v_Z\in\CatHom{A}{Z_2}{Z_1}$ and $v\in\CatHom{A}{H_2}{H_1}$ and
+        $\CatComp{A}{k_1}{v_Z}=\CatComp{A}{\apply{e}{n}}{k_2}$ and
+        $\CatComp{A}{v}{q_2}=\CatComp{A}{q_1}{v_Z}$ by
+        \obv{cohomology_induced_map}.
+    $\CatComp{A}{k_2}{u_Z}=k_1$ and $\CatComp{A}{k_1}{v_Z}=k_2$ by
+        \obv{cat_id_comp}.
+    $k_1$ is a monomorphism from $Z_1$ to $\CochainAt{K}{n}$ in $A$ and
+        $k_2$ is a monomorphism from $Z_2$ to $\CochainAt{K}{n}$ in $A$ by
+        \obv{kernel_is_mono}.
+    $\CatComp{A}{v_Z}{u_Z}\in\CatHom{A}{Z_1}{Z_1}$ and
+        $\CatComp{A}{u_Z}{v_Z}\in\CatHom{A}{Z_2}{Z_2}$ and
+        $\CatId{A}{Z_1}\in\CatHom{A}{Z_1}{Z_1}$ and
+        $\CatId{A}{Z_2}\in\CatHom{A}{Z_2}{Z_2}$ by
+        \obv{cat_comp_mem,cat_id_mem}.
+    $\CatComp{A}{k_1}{\CatComp{A}{v_Z}{u_Z}}=
+        \CatComp{A}{\CatComp{A}{k_1}{v_Z}}{u_Z}=k_1=
+        \CatComp{A}{k_1}{\CatId{A}{Z_1}}$ and
+        $\CatComp{A}{k_2}{\CatComp{A}{u_Z}{v_Z}}=
+        \CatComp{A}{\CatComp{A}{k_2}{u_Z}}{v_Z}=k_2=
+        \CatComp{A}{k_2}{\CatId{A}{Z_2}}$ by
+        \auto{cat_comp_assoc,cat_comp_id}.
+    $\CatComp{A}{v_Z}{u_Z}=\CatId{A}{Z_1}$ and
+        $\CatComp{A}{u_Z}{v_Z}=\CatId{A}{Z_2}$ by \obv{cat_is_mono}.
+    $v_Z$ is a categorical inverse of $u_Z$ from $Z_1$ to $Z_2$ in $A$ by
+        \obv{cat_is_inverse}.
+    $u_Z$ is an isomorphism from $Z_1$ to $Z_2$ in $A$ by \auto{cat_is_iso}.
+    Take $b_1\in\CatHom{A}{\CochainAt{K}{\ZPred{n}}}{Z_1}$ such that
+        $\CatComp{A}{k_1}{b_1}=\CochainD{K}{\ZPred{n}}$ and
+        $q_1$ is a cokernel to $H_1$ of $b_1$ between $\CochainAt{K}{\ZPred{n}}$
+        and $Z_1$ in $A$ by \obv{is_cohomology_at}.
+    Take $b_2\in\CatHom{A}{\CochainAt{K}{\ZPred{n}}}{Z_2}$ such that
+        $\CatComp{A}{k_2}{b_2}=\CochainD{K}{\ZPred{n}}$ and
+        $q_2$ is a cokernel to $H_2$ of $b_2$ between $\CochainAt{K}{\ZPred{n}}$
+        and $Z_2$ in $A$ by \obv{is_cohomology_at}.
+    $H_1,H_2\in\catObj[A]$ and $q_1\in\CatHom{A}{Z_1}{H_1}$ and
+        $q_2\in\CatHom{A}{Z_2}{H_2}$ by \obv{is_cokernel}.
+    $q_1$ is an epimorphism from $Z_1$ to $H_1$ in $A$ and
+        $q_2$ is an epimorphism from $Z_2$ to $H_2$ in $A$ by
+        \obv{cokernel_is_epi}.
+    $\CatComp{A}{v}{u}\in\CatHom{A}{H_1}{H_1}$ and
+        $\CatComp{A}{u}{v}\in\CatHom{A}{H_2}{H_2}$ and
+        $\CatId{A}{H_1}\in\CatHom{A}{H_1}{H_1}$ and
+        $\CatId{A}{H_2}\in\CatHom{A}{H_2}{H_2}$ by
+        \obv{cat_comp_mem,cat_id_mem}.
+    \begin{align*}
+        \CatComp{A}{\CatComp{A}{v}{u}}{q_1}
+            &= \CatComp{A}{v}{\CatComp{A}{u}{q_1}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{v}{\CatComp{A}{q_2}{u_Z}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{v}{q_2}}{u_Z}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{q_1}{v_Z}}{u_Z}
+            \\
+            &= \CatComp{A}{q_1}{\CatComp{A}{v_Z}{u_Z}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= q_1 \explanation{by \obv{cat_comp_id}}
+            \\
+            &= \CatComp{A}{\CatId{A}{H_1}}{q_1}
+                \explanation{by \obv{cat_id_comp}}
+    \end{align*}
+    \begin{align*}
+        \CatComp{A}{\CatComp{A}{u}{v}}{q_2}
+            &= \CatComp{A}{u}{\CatComp{A}{v}{q_2}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{u}{\CatComp{A}{q_1}{v_Z}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{u}{q_1}}{v_Z}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{q_2}{u_Z}}{v_Z}
+            \\
+            &= \CatComp{A}{q_2}{\CatComp{A}{u_Z}{v_Z}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= q_2 \explanation{by \obv{cat_comp_id}}
+            \\
+            &= \CatComp{A}{\CatId{A}{H_2}}{q_2}
+                \explanation{by \obv{cat_id_comp}}
+    \end{align*}
+    $\CatComp{A}{v}{u}=\CatId{A}{H_1}$ and
+        $\CatComp{A}{u}{v}=\CatId{A}{H_2}$ by \obv{cat_is_epi}.
+    $v$ is a categorical inverse of $u$ from $H_1$ to $H_2$ in $A$ by
+        \obv{cat_is_inverse}.
+    $u$ is an isomorphism from $H_1$ to $H_2$ in $A$ by \auto{cat_is_iso}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Homotopy invariance of cohomology]\label{cochain_homotopy_induced_eq}
+    Let $A$ be a preadditive category.
+    Suppose $s$ is a cochain homotopy from $f$ to $g$ between $K$ and $L$ in
+        $A$.
+    Let $n\in\Integers$.
+    Suppose $q_K$ is a cohomology projection to $H_K$ of $K$ at $n$ through
+        $k_K$ from $Z_K$ in $A$.
+    Suppose $q_L$ is a cohomology projection to $H_L$ of $L$ at $n$ through
+        $k_L$ from $Z_L$ in $A$.
+    Let $f_Z,g_Z\in\CatHom{A}{Z_K}{Z_L}$ and $h_f,h_g\in\CatHom{A}{H_K}{H_L}$.
+    Suppose $\CatComp{A}{k_L}{f_Z}=\CatComp{A}{\apply{f}{n}}{k_K}$ and
+        $\CatComp{A}{h_f}{q_K}=\CatComp{A}{q_L}{f_Z}$.
+    Suppose $\CatComp{A}{k_L}{g_Z}=\CatComp{A}{\apply{g}{n}}{k_K}$ and
+        $\CatComp{A}{h_g}{q_K}=\CatComp{A}{q_L}{g_Z}$.
+    Then $h_f=h_g$.
+\end{theorem}
+\begin{proof}
+    $A$ is a category by \obv{preadditive_is_category}.
+    $f$ is a cochain map from $K$ to $L$ in $A$ and
+        $g$ is a cochain map from $K$ to $L$ in $A$ by \obv{is_cochain_homotopy}.
+    $K$ is a cochain complex in $A$ and $L$ is a cochain complex in $A$ by
+        \obv{is_cochain_map}.
+    $\ZPred{n}\in\Integers$ and $\ZSucc{n}\in\Integers$ and
+        $\ZSucc{\ZPred{n}}=n$ by \obv{z_succ_pred_laws}.
+    $k_K$ is a kernel from $Z_K$ of $\CochainD{K}{n}$ between
+        $\CochainAt{K}{n}$ and $\CochainAt{K}{\ZSucc{n}}$ in $A$ and
+        $k_L$ is a kernel from $Z_L$ of $\CochainD{L}{n}$ between
+        $\CochainAt{L}{n}$ and $\CochainAt{L}{\ZSucc{n}}$ in $A$ by
+        \obv{is_cohomology_at}.
+    Take $b_K\in\CatHom{A}{\CochainAt{K}{\ZPred{n}}}{Z_K}$ such that
+        $\CatComp{A}{k_K}{b_K}=\CochainD{K}{\ZPred{n}}$ and
+        $q_K$ is a cokernel to $H_K$ of $b_K$ between $\CochainAt{K}{\ZPred{n}}$
+        and $Z_K$ in $A$ by \obv{is_cohomology_at}.
+    Take $b_L\in\CatHom{A}{\CochainAt{L}{\ZPred{n}}}{Z_L}$ such that
+        $\CatComp{A}{k_L}{b_L}=\CochainD{L}{\ZPred{n}}$ and
+        $q_L$ is a cokernel to $H_L$ of $b_L$ between $\CochainAt{L}{\ZPred{n}}$
+        and $Z_L$ in $A$ by \obv{is_cohomology_at}.
+    $Z_K,Z_L,H_K,H_L\in\catObj[A]$ and
+        $k_K\in\CatHom{A}{Z_K}{\CochainAt{K}{n}}$ and
+        $k_L\in\CatHom{A}{Z_L}{\CochainAt{L}{n}}$ and
+        $q_K\in\CatHom{A}{Z_K}{H_K}$ and
+        $q_L\in\CatHom{A}{Z_L}{H_L}$ and
+        $\CatComp{A}{\CochainD{K}{n}}{k_K}=
+            \MorZero{A}{Z_K}{\CochainAt{K}{\ZSucc{n}}}$ and
+        $\CatComp{A}{q_L}{b_L}=\MorZero{A}{\CochainAt{L}{\ZPred{n}}}{H_L}$ by
+        \obv{is_kernel,is_cokernel}.
+    $k_L$ is a monomorphism from $Z_L$ to $\CochainAt{L}{n}$ in $A$ and
+        $q_K$ is an epimorphism from $Z_K$ to $H_K$ in $A$ by
+        \obv{kernel_is_mono,cokernel_is_epi}.
+    $\CochainAt{K}{n},\CochainAt{K}{\ZSucc{n}}\in\catObj[A]$ and
+        $\CochainAt{L}{\ZPred{n}},\CochainAt{L}{n}\in\catObj[A]$ and
+        $\CochainD{K}{n}\in
+            \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{K}{\ZSucc{n}}}$ and
+        $\CochainD{L}{\ZPred{n}}\in
+            \CatHom{A}{\CochainAt{L}{\ZPred{n}}}{\CochainAt{L}{n}}$ by
+        \auto{cochain_complex_props}.
+    $\apply{f}{n},\apply{g}{n}\in
+            \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{L}{n}}$ by
+        \obv{is_cochain_map}.
+    $\ZPred{\ZSucc{n}}=n$ by \obv{z_succ_pred_laws}.
+    $\apply{s}{n}\in\CatHom{A}{\CochainAt{K}{n}}{\CochainAt{L}{\ZPred{n}}}$ and
+        $\apply{s}{\ZSucc{n}}\in
+            \CatHom{A}{\CochainAt{K}{\ZSucc{n}}}{\CochainAt{L}{n}}$ by
+        \auto{is_cochain_homotopy}.
+    Let $d_Z=\MorSub{A}{Z_K}{Z_L}{f_Z}{g_Z}$.
+    $d_Z\in\CatHom{A}{Z_K}{Z_L}$ by \obv{mor_group_mem}.
+    Let $t=\CatComp{A}{b_L}{\CatComp{A}{\apply{s}{n}}{k_K}}$.
+    $\CatComp{A}{\apply{s}{n}}{k_K}\in\CatHom{A}{Z_K}{\CochainAt{L}{\ZPred{n}}}$
+        by \obv{cat_comp_mem}.
+    $t\in\CatHom{A}{Z_K}{Z_L}$ by \obv{cat_comp_mem}.
+    $\CatComp{A}{\CochainD{L}{\ZPred{n}}}{\apply{s}{n}}\in
+            \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{L}{n}}$ and
+        $\CatComp{A}{\apply{s}{\ZSucc{n}}}{\CochainD{K}{n}}\in
+            \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{L}{n}}$ by
+        \obv{cat_comp_mem}.
+    $\CatComp{A}{\CatComp{A}{\apply{s}{\ZSucc{n}}}{\CochainD{K}{n}}}{k_K}=
+        \CatComp{A}{\apply{s}{\ZSucc{n}}}{\CatComp{A}{\CochainD{K}{n}}{k_K}}=
+        \MorZero{A}{Z_K}{\CochainAt{L}{n}}$ by
+        \auto{cat_comp_assoc,cat_comp_zero_right}.
+    \begin{align*}
+        \CatComp{A}{k_L}{d_Z}
+            &= \MorSub{A}{Z_K}{\CochainAt{L}{n}}{
+                \CatComp{A}{k_L}{f_Z}}{\CatComp{A}{k_L}{g_Z}}
+                \explanation{by \obv{cat_comp_sub}}
+            \\
+            &= \MorSub{A}{Z_K}{\CochainAt{L}{n}}{
+                \CatComp{A}{\apply{f}{n}}{k_K}}{\CatComp{A}{\apply{g}{n}}{k_K}}
+            \\
+            &= \CatComp{A}{\MorSub{A}{\CochainAt{K}{n}}{\CochainAt{L}{n}}{
+                \apply{f}{n}}{\apply{g}{n}}}{k_K}
+                \explanation{by \obv{cat_comp_sub}}
+            \\
+            &= \CatComp{A}{\MorAdd{A}{\CochainAt{K}{n}}{\CochainAt{L}{n}}{
+                \CatComp{A}{\CochainD{L}{\ZPred{n}}}{\apply{s}{n}}}{
+                \CatComp{A}{\apply{s}{\ZSucc{n}}}{\CochainD{K}{n}}}}{k_K}
+                \explanation{by \obv{is_cochain_homotopy}}
+            \\
+            &= \MorAdd{A}{Z_K}{\CochainAt{L}{n}}{
+                \CatComp{A}{\CatComp{A}{\CochainD{L}{\ZPred{n}}}{
+                    \apply{s}{n}}}{k_K}}{
+                \CatComp{A}{\CatComp{A}{\apply{s}{\ZSucc{n}}}{
+                    \CochainD{K}{n}}}{k_K}}
+                \explanation{by \obv{cat_comp_add_left}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{\CochainD{L}{\ZPred{n}}}{
+                \apply{s}{n}}}{k_K}
+                \explanation{by \auto{mor_add_laws,cat_comp_mem}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{k_L}{b_L}}{
+                \CatComp{A}{\apply{s}{n}}{k_K}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{k_L}{t} \explanation{by \auto{cat_comp_assoc}}
+    \end{align*}
+    $d_Z=t$ by \obv{cat_is_mono}.
+    \begin{align*}
+        \MorSub{A}{Z_K}{H_L}{\CatComp{A}{h_f}{q_K}}{\CatComp{A}{h_g}{q_K}}
+            &= \MorSub{A}{Z_K}{H_L}{\CatComp{A}{q_L}{f_Z}}{\CatComp{A}{q_L}{g_Z}}
+            \\
+            &= \CatComp{A}{q_L}{d_Z} \explanation{by \obv{cat_comp_sub}}
+            \\
+            &= \CatComp{A}{q_L}{t}
+            \\
+            &= \CatComp{A}{\CatComp{A}{q_L}{b_L}}{
+                \CatComp{A}{\apply{s}{n}}{k_K}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \MorZero{A}{Z_K}{H_L} \explanation{by \obv{cat_comp_zero_left}}
+    \end{align*}
+    $\CatComp{A}{h_f}{q_K},\CatComp{A}{h_g}{q_K}\in\CatHom{A}{Z_K}{H_L}$ by
+        \obv{cat_comp_mem}.
+    $\CatComp{A}{h_f}{q_K}=\CatComp{A}{h_g}{q_K}$ by
+        \obv{mor_sub_eq_zero_iff}.
+    Follows by \obv{cat_is_epi}.
+\end{proof}
+
+\subsection{Exact functors on cochain complexes}
+
+\begin{definition}[Image of a cochain complex under an additive functor]\label{functor_cochain_complex}
+    % @doc degreewise image `F(K)` of a cochain complex `K` under an additive functor `F : A -> B`
+    % @render #1(#2)
+    $\FunctorCochainComplex{F}{K}=
+        \CochainComplexOn{
+            \graphOnDomainOp{\Integers}{n}{\FunObj{F}{\CochainAt{K}{n}}}}{
+            \graphOnDomainOp{\Integers}{n}{\FunMor{F}{\CochainAt{K}{n}}{
+                    \CochainAt{K}{\ZSucc{n}}}{\CochainD{K}{n}}}}$.
+\end{definition}
+
+\begin{theorem}[Additive exact functors preserve cochain complexes and cohomology]\label{exact_functor_preserves_cohom}
+    Let $A$ be an abelian category and $B$ be an abelian category.
+    Suppose $F$ is an additive exact functor from $A$ to $B$.
+    Suppose $K$ is a cochain complex in $A$.
+    Let $L=\FunctorCochainComplex{F}{K}$.
+    Then
+    \begin{enumerate}
+        \item $L$ is a cochain complex in $B$
+        \item for every $n\in\Integers$ we have
+            $\CochainAt{L}{n}=\FunObj{F}{\CochainAt{K}{n}}$ and
+            $\CochainD{L}{n}=\FunMor{F}{\CochainAt{K}{n}}{
+                \CochainAt{K}{\ZSucc{n}}}{\CochainD{K}{n}}$
+        \item for all $n,H,Z,k,q$ such that
+               $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$
+                   from $Z$ in $A$
+            we have
+               $\FunMor{F}{Z}{H}{q}$ is a cohomology projection to $\FunObj{F}{H}$
+                   of $L$ at $n$ through $\FunMor{F}{Z}{\CochainAt{K}{n}}{k}$ from
+                   $\FunObj{F}{Z}$ in $B$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $A$ is an additive category and $B$ is an additive category by
+        \obv{abelian_is_additive}.
+    $A$ is a preadditive category and $B$ is a preadditive category by
+        \obv{additive_is_preadditive}.
+    $A$ is a category and $B$ is a category by \obv{preadditive_is_category}.
+    $F$ is a left exact functor from $A$ to $B$ and
+        $F$ is a right exact functor from $A$ to $B$ by \obv{is_exact_functor}.
+    $F$ is an additive functor from $A$ to $B$ by \obv{is_left_exact_functor}.
+    $F$ is a functor from $A$ to $B$ by \obv{is_additive_functor}.
+    $\cochainObj[L]=\graphOnDomainOp{\Integers}{n}{\FunObj{F}{\CochainAt{K}{n}}}$ and
+        $\cochainDiff[L]=\graphOnDomainOp{\Integers}{n}{\FunMor{F}{\CochainAt{K}{n}}{
+            \CochainAt{K}{\ZSucc{n}}}{\CochainD{K}{n}}}$ by
+        \obv{functor_cochain_complex,cochain_complex_on_fields}.
+    For every $n\in\Integers$ we have
+        $\CochainAt{L}{n}=\FunObj{F}{\CochainAt{K}{n}}$ and
+        $\CochainD{L}{n}=\FunMor{F}{\CochainAt{K}{n}}{
+            \CochainAt{K}{\ZSucc{n}}}{\CochainD{K}{n}}$ by
+        \auto{logical_graph_on_domain_apply}.
+    $\cochainObj[L]\in\funs{\Integers}{\catObj[B]}$ by
+        \auto{logical_graph_on_domain_type,cochain_complex_props,
+            functor_obj_mem}.
+    $\cochainDiff[L]$ is a function on $\Integers$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    Show that for every $n\in\Integers$ we have
+        $\CochainD{L}{n}\in
+            \CatHom{B}{\CochainAt{L}{n}}{\CochainAt{L}{\ZSucc{n}}}$ and
+        $\CatComp{B}{\CochainD{L}{\ZSucc{n}}}{\CochainD{L}{n}}=
+            \MorZero{B}{\CochainAt{L}{n}}{\CochainAt{L}{\ZSucc{\ZSucc{n}}}}$.
+    \begin{subproof}
+        Fix $n\in\Integers$.
+        $\ZSucc{n}\in\Integers$ and
+            $\ZSucc{\ZSucc{n}}\in\Integers$ by \obv{z_succ_pred_laws}.
+        $\CochainAt{K}{n},\CochainAt{K}{\ZSucc{n}},
+            \CochainAt{K}{\ZSucc{\ZSucc{n}}}\in\catObj[A]$ and
+            $\CochainD{K}{n}\in
+                \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{K}{\ZSucc{n}}}$ and
+            $\CochainD{K}{\ZSucc{n}}\in
+                \CatHom{A}{\CochainAt{K}{\ZSucc{n}}}{
+                    \CochainAt{K}{\ZSucc{\ZSucc{n}}}}$ and
+            $\CatComp{A}{\CochainD{K}{\ZSucc{n}}}{\CochainD{K}{n}}=
+                \MorZero{A}{\CochainAt{K}{n}}{
+                    \CochainAt{K}{\ZSucc{\ZSucc{n}}}}$ by
+            \obv{cochain_complex_props}.
+        $\CochainD{L}{n}\in
+            \CatHom{B}{\CochainAt{L}{n}}{\CochainAt{L}{\ZSucc{n}}}$ by
+            \auto{functor_mor_mem}.
+        $\CatComp{B}{\CochainD{L}{\ZSucc{n}}}{\CochainD{L}{n}}=
+            \FunMor{F}{\CochainAt{K}{n}}{\CochainAt{K}{\ZSucc{\ZSucc{n}}}}{
+                \CatComp{A}{\CochainD{K}{\ZSucc{n}}}{\CochainD{K}{n}}}=
+            \MorZero{B}{\CochainAt{L}{n}}{\CochainAt{L}{\ZSucc{\ZSucc{n}}}}$ by
+            \auto{functor_map_comp,additive_functor_preserves_zero}.
+    \end{subproof}
+    $L$ is a cochain complex record by
+        \obv{functor_cochain_complex,cochain_complex_on_fields}.
+    $L$ is a cochain complex in $B$ by \auto{is_cochain_complex}.
+    Show that for all $n,H,Z,k,q$ such that
+        $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$ from
+        $Z$ in $A$
+        we have
+            $\FunMor{F}{Z}{H}{q}$ is a cohomology projection to $\FunObj{F}{H}$
+            of $L$ at $n$ through $\FunMor{F}{Z}{\CochainAt{K}{n}}{k}$ from
+            $\FunObj{F}{Z}$ in $B$.
+    \begin{subproof}
+        Fix $n,H,Z,k,q$.
+        Assume $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$
+            from $Z$ in $A$.
+        $n\in\Integers$ and
+            $k$ is a kernel from $Z$ of $\CochainD{K}{n}$ between
+            $\CochainAt{K}{n}$ and $\CochainAt{K}{\ZSucc{n}}$ in $A$ by
+            \obv{is_cohomology_at}.
+        Take $b\in\CatHom{A}{\CochainAt{K}{\ZPred{n}}}{Z}$ such that
+            $\CatComp{A}{k}{b}=\CochainD{K}{\ZPred{n}}$ and
+            $q$ is a cokernel to $H$ of $b$ between $\CochainAt{K}{\ZPred{n}}$
+            and $Z$ in $A$ by \obv{is_cohomology_at}.
+        $\ZPred{n}\in\Integers$ and $\ZSucc{n}\in\Integers$ and
+            $\ZSucc{\ZPred{n}}=n$ by \obv{z_succ_pred_laws}.
+        $Z\in\catObj[A]$ and $k\in\CatHom{A}{Z}{\CochainAt{K}{n}}$ by
+            \obv{is_kernel}.
+        $\CochainAt{K}{\ZPred{n}},\CochainAt{K}{n}\in\catObj[A]$ by
+            \obv{cochain_complex_props}.
+        $\FunMor{F}{Z}{\CochainAt{K}{n}}{k}$ is a kernel from $\FunObj{F}{Z}$
+            of $\CochainD{L}{n}$ between $\CochainAt{L}{n}$ and
+            $\CochainAt{L}{\ZSucc{n}}$ in $B$ by \auto{is_left_exact_functor}.
+        $\FunMor{F}{\CochainAt{K}{\ZPred{n}}}{Z}{b}\in
+            \CatHom{B}{\CochainAt{L}{\ZPred{n}}}{\FunObj{F}{Z}}$ by
+            \auto{functor_mor_mem}.
+        $\CatComp{B}{\FunMor{F}{Z}{\CochainAt{K}{n}}{k}}{
+                \FunMor{F}{\CochainAt{K}{\ZPred{n}}}{Z}{b}}=
+            \FunMor{F}{\CochainAt{K}{\ZPred{n}}}{\CochainAt{K}{n}}{
+                \CatComp{A}{k}{b}}=\CochainD{L}{\ZPred{n}}$ by
+            \auto{functor_map_comp}.
+        $\FunMor{F}{Z}{H}{q}$ is a cokernel to $\FunObj{F}{H}$ of
+            $\FunMor{F}{\CochainAt{K}{\ZPred{n}}}{Z}{b}$ between
+            $\CochainAt{L}{\ZPred{n}}$ and $\FunObj{F}{Z}$ in $B$ by
+            \auto{is_right_exact_functor}.
+        Follows by \auto{is_cohomology_at}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Shift complex, acyclicity, and quasi-isomorphisms}
+
+\begin{definition}[Shift of a cochain complex]\label{cochain_shift}
+    % @doc shifted cochain complex `K[1]` with `(K[1])^n = K^{n+1}` and `d_{K[1]}^n = -d_K^{n+1}`
+    % @render #2[1]
+    % @hide A
+    $\CochainShift{A}{K}=
+        \CochainComplexOn{
+            \graphOnDomainOp{\Integers}{n}{\CochainAt{K}{\ZSucc{n}}}}{
+            \graphOnDomainOp{\Integers}{n}{\MorNeg{A}{\CochainAt{K}{\ZSucc{n}}}{
+                    \CochainAt{K}{\ZSucc{\ZSucc{n}}}}{
+                    \CochainD{K}{\ZSucc{n}}}}}$.
+\end{definition}
+
+\begin{theorem}[Shift complex sign law and cohomology shift]\label{shift_d_sign}
+    Let $A$ be a preadditive category.
+    Suppose $K$ is a cochain complex in $A$.
+    Let $S=\CochainShift{A}{K}$.
+    Then
+    \begin{enumerate}
+        \item $S$ is a cochain complex in $A$
+        \item for every $n\in\Integers$ we have
+            $\CochainAt{S}{n}=\CochainAt{K}{\ZSucc{n}}$ and
+            $\CochainD{S}{n}=
+                \MorNeg{A}{\CochainAt{K}{\ZSucc{n}}}{
+                    \CochainAt{K}{\ZSucc{\ZSucc{n}}}}{
+                    \CochainD{K}{\ZSucc{n}}}$
+        \item for all $n,H,Z,k,q$ such that
+               $q$ is a cohomology projection to $H$ of $K$ at $\ZSucc{n}$ through
+                   $k$ from $Z$ in $A$ and $n\in\Integers$
+            we have
+               $q$ is a cohomology projection to $H$ of $S$ at $n$ through $k$
+                   from $Z$ in $A$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $A$ is a category by \obv{preadditive_is_category}.
+    $\cochainObj[S]=\graphOnDomainOp{\Integers}{n}{\CochainAt{K}{\ZSucc{n}}}$ and
+        $\cochainDiff[S]=\graphOnDomainOp{\Integers}{n}{\MorNeg{A}{\CochainAt{K}{\ZSucc{n}}}{
+            \CochainAt{K}{\ZSucc{\ZSucc{n}}}}{\CochainD{K}{\ZSucc{n}}}}$ by
+        \obv{cochain_shift,cochain_complex_on_fields}.
+    For every $n\in\Integers$ we have
+        $\CochainAt{S}{n}=\CochainAt{K}{\ZSucc{n}}$ and
+        $\CochainD{S}{n}=\MorNeg{A}{\CochainAt{K}{\ZSucc{n}}}{
+            \CochainAt{K}{\ZSucc{\ZSucc{n}}}}{\CochainD{K}{\ZSucc{n}}}$ by
+        \auto{logical_graph_on_domain_apply}.
+    $\cochainObj[S]\in\funs{\Integers}{\catObj[A]}$ by
+        \auto{logical_graph_on_domain_type,z_succ_pred_laws,
+            cochain_complex_props}.
+    $\cochainDiff[S]$ is a function on $\Integers$ by
+        \auto{logical_graph_on_domain_function,funs_is_function,funs}.
+    Show that for every $n\in\Integers$ we have
+        $\CochainD{S}{n}\in
+            \CatHom{A}{\CochainAt{S}{n}}{\CochainAt{S}{\ZSucc{n}}}$ and
+        $\CatComp{A}{\CochainD{S}{\ZSucc{n}}}{\CochainD{S}{n}}=
+            \MorZero{A}{\CochainAt{S}{n}}{\CochainAt{S}{\ZSucc{\ZSucc{n}}}}$.
+    \begin{subproof}
+        Fix $n\in\Integers$.
+        Let $m=\ZSucc{n}$.
+        $m\in\Integers$ and $\ZSucc{m}\in\Integers$ and
+            $\ZSucc{\ZSucc{m}}\in\Integers$ by \obv{z_succ_pred_laws}.
+        $\CochainAt{K}{m},\CochainAt{K}{\ZSucc{m}},
+            \CochainAt{K}{\ZSucc{\ZSucc{m}}}\in\catObj[A]$ and
+            $\CochainD{K}{m}\in
+                \CatHom{A}{\CochainAt{K}{m}}{\CochainAt{K}{\ZSucc{m}}}$ and
+            $\CochainD{K}{\ZSucc{m}}\in
+                \CatHom{A}{\CochainAt{K}{\ZSucc{m}}}{
+                    \CochainAt{K}{\ZSucc{\ZSucc{m}}}}$ and
+            $\CatComp{A}{\CochainD{K}{\ZSucc{m}}}{\CochainD{K}{m}}=
+                \MorZero{A}{\CochainAt{K}{m}}{\CochainAt{K}{\ZSucc{\ZSucc{m}}}}$
+            by \obv{cochain_complex_props}.
+        $\CochainD{S}{n}\in
+            \CatHom{A}{\CochainAt{K}{m}}{\CochainAt{K}{\ZSucc{m}}}$ and
+            $\CochainD{S}{m}\in
+            \CatHom{A}{\CochainAt{K}{\ZSucc{m}}}{
+                \CochainAt{K}{\ZSucc{\ZSucc{m}}}}$ by \obv{mor_group_mem}.
+        $\MorNeg{A}{\CochainAt{K}{m}}{\CochainAt{K}{\ZSucc{\ZSucc{m}}}}{
+                \MorZero{A}{\CochainAt{K}{m}}{
+                    \CochainAt{K}{\ZSucc{\ZSucc{m}}}}}=
+            \MorZero{A}{\CochainAt{K}{m}}{\CochainAt{K}{\ZSucc{\ZSucc{m}}}}$ by
+            \auto{hom_group_is_comm_group,commutative_group_is_group,
+                group_inverse_neutral,mor_neg,mor_zero}.
+        \begin{align*}
+            \CatComp{A}{\CochainD{S}{m}}{\CochainD{S}{n}}
+                &= \MorNeg{A}{\CochainAt{K}{m}}{\CochainAt{K}{\ZSucc{\ZSucc{m}}}}{
+                    \CatComp{A}{\CochainD{K}{\ZSucc{m}}}{\CochainD{S}{n}}}
+                    \explanation{by \obv{cat_comp_neg}}
+                \\
+                &= \MorNeg{A}{\CochainAt{K}{m}}{\CochainAt{K}{\ZSucc{\ZSucc{m}}}}{
+                    \MorNeg{A}{\CochainAt{K}{m}}{
+                        \CochainAt{K}{\ZSucc{\ZSucc{m}}}}{
+                        \CatComp{A}{\CochainD{K}{\ZSucc{m}}}{\CochainD{K}{m}}}}
+                    \explanation{by \obv{cat_comp_neg}}
+                \\
+                &= \MorZero{A}{\CochainAt{K}{m}}{\CochainAt{K}{\ZSucc{\ZSucc{m}}}}
+        \end{align*}
+        Follows by \auto.
+    \end{subproof}
+    $S$ is a cochain complex record by
+        \obv{cochain_shift,cochain_complex_on_fields}.
+    $S$ is a cochain complex in $A$ by \auto{is_cochain_complex}.
+    Show that for all $n,H,Z,k,q$ such that
+        $q$ is a cohomology projection to $H$ of $K$ at $\ZSucc{n}$ through $k$
+        from $Z$ in $A$ and $n\in\Integers$
+        we have
+            $q$ is a cohomology projection to $H$ of $S$ at $n$ through $k$
+            from $Z$ in $A$.
+    \begin{subproof}
+        Fix $n,H,Z,k,q$.
+        Assume $q$ is a cohomology projection to $H$ of $K$ at $\ZSucc{n}$
+            through $k$ from $Z$ in $A$ and $n\in\Integers$.
+        Let $m=\ZSucc{n}$.
+        $m\in\Integers$ and $\ZPred{n}\in\Integers$ and
+            $\ZPred{m}=n$ and $\ZSucc{\ZPred{n}}=n$ and
+            $\ZSucc{m}\in\Integers$ by \obv{z_succ_pred_laws}.
+        $k$ is a kernel from $Z$ of $\CochainD{K}{m}$ between $\CochainAt{K}{m}$
+            and $\CochainAt{K}{\ZSucc{m}}$ in $A$ by \obv{is_cohomology_at}.
+        Take $b\in\CatHom{A}{\CochainAt{K}{n}}{Z}$ such that
+            $\CatComp{A}{k}{b}=\CochainD{K}{n}$ and
+            $q$ is a cokernel to $H$ of $b$ between $\CochainAt{K}{n}$ and $Z$
+            in $A$ by \auto{is_cohomology_at}.
+        $Z,H\in\catObj[A]$ and $k\in\CatHom{A}{Z}{\CochainAt{K}{m}}$ and
+            $q\in\CatHom{A}{Z}{H}$ and
+            $\CatComp{A}{\CochainD{K}{m}}{k}=
+                \MorZero{A}{Z}{\CochainAt{K}{\ZSucc{m}}}$ and
+            $\CatComp{A}{q}{b}=\MorZero{A}{\CochainAt{K}{n}}{H}$ by
+            \obv{is_kernel,is_cokernel}.
+        $\CochainAt{K}{n},\CochainAt{K}{m},\CochainAt{K}{\ZSucc{m}}\in\catObj[A]$
+            and $\CochainD{K}{n}\in
+                \CatHom{A}{\CochainAt{K}{n}}{\CochainAt{K}{m}}$ and
+            $\CochainD{K}{m}\in
+                \CatHom{A}{\CochainAt{K}{m}}{\CochainAt{K}{\ZSucc{m}}}$ by
+            \obv{cochain_complex_props}.
+        Show that $k$ is a kernel from $Z$ of $\CochainD{S}{n}$ between
+            $\CochainAt{S}{n}$ and $\CochainAt{S}{\ZSucc{n}}$ in $A$.
+        \begin{subproof}
+            $\MorNeg{A}{Z}{\CochainAt{K}{\ZSucc{m}}}{
+                    \MorZero{A}{Z}{\CochainAt{K}{\ZSucc{m}}}}=
+                \MorZero{A}{Z}{\CochainAt{K}{\ZSucc{m}}}$ by
+                \auto{hom_group_is_comm_group,commutative_group_is_group,
+                    group_inverse_neutral,mor_neg,mor_zero}.
+            $\CatComp{A}{\CochainD{S}{n}}{k}=
+                \MorNeg{A}{Z}{\CochainAt{K}{\ZSucc{m}}}{
+                    \CatComp{A}{\CochainD{K}{m}}{k}}=
+                \MorZero{A}{Z}{\CochainAt{K}{\ZSucc{m}}}$ by \obv{cat_comp_neg}.
+            Show that for every $W\in\catObj[A]$ we have
+                for every $h\in\CatHom{A}{W}{\CochainAt{K}{m}}$ such that
+                    $\CatComp{A}{\CochainD{S}{n}}{h}=
+                        \MorZero{A}{W}{\CochainAt{K}{\ZSucc{m}}}$
+                we have
+                    (there exists $u\in\CatHom{A}{W}{Z}$ such that
+                        $\CatComp{A}{k}{u}=h$) and
+                    (for all $u_1,u_2\in\CatHom{A}{W}{Z}$ such that
+                        $\CatComp{A}{k}{u_1}=h$ and $\CatComp{A}{k}{u_2}=h$
+                        we have $u_1=u_2$).
+            \begin{subproof}
+                Fix $W\in\catObj[A]$ and $h\in\CatHom{A}{W}{\CochainAt{K}{m}}$.
+                Assume $\CatComp{A}{\CochainD{S}{n}}{h}=
+                    \MorZero{A}{W}{\CochainAt{K}{\ZSucc{m}}}$.
+                $\MorNeg{A}{W}{\CochainAt{K}{\ZSucc{m}}}{
+                        \CatComp{A}{\CochainD{K}{m}}{h}}=
+                    \MorZero{A}{W}{\CochainAt{K}{\ZSucc{m}}}$ by
+                    \obv{cat_comp_neg}.
+                $\CatComp{A}{\CochainD{K}{m}}{h}\in
+                    \CatHom{A}{W}{\CochainAt{K}{\ZSucc{m}}}$ by
+                    \obv{cat_comp_mem}.
+                $\CatComp{A}{\CochainD{K}{m}}{h}=
+                    \MorAdd{A}{W}{\CochainAt{K}{\ZSucc{m}}}{
+                        \CatComp{A}{\CochainD{K}{m}}{h}}{
+                        \MorNeg{A}{W}{\CochainAt{K}{\ZSucc{m}}}{
+                            \CatComp{A}{\CochainD{K}{m}}{h}}}=
+                    \MorZero{A}{W}{\CochainAt{K}{\ZSucc{m}}}$ by
+                    \auto{mor_add_laws}.
+                Follows by \auto{is_kernel}.
+            \end{subproof}
+            Follows by \auto{is_kernel}.
+        \end{subproof}
+        Let $b'=\MorNeg{A}{\CochainAt{K}{n}}{Z}{b}$.
+        $b'\in\CatHom{A}{\CochainAt{S}{\ZPred{n}}}{Z}$ by
+            \auto{mor_group_mem}.
+        $\CatComp{A}{k}{b'}=\MorNeg{A}{\CochainAt{K}{n}}{\CochainAt{K}{m}}{
+            \CatComp{A}{k}{b}}=\CochainD{S}{\ZPred{n}}$ by
+            \auto{cat_comp_neg}.
+        Show that $q$ is a cokernel to $H$ of $b'$ between
+            $\CochainAt{S}{\ZPred{n}}$ and $Z$ in $A$.
+        \begin{subproof}
+            $\MorNeg{A}{\CochainAt{K}{n}}{H}{
+                    \MorZero{A}{\CochainAt{K}{n}}{H}}=
+                \MorZero{A}{\CochainAt{K}{n}}{H}$ by
+                \auto{hom_group_is_comm_group,commutative_group_is_group,
+                    group_inverse_neutral,mor_neg,mor_zero}.
+            $\CatComp{A}{q}{b'}=\MorNeg{A}{\CochainAt{K}{n}}{H}{
+                \CatComp{A}{q}{b}}=\MorZero{A}{\CochainAt{K}{n}}{H}$ by
+                \obv{cat_comp_neg}.
+            Show that for every $W\in\catObj[A]$ we have
+                for every $h\in\CatHom{A}{Z}{W}$ such that
+                    $\CatComp{A}{h}{b'}=\MorZero{A}{\CochainAt{K}{n}}{W}$
+                we have
+                    (there exists $u\in\CatHom{A}{H}{W}$ such that
+                        $\CatComp{A}{u}{q}=h$) and
+                    (for all $u_1,u_2\in\CatHom{A}{H}{W}$ such that
+                        $\CatComp{A}{u_1}{q}=h$ and $\CatComp{A}{u_2}{q}=h$
+                        we have $u_1=u_2$).
+            \begin{subproof}
+                Fix $W\in\catObj[A]$ and $h\in\CatHom{A}{Z}{W}$.
+                Assume $\CatComp{A}{h}{b'}=\MorZero{A}{\CochainAt{K}{n}}{W}$.
+                $\MorNeg{A}{\CochainAt{K}{n}}{W}{\CatComp{A}{h}{b}}=
+                    \MorZero{A}{\CochainAt{K}{n}}{W}$ by \obv{cat_comp_neg}.
+                $\CatComp{A}{h}{b}\in\CatHom{A}{\CochainAt{K}{n}}{W}$ by
+                    \obv{cat_comp_mem}.
+                $\CatComp{A}{h}{b}=\MorAdd{A}{\CochainAt{K}{n}}{W}{
+                    \CatComp{A}{h}{b}}{\MorNeg{A}{\CochainAt{K}{n}}{W}{
+                        \CatComp{A}{h}{b}}}=\MorZero{A}{\CochainAt{K}{n}}{W}$
+                    by \auto{mor_add_laws}.
+                Follows by \auto{is_cokernel}.
+            \end{subproof}
+            Follows by \auto{is_cokernel}.
+        \end{subproof}
+        Follows by \auto{is_cohomology_at}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{Acyclic complexes and quasi-isomorphisms}
+
+Kernels and cokernels need not exist in a preadditive category. We
+therefore require a cohomology presentation in every degree before
+testing the objects or the induced maps. In an abelian category the
+existence theorem supplies these presentations automatically.
+
+\begin{definition}[Existence of cohomology in all degrees]\label{has_cohomology}
+    % @doc cochain complex admitting a cohomology presentation in every integer degree
+    Let $A$ be a preadditive category.
+    $K$ has cohomology in $A$ iff
+        $K$ is a cochain complex in $A$ and
+        for every $n\in\Integers$ there exist $H,Z,k,q$ such that
+            $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$
+                from $Z$ in $A$.
+\end{definition}
+
+\begin{proposition}[Cohomology in an abelian category]\label{abelian_complex_has_cohomology}
+    Let $A$ be an abelian category.
+    Suppose $K$ is a cochain complex in $A$.
+    Then $K$ has cohomology in $A$.
+\end{proposition}
+\begin{proof}
+    $A$ is a preadditive category by \obv{abelian_is_additive,additive_is_preadditive}.
+    For every $n\in\Integers$ there exist $H,Z,k,q$ such that
+        $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$
+            from $Z$ in $A$ by \obv{cohomology_exists}.
+    Follows by \obv{has_cohomology}.
+\end{proof}
+
+\begin{definition}[Acyclic cochain complex]\label{is_acyclic_complex}
+    % @doc cochain complex whose cohomology exists and is zero in every degree
+    Let $A$ be a preadditive category.
+    $K$ is an acyclic cochain complex in $A$ iff
+        $K$ has cohomology in $A$ and
+        for every $n\in\Integers$ we have
+        for all $H,Z,k,q$ such that
+            $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$
+                from $Z$ in $A$
+        we have $H$ is a zero object in $A$.
+\end{definition}
+
+\begin{proposition}[Acyclic complexes have zero cohomology]\label{acyclic_cohomology_exists}
+    Let $A$ be a preadditive category.
+    Suppose $K$ is an acyclic cochain complex in $A$.
+    Let $n\in\Integers$.
+    Then there exist $H,Z,k,q$ such that
+        $q$ is a cohomology projection to $H$ of $K$ at $n$ through $k$
+            from $Z$ in $A$ and $H$ is a zero object in $A$.
+\end{proposition}
+\begin{proof}
+    $K$ has cohomology in $A$ by \obv{is_acyclic_complex}.
+    Take $H,Z,k,q$ such that $q$ is a cohomology projection to $H$ of $K$
+        at $n$ through $k$ from $Z$ in $A$ by \obv{has_cohomology}.
+    $H$ is a zero object in $A$ by \obv{is_acyclic_complex}.
+    Follows by \auto.
+\end{proof}
+
+For any two such presentations, \ref{cohomology_induced_map} supplies
+the morphism on cycles and the induced morphism on cohomology. We
+require the latter to be an isomorphism for every choice of presentations.
+
+\begin{definition}[Quasi-isomorphism]\label{is_quasi_iso}
+    % @doc cochain map between complexes with cohomology in all degrees inducing an isomorphism in each degree
+    Let $A$ be a preadditive category.
+    $f$ is a quasi-isomorphism from $K$ to $L$ in $A$ iff
+    \begin{itemize}
+        \item $f$ is a cochain map from $K$ to $L$ in $A$
+        \item $K$ has cohomology in $A$ and $L$ has cohomology in $A$
+        \item for every $n\in\Integers$ we have
+            for all $H_K,Z_K,k_K,q_K$ such that
+                $q_K$ is a cohomology projection to $H_K$ of $K$ at $n$ through
+                    $k_K$ from $Z_K$ in $A$
+            we have
+            for all $H_L,Z_L,k_L,q_L$ such that
+                $q_L$ is a cohomology projection to $H_L$ of $L$ at $n$ through
+                    $k_L$ from $Z_L$ in $A$
+            we have
+            for all $f_Z,h$ such that
+                $f_Z\in\CatHom{A}{Z_K}{Z_L}$ and $h\in\CatHom{A}{H_K}{H_L}$ and
+                $\CatComp{A}{k_L}{f_Z}=\CatComp{A}{\apply{f}{n}}{k_K}$ and
+                $\CatComp{A}{h}{q_K}=\CatComp{A}{q_L}{f_Z}$
+            we have $h$ is an isomorphism from $H_K$ to $H_L$ in $A$
+    \end{itemize}.
+\end{definition}
+
+\begin{proposition}[Cohomology of both complexes]\label{quasi_iso_has_cohomology}
+    Let $A$ be a preadditive category.
+    Suppose $f$ is a quasi-isomorphism from $K$ to $L$ in $A$.
+    Then $K$ has cohomology in $A$ and $L$ has cohomology in $A$.
+\end{proposition}
+\begin{proof}
+    Follows by \obv{is_quasi_iso}.
+\end{proof}
+
+\begin{lemma}[Composition of induced cohomology morphisms]\label{cohomology_induced_comp}
+    Let $A$ be a preadditive category.
+    Suppose $f$ is a cochain map from $K$ to $L$ in $A$ and
+        $g$ is a cochain map from $L$ to $M$ in $A$.
+    Let $p=\CochainComp{A}{g}{f}$.
+    Let $n\in\Integers$.
+    Suppose $q_K$ is a cohomology projection to $H_K$ of $K$ at $n$ through
+        $k_K$ from $Z_K$ in $A$.
+    Suppose $q_L$ is a cohomology projection to $H_L$ of $L$ at $n$ through
+        $k_L$ from $Z_L$ in $A$.
+    Suppose $q_M$ is a cohomology projection to $H_M$ of $M$ at $n$ through
+        $k_M$ from $Z_M$ in $A$.
+    Let $f_Z\in\CatHom{A}{Z_K}{Z_L}$ and $g_Z\in\CatHom{A}{Z_L}{Z_M}$.
+    Let $p_Z\in\CatHom{A}{Z_K}{Z_M}$ and $h_f\in\CatHom{A}{H_K}{H_L}$.
+    Let $h_g\in\CatHom{A}{H_L}{H_M}$ and $h_p\in\CatHom{A}{H_K}{H_M}$.
+    Suppose $\CatComp{A}{k_L}{f_Z}=\CatComp{A}{\apply{f}{n}}{k_K}$ and
+        $\CatComp{A}{h_f}{q_K}=\CatComp{A}{q_L}{f_Z}$.
+    Suppose $\CatComp{A}{k_M}{g_Z}=\CatComp{A}{\apply{g}{n}}{k_L}$ and
+        $\CatComp{A}{h_g}{q_L}=\CatComp{A}{q_M}{g_Z}$.
+    Suppose $\CatComp{A}{k_M}{p_Z}=\CatComp{A}{\apply{p}{n}}{k_K}$ and
+        $\CatComp{A}{h_p}{q_K}=\CatComp{A}{q_M}{p_Z}$.
+    Then $h_p=\CatComp{A}{h_g}{h_f}$.
+\end{lemma}
+\begin{proof}
+    $A$ is a category by \obv{preadditive_is_category}.
+    $K$ is a cochain complex in $A$ and $L$ is a cochain complex in $A$ and
+        $M$ is a cochain complex in $A$ by \obv{is_cochain_map}.
+    $\apply{p}{n}=\CatComp{A}{\apply{g}{n}}{\apply{f}{n}}$ by
+        \obv{cochain_map_id_comp}.
+    $k_K$ is a kernel from $Z_K$ of $\CochainD{K}{n}$ between
+        $\CochainAt{K}{n}$ and $\CochainAt{K}{\ZSucc{n}}$ in $A$ and
+        $k_L$ is a kernel from $Z_L$ of $\CochainD{L}{n}$ between
+        $\CochainAt{L}{n}$ and $\CochainAt{L}{\ZSucc{n}}$ in $A$ and
+        $k_M$ is a kernel from $Z_M$ of $\CochainD{M}{n}$ between
+        $\CochainAt{M}{n}$ and $\CochainAt{M}{\ZSucc{n}}$ in $A$ by
+        \obv{is_cohomology_at}.
+    Take $b_K\in\CatHom{A}{\CochainAt{K}{\ZPred{n}}}{Z_K}$ such that
+        $q_K$ is a cokernel to $H_K$ of $b_K$ between
+        $\CochainAt{K}{\ZPred{n}}$ and $Z_K$ in $A$ by
+        \obv{is_cohomology_at}.
+    Take $b_L\in\CatHom{A}{\CochainAt{L}{\ZPred{n}}}{Z_L}$ such that
+        $q_L$ is a cokernel to $H_L$ of $b_L$ between
+        $\CochainAt{L}{\ZPred{n}}$ and $Z_L$ in $A$ by
+        \obv{is_cohomology_at}.
+    Take $b_M\in\CatHom{A}{\CochainAt{M}{\ZPred{n}}}{Z_M}$ such that
+        $q_M$ is a cokernel to $H_M$ of $b_M$ between
+        $\CochainAt{M}{\ZPred{n}}$ and $Z_M$ in $A$ by
+        \obv{is_cohomology_at}.
+    $Z_K,Z_L,Z_M,H_K,H_L,H_M\in\catObj[A]$ and
+        $k_K\in\CatHom{A}{Z_K}{\CochainAt{K}{n}}$ and
+        $k_L\in\CatHom{A}{Z_L}{\CochainAt{L}{n}}$ and
+        $k_M\in\CatHom{A}{Z_M}{\CochainAt{M}{n}}$ and
+        $q_K\in\CatHom{A}{Z_K}{H_K}$ and
+        $q_L\in\CatHom{A}{Z_L}{H_L}$ and
+        $q_M\in\CatHom{A}{Z_M}{H_M}$ by \obv{is_kernel,is_cokernel}.
+    $k_M$ is a monomorphism from $Z_M$ to $\CochainAt{M}{n}$ in $A$ and
+        $q_K$ is an epimorphism from $Z_K$ to $H_K$ in $A$ by
+        \obv{kernel_is_mono,cokernel_is_epi}.
+    $\CochainAt{K}{n},\CochainAt{L}{n},\CochainAt{M}{n}\in\catObj[A]$ and
+        $\apply{f}{n}\in\CatHom{A}{\CochainAt{K}{n}}{\CochainAt{L}{n}}$ and
+        $\apply{g}{n}\in\CatHom{A}{\CochainAt{L}{n}}{\CochainAt{M}{n}}$ by
+        \obv{cochain_complex_props,is_cochain_map}.
+    $\CatComp{A}{g_Z}{f_Z}\in\CatHom{A}{Z_K}{Z_M}$ and
+        $\CatComp{A}{h_g}{h_f}\in\CatHom{A}{H_K}{H_M}$ by \obv{cat_comp_mem}.
+    \begin{align*}
+        \CatComp{A}{k_M}{\CatComp{A}{g_Z}{f_Z}}
+            &= \CatComp{A}{\CatComp{A}{k_M}{g_Z}}{f_Z}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{\apply{g}{n}}{k_L}}{f_Z}
+            \\
+            &= \CatComp{A}{\apply{g}{n}}{\CatComp{A}{k_L}{f_Z}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{\apply{g}{n}}{\CatComp{A}{\apply{f}{n}}{k_K}}
+            \\
+            &= \CatComp{A}{\apply{p}{n}}{k_K}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{k_M}{p_Z}
+    \end{align*}
+    $\CatComp{A}{g_Z}{f_Z}=p_Z$ by \obv{cat_is_mono}.
+    \begin{align*}
+        \CatComp{A}{\CatComp{A}{h_g}{h_f}}{q_K}
+            &= \CatComp{A}{h_g}{\CatComp{A}{h_f}{q_K}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{h_g}{\CatComp{A}{q_L}{f_Z}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{h_g}{q_L}}{f_Z}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{\CatComp{A}{q_M}{g_Z}}{f_Z}
+            \\
+            &= \CatComp{A}{q_M}{\CatComp{A}{g_Z}{f_Z}}
+                \explanation{by \auto{cat_comp_assoc}}
+            \\
+            &= \CatComp{A}{q_M}{p_Z}
+            \\
+            &= \CatComp{A}{h_p}{q_K}
+    \end{align*}
+    Follows by \obv{cat_is_epi}.
+\end{proof}
+
+\begin{theorem}[Two-of-three property for quasi-isomorphisms]\label{qis_two_of_three}
+    Let $A$ be an abelian category.
+    Suppose $f$ is a cochain map from $K$ to $L$ in $A$ and
+        $g$ is a cochain map from $L$ to $M$ in $A$.
+    Let $p=\CochainComp{A}{g}{f}$.
+    Then
+    \begin{enumerate}
+        \item if $f$ is a quasi-isomorphism from $K$ to $L$ in $A$ and
+            $g$ is a quasi-isomorphism from $L$ to $M$ in $A$,
+            then $p$ is a quasi-isomorphism from $K$ to $M$ in $A$
+        \item if $f$ is a quasi-isomorphism from $K$ to $L$ in $A$ and
+            $p$ is a quasi-isomorphism from $K$ to $M$ in $A$,
+            then $g$ is a quasi-isomorphism from $L$ to $M$ in $A$
+        \item if $g$ is a quasi-isomorphism from $L$ to $M$ in $A$ and
+            $p$ is a quasi-isomorphism from $K$ to $M$ in $A$,
+            then $f$ is a quasi-isomorphism from $K$ to $L$ in $A$
+    \end{enumerate}.
+\end{theorem}
+\begin{proof}
+    $A$ is an additive category by \obv{abelian_is_additive}.
+    $A$ is a preadditive category by \obv{additive_is_preadditive}.
+    $A$ is a category by \obv{preadditive_is_category}.
+    $K$ is a cochain complex in $A$ and $L$ is a cochain complex in $A$ and
+        $M$ is a cochain complex in $A$ by \obv{is_cochain_map}.
+    $p$ is a cochain map from $K$ to $M$ in $A$ by \obv{cochain_map_id_comp}.
+    $K$ has cohomology in $A$ and $L$ has cohomology in $A$ and
+        $M$ has cohomology in $A$ by \obv{abelian_complex_has_cohomology}.
+    Show that if $f$ is a quasi-isomorphism from $K$ to $L$ in $A$ and
+        $g$ is a quasi-isomorphism from $L$ to $M$ in $A$, then
+        $p$ is a quasi-isomorphism from $K$ to $M$ in $A$.
+    \begin{subproof}
+        Assume $f$ is a quasi-isomorphism from $K$ to $L$ in $A$ and
+            $g$ is a quasi-isomorphism from $L$ to $M$ in $A$.
+        Show that for every $n\in\Integers$ we have
+            for all $H_K,Z_K,k_K,q_K$ such that
+                $q_K$ is a cohomology projection to $H_K$ of $K$ at $n$ through
+                    $k_K$ from $Z_K$ in $A$
+            we have
+            for all $H_M,Z_M,k_M,q_M$ such that
+                $q_M$ is a cohomology projection to $H_M$ of $M$ at $n$ through
+                    $k_M$ from $Z_M$ in $A$
+            we have
+            for all $p_Z,h_p$ such that
+                $p_Z\in\CatHom{A}{Z_K}{Z_M}$ and
+                $h_p\in\CatHom{A}{H_K}{H_M}$ and
+                $\CatComp{A}{k_M}{p_Z}=\CatComp{A}{\apply{p}{n}}{k_K}$ and
+                $\CatComp{A}{h_p}{q_K}=\CatComp{A}{q_M}{p_Z}$
+            we have $h_p$ is an isomorphism from $H_K$ to $H_M$ in $A$.
+        \begin{subproof}
+            Fix $n\in\Integers$.
+            Fix $H_K,Z_K,k_K,q_K$.
+            Assume $q_K$ is a cohomology projection to $H_K$ of $K$ at $n$
+                through $k_K$ from $Z_K$ in $A$.
+            Fix $H_M,Z_M,k_M,q_M$.
+            Assume $q_M$ is a cohomology projection to $H_M$ of $M$ at $n$
+                through $k_M$ from $Z_M$ in $A$.
+            Fix $p_Z,h_p$.
+            Assume $p_Z\in\CatHom{A}{Z_K}{Z_M}$ and
+                $h_p\in\CatHom{A}{H_K}{H_M}$ and
+                $\CatComp{A}{k_M}{p_Z}=\CatComp{A}{\apply{p}{n}}{k_K}$ and
+                $\CatComp{A}{h_p}{q_K}=\CatComp{A}{q_M}{p_Z}$.
+            Take $H_L,Z_L,k_L,q_L$ such that
+                $q_L$ is a cohomology projection to $H_L$ of $L$ at $n$ through
+                $k_L$ from $Z_L$ in $A$ by \obv{cohomology_exists}.
+            Take $f_Z,h_f$ such that
+                $f_Z\in\CatHom{A}{Z_K}{Z_L}$ and
+                $h_f\in\CatHom{A}{H_K}{H_L}$ and
+                $\CatComp{A}{k_L}{f_Z}=\CatComp{A}{\apply{f}{n}}{k_K}$ and
+                $\CatComp{A}{h_f}{q_K}=\CatComp{A}{q_L}{f_Z}$ by
+                \obv{cohomology_induced_map}.
+            Take $g_Z,h_g$ such that
+                $g_Z\in\CatHom{A}{Z_L}{Z_M}$ and
+                $h_g\in\CatHom{A}{H_L}{H_M}$ and
+                $\CatComp{A}{k_M}{g_Z}=\CatComp{A}{\apply{g}{n}}{k_L}$ and
+                $\CatComp{A}{h_g}{q_L}=\CatComp{A}{q_M}{g_Z}$ by
+                \obv{cohomology_induced_map}.
+            $h_f$ is an isomorphism from $H_K$ to $H_L$ in $A$ and
+                $h_g$ is an isomorphism from $H_L$ to $H_M$ in $A$ by
+                \obv{is_quasi_iso}.
+            $h_p=\CatComp{A}{h_g}{h_f}$ by \obv{cohomology_induced_comp}.
+            Follows by \obv{cat_iso_comp}.
+        \end{subproof}
+        Follows by \auto{is_quasi_iso}.
+    \end{subproof}
+    Show that if $f$ is a quasi-isomorphism from $K$ to $L$ in $A$ and
+        $p$ is a quasi-isomorphism from $K$ to $M$ in $A$, then
+        $g$ is a quasi-isomorphism from $L$ to $M$ in $A$.
+    \begin{subproof}
+        Assume $f$ is a quasi-isomorphism from $K$ to $L$ in $A$ and
+            $p$ is a quasi-isomorphism from $K$ to $M$ in $A$.
+        Show that for every $n\in\Integers$ we have
+            for all $H_L,Z_L,k_L,q_L$ such that
+                $q_L$ is a cohomology projection to $H_L$ of $L$ at $n$ through
+                    $k_L$ from $Z_L$ in $A$
+            we have
+            for all $H_M,Z_M,k_M,q_M$ such that
+                $q_M$ is a cohomology projection to $H_M$ of $M$ at $n$ through
+                    $k_M$ from $Z_M$ in $A$
+            we have
+            for all $g_Z,h_g$ such that
+                $g_Z\in\CatHom{A}{Z_L}{Z_M}$ and
+                $h_g\in\CatHom{A}{H_L}{H_M}$ and
+                $\CatComp{A}{k_M}{g_Z}=\CatComp{A}{\apply{g}{n}}{k_L}$ and
+                $\CatComp{A}{h_g}{q_L}=\CatComp{A}{q_M}{g_Z}$
+            we have $h_g$ is an isomorphism from $H_L$ to $H_M$ in $A$.
+        \begin{subproof}
+            Fix $n\in\Integers$.
+            Fix $H_L,Z_L,k_L,q_L$.
+            Assume $q_L$ is a cohomology projection to $H_L$ of $L$ at $n$
+                through $k_L$ from $Z_L$ in $A$.
+            Fix $H_M,Z_M,k_M,q_M$.
+            Assume $q_M$ is a cohomology projection to $H_M$ of $M$ at $n$
+                through $k_M$ from $Z_M$ in $A$.
+            Fix $g_Z,h_g$.
+            Assume $g_Z\in\CatHom{A}{Z_L}{Z_M}$ and
+                $h_g\in\CatHom{A}{H_L}{H_M}$ and
+                $\CatComp{A}{k_M}{g_Z}=\CatComp{A}{\apply{g}{n}}{k_L}$ and
+                $\CatComp{A}{h_g}{q_L}=\CatComp{A}{q_M}{g_Z}$.
+            Take $H_K,Z_K,k_K,q_K$ such that
+                $q_K$ is a cohomology projection to $H_K$ of $K$ at $n$ through
+                $k_K$ from $Z_K$ in $A$ by \obv{cohomology_exists}.
+            Take $f_Z,h_f$ such that
+                $f_Z\in\CatHom{A}{Z_K}{Z_L}$ and
+                $h_f\in\CatHom{A}{H_K}{H_L}$ and
+                $\CatComp{A}{k_L}{f_Z}=\CatComp{A}{\apply{f}{n}}{k_K}$ and
+                $\CatComp{A}{h_f}{q_K}=\CatComp{A}{q_L}{f_Z}$ by
+                \obv{cohomology_induced_map}.
+            Take $p_Z,h_p$ such that
+                $p_Z\in\CatHom{A}{Z_K}{Z_M}$ and
+                $h_p\in\CatHom{A}{H_K}{H_M}$ and
+                $\CatComp{A}{k_M}{p_Z}=\CatComp{A}{\apply{p}{n}}{k_K}$ and
+                $\CatComp{A}{h_p}{q_K}=\CatComp{A}{q_M}{p_Z}$ by
+                \obv{cohomology_induced_map}.
+            $h_f$ is an isomorphism from $H_K$ to $H_L$ in $A$ and
+                $h_p$ is an isomorphism from $H_K$ to $H_M$ in $A$ by
+                \obv{is_quasi_iso}.
+            $h_p=\CatComp{A}{h_g}{h_f}$ by \obv{cohomology_induced_comp}.
+            Take $f'$ such that
+                $f'$ is a categorical inverse of $h_f$ from $H_K$ to $H_L$ in
+                $A$ by \obv{cat_is_iso}.
+            $H_K,H_L,H_M\in\catObj[A]$ and $f'\in\CatHom{A}{H_L}{H_K}$ and
+                $\CatComp{A}{h_f}{f'}=\CatId{A}{H_L}$ and
+                $\CatComp{A}{f'}{h_f}=\CatId{A}{H_K}$ by \obv{cat_is_inverse}.
+            $f'$ is an isomorphism from $H_L$ to $H_K$ in $A$ by
+                \auto{cat_is_inverse,cat_is_iso}.
+            $h_g=\CatComp{A}{h_g}{\CatId{A}{H_L}}=
+                \CatComp{A}{h_g}{\CatComp{A}{h_f}{f'}}=
+                \CatComp{A}{h_p}{f'}$ by \auto{cat_comp_id,cat_comp_assoc}.
+            Follows by \obv{cat_iso_comp}.
+        \end{subproof}
+        Follows by \auto{is_quasi_iso}.
+    \end{subproof}
+    Show that if $g$ is a quasi-isomorphism from $L$ to $M$ in $A$ and
+        $p$ is a quasi-isomorphism from $K$ to $M$ in $A$, then
+        $f$ is a quasi-isomorphism from $K$ to $L$ in $A$.
+    \begin{subproof}
+        Assume $g$ is a quasi-isomorphism from $L$ to $M$ in $A$ and
+            $p$ is a quasi-isomorphism from $K$ to $M$ in $A$.
+        Show that for every $n\in\Integers$ we have
+            for all $H_K,Z_K,k_K,q_K$ such that
+                $q_K$ is a cohomology projection to $H_K$ of $K$ at $n$ through
+                    $k_K$ from $Z_K$ in $A$
+            we have
+            for all $H_L,Z_L,k_L,q_L$ such that
+                $q_L$ is a cohomology projection to $H_L$ of $L$ at $n$ through
+                    $k_L$ from $Z_L$ in $A$
+            we have
+            for all $f_Z,h_f$ such that
+                $f_Z\in\CatHom{A}{Z_K}{Z_L}$ and
+                $h_f\in\CatHom{A}{H_K}{H_L}$ and
+                $\CatComp{A}{k_L}{f_Z}=\CatComp{A}{\apply{f}{n}}{k_K}$ and
+                $\CatComp{A}{h_f}{q_K}=\CatComp{A}{q_L}{f_Z}$
+            we have $h_f$ is an isomorphism from $H_K$ to $H_L$ in $A$.
+        \begin{subproof}
+            Fix $n\in\Integers$.
+            Fix $H_K,Z_K,k_K,q_K$.
+            Assume $q_K$ is a cohomology projection to $H_K$ of $K$ at $n$
+                through $k_K$ from $Z_K$ in $A$.
+            Fix $H_L,Z_L,k_L,q_L$.
+            Assume $q_L$ is a cohomology projection to $H_L$ of $L$ at $n$
+                through $k_L$ from $Z_L$ in $A$.
+            Fix $f_Z,h_f$.
+            Assume $f_Z\in\CatHom{A}{Z_K}{Z_L}$ and
+                $h_f\in\CatHom{A}{H_K}{H_L}$ and
+                $\CatComp{A}{k_L}{f_Z}=\CatComp{A}{\apply{f}{n}}{k_K}$ and
+                $\CatComp{A}{h_f}{q_K}=\CatComp{A}{q_L}{f_Z}$.
+            Take $H_M,Z_M,k_M,q_M$ such that
+                $q_M$ is a cohomology projection to $H_M$ of $M$ at $n$ through
+                $k_M$ from $Z_M$ in $A$ by \obv{cohomology_exists}.
+            Take $g_Z,h_g$ such that
+                $g_Z\in\CatHom{A}{Z_L}{Z_M}$ and
+                $h_g\in\CatHom{A}{H_L}{H_M}$ and
+                $\CatComp{A}{k_M}{g_Z}=\CatComp{A}{\apply{g}{n}}{k_L}$ and
+                $\CatComp{A}{h_g}{q_L}=\CatComp{A}{q_M}{g_Z}$ by
+                \obv{cohomology_induced_map}.
+            Take $p_Z,h_p$ such that
+                $p_Z\in\CatHom{A}{Z_K}{Z_M}$ and
+                $h_p\in\CatHom{A}{H_K}{H_M}$ and
+                $\CatComp{A}{k_M}{p_Z}=\CatComp{A}{\apply{p}{n}}{k_K}$ and
+                $\CatComp{A}{h_p}{q_K}=\CatComp{A}{q_M}{p_Z}$ by
+                \obv{cohomology_induced_map}.
+            $h_g$ is an isomorphism from $H_L$ to $H_M$ in $A$ and
+                $h_p$ is an isomorphism from $H_K$ to $H_M$ in $A$ by
+                \obv{is_quasi_iso}.
+            $h_p=\CatComp{A}{h_g}{h_f}$ by \obv{cohomology_induced_comp}.
+            Take $g'$ such that
+                $g'$ is a categorical inverse of $h_g$ from $H_L$ to $H_M$ in
+                $A$ by \obv{cat_is_iso}.
+            $H_K,H_L,H_M\in\catObj[A]$ and $g'\in\CatHom{A}{H_M}{H_L}$ and
+                $\CatComp{A}{h_g}{g'}=\CatId{A}{H_M}$ and
+                $\CatComp{A}{g'}{h_g}=\CatId{A}{H_L}$ by \obv{cat_is_inverse}.
+            $g'$ is an isomorphism from $H_M$ to $H_L$ in $A$ by
+                \auto{cat_is_inverse,cat_is_iso}.
+            $h_f=\CatComp{A}{\CatId{A}{H_L}}{h_f}=
+                \CatComp{A}{\CatComp{A}{g'}{h_g}}{h_f}=
+                \CatComp{A}{g'}{h_p}$ by \auto{cat_id_comp,cat_comp_assoc}.
+            Follows by \obv{cat_iso_comp}.
+        \end{subproof}
+        Follows by \auto{is_quasi_iso}.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}

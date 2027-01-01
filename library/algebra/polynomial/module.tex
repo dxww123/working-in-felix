@@ -1,0 +1,387 @@
+\import{algebra/ring.tex}
+\import{algebra/ring/reducts.tex}
+\import{algebra/module/basic/basic.tex}
+\import{algebra/polynomial/ring.tex}
+\import{algebra/polynomial/polynomial-scale.tex}
+\import{set/finitely-supported-function.tex}
+\import{set/function-space.tex}
+\import{set/logical-graph.tex}
+
+\section{The polynomial module}
+
+A polynomial acts on a polynomial by coefficientwise scalar multiplication.
+The additive group is exactly the additive group of the polynomial ring, and
+the scalar action is the coefficientwise action already used for scaling a
+polynomial by a constant coefficient family.  Thus the module structure adds
+no new carrier and no new addition: only the scalar-action graph and its
+compatibility with the ring laws are new.  The coefficient ring is arbitrary,
+and the construction includes the zero ring.
+
+\begin{definition}\label{polynomial_module}
+    % @doc left polynomial module over `R`, displayed as `PolyMod(R)` · exact left-module record on the same coefficient carrier and additive group as `PolynomialRing(R)`; scalar action is the original constant-family coefficientwise multiplication
+    % @render \emptyrow_{#1}#1[x]
+    $\PolynomialModule{R}=
+        \structure[left module over R]{
+            \carrier=\carrier[\AdditiveGroup{\PolynomialRing{R}}],
+            \mul=\mul[\AdditiveGroup{\PolynomialRing{R}}],
+            \neutral=\neutral[\AdditiveGroup{\PolynomialRing{R}}],
+            \groupInv=\groupInv[\AdditiveGroup{\PolynomialRing{R}}],
+            \scalarMul=
+                \Apply{\heteroBinaryGraphOnOp}{
+                    \carrier[R],
+                    \carrier[\PolynomialRing{R}],
+                    \fun{a,f:\Set}{
+                        \supportPointwiseBinary{\naturals}{\ringMul[R]}
+                            {\naturals\times\{a\}}{f}}}
+        }$.
+\end{definition}
+
+The scalar multiplication graph has mixed domain
+$\carrier[R]\times\carrier[\PolynomialRing{R}]$, so the heterogeneous binary
+graph is the appropriate graph former; the homogeneous binary graph would
+wrongly identify the scalar and polynomial carriers.
+
+\begin{proposition}\label{polynomial_module_fields}
+    Let $G=\AdditiveGroup{\PolynomialRing{R}}$.
+    Then
+    \begin{enumerate}
+        \item $\carrier[\PolynomialModule{R}]=\carrier[G]$
+        \item $\mul[\PolynomialModule{R}]=\mul[G]$
+        \item $\neutral[\PolynomialModule{R}]=\neutral[G]$
+        \item $\groupInv[\PolynomialModule{R}]=\groupInv[G]$
+        \item $\scalarMul[\PolynomialModule{R}]=
+            \Apply{\heteroBinaryGraphOnOp}{
+                \carrier[R],
+                \carrier[\PolynomialRing{R}],
+                \fun{a,f:\Set}{
+                    \supportPointwiseBinary{\naturals}{\ringMul[R]}
+                        {\naturals\times\{a\}}{f}}}$
+    \end{enumerate}.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{polynomial_module,
+            left_moduleaggregateprojection_carrier,
+            left_moduleaggregateprojection_mul,
+            left_moduleaggregateprojection_neutral,
+            left_moduleaggregateprojection_groupInv,
+            left_moduleaggregateprojection_scalarMul}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_module_carrier}
+    $\carrier[\PolynomialModule{R}]
+        =\carrier[\PolynomialRing{R}]$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{polynomial_module_fields,additive_group_fields}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_module_scalar_apply}
+    Let $R$ be a ring.
+    Let $a\in\carrier[R]$ and
+        $f\in\carrier[\PolynomialRing{R}]$.
+    Then
+        $\scalarMul[\PolynomialModule{R}](a,f)
+            =\supportPointwiseBinary{\naturals}{\ringMul[R]}
+                {\naturals\times\{a\}}{f}$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{polynomial_module_fields,
+            logical_heterogeneous_binary_graph_on_apply}.
+\end{proof}
+
+\begin{proposition}\label{polynomial_module_scalar_eval}
+    Let $R$ be a ring.
+    Let $a\in\carrier[R]$,
+        $f\in\carrier[\PolynomialRing{R}]$, and $n\in\naturals$.
+    Then
+        $\apply{\scalarMul[\PolynomialModule{R}](a,f)}{n}
+            =\ringMul[R](a,\apply{f}{n})$.
+\end{proposition}
+\begin{proof}
+    Follows by
+        \auto{polynomial_module_scalar_apply,polynomial_ring_member_iff,polynomial_scale_apply}.
+\end{proof}
+
+\subsection{Scalar laws}
+
+The scalar graph and its four module laws are isolated here so that the
+exact-module packaging below can use small, reusable facts rather than a
+single large local calculation.
+
+\begin{lemma}\label{polynomial_module_scalar_graph}
+    Let $R$ be a ring.
+    Then
+        $\scalarMul[\PolynomialModule{R}]\in
+            \funs{\carrier[R]\times\carrier[\PolynomialRing{R}]}
+                {\carrier[\PolynomialRing{R}]}$.
+\end{lemma}
+\begin{proof}
+    Let $A=\carrier[R]$, $B=\carrier[\PolynomialRing{R}]$, and $z=\ringZero[R]$.
+    $B=\finitelySupportedFunctions{\naturals}{A}{z}$ by \auto{polynomial_ring_fields}.
+    Show that for all $a,f$ such that $a\in A$ and $f\in B$ we have
+        $\supportPointwiseBinary{\naturals}{\ringMul[R]}{\naturals\times\{a\}}{f}\in B$.
+    \begin{subproof}
+        Fix $a,f$.
+        Assume $a\in A$ and $f\in B$.
+        $f\in\funs{\naturals}{A}$ and $\supportOn{\naturals}{f}{z}$ is finite by
+            \auto{finitely_supported_functions_iff}.
+        Follows by \auto{polynomial_scale_finitely_supported}.
+    \end{subproof}
+    Follows by \auto{polynomial_module_fields,logical_heterogeneous_binary_graph_on_type}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_module_scalar_vector_distributive}
+    Let $R$ be a ring.
+    Let $a\in\carrier[R]$ and
+        $f,g\in\carrier[\PolynomialRing{R}]$.
+    Then
+        $\scalarMul[\PolynomialModule{R}](a,\mul[\PolynomialModule{R}](f,g))
+            =\mul[\PolynomialModule{R}](
+                \scalarMul[\PolynomialModule{R}](a,f),
+                \scalarMul[\PolynomialModule{R}](a,g))$.
+\end{lemma}
+\begin{proof}
+    Let $A=\carrier[R]$, $P=\PolynomialRing{R}$,
+        $Q=\carrier[P]$, and $M=\PolynomialModule{R}$.
+    $P$ is an exact ring by \auto{polynomial_ring_is_exact}.
+    Hence $P$ is a ring by \auto{polynomial_ring_is_exact}.
+    $\carrier[M]=Q$ and $\mul[M]=\ringAdd[P]$ by
+        \auto{polynomial_module_fields,polynomial_module_carrier,
+            additive_group_fields}.
+    $\scalarMul[M]\in\funs{A\times Q}{Q}$ by
+        \auto{polynomial_module_scalar_graph}.
+    $f,g\in\funs{\naturals}{A}$ by
+        \auto{polynomial_ring_member_iff}.
+    $\mul[M](f,g)\in Q$ and
+        $\scalarMul[M](a,f),\scalarMul[M](a,g)\in Q$ by
+        \auto{funs_type_apply,times_tuple_intro,ring_add_type}.
+    $\mul[M](f,g)=\supportPointwiseBinary{\naturals}{
+        \ringAdd[R]}{f}{g}$ by
+        \auto{polynomial_module_fields,polynomial_ring_fields,
+            logical_binary_graph_on_apply,additive_group_fields}.
+    $\scalarMul[M](a,f)=\supportPointwiseBinary{\naturals}{
+        \ringMul[R]}{\naturals\times\{a\}}{f}$ and
+        $\scalarMul[M](a,g)=\supportPointwiseBinary{\naturals}{
+        \ringMul[R]}{\naturals\times\{a\}}{g}$ by
+        \auto{polynomial_module_scalar_apply}.
+    $\scalarMul[M](a,\mul[M](f,g))
+        =\supportPointwiseBinary{\naturals}{\ringMul[R]}{
+            \naturals\times\{a\}}{
+            \supportPointwiseBinary{\naturals}{\ringAdd[R]}{f}{g}}$ by
+        \auto{polynomial_module_scalar_apply}.
+    $\mul[M](\scalarMul[M](a,f),\scalarMul[M](a,g))
+        =\supportPointwiseBinary{\naturals}{\ringAdd[R]}{
+            \supportPointwiseBinary{\naturals}{\ringMul[R]}{
+                \naturals\times\{a\}}{f}}{
+            \supportPointwiseBinary{\naturals}{\ringMul[R]}{
+                \naturals\times\{a\}}{g}}$ by
+        \auto{polynomial_module_fields,polynomial_ring_fields,
+            logical_binary_graph_on_apply,additive_group_fields}.
+    Follows by \auto{polynomial_scale_add}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_module_scalar_add_distributive}
+    Let $R$ be a ring.
+    Let $a,b\in\carrier[R]$ and
+        $f\in\carrier[\PolynomialRing{R}]$.
+    Then
+        $\scalarMul[\PolynomialModule{R}](\ringAdd[R](a,b),f)
+            =\mul[\PolynomialModule{R}](
+                \scalarMul[\PolynomialModule{R}](a,f),
+                \scalarMul[\PolynomialModule{R}](b,f))$.
+\end{lemma}
+\begin{proof}
+    Let $A=\carrier[R]$, $P=\PolynomialRing{R}$,
+        $Q=\carrier[P]$, and $M=\PolynomialModule{R}$.
+    $P$ is an exact ring by \auto{polynomial_ring_is_exact}.
+    Hence $P$ is a ring by \auto{polynomial_ring_is_exact}.
+    $\carrier[M]=Q$ and $\mul[M]=\ringAdd[P]$ by
+        \auto{polynomial_module_fields,polynomial_module_carrier,
+            additive_group_fields}.
+    $\scalarMul[M]\in\funs{A\times Q}{Q}$ by
+        \auto{polynomial_module_scalar_graph}.
+    $f\in\funs{\naturals}{A}$ by
+        \auto{polynomial_ring_member_iff}.
+    $\ringAdd[R](a,b)\in A$ by \auto{ring_add_type}.
+    $\scalarMul[M](a,f),\scalarMul[M](b,f)\in Q$ by
+        \auto{funs_type_apply,times_tuple_intro}.
+    $\scalarMul[M](\ringAdd[R](a,b),f)
+        =\supportPointwiseBinary{\naturals}{\ringMul[R]}{
+            \naturals\times\{\ringAdd[R](a,b)\}}{f}$ by
+        \auto{polynomial_module_scalar_apply}.
+    $\scalarMul[M](a,f)=\supportPointwiseBinary{\naturals}{
+        \ringMul[R]}{\naturals\times\{a\}}{f}$ and
+        $\scalarMul[M](b,f)=\supportPointwiseBinary{\naturals}{
+        \ringMul[R]}{\naturals\times\{b\}}{f}$ by
+        \auto{polynomial_module_scalar_apply}.
+    $\mul[M](\scalarMul[M](a,f),\scalarMul[M](b,f))
+        =\supportPointwiseBinary{\naturals}{\ringAdd[R]}{
+            \supportPointwiseBinary{\naturals}{\ringMul[R]}{
+                \naturals\times\{a\}}{f}}{
+            \supportPointwiseBinary{\naturals}{\ringMul[R]}{
+                \naturals\times\{b\}}{f}}$ by
+        \auto{polynomial_module_fields,polynomial_ring_fields,
+            logical_binary_graph_on_apply,additive_group_fields}.
+    Follows by \auto{polynomial_add_scale}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_module_scalar_associative}
+    Let $R$ be a ring.
+    Let $a,b\in\carrier[R]$ and
+        $f\in\carrier[\PolynomialRing{R}]$.
+    Then
+        $\scalarMul[\PolynomialModule{R}](a,
+                \scalarMul[\PolynomialModule{R}](b,f))
+            =\scalarMul[\PolynomialModule{R}](\ringMul[R](a,b),f)$.
+\end{lemma}
+\begin{proof}
+    Let $A=\carrier[R]$, $P=\PolynomialRing{R}$,
+        $Q=\carrier[P]$, and $M=\PolynomialModule{R}$.
+    $P$ is an exact ring by \auto{polynomial_ring_is_exact}.
+    Hence $P$ is a ring by \auto{polynomial_ring_is_exact}.
+    $\carrier[M]=Q$ and $\mul[M]=\ringAdd[P]$ by
+        \auto{polynomial_module_fields,polynomial_module_carrier,
+            additive_group_fields}.
+    $\scalarMul[M]\in\funs{A\times Q}{Q}$ by
+        \auto{polynomial_module_scalar_graph}.
+    $f\in\funs{\naturals}{A}$ by
+        \auto{polynomial_ring_member_iff}.
+    $\ringMul[R](a,b)\in A$ by \auto{ring_mul_type}.
+    $\scalarMul[M](b,f)\in Q$ by
+        \auto{funs_type_apply,times_tuple_intro}.
+    $\scalarMul[M](b,f)=\supportPointwiseBinary{\naturals}{
+        \ringMul[R]}{\naturals\times\{b\}}{f}$ by
+        \auto{polynomial_module_scalar_apply}.
+    $\scalarMul[M](a,\scalarMul[M](b,f))
+        =\supportPointwiseBinary{\naturals}{\ringMul[R]}{
+            \naturals\times\{a\}}{
+            \supportPointwiseBinary{\naturals}{\ringMul[R]}{
+                \naturals\times\{b\}}{f}}$ by
+        \auto{polynomial_module_scalar_apply}.
+    $\scalarMul[M](\ringMul[R](a,b),f)
+        =\supportPointwiseBinary{\naturals}{\ringMul[R]}{
+            \naturals\times\{\ringMul[R](a,b)\}}{f}$ by
+        \auto{polynomial_module_scalar_apply}.
+    Follows by \auto{polynomial_scale_mul}.
+\end{proof}
+
+\begin{lemma}\label{polynomial_module_scalar_one}
+    Let $R$ be a ring.
+    Let $f\in\carrier[\PolynomialRing{R}]$.
+    Then
+        $\scalarMul[\PolynomialModule{R}](\ringOne[R],f)=f$.
+\end{lemma}
+\begin{proof}
+    Let $A=\carrier[R]$, $P=\PolynomialRing{R}$,
+        and $M=\PolynomialModule{R}$.
+    $P$ is an exact ring by \auto{polynomial_ring_is_exact}.
+    Hence $P$ is a ring by \auto{polynomial_ring_is_exact}.
+    $f\in\funs{\naturals}{A}$ by
+        \auto{polynomial_ring_member_iff}.
+    Follows by
+        \auto{polynomial_module_scalar_apply,polynomial_scale_one,
+            polynomial_ring_fields,additive_group_fields,ring_one_type}.
+\end{proof}
+
+\begin{theorem}\label{polynomial_module_is_exact}
+    Let $R$ be a ring.
+    Then $\PolynomialModule{R}$ is an exact left module over $R$.
+\end{theorem}
+\begin{proof}
+    Let $P=\PolynomialRing{R}$, $Q=\carrier[P]$,
+        $G=\AdditiveGroup{P}$, and $M=\PolynomialModule{R}$.
+    $M$ is a record by \auto{polynomial_module,left_moduleaggregateexact}.
+    $P$ is an exact ring by \auto{polynomial_ring_is_exact}.
+    Hence $P$ is a ring by \auto{polynomial_ring_is_exact}.
+    Hence $G$ is an exact commutative group by
+        \auto{additive_group_is_exact_commutative_group}.
+    Hence $G$ is a group and $G$ is a monoid and
+        $G$ is a unital magma and $G$ is a magma by
+        \obv{commutative_group_is_group,group_is_monoid,
+            monoid_is_unital_magma,monoid_is_magma}.
+    $\carrier[M]=Q$ and $\mul[M]=\mul[G]$ and
+        $\neutral[M]=\neutral[G]$ and
+        $\groupInv[M]=\groupInv[G]$ by
+        \auto{polynomial_module_fields,polynomial_module_carrier}.
+    $\mul[M]\in\funs{Q\times Q}{Q}$ by
+        \auto{magma_mul_graph,polynomial_module_fields}.
+    $M$ is a magma by \auto{polynomial_module,left_moduleaggregateexact,magma}.
+    $\neutral[M]\in Q$ by
+        \auto{unitalmagma_type,polynomial_module_fields}.
+    $\groupInv[M]\in\funs{Q}{Q}$ by
+        \auto{group_inverse_graph,polynomial_module_fields}.
+    For all $x,y,z\in Q$ we have
+        $\mul[M](x,\mul[M](y,z))=\mul[M](\mul[M](x,y),z)$ by
+        \auto{monoid_assoc,polynomial_module_fields}.
+    For every $x\in Q$ we have
+        $\mul[M](x,\neutral[M])=x$ and
+        $\mul[M](\neutral[M],x)=x$ by
+        \auto{unitalmagma_right,unitalmagma_left,
+            polynomial_module_fields}.
+    $M$ is a unital magma by \auto{polynomial_module,left_moduleaggregateexact,unitalmagma}.
+    $M$ is a monoid by \auto{monoid_intro}.
+    For every $x\in Q$ we have
+        $\mul[M](x,\groupInv[M](x))=\neutral[M]$ and
+        $\mul[M](\groupInv[M](x),x)=\neutral[M]$ by
+        \auto{group_inverse_right,group_inverse_left,
+            polynomial_module_fields}.
+    Hence $M$ is a group by \auto{polynomial_module,left_moduleaggregateexact,group}.
+    For all $x,y\in Q$ we have
+        $\mul[M](x,y)=\mul[M](y,x)$ by
+        \auto{commutative_group_commutative,polynomial_module_fields}.
+    Hence $M$ is a commutative group by
+        \obv{group,commutative_group}.
+    $\scalarMul[M]\in\funs{\carrier[R]\times\carrier[M]}{\carrier[M]}$ by
+        \auto{polynomial_module_scalar_graph}.
+    For all $a,x,y$ such that $a\in\carrier[R]$ and $x,y\in\carrier[M]$ we have
+        $\scalarMul[M](a,\mul[M](x,y))=\mul[M](\scalarMul[M](a,x),\scalarMul[M](a,y))$ by
+        \auto{polynomial_module_scalar_vector_distributive}.
+    For all $a,b,x$ such that $a,b\in\carrier[R]$ and $x\in\carrier[M]$ we have
+        $\scalarMul[M](\ringAdd[R](a,b),x)=\mul[M](\scalarMul[M](a,x),\scalarMul[M](b,x))$ by
+        \auto{polynomial_module_scalar_add_distributive}.
+    For all $a,b,x$ such that $a,b\in\carrier[R]$ and $x\in\carrier[M]$ we have
+        $\scalarMul[M](a,\scalarMul[M](b,x))=\scalarMul[M](\ringMul[R](a,b),x)$ by
+        \auto{polynomial_module_scalar_associative}.
+    For every $x\in\carrier[M]$ we have $\scalarMul[M](\ringOne[R],x)=x$ by
+        \auto{polynomial_module_scalar_one}.
+    $M$ is a left module over $R$ by
+        \auto{polynomial_module,left_moduleaggregateexact,left_module}.
+    Follows by \auto{polynomial_module,left_moduleaggregateexact}.
+\end{proof}
+
+\begin{classification}\label{polynomial_module_is_module}
+    Let $R$ be a ring.
+    Then $\PolynomialModule{R}$ is a left module over $R$.
+\end{classification}
+\begin{proof}
+    Follows by \auto{polynomial_module_is_exact}.
+\end{proof}
+
+\begin{theorem}\label{polynomial_module_additive_group}
+    Let $R$ be a ring.
+    Then
+        $\ModuleAdditiveGroup{\PolynomialModule{R}}
+            =\AdditiveGroup{\PolynomialRing{R}}$.
+\end{theorem}
+\begin{proof}
+    Let $M=\PolynomialModule{R}$,
+        $P=\PolynomialRing{R}$, and $G=\AdditiveGroup{P}$.
+    $M$ is an exact left module over $R$ by
+        \auto{polynomial_module_is_exact}.
+    $P$ is a ring by \auto{polynomial_ring_is_exact}.
+    Hence $\ModuleAdditiveGroup{M}$ is an exact group by
+        \obv{module_additive_group_is_exact_commutative_group,
+            commutative_group_is_group}.
+    $G$ is an exact group by
+        \auto{additive_group_is_exact_commutative_group,
+            commutative_group_is_group}.
+    $\carrier[\ModuleAdditiveGroup{M}]=\carrier[G]$ and
+        $\mul[\ModuleAdditiveGroup{M}]=\mul[G]$ and
+        $\neutral[\ModuleAdditiveGroup{M}]=\neutral[G]$ and
+        $\groupInv[\ModuleAdditiveGroup{M}]=\groupInv[G]$ by
+        \auto{module_additive_group_fields,polynomial_module_fields}.
+    Follows by \auto{exact_group_extensionality}.
+\end{proof}

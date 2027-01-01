@@ -1,0 +1,426 @@
+\import{analysis/multivariable/multilinear-currying-isomorphism.tex}
+\import{analysis/frechet/derivative-map.tex}
+\import{analysis/ck/iterated-derivative-properties.tex}
+\import{analysis/ck/basic.tex}
+\import{nat/comparison.tex}
+
+\section{Iterated Fréchet derivatives}
+
+Start with $D^0 f=f$. Each differentiation takes values in a
+space of bounded linear operators. We identify the resulting
+recursion with the intrinsic definition of an iterated derivative.
+In particular, each derivative has a smaller or equal domain.
+
+\subsection{The derivative at each order}
+
+\begin{definition}\label{guarded_frechet_derivative_op}
+    % @doc guarded Frechet derivative step on a normed target pair `(B,r)`
+    % @render D_{\mathrm{step}}
+    $\guardedFrechetDerivativeOp:\Set\to\Set\to\Set\to\Set\to\Set
+        =\fun{M,p,z,g:\Set}{
+            \Select[\Set]{\fun{w:\Set}{
+                (\iteratedDerivativeStepDataOp{M}{p}{z}
+                    \implies w=\frechetDerivative{M}{p}{\fst{z}}{\snd{z}}{g})
+                \land
+                (\lnot\iteratedDerivativeStepDataOp{M}{p}{z}
+                    \implies w=\emptyset)}}}$.
+\end{definition}
+
+\begin{proposition}\label{guarded_frechet_derivative_apply}
+    Suppose $p$ is a norm on $M$ and $r$ is a norm on $B$.
+    Let $g$ be a set.
+    Then $\Apply{\guardedFrechetDerivativeOp}{M,p,(B,r),g}
+        =\frechetDerivative{M}{p}{B}{r}{g}$.
+\end{proposition}
+\begin{proof}
+    $\fst{(B,r)}=B$ and $\snd{(B,r)}=r$ by \obv{fst_eq,snd_eq}.
+    $\iteratedDerivativeStepDataOp{M}{p}{(B,r)}$ by \auto{iterated_derivative_step_data}.
+    $\exists w:\Set.\ (\iteratedDerivativeStepDataOp{M}{p}{(B,r)}
+            \implies w=\frechetDerivative{M}{p}{\fst{(B,r)}}{\snd{(B,r)}}{g})
+        \land(\lnot\iteratedDerivativeStepDataOp{M}{p}{(B,r)}\implies w=\emptyset)$ by \auto.
+    Follows by \auto{guarded_frechet_derivative_op}.
+\end{proof}
+
+\begin{definition}[Iteration of the derivative]\label{iterated_frechet_derivative}
+    % @doc order-`k` iterated Frechet derivative graph `D^k f` with values in `L^{(k)}(M,N)`
+    % @render D^{#6}#5
+    % @hide M p N q
+    $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}
+        =\Apply{\naturalRecOp}{f,
+            \fun{j,g:\Set}{
+                \Apply{\guardedFrechetDerivativeOp}{M,p,\iteratedOperatorPair{M}{p}{N}{q}{j},g}},
+            k}$.
+\end{definition}
+
+\begin{proposition}\label{iterated_frechet_derivative_zero}
+    $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{0}=f$.
+\end{proposition}
+\begin{proof}
+    Follows by \auto{iterated_frechet_derivative,natural_recursion_zero}.
+\end{proof}
+
+\begin{proposition}\label{iterated_frechet_derivative_successor}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $k\in\naturals$.
+    Let $B=\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}$ and
+        $r=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{k}$.
+    Then $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}
+        =\frechetDerivative{M}{p}{B}{r}{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$.
+\end{proposition}
+\begin{proof}
+    $\iteratedOperatorPair{M}{p}{N}{q}{k}=(B,r)$ and $r$ is a norm on $B$ by
+        \obv{iterated_operator_space_norm_and_successor}.
+    $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}
+        =\Apply{\guardedFrechetDerivativeOp}{M,p,\iteratedOperatorPair{M}{p}{N}{q}{k},
+            \iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}$ by
+        \auto{iterated_frechet_derivative,natural_recursion_successor}.
+    Follows by \auto{guarded_frechet_derivative_apply}.
+\end{proof}
+
+\begin{proposition}\label{iterated_frechet_derivative_one}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Then $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{1}
+        =\frechetDerivative{M}{p}{N}{q}{f}$.
+\end{proposition}
+\begin{proof}
+    $0\in\naturals$ by notion.
+    $\iteratedOperatorSpaceModule{M}{p}{N}{q}{0}=N$ and
+        $\iteratedOperatorSpaceNorm{M}{p}{N}{q}{0}=q$ by
+        \auto{iterated_operator_space_zero}.
+    Follows by \auto{iterated_frechet_derivative_successor,iterated_frechet_derivative_zero}.
+\end{proof}
+
+\begin{proposition}[Domain and target at each order]\label{iterated_frechet_derivative_type}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Suppose $\dom{f}\subseteq\carrier[M]$ and $f\in\funs{\dom{f}}{\carrier[N]}$.
+    Let $k\in\naturals$.
+    Let $g=\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}$ and
+        $B=\iteratedOperatorSpaceModule{M}{p}{N}{q}{k}$.
+    Then
+    \begin{itemize}
+        \item $\dom{g}\subseteq\dom{f}$ and $\dom{g}\subseteq\carrier[M]$
+        \item $g\in\funs{\dom{g}}{\carrier[B]}$
+    \end{itemize}.
+\end{proposition}
+\begin{proof}
+    Let $C=\{j\in\naturals\mid
+        \text{$\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}\subseteq\dom{f}$ and
+            $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}
+                \in\funs{\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}}
+                    {\carrier[\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}]}$}\}$.
+    $0\in\naturals$ by notion.
+    $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{0}=f$ and
+        $\iteratedOperatorSpaceModule{M}{p}{N}{q}{0}=N$ by
+        \auto{iterated_frechet_derivative_zero,iterated_operator_space_zero}.
+    $0\in C$ by \auto{subseteq_refl}.
+    Show that for every $j\in C$ we have $\suc{j}\in C$.
+    \begin{subproof}
+        Fix $j\in C$.
+        $j\in\naturals$ and $\suc{j}\in\naturals$ by \auto{omega_successor}.
+        Let $g_j=\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}$ and
+            $g'=\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{j}}$.
+        Let $B_j=\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$ and
+            $r_j=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{j}$.
+        $r_j$ is a norm on $B_j$ and
+            $\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{j}}=\BoundedLinearModule{M}{p}{B_j}{r_j}$ by
+            \obv{iterated_operator_space_norm_and_successor}.
+        $g'=\frechetDerivative{M}{p}{B_j}{r_j}{g_j}$ by
+            \obv{iterated_frechet_derivative_successor}.
+        $\dom{g'}\subseteq\dom{g_j}$ by \auto{frechet_derivative_map_domain_subset}.
+        $\dom{g'}\subseteq\dom{f}$ by \obv{subseteq_transitive}.
+        $g'\in\funs{\dom{g'}}{\carrier[\BoundedLinearModule{M}{p}{B_j}{r_j}]}$ by
+            \auto{frechet_derivative_map_type}.
+        Follows by \auto.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    $k\in C$ by \obv{omega_minimal}.
+    $\dom{g}\subseteq\dom{f}$ and $g\in\funs{\dom{g}}{\carrier[B]}$ by \auto.
+    $\dom{g}\subseteq\carrier[M]$ by \obv{subseteq_transitive}.
+    Follows by \auto.
+\end{proof}
+
+\begin{proposition}[Higher derivatives have nested domains]\label{iterated_frechet_derivative_domain_mono}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $j,k\in\naturals$.
+    Suppose $j\natLe k$.
+    Then $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}}
+        \subseteq\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}$.
+\end{proposition}
+\begin{proof}
+    Let $C=\{n\in\naturals\mid
+        \text{for every $m\in\naturals$ such that $m\natLe n$ we have
+            $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{n}}
+                \subseteq\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{m}}$}\}$.
+    $0\in\naturals$ by notion.
+    $0\in C$ by \auto{subseteq_emptyset_iff,subseteq_refl}.
+    Show that for every $n\in C$ we have $\suc{n}\in C$.
+    \begin{subproof}
+        Fix $n\in C$.
+        $n\in\naturals$ and $\suc{n}\in\naturals$ by \auto{omega_successor}.
+        Show that for every $m\in\naturals$ such that $m\natLe\suc{n}$ we have
+            $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{n}}}
+                \subseteq\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{m}}$.
+        \begin{subproof}
+            Fix $m\in\naturals$.
+            Assume $m\natLe\suc{n}$.
+            \begin{byCase}
+                \caseOf{$m=\suc{n}$.}
+                    Follows by \obv{subseteq_refl}.
+                \caseOf{$m\neq\suc{n}$.}
+                    $m\natLt\suc{n}$ by \obv{natural_le_iff_lt_or_eq}.
+                    Hence $m\natLe n$ by \obv{natural_index_bound}.
+                    $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{n}}
+                        \subseteq\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{m}}$ by \auto.
+                    Let $B_n=\iteratedOperatorSpaceModule{M}{p}{N}{q}{n}$ and
+                        $r_n=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{n}$.
+                    $r_n$ is a norm on $B_n$ by \obv{iterated_operator_space_norm_and_successor}.
+                    $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{n}}
+                        =\frechetDerivative{M}{p}{B_n}{r_n}{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{n}}$ by
+                        \obv{iterated_frechet_derivative_successor}.
+                    $\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{n}}}
+                        \subseteq\dom{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{n}}$ by
+                        \auto{frechet_derivative_map_domain_subset}.
+                    Follows by \obv{subseteq_transitive}.
+            \end{byCase}
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    $k\in C$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Agreement with the derivative relation]\label{iterated_frechet_derivative_iff_closure}
+    Suppose $\iteratedDerivativeBase{M}{p}{N}{q}{f}$.
+    Let $k\in\naturals$.
+    Then $\iteratedDerivativeGraphOp{M}{p}{N}{q}{f}{k}{z}{g}$ iff
+        $z=\iteratedOperatorPair{M}{p}{N}{q}{k}$ and
+        $g=\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k}$.
+\end{theorem}
+\begin{proof}
+    $p$ is a norm on $M$ and $q$ is a norm on $N$ by \obv{iterated_derivative_base}.
+
+    Show that for every $n\in\naturals$ we have
+        $\Apply{\iteratedDerivativeClosureOp}{M,p,N,q,f,n,
+            \iteratedOperatorPair{M}{p}{N}{q}{n},
+            \iteratedFrechetDerivative{M}{p}{N}{q}{f}{n}}$.
+    \begin{subproof}
+        Let $C=\{n\in\naturals\mid
+            \Apply{\iteratedDerivativeClosureOp}{M,p,N,q,f,n,
+                \iteratedOperatorPair{M}{p}{N}{q}{n},
+                \iteratedFrechetDerivative{M}{p}{N}{q}{f}{n}}\}$.
+        $0\in\naturals$ by notion.
+        $\iteratedOperatorPair{M}{p}{N}{q}{0}=(N,q)$ and
+            $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{0}=f$ by
+            \auto{iterated_operator_space_zero,iterated_frechet_derivative_zero}.
+        $0\in C$ by \auto{iterated_derivative_base_intro}.
+        Show that for every $j\in C$ we have $\suc{j}\in C$.
+        \begin{subproof}
+            Fix $j\in C$.
+            $j\in\naturals$ and $\suc{j}\in\naturals$ by \auto{omega_successor}.
+            Let $B_j=\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$ and
+                $r_j=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{j}$.
+            $\iteratedOperatorPair{M}{p}{N}{q}{j}=(B_j,r_j)$ and $r_j$ is a norm on $B_j$ and
+                $\iteratedOperatorPair{M}{p}{N}{q}{\suc{j}}
+                    =(\BoundedLinearModule{M}{p}{B_j}{r_j},\operatorNorm{M}{p}{B_j}{r_j})$ by
+                \auto{iterated_operator_space_norm_and_successor}.
+            $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{j}}
+                =\frechetDerivative{M}{p}{B_j}{r_j}{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}}$ by
+                \obv{iterated_frechet_derivative_successor}.
+            Follows by \auto{iterated_derivative_successor_value}.
+        \end{subproof}
+        $C$ is an inductive set by \obv{inductive_set}.
+        Follows by \obv{omega_minimal}.
+    \end{subproof}
+
+    Show that $\Apply{\iteratedDerivativeClosureOp}{M,p,N,q,f,k,z,g}\implies
+            (z=\iteratedOperatorPair{M}{p}{N}{q}{k}\land
+                g=\iteratedFrechetDerivative{M}{p}{N}{q}{f}{k})$.
+    \begin{subproof}
+        Assume $\Apply{\iteratedDerivativeClosureOp}{M,p,N,q,f,k,z,g}$.
+        Let $R:\Set\to\Set\to\Set\to\Prop
+            =\fun{n,w,h:\Set}{n\in\naturals\land
+                w=\iteratedOperatorPair{M}{p}{N}{q}{n}\land
+                h=\iteratedFrechetDerivative{M}{p}{N}{q}{f}{n}}$.
+        Show that $\Apply{\iteratedDerivativeClosedOp}{M,p,N,q,f,R}$.
+        \begin{subproof}
+            $0\in\naturals$ by notion.
+            $\Apply{R}{0,(N,q),f}$ by
+                \auto{iterated_operator_space_zero,iterated_frechet_derivative_zero}.
+            Show that $\forall j,w,h:\Set.
+                (j\in\naturals\land\iteratedDerivativeStepDataOp{M}{p}{w}\land\Apply{R}{j,w,h})
+                \implies
+                \Apply{R}{\suc{j},
+                    (\BoundedLinearModule{M}{p}{\fst{w}}{\snd{w}},
+                        \operatorNorm{M}{p}{\fst{w}}{\snd{w}}),
+                    \frechetDerivative{M}{p}{\fst{w}}{\snd{w}}{h}}$.
+            \begin{subproof}
+                Fix $j,w,h$.
+                Assume $j\in\naturals\land\iteratedDerivativeStepDataOp{M}{p}{w}\land\Apply{R}{j,w,h}$.
+                $\suc{j}\in\naturals$ by \obv{omega_successor}.
+                Let $B_j=\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$ and
+                    $r_j=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{j}$.
+                $w=(B_j,r_j)$ and $r_j$ is a norm on $B_j$ by
+                    \auto{iterated_operator_space_norm_and_successor}.
+                $\fst{w}=B_j$ and $\snd{w}=r_j$ by \obv{fst_eq,snd_eq}.
+                $\iteratedOperatorPair{M}{p}{N}{q}{\suc{j}}
+                    =(\BoundedLinearModule{M}{p}{B_j}{r_j},\operatorNorm{M}{p}{B_j}{r_j})$ by
+                    \auto{iterated_operator_space_norm_and_successor}.
+                $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{j}}
+                    =\frechetDerivative{M}{p}{B_j}{r_j}{h}$ by
+                    \auto{iterated_frechet_derivative_successor}.
+                Follows by \auto.
+            \end{subproof}
+            Follows by \auto{iterated_derivative_closed}.
+        \end{subproof}
+        $\Apply{R}{k,z,g}$ by \auto{iterated_derivative_closure_elimination}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto{iterated_derivative_graph}.
+\end{proof}
+
+\begin{proposition}[Differentiating once before iterating]\label{iterated_frechet_derivative_shift}
+    Suppose $p$ is a norm on $M$ and $q$ is a norm on $N$.
+    Let $B_1=\BoundedLinearModule{M}{p}{N}{q}$ and $r_1=\operatorNorm{M}{p}{N}{q}$.
+    Let $D=\frechetDerivative{M}{p}{N}{q}{f}$.
+    Let $k\in\naturals$.
+    Then $\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{D}{k}
+        =\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{k}}$.
+\end{proposition}
+\begin{proof}
+    $r_1$ is a norm on $B_1$ by \obv{operator_norm_is_norm}.
+    Let $C=\{j\in\naturals\mid
+        \iteratedFrechetDerivative{M}{p}{B_1}{r_1}{D}{j}
+            =\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{j}}\}$.
+    $0\in\naturals$ by notion.
+    $0\in C$ by
+        \auto{iterated_frechet_derivative_zero,iterated_frechet_derivative_one}.
+    Show that for every $j\in C$ we have $\suc{j}\in C$.
+    \begin{subproof}
+        Fix $j\in C$.
+        $j\in\naturals$ and $\suc{j}\in\naturals$ by \auto{omega_successor}.
+        Let $B_s=\iteratedOperatorSpaceModule{M}{p}{N}{q}{\suc{j}}$ and
+            $r_s=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{\suc{j}}$.
+        $\iteratedOperatorSpaceModule{M}{p}{B_1}{r_1}{j}=B_s$ and
+            $\iteratedOperatorSpaceNorm{M}{p}{B_1}{r_1}{j}=r_s$ by
+            \obv{iterated_operator_space_shift}.
+        $\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{D}{\suc{j}}
+            =\frechetDerivative{M}{p}{B_s}{r_s}{\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{D}{j}}$ by
+            \auto{iterated_frechet_derivative_successor}.
+        $\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\natPlusTwo{j}}
+            =\frechetDerivative{M}{p}{B_s}{r_s}{\iteratedFrechetDerivative{M}{p}{N}{q}{f}{\suc{j}}}$ by
+            \auto{iterated_frechet_derivative_successor}.
+        Follows by \auto.
+    \end{subproof}
+    $C$ is an inductive set by \obv{inductive_set}.
+    $k\in C$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}
+
+\begin{theorem}[Differentiability remaining after taking a derivative]\label{cont_diff_iterated_frechet_derivative}
+    Suppose $f$ is $k$ times continuously Frechet differentiable
+        from $M$ with norm $p$ to $N$ with norm $q$.
+    Let $j\in\naturals$.
+    Suppose $j\natLe k$.
+    Let $B=\iteratedOperatorSpaceModule{M}{p}{N}{q}{j}$ and
+        $r=\iteratedOperatorSpaceNorm{M}{p}{N}{q}{j}$.
+    Let $g=\iteratedFrechetDerivative{M}{p}{N}{q}{f}{j}$.
+    Then $\dom{g}=\dom{f}$ and
+        $g$ is $\naturalDifference{k}{j}$ times continuously Frechet differentiable
+            from $M$ with norm $p$ to $B$ with norm $r$.
+\end{theorem}
+\begin{proof}
+    $k$ is a natural number and $p$ is a norm on $M$ and $q$ is a norm on $N$ by
+        \obv{cont_diff_data}.
+    Let $C=\{n\in\naturals\mid
+        \text{for all $N',q',u,m$ such that
+            $q'$ is a norm on $N'$ and $m\in\naturals$ and $n\natLe m$ and
+            $u$ is $m$ times continuously Frechet differentiable
+                from $M$ with norm $p$ to $N'$ with norm $q'$
+            we have $\dom{\iteratedFrechetDerivative{M}{p}{N'}{q'}{u}{n}}=\dom{u}$ and
+                $\iteratedFrechetDerivative{M}{p}{N'}{q'}{u}{n}$ is $\naturalDifference{m}{n}$ times
+                    continuously Frechet differentiable from $M$ with norm $p$
+                    to $\iteratedOperatorSpaceModule{M}{p}{N'}{q'}{n}$
+                    with norm $\iteratedOperatorSpaceNorm{M}{p}{N'}{q'}{n}$}\}$.
+
+    Show that $0\in C$.
+    \begin{subproof}
+        $0\in\naturals$ by notion.
+        Show that for all $N',q',u,m$ such that
+            $q'$ is a norm on $N'$ and $m\in\naturals$ and $m\natGe 0$ and
+            $u$ is $m$ times continuously Frechet differentiable
+                from $M$ with norm $p$ to $N'$ with norm $q'$
+            we have $\dom{\iteratedFrechetDerivative{M}{p}{N'}{q'}{u}{0}}=\dom{u}$ and
+                $\iteratedFrechetDerivative{M}{p}{N'}{q'}{u}{0}$ is $\naturalDifference{m}{0}$ times
+                    continuously Frechet differentiable from $M$ with norm $p$
+                    to $\iteratedOperatorSpaceModule{M}{p}{N'}{q'}{0}$
+                    with norm $\iteratedOperatorSpaceNorm{M}{p}{N'}{q'}{0}$.
+        \begin{subproof}
+            Fix $N',q',u,m$.
+            Assume $q'$ is a norm on $N'$ and $m\in\naturals$ and $m\natGe 0$ and
+                $u$ is $m$ times continuously Frechet differentiable
+                    from $M$ with norm $p$ to $N'$ with norm $q'$.
+            $\naturalDifference{m}{0}=m$ by \auto{natural_difference_zero}.
+            $\iteratedOperatorSpaceModule{M}{p}{N'}{q'}{0}=N'$ and
+                $\iteratedOperatorSpaceNorm{M}{p}{N'}{q'}{0}=q'$ and
+                $\iteratedFrechetDerivative{M}{p}{N'}{q'}{u}{0}=u$ by
+                \auto{iterated_operator_space_zero,iterated_frechet_derivative_zero}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    Show that for every $n\in C$ we have $\suc{n}\in C$.
+    \begin{subproof}
+        Fix $n\in C$.
+        $n\in\naturals$ and $\suc{n}\in\naturals$ by \auto{omega_successor}.
+        Show that for all $N',q',u,m$ such that
+            $q'$ is a norm on $N'$ and $m\in\naturals$ and $\suc{n}\natLe m$ and
+            $u$ is $m$ times continuously Frechet differentiable
+                from $M$ with norm $p$ to $N'$ with norm $q'$
+            we have $\dom{\iteratedFrechetDerivative{M}{p}{N'}{q'}{u}{\suc{n}}}=\dom{u}$ and
+                $\iteratedFrechetDerivative{M}{p}{N'}{q'}{u}{\suc{n}}$ is $\naturalDifference{m}{\suc{n}}$ times
+                    continuously Frechet differentiable from $M$ with norm $p$
+                    to $\iteratedOperatorSpaceModule{M}{p}{N'}{q'}{\suc{n}}$
+                    with norm $\iteratedOperatorSpaceNorm{M}{p}{N'}{q'}{\suc{n}}$.
+        \begin{subproof}
+            Fix $N',q',u,m$.
+            Assume $q'$ is a norm on $N'$ and $m\in\naturals$ and $\suc{n}\natLe m$ and
+                $u$ is $m$ times continuously Frechet differentiable
+                    from $M$ with norm $p$ to $N'$ with norm $q'$.
+            $n\natLt m$ by \obv{natural_successor_le_iff}.
+            $m\neq 0$ by \auto{emptyset}.
+            Take a natural number $m_0$ such that $m=\suc{m_0}$ by
+                \obv{natural_zero_or_successor}.
+            $n\natLe m_0$ by \obv{natural_index_bound}.
+
+            Let $B_1=\BoundedLinearModule{M}{p}{N'}{q'}$ and $r_1=\operatorNorm{M}{p}{N'}{q'}$.
+            Let $D=\frechetDerivative{M}{p}{N'}{q'}{u}$.
+            $r_1$ is a norm on $B_1$ by \obv{operator_norm_is_norm}.
+            $\dom{D}=\dom{u}$ and $D$ is $m_0$ times continuously Frechet differentiable
+                from $M$ with norm $p$ to $B_1$ with norm $r_1$ by
+                \auto{cont_diff_successor_derivative}.
+            $\dom{\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{D}{n}}=\dom{D}$ and
+                $\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{D}{n}$ is $\naturalDifference{m_0}{n}$ times
+                    continuously Frechet differentiable from $M$ with norm $p$
+                    to $\iteratedOperatorSpaceModule{M}{p}{B_1}{r_1}{n}$
+                    with norm $\iteratedOperatorSpaceNorm{M}{p}{B_1}{r_1}{n}$ by \auto.
+            $\iteratedFrechetDerivative{M}{p}{B_1}{r_1}{D}{n}
+                =\iteratedFrechetDerivative{M}{p}{N'}{q'}{u}{\suc{n}}$ by
+                \obv{iterated_frechet_derivative_shift}.
+            $\iteratedOperatorSpaceModule{M}{p}{B_1}{r_1}{n}
+                =\iteratedOperatorSpaceModule{M}{p}{N'}{q'}{\suc{n}}$ and
+                $\iteratedOperatorSpaceNorm{M}{p}{B_1}{r_1}{n}
+                =\iteratedOperatorSpaceNorm{M}{p}{N'}{q'}{\suc{n}}$ by
+                \obv{iterated_operator_space_shift}.
+            $\naturalDifference{m}{\suc{n}}=\naturalDifference{m_0}{n}$ by
+                \auto{natural_difference_successors}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+
+    $C$ is an inductive set by \obv{inductive_set}.
+    $j\in C$ by \obv{omega_minimal}.
+    Follows by \auto.
+\end{proof}

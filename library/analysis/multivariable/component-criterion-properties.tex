@@ -1,0 +1,334 @@
+\import{set.tex}
+\import{set/finite.tex}
+\import{set/cons.tex}
+\import{recursion/well-founded-unbounded.tex}
+\import{set/inductive-definition.tex}
+\import{function.tex}
+\import{analysis/multivariable/component-criterion-reverse.tex}
+\import{analysis/frechet/derivative-map.tex}
+\import{analysis/operator/bounded-linear-map.tex}
+\import{analysis/norm/norm-metric.tex}
+
+\section{Component criterion properties}
+
+\subsection{Finite selection at points}
+
+A choice function on a finite set can be built by induction if the choice property
+is preserved when one point is adjoined.  The statement below is purely about
+sets: the admissible choices are the pairs of an admissible function with its
+finite index set, collected in a set $Q$, and the induction only uses the two
+closure properties of $Q$.  Keeping the choices in a set rather than in a
+predicate variable keeps the statement first order, so the long expressions that
+later instantiate $Q$ never enter the induction.
+
+\begin{lemma}\label{finite_selection_at_points}
+    Suppose $J$ is finite.
+    Suppose $B$ is a set.
+    Suppose $Q$ is a set.
+    Suppose $(\emptyset,\emptyset)\in Q$.
+    Suppose for all $L,E,k$ such that $(L,E)\in Q$ and $k\in J$
+        there exists $D\in B$ such that
+        $(\cons{(k,D)}{L},\cons{k}{E})\in Q$.
+    Then there exists $L$ such that $L\in\funs{J}{B}$ and $(L,J)\in Q$.
+\end{lemma}
+\begin{proof}
+    Let $C=\{E\in\pow{J}\mid
+        \text{there exists $L\in\funs{E}{B}$ such that $(L,E)\in Q$}\}$.
+    Show that $\emptyset\in C$.
+    \begin{subproof}
+        $\emptyset\in\pow{J}$ by \obv{powerset_bottom}.
+        $\emptyset$ is a function by \auto{emptyset_is_function}.
+        $\dom{\emptyset}=\emptyset$ by \auto{dom_emptyset}.
+        $\emptyset\in\funs{\emptyset}{B}$ by
+            \auto{funs_intro,codom_of_emptyset_can_be_anything}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $E,k$ such that $E\in C$ and $k\in J$ we have
+        $\cons{k}{E}\in C$.
+    \begin{subproof}
+        Fix $E,k$.
+        Assume $E\in C$ and $k\in J$.
+        $E\subseteq J$ by \obv{powerset_elim}.
+        Take $L\in\funs{E}{B}$ such that $(L,E)\in Q$ by
+            \auto{logical_separation_iff}.
+        Show that if $k\in E$, then $\cons{k}{E}\in C$.
+        \begin{subproof}
+            Assume $k\in E$.
+            $\cons{k}{E}=E$ by \auto{cons_absorb}.
+            Follows by \auto.
+        \end{subproof}
+        Show that if $k\notin E$, then $\cons{k}{E}\in C$.
+        \begin{subproof}
+            Assume $k\notin E$.
+            Take $D\in B$ such that
+                $(\cons{(k,D)}{L},\cons{k}{E})\in Q$ by \auto.
+            $\cons{(k,D)}{L}\in\funs{\cons{k}{E}}{B}$ by
+                \auto{extend_function_at_new_point}.
+            $\cons{k}{E}\in\pow{J}$ by \auto{powerset_intro,cons_subseteq_intro}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Hence $J\in C$ by \auto{finite_induction}.
+    Follows by \auto{logical_separation_iff}.
+\end{proof}
+
+\subsection{Membership of an applied pair}
+
+A value of a function on its domain is paired with its argument in the function.
+
+\begin{lemma}\label{applied_pair_member}
+    Suppose $L\in\funs{E}{B}$ and $k\in E$.
+    Then $(k,\apply{L}{k})\in L$.
+\end{lemma}
+\begin{proof}
+    $L$ is a function by \obv{funs_is_function}.
+    $k\in\dom{L}$ by \auto{funs_elim,funs}.
+    Follows by \auto{function_apply_iff}.
+\end{proof}
+
+\subsection{Adjoining a point inside a product}
+
+Adjoining the graph of a value of a function at a new source point keeps the
+result inside the corresponding product.
+
+\begin{lemma}\label{cons_funs_pow}
+    Suppose $L\in\funs{E}{B}$.
+    Suppose $E\subseteq J$.
+    Suppose $k\in J$ and $D\in B$ and $k\notin E$.
+    Then $\cons{(k,D)}{L}\in\pow{J\times B}$.
+\end{lemma}
+\begin{proof}
+    Show that for every $z\in\cons{(k,D)}{L}$ we have $z\in J\times B$.
+    \begin{subproof}
+        Fix $z\in\cons{(k,D)}{L}$.
+        $z=(k,D)$ or $z\in L$ by \auto{cons_iff,cons_left,cons_right}.
+        Show that if $z=(k,D)$, then $z\in J\times B$.
+        \begin{subproof}
+            Assume $z=(k,D)$.
+            Follows by \auto{times_tuple_intro}.
+        \end{subproof}
+        Show that if $z\in L$, then $z\in J\times B$.
+        \begin{subproof}
+            Assume $z\in L$.
+            $L\in\rels{E}{B}$ by \obv{funs_subseteq_rels}.
+            $L\in\pow{E\times B}$ by \auto{rels}.
+            $L\subseteq E\times B$ by \obv{pow_iff}.
+            $z\in E\times B$ by \obv{subseteq}.
+            $\fst{z}\in E$ and $\snd{z}\in B$ by \auto{times_proj_elim}.
+            $z=(\fst{z},\snd{z})$ by \auto{times_elem_is_tuple}.
+            $z\in J\times B$ by \auto{times_tuple_intro,subseteq}.
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Follows by \obv{powerset_intro,subseteq}.
+\end{proof}
+
+\subsection{The family of component derivatives}
+
+The finite selection lemma is instantiated with the set of admissible pairs: a
+function of a finite index set together with the condition that its values are the
+derivatives of the components at the base point.  The long derivative graphs
+occur only in the definition of that set, so the induction runs on short
+expressions.
+
+\begin{lemma}\label{component_derivative_selection}
+    Suppose $I$ is finite and $J$ is finite.
+    Let $p$ be a norm on $\CoordinateModule{\RealField}{I}$.
+    Let $q$ be a norm on $\LeftRegularModule{\RealField}$.
+    Suppose $U\subseteq\carrier[\CoordinateModule{\RealField}{I}]$ and
+        $f\in\funs{U}{\carrier[\CoordinateModule{\RealField}{J}]}$ and $a\in U$.
+    Suppose for every $m\in J$ there exists $D$ such that
+        $D\in\boundedLinearMapSet{\CoordinateModule{\RealField}{I}}{p}{\LeftRegularModule{\RealField}}{q}$ and
+        $(a,D)\in\frechetDerivative{\CoordinateModule{\RealField}{I}}{p}{\LeftRegularModule{\RealField}}{q}
+            {\coordinateComponent{J}{f}{m}}$.
+    Then there exists
+        $L\in\funs{J}{\boundedLinearMapSet{\CoordinateModule{\RealField}{I}}{p}{\LeftRegularModule{\RealField}}{q}}$
+        such that for every $m\in J$ we have
+        $(a,\apply{L}{m})\in\frechetDerivative{\CoordinateModule{\RealField}{I}}{p}{\LeftRegularModule{\RealField}}{q}
+            {\coordinateComponent{J}{f}{m}}$.
+\end{lemma}
+\begin{proof}
+    Let $B=\boundedLinearMapSet{\CoordinateModule{\RealField}{I}}{p}{\LeftRegularModule{\RealField}}{q}$.
+    Let $Q=\{(L,E)\mid L\in\pow{J\times B}, E\in\pow{J}\mid L\in\funs{E}{B}\land(\forall m\in E.\ (a,\apply{L}{m})\in\frechetDerivative{\CoordinateModule{\RealField}{I}}{p}{\LeftRegularModule{\RealField}}{q}{\coordinateComponent{J}{f}{m}})\}$.
+    Show that $(\emptyset,\emptyset)\in Q$.
+    \begin{subproof}
+        $\emptyset\in\pow{J\times B}$ and $\emptyset\in\pow{J}$ by \obv{powerset_bottom}.
+        $\emptyset\in\funs{\emptyset}{B}$ by
+            \auto{emptyset_is_function,dom_emptyset,funs_intro,
+                codom_of_emptyset_can_be_anything}.
+        Follows by \auto.
+    \end{subproof}
+    Show that for all $L, E, k$ such that $(L,E)\in Q$ and $k\in J$
+        there exists $D\in B$ such that
+        $(\cons{(k,D)}{L},\cons{k}{E})\in Q$.
+    \begin{subproof}
+        Fix $L, E, k$.
+        Assume $(L,E)\in Q$ and $k\in J$.
+        $L\in\pow{J\times B}$ and $E\in\pow{J}$ by \auto.
+        $L\in\funs{E}{B}$ by \auto.
+        Show that if $k\in E$, then there exists $D\in B$ such that
+            $(\cons{(k,D)}{L},\cons{k}{E})\in Q$.
+        \begin{subproof}
+            Assume $k\in E$.
+            $\cons{k}{E}=E$ by \auto{cons_absorb}.
+            $\apply{L}{k}\in B$ by \auto{funs_elim,funs,function_apply_iff}.
+            $(k,\apply{L}{k})\in L$ by \auto{applied_pair_member}.
+            $\cons{(k,\apply{L}{k})}{L}=L$ by \auto{cons_absorb}.
+            Take $D\in B$ such that $D=\apply{L}{k}$ by \auto.
+            Follows by \auto.
+        \end{subproof}
+        Show that if $k\notin E$, then there exists $D\in B$ such that
+            $(\cons{(k,D)}{L},\cons{k}{E})\in Q$.
+        \begin{subproof}
+            Assume $k\notin E$.
+            Take $D\in B$ such that
+                $(a,D)\in\frechetDerivative{\CoordinateModule{\RealField}{I}}{p}{\LeftRegularModule{\RealField}}{q}
+                    {\coordinateComponent{J}{f}{k}}$ by \auto.
+            $\cons{(k,D)}{L}\in\funs{\cons{k}{E}}{B}$ by
+                \auto{extend_function_at_new_point}.
+            $E\subseteq J$ by \obv{powerset_elim}.
+            $\cons{k}{E}\subseteq J$ by \auto{cons_subseteq_intro,cons_left,cons_right}.
+            $\cons{k}{E}\in\pow{J}$ by \obv{powerset_intro}.
+            $\cons{(k,D)}{L}\in\pow{J\times B}$ by \auto{cons_funs_pow}.
+            Show that for every $m\in\cons{k}{E}$ we have
+                $(a,\apply{\cons{(k,D)}{L}}{m})\in\frechetDerivative{\CoordinateModule{\RealField}{I}}{p}{\LeftRegularModule{\RealField}}{q}
+                    {\coordinateComponent{J}{f}{m}}$.
+            \begin{subproof}
+                Fix $m\in\cons{k}{E}$.
+                Show that if $m=k$, then
+                    $(a,\apply{\cons{(k,D)}{L}}{m})\in\frechetDerivative{\CoordinateModule{\RealField}{I}}{p}{\LeftRegularModule{\RealField}}{q}
+                        {\coordinateComponent{J}{f}{m}}$.
+                \begin{subproof}
+                    Assume $m=k$.
+                    $k\notin\dom{L}$ by \auto{funs_elim,funs}.
+                    $L$ is a function by \obv{funs_is_function}.
+                    $\apply{\cons{(k,D)}{L}}{k}=D$ by
+                        \auto{extend_set_function_at_new_point_new_value}.
+                    Follows by \auto.
+                \end{subproof}
+                Show that if $m\in E$, then
+                    $(a,\apply{\cons{(k,D)}{L}}{m})\in\frechetDerivative{\CoordinateModule{\RealField}{I}}{p}{\LeftRegularModule{\RealField}}{q}
+                        {\coordinateComponent{J}{f}{m}}$.
+                \begin{subproof}
+                    Assume $m\in E$.
+                    $L$ is a function by \obv{funs_is_function}.
+                    $k\notin\dom{L}$ by \auto{funs_elim,funs}.
+                    $m\in\dom{L}$ by \auto{funs_elim,funs}.
+                    $\apply{\cons{(k,D)}{L}}{m}=\apply{L}{m}$ by
+                        \auto{extend_set_function_at_new_point_old_value}.
+                    $(a,\apply{L}{m})\in\frechetDerivative{\CoordinateModule{\RealField}{I}}{p}{\LeftRegularModule{\RealField}}{q}
+                        {\coordinateComponent{J}{f}{m}}$ by \auto.
+                    Follows by \auto.
+                \end{subproof}
+                Follows by \auto{cons_iff,cons_left,cons_right}.
+            \end{subproof}
+            Follows by \auto.
+        \end{subproof}
+        Follows by \auto.
+    \end{subproof}
+    Take $L$ such that $L\in\funs{J}{B}$ and $(L,J)\in Q$ by
+        \auto{finite_selection_at_points}.
+    Follows by \auto.
+\end{proof}
+
+\subsection{The linear family of component derivatives}
+
+The component criterion needs one bounded linear map on the target index set whose
+values are the derivatives of the components.  This module packages the selection
+of that map together with the linearity of its values and the derivative
+property, so that the sufficiency theorem can cite a single statement.
+
+\begin{lemma}\label{component_derivative_family_linear}
+    Suppose $I$ is finite and $J$ is finite.
+    Let $p$ be a norm on $\CoordinateModule{\RealField}{I}$.
+    Let $q$ be a norm on $\LeftRegularModule{\RealField}$.
+    Suppose $U\subseteq\carrier[\CoordinateModule{\RealField}{I}]$ and
+        $f\in\funs{U}{\carrier[\CoordinateModule{\RealField}{J}]}$ and $a\in U$.
+    Suppose for every $m\in J$ there exists $D$ such that
+        $D\in\boundedLinearMapSet{\CoordinateModule{\RealField}{I}}{p}
+            {\LeftRegularModule{\RealField}}{q}$ and
+        $(a,D)\in\frechetDerivative{\CoordinateModule{\RealField}{I}}{p}
+            {\LeftRegularModule{\RealField}}{q}{\coordinateComponent{J}{f}{m}}$.
+    Then there exists $L$ such that
+        \begin{enumerate}
+            \item $L\in\funs{J}{\boundedLinearMapSet{\CoordinateModule{\RealField}{I}}{p}
+                {\LeftRegularModule{\RealField}}{q}}$
+            \item for every $m\in J$ we have
+                $\apply{L}{m}$ is a linear map from $\CoordinateModule{\RealField}{I}$
+                    to $\LeftRegularModule{\RealField}$ over $\RealField$ and
+                $\coordinateComponent{J}{f}{m}$ has Frechet derivative $\apply{L}{m}$ at $a$
+                    from $\CoordinateModule{\RealField}{I}$ with norm $p$
+                    to $\LeftRegularModule{\RealField}$ with norm $q$
+        \end{enumerate}.
+\end{lemma}
+\begin{proof}
+    Take $L$ such that
+        $L\in\funs{J}{\boundedLinearMapSet{\CoordinateModule{\RealField}{I}}{p}
+            {\LeftRegularModule{\RealField}}{q}}$ and
+        for every $m\in J$ we have
+            $(a,\apply{L}{m})\in\frechetDerivative{\CoordinateModule{\RealField}{I}}{p}
+                {\LeftRegularModule{\RealField}}{q}{\coordinateComponent{J}{f}{m}}$ by
+        \auto{component_derivative_selection}.
+    Show that for every $m\in J$ we have
+        $\apply{L}{m}$ is a linear map from $\CoordinateModule{\RealField}{I}$
+            to $\LeftRegularModule{\RealField}$ over $\RealField$ and
+        $\coordinateComponent{J}{f}{m}$ has Frechet derivative $\apply{L}{m}$ at $a$
+            from $\CoordinateModule{\RealField}{I}$ with norm $p$
+            to $\LeftRegularModule{\RealField}$ with norm $q$.
+    \begin{subproof}
+        Fix $m\in J$.
+        $\apply{L}{m}\in\boundedLinearMapSet{\CoordinateModule{\RealField}{I}}{p}
+            {\LeftRegularModule{\RealField}}{q}$ by \auto{funs_elim,funs}.
+        $\apply{L}{m}$ is a linear map from $\CoordinateModule{\RealField}{I}$
+            to $\LeftRegularModule{\RealField}$ over $\RealField$ by
+            \auto{bounded_linear_map_set_iff}.
+        $(a,\apply{L}{m})\in\frechetDerivative{\CoordinateModule{\RealField}{I}}{p}
+            {\LeftRegularModule{\RealField}}{q}{\coordinateComponent{J}{f}{m}}$ by \auto.
+        $\coordinateComponent{J}{f}{m}$ has Frechet derivative $\apply{L}{m}$ at $a$
+            from $\CoordinateModule{\RealField}{I}$ with norm $p$
+            to $\LeftRegularModule{\RealField}$ with norm $q$ by
+            \auto{frechet_derivative_map_pair_iff}.
+        Follows by \auto.
+    \end{subproof}
+    Follows by \auto.
+\end{proof}
+
+\subsection{The increment of the base point in reverse order}
+
+The increment of the base point can be written in two orders: the norms of $y-a$
+and of $a-y$ agree.  The proof reads both sides as the distance between the two
+points in the norm metric.  The distance computes the norm of the increment of the
+first point, so the two norms are the two distances $d(y,a)$ and $d(a,y)$, and the
+symmetry of the distance of a metric space identifies them.  The metric space
+declaration supplies that symmetric distance; the ball clause of the component
+criterion reads the same distance in the pseudometric reading of the norm metric.
+
+The identity is the bridge used by the ball clause of the component criterion: the
+metric ball of the norm metric measures the increment in the reverse order, while
+the at-point relation is stated with the increment $y-a$, and the symmetry passes
+between the two orders.
+
+\begin{proposition}\label{component_norm_increment_symmetry}
+    Suppose $I$ is finite.
+    Suppose $\CoordinateModule{\RealField}{I}$ is a left module over $\RealField$.
+    Suppose $\realCoordinateMaxNorm{I}$ is a norm on $\CoordinateModule{\RealField}{I}$.
+    Suppose $y\in\carrier[\CoordinateModule{\RealField}{I}]$ and $a\in\carrier[\CoordinateModule{\RealField}{I}]$.
+    Then $\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}=\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](a,\vectorNeg[\CoordinateModule{\RealField}{I}](y))}$.
+\end{proposition}
+\begin{proof}
+    $\RealField$ is a ring by
+        \auto{real_field_ordered,ordered_field_is_field,field_is_commutative_ring,
+            commutative_ring_is_ring}.
+    $\realNormMetric{\CoordinateModule{\RealField}{I}}{\realCoordinateMaxNorm{I}}$ is a metric space by
+        \auto{real_norm_metric_is_metric}.
+    $\carrier[\realNormMetric{\CoordinateModule{\RealField}{I}}{\realCoordinateMaxNorm{I}}]=\carrier[\CoordinateModule{\RealField}{I}]$ by \auto{real_norm_metric_fields}.
+    $\metricDistance[\realNormMetric{\CoordinateModule{\RealField}{I}}{\realCoordinateMaxNorm{I}}](y,a)=\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](y,\vectorNeg[\CoordinateModule{\RealField}{I}](a))}$ by
+        \auto{real_norm_metric_distance}.
+    $\metricDistance[\realNormMetric{\CoordinateModule{\RealField}{I}}{\realCoordinateMaxNorm{I}}](a,y)=\apply{\realCoordinateMaxNorm{I}}{\vectorAdd[\CoordinateModule{\RealField}{I}](a,\vectorNeg[\CoordinateModule{\RealField}{I}](y))}$ by
+        \auto{real_norm_metric_distance}.
+    $\metricDistance[\realNormMetric{\CoordinateModule{\RealField}{I}}{\realCoordinateMaxNorm{I}}](y,a)=\metricDistance[\realNormMetric{\CoordinateModule{\RealField}{I}}{\realCoordinateMaxNorm{I}}](a,y)$ by
+        \auto{metric_distance_symmetric}.
+    Follows by \auto.
+\end{proof}
